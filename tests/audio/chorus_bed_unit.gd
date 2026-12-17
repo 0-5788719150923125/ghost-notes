@@ -9,7 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   ears, some to the left and some to the right; a placed voice is heard where its takes are (control: spread, it moves).
 ## - Laid over a voice, the voice is still there; a bed with nothing to say is silent and says it is not active.
 ## - The voice it is heard under stays in front: while that voice speaks the crowd is down by its duck, and it comes back up as
-##   the voice pauses (control: under silence it is heard as alone, and with no duck as alone under the voice too).
+##   the voice pauses (control: under silence it is heard as alone, and with no duck as alone under the voice too). Only the voice
+##   it is handed is followed: a loud place it is laid on ducks nothing.
 
 const SR := 8000
 
@@ -123,6 +124,18 @@ func _share(mixed: PackedVector2Array, alone: PackedVector2Array, voice: PackedV
 	return heard / own if own > 0.0 else -1.0
 
 
+## A place that lays a loud constant under what it is handed.
+class Loud extends SoundBed:
+	func active() -> bool:
+		return true
+
+	func mix(voice: PackedVector2Array) -> PackedVector2Array:
+		var out := voice
+		for i in out.size():
+			out[i] += Vector2(0.1, 0.1)
+		return out
+
+
 func _ducked() -> void:
 	var n := SR * 10
 	var voice := PackedVector2Array()
@@ -133,10 +146,18 @@ func _ducked() -> void:
 	var under := ChorusBed.new([_voice(3, 0.8)], SR).mix(voice.duplicate())
 	var speaking := _share(under, alone, voice, 1.0, 3.0)
 	var paused := _share(under, alone, voice, 6.5, 10.0)
-	var want := db_to_linear(-ChorusBed.DUCK)
+	var want := db_to_linear(-VoiceDuck.DUCK)
 	_ok(absf(speaking - want) < 0.02, "while the voice speaks, the crowd is down by its duck (%.3f of itself, %.3f wanted)"
 		% [speaking, want])
 	_ok(paused > 0.93 and paused <= 1.0001, "as the voice pauses it comes back up (%.3f of itself by 3.5 s on)" % paused)
 	var silence := PackedVector2Array()
 	silence.resize(n)
 	_ok(ChorusBed.new([_voice(3, 0.8)], SR).mix(silence) == alone, "THE CONTROL: under silence it is heard as alone")
+	var quiet := PackedVector2Array()
+	quiet.resize(n)
+	var placed := ChorusBed.new([_voice(3, 0.8)], SR, 0.0, Loud.new()).mix(quiet)
+	var most := 0.0
+	for i in n:
+		most = maxf(most, absf(placed[i].x - 0.1 - alone[i].x))
+	_ok(most < 0.0001, "laid on a loud place, under silence it is still heard as alone: only the voice is followed (off by %.5f)"
+		% most)

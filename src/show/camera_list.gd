@@ -8,6 +8,9 @@ class_name CameraList
 ## Unset, the format has every sort of its own; an entry's × takes that sort off the list, save one the format always sees
 ## through (grayed, saying why). Kept in the card's block as `cameras` ([constant KEY]), every format's entries together: a list
 ## edited here leaves another format's as they are. The list is the Director's ([member ShowFeed.cameras]).
+##
+## A format whose cameras take turns ([method Cameras.turns_at]) lists them in no order of priority: each entry is a turn of the
+## show, beginning where it says (its line), and "+ Add" offers each such sort again - as many turns as there are entries.
 
 ## What a show registers changed what it lists: its card shows itself again.
 signal changed
@@ -81,6 +84,9 @@ func refresh() -> void:
 	var sorts := _sorts(fmt)
 	var any := not sorts.is_empty()
 	_head.visible = any
+	_head.tooltip_text = ("The cameras this format sees through, taking turns over the show, each from where its entry says. "
+		+ "Unset, it has every one of its own.") if sorts.any(func(k: String) -> bool: return Cameras.takes_turns(k)) \
+		else "The cameras this format sees through, the highest in the list winning a moment two of them want. Unset, it has every one of its own."
 	_list.visible = any
 	_add.visible = sorts.any(func(k: String) -> bool: return Cameras.kept(k).is_empty())
 	if not any:
@@ -89,7 +95,9 @@ func refresh() -> void:
 	for i in list.size():
 		var e: Dictionary = list[i]
 		var sort := String(e["sort"])
-		var en := Entry.new(sort, Registry.label(Cameras.REGISTRY, sort), Registry.blurb(Cameras.REGISTRY, sort))
+		var turns := Cameras.takes_turns(sort)
+		var en := Entry.new("%d:%s" % [i, sort] if turns else sort, Registry.label(Cameras.REGISTRY, sort),
+			_turn_line(e) if turns else "", Registry.blurb(Cameras.REGISTRY, sort))
 		var at := i
 		en.remove = func() -> void: _set_list(_without(at))
 		en.remove_tip = "Take this camera off the list."
@@ -115,7 +123,7 @@ func refresh() -> void:
 			_set_list(l))
 		if not rows.is_empty():
 			en.opens.append(form)
-		if i > 0 and Cameras.kept(sort).is_empty() and Cameras.kept(String(list[i - 1]["sort"])).is_empty():
+		if i > 0 and not turns and Cameras.kept(sort).is_empty() and Cameras.kept(String(list[i - 1]["sort"])).is_empty():
 			var up := Button.new()
 			up.text = "↑ Before the one above"
 			up.tooltip_text = "Give this camera the moments it and the one above both want."
@@ -132,10 +140,23 @@ func refresh() -> void:
 	pop.clear()
 	var keys := Cameras.REGISTRY.keys()
 	for k in keys.size():
-		if sorts.has(String(keys[k])) and Cameras.rank(list, String(keys[k])) < 0:
+		if sorts.has(String(keys[k])) and (Cameras.rank(list, String(keys[k])) < 0 or Cameras.takes_turns(String(keys[k]))):
 			pop.add_item(Registry.label(Cameras.REGISTRY, String(keys[k])), k)
 			pop.set_item_tooltip(pop.item_count - 1, Registry.blurb(Cameras.REGISTRY, String(keys[k])))
 	_add.disabled = pop.item_count == 0
+
+
+## What a turn-taking camera's entry says: where its turn begins, a moment of the show where its length is known, else a share of
+## it, and how far either way it is drawn.
+static func _turn_line(e: Dictionary) -> String:
+	var from := Cameras.value(e, "from")
+	var drawn := Cameras.value(e, "drawn")
+	var length := Director.show_length()
+	var at := Clock.text(from * length) if length > 0.0 else "%d%% in" % roundi(from * 100.0)
+	var give := (Clock.text(drawn * length) if length > 0.0 else "%d%%" % roundi(drawn * 100.0)) if drawn > 0.0 else ""
+	var line := ("Takes over at " + at) if from > 0.0 else "Sees the show from its start"
+	return line + ((" ± " + give) if not give.is_empty() else "") + \
+		(", flying in over %s s" % str(snappedf(Cameras.value(e, "glide"), 0.1)) if Cameras.value(e, "glide") > 0.0 else "")
 
 
 func _without(i: int) -> Array:

@@ -57,17 +57,17 @@ var panel: ReadingPanel
 # `<!-- hesitation: 2.5 -->` names its own length in seconds. Each voice's Hesitation (in its Lab, under Pause) is how
 # long a bare one rests when it speaks: 0 reads straight through them. The rest is spliced into the take where the host
 # reports the gap after a word, so it lands between two words and never inside one (see [method Splice.chunk]).
-## The reading's Level, least and most (dB).
-const LEVEL_LEAST := -18.0
+## The voices' Level, least (off) and most (dB).
+const LEVEL_LEAST := -60.0
 const LEVEL_MOST := 18.0
 ## The rows above the tabs, which belong to no one voice: the extra rest at a handover (the silence between two voices, spliced in
-## as the chunks are joined, so it takes effect at the next one) and the reading's level (one take carries every voice, played
-## louder or softer as it is heard).
+## as the chunks are joined, so it takes effect at the next one) and the voices' level against what is laid under them (the
+## crowd, a song, the place: [method voice_gain], applied to the voices before those are mixed in).
 const CAST_ROWS := {
 	"turn": {"type": "times", "label": "Turn", "min": 0.0, "max": Delivery.MAX_TURN_SCALE,
 		"blurb": "EXTRA rest when the script CHANGES SPEAKER, on top of the ordinary rest between sentences. 1 is a little over half a second - enough to hear one reader stop and another begin; 0 hands over on the same beat as any other sentence, which reads as one person changing their mind rather than as two people. The whole rest is capped at four seconds however far this is pushed. It applies to every tab, because the pause belongs to the boundary and not to either voice, and it takes effect at the next handover - nothing has to be generated again."},
 	"level": {"type": "level", "label": "Level", "min": LEVEL_LEAST, "max": LEVEL_MOST,
-		"blurb": "How loud the reading is, in decibels, against everything that plays beside it - the show's own sounds, a room, a song. 0 is as it was made; +6 about twice as loud, -6 about half. It is heard at once and in the export, and nothing is made again. Presence is distance, not loudness: this is the loudness."},
+		"blurb": "How loud the voices are, in decibels, against everything laid under them and beside them - the crowd, a song, a stream, the place, the show's own sounds. 0 is as they were made; +6 about twice as loud, -6 about half, and all the way down is off: the voices gone, the rest heard as it is. A reading said live hears it within a moment; a kept take is joined again with it. Presence is distance, not loudness: this is the loudness."},
 }
 ## The voice's own rows, in the Lab, each a key of a tab's settings (its default [constant ReadingPanel.SLOT_DEFAULTS]'s): the
 ## tone, the pace and the delivery dials, the pauses, the room, and how it sings. `heard` says how a change reaches the reading:
@@ -1626,3 +1626,13 @@ func hesitation() -> Dictionary:
 ## How loud the reading is heard (dB): its Level, 0 as it was made.
 func level_db() -> float:
 	return float(_cast["level"])
+
+
+## The voices' gain against what is laid under them, from their Level: none at its least.
+func voice_gain() -> float:
+	return gain_of(level_db())
+
+
+## Level [param db] as the voices' gain: none at [constant LEVEL_LEAST].
+static func gain_of(db: float) -> float:
+	return 0.0 if db <= LEVEL_LEAST else db_to_linear(db)

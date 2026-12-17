@@ -486,7 +486,7 @@ DistributedPart - an episode's distributions drawn: the rows of its `distributio
 
 Its members are things of the format's set in the role `member`, drawn by this part (the set's `drawn_by`): designed, kept, padlocked and listed as any thing of the set is, never stood by the set. A distribution names one by the key the set plays it under (`member`, `member_2`... in the order the episode's plan adds them); a key the set plays no make under is found by the plan's words for it, where a make carried from an episode before was brought for them.
 
-Built on a worker with the show held till it lands (`ShowFeed.wait_for`; at once where pictures wait for what is built, `ShowFeed.render_waits`), and again whenever the episode's file or the set's makes change; put in the format's world in place of what stood before. What stands answers `stood_box` (the box most of it fills, meters): what a camera circles.
+Built on a worker with the show held till it lands (`ShowFeed.wait_for`; at once where pictures wait for what is built, `ShowFeed.render_waits`), and again whenever the episode's file or the set's makes change; put in the format's world in place of what stood before. What stands answers `stood_box` (the box most of it fills, meters): what a camera circles; and `streets` (the streets its layouts cut, each a line along the ground, meters: `streets_of`): what a camera goes down.
 
 IT STANDS ON ITS LAND AND IS SEEN THROUGH ITS AIR (`AirField`): the land the file's `seen.land` names (`Landform`, level out to the city's own reach) is drawn in place of the floor and handed to fog as its heights; the air `seen.air` names (else one drawn by the episode's number) is handed to the format's Environment beside the note's own (`environment_inputs`), with the light beneath it - what the copies glow, seen from above, blurred into pools (`glow_of`) - which lights fog lying in the streets.
 
@@ -511,9 +511,9 @@ Source: [src/world/distributed_part.gd](../src/world/distributed_part.gd)
 
 _The world's eye circling what stands, lazily and from high above, as a tilt-shift photograph of a model._
 
-CirclingPart - the world's eye circling what stands, lazily, from high above: round the middle of the box the format's distributions fill (`stood_box`, `DistributedPart`), as high and as far out as shares of its width, rising and falling and drawing nearer and farther a little as it goes so it never feels like a turntable, and seen as a tilt-shift photograph of a model (`MiniatureSheet`). Its numbers are its Camera card row's (its `camera`, `Cameras.REGISTRY` `circle`).
+CirclingPart - the world's eye over what stands, its cameras taking turns over the show (`Cameras.turns_at`: the Camera card's cameras of the format, each from where its Takes over at puts it, cut to or flown to): circling the city lazily from high above (`circle`, round the middle of the box the format's distributions fill, `stood_box`, `DistributedPart`), circling one district of it lower and nearer (`aerial`), or drifting down one of its streets a little over the heads of whoever walks there (`street`, along the streets the distributions cut, `streets`). Overhead and over a district it rises and falls and draws nearer and farther a little as it goes, so it never feels like a turntable. Seen as a tilt-shift photograph of a model (`MiniatureSheet`), the sheet hung nearer the lower the eye is, so a street's walls stand behind it.
 
-A pure function of show time (`shot`): a render, a scrub and the live show see one shot at one moment.
+A pure function of show time (`turned`): a render, a scrub and the live show see one shot at one moment. Which district and which street, and how far either way a turn is drawn, are the episode's number's - each entry taken once as the list, the show's length, the number or the streets change (`taken`), never by name in a frame.
 
 Test: tests/world/circling_unit.gd.
 

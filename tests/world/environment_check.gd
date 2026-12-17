@@ -944,9 +944,12 @@ func _dex() -> void:
 	_ok(dex.category_labels() == ["Environment", "Voices"], "the Dex lists its shelves under their categories, in order (%s)"
 		% str(dex.category_labels()))
 	var labels := dex.shelf_labels()
-	# (shafts and beams, the room's lights - its fill, a sun or moon, a light in the room - each look and each preset)
+	# (shafts and beams, the room's lights - its fill, a sun or moon, a light in the room - each look and each preset, and each
+	# light a format part shows)
 	var lights := 2 + Surroundings.ROOM_KINDS.size() + Surroundings.SHAFT_LOOKS.size() + Surroundings.BEAM_LOOKS.size() \
-		+ Surroundings.LIGHTS.size()
+		+ Surroundings.LIGHTS.size() + Surroundings.KINDS.keys().filter(func(k: String) -> bool:
+			return not Surroundings.hosted(k).is_empty() and String((Surroundings.KINDS[k] as Dictionary)["group"]) \
+				== "light").size()
 	_ok(labels.size() == 5 and String(labels[0]) == "Light (%d)" % lights, "each shelf with how many it has (%s)" % str(labels))
 	_ok(dex.adds_label().is_empty(), "opened on its own, it adds nothing")
 	dex.queue_free()

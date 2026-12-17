@@ -221,14 +221,13 @@ func _check() -> void:
 	_ok(w.apply().is_empty() and String((_ep.read_json("plan") as Dictionary)["episode_title"]) == "Retitled by hand"
 		and _ep.kept("plan"),
 		"the plan's ✎: its JSON taken back, kept")
-	# The script's first lines stand on the card, its marks left out, once there is a script
+	# The episode's entry counts its script's words, its marks left out, once there is a script
 	Files.remove(_ep.file_of("script"))
 	_show.call("_refresh")
-	_ok(not (_show.get("_script") as Label).visible, "CONTROL: no script, none of it on the card")
+	_ok(_entry_line().ends_with("no script yet"), "CONTROL: no script, no words on its entry (%s)" % _entry_line())
 	_ep.write_text("script", "<!-- table: intro -->\nHello from the first line.\n")
 	_show.call("_refresh")
-	_ok((_show.get("_script") as Label).visible and (_show.get("_script") as Label).text == "Hello from the first line.",
-		"the script's first lines stand on the card: %s" % (_show.get("_script") as Label).text)
+	_ok(_entry_line() == "#%d · 5 words" % _ep.seed, "its entry counts the script's words: %s" % _entry_line())
 	Files.remove(_ep.file_of("script"))
 	var pic := Image.create(8, 8, false, Image.FORMAT_RGB8)
 	pic.fill(Color(0.9, 0.1, 0.2))
@@ -412,3 +411,11 @@ func _menus(node: Node) -> int:
 	for c in node.get_children():
 		n += _menus(c)
 	return n
+
+
+# What the open episode's entry on the card says under its name, "" where it lists none.
+func _entry_line() -> String:
+	for e: Node in (_show.get("_list") as VBoxContainer).get_children():
+		if e is EntryCard and int(e.get_meta("seed", -1)) == _ep.seed:
+			return (e as EntryCard).line_label.text
+	return ""

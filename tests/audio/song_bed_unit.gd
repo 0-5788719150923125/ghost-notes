@@ -7,10 +7,14 @@ extends "res://tests/unit_case.gd"
 ## - its level scales it (-6 dB about half); a level changed as it plays is heard at once, eased in over a few hundredths of a
 ##   second - the control, with nothing to ask, the level it was made with stays;
 ## - entered part way through, it fades in from nothing, then plays the file's own samples;
+## - started 0.4 s into itself (`into`), it begins that far into the file and ends as much sooner, and looped plays again from
+##   there - the control, started at its first moment, plays the file from its start;
 ## - the samples are the same however a caller slices its calls, a worker rendering ahead or not;
 ## - it says how much of it is rendered ahead ([method SoundBed.ahead]): none before a worker has made any - the control - then
 ##   what was made, less what a mix has taken;
-## - it is mixed over the bed it is laid on, and hands that bed the reading's level and gain.
+## - it is mixed over the bed it is laid on, and hands that bed the reading's level and gain;
+## - one set to duck (a song heard in the crowd) goes down by its duck while the voice it is laid under speaks, as a crowd does
+##   ([VoiceDuck]) - the control, one not set to duck, plays as loud under the voice as under silence.
 ##
 ## Run: a unit of tests/audio/audio_units_check.gd (`-- --only=song_bed_unit`)
 
@@ -61,6 +65,21 @@ func _init() -> void:
 	var again := _off(looped, 0.0, START + LENGTH + 0.05, START + 2.0 * LENGTH - 0.05, LENGTH)
 	_ok(_most(looped, int((START + LENGTH) * SR) + 2, whole) > 0.2 and again < 0.01,
 		"the control, looped: past its end it plays the file again from its start (off by %.4f)" % again)
+	# started into itself: from there in the file, sooner done; looped, again from there
+	var into_bed: SongBed = Bed.new(wav, START, false, 0.0, SR)
+	into_bed.into = 0.4
+	var in_it := into_bed.render(whole)
+	var off_in := _off(in_it, 0.0, START + 0.05, START + LENGTH - 0.4 - 0.05, -0.4)
+	var off_whole := _off(once, 0.0, START + 0.05, START + LENGTH - 0.4 - 0.05, -0.4)
+	var sooner := _most(in_it, int((START + LENGTH - 0.4) * SR) + 2, whole)
+	_ok(off_in < 0.01 and off_whole > 0.1 and sooner == 0.0,
+		"started 0.4 s into itself, it plays the file from 0.4 s in (off by %.4f; the control, from its first moment, off by %.4f) and is done 0.4 s sooner"
+		% [off_in, off_whole])
+	var round_bed: SongBed = Bed.new(wav, START, true, 0.0, SR)
+	round_bed.into = 0.4
+	var round := round_bed.render(whole)
+	var again_shifted := _off(round, 0.0, START + 0.6 + 0.05, START + 1.2 - 0.05, -0.4 + 0.6)
+	_ok(again_shifted < 0.01, "looped, it plays again from there (off by %.4f)" % again_shifted)
 	# its level
 	var half := Bed.new(wav, START, false, -6.0, SR).render(whole)
 	var ratio := _most(half, 0, whole) / maxf(_most(once, 0, whole), 1e-6)
@@ -134,6 +153,20 @@ func _init() -> void:
 	var want := 0.5 * sin(TAU * 441.0 * 0.25)
 	_ok(absf(base - 0.1) < 1e-6 and absf(song - want) < 0.01 and flat.told == 0.7 and flat.gain_db == -3.0,
 		"it is mixed over the bed it is laid on (%.3f, %.3f) and hands it the reading's level and gain" % [base, song])
+	var spoken := PackedVector2Array()
+	spoken.resize(int(2.5 * SR))
+	for i in spoken.size():
+		spoken[i] = Vector2.ONE * 0.3 * sin(TAU * 200.0 * float(i) / SR)
+	var at := int((START + 0.4) * SR)
+	var heard := func(ducks: float, voice: PackedVector2Array) -> float:
+		var b := SongBed.new(wav, START, false, 0.0, SR)
+		b.duck = ducks
+		var o := b.mix(voice.duplicate())
+		return absf(o[at].x - voice[at].x) / maxf(absf(_left(0.4)), 0.0001)
+	var down := float(heard.call(VoiceDuck.DUCK, spoken))
+	_ok(absf(down - db_to_linear(-VoiceDuck.DUCK)) < 0.03 and float(heard.call(VoiceDuck.DUCK, silent)) > 0.99,
+		"set to duck, it goes down by its duck while the voice speaks (%.3f), and plays whole under silence" % down)
+	_ok(float(heard.call(0.0, spoken)) > 0.99, "control: not set to duck, it plays as loud under the voice")
 	Files.remove_tree(_scratch)
 	if _fails.is_empty():
 		print("song_bed_unit: ALL OK")

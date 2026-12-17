@@ -263,6 +263,8 @@ void fragment() {
 		own = mix(1.0, (0.6 + 0.8 * fract(tag * 7.31)) * (0.55 + 0.9 * wander), apart);
 	}
 	emit += color * (glow * own * inst_lit + inst_glow) * 1.6;
+	// ...and a copy's lit windows, in their own color (divided by the copy's tint, which EMISSION is multiplied by)
+	emit += copy_window_light(tag) / max(inst_tint, vec3(0.05));
 	// The play of light (Props.PLAYS). Where the flames are is the renderer's business, so what catches them is made of
 	// surface: a patch of layers or a flake is a small mirror facing its own way, colored as a metal is
 	vec3 nrm = NORMAL;

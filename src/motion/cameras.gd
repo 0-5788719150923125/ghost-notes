@@ -19,6 +19,11 @@ class_name Cameras
 ## up ([method sway_at]), a function of show time, so a render sways as the live show did. Such a sort's row is `held`, and it
 ## declares the whole of [constant HELD]; the creator's head sways by its own performance ([HeadPlan]), never by [method sway_at].
 ##
+## CAMERAS THAT TAKE TURNS ([method turns_at]): a sort that declares `from` sees the show for a turn of it - from where its Takes
+## over at puts it, a share of the show's length (drawn either way by its Drawn ± and the episode's number), until the next one's
+## turn begins - cut to, or flown to over its `glide`. Such a sort is seen wherever its format is ([method seen]) and may be
+## listed more than once, each entry a turn of its own (the city's: overhead, over a district, in a street).
+##
 ## AN UNKNOWN NAME IS AN ERROR: a field its sort does not declare, or an entry of no known sort, is reported once ([method value],
 ## [method sway_at]) and reads 0; docs.py holds every literal key read to some sort's fields, and [constant HELD] whole.
 ##
@@ -102,12 +107,26 @@ const REGISTRY := {
 	"circle": {"format": "city", "label": "Circling", "kept": "The city is always seen from here.",
 		"blurb": "Circles the city lazily from high above, the whole of it in view, rising and falling a little and drawing nearer and farther as it goes.",
 		"fields": {
+			"from": {"label": "Takes over at", "type": "fraction", "default": 0.0,
+				"blurb": "How far into the show its turn begins: 0 the first frame, 0.5 halfway. The cameras take turns in the order their turns begin, each until the next takes over."},
+			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.0,
+				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
+			"glide": {"label": "Arrives over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 0.0,
+				"blurb": "How it takes over: 0 a cut; more flies there from the camera before it over that many seconds, eased."},
 			"height": {"label": "Height", "type": "share", "min": 0.1, "step": 0.05, "default": 1.2,
 				"blurb": "How high it circles, in widths of the city."},
 			"reach": {"label": "Distance", "type": "share", "min": 0.2, "max": 3.0, "step": 0.05, "default": 0.85,
 				"blurb": "How far out from the city's middle, in widths of the city."},
 			"speed": {"label": "Speed (°/s)", "type": "number", "min": 0.0, "max": 12.0, "step": 0.1, "default": 1.5,
 				"blurb": "How fast it goes round: 1.5 is once round in four minutes."},
+			"ease_in": {"label": "Eases in (s)", "type": "seconds", "max": 120.0, "step": 1.0, "default": 25.0,
+				"blurb": "How long it takes to come up to its Speed from still, gently, once its turn begins: 0 at speed from the first frame."},
+			"nearer": {"label": "Nearer", "type": "fraction", "max": 0.6, "default": 0.2,
+				"blurb": "How much nearer the city's middle it comes over Comes in over, a share of its Distance, still looking at the same place: 0 it holds its distance."},
+			"lower": {"label": "Lower", "type": "fraction", "max": 0.7, "default": 0.35,
+				"blurb": "How much lower it comes over Comes in over, a share of its Height: the lower it comes, the more it tilts up to keep looking at the same place, the city seen more from its side."},
+			"over": {"label": "Comes in over (s)", "type": "seconds", "min": 1.0, "max": 300.0, "step": 1.0, "default": 90.0,
+				"blurb": "Over how many seconds of its turn it comes Nearer and Lower, eased at both ends; then it holds there."},
 			"start": {"label": "Starts at (°)", "type": "degrees", "default": 35.0,
 				"blurb": "Where round the city it begins."},
 			"wander": {"label": "Wander", "type": "fraction", "step": 0.05, "default": 0.35,
@@ -115,6 +134,52 @@ const REGISTRY := {
 			"miniature": {"label": "Miniature", "type": "fraction", "step": 0.05, "default": 0.75,
 				"blurb": "How much it looks like a tilt-shift photograph of a model: a narrow band in focus where it looks, everything nearer and farther soft. 0 sharp throughout."},
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 70.0, "default": 30.0,
+				"blurb": "How much it takes in, across the frame's short side."},
+		}},
+	"aerial": {"format": "city", "label": "Over a district",
+		"blurb": "Lower and nearer: circles one district of the city slowly, the streets and roofs round it filling the frame, the rest of the city beyond.",
+		"fields": {
+			"from": {"label": "Takes over at", "type": "fraction", "default": 0.34,
+				"blurb": "How far into the show its turn begins: 0 the first frame, 0.5 halfway. The cameras take turns in the order their turns begin, each until the next takes over."},
+			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.04,
+				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
+			"glide": {"label": "Arrives over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 0.0,
+				"blurb": "How it takes over: 0 a cut; more flies there from the camera before it over that many seconds, eased."},
+			"off": {"label": "Off the middle", "type": "share", "max": 0.5, "default": 0.2,
+				"blurb": "How far from the city's middle the district it circles is, in widths of the city: which way is drawn by the episode's number."},
+			"height": {"label": "Height", "type": "share", "min": 0.05, "max": 1.5, "default": 0.3,
+				"blurb": "How high it circles, in widths of the city."},
+			"reach": {"label": "Distance", "type": "share", "min": 0.05, "max": 1.5, "default": 0.28,
+				"blurb": "How far out from the district's middle, in widths of the city."},
+			"speed": {"label": "Speed (°/s)", "type": "number", "min": 0.0, "max": 12.0, "step": 0.1, "default": 2.4,
+				"blurb": "How fast it goes round."},
+			"wander": {"label": "Wander", "type": "fraction", "step": 0.05, "default": 0.3,
+				"blurb": "How much it rises, falls, nears and draws back as it goes round: 0 a perfect circle."},
+			"miniature": {"label": "Miniature", "type": "fraction", "step": 0.05, "default": 0.8,
+				"blurb": "How much it looks like a tilt-shift photograph of a model: a narrow band in focus where it looks, everything nearer and farther soft. 0 sharp throughout."},
+			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 70.0, "default": 34.0,
+				"blurb": "How much it takes in, across the frame's short side."},
+		}},
+	"street": {"format": "city", "label": "In a street",
+		"blurb": "Down in one of the city's streets between its towers, over its lights, drifting slowly along it and looking along it, the towers rising either side and the street running off to its end.",
+		"fields": {
+			"from": {"label": "Takes over at", "type": "fraction", "default": 0.67,
+				"blurb": "How far into the show its turn begins: 0 the first frame, 0.5 halfway. The cameras take turns in the order their turns begin, each until the next takes over."},
+			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.04,
+				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
+			"glide": {"label": "Arrives over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 0.0,
+				"blurb": "How it takes over: 0 a cut; more flies there from the camera before it over that many seconds, eased."},
+			"core": {"label": "Near the middle", "type": "fraction", "min": 0.05, "step": 0.05, "default": 0.5,
+				"blurb": "How near the city's middle its street runs: 0.5 one in the middle half; which one is drawn by the episode's number."},
+			"height": {"label": "Height (cm)", "type": "centimeters", "min": 0.1, "max": 20.0, "default": 4.0,
+				"blurb": "How high over the street the lens is, on the model: low, it is among the street's lights and in its fog; higher, over them, the street runs off clear between the towers."},
+			"speed": {"label": "Speed (cm/s)", "type": "number", "min": 0.0, "max": 10.0, "step": 0.05, "default": 0.6,
+				"blurb": "How fast it drifts along the street, on the model; it stops short of the street's end."},
+			"rise": {"label": "Looks up (°)", "type": "degrees", "min": -30.0, "max": 60.0, "default": 8.0,
+				"blurb": "How far up from level it looks: more takes in the towers' tops."},
+			"miniature": {"label": "Miniature", "type": "fraction", "step": 0.05, "default": 0.2,
+				"blurb": "How much it looks like a tilt-shift photograph of a model: a narrow band in focus where it looks, everything nearer and farther soft. 0 sharp throughout."},
+			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 90.0, "default": 52.0,
 				"blurb": "How much it takes in, across the frame's short side."},
 		}},
 	"chair": {"format": "dispatch", "label": "From the chair", "kept": "The desk is seen from the chair.", "held": true,
@@ -444,7 +509,65 @@ static func sanitize(raw: Variant, fill := false, fmt := "") -> Array:
 static func seen(sorts: Array, registered: PackedStringArray) -> Array:
 	return sorts.filter(func(e: Variant) -> bool:
 		var sort := String((e as Dictionary).get("sort", "")) if e is Dictionary else String(e)
-		return not kept(sort).is_empty() or registered.has(sort))
+		return not kept(sort).is_empty() or registered.has(sort) or takes_turns(sort))
+
+
+## Whether cameras of [param sort] take turns over the show ([method turns_at]): it declares `from`.
+static func takes_turns(sort: String) -> bool:
+	return declares(sort, "from")
+
+
+## A camera's turn: its entry and its place in the list, when the turn began (show seconds), and the turn before it (its entry,
+## place and start; an empty entry for the first), for a turn that flies in.
+class Turn:
+	var entry := {}
+	var index := -1
+	var t0 := 0.0
+	var before := {}
+	var before_index := -1
+	var before_t0 := 0.0
+
+
+## When each turn-taking entry of [param list] begins in a show [param length] seconds long, drawn with [param seed]: `[[start,
+## index]]` in the order they begin, the first at 0 whatever it says. An entry of no turn-taking sort is left out.
+static func turn_starts(list: Array, length: float, seed: int) -> Array:
+	var out: Array = []
+	for i in list.size():
+		var e: Dictionary = list[i]
+		if not takes_turns(String(e.get("sort", ""))):
+			continue
+		var drawn := value(e, "drawn")
+		var r := Roll.unit(seed, "camera turn %d" % i) * 2.0 - 1.0
+		out.append([clampf((value(e, "from") + r * drawn) * length, 0.0, maxf(length, 0.0)), i])
+	out.sort_custom(func(a: Array, b: Array) -> bool:
+		return float(a[0]) < float(b[0]) or (float(a[0]) == float(b[0]) and int(a[1]) < int(b[1])))
+	if not out.is_empty():
+		out[0][0] = 0.0
+	return out
+
+
+## The turn at show time [param t] of the turn-taking entries of [param list], in a show [param length] seconds long (0 while it
+## is not known: the first turn alone), drawn with [param seed]: null where none of them takes turns. [param starts] is [method
+## turn_starts]' answer where the caller keeps it.
+static func turns_at(list: Array, t: float, length: float, seed: int, starts: Array = []) -> Turn:
+	if starts.is_empty():
+		starts = turn_starts(list, length, seed)
+	if starts.is_empty():
+		return null
+	var at := 0
+	if length > 0.0:
+		for k in starts.size():
+			if float(starts[k][0]) <= t:
+				at = k
+	var turn := Turn.new()
+	turn.index = int(starts[at][1])
+	turn.entry = list[turn.index]
+	turn.t0 = float(starts[at][0])
+	if at > 0:
+		turn.before_index = int(starts[at - 1][1])
+		turn.before = list[turn.before_index]
+		turn.before_t0 = float(starts[at - 1][0])
+	return turn
 
 
 ## Where [param entry]'s aim has wandered to at show time [param t] (meters, off what it looks at): its Sway over [constant SWAY],
@@ -541,13 +664,24 @@ class InForce:
 	var _made := false
 
 	func entry(raw: Array, fmt: String, sort: String) -> Dictionary:
+		_take(raw, fmt, sort)
+		return _entry
+
+	## The format's whole list in force ([method Cameras.sanitize], filled), as [method entry] keeps it.
+	func list(raw: Array, fmt: String) -> Array:
+		_take(raw, fmt, _sort)
+		return _list
+
+	var _list: Array = []
+
+	func _take(raw: Array, fmt: String, sort: String) -> void:
 		if not _made or sort != _sort or fmt != _fmt or raw != _raw:
-			_entry = Cameras.entry_of(Cameras.sanitize(raw, true, fmt), sort)
+			_list = Cameras.sanitize(raw, true, fmt)
+			_entry = Cameras.entry_of(_list, sort)
 			_raw = raw.duplicate(true)
 			_fmt = fmt
 			_sort = sort
 			_made = true
-		return _entry
 
 
 ## A shot `{eye, at, fov}` (meters, degrees) as a camera transform.

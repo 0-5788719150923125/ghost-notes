@@ -8,9 +8,9 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Actor](actor.md) (28 steps) - a person made from video of them, their face and their voice learned on this machine, who then reads a note in their own room.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Cartoon](cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
-- [Components](components.md) (20 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
+- [Components](components.md) (21 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Delivery](delivery.md) (129 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
-- [Environment](surroundings.md) (28 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
+- [Environment](surroundings.md) (29 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
@@ -143,9 +143,12 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 - [`chorus.gd`](../src/audio/chorus.gd) **Chorus** - when a voice of a corpus speaks, on the show's clock, for as long as the show runs
 - [`chorus_bed.gd`](../src/audio/chorus_bed.gd) **ChorusBed** - a crowd heard under a voice
 - [`crowd.gd`](../src/audio/crowd.gd) **Crowd** - a distribution of voices
+- [`crowd_mix.gd`](../src/audio/crowd_mix.gd) **CrowdMix** - how a crowd is heard, set by hand as it plays
+- [`crowd_moves.gd`](../src/audio/crowd_moves.gd) **CrowdMoves** - the voices of a crowd that move as they talk, each one straight walk past the listener
 - [`echo.gd`](../src/audio/echo.gd) **Echo** - content re-localization
 - [`harmonic_signature.gd`](../src/audio/harmonic_signature.gd) **HarmonicSignature** - a perceptual, loudness-invariant descriptor of the recent audio, plus a cosine-LSH (SimHash) seed derived from it, so the same music reconstructs the same visuals even when re-encoded, cut apart or ...
 - [`heard_wave.gd`](../src/audio/heard_wave.gd) **HeardWave** - the heard audio's waveform (`AudioFeatures.wave`), for what draws a sound as it is (a scope)
+- [`media_feed.gd`](../src/audio/media_feed.gd) **MediaFeed** - what an address plays, opened the way a media player opens one, and kept
 - [`mixer.gd`](../src/audio/mixer.gd) **Mixer** - every heard thing a track on one mixer
 - [`signal_scope.gd`](../src/audio/signal_scope.gd) **SignalScope** - what an oscilloscope draws of a signal, as data (data/scopes/, `SCHEMA`)
 - [`song_bed.gd`](../src/audio/song_bed.gd) **SongBed** - a song laid under a voice
@@ -156,6 +159,7 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 - [`still_clock.gd`](../src/audio/still_clock.gd) **StillClock** - whether a show stands still, from the show time a sound's player is handed each tick (`SynthPlayer`)
 - [`synth_player.gd`](../src/audio/synth_player.gd) **SynthPlayer** - a sound made as the show plays, kept a little ahead of it in a player of its own on the mixer's track for what the show makes (`Mixer`
 - [`synth_voices.gd`](../src/audio/synth_voices.gd) **SynthVoices** - the voices a synthesized sound is rung with (the one synthesizer's, made sample by sample
+- [`voice_duck.gd`](../src/audio/voice_duck.gd) **VoiceDuck** - a sound kept behind the voices it is heard under
 - [`voice_lift.gd`](../src/audio/voice_lift.gd) **VoiceLift** - the voice always heard over what is made as it plays, by lifting the voice, never by lowering the rest
 
 ### `render/` - Drawing
@@ -490,6 +494,7 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`library_voices.gd`](../src/voice/library_voices.gd) **LibraryVoices** - the voices kept for every note on the Dex's shelves (`KeptShelf`, `VoiceLibrary`)
 - [`phonemes.gd`](../src/voice/phonemes.gd) **Phonemes** - the phoneme inventory and the text-to-phoneme expansion
 - [`phrasing.gd`](../src/voice/phrasing.gd) **Phrasing** - sentence-level prominence, derived from the text
+- [`placed_sound.gd`](../src/voice/placed_sound.gd) **PlacedSound** - a sound heard from where a voice would be
 - [`room_fx.gd`](../src/voice/room_fx.gd) **RoomFX** - the room, decided once and rendered by two engines
 - [`room_mark.gd`](../src/voice/room_mark.gd) **RoomMark** - where the room under a reading's voice changes, at a frame of its take (`ReadingJoin.marks`)
 - [`speech.gd`](../src/voice/speech.gd) **Speech** - who is speaking at a moment, and how far their mouth is open, for a drawn character's mouth
@@ -636,6 +641,7 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 - [`act_marks.gd`](../src/reading/act_marks.gd) **ActMarks** - a note whose words carry acts
 - [`cartoon_marks.gd`](../src/reading/cartoon_marks.gd) **CartoonMarks** - what a voiced cartoon's script marks beside its words, each timed at the word after it as the take says it - the script's spoken words matched to the take's own as head marks are ([method ...
 - [`chorus_bank.gd`](../src/reading/chorus_bank.gd) **ChorusBank** - the note's corpus copies said and kept with the episode open as its chorus, and THE EPISODE'S OWN CROWD where it was written one (its step `STEP`
+- [`crowd_card.gd`](../src/reading/crowd_card.gd) **CrowdCard** - the note's Crowd
 - [`delivery_design.gd`](../src/reading/delivery_design.gd) **DeliveryDesign** - one delivery a note says tuned with a designer
 - [`delivery_hearing.gd`](../src/reading/delivery_hearing.gd) **DeliveryHearing** - words said with a delivery and without it, heard as numbers
 - [`delivery_lab.gd`](../src/reading/delivery_lab.gd) **DeliveryLab** - one delivery a note says, worked on in one place (Lab… on its entry on the Voice card, `DeliverySection`)
@@ -724,7 +730,8 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`carry_ways.gd`](../src/world/carry_ways.gd) **CarryWays** - the ways a thing is carried over a set
 - [`cast_rows.gd`](../src/world/cast_rows.gd) **CastRows** - what a voiced cartoon brings the Format card (the `animation` part's `card`
 - [`censor_part.gd`](../src/world/censor_part.gd) **CensorPart** - marked words hidden over the finished frame wherever the eye sees them on a screen
-- [`circling_part.gd`](../src/world/circling_part.gd) **CirclingPart** - the world's eye circling what stands, lazily, from high above
+- [`circling_part.gd`](../src/world/circling_part.gd) **CirclingPart** - the world's eye over what stands, its cameras taking turns over the show (`Cameras.turns_at`
+- [`city_lights.gd`](../src/world/city_lights.gd) **CityLights** - a city's lights as the scene has them now, over what a `DistributedPart` stands
 - [`clipped_photos_part.gd`](../src/world/clipped_photos_part.gd) **ClippedPhotosPart** - photos paper-clipped to a book's pages, lifted off while the words under them are read
 - [`contact_sounds.gd`](../src/world/contact_sounds.gd) **ContactSounds** - what hands do heard
 - [`cord_lay.gd`](../src/world/cord_lay.gd) **CordLay** - cords laid between things as a row says (a layout recipe's row, `Layout`)

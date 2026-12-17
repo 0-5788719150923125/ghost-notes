@@ -192,6 +192,8 @@ var workspace := "reading":
 ## episode's table), and a Sound's song laid over it ([SongUnder]).
 var bed: ReadingBed = ReadingBed.new()
 var _song_card: SoundCard = null   # the note's Sound, whose song is laid under the reading ([SongUnder])
+var _crowd_card: CrowdCard = null  # the note's Crowd: how its crowd is heard and drawn ([method crowd_mix])
+var _level_heard := 0.0            # the voices' Level as last seen, so a kept take playing says when it moves
 
 ## What each card adds to the document a format is drawn from, beside the format's ([member publish]): a card's block key ->
 ## `() -> Dictionary`, merged in ([method book_document]) - the Environment card's `environment`. A card hands its own; none
@@ -328,10 +330,16 @@ func _process(delta: float) -> void:
 	_process_persist()
 	_plan_landed()
 	_cue_tick()
-	# the take heard at its input gain and as loud as the Voice card's Level says, the moment it says it
-	var heard_db := _take_gain() + _cast.level_db()
+	# the take heard at its input gain (the voices' Level is in it, against what is laid under them: [method
+	# ReadingCast.voice_gain])
+	var heard_db := _take_gain()
 	if not is_equal_approx(Spectrum.take_db, heard_db):
 		Spectrum.take_db = heard_db
+	# ...so a kept take playing is as it was joined: the voices' Level moved, it says so (Stop, then Play, says it live)
+	if not is_equal_approx(_level_heard, _cast.level_db()):
+		_level_heard = _cast.level_db()
+		if take_playing():
+			_stream.mark_stale()
 		# the audition whether or not a reading plays: it is not part of one, and would otherwise never be noticed to
 		# have finished
 	_audition.tick()
@@ -550,6 +558,31 @@ func _note_cards(producers: bool) -> void:
 		_add_block(built[key])
 		if built[key] is SoundCard:
 			_song_card = built[key]
+			# the words of each stream under the reading, for subtitles that show more than the reading's ([Subtitles] `voices`)
+			var sound: SoundCard = built[key]
+			document_parts["captions"] = func() -> Dictionary:
+				return {"captions": sound.captions()} if is_instance_valid(sound) else {}
+		if built[key] is CrowdCard:
+			_crowd_card = built[key]
+
+
+## How the note's crowd is heard and drawn, as its Crowd card has it ([CrowdMix]'s `{level, spread, duck, tiers}`, and its `use`
+## and `roll`): {} where it has none, as drawn.
+func crowd_mix() -> Dictionary:
+	return _crowd_card.capture() if _crowd_card != null and is_instance_valid(_crowd_card) else {}
+
+
+## How many readers the crowd's voices are drawn from: every one of the first voice's model ([method VoiceReaders.all]).
+func crowd_readers() -> int:
+	var names := cast_names()
+	var base: Dictionary = _cast.cfg_of(String(names[0])) if not names.is_empty() else {}
+	return VoiceReaders.all(_cast.voice_id_of(base)).size() if not base.is_empty() else 0
+
+
+## What the open episode keeps of its chorus ([method ChorusBank.said]), {} for none.
+func crowd_said() -> Dictionary:
+	var f := publish.feed()
+	return ChorusBank.said(f.folder()) if f != null and not f.folder().is_empty() else {}
 
 
 ## Which of a note's component cards this workspace shows, of [constant NoteCards.KEYS]: its row's
@@ -1703,7 +1736,7 @@ func _export_side(kept: String, body: String) -> Dictionary:
 	for k: Variant in [MIC_VOICE, MIC_GAIN]:
 		if was is Dictionary and (was as Dictionary).has(k):
 			(side as Dictionary)["book"][k] = (was as Dictionary)[k]
-	(side as Dictionary)["take_db"] = float((side as Dictionary).get("gain_db", 0.0)) + _cast.level_db()
+	(side as Dictionary)["take_db"] = float((side as Dictionary).get("gain_db", 0.0))
 	return side
 
 
@@ -1730,7 +1763,7 @@ func take_sig(body := "") -> String:
 		# asks this at every refresh (panel_fit_check)
 	var b := (Macros.dated(walk.body(_doc.shown() if _doc != null else "")) if body.is_empty() else body).strip_edges()
 	var cast := _cast.capture()
-	# (the Level is the take's as it is heard, never in it)
+	# (the Level counts below, and only where it is not 0, so takes kept at 0 stay the reading)
 	cast.erase("level")
 	var records := {}
 	var voices: Dictionary = cast.get("voices", {}) if cast.get("voices") is Dictionary else {}
@@ -1741,6 +1774,9 @@ func take_sig(body := "") -> String:
 			if String((v as Dictionary).get("id", "")) == id:
 				records[id] = v
 	var parts := [b, cast, records, Director.intro_hold, Director.outro_hold, bed.of(true).key, bed.level()]
+	# ...and the voices' Level, joined into the take against what is laid under them
+	if absf(_cast.level_db()) > 0.001:
+		parts.append(["voice level", _cast.level_db()])
 	# ...and the fade its sound goes out by at the end of an outro hold ([method ShowFeed.end_gain])
 	if Director.outro_hold > 0.0:
 		parts.append(["end fade", ShowFeed.END_FADE])
@@ -1951,6 +1987,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		return _take_stopped(parts)
 	var box := {"at": 0, "mixing": false}
 	var job := {"chunks": chunks, "parts": parts, "cfgs": cfgs, "turn": turn, "head": head, "intro": intro, "outro": outro,
+		"voice_gain": _cast.voice_gain(),
 		"fade": fade_len, "seed": hash(body), "env": env, "path": take_dir + "/take_%d.wav" % stamp, "sr": _sr, "body": body,
 			"bank": head_bank(), "feel": head_feel()}
 		# ...on a thread of its own, never the pool's: minutes of work in one of the pool's few low-priority places leave what the
@@ -1997,7 +2034,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 	Files.write_text(path.get_basename() + ".json", JSON.stringify({
 		"words": words, "phones": phones, "bookend": {"in": intro, "out": outro}, "sig": take_sig(body),
 			"sig_parts": _sig_parts.duplicate(),
-		"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain + _cast.level_db()}))
+		"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain}))
 	_set_status("Rendered %.1fs for export (%.0fs intro, %.0fs outro)." % [spoken, intro, outro])
 	return abs_path
 
@@ -2123,6 +2160,11 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 	# the recorder's input gain: the voice brought to [constant VOICE_LOUDNESS] as a microphone's gain would bring it (what is
 	# laid under it after is not what it is set by)
 	box["gain_db"] = clampf(VOICE_LOUDNESS - loudness_of(wet, int(job["sr"])), GAIN_LEAST, GAIN_MOST)
+	# the voices at their Level against what is laid under them
+	var voice_gain := float(job.get("voice_gain", 1.0))
+	if not is_equal_approx(voice_gain, 1.0):
+		for i in wet.size():
+			wet[i] *= voice_gain
 	var env: SoundBed = job["env"]
 	if env != null:
 		box["mixing"] = true

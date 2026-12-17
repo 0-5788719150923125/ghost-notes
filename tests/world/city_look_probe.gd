@@ -5,13 +5,15 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
+##       [--length=S] [--cameras=<the Camera card's list, as JSON>] [--environment=<the Environment's block, as JSON>]
 ##
 ## With no `--dir`, a fixture of its own: stand-in members written as a designer writes them (a tower of named parts, a glass
 ## light, a slab) and a night city's distributions over them, written to `dist/city_look/episode/`. An episode's own folder is
 ## read for its `distributions.json` and `plan.json`, and its members' makes for `makes.json` beside them (`{key: choice}`, as the
 ## note's set keeps them) or else the episode's own (`own.json`, as Generate keeps them), else stood in by the fixture's. Nothing
 ## is written there. `--mini` sets the camera's Miniature (the Camera card's), 0 sharp
-## throughout.
+## throughout. `--length=S` makes the show S seconds long (a silent song of that length), so the cameras take their turns where
+## they would in an episode that long (the episode's own take: `ffprobe` its `take.wav`).
 ##
 ## `--frames=N` times N frames at each moment on the graphics card and the app's thread (the engine's own measure of the stage's
 ## render), with its draws and triangles, its shadows' apart: as the show stands, with the copies casting no shadows, with no
@@ -189,12 +191,30 @@ func _run() -> void:
 	subs.words = words
 	subs.document = {"source": "", "title": "Rising High", "table": {"dir": _dir, "seed": _seed},
 		"parts": {"set": {"makes": makes}}}
+	var env_told: Variant = JSON.parse_string(_arg("environment", "")) if not _arg("environment", "").is_empty() else null
+	if env_told is Dictionary:
+		subs.document["environment"] = env_told
 	add_child(subs)
 	if format.bind_captions(subs):
 		subs.overlay_hidden = true
 	format.on_stage_resized(Vector2(_size))
 	if not _arg("mini", "").is_empty():
 		format.feed.cameras = [{"sort": "circle", "miniature": float(_arg("mini", "0"))}]
+	if not _arg("cameras", "").is_empty():
+		var listed: Variant = JSON.parse_string(_arg("cameras", ""))
+		if listed is Array:
+			format.feed.cameras = listed
+	if not _arg("length", "").is_empty():
+		var quiet := AudioStreamWAV.new()
+		quiet.mix_rate = 1000
+		quiet.format = AudioStreamWAV.FORMAT_8_BITS
+		var bytes := PackedByteArray()
+		bytes.resize(int(float(_arg("length", "0")) * 1000.0))
+		quiet.data = bytes
+		Spectrum._has_audio = true
+		Spectrum._player.stream = quiet
+		Spectrum.bookend_baked = true
+		print("city_look_probe: the show is %.1f s long" % Director.show_length())
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	var t0 := Time.get_ticks_msec()

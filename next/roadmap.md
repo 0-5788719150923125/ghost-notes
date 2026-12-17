@@ -42,12 +42,16 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   path, things the plan adds to the room.
 - **Copies** (copies.md) - a note's words are its copies: its own and the markdown files beside it, each read as a script, a
   brief, a corpus or notes; a corpus said by a crowd, a distribution of voices drawn for each episode (`Crowd`, `Chorus`,
-  `ChorusBank`, `ChorusBed`), a city's episode writing its own crowd (the step Crowd); next, the crowd on a card, heard from
-  where it stands, chapters.
+  `ChorusBank`, `ChorusBed`), a city's episode writing its own crowd (the step Crowd), heard as its Crowd card sets it
+  (`CrowdCard`, `CrowdMix`: Level, Spread, Duck, a level per tier, which crowd, Roll), some of it walking by or coming and going
+  (`CrowdMoves`), a corpus said by the episode's crowd among its lines; next, the crowd by ear, heard from where it stands,
+  chapters.
 - **City** (distributions.md) - many of a few props placed by layouts and laws, drawn by instancing, circled from above
   (`data/formats/city.json`, `DistributedPart`, `CirclingPart`), heard in a field of sounds (`SoundField`), seen through its air
-  and standing on its land (`AirField`, `Landform`, fog in layers `FogLayers`); its first episode, Rising High's, judged by eye and
-  ear; then `path`, the Distribution card, light that spills and growth.
+  and standing on its land (`AirField`, `Landform`, fog in layers `FogLayers`), seen in turns (overhead, a district, a street:
+  `Cameras.turns_at`, the overhead easing in and coming down), lit as the Environment says (`CityLights`: each member's glow,
+  flicker, windows, beams); its first episode, Rising High's, judged by eye and ear; then `path`, the Distribution card, light
+  that spills, windows of a member's own and growth.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `TopPart`, `LaidBookPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
   the block's thickness and its section - the gutter, a thick book open near an end (`BoundSection`) - the leaves going over
@@ -85,7 +89,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   backed up; left: old history thinned by age, a thing's history in the window, what an agent was asked beside what it changed.
 - **Writing and print** (books.md) - proposed: a long work written, heard and set for paper from one manuscript; first, one note
   to a PDF and a Word file; then history, a work of many parts, editions, covers.
-- **Sound** - the chorus by ear, as a cast of singers; lyrics aligned by Whisper; a piano roll on the Timeline; a key's mode;
+- **Sound** - a stream heard in the crowd by ear (`MediaFeed`, `PlacedSound`: its level, its place, its duck), its words heard by
+  Whisper for the voices reveal (`MediaFeed.hear`, `Subtitles` `voices`), judged in a video; the chorus by
+  ear, as a cast of singers; lyrics aligned by Whisper; a piano roll on the Timeline; a key's mode;
   the band by ear; sound effects judged by ear.
 - **Voices** - Manzanita by ear; delivery tuned by ear, with `{breath}`, `{sigh}` and `{um}` between words and the `energy`,
   `creak` and `smile` axes; varied sentence ends; the whisper revisited; the formant voice by ear.

@@ -1018,6 +1018,8 @@ const QUESTIONS := {
 		"blurb": "The format told its set stood."},
 	"stood_box": {"label": "What stands", "args": 0, "optional": true,
 		"blurb": "The box a format's distributions fill (m), empty before they stand: what a camera circles."},
+	"streets": {"label": "Streets", "args": 0, "optional": true,
+		"blurb": "The streets a format's distributions were laid along, each a line along the ground (m), none before they stand: what a camera goes down."},
 	"show_on": {"label": "Show on", "args": 3, "optional": true,
 		"blurb": "Whether a screen shows what its part draws at a moment, by its key."},
 	"still_between": {"label": "Still between", "args": 2, "optional": true,

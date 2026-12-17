@@ -22,6 +22,8 @@ const PREFIX := "crowd_"
 ## The most voices one crowd has, and the most lines all of them say between them (each a take kept and heard).
 const MOST := 64
 const SAID_MOST := 240
+## The most lines of a corpus any one voice of a crowd is given ([method shares]).
+const MOST_EACH := 24
 ## How many lines an episode's crowd is written with at least, and the most kept of them.
 const LINES_LEAST := 12
 const LINES_MOST := 120
@@ -155,20 +157,18 @@ static func files() -> Dictionary:
 ## Which of a corpus of [param lines] lines each of [param crowd]'s voices says, drawn with [param seed]: each its `says` of them
 ## (all where it says as many as there are), handed out from shuffled rounds so the lines go round the crowd evenly and every
 ## line is someone's once there are voices enough. All of them together held to [constant SAID_MOST], each voice's share
-## shrunk alike, never below one.
+## shrunk alike, never below one. A corpus with more lines than its voices' `says` together gives the rest to the voices heard
+## most ([method shares]), so a voice near enough to follow says more of them and repeats itself less.
 static func repertoires(crowd: Array[Member], lines: int, seed: int) -> Array[PackedInt32Array]:
 	var out: Array[PackedInt32Array] = []
 	if lines <= 0:
 		for v in crowd:
 			out.append(PackedInt32Array())
 		return out
-	var want := 0
-	for v in crowd:
-		want += mini(v.says, lines)
-	var scale := minf(1.0, float(SAID_MOST) / float(maxi(want, 1)))
+	var says := shares(crowd, lines)
 	var c := 0
-	for v in crowd:
-		var n := maxi(1, floori(float(mini(v.says, lines)) * scale))
+	for vi in crowd.size():
+		var n := says[vi]
 		var mine := PackedInt32Array()
 		var r := -1
 		var order := PackedInt32Array()
@@ -181,6 +181,32 @@ static func repertoires(crowd: Array[Member], lines: int, seed: int) -> Array[Pa
 			if not mine.has(line):
 				mine.append(line)
 		out.append(mine)
+	return out
+
+
+## How many lines each of [param crowd]'s voices is given of a corpus of [param lines]: its `says` (all where it says as many as
+## there are), every share shrunk alike to hold them all to [constant SAID_MOST], never below one; and where the corpus has lines
+## to spare, as many more of them as [constant SAID_MOST] allows handed to its voices by how loud each is (its level as a gain),
+## each to at most [constant MOST_EACH] or the corpus's.
+static func shares(crowd: Array[Member], lines: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var want := 0
+	for v in crowd:
+		want += mini(v.says, lines)
+	var scale := minf(1.0, float(SAID_MOST) / float(maxi(want, 1)))
+	var total := 0
+	for v in crowd:
+		out.append(maxi(1, floori(float(mini(v.says, lines)) * scale)))
+		total += out[out.size() - 1]
+	var spare := mini(SAID_MOST, lines) - total
+	if spare <= 0 or crowd.is_empty():
+		return out
+	var weight := 0.0
+	for v in crowd:
+		weight += db_to_linear(v.level)
+	for i in crowd.size():
+		var more := floori(float(spare) * db_to_linear(crowd[i].level) / maxf(weight, 0.000001))
+		out[i] = mini(out[i] + more, mini(MOST_EACH, lines))
 	return out
 
 

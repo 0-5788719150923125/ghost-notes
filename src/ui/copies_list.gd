@@ -29,9 +29,6 @@ var edit := Callable()
 ## Something said to the person: `(line: String) -> void`.
 var say := Callable()
 
-## A word: letters and digits, an apostrophe inside one.
-static var _word := RegEx.create_from_string("[\\p{L}\\p{N}][\\p{L}\\p{N}'’]*")
-
 var _block := {}
 ## Whether the block is the panel's to write: the note had one, or a setting here changed.
 var _held := false
@@ -129,7 +126,7 @@ func _watch(note: String) -> void:
 func _entry(copy: NoteCopies.Copy) -> EntryCard:
 	var read: Dictionary = NoteCopies.READS[copy.read]
 	var raw := FileAccess.get_file_as_string(copy.path) if FileAccess.file_exists(copy.path) else ""
-	var words := _word.search_all(Manuscript.unspoken(NoteCopies.words_of(raw))).size()
+	var words := Manuscript.word_count(NoteCopies.words_of(raw))
 	var line := "%s · %d word%s" % [String(read["label"]), words, "" if words == 1 else "s"]
 	var wrong := NoteCopies.wrong_of(raw) if not copy.own() else ""
 	if not wrong.is_empty():
@@ -164,12 +161,14 @@ func _fill(e: EntryCard, copy: NoteCopies.Copy) -> void:
 	if copy.read == "corpus":
 		var crowds := Crowd.files()
 		var crowded := crowds.has(String(copy.setting("crowd")))
-		for f: String in (NoteCopies.CROWD_FIELDS if crowded else NoteCopies.CORPUS_FIELDS):
+		var joined := String(copy.setting("crowd")) == NoteCopies.EPISODE_CROWD
+		for f: String in (NoteCopies.JOINED_FIELDS if joined else NoteCopies.CROWD_FIELDS if crowded
+			else NoteCopies.CORPUS_FIELDS):
 			rows[f] = (NoteCopies.FIELDS[f] as Dictionary).duplicate(true)
 		var said_by: Dictionary = rows["crowd"]
 		said_by["type"] = "choice"
-		said_by["options"] = [""] + crowds.keys()
-		said_by["labels"] = {"": "One voice"}
+		said_by["options"] = ["", NoteCopies.EPISODE_CROWD] + crowds.keys()
+		said_by["labels"] = {"": "One voice", NoteCopies.EPISODE_CROWD: "The episode's crowd"}
 		(said_by["labels"] as Dictionary).merge(crowds)
 		var names: PackedStringArray = voices.call() if voices.is_valid() else PackedStringArray()
 		if not names.is_empty():

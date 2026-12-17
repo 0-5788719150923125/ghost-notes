@@ -12,6 +12,8 @@ extends Node
 ## - it keeps its declared width: checked on every panel, the Cards one holding real long titles;
 ## - nothing on a card scrolls of its own ([TextField]): what would take the wheel from the panel, found
 ##   by walking what is on the cards (a window is a place of its own);
+## - the Episode card lists its episodes as entries: a click on one opens it and its script, and its × pressed twice takes it away
+##   (control: pressed once, it is still there); the trash is a plain delete here, so the author's never fills;
 ## - a Refine opened from one of its cards docks beside the cards, inside the panel ([RefineDock]): the panel widens by it and
 ##   stands the window's height, and folded it narrows back to its own width and its short height (control: a three-row panel
 ##   with none docked is short).
@@ -89,6 +91,7 @@ func _run() -> void:
 	await _check_width("Letter", _letter._panel)
 	await _check_long_items_would_widen()
 	await _check_episode_entry_follows()
+	await _check_episode_entries()
 	await _check_rows_named()
 	await _check_short_panel_is_not_stretched()
 	await _check_refine_docks()
@@ -368,27 +371,71 @@ func _check_width(name: String, panel: SidePanel_) -> void:
 		go.text = "Play"
 
 
-## The episode's entry follows its plan: an episode made while it was open shows as made, not "(Not made
-## yet)". The control is the entry before the panel looks again - the stale one.
+## The episode's entry follows its plan: an episode made while it was open shows as made, not "Not made yet",
+## and stands out as the one open. The control is the entry before the panel looks again - the stale one.
 func _check_episode_entry_follows() -> void:
-	var pick: OptionButton = _show._pick
 	var fresh := Episode.open("fit-check", 13)
 	Files.remove(fresh.file_of("plan"))       # a run before this one made it
 	_show._knobs["seed"] = 13
 	_show._open_episode()
-	var at := _show._seeds.find(13)
-	_ok(at >= 0 and pick.get_item_text(at).ends_with("(not made yet)"),
-		"a fresh episode is listed as not made yet (%s)" % (pick.get_item_text(at) if at >= 0 else "missing"))
+	var entry := _episode_entry(13)
+	_ok(entry != null and entry.name_label.text == "Not made yet" and entry.open,
+		"a fresh episode is listed as not made yet, the one open (%s)" % (entry.name_label.text if entry != null else "missing"))
 	Episode.open("fit-check", 13).write_json("plan", {"episode_title": "Made While You Watched",
 		"spread": {"positions": [{"name": "Past"}]}})
-	_ok(pick.get_item_text(at).ends_with("(not made yet)"), "control: the entry is stale until the panel looks again")
+	_ok(_episode_entry(13).name_label.text == "Not made yet", "control: the entry is stale until the panel looks again")
 	_show._refresh()
-	_ok(pick.get_item_text(at).ends_with("Made While You Watched") and pick.selected == at
-		and pick.text.ends_with("Made While You Watched"),
-		"its entry takes the title once the plan lands, shown on the button (%s)" % pick.text)
+	entry = _episode_entry(13)
+	_ok(entry != null and entry.name_label.text == "Made While You Watched" and entry.open
+		and entry.line_label.text.begins_with("#13"),
+		"its entry takes the title once the plan lands (%s)" % (entry.name_label.text if entry != null else "missing"))
 	Files.remove(fresh.file_of("plan"))
 	_show._knobs["seed"] = 11
 	_show._open_episode()
+
+
+## A click on an episode's entry opens it and its script; its × pressed twice takes it off the list and the disk.
+func _check_episode_entries() -> void:
+	for s: int in [21, 22]:
+		var ep := Episode.open("fit-check", s)
+		ep.write_json("plan", {"episode_title": "Listed %d" % s, "spread": {"positions": [{"name": "Past"}]}})
+		Files.write_text(ep.file_of("script"), "Words of episode %d.\n" % s)
+	_show._fill_list()
+	var entry := _episode_entry(21)
+	_ok(entry != null and _show._episode.seed != 21, "CONTROL: episode 21 is listed, and another is open")
+	if entry == null:
+		return
+	entry.on_click.call()
+	await _settle()
+	_ok(_show._episode.seed == 21 and _show._script_window != null and _show._script_window.visible,
+		"a click on its entry opens episode 21 and its script")
+	if _show._script_window != null:
+		_show._script_window.hide()
+	Episode.discard = Files.remove_tree
+	var doomed := Episode.folder("fit-check", 22)
+	entry = _episode_entry(22)
+	_ok(entry != null and entry.line_label.text == "#22 · 4 words", "its entry counts its script's words (%s)"
+		% (entry.line_label.text if entry != null else "missing"))
+	if entry != null:
+		entry._x_pressed()
+		_ok(DirAccess.dir_exists_absolute(doomed) and _episode_entry(22) != null,
+			"CONTROL: its × pressed once takes nothing away")
+		entry._x_pressed()
+		await _settle()
+	_ok(not DirAccess.dir_exists_absolute(doomed) and _episode_entry(22) == null and _show._episode.seed == 21,
+		"pressed again, episode 22 is gone from the disk and the list, and the open one stays")
+	Episode.discard = Callable()
+	Files.remove_tree(Episode.folder("fit-check", 21))
+	_show._knobs["seed"] = 11
+	_show._open_episode()
+
+
+## The Episode card's entry for episode [param seed], null where it lists none.
+func _episode_entry(seed: int) -> EntryCard:
+	for e: Node in _show._list.get_children():
+		if e is EntryCard and int(e.get_meta("seed", -1)) == seed:
+			return e
+	return null
 
 
 ## The rows are what the episode has, called what its producer calls them: the plan's own word names each
@@ -431,17 +478,24 @@ func _check_rows_named() -> void:
 	_show._open_episode()
 
 
-## The control for the Cards panel: its episode list sized to its items again must push the panel out,
+## The control for the Cards panel: an episode's entry sized to its whole title must push the panel out,
 ## or the long titles never reached it.
 func _check_long_items_would_widen() -> void:
-	var pick: OptionButton = _show._pick
-	_ok(pick.item_count >= 2 and pick.get_item_text(0).length() > 80,
-		"the control is wrong - the Cards episode list holds %d item(s), not the long titles" % pick.item_count)
-	pick.fit_to_longest_item = true
+	var longest: EntryCard = null
+	for e: Node in _show._list.get_children():
+		if e is EntryCard and (longest == null or (e as EntryCard).name_label.text.length() > longest.name_label.text.length()):
+			longest = e
+	_ok(_show._list.get_child_count() >= 2 and longest != null and longest.name_label.text.length() > 80,
+		"the control is wrong - the Cards episode list holds %d entries, not the long titles" % _show._list.get_child_count())
+	if longest == null:
+		return
+	longest.name_label.clip_text = false
+	longest.name_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	await _settle()
 	var w := _cards._panel.get_combined_minimum_size().x
 	_ok(w > _cards._panel.custom_minimum_size.x + 50.0,
-		"the control is wrong - an episode list sized to its longest title left the panel at %.0f px" % w)
-	print("panel_fit_check: control - an episode list sized to its longest title makes the Cards panel %.0f px" % w)
-	pick.fit_to_longest_item = false
+		"the control is wrong - an episode's entry sized to its whole title left the panel at %.0f px" % w)
+	print("panel_fit_check: control - an episode's entry sized to its whole title makes the Cards panel %.0f px" % w)
+	longest.name_label.clip_text = true
+	longest.name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	await _settle()

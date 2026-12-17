@@ -1,15 +1,20 @@
 extends VBoxContainer
 class_name SoundCard
 
-## SoundCard - the note's Sound: what the show is timed by and heard with. ITS SONGS ARE A LIST, never a
-## source picked from a mode list: each song an entry of its own kind ([constant KINDS]: a song from a file, a song COMPOSED
-## for the note, another note's song), "+ Add a song" offering those kinds, and no song an empty list. WHICH SOUND TIMES THE
-## NOTE IS WORKED OUT FROM WHAT IS ATTACHED: with nothing else to time it (a Voice reading it, [method clock_elsewhere]) the
-## note is timed by its song, and plays one; beside a reading, every song from a file or another note is laid under the voice,
-## each from its Start at, once or looped, at its own Level - tracks of the one mix the reading is heard in ([SongUnder],
-## [Mixer]). Its block is `sound:`, the songs its `songs` (`{kind, path | note, start, loop, level}`) and the composed song's
-## settings at its top, where the composer reads them; a block written before the list names a `source` (or a Song's
-## `song: {path}`), read into the list ([method listed]) and written so at the card's next change.
+## SoundCard - the note's Sound: what the show is timed by and heard with. ITS SONGS ARE A LIST, never a source picked from a mode
+## list: each song an entry of its own kind ([constant KINDS]: a song from a file, a song COMPOSED for the note, another note's
+## song), "+ Add a song" offering those kinds, and no song an empty list. WHICH SOUND TIMES THE NOTE IS WORKED OUT FROM WHAT IS
+## ATTACHED: with nothing else to time it (a Voice reading it, [method clock_elsewhere]) the note is timed by its song, and plays
+## one; beside a reading, every song from a file or another note is laid under the voice, each from its Start at (a moment of its
+## own, as a link to a video starts it there) and coming in after its Shift by (a moment of the show), once or looped, at its own
+## Level - tracks of the one mix the reading is heard in ([SongUnder], [Mixer]). A STREAM is a song from an address ([MediaFeed]:
+## a video's page, a station or a stream, a file), fetched once and kept, laid under the reading as a file is - or IN THE CROWD,
+## heard from where a crowd's speaker would be ([PlacedSound]: its seat, presence, room, echo, lean and near) and ducked under the
+## voice as the crowd is ([member SongBed.duck]); the card moves a fetch and a placing along as it draws, and an export waits for
+## both ([method under_blocked]). Its block is `sound:`, the songs its `songs` (`{kind, path | note | address, start, into, loop,
+## level}`, a stream's `crowd` and its place) and the composed song's settings at its top, where the composer reads them; a block
+## written before the list names a `source` (or a Song's `song: {path}`), read into the list ([method listed]) and written so at
+## the card's next change.
 ##
 ## Composed, the card is choices, not a DAW: a REFERENCE (a song file the importer reads for its grid, key, chords, form, drums
 ## and melody - never its sound), the tempo and key (the reference's, or drawn), and its PARTS as entries ([EntryCard]): each its
@@ -47,9 +52,28 @@ const KINDS := {
 		"blurb": "A song composed for the note from its choices and its seed, every sound synthesized, the note's words sung."},
 	"note": {"label": "Another note's song",
 		"blurb": "The song another note plays: its composed mix (made again first, where its song changed since), or its file. Compose a song in a note of its own and add it here."},
+	"stream": {"label": "A stream",
+		"blurb": "Sound from an address, opened as a media player opens one: a video's page (YouTube and the many sites like it), a radio station's or a stream's address, or a file. Fetched once and kept, so the show always hears the same sound; beside a reading it is laid under the voice, or heard in the crowd as one more speaker there."},
 }
 ## The kinds of song laid under a reading: a composed song is timed by its own grid, so it plays in a note of its own.
-const UNDER_KINDS := ["file", "note"]
+const UNDER_KINDS := ["file", "note", "stream"]
+## Where a stream heard in the crowd stands among the crowd's voices: the dials a crowd's speaker has, kept in its entry.
+const CROWD_ROWS := {
+	"seat": {"type": "angle", "label": "Seat", "default": PlacedSound.PLACE["seat"],
+		"blurb": "Where it is heard from, in degrees round the listener: 0 straight ahead, 90 to the right, -90 to the left, 180 behind."},
+	"presence": {"type": "fraction", "label": "Presence", "default": PlacedSound.PLACE["presence"],
+		"blurb": "How close it is: 1 right here; lower, farther off, its highs dulled first the way air does, then quieter."},
+	"near": {"type": "fraction", "label": "Near", "default": PlacedSound.PLACE["near"],
+		"blurb": "Coming nearer and backing off now and then, as a crowd's voices do. 0 is still; higher, it moves farther and more often."},
+	"lean": {"type": "fraction", "label": "Lean", "default": PlacedSound.PLACE["lean"],
+		"blurb": "Swaying from one side to the other now and then. 0 is still."},
+	"room": {"type": "fraction", "label": "Room", "default": PlacedSound.PLACE["room"],
+		"blurb": "The space it is heard in: low a small close one, high a hall that rings on."},
+	"echo": {"type": "fraction", "label": "Echo", "default": PlacedSound.PLACE["echo"],
+		"blurb": "A repeat off a near wall: low it fuses with the sound, high a slapback heard apart."},
+}
+## Seconds between looks at a stream being fetched or placed.
+const STREAM_EVERY := 0.5
 ## What a song of a file or another note keeps of its own: its file or note, and where it starts, whether it loops and its level
 ## under a reading. A block written before the list kept them at its top.
 const SONG_FIELDS := ["path", "note", "start", "loop", "level"]
@@ -118,6 +142,8 @@ var _ref := {}                  # the reference as read, held (read from disk at
 var _ref_stamp_now := ""        # the chosen reference file as it stands: its path and when it last changed
 var _voices := {}               # the kept voices that can sing ([method Singers.kept]), read once a library version
 var _voices_at := -1
+var _stream_wait := 0.0         # seconds to the next look at the streams
+var _streams_said := ""         # the streams' lines at the last look: their entries said again when they change
 
 var _songs_box: VBoxContainer  # an entry a song ([EntryCard])
 var _none: Label                # what an empty list says
@@ -272,6 +298,8 @@ func playable() -> String:
 			return String(other_song(String(song.get("note", "")))["path"])
 		"file":
 			return String(song.get("path", ""))
+		"stream":
+			return MediaFeed.kept(String(song.get("address", "")))
 	return ""
 
 
@@ -360,10 +388,31 @@ func source() -> String:
 	return String(clock_song().get("kind", "none"))
 
 
-## The songs laid under what else times the note (a Voice reading it, [SongUnder]): `[{index, path, start, loop, level, key}]`
-## - its place in the list, its file, the show time it starts at, whether it loops, its level (dB, heard as it is set: [method
-## under_level]) and what changes when any but the level does; each song from a file or another note whose song is there, none
-## where nothing else times the note.
+## The words of each stream laid under the reading, as subtitles show them ([member Subtitles.document]'s `captions`): `[{who,
+## file, start, into, loop, length, level}]` - its title, the file of its words ([method MediaFeed.words_of]), when it comes in,
+## how far into itself, whether it loops, its length and its Level. A stream whose words are not heard yet is left out.
+func captions() -> Array:
+	var out: Array = []
+	for i in songs().size():
+		var song: Dictionary = songs()[i]
+		if String(song.get("kind", "")) != "stream":
+			continue
+		var address := String(song.get("address", ""))
+		var file := MediaFeed.words_of(address)
+		if file.is_empty():
+			continue
+		var about := MediaFeed.about(address)
+		out.append({"who": String(about.get("title", "stream")), "file": ProjectSettings.globalize_path(file),
+			"start": float(song.get("start", 0.0)), "into": float(song.get("into", 0.0)), "loop": bool(song.get("loop", false)),
+			"length": float(about.get("length", 0.0)), "level": under_level(i)})
+	return out
+
+
+## The songs laid under what else times the note (a Voice reading it, [SongUnder]): `[{index, path, start, into, loop, level,
+## duck, key}]` - its place in the list, its file, the show time it starts at, how far into itself it begins (seconds), whether
+## it loops, its level (dB, heard as it is set:
+## [method under_level]), how far it goes down while the voice speaks (dB, a stream in the crowd's) and what changes when any but
+## the level does; each song from a file, another note or a stream whose sound is there, none where nothing else times the note.
 func under_voice() -> Array:
 	var out: Array = []
 	if _clock_by.is_empty():
@@ -374,17 +423,32 @@ func under_voice() -> Array:
 		if not UNDER_KINDS.has(String(song.get("kind", ""))) or path.is_empty() or not FileAccess.file_exists(path):
 			continue
 		var start := maxf(float(song.get("start", 0.0)), 0.0)
+		var into := maxf(float(song.get("into", 0.0)), 0.0)
 		var loop := bool(song.get("loop", false))
-		out.append({"index": i, "path": path, "start": start, "loop": loop, "level": under_level(i),
-			"key": "%s@%d|%.3f|%s" % [path, FileAccess.get_modified_time(path), start, loop]})
+		var duck := VoiceDuck.DUCK if _in_crowd(song) else 0.0
+		out.append({"index": i, "path": path, "start": start, "into": into, "loop": loop, "level": under_level(i),
+			"duck": duck,
+			"key": "%s@%d|%.3f|%.3f|%s|%.1f" % [path, FileAccess.get_modified_time(path), start, into, loop, duck]})
 	return out
 
 
 ## The file song [param song] plays: its own, or another note's song where it is there; "" for none.
 func _path_of(song: Dictionary) -> String:
-	if String(song.get("kind", "")) == "note":
-		return String(other_song(String(song.get("note", "")))["path"])
+	match String(song.get("kind", "")):
+		"note":
+			return String(other_song(String(song.get("note", "")))["path"])
+		"stream":
+			var kept := MediaFeed.kept(String(song.get("address", "")))
+			if kept.is_empty() or not _in_crowd(song):
+				return kept
+			var placed := PlacedSound.path_for(kept, song)
+			return placed if FileAccess.file_exists(placed) else ""
 	return String(song.get("path", ""))
+
+
+## Whether stream [param song] is heard in the crowd: set so, beside a reading.
+func _in_crowd(song: Dictionary) -> bool:
+	return String(song.get("kind", "")) == "stream" and bool(song.get("crowd", false)) and not _clock_by.is_empty()
 
 
 ## Why an export may not be made yet for the songs under a reading, "" where nothing holds it back: another note's song, or a
@@ -401,6 +465,8 @@ func under_blocked() -> String:
 				return "the song laid under the reading is not there - %s" % String(other["why"]).trim_suffix(".")
 		elif kind == "file" and not String(song.get("path", "")).is_empty() and not FileAccess.file_exists(String(song["path"])):
 			return "the song laid under the reading, %s, is not there" % String(song["path"]).get_file()
+		elif kind == "stream" and not String(song.get("address", "")).strip_edges().is_empty() and _path_of(song).is_empty():
+			return "the stream laid under the reading is not kept yet - %s" % String(_stream_said(song)).trim_suffix(".")
 	return ""
 
 
@@ -521,10 +587,21 @@ func _said_of(i: int) -> Array:
 			return ["Composed", ("Not heard: this note is timed by its %s, and a song composed here cannot play beside it - "
 				+ "compose it in a note of its own and add that note's song.") % _clock_by.to_lower()]
 		return ["Composed", _ref_line() if i == 0 else _second_line()]
-	var laid := "Laid under the reading, from %s%s." % [_time_text(float(song.get("start", 0.0))),
-		", looped" if bool(song.get("loop", false)) else ", once"]
+	var laid := "Laid under the reading, from %s%s." % [_time_text(float(song.get("start", 0.0))), _played(song)]
 	var heard := laid if under else ("Plays from the transport below the stage: Space plays and pauses." if i == 0
 		else _second_line())
+	if kind == "stream":
+		var address := String(song.get("address", "")).strip_edges()
+		if address.is_empty():
+			return [Registry.label(KINDS, kind),
+				"No address yet: paste one - a video's page, a station's or a stream's, or a file's."]
+		var name := "♪  " + String(MediaFeed.about(address).get("title", MediaFeed.title_of(address)))
+		if _path_of(song).is_empty():
+			return [name, _stream_said(song)]
+		var length := float(MediaFeed.about(address).get("length", 0.0))
+		if _in_crowd(song):
+			heard = "Heard in the crowd, from %s%s." % [_time_text(float(song.get("start", 0.0))), _played(song)]
+		return [name, (Clock.text(length) + " · " if length > 0.0 else "") + heard]
 	if kind == "note":
 		var title := String(song.get("note", ""))
 		if title.strip_edges().is_empty():
@@ -542,6 +619,16 @@ func _said_of(i: int) -> Array:
 	if not FileAccess.file_exists(p):
 		return ["Missing: " + p.get_file(), "The song is not where the note says it is - choose it again."]
 	return ["♪  " + p.get_file().get_basename(), heard]
+
+
+## How song [param song] plays under a reading, for its line: from how far into itself, how long after the video's first frame,
+## and once or looped.
+static func _played(song: Dictionary) -> String:
+	var into := float(song.get("into", 0.0))
+	var start := float(song.get("start", 0.0))
+	return (", from %s in" % _time_text(into) if into > 0.0 else "") \
+		+ (", in at %s" % _time_text(start) if start > 0.0 else "") \
+		+ (", looped" if bool(song.get("loop", false)) else ", once")
 
 
 ## What a song after the first says where the note is timed by its song.
@@ -565,7 +652,7 @@ func _show_lines() -> void:
 ## song" offering what can be added now.
 func _draw_songs() -> void:
 	var stamp := JSON.stringify([_clock_by, songs().map(func(sg: Dictionary) -> Array:
-		return [sg.get("kind", ""), sg.get("path", ""), sg.get("note", "")])])
+		return [sg.get("kind", ""), sg.get("path", ""), sg.get("note", ""), sg.get("address", ""), sg.get("crowd", false)])])
 	_offer_songs()
 	if stamp == _songs_stamp:
 		_show_lines()
@@ -590,11 +677,15 @@ func _draw_songs() -> void:
 			en.opens.append(_button("Choose…", "Choose the song - a WAV, MP3, OGG or FLAC file.", _choose_file.bind(i)))
 		elif kind == "note":
 			en.opens.append(_note_row(i, row))
+		elif kind == "stream":
+			en.opens.append(_address_row(i, row))
 		elif kind == "composed" and _clock_by.is_empty() and _composed_box.get_parent() == _parked:
 			_parked.remove_child(_composed_box)
 			en.opens.append(_composed_box)
 		if UNDER_KINDS.has(kind) and not _clock_by.is_empty():
 			en.opens.append(_under_rows(i, row))
+		if kind == "stream" and not _clock_by.is_empty():
+			en.opens.append(_crowd_rows(i, row))
 		# a note's one song stands open until it is closed
 		if songs().size() == 1 and not _open_songs.has(en.key):
 			_open_songs[en.key] = true
@@ -649,7 +740,8 @@ func _add_kind(kind: String) -> void:
 			if String(clock_song().get("path", "")) == p:
 				chosen.emit(p))
 		return
-	songs().append({"kind": kind} if kind == "composed" else {"kind": kind, "note": ""})
+	songs().append({"kind": kind} if kind == "composed" else {"kind": kind, "address": ""} if kind == "stream"
+		else {"kind": kind, "note": ""})
 	_open_songs["%d:%s" % [songs().size() - 1, kind]] = true
 	_changed()
 
@@ -709,6 +801,126 @@ func _note_row(i: int, row: Dictionary) -> VBoxContainer:
 	return box
 
 
+## Stream [param i]'s address: pasted or typed, and fetched as it is taken.
+func _address_row(i: int, row: Dictionary) -> VBoxContainer:
+	var box := Controls.column(4)
+	var r := _row("Address", box)
+	var line := LineEdit.new()
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.placeholder_text = "https://..."
+	line.select_all_on_focus = true
+	line.text = String((songs()[i] as Dictionary).get("address", ""))
+	line.tooltip_text = "Where the sound comes from: a video's page (YouTube and the many sites like it), a radio station's or a stream's address, or a file on this computer. It is fetched once and kept: the show always hears the same sound, even with the page gone."
+	line.text_submitted.connect(func(t: String) -> void:
+		_take_address(i, t)
+		line.release_focus())
+	line.focus_exited.connect(func() -> void: _take_address(i, line.text))
+	r.add_child(line)
+	row["address"] = line
+	return box
+
+
+## An address typed into stream [param i], taken and fetched: why not said where it cannot be.
+func _take_address(i: int, t: String) -> void:
+	if i >= songs().size() or t.strip_edges() == String((songs()[i] as Dictionary).get("address", "")):
+		return
+	songs()[i]["address"] = t.strip_edges()
+	_changed()
+	if not t.strip_edges().is_empty():
+		var why := MediaFeed.fetch(t)
+		if not why.is_empty():
+			_say(why[0].to_upper() + why.substr(1) + ".")
+
+
+## Stream [param i] in the crowd or not, and where it stands there ([constant CROWD_ROWS]).
+func _crowd_rows(i: int, row: Dictionary) -> VBoxContainer:
+	var box := Controls.column(4)
+	var r := _row("Crowd", box)
+	var crowd := Button.new()
+	crowd.toggle_mode = true
+	crowd.focus_mode = Control.FOCUS_NONE
+	crowd.tooltip_text = "In the crowd: heard from where one of the crowd's speakers would be, nearer and farther as they are, and going down while the reading's voice speaks, as the crowd does. Off, it is laid under the reading as a song is."
+	Card.toggle_look(crowd, &"sound", "In the crowd")
+	Card.put_toggle(crowd, bool((songs()[i] as Dictionary).get("crowd", false)))
+	crowd.toggled.connect(func(on: bool) -> void:
+		if on:
+			songs()[i]["crowd"] = true
+		else:
+			(songs()[i] as Dictionary).erase("crowd")
+		_changed())
+	r.add_child(crowd)
+	if bool((songs()[i] as Dictionary).get("crowd", false)):
+		var place := SchemaForm.bound(CROWD_ROWS, func(k: String) -> Variant: return (songs()[i] as Dictionary).get(k),
+			func(k: String, v: Variant) -> void:
+				if v == null:
+					(songs()[i] as Dictionary).erase(k)
+				else:
+					songs()[i][k] = v
+				_changed(false)
+				_show_lines())
+		box.add_child(place)
+		row["place"] = place
+	row["crowd"] = crowd
+	return box
+
+
+## Where stream [param song]'s sound is while it is not there to play: fetched, placed, or why not.
+func _stream_said(song: Dictionary) -> String:
+	var address := String(song.get("address", "")).strip_edges()
+	var kept := MediaFeed.kept(address)
+	if kept.is_empty():
+		var at := MediaFeed.look(address)
+		match String(at["step"]):
+			"failed":
+				return "Not fetched: %s." % String(at["said"]).trim_suffix(".")
+			"":
+				return "Waiting to be fetched."
+		return String(at["said"])
+	var placed := PlacedSound.path_for(kept, song)
+	var why := PlacedSound.failed(placed)
+	return "Not placed in the crowd: %s." % why if not why.is_empty() else "Placing it in the crowd…"
+
+
+## Every stream moved along: fetched where it is not kept, placed in the crowd where it is heard there and not placed; their
+## entries said again as their lines change, and a stream that times the note handed on once it is kept ([signal baked]).
+func _look_at_streams() -> void:
+	var said := PackedStringArray()
+	for song: Dictionary in songs():
+		var address := String(song.get("address", "")).strip_edges()
+		if String(song.get("kind", "")) != "stream" or address.is_empty():
+			continue
+		var kept := MediaFeed.kept(address)
+		if kept.is_empty():
+			if MediaFeed.look(address)["step"] == "":
+				MediaFeed.fetch(address)
+		else:
+			if _in_crowd(song):
+				PlacedSound.begin(kept, song, PlacedSound.path_for(kept, song))
+			# ...and its words heard, for subtitles to show
+			MediaFeed.hear(address)
+		said.append(_path_of(song) + "|" + (_stream_said(song) if _path_of(song).is_empty() else "")
+			+ "|" + MediaFeed.words_of(address))
+	var now := "\n".join(said)
+	if now == _streams_said:
+		return
+	var was_playable := not _streams_said.is_empty() and source() == "stream"
+	_streams_said = now
+	_show_lines()
+	var p := playable()
+	if was_playable and source() == "stream" and not p.is_empty() and is_inside_tree():
+		baked.emit(p)
+
+
+func _process(delta: float) -> void:
+	_stream_wait -= delta
+	if _stream_wait > 0.0:
+		return
+	_stream_wait = STREAM_EVERY
+	if (_block.get("songs", []) as Array).any(func(sg: Variant) -> bool:
+			return sg is Dictionary and String((sg as Dictionary).get("kind", "")) == "stream"):
+		_look_at_streams()
+
+
 ## The notes with a song to pick, listed in [param pick] as they are now: every note with a Sound playing one, but this note;
 ## [param title] the one picked.
 func _list_notes(pick: OptionButton, title: String) -> void:
@@ -732,7 +944,8 @@ func _list_notes(pick: OptionButton, title: String) -> void:
 			pick.select(pick.item_count - 1)
 
 
-## Song [param i] under a reading: when it starts, whether it loops and its Level ([constant UNDER_ROWS]).
+## Song [param i] under a reading: how far into itself it starts (Start at), how long after the video's first frame it comes in
+## (Shift by), whether it loops and its Level ([constant UNDER_ROWS]).
 func _under_rows(i: int, row: Dictionary) -> VBoxContainer:
 	var box := Controls.column(4)
 	var ur := _row("Start at", box)
@@ -740,12 +953,12 @@ func _under_rows(i: int, row: Dictionary) -> VBoxContainer:
 	start_at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start_at.placeholder_text = "0:00"
 	start_at.select_all_on_focus = true
-	start_at.text = _time_text(float((songs()[i] as Dictionary).get("start", 0.0)))
-	start_at.tooltip_text = "The moment of the video the song starts at: minutes and seconds (1:30), or seconds (90). The video's opening hold counts: 0:00 is its first frame."
+	start_at.text = _time_text(float((songs()[i] as Dictionary).get("into", 0.0)))
+	start_at.tooltip_text = "Where in the song or clip it starts, as a link to a video starts it: minutes and seconds (0:15), or seconds (15). 0:00 its own first moment; looped, it plays again from there."
 	start_at.text_submitted.connect(func(t: String) -> void:
-		_take_start(i, t, start_at)
+		_take_time(i, "into", t, start_at)
 		start_at.release_focus())
-	start_at.focus_exited.connect(func() -> void: _take_start(i, start_at.text, start_at))
+	start_at.focus_exited.connect(func() -> void: _take_time(i, "into", start_at.text, start_at))
 	ur.add_child(start_at)
 	var loop := Button.new()
 	loop.toggle_mode = true
@@ -761,34 +974,47 @@ func _under_rows(i: int, row: Dictionary) -> VBoxContainer:
 		_changed(false)
 		_show_lines())
 	ur.add_child(loop)
+	var sr := _row("Shift by", box)
+	var shift_by := LineEdit.new()
+	shift_by.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shift_by.placeholder_text = "0:00"
+	shift_by.select_all_on_focus = true
+	shift_by.text = _time_text(float((songs()[i] as Dictionary).get("start", 0.0)))
+	shift_by.tooltip_text = "How long after the video's first frame it comes in: minutes and seconds (0:15), or seconds (15) of the video before it is heard. The video's opening hold counts; 0:00 it is heard from the first frame."
+	shift_by.text_submitted.connect(func(t: String) -> void:
+		_take_time(i, "start", t, shift_by)
+		shift_by.release_focus())
+	shift_by.focus_exited.connect(func() -> void: _take_time(i, "start", shift_by.text, shift_by))
+	sr.add_child(shift_by)
 	var level := SchemaForm.bound(UNDER_ROWS, func(_k: String) -> Variant: return (songs()[i] as Dictionary).get("level"),
 		func(_k: String, v: Variant) -> void:
 			songs()[i]["level"] = v
 			_changed(false))
 	box.add_child(level)
-	row["start"] = start_at
+	row["into"] = start_at
+	row["start"] = shift_by
 	row["loop"] = loop
 	row["level"] = level
 	return box
 
 
-## A time typed into song [param i]'s Start at ([param field]), taken: written where it reads as one, else the time it had shown
-## again.
-func _take_start(i: int, t: String, field: LineEdit) -> void:
+## A time typed into song [param i]'s Start at or Shift by ([param key] `into` or `start`, its [param field]), taken: written
+## where it reads as one, else the time it had shown again.
+func _take_time(i: int, key: String, t: String, field: LineEdit) -> void:
 	if i >= songs().size():
 		return
 	var song: Dictionary = songs()[i]
 	var at := Clock.parse(t) if not t.strip_edges().is_empty() else 0.0
-	if at >= 0.0 and absf(at - float(song.get("start", 0.0))) > 0.0005:
+	if at >= 0.0 and absf(at - float(song.get(key, 0.0))) > 0.0005:
 		if at > 0.0:
-			song["start"] = at
+			song[key] = at
 		else:
-			song.erase("start")
+			song.erase(key)
 		_changed(false)
 		_show_lines()
 	elif at < 0.0:
-		_say("Start at reads a time as 1:30 or 90 seconds.")
-	field.text = _time_text(float(song.get("start", 0.0)))
+		_say("%s reads a time as 1:30 or 90 seconds." % ("Start at" if key == "into" else "Shift by"))
+	field.text = _time_text(float(song.get(key, 0.0)))
 
 
 ## [param t] seconds as the clock says it, with its tenths where it has them.

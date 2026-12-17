@@ -4,12 +4,17 @@
 // a hollow sunk below its region's floor), thins toward its top as `settle` says (Effects.fog_layer's profile), is cut into patches and swirls by
 // noise carried on its wind (Effects.FOG_SHAPES' curves), drawn into falling streaks by `fall`, and fades out past its reach. It
 // is its color in the light it is in, plus its own glow and the light below it (`glow_map`, strongest near its floor), and the
-// world's own fog lies between it and the eye. Its noise is a lattice of random numbers read through the filter (one fetch a
-// noise). Every number is the show's clock, never TIME.
+// world's own fog lies between it and the eye. AN EYE INSIDE A LAYER sees it clear near by, thickening over CLEAR of the layer's
+// depths: its thickness is what it hides looked straight down through, which looked along a street would close a few
+// centimeters off. ITS SWIRLS ROLL (`more.w`): warped by a field drifting its own way and lifted by a swell running along the
+// wind. WHAT THE LAYERS HIDE TOGETHER IS NEVER MORE THAN `hide_most`, so a camera near them is never washed white. Its noise is a
+// lattice of random numbers read through the filter (one fetch a noise). Every number is the show's clock, never TIME.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
 
 #define MOST 4
+// How many of a layer's own depths an eye inside it sees it thicken over.
+const float CLEAR = 4.0;
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler3D lattice : filter_linear, repeat_enable;
@@ -23,7 +28,8 @@ uniform vec4 way[MOST];     // the wind's way (x, z: a unit), stretch, chaos
 uniform vec4 carry[MOST];   // how far its wind has carried it (x, z m), follows, reach (m)
 uniform vec4 tint[MOST];    // its color in its light (linear), its own glow
 uniform vec4 span[MOST];    // the lowest and highest it can be (m), its middle (x, z m)
-uniform vec4 more[MOST];    // how much the light below lights it, fall, its region's floor (m), -
+uniform vec4 more[MOST];    // how much the light below lights it, fall, its region's floor (m), how much its swirls roll
+uniform float hide_most = 1.0;       // the most the layers together may hide along a line of sight
 uniform sampler2D land_map : filter_linear, repeat_disable;
 uniform vec4 land_rect = vec4(-1.0, -1.0, 2.0, 2.0);   // where the land's heights lie: x, z, width, depth (m)
 uniform float has_land = 0.0;
@@ -119,6 +125,14 @@ float fl_thick(int i, vec3 p, out float up) {
 	if (w.w > 0.0) {
 		q += w.w * 1.6 * (fl_noise4(q * 0.37 + vec3(3.3, 5.7, 9.1)).rgb - 0.5);
 	}
+	// rolling: the swirls warped by a field that drifts its own way, and lifted and dropped by a swell running along the wind, so a
+	// bank churns and rolls over as it goes
+	float roll = more[i].w;
+	if (roll > 0.0) {
+		float ph = show_time * (0.05 + 0.1 * roll);
+		q += roll * 1.3 * (fl_noise4(q * 0.42 + vec3(ph, -ph * 0.6, ph * 0.3)).rgb - 0.5);
+		q.y += roll * 0.6 * sin(q.x * 0.7 + q.z * 0.23 - show_time * (0.15 + 0.35 * roll));
+	}
 	float n = fl_fbm(q);
 	float act = fl_activation(n + 0.15 * (1.0 - clamp(up, 0.0, 1.0)), n, int(c.w));
 	return b.z * lay * reach * mask * act;
@@ -169,11 +183,16 @@ void fragment() {
 		float seg = spans[at].y - t0;
 		int n_steps = clamp(int(ceil(seg / max(band[at].y * 0.35, 0.005))), 4, steps);
 		float dt = seg / float(n_steps);
+		// an eye inside it: clear near by
+		float clear = (ro.y >= span[at].x && ro.y <= span[at].y) ? CLEAR * band[at].y : 0.0;
 		for (int s = 0; s < n_steps; s++) {
 			float t = t0 + (float(s) + jitter) * dt;
 			vec3 p = ro + rd * t;
 			float up;
 			float d = fl_thick(at, p, up);
+			if (clear > 0.0) {
+				d *= smoothstep(0.0, clear, t);
+			}
 			if (d <= 0.0) {
 				continue;
 			}
@@ -191,6 +210,8 @@ void fragment() {
 			}
 		}
 	}
-	ALPHA = 1.0 - trans;
-	ALBEDO = col / max(ALPHA, 0.0001);
+	// what it hid, no more than the most it may: its color the same, what is behind it showing through
+	float hidden = 1.0 - trans;
+	ALPHA = min(hidden, hide_most);
+	ALBEDO = col / max(hidden, 0.0001);
 }

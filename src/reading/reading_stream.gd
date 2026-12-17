@@ -83,6 +83,7 @@ const FX_PIECE := 0.25
 var chunks: Array = []        # [{tokens, words, ...}] planned up front, cheap
 ## The take kept, playing whole as the session's audio ([method _play_take]): its wav, "" while the reading is said live.
 var take_path := ""
+var _voice_gain := 1.0          # the voices' gain the last slice ended at ([method ReadingCast.voice_gain])
 ## ...and it has played to its end: the reading is over ([method ReadingPanel.take_ended]).
 var take_done := false
 ## The reading on the stream no longer matches the panel: the next Play reads it again.
@@ -1219,6 +1220,12 @@ func tick(delta: float) -> void:
 	if n <= 0:
 		return
 	var buf := _wet.slice(_wet_read, _wet_read + n)
+		# the voices at their Level against what is laid under them, eased over the slice so a dial dragged never clicks
+	var want := panel._cast.voice_gain()
+	if not (is_equal_approx(want, 1.0) and is_equal_approx(_voice_gain, 1.0)):
+		for i in n:
+			buf[i] *= lerpf(_voice_gain, want, float(i + 1) / float(n))
+	_voice_gain = want
 		# the place after the room, so the room and the bed are the voice's and the wind is not
 	if _env != null:
 		buf = _env.mix(buf)

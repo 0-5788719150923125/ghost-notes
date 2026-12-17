@@ -42,7 +42,7 @@ const FIELDS := {
 	"read": {"label": "Read as", "type": "choice", "options": ["brief", "corpus", "notes"], "default": "notes",
 		"blurb": "How the copy is read: Brief, handed to every agent; Corpus, its lines drawn at random over time in its voice; Notes, kept and read by nothing."},
 	"crowd": {"label": "Said by", "type": "key", "default": "",
-		"blurb": "Who says its lines: one of the note's voices (empty), or a crowd - dozens of voices drawn anew for each episode, each its own reader, tone and pace, heard from its own place, near or far, speaking in its own spells (a crowd of data/draws/)."},
+		"blurb": "Who says its lines: one of the note's voices (empty), the episode's own crowd (its lines among the crowd's), or a crowd - dozens of voices drawn anew for each episode, each its own reader, tone and pace, heard from its own place, near or far, speaking in its own spells (a crowd of data/draws/)."},
 	"voice": {"label": "Voice", "type": "key", "default": "",
 		"blurb": "Which of the note's voices says its lines (empty: the first); a crowd's voices are its readers, blended and changed."},
 	"every": {"label": "Every", "type": "seconds", "min": 1.0, "default": 8.0,
@@ -52,9 +52,12 @@ const FIELDS := {
 	"crowd_level": {"label": "Level", "type": "level", "default": 0.0,
 		"blurb": "How loud the whole crowd is, over each voice's own loudness (dB): most of a crowd is far off and quiet."},
 }
-## The settings a corpus shows beside Read as: said by one voice, and by a crowd.
+## The settings a corpus shows beside Read as: said by one voice, by a crowd, and by the episode's own crowd.
 const CORPUS_FIELDS := ["crowd", "voice", "every", "level"]
 const CROWD_FIELDS := ["crowd", "voice", "crowd_level"]
+const JOINED_FIELDS := ["crowd"]
+## Said by the episode's own crowd: the corpus's lines said among those its crowd was written with, by the same voices.
+const EPISODE_CROWD := "episode"
 
 
 ## One copy of a note.

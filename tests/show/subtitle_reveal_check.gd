@@ -31,7 +31,8 @@ extends Node
 ##     short hang past its end, then gone; the marks ending a phrase and the quotes round a word left off, a question kept; the
 ##     word set as a karaoke line is, a long one shrunk to the line's area. Two-sided: within the hang the word still shows; a
 ##     word wider than the area is set smaller.
-##   - Every reveal draws: the overlay draws a line in each without an error.
+##   - Every reveal draws: the overlay draws a line in each without an error; the voices reveal has each of the reading's two
+##     voices its own word.
 ##   - None shows no subtitles: the overlay is put away (a reader reading from the page). Two-sided: karaoke shows it.
 ##
 ##   tests/run_boot_probe.sh tests/show/subtitle_reveal_check.gd 60
@@ -363,19 +364,23 @@ func _draws() -> void:
 	var words: Array = []
 	var t := 0.5
 	for w: String in ["Hello,", "my", "loves.", "Pull", "up", "a", "chair."]:
-		words.append({"text": w, "t0": t, "t1": t + 0.3, "sentence": 0 if words.size() < 3 else 1})
+		words.append({"text": w, "t0": t, "t1": t + 0.3, "sentence": 0 if words.size() < 3 else 1,
+			"speaker": "A" if words.size() < 3 else "B"})
 		t += 0.4
 	subs.words = words
 	add_child(subs)
 	# the clock in the middle of the second sentence, so the line is up and part of it is still to come
 	Spectrum.virtual_clock = 2.0
 	Spectrum.current.time = 2.0
-	for reveal: Variant in ["karaoke", "glitch", "credits", "word"]:
+	for reveal: Variant in ["karaoke", "glitch", "credits", "word", "voices"]:
 		Director.set_subtitle_reveal(reveal)
 		for f in 12:
 			subs._process(1.0 / 30.0)
 			await get_tree().process_frame
-		var up := subs.span_at(subs._now()) >= 0 if reveal != "word" else int(Subtitles.word_at(words, subs._now())[0]) == 3
+		var up := subs.span_at(subs._now()) >= 0 if not reveal in ["word", "voices"] \
+			else int(Subtitles.word_at(words, subs._now())[0]) == 3
+		if reveal == "voices":
+			up = up and subs.heard_names().size() == 2
 		_ok(subs.presence > 0.5 and up, "the %s line is not up to be drawn" % reveal)
 	Spectrum.virtual_clock = -1.0
 	subs.queue_free()

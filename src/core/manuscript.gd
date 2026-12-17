@@ -213,6 +213,12 @@ static func unspoken(text: String) -> String:
 	return plain(_rx(COMMENT).sub(text, "", true))
 
 
+## How many words [param text] says, its marks and comments left out ([method unspoken]): a word is letters and digits, an
+## apostrophe inside one - what a card's entry counts.
+static func word_count(text: String) -> int:
+	return _rx("[\\p{L}\\p{N}][\\p{L}\\p{N}'’]*").search_all(unspoken(text)).size()
+
+
 ## [param text] up to its [constant UNREAD] line: what is read (all of it where there is none).
 static func read_part(text: String) -> String:
 	var m := _rx(UNREAD).search(text)

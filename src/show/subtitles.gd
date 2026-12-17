@@ -35,6 +35,7 @@ const REVEALS := {
 	"glitch": "the words appear as they are spoken, a few scrambled glyphs running just ahead of the voice - reaching on, falling back, reaching again",
 	"credits": "every line rolling slowly up the whole frame as a film's end credits do, the line being said near the middle, lit as it is spoken",
 	"word": "one word at a time where a line goes, on its dark plate, each shown as it is spoken",
+	"voices": "one word at a time for each of the three voices heard most - the reading's and a stream's words - each in a place of its own on the frame",
 	"none": "no subtitles: the words are not shown (a reader reading from the page itself)",
 }
 ## The word reveal ([constant REVEALS] `word`): only the word being said ([method word_at]), where a line of the karaoke goes and
@@ -43,6 +44,15 @@ const REVEALS := {
 ## WORD_FADE. The punctuation that ends a phrase and the quotes round a word are left off ([method word_shown]). A pure function
 ## of the clock.
 const WORD_EARLY := 0.04
+## The voices reveal ([constant REVEALS] `voices`): the word reveal for each of the VOICES voices heard most ([method voices_of]:
+## seconds spoken while the reading lasts, times how loud), each at its own place ([constant PLACES], shares of the frame's text
+## area: x of the word's middle, y of its baseline), most heard first - the two heard most low on the frame, one each side, the
+## third above them - at VOICE_FS of a line's size. Its words are the reading's ([member words], by their `speaker`) and those of
+## each stream the document's `captions` name ([method caption_words]: a file of a stream's words in its own seconds, heard from
+## its `start` in the show, `into` in itself, at its `level`).
+const VOICES := 3
+const PLACES := [Vector2(0.3, 0.78), Vector2(0.7, 0.92), Vector2(0.5, 0.45)]
+const VOICE_FS := 1.0
 const WORD_HANG := 0.45
 const WORD_FADE := 0.15
 ## The credits ([constant REVEALS] `credits`): every line of the words, each centered and wrapped, rolling up the frame at ONE
@@ -284,6 +294,108 @@ static func word_at(words: Array, t: float) -> Array:
 	return [k, a] if a > 0.0 else [-1, 0.0]
 
 
+## The words of each voice the voices reveal shows, most heard first ([method voices_of]), each in time order. Worked out again
+## only when the reading's words or the document's captions change.
+func heard_lists() -> Array:
+	_hear_voices()
+	return _voice_lists
+
+
+## The names of the voices the voices reveal shows, most heard first ([method heard_lists]).
+func heard_names() -> Array:
+	_hear_voices()
+	return _voice_names
+
+
+func _hear_voices() -> void:
+	if not is_same(_voices_of, words) or _voices_n != words.size() or _voices_doc != doc_version:
+		var caps: Variant = document.get("captions", [])
+		_voices_of = words
+		_voices_n = words.size()
+		_voices_doc = doc_version
+		var all := {}
+		var loud := {}
+		# a stream is heard while the reading lasts: its words past the reading's end are no one's
+		var until := float((words.back() as Dictionary).get("t1", 3600.0)) + 1.0 if not words.is_empty() else 3600.0
+		for w: Variant in words:
+			var who := String((w as Dictionary).get("speaker", ""))
+			if not all.has(who):
+				all[who] = []
+				loud[who] = 1.0
+			(all[who] as Array).append(w)
+		for c: Variant in caps if caps is Array else []:
+			if not c is Dictionary:
+				continue
+			var who := String((c as Dictionary).get("who", "stream"))
+			all[who] = caption_words(c, _caption_file(String((c as Dictionary).get("file", ""))), until)
+			loud[who] = db_to_linear(float((c as Dictionary).get("level", 0.0)))
+		_voice_names = voices_of(all, loud, VOICES)
+		_voice_lists = []
+		for n: String in _voice_names:
+			_voice_lists.append(all[n])
+
+
+# A file of a stream's words ({words: [{text, t0, t1}]}), read once.
+func _caption_file(path: String) -> Array:
+	if not _captions.has(path):
+		var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		_captions[path] = (got as Dictionary).get("words", []) if got is Dictionary and (got as Dictionary).get("words") is Array \
+			else []
+	return _captions[path]
+
+
+## The voices of [param all] (`{name: words}`) heard most, at most [param most] of them, most heard first: each scored by the
+## seconds its words are said times how loud it is ([param loud], `{name: gain}`, 1 where it says none).
+static func voices_of(all: Dictionary, loud: Dictionary, most: int) -> Array:
+	var scored: Array = []
+	for n: Variant in all:
+		var said := 0.0
+		for w: Variant in all[n]:
+			said += maxf(float((w as Dictionary).get("t1", 0.0)) - float((w as Dictionary).get("t0", 0.0)), 0.0)
+		if said > 0.0:
+			scored.append([said * float(loud.get(n, 1.0)), String(n)])
+	scored.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	var out: Array = []
+	for i in mini(most, scored.size()):
+		out.append(scored[i][1])
+	return out
+
+
+## A stream's words [param said] (in its own seconds) as the show hears them, by caption [param c] (`{start, into, loop, length}`):
+## from `start` in the show, `into` in itself, once (to its end) or looped to [param until] seconds of the show. In time order.
+static func caption_words(c: Dictionary, said: Array, until := 3600.0) -> Array:
+	var start := float(c.get("start", 0.0))
+	var into := float(c.get("into", 0.0))
+	var length := float(c.get("length", 0.0))
+	var loop := bool(c.get("loop", false)) and length > into + 1.0
+	var out: Array = []
+	var round_at := 0.0
+	while true:
+		for w: Variant in said:
+			var t0 := float((w as Dictionary).get("t0", 0.0))
+			if t0 < into or (length > 0.0 and t0 >= length):
+				continue
+			var at := start + round_at + t0 - into
+			if at > until:
+				return out
+			out.append({"text": String((w as Dictionary).get("text", "")).strip_edges(), "t0": at,
+				"t1": start + round_at + float((w as Dictionary).get("t1", t0)) - into})
+		if not loop:
+			break
+		round_at += length - into
+	return out
+
+
+## Where the voices reveal sets voice [param i]'s word, [param w] wide at size [param fs], in text area [param box] ([method
+## text_area]): the word's left end and baseline, kept inside the area.
+static func voice_place(i: int, w: float, box: Dictionary) -> Vector2:
+	var area: Rect2 = box["area"]
+	var at: Vector2 = PLACES[i % PLACES.size()]
+	var pad: float = box["pad"]
+	var x := clampf(area.position.x + area.size.x * at.x - w * 0.5, area.position.x + pad, area.end.x - pad - w)
+	return Vector2(x, area.position.y + area.size.y * at.y)
+
+
 ## A word as the word reveal shows it: the quotes round it and the commas, stops, colons, semicolons and dashes ending it left
 ## off; a question or exclamation mark kept. A word that is nothing but those marks is shown as it is.
 static func word_shown(text: String) -> String:
@@ -310,6 +422,12 @@ var sea := SubtitleSea.new()
 var _letters := PackedInt32Array()  # word k's first letter through the whole reading (a gap is one)
 var _letters_of: Array = []         # ...in this words array
 var _overlay: Overlay
+var _voice_names: Array = []        # the voices the voices reveal shows ([method heard_lists])
+var _voice_lists: Array = []        # ...each one's words
+var _voices_of: Array = []          # ...worked out from this words array
+var _voices_n := -1                 # ...at this size
+var _voices_doc := -1               # ...at this document's version
+var _captions := {}                 # a stream's words file -> its words
 var _order := {}                    # speaker -> its place among the reading's voices
 var _order_of: Array = []           # ...in this words array
 var _order_n := 0                   # ...read this far
@@ -554,6 +672,11 @@ func _presence_target(t: float) -> float:
 	if reveal_now() == "word":
 		var at := word_at(words, t)
 		return 1.0 if int(at[0]) >= 0 and word_captioned(int(at[0]), t) else 0.0
+	if reveal_now() == "voices":
+		for list: Array in heard_lists():
+			if int(word_at(list, t)[0]) >= 0:
+				return 1.0
+		return 0.0
 	return 1.0 if span_at(t) >= 0 else 0.0
 
 
@@ -665,6 +788,9 @@ class Overlay:
 			return
 		if owner_node.reveal_now() == "word":
 			_draw_word()
+			return
+		if owner_node.reveal_now() == "voices":
+			_draw_voices()
 			return
 	# Nothing is being read: draw nothing at all, plate included (an empty line would still draw its
 	# dark plate, a black bar waiting for words).
@@ -1068,6 +1194,34 @@ class Overlay:
 			Color(0.04, 0.04, 0.05, 0.72 * a), true)
 		draw_string(face, pos + Vector2(1.5 * k, 1.5 * k), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.85 * a))
 		draw_string(face, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+	## The voices reveal ([constant Subtitles.REVEALS] `voices`): each voice heard most its word being said, at its own place
+	## ([method Subtitles.voice_place]), on its plate, in its own hue.
+	func _draw_voices() -> void:
+		var t: float = owner_node._now()
+		var lists: Array = owner_node.heard_lists()
+		var frame: Rect2 = owner_node.frame_rect if owner_node.frame_rect.has_area() else get_viewport_rect()
+		var box := Subtitles.text_area(frame)
+		var k: float = box["k"]
+		var pad: float = box["pad"]
+		var area: Rect2 = box["area"]
+		for i in lists.size():
+			var at := Subtitles.word_at(lists[i], t)
+			var wi := int(at[0])
+			if wi < 0:
+				continue
+			var word: Dictionary = lists[i][wi]
+			var text := Subtitles.word_shown(String(word.get("text", "")))
+			var face := _face(get_theme_default_font(), int(word.get("emph", 0)))
+			var fs := word_size(face, text, k * Subtitles.VOICE_FS, area.size.x * 0.62)
+			var w := face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var a := float(at[1])
+			var col := Color.from_hsv(Scheme.voice_hue(_harmonic_hue(), i), 0.3, 1.0, a)
+			var pos := Subtitles.voice_place(i, w, box)
+			draw_rect(Rect2(pos.x - pad, pos.y - float(fs) - 4.0 * k, w + pad * 2.0, float(fs) + 14.0 * k),
+				Color(0.04, 0.04, 0.05, 0.72 * a), true)
+			draw_string(face, pos + Vector2(1.5 * k, 1.5 * k), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.85 * a))
+			draw_string(face, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 	## The size the word reveal sets [param text] in at scale [param k]: a karaoke line's ([constant BASE_FS]), or smaller where
 	## the word would be wider than [param max_w].

@@ -22,7 +22,8 @@ class_name Surroundings
 ## The kinds of element: `group` the Dex's shelf it stands on ([constant GROUPS]); `one` whether a scene has at most one (another
 ## added takes its place); for what drifts, the [Effects] effect it is (`effect`, over a region every host names - `far` past the
 ## work, `near` round it, `room` everywhere, faint - `count` at Amount 1); for what is heard, the [Soundscape] part it is (`part`)
-## and its words there (`spec`).
+## and its words there (`spec`). `host` names the format part that shows a kind the rig does not ([method hosted]): City lights
+## are the city's ([CityLights], read by [DistributedPart]), and a scene without that part keeps it unseen.
 const KINDS := {
 	"light": {"label": "Light",
 		"blurb": "The light the scene is in - lamplight, candlelight, daylight, dusk, moonlight or none - and how bright.",
@@ -33,6 +34,9 @@ const KINDS := {
 	"sun": {"label": "Sun or moon",
 		"blurb": "The sun or the moon falling through the room's window across the work, the window's bars in its light, clouds and birds passing it.",
 		"group": "light", "one": true},
+	"city_lights": {"label": "City lights",
+		"blurb": "The lights of a city seen from above: how many of its lamps flicker and how, windows lit on its buildings, and beams of light running down its streets.",
+		"group": "light", "one": true, "host": "distributed"},
 	"room_lamp": {"label": "A light in the room",
 		"blurb": "A light out of the shot - a screen, a street lamp, a fire, candles, a lantern - from a side of the room.",
 		"group": "light", "one": false},
@@ -237,6 +241,41 @@ const BEAM_LOOKS := {
 ## What colored beams can be told ([StageBeams]): how many, how wide at the lens and how much each opens, the colors they draw
 ## from (or one color), how many sweep and how far and fast, how long each keeps a color and how much their holds differ, how
 ## quickly a color changes, how many strobe and how fast, how strong, and where round the scene their fixtures hang.
+## What a city's lights can be told ([method city_lights_of], [DistributedPart]): its lamps' flicker, its windows, its beams.
+const CITY_LIGHT_FIELDS := {
+	"flicker": {"label": "Flicker", "blurb": "How many of its lamps, bars and dots flicker: 0 none, 1 every one.",
+		"type": "fraction",
+		"default": 0.15, "roll": [0.05, 0.35, 0.01]},
+	"depth": {"label": "Flicker depth", "blurb": "How far a flickering light dips: a little, to going out.", "type": "fraction",
+		"default": 0.7, "roll": [0.4, 0.95, 0.01]},
+	"rate": {"label": "Flicker rate", "blurb": "How often a flickering light changes, a second.", "type": "hertz", "default": 3.0,
+		"roll": [1.5, 6.0, 0.1]},
+	"windows": {"label": "Windows lit",
+		"blurb": "How many of its buildings' windows are lit: 0 none, 1 every one. Whole floors stay dark now and then.",
+		"type": "fraction", "default": 0.2, "roll": [0.08, 0.35, 0.01]},
+	"floor": {"label": "Floor height",
+		"blurb": "How tall a floor of its buildings is (cm), so how many rows of windows they have.",
+		"type": "centimeters", "min": 0.3, "max": 20.0, "default": 1.2, "roll": [0.8, 2.0, 0.05]},
+	"width": {"label": "Window width", "blurb": "How wide a window is (cm), so how many to a floor.", "type": "centimeters",
+		"min": 0.2, "max": 20.0, "default": 0.9, "roll": [0.6, 1.5, 0.05]},
+	"warm": {"label": "Warm windows", "blurb": "How many lit windows are warm, lamp-lit, and how many cool, screen-lit.",
+		"type": "fraction", "default": 0.6, "roll": [0.3, 0.9, 0.01]},
+	"window_glow": {"label": "Window glow", "blurb": "How brightly a lit window shines.", "type": "number", "min": 0.0,
+		"max": 8.0,
+		"default": 1.3, "roll": [0.8, 2.0, 0.1]},
+	"beams": {"label": "Beams", "blurb": "How many beams of light run down its streets at once: 0 none.", "type": "whole",
+		"min": 0,
+		"max": 160, "default": 24, "roll": [10, 48, 1]},
+	"speed": {"label": "Beam speed",
+		"blurb": "How fast a beam runs down its street (cm a second); each a little faster or slower.",
+		"type": "number", "min": 1.0, "max": 200.0, "default": 30.0, "roll": [15.0, 50.0, 0.5]},
+	"length": {"label": "Beam length", "blurb": "How long a beam's streak is (cm).", "type": "centimeters", "min": 0.5,
+		"max": 100.0, "default": 12.0, "roll": [6.0, 20.0, 0.5]},
+	"beam_glow": {"label": "Beam glow", "blurb": "How brightly a beam shines.", "type": "number", "min": 0.0, "max": 12.0,
+		"default": 4.0, "roll": [2.5, 6.0, 0.1]},
+	"color": {"label": "Beam color", "blurb": "The beams' color; unset, each its own neon by its number.", "type": "color",
+		"default": ""},
+}
 const BEAM_FIELDS := {
 	"count": {"label": "Beams", "blurb": "How many beams there are.", "type": "whole", "min": 1, "max": 24, "default": 8,
 		"roll": [5, 14]},
@@ -424,6 +463,11 @@ const LAYER_FIELDS := {
 		"type": "fraction", "default": 0.0},
 	"lit": {"label": "Lit from below", "blurb": "How much what glows beneath it lights it: 0 none, 1 as it glows.",
 		"type": "number", "min": 0.0, "max": 3.0, "default": 0.6},
+	"rolls": {"label": "Rolls",
+		"blurb": "How much its swirls roll and churn as it drifts: 0 they hold their shapes, 1 a bank turning over and over.",
+		"type": "fraction", "default": 0.4},
+	"most": {"label": "Most hidden", "blurb": "The most of what is behind it it may hide, however far a line of sight runs through it: lower, a camera near it still sees the city through it; 1 it may close to white.",
+		"type": "number", "min": 0.2, "max": 1.0, "default": 0.6},
 	"glow": {"label": "Glow", "blurb": "Light of its own, so it shows where no light falls on it.", "type": "fraction",
 		"default": 0.1},
 	"color": {"label": "Color", "blurb": "Its color; unset, the light's fog.", "type": "color", "default": ""},
@@ -729,6 +773,8 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 		return SUN_FIELDS.duplicate(true)
 	if kind == "room_lamp":
 		return ROOM_LAMP_FIELDS.duplicate(true)
+	if kind == "city_lights":
+		return CITY_LIGHT_FIELDS.duplicate(true)
 	if kind == "shafts":
 		var out := SHAFT_FIELDS.duplicate(true)
 		(out["color"] as Dictionary)["default"] = color
@@ -895,6 +941,19 @@ static func light_element(spec: Dictionary) -> Dictionary:
 	for el: Variant in in_use(spec, "light"):
 		if String((el as Dictionary)["kind"]) == "light":
 			return el
+	return {}
+
+
+## The format part that shows kind [param kind] where the rig does not (its row's `host`), "" for one the rig shows.
+static func hosted(kind: String) -> String:
+	return String((KINDS.get(kind, {}) as Dictionary).get("host", ""))
+
+
+## The values of block [param spec]'s city lights in use ([constant CITY_LIGHT_FIELDS]), {} where it has none.
+static func city_lights_of(spec: Dictionary) -> Dictionary:
+	for el: Variant in in_use(spec, "light"):
+		if String((el as Dictionary)["kind"]) == "city_lights":
+			return values_of(el)
 	return {}
 
 
@@ -1378,6 +1437,8 @@ static func picture(el: Dictionary, spec: Dictionary, size := PICTURE) -> Image:
 				_room_light(img, kind, v)
 			elif kind == "beams":
 				_fixtures(img, v, r)
+			elif kind == "city_lights":
+				_city_lights(img, v, r)
 			else:
 				_beams(img, v, Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"]))
 					else Color.html(String(row["key_color"])), r)
@@ -1419,6 +1480,26 @@ static func _sky(img: Image, v: Dictionary) -> void:
 		var c := sky.lerp(room, smoothstep(0.0, 0.8, k))
 		img.fill_rect(Rect2i(0, y, img.get_width(), 1), Color(c.r * b, c.g * b, c.b * b).clamp())
 
+
+
+## City lights [param v] as a picture: lit windows scattered on dark towers, a beam streaking along a street.
+static func _city_lights(img: Image, v: Dictionary, r: RandomNumberGenerator) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var warm := Color(1.0, 0.68, 0.36)
+	var cool := Color(0.55, 0.78, 1.0)
+	for i in 6:
+		var x0 := r.randi_range(0, w - 8)
+		var top := r.randi_range(h / 5, h * 3 / 4)
+		for y in range(top, h - 3, 3):
+			for x in range(x0, mini(x0 + 8, w), 3):
+				if r.randf() < float(v["windows"]) * 1.5:
+					img.set_pixel(x, y, warm if r.randf() < float(v["warm"]) else cool)
+	var c := Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) else Color(0.16, 0.9, 1.0)
+	if int(v["beams"]) > 0:
+		var y := h - 2
+		for x in range(w / 4, w * 3 / 4):
+			img.set_pixel(x, y, c.lerp(Color.BLACK, 1.0 - float(x - w / 4) / float(w / 2)))
 
 ## A room light's picture ([constant SKY_FIELDS], [constant SUN_FIELDS], [constant ROOM_LAMP_FIELDS]): the room's fill its color
 ## over the whole of it at its strength; a sun or moon its disc high where it stands, its light falling below; a light in the room

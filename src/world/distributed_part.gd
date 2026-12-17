@@ -12,7 +12,8 @@ class_name DistributedPart
 ##
 ## Built on a worker with the show held till it lands ([method ShowFeed.wait_for]; at once where pictures wait for what is built,
 ## [method ShowFeed.render_waits]), and again whenever the episode's file or the set's makes change; put in the format's world in
-## place of what stood before. What stands answers `stood_box` (the box most of it fills, meters): what a camera circles.
+## place of what stood before. What stands answers `stood_box` (the box most of it fills, meters): what a camera circles; and
+## `streets` (the streets its layouts cut, each a line along the ground, meters: [method streets_of]): what a camera goes down.
 ##
 ## IT STANDS ON ITS LAND AND IS SEEN THROUGH ITS AIR ([AirField]): the land the file's `seen.land` names ([Landform], level out
 ## to the city's own reach) is drawn in place of the floor and handed to fog as its heights; the air `seen.air` names (else one
@@ -46,6 +47,11 @@ const GLOW_BLURS := Vector2i(2, 9)
 const GLOW_WIDE := 0.45
 ## The land's mesh: every how many of its grid points; its color where its file says none.
 const LAND_EVERY := 2
+## How long a piece of a street is, each end on the ground found there (cm); the cells the ground is found in, and the widest a
+## copy may be and still stand on it (cm): a slab the city stands on is not its streets' ground.
+const STREET_PIECE := 10.0
+const GROUND_CELL := 4.0
+const GROUND_WIDEST := 30.0
 const LAND_COLOR := "#151922"
 
 ## Who holds the show while it is built ([method ShowFeed.wait_for]).
@@ -65,6 +71,8 @@ var _dir := ""
 var _seed := 0
 ## Something it is built from changed: built again at the next frame.
 var _due := true
+var _lights := CityLights.new()   # its lights as the environment has them now
+var _env := {}                    # the environment as it stands (made safe)
 
 
 # --- what the reader is told ----------------------------------------------------------------------
@@ -175,9 +183,18 @@ func stood_box() -> AABB:
 	return stood.get("framed", AABB()) if not stood.is_empty() else AABB()
 
 
+## The streets what stands was laid along ([method streets_of]), none before anything stands.
+func streets() -> Array:
+	return stood.get("streets", []) if not stood.is_empty() else []
+
+
 ## The episode up now (its `table` block's folder and seed) or the note's makes changed: its file and plan watched, and what
 ## stands built again.
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
+	# its lights as the Environment card has them, at once
+	if changed.has("environment") or _env.is_empty():
+		_env = Surroundings.sanitize(doc.get("environment", {}))
+		_lights.lit(Surroundings.city_lights_of(_env), _env.get("lights", {}))
 	if not (changed.has("table") or changed.has("parts") or changed.has("format")):
 		return
 	var told := EpisodePlan.handed(doc, "table")
@@ -201,6 +218,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	if _due:
 		_due = false
 		_restand()
+	_lights.tick(format.feed.show_time() if format.feed != null else 0.0)
 
 
 ## Built again from the episode's file as it is now, where anything it is built from changed since it last was.
@@ -291,6 +309,7 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 	root.name = "Distributed"
 	var builds := {}
 	var boxes := {}
+	var names := {}
 	var variants := Distribution.variants_of(rows)
 	for vk: String in variants:
 		var v: Dictionary = variants[vk]
@@ -308,6 +327,7 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 			problems.append("%s: %s has no part a copy can draw" % [vk.get_slice("#", 0), v["thing"]])
 		builds[vk] = b
 		boxes[vk] = b["size"]
+		names[vk] = String(thing.get("name", ""))
 	var land: Landform = null
 	if not land_spec.is_empty():
 		land = Landform.of(land_spec, seed, city_reach(Distribution.work(rows, boxes, seed)))
@@ -325,6 +345,15 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 		for vk: String in p.copies:
 			var node := InstancedProps.drawn(builds[vk], p.copies[vk], bool(row.get("shadows", true)), float(row.get("far", 0.0)))
 			node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]
+			# what its lights are told by: the member it plays, its make's name, its brightest copy, how many ([CityLights])
+			var copies: InstancedProps.Copies = p.copies[vk]
+			var brightest := 0.0
+			for g in copies.glow:
+				brightest = maxf(brightest, g)
+			node.set_meta("member", vk.get_slice("#", 1))
+			node.set_meta("name", names.get(vk, ""))
+			node.set_meta("glow", brightest)
+			node.set_meta("copies", copies.count())
 			root.add_child(node)
 		for j in p.count():
 			var lo := Vector3((p.at[j].x - p.size[j].x * 0.5) * 0.01, p.bottom[j] * 0.01, (p.at[j].y - p.size[j].z * 0.5) * 0.01)
@@ -341,10 +370,40 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 		push_warning("ghost: DistributedPart - %s" % msg)
 	var framed := most_stand_in(lows, highs)
 	var out := {"root": root, "box": box, "framed": framed, "count": count, "problems": problems,
-		"air": AirField.elements_of(file, seed), "glow": glow_of(placed, framed)}
+		"air": AirField.elements_of(file, seed), "glow": glow_of(placed, framed),
+			"streets": streets_of(placed, framed.position.y)}
 	if land != null:
 		root.add_child(land_node(land))
 		out["land"] = {"image": land.image(), "rect": land.rect_m(), "low": land.low * 0.01, "high": land.high * 0.01}
+	return out
+
+
+## The streets the layouts of [param placed] cut, each a line along the ground (meters): a point every [constant STREET_PIECE],
+## each as high as the lowest copy standing near it (none near: [param floor_y]), so a street over a hill climbs it.
+static func streets_of(placed: Array[Distribution.Placed], floor_y: float) -> Array:
+	var low := {}
+	for p in placed:
+		for j in p.count():
+			if maxf(p.size[j].x, p.size[j].z) > GROUND_WIDEST:
+				continue
+			var c := Vector2i(floori(p.at[j].x / GROUND_CELL), floori(p.at[j].y / GROUND_CELL))
+			low[c] = minf(float(low.get(c, INF)), p.bottom[j])
+	var out: Array = []
+	for p in placed:
+		for k in p.streets.size() / 2:
+			var a := p.streets[k * 2]
+			var b := p.streets[k * 2 + 1]
+			var n := maxi(1, ceili(a.distance_to(b) / STREET_PIECE))
+			var line := PackedVector3Array()
+			for i in n + 1:
+				var q := a.lerp(b, float(i) / float(n))
+				var c := Vector2i(floori(q.x / GROUND_CELL), floori(q.y / GROUND_CELL))
+				var y := INF
+				for dx in range(-1, 2):
+					for dz in range(-1, 2):
+						y = minf(y, float(low.get(c + Vector2i(dx, dz), INF)))
+				line.append(Vector3(q.x * 0.01, y * 0.01 if y < INF else floor_y, q.y * 0.01))
+			out.append(line)
 	return out
 
 
@@ -501,6 +560,8 @@ func _put(city: Dictionary) -> void:
 	stood = city
 	if not city.is_empty() and format.world_root != null:
 		format.world_root.add_child(city["root"])
+		_lights.laid(city["root"], city.get("streets", []), _seed)
+		_lights.lit(Surroundings.city_lights_of(_env), _env.get("lights", {}))
 	_lay_floor()
 	var env := format.part_by("environment")
 	if env != null and env.has_method("redress"):

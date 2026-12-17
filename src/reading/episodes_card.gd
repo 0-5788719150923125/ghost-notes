@@ -6,8 +6,11 @@ class_name EpisodesCard
 ## the pipeline's to say; this names no kind of show.
 ##
 ## The note's title is the show's, its body the brief, and its block (`ghost:`, by the same key) holds the knobs: which folder the
-## episodes are kept in and which is open. An episode is one seed ([Episode]), made by [ShowProducer] and kept on disk. Here one
-## is picked, begun or deleted, and its script's first lines open it ([MadeText]).
+## episodes are kept in and which is open. An episode is one seed ([Episode]), made by [ShowProducer] and kept on disk. THE CARD
+## LISTS ITS EPISODES AS THE COPIES CARD LISTS COPIES: an entry each, newest first ([constant LISTED] of them, the rest a press
+## away), named by its title with its seed and how many words its script has under it, the open one standing out; a click opens
+## that episode and its script in the editor ([MadeText]), its × (pressed twice) puts it in the trash, and + Episode begins
+## another.
 ##
 ## A CARD ON THE READING, NOT A MODE OF IT: it hands the [ReadingPanel] what is read ([EpisodeWalk]: the episode's script, never
 ## the brief), where it is heard ([Bed]), how it goes out ([ShowPublish]), and pins the format it is shown in. What else its
@@ -24,6 +27,8 @@ class_name EpisodesCard
 const KNOBS := {"show": "", "seed": 1}
 ## Seconds between looks while something is being made.
 const EVERY := 0.25
+## How many of its episodes it lists, newest first, before a press lists the rest.
+const LISTED := 6
 
 ## The component's key: its block's under `ghost:`, its pipeline's, and what its part of a document is handed under.
 var block_key := ""
@@ -53,12 +58,11 @@ var _text: TextEdit              # the brief, as its box holds it
 var _brief_changed := false      # ...since what is made was begun
 var _next := 0.0                 # until it looks again
 var _moving := false             # a file of the episode changed, and it is told at the end of the frame
-var _pick: OptionButton
-var _seeds: Array = []
-var _filling := false            # the picker is being filled, not picked from
-var _delete: Button
-var _script: Label
-var _script_seen := []
+var _list: VBoxContainer         # an entry an episode
+var _more: Button                # the rest of them listed, or not
+var _all := false
+var _listed_as := []             # what the open episode's entry was drawn from
+var _exported_as := ""           # the folder of the episode being exported as the list was drawn
 var _note: Label                 # what the pipeline says of the brief
 var _note_seen := -1
 var _pacing: OfferedForm
@@ -338,7 +342,7 @@ class Bed extends ReadingBed:
 		var own := place_of(ep)
 		_gave_way = own.none() and under != null
 		var place := under.of(export) if _gave_way else own
-		return ChorusBank.under(place, chorus_of(ep), ep.dir, ep.seed) if ep != null else place
+		return ChorusBank.under(place, chorus_of(ep), ep.dir, ep.seed, card.reading.crowd_mix, export) if ep != null else place
 
 	## What episode [param ep] keeps of its chorus ([method ChorusBank.said]), read again as it changes.
 	func chorus_of(ep: Episode) -> Dictionary:
@@ -488,30 +492,23 @@ func brief_written(own: String) -> String:
 # --- the episodes ---------------------------------------------------------------------------------------------------------
 
 func _build() -> void:
-	_pick = OptionButton.new()
-	# (sized by its row, not by its longest item: an episode's title is a writer's)
-	_pick.fit_to_longest_item = false
-	_pick.clip_text = true
-	_pick.focus_mode = Control.FOCUS_NONE
-	_pick.tooltip_text = "Every episode this show has made, by seed. Picking one loads it exactly as it was made."
-	_pick.item_selected.connect(func(i: int) -> void:
-		if not _filling and i >= 0 and i < _seeds.size():
-			_go_to(int(_seeds[i])))
-	add_child(_pick)
-	var about := Controls.row(6)
-	add_child(about)
-	about.add_child(Controls.button("New episode",
-		"A fresh seed and a new plan - made when you press Generate, or a part at a time "
-		+ "with ⟳, on the Pipeline card.", _new_episode))
-	_delete = Controls.button("Delete…",
-		"Delete the episode picked above: everything made of it goes to the system trash (restore it "
-		+ "from there). Exported videos and the show's other episodes are not touched.", _ask_delete)
-	about.add_child(_delete)
-	_script = TextField.preview_label(open_script)
-	_script.tooltip_text = ("The episode's script as it was made: every word, and each mark saying what it is. Click to edit it, or to "
-		+ "talk it over with a writer: the words go back to what they were made from, as yours.")
-	_script.visible = false
-	add_child(_script)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 4)
+	add_child(_list)
+	_more = Button.new()
+	_more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_more.pressed.connect(func() -> void:
+		_all = not _all
+		_fill_list())
+	_more.visible = false
+	add_child(_more)
+	var add := Button.new()
+	add.text = "+ Episode"
+	add.tooltip_text = ("A new episode: a fresh seed and a new plan, made when you press Generate, or a part at a time with ⟳ on "
+		+ "the Pipeline card.")
+	add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	add.pressed.connect(_new_episode)
+	add_child(add)
 	if made_by.card.has("paced"):
 		_pacing = OfferedForm.new(made_by.card["paced"]["head"], pacing_rows, func() -> Dictionary: return tune.duplicate(), set_tune)
 		add_child(_pacing)
@@ -544,7 +541,7 @@ func _go_to(seed: int) -> void:
 # The episode its knobs name, made or not, opened, and what is making it taken up ([method ShowProducer.of]). What was being made
 # of the one left stops.
 func _open_episode() -> void:
-	if _pick == null:
+	if _list == null:
 		return
 	var ep := Episode.open(_show_key(), int(_knobs["seed"]), block_key)
 	ep.meant = _note_format()
@@ -566,7 +563,7 @@ func _open_episode() -> void:
 	if is_inside_tree():
 		Director.pin_format(shown_in(), self)
 	_brief_changed = false
-	_fill_picker()
+	_fill_list()
 	publish.fill(true)
 	_mark_stale()
 	_episode_moved()
@@ -617,26 +614,97 @@ func _follow_live(step: String) -> void:
 		hand.live.call(what)
 
 
-# Newest first: a seed says nothing of when its episode was made.
-func _fill_picker() -> void:
-	_filling = true
-	_pick.clear()
-	_seeds = []
-	var titles := {}
-	for h: Dictionary in Episode.history(_show_key(), block_key):
-		titles[int(h["seed"])] = String((h["plan"] as Dictionary).get("episode_title", ""))
-		_seeds.append(int(h["seed"]))
+# The list drawn again: its episodes newest first (a seed says nothing of when its episode was made), the open one first where it
+# is not made yet, [constant LISTED] of them unless all are asked for - the open one always among them.
+func _fill_list() -> void:
+	for c in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
 	var now := int(_knobs["seed"])
-	if not titles.has(now):
-		_seeds.push_front(now)
-	for seed: int in _seeds:
-		_pick.add_item(_entry(seed, String(titles.get(seed, ""))))
-	_pick.select(_seeds.find(now))
-	_filling = false
+	var listed: Array = []
+	for h: Dictionary in Episode.history(_show_key(), block_key):
+		listed.append([int(h["seed"]), String((h["plan"] as Dictionary).get("episode_title", ""))])
+	if not listed.any(func(e: Array) -> bool: return int(e[0]) == now):
+		listed.push_front([now, ""])
+	var shown := 0
+	for e: Array in listed:
+		if _all or shown < LISTED or int(e[0]) == now:
+			_list.add_child(_episode_entry(int(e[0]), String(e[1])))
+			shown += 1
+	_more.visible = listed.size() > LISTED
+	_more.text = "Fewer" if _all else "All %d episodes" % listed.size()
+	_more.tooltip_text = ("The %d newest only." % LISTED) if _all else "Every episode this show has made, newest first."
+	_listed_as = _drawn_from()
+	_exported_as = _exported_dir()
 
 
-static func _entry(seed: int, title: String) -> String:
-	return "#%d  %s" % [seed, title if not title.is_empty() else "(not made yet)"]
+# What the open episode's entry is drawn from, so it is drawn again as that changes: its folder, the file its title is in and its
+# script. Stamps only: it is asked four times a second while something is made.
+func _drawn_from() -> Array:
+	return [_episode.dir, EpisodeRows.stamp(_episode.dir.path_join(made_by.file_named(made_by.listed))),
+		EpisodeRows.stamp(_episode.file_of("script"))] if _episode != null else []
+
+
+# The folder of the episode being exported, "" for none: its entry's × stands grayed.
+func _exported_dir() -> String:
+	return (publish.pin["episode"] as Episode).dir if not publish.pin.is_empty() else ""
+
+
+# The open episode's entry drawn again where it is listed, the list whole where it is not.
+func _redraw_open() -> void:
+	_listed_as = _drawn_from()
+	for c in _list.get_children():
+		if int(c.get_meta("seed", -1)) == _episode.seed:
+			var e := _episode_entry(_episode.seed, "")
+			_list.add_child(e)
+			_list.move_child(e, c.get_index())
+			_list.remove_child(c)
+			c.queue_free()
+			return
+	_fill_list()
+
+
+# Episode [param seed]'s entry, called [param title] (its plan's; the open one's as it stands): its seed and how many words its
+# script has, the open one standing out. A click opens it and its script; its × puts it in the trash.
+func _episode_entry(seed: int, title: String) -> EntryCard:
+	var here := _episode != null and seed == _episode.seed
+	var dir := Episode.folder(_show_key(), seed)
+	var script := dir.path_join(made_by.file_named("script"))
+	if here:
+		title = String(_episode.fact("titled"))
+	var said := ""
+	if FileAccess.file_exists(script):
+		var n := Manuscript.word_count(FileAccess.get_file_as_string(script))
+		said = "%d word%s" % [n, "" if n == 1 else "s"]
+	else:
+		said = "no script yet" if DirAccess.dir_exists_absolute(dir) else "nothing made yet"
+	var e := EntryCard.new(title if not title.is_empty() else "Not made yet", "#%d · %s" % [seed, said],
+		("The episode open now. " if here else "")
+		+ "Click to open it and its script: every word, and each mark saying what it is, to edit or talk over with a writer.")
+	e.name = "Episode%d" % seed
+	e.set_meta("seed", seed)
+	e.open = here
+	if DirAccess.dir_exists_absolute(dir):
+		var off := "It is being exported - delete it once the export is done." if _exported_dir() == dir else ""
+		e.set_remove(_delete_seed.bind(seed), ("Delete this episode: everything made of it goes to the system trash (restore it "
+			+ "from there). Exported videos and the show's other episodes are not touched."), off, "Delete?")
+	e.on_click = func() -> void: _open_seed(seed)
+	return e
+
+
+# Episode [param seed] opened where it is not, and its script with it.
+func _open_seed(seed: int) -> void:
+	if _episode == null or _episode.seed != seed:
+		_go_to(seed)
+	open_script()
+
+
+# Episode [param seed] to the trash: the open one, or another of the show's.
+func _delete_seed(seed: int) -> void:
+	if _episode != null and _episode.seed == seed:
+		_delete_episode(_episode)
+	else:
+		_delete_episode(Episode.open(_show_key(), seed, block_key))
 
 
 # A seed from the system's own randomness, and kept: what it draws is nobody's choice, and is drawn the same again.
@@ -646,27 +714,6 @@ func _new_episode() -> void:
 	while used.has(seed):
 		seed = Listed.true_seed()
 	_go_to(seed)
-
-
-func _ask_delete() -> void:
-	if _episode == null or not DirAccess.dir_exists_absolute(_episode.dir):
-		return
-	if publish.exporting(_episode):
-		tell("Episode #%d is being exported - delete it once the export is done." % _episode.seed)
-		return
-	var named := String(_episode.fact("titled"))
-	var ask := ConfirmationDialog.new()
-	ask.title = "Delete episode"
-	ask.dialog_text = ("Delete episode #%d%s?\n\nEverything made of it goes to the system trash. Exported videos are not touched."
-		% [_episode.seed, "  \"%s\"" % named if not named.is_empty() else ""])
-	ask.dialog_autowrap = true
-	ask.ok_button_text = "Delete"
-	ask.confirmed.connect(_delete_episode.bind(_episode))
-	ask.visibility_changed.connect(func() -> void:
-		if not ask.visible:
-			ask.queue_free())
-	add_child(ask)
-	ask.popup_centered(Vector2i(520, 0))
 
 
 # What is making it stops, and a reading of it; its folder goes to the trash, and the newest left opens, or a fresh seed where
@@ -691,7 +738,7 @@ func _delete_episode(ep: Episode) -> void:
 		var left := Episode.history(_show_key(), block_key)
 		_go_to(int((left[0] as Dictionary)["seed"]) if not left.is_empty() else Listed.true_seed())
 	else:
-		_fill_picker()
+		_fill_list()
 	tell("Episode #%d is in the system trash." % ep.seed)
 
 
@@ -703,23 +750,16 @@ func _playing_dir() -> String:
 
 
 func _refresh() -> void:
-	if _episode == null or _pick == null:
+	if _episode == null or _list == null:
 		return
-	if rows.fresh():
-		var at := _seeds.find(_episode.seed)
-		if at >= 0:
-			_pick.set_item_text(at, _entry(_episode.seed, String(_episode.fact("titled"))))
+	if _exported_dir() != _exported_as:
+		_fill_list()
+	elif _drawn_from() != _listed_as:
+		_redraw_open()
 	if _note != null and _text != null and _text.get_version() != _note_seen:
 		_note_seen = _text.get_version()
 		_note.text = String(_episode.read_with({"said": made_by.card["says"]},
 			{"brief_written": brief_written(_text.text)})["said"])
-	_delete.disabled = not DirAccess.dir_exists_absolute(_episode.dir) or publish.exporting(_episode)
-	var seen := [_episode.dir, EpisodeRows.stamp(_episode.file_of("script"))]
-	if seen != _script_seen:
-		_script_seen = seen
-		_script.visible = _episode.has("script")
-		if _script.visible:
-			TextField.show_words(_script, Manuscript.unspoken(_episode.read_text("script")), "No words yet")
 	publish.fill()
 
 
@@ -772,7 +812,7 @@ func _landed(step: String, err: String) -> void:
 			_dock.reload(_episode.copied("timeline"))
 
 
-## The episode's script, read and edited: what its first lines and its row's ✎ open.
+## The episode's script, read and edited: what a click on its entry and its row's ✎ open.
 func open_script() -> void:
 	if _episode == null or not _episode.has("script"):
 		tell("This episode has no script yet: Generate makes it.")

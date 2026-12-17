@@ -4,7 +4,8 @@ extends SceneTree
 ## Every format whose script holds an [EnvironmentRig], or whose definition names an [EnvironmentPart]
 ## (data/formats/, a format made of parts), is mounted headless, and through each one's rig, as its format set it up:
 ##
-## - every kind of element ([constant Surroundings.KINDS]) shows once added: what it dresses differs from the block without it,
+## - every kind of element ([constant Surroundings.KINDS]) the rig shows (not a format part's, [method Surroundings.hosted]) shows
+##   once added: what it dresses differs from the block without it,
 ##   and its group's part has it (a light the exposure its brightness says; a room light the room's light - a sky its fill at its
 ##   strength and the world's ambient its, a sun the sun, a lamp out of the shot a lamp of its own; the rest of the light shafts
 ##   or beams in the rays; a fog the scene's volumetric fog and a fog volume in the air, motes the air's motes, a sound what is
@@ -101,7 +102,9 @@ func _run() -> void:
 			continue
 		_document(f, h)
 		for kind: Variant in Surroundings.KINDS:
-			_kind(String(f["key"]), rig, String(kind))
+			# (a kind a format part shows, never the rig: held by that part's own test)
+			if Surroundings.hosted(String(kind)).is_empty():
+				_kind(String(f["key"]), rig, String(kind))
 		_again(String(f["key"]), rig)
 		_lit(String(f["key"]), rig)
 		_release(String(f["key"]), rig)
@@ -247,7 +250,7 @@ func _bystanders(group: String) -> Array:
 			continue
 		for k: Variant in Surroundings.KINDS:
 			var el := {"kind": k, "seed": SEED + 1}
-			if String((Surroundings.KINDS[k] as Dictionary)["group"]) == g \
+			if String((Surroundings.KINDS[k] as Dictionary)["group"]) == g and Surroundings.hosted(String(k)).is_empty() \
 				and Surroundings.light_element({"elements": [el]}).is_empty():
 				out.append(el)
 				break

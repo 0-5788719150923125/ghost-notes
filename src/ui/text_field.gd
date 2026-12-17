@@ -16,6 +16,9 @@ class_name TextField
 ##
 ## A field with no heading shows none on the card; its window is called [member window_title] then.
 ##
+## Given an [member entry_name], it stands on its card as an entry of a list in place of its first lines ([EntryCard], as the
+## Copies card lists a copy): that name, how many words it has under it, and a click opening its window.
+##
 ## A card that gives it the words' versions ([member versions]) has them stepped through under the words.
 ##
 ## Ctrl+F, or the magnifier in the window's foot, finds and replaces in the words ([FindBar]).
@@ -38,6 +41,11 @@ var text := "":
 
 ## What the window is called, where the heading is not (a field shown with none).
 var window_title := ""
+## Its name as an entry of its card's list, shown in place of its first lines; "" for those.
+var entry_name := "":
+	set(v):
+		entry_name = v
+		_as_entry()
 
 ## The versions row a card puts under the words ([TextVersions]): `(edit: TextEdit, stack: Control, find: FindBar) -> Control`,
 ## asked as the window is first built. Made by the card and never named here: the row reads the history, which reads the
@@ -48,6 +56,7 @@ var _title := ""
 var _placeholder := ""
 var _tip := ""
 var _preview: Label
+var _entry: EntryCard = null
 var _window: Window      # made when first opened: most never are
 var _edit: TextEdit
 ## What a card does with the words, in the window beside them ([method add_action], [method add_line]): its
@@ -95,6 +104,27 @@ func open() -> void:
 func _show() -> void:
 	if _preview != null:
 		show_words(_preview, text, _placeholder)
+	if _entry != null:
+		var n := Manuscript.word_count(text)
+		_entry.line_label.text = ("%d word%s" % [n, "" if n == 1 else "s"]) if not text.strip_edges().is_empty() \
+			else _placeholder
+		_entry.line_label.visible = true
+
+
+# Shown as an entry called [member entry_name] in place of its first lines, or as those again where it has no name.
+func _as_entry() -> void:
+	if _preview == null:
+		return
+	if not entry_name.is_empty() and _entry == null:
+		_entry = EntryCard.new(entry_name, "", _preview.tooltip_text)
+		_entry.on_click = open
+		add_child(_entry)
+		move_child(_entry, _preview.get_index())
+	if _entry != null:
+		_entry.name_label.text = entry_name
+		_entry.visible = not entry_name.is_empty()
+	_preview.visible = _entry == null or not _entry.visible
+	_show()
 
 
 ## [param c] - a card's own control, a button that works on the words - at the window's foot, before Done.

@@ -9,6 +9,8 @@ extends Node
 ## - The card shows their first lines, no taller for thousands more (control: one line is shorter than that), and no words is a
 ##   dimmed placeholder.
 ## - A left click opens the window on all of them (control: a right click does not).
+## - Named as an entry, it stands as one in place of its first lines: its name and how many words it has, the placeholder for
+##   none, and a click on it opens the window (control: unnamed, there is no entry and the first lines show).
 ## - It answers as the box did: a hand's edit reaches the words and the preview and says so, once; words arriving say nothing,
 ##   and reach the window if it is open. Done and Esc shut it, and the words stay.
 ## - Space is the words' while it is open: the window has a focus of its own - a key goes to it, and nothing behind hears it
@@ -38,6 +40,7 @@ func _run() -> void:
 	get_tree().root.size = Vector2i(1280, 720)
 	await _wheel()
 	await _preview()
+	await _entry()
 	await _window()
 	if _fails.is_empty():
 		print("text_field_check: ALL OK")
@@ -152,6 +155,29 @@ func _preview() -> void:
 	_ok(label.get_visible_line_count() == TextField.PREVIEW_LINES,
 		"they stop at %d lines (%d)" % [TextField.PREVIEW_LINES, label.get_visible_line_count()])
 	_ok(some > one, "CONTROL: one line is shorter than that (%.0f, %.0f)" % [one, some])
+	panel.free()
+
+
+func _entry() -> void:
+	var field := TextField.new("", "None yet", "What it is for.")
+	var panel := await _panel_with(field)
+	_ok(field._entry == null and field._preview.visible, "CONTROL: unnamed, its first lines show and no entry")
+	field.entry_name = "Next episode"
+	field.text = "Three words here, <!-- a mark --> and two."
+	await _settle()
+	var e := field._entry
+	_ok(e != null and e.visible and not field._preview.visible, "named, it stands as an entry in place of its first lines")
+	if e == null:
+		panel.free()
+		return
+	_ok(e.name_label.text == "Next episode" and e.line_label.text == "5 words" and e.line_label.visible,
+		"its name, and how many words it says, marks left out (%s: %s)" % [e.name_label.text, e.line_label.text])
+	field.text = ""
+	_ok(e.line_label.text == "None yet", "no words: the placeholder (%s)" % e.line_label.text)
+	await _press(e.name_label.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	_ok(field.editing(), "a click on it opens the window")
+	if field.editing():
+		field._window.hide()
 	panel.free()
 
 

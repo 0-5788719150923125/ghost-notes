@@ -2,8 +2,8 @@ extends VBoxContainer
 class_name DirectionCard
 
 ## DirectionCard - the Direction's card ([Direction]): where to take what is made next, written beside the
-## note's own words and handed to every agent above them. The card is the direction's first lines; a click opens the window it
-## is written in.
+## note's own words and handed to every agent above them. The card lists it as the Copies card lists a copy - an entry, Next
+## episode, and how many words it has ([member TextField.entry_name]); a click opens the window it is written in.
 ##
 ## Refine… stands in that window ([method TextField.add_action]): a conversation with a writer about the direction ([TextRefine],
 ## [TalkedOver]), who reads the note and changes the direction where the author sees it, turn after turn, each change one the
@@ -50,6 +50,7 @@ func _init() -> void:
 		+ "told this first, and follows it where the note says otherwise. An episode keeps the direction it was made from, so "
 		+ "change this for the next one freely."))
 	_field.window_title = "Direction"
+	_field.entry_name = "Next episode"
 	_field.versions = _versions_under
 	_field.text_changed.connect(_touch)
 	add_child(_field)

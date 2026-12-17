@@ -38,6 +38,21 @@ into a low texture from above). Rising High's first episode has no `seen` and is
 The fog costs about 1.5 ms of the graphics card at 1080x1920 (its noise one fetch of a lattice of random numbers, as many steps
 as a layer's depth is crossed); the land, a second pass of the layouts to find the city's reach.
 
+**Seen in turns.** The Camera card's city cameras take turns (`Cameras.turn_starts`, `turns_at`): the overhead circling the
+whole from the start, `aerial` circling a district from about a third of the show, `street` flying down one street from about two
+thirds, each turn's moment drawn a little round its share by the episode's seed and flown into over its `glide`. A street is one
+the copies stand along, found from their own spacing (`DistributedPart.streets`: a line of points in meters, each at the feet of
+the copies near it), and the street camera rides 4 cm over it, the height of a person among towers 6 to 40 cm tall. The
+miniature's sheet comes in as the eye comes down (`CirclingPart.sheet_for`), and the fog it rides in is clear near the eye,
+thickening over four of the layer's depths (`fog_layers.gdshader`, `CLEAR`); however far a line of sight runs through the layers
+they hide no more than their `most` (0.6), and their swirls roll on the show's clock (`rolls`). The overhead circle eases up to
+its speed over 25 s and comes a fifth nearer and about a third lower over its first 90 s, still looking at the same place.
+
+**Lit.** A city's lights are its copies' shader numbers (`CityLights`): each member's glow follows the Environment card's light
+for it, live; the card's City lights element (a city's start) has a share of the lamps flicker, lit windows drawn on the
+buildings' upright faces by each window's own number (floors of 1.2 cm, whole floors dark now and then, warm or cool), and beams
+running down the streets, every number rolled in a range by the element's seed.
+
 ## Next
 - Detail by the camera's path, once a city's triangles bind (about 2 million on this card): the camera's way is known before
   Play, so each copy's largest size on screen over the whole show is worked out with the build, and a copy never seen larger than
@@ -51,7 +66,11 @@ as a layer's depth is crossed); the land, a second pass of the layouts to find t
 - The Distribution card: each distribution a row with its count, its Roll and its padlock, and its Refine seeing the city
   through the show's camera (decision 12).
 - Light that spills: the glow texture the fog reads (`DistributedPart.glow_of`) read too by the land and the towers' feet - the
-  colored pools of the reference.
+  colored pools of the reference. It is baked with the build, so a member's light turned down on the Environment card still
+  lights the fog until the city is built again: scale its pools by member at the shader.
+- Windows on the novel geometries a designer makes: today a grid in world meters on any upright face of a building member;
+  next, rows of a member's own (a `windows` law per distribution: how many lit, their rhythm, a pattern's name) and windows that
+  turn on and off through the night.
 - Growth (Riding High): a birth time from the law, the copy grown on the graphics card from the show's clock.
 - Tiers past `shadows`, `far` and `most`: `drawn: nodes` for a few whole props with their lights, a triangle cap said to the
   designer, a point tier (one glowing sprite a copy) for millions; glass seen through in a copy (drawn solid today).
@@ -68,7 +87,10 @@ as a layer's depth is crossed); the land, a second pass of the layouts to find t
 ## The author's to judge
 - The first city against the reference: density, the towers' slenderness and their faint glow, the lights' size and bloom,
   the blur.
-- The camera's height, distance and speed (the Camera card's Circling row) for a portrait video.
+- The camera's height, distance and speed (the Camera card's Circling row) for a portrait video; the three turns and where
+  they fall, the district's height, the street at 4 cm (the towers' flat faces up close, the fog it is in).
 - Whether the voices over a city hold for three to five minutes.
 - The low fog over the first city and the plain past it: how thick, how pale, how much the city's glow lights it; the hills
-  as the distributor chooses them.
+  as the distributor chooses them; how much it rolls, and its Most hidden (0.6) from the district and the street.
+- City lights on Rising High: the flicker, the windows' size and glow in the street, the beams' speed and count; the overhead
+  camera's ease and descent (Eases in 25 s, Nearer 0.2, Lower 0.35 over 90 s).

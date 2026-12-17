@@ -2,9 +2,10 @@ extends SoundBed
 class_name SongBed
 
 ## SongBed - a song laid under a voice: a WAV (16-bit or float, [method HeardWave.wav_info]) read where it lies, never held
-## whole, resampled to the reading's rate. It begins at show time `start`, plays once or loops, and is mixed at its own
-## level over the bed it is laid on (the place the reading is in, `inner`, which keeps the level and gain the reading sets).
-## Entered part way through (a play begun past its start), it fades in over [constant FADE], so it never clicks.
+## whole, resampled to the reading's rate. It begins at show time `start`, from [member into] into the song (its own moment
+## there: a quiet opening passed over), plays once or loops (again from there), and is mixed at its own level over the bed it
+## is laid on (the place the reading is in, `inner`, which keeps the level and gain the reading sets). Entered part way through
+## (a play begun past its start, or a song begun past its own first moment), it fades in over [constant FADE], so it never clicks.
 ##
 ## Its level is applied as it is mixed, never rendered in: where it is handed [member level_of], the level is asked again at
 ## every [method set_level] (the reading's, each frame, on the app's thread) and heard at once, eased over [constant EASE].
@@ -25,6 +26,12 @@ const SILENT := -60.0
 ## `() -> float`, its level in dB as it stands, asked at every [method set_level]: a level changed as it plays. Unset, the level
 ## it was made with.
 var level_of := Callable()
+## How far it goes down while the voice it is laid under speaks (dB; 0 not at all, as a song under a reading is): a song heard
+## in the crowd stays behind the voices as the crowd does ([VoiceDuck]).
+var duck := 0.0
+## How far into the song it begins (seconds): at its start the song's own moment there, the opening before it never heard.
+var into := 0.0
+var _follow: VoiceDuck = null
 
 var _path := ""
 var _info := {}                   # the WAV's shape, {} where it cannot be read
@@ -67,6 +74,8 @@ func set_level(d: float) -> void:
 
 
 func mix(voice: PackedVector2Array) -> PackedVector2Array:
+	# the voice as handed, followed where it ducks: a packed array is passed by reference, and the bed under it mixes into it
+	var said_by := voice.duplicate() if duck > 0.0 and _inner != null else voice
 	var out := voice
 	if _inner != null:
 		_inner.gain_db = gain_db
@@ -81,11 +90,19 @@ func mix(voice: PackedVector2Array) -> PackedVector2Array:
 	var k := 1.0 - exp(-1.0 / (EASE * float(_sr)))
 	var g := _heard
 	var want := _gain
+	if duck > 0.0 and _follow == null:
+		_follow = VoiceDuck.new()
+	if _follow != null:
+		_follow.by = duck
+		_follow.ready(_sr)
 	for i in n:
 		g += (want - g) * k
+		var heard := g
+		if _follow != null:
+			heard *= _follow.gain(maxf(absf(said_by[i].x), absf(said_by[i].y)))
 		var v := out[i]
-		var x := v.x + ol[at + i] * g
-		var y := v.y + o_r[at + i] * g
+		var x := v.x + ol[at + i] * heard
+		var y := v.y + o_r[at + i] * heard
 		# a soft knee above 0.9, as the place's, so the song under a loud word bends rather than clips
 		if absf(x) > 0.9:
 			x = signf(x) * (0.9 + 0.1 * tanh((absf(x) - 0.9) * 10.0))
@@ -144,12 +161,12 @@ static func gain_of(db: float) -> float:
 ## What a render of [param n] frames from frame [param from] is made from: copies only, for a worker.
 func _job(from: int, n: int) -> Dictionary:
 	return {"path": _path, "info": _info.duplicate(), "from": from, "n": n, "sr": _sr, "t0": _t0, "start": _start,
-		"loop": _loop}
+		"loop": _loop, "into": maxf(into, 0.0)}
 
 
 ## [param job]'s frames ([method _job]): `[left, right]`, frame k of the bed at show time `t0 + (from + k) / sr` - the song's
-## moment there, before its start and past its end (unlooped) silence, read off the disk and drawn between its frames, at the
-## song's own level (its level is the mix's).
+## moment there ([member into] on from its start), before its start and past its end (unlooped) silence, read off the disk and
+## drawn between its frames, at the song's own level (its level is the mix's).
 static func made(job: Dictionary) -> Array:
 	var n := int(job["n"])
 	var l := PackedFloat32Array()
@@ -168,6 +185,7 @@ static func made(job: Dictionary) -> Array:
 	var t0 := float(job["t0"])
 	var start := float(job["start"])
 	var loop := bool(job["loop"])
+	var into := float(job.get("into", 0.0))
 	var length := float(frames) / rate
 	# where the bed begins in the song: past its start, a fade in from there, so a play begun part way never clicks
 	var entered := t0 - start
@@ -179,11 +197,12 @@ static func made(job: Dictionary) -> Array:
 	var bl := PackedFloat32Array()
 	var br := PackedFloat32Array()
 	for k in n:
-		var s := (t0 + float(from + k) / sr) - start
-		if s < 0.0:
+		var since := (t0 + float(from + k) / sr) - start
+		if since < 0.0:
 			continue
-		if loop:
-			s = fmod(s, length)
+		var s := into + since
+		if loop and length > into:
+			s = into + fmod(since, length - into)
 		elif s >= length:
 			continue
 		var x := s * rate
@@ -212,6 +231,8 @@ static func made(job: Dictionary) -> Array:
 		var g := 1.0
 		if entered > 0.0 and float(from + k) < fade_n:
 			g *= float(from + k) / fade_n
+		if into > 0.0 and since < FADE:
+			g *= since / FADE
 		l[k] = lerpf(bl[u], bl[u1], w) * g
 		r[k] = lerpf(br[u], br[u1], w) * g
 	return [l, r]

@@ -28,6 +28,9 @@ const DIR := "chorus"
 const STEP := "crowd"
 const OWN := "episode crowd"
 const UNDER := -3.0
+## How far a kept crowd is lifted as it is heard (dB): said at its tiers' levels with [constant UNDER], it would sit some 25 dB
+## under the voices it is heard under; lifted, about ten, and its card's Level moves it from there ([CrowdMix]).
+const HEARD := 15.0
 ## The breath between the pieces of a line said in more than one (seconds).
 const JOIN_GAP := 0.25
 ## How long a take rings on after its last word, at most (seconds: its room's and its echo's tail), and how quiet its end may be
@@ -67,9 +70,13 @@ func corpora() -> Array:
 		return out
 	var names := reading.cast_names()
 	var crowds := Crowd.files()
+	var joined: Array = []           # the lines of each corpus said by the episode's own crowd
 	for c in NoteCopies.read_as(NoteCopies.read(reading.note_path, reading.copies_block()), "corpus"):
 		var lines := NoteCopies.lines_of(FileAccess.get_file_as_string(c.path))
 		if lines.is_empty():
+			continue
+		if String(c.setting("crowd")) == NoteCopies.EPISODE_CROWD:
+			joined.append_array(Array(lines))
 			continue
 		var voice := String(c.setting("voice"))
 		if not names.has(voice):
@@ -78,10 +85,38 @@ func corpora() -> Array:
 		out.append({"key": c.key, "voice": voice, "crowd": crowd if crowds.has(crowd) else "", "every": float(c.setting("every")),
 			"level": float(c.setting("level")), "crowd_level": float(c.setting("crowd_level")), "lines": lines})
 	var ep := _open()
-	var own := own_crowd(ep.read_json(STEP) if ep != null else null)
+	var own := with_joined(own_crowd(ep.read_json(STEP) if ep != null else null), joined)
+	# the Crowd card's pick of crowd, where it makes one: the crowd the joined lines are said by where the episode wrote none
+	var use := String(reading.crowd_mix().get("use", ""))
+	if own.is_empty() and crowds.has(use):
+		own = with_joined({"key": OWN, "voice": "", "crowd": use, "every": 8.0, "level": 0.0, "crowd_level": UNDER, "lines": []},
+			joined)
 	if not own.is_empty():
 		own["voice"] = String(names[0]) if not names.is_empty() else Manuscript.NARRATOR
+		if crowds.has(use):
+			own["crowd"] = use
 		out.append(own)
+	return out
+
+
+## The episode's own crowd [param own] ([method own_crowd]) with [param joined] said among its lines (each corpus's said by it,
+## [constant NoteCopies.EPISODE_CROWD]), a line it says already left out: {} where it has no lines at all.
+static func with_joined(own: Dictionary, joined: Array) -> Dictionary:
+	if own.is_empty():
+		return {}
+	var lines: Array = (own.get("lines", []) as Array).duplicate()
+	var seen := {}
+	for x: Variant in lines:
+		seen[String(x)] = true
+	for x: Variant in joined:
+		var t := String(x).strip_edges()
+		if not t.is_empty() and not seen.has(t):
+			seen[t] = true
+			lines.append(t)
+	if lines.is_empty():
+		return {}
+	var out := own.duplicate()
+	out["lines"] = lines
 	return out
 
 
@@ -116,8 +151,11 @@ func members_of(c: Dictionary, seed: int) -> Array:
 	var id := reading._cast.voice_id_of(base)
 	var readers := VoiceReaders.all(id)
 	var blends := reading._cast.blends(id)
-	var crowd := Crowd.of(String(c["crowd"]), hash([seed, String(c["key"])]))
-	var each := Crowd.repertoires(crowd, lines.size(), hash([seed, String(c["key"])]))
+	# another crowd for the episode's number where the Crowd card rolled one
+	var roll := int(reading.crowd_mix().get("roll", 0))
+	var drawn := hash([seed, String(c["key"])]) if roll == 0 else hash([seed, String(c["key"]), roll])
+	var crowd := Crowd.of(String(c["crowd"]), drawn)
+	var each := Crowd.repertoires(crowd, lines.size(), drawn)
 	var out: Array = []
 	for i in crowd.size():
 		var m := crowd[i]
@@ -481,12 +519,15 @@ static func warm(chorus: Dictionary, dir: String, rate: int) -> void:
 
 ## [param place] with chorus [param chorus] (what an episode keeps, [method said], from its folder [param dir]) heard over it,
 ## each voice drawn with episode seed [param seed] ([ChorusBed]): the place itself where it keeps none.
-static func under(place: ReadingBed.Place, chorus: Dictionary, dir: String, seed: int) -> ReadingBed.Place:
+static func under(place: ReadingBed.Place, chorus: Dictionary, dir: String, seed: int, mix_of := Callable(),
+		export := false) -> ReadingBed.Place:
 	var copies: Array = chorus.get("copies", [])
 	if copies.is_empty():
 		return place
 	var inner := place.make
-	return ReadingBed.Place.new(place.key + "|chorus " + String(chorus.get("sig", "")),
+	# an export's take is joined at the mix as it stands, and joined again when it changes; a reading hears it as it is set
+	var heard := ("|mix " + JSON.stringify(mix_of.call())) if export and mix_of.is_valid() else ""
+	return ReadingBed.Place.new(place.key + "|chorus " + String(chorus.get("sig", "")) + heard,
 		func(rate: int, t0: float) -> SoundBed:
 			var made: SoundBed = inner.call(rate, t0) if inner.is_valid() else null
 			if made != null and not made.active():
@@ -499,9 +540,12 @@ static func under(place: ReadingBed.Place, chorus: Dictionary, dir: String, seed
 					var ears: Array = takes[k] if k < takes.size() else [[], []]
 					k += 1
 					voices.append({"left": ears[0], "right": ears[1], "speaks": v.get("speaks", {}),
-						"level": float(v.get("level", -10.0)), "spread": float(v.get("spread", 0.0)),
+						"level": float(v.get("level", -10.0)) + HEARD, "tier": String(v.get("tier", "")),
+						"spread": float(v.get("spread", 0.0)),
 						"seed": hash([seed, String(c.get("key", "")), String(v.get("who", ""))])})
-			return ChorusBed.new(voices, rate, t0, made))
+			var bed := ChorusBed.new(voices, rate, t0, made)
+			bed.mix_of = mix_of
+			return bed)
 
 
 ## Whether the open episode's chorus is being said.

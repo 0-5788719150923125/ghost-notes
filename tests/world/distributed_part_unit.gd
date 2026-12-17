@@ -13,6 +13,9 @@ extends "res://tests/unit_ok_case.gd"
 ##   it); every copy where there are too few to leave one out.
 ## - what the distributor and the reader are told: every layout, every name handed and each choice's options; the reader told no
 ##   table.
+## - the streets a camera goes down: each street its layout cut, a point every piece, each on the lowest copy standing near it, a
+##   point with none near on the floor it is given (control: the slab the city stands on, wider than any copy, is no street's
+##   ground).
 
 const ROOT := "user://distributed_part_unit"
 const STUFF := {"pale": {"kind": "painted", "color": "#ffffff"}, "lamp": {"kind": "glass", "color": "#ffffff", "clarity": 0.25}}
@@ -35,6 +38,7 @@ func _init() -> void:
 	_built()
 	_framed()
 	_told()
+	_streets()
 	Files.remove_tree(ROOT)
 	print("distributed_part_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -138,3 +142,22 @@ func _told() -> void:
 	_ok(lang.contains("(one of `top`, `side`, `foot`)"), "...and the words a choice takes")
 	var reader := DistributedPart.reader_rules("city")
 	_ok(reader.contains("never filmed at a table"), "the reader is told the show is no table")
+
+
+func _streets() -> void:
+	var towers := Distribution.Placed.new()
+	towers.streets = PackedVector2Array([Vector2(-50.0, 0.0), Vector2(50.0, 0.0)])
+	towers.at = PackedVector2Array([Vector2(30.0, 3.0), Vector2(0.0, 0.0)])
+	towers.bottom = PackedFloat32Array([2.0, -3.0])
+	towers.size = PackedVector3Array([Vector3(3.0, 20.0, 3.0), Vector3(250.0, 2.5, 250.0)])
+	var placed: Array[Distribution.Placed] = [towers]
+	var lines := DistributedPart.streets_of(placed, -0.5)
+	var line: PackedVector3Array = lines[0] if lines.size() == 1 else PackedVector3Array()
+	_ok(line.size() == 11 and is_equal_approx(line[0].x, -0.5) and is_equal_approx(line[10].x, 0.5),
+		"a street is a point every piece along it, in meters (%d points)" % line.size())
+	if line.size() != 11:
+		return
+	_ok(is_equal_approx(line[8].y, 0.02), "a point near a copy is on it (%.3f m)" % line[8].y)
+	_ok(is_equal_approx(line[0].y, -0.5), "a point with no copy near is on the floor it is given (%.3f m)" % line[0].y)
+	_ok(is_equal_approx(line[5].y, -0.5), "control: the slab the city stands on is no street's ground (%.3f m)" % line[5].y)
+

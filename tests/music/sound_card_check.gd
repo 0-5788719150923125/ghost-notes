@@ -64,13 +64,19 @@ extends "res://tests/probe_case.gd"
 ##   tally (an export makes it).
 ## - ANOTHER NOTE'S SONG ([NoteSong]): a note's song is the file it plays, and a note playing another's is followed to it (the
 ##   control, a song never made, none). Beside a voice, a file or another note's song is laid under the reading ([method
-##   SoundCard.under_voice], [SongUnder]) - a song composed here is not offered - from Start at (1:30 or 90 seconds; the control,
-##   a word, refused), once or looped, at its level, never the note's clock; its Level heard as it is moved while the reading
-##   plays (the bed not made again; an export's take joined again), and shown as it was set, its value beside it, when the note
-##   opens again; the reading's bed is the song over the place it had, and a second song laid over the first (the control, one
-##   taken off, one). The controls: a note not there lays nothing, the card says why and an export is held back until it is
-##   there (one there holds none back); with nothing else timing the note, the other note's song is its song. One not there yet
-##   is asked after again as what decides it changes on the disk ([FileWatch]) - the control, nothing changed, it is held.
+##   SoundCard.under_voice], [SongUnder]) - a song composed here is not offered - coming in after its Shift by (1:30 or 90 seconds
+##   of the video; the control, a word, refused) from its Start at (how far into itself; the control, none, from its first
+##   moment), once or looped, at its level, never the note's clock; its Level heard as it is moved while the reading plays (the
+##   bed not made again; an export's take joined again), and shown as it was set, its value beside it, when the note opens again;
+##   the reading's bed is the song over the place it had, and a second song laid over the first (the control, one taken off, one).
+##   The controls: a note not there lays nothing, the card says why and an export is held back until it is there (one there holds
+##   none back); with nothing else timing the note, the other note's song is its song. One not there yet is asked after again as
+##   what decides it changes on the disk ([FileWatch]) - the control, nothing changed, it is held.
+## - A STREAM ([MediaFeed]): not yet kept, it is laid under nothing and holds an export back, its entry its address, Start at
+##   and crowd toggle; kept, it is laid under the reading as a song is, never ducked, named by its title; IN THE CROWD nothing is
+##   laid until it is placed ([PlacedSound]), and placed it is laid from its place, ducked by the crowd's duck under the voice
+##   ([member SongBed.duck], through [SongUnder]), its place on its entry. The control: with nothing else timing the note, a
+##   stream is its song, its sound as kept, never placed.
 ## - Where the music environment is installed, the music host streams a short song: the first sound is heard once its
 ##   preroll is made, a roll is taken while it plays, a seek starts it again there, Stop ends it.
 
@@ -95,6 +101,7 @@ func _ready() -> void:
 	_timeline(note, folder)
 	await _stream(note, folder)
 	_another(note, folder)
+	_streamed(note, folder)
 	Files.remove(note)
 	if _fails == 0:
 		print("sound_card_check: ALL OK")
@@ -592,18 +599,33 @@ func _another(note: String, folder: String) -> void:
 		"another note's song is laid under the reading, from the start, once, at its level - and is not the note's clock")
 	_ok(c.under_blocked().is_empty() and c.pipeline().export_blocked().is_empty(),
 		"a song laid under the reading that is there holds no export back")
-	var start_at: LineEdit = c._song_rows[0]["start"]
-	c._take_start(0, "1:30", start_at)
+	var shift_by: LineEdit = c._song_rows[0]["start"]
+	c._take_time(0, "start", "1:30", shift_by)
 	var key := String(c.under_voice()[0]["key"])
-	c._take_start(0, "soon", start_at)
-	_ok(float((c.songs()[0] as Dictionary).get("start", 0.0)) == 90.0 and start_at.text == "1:30"
+	c._take_time(0, "start", "soon", shift_by)
+	_ok(float((c.songs()[0] as Dictionary).get("start", 0.0)) == 90.0 and shift_by.text == "1:30"
 		and float(c.under_voice()[0]["start"]) == 90.0,
-		"Start at reads 1:30 as 90 seconds - the control, a word, is refused and changes nothing (%s)" % start_at.text)
-	c._take_start(0, "12.5", start_at)
-	_ok(float((c.songs()[0] as Dictionary).get("start", 0.0)) == 12.5 and start_at.text == "0:12.5",
-		"...and seconds as seconds (%s)"
-		% start_at.text)
-	c._take_start(0, "1:30", start_at)
+		"Shift by reads 1:30 as 90 seconds of the video before it comes in - the control, a word, is refused and changes nothing (%s)"
+		% shift_by.text)
+	c._take_time(0, "start", "12.5", shift_by)
+	_ok(float((c.songs()[0] as Dictionary).get("start", 0.0)) == 12.5 and shift_by.text == "0:12.5",
+		"...and seconds as seconds (%s)" % shift_by.text)
+	c._take_time(0, "start", "0:15", shift_by)
+	var delayed: Variant = SongUnder.new(c, ReadingBed.new()).of().make.call(48000, 0.0)
+	_ok(delayed is SongBed and (c._song_rows[0]["entry"] as EntryCard).line_label.text.contains("in at 0:15"),
+		"Shift by 0:15 brings it in 15 seconds after the video's first frame, and its line says so")
+	c._take_time(0, "start", "1:30", shift_by)
+	var start_at: LineEdit = c._song_rows[0]["into"]
+	var from_top := String(c.under_voice()[0]["key"])
+	_ok(float(c.under_voice()[0]["into"]) == 0.0, "THE CONTROL: with no Start at, it plays from its own first moment")
+	c._take_time(0, "into", "0:15", start_at)
+	var bed: Variant = SongUnder.new(c, ReadingBed.new()).of().make.call(48000, 0.0)
+	_ok(float((c.songs()[0] as Dictionary).get("into", 0.0)) == 15.0 and float(c.under_voice()[0]["into"]) == 15.0
+		and String(c.under_voice()[0]["key"]) != from_top and bed is SongBed and (bed as SongBed).into == 15.0
+		and (c._song_rows[0]["entry"] as EntryCard).line_label.text.contains("from 0:15 in") and start_at.text == "0:15",
+		"Start at 0:15 starts it 15 seconds into itself: the bed laid under the reading is made again from there, and its line says so")
+	c._take_time(0, "into", "0", start_at)
+	_ok(not (c.songs()[0] as Dictionary).has("into"), "...and 0 takes it away")
 	var loop: Button = c._song_rows[0]["loop"]
 	loop.button_pressed = true
 	_ok(bool((c.songs()[0] as Dictionary).get("loop", false)) and bool(c.under_voice()[0]["loop"])
@@ -680,6 +702,53 @@ func _another(note: String, folder: String) -> void:
 
 
 ## A WAV of silence [param seconds] long, as render.py writes a mix (16-bit stereo at 44.1 kHz).
+## A stream: laid under nothing until kept, then as a song; in the crowd, from its place once placed, ducked.
+func _streamed(note: String, folder: String) -> void:
+	var root := ProjectSettings.globalize_path(ROOT).path_join("streams")
+	DirAccess.make_dir_recursive_absolute(root)
+	var was := MediaFeed.root
+	MediaFeed.root = root
+	var address := "https://video.example/watch?v=one"
+	var c := SoundCard.for_note({"blocks": {"voice": {}, "sound": {"songs": [{"kind": "stream", "address": address}]}},
+		"path": note, "folder": folder})
+	add_child(c)
+	var row: Dictionary = c._song_rows[0] if c._song_rows.size() == 1 else {}
+	_ok(c.under_voice().is_empty() and not c.under_blocked().is_empty() and row.has("address") and row.has("start")
+		and row.has("crowd") and not row.has("place"),
+		"a stream not yet kept is laid under nothing and holds an export back; its entry has its address, Start at and crowd toggle")
+	var kept := root.path_join(MediaFeed.key_of(address) + ".wav")
+	_wav(kept, 2.0)
+	Files.write_json(root.path_join(MediaFeed.key_of(address) + ".json"), {"address": address, "title": "A Walk", "length": 2.0})
+	var under: Dictionary = c.under_voice()[0] if c.under_voice().size() == 1 else {}
+	c._show_lines()
+	var e: EntryCard = c._song_rows[0]["entry"]
+	_ok(String(under.get("path", "")) == kept and float(under.get("duck", -1.0)) == 0.0 and c.under_blocked().is_empty()
+		and e.name_label.text.contains("A Walk") and e.line_label.text.begins_with("0:02"),
+		"kept, it is laid under the reading as a song is, never ducked, named by its title (%s: %s)"
+		% [e.name_label.text, e.line_label.text])
+	c.songs()[0]["crowd"] = true
+	c._changed()
+	_ok(c.under_voice().is_empty() and c.under_blocked().contains("not kept yet"),
+		"in the crowd, nothing is laid until it is placed, and an export waits (%s)" % c.under_blocked())
+	var placed := PlacedSound.path_for(kept, c.songs()[0])
+	var why := PlacedSound.placed(kept, c.songs()[0], placed)
+	under = c.under_voice()[0] if c.under_voice().size() == 1 else {}
+	_ok(why.is_empty() and String(under.get("path", "")) == placed and float(under.get("duck", 0.0)) == VoiceDuck.DUCK
+		and (c._song_rows[0] as Dictionary).has("place"),
+		"placed, it is laid from its place in the crowd, ducked by the crowd's duck, its place on its entry (%s)" % why)
+	var bed: Variant = SongUnder.new(c, ReadingBed.new()).of().make.call(48000, 0.0)
+	_ok(bed is SongBed and (bed as SongBed).duck == VoiceDuck.DUCK, "the bed under the reading goes down as the voice speaks")
+	var lone := SoundCard.for_note({"blocks": {"sound": {"songs": [{"kind": "stream", "address": address, "crowd": true}]}},
+		"path": note, "folder": folder})
+	add_child(lone)
+	_ok(lone.playable() == kept and lone.under_voice().is_empty(),
+		"the control: with nothing else timing the note, a stream is its song, its sound as kept, never placed")
+	MediaFeed.root = was
+	c.queue_free()
+	lone.queue_free()
+	Files.remove_tree(root)
+
+
 func _wav(path: String, seconds: float) -> void:
 	var frames := int(seconds * 44100.0)
 	var f := FileAccess.open(path, FileAccess.WRITE)

@@ -13,14 +13,21 @@ const LEAST := 0.02
 
 var _band := Vector2.ONE
 var _far := 0.1
+## How far in front of the lens it hangs (m): set before [method before] where the eye goes low, so what stands near it stays
+## behind it.
+var far: float:
+	get:
+		return _far
+	set(v):
+		_far = maxf(v, 0.0005)
 var _mat := ShaderMaterial.new()
 
 
-## A sheet [param far] meters in front of the lens whose band in focus, either side of where the camera looks, is [param band] of
-## the frame's height: at none of it and at the most.
-func _init(band: Vector2, far: float) -> void:
+## A sheet [param distance] meters in front of the lens whose band in focus, either side of where the camera looks, is [param
+## band] of the frame's height: at none of it and at the most.
+func _init(band: Vector2, distance: float) -> void:
 	_band = band
-	_far = far
+	_far = distance
 	mesh = QuadMesh.new()
 	_mat.shader = SHADER
 	_mat.render_priority = 50

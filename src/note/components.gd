@@ -70,15 +70,15 @@ const WORKSPACES := {
 		"blurb": "The note's own panel: its words, and a card for each thing attached."},
 	"reading": {"label": "Reading", "section": "generative",
 		"blurb": "A voice reads the note: the cast, each speaker's delivery and room, the stream.",
-		"hosts": ["agents", "direction", "reference", "voice", "voice_training", "sound", "format", "camera", "environment",
-			"illustrations",
+		"hosts": ["agents", "direction", "reference", "voice", "voice_training", "sound", "crowd", "format", "camera",
+			"environment", "illustrations",
 			"actor", "look", "bookends"],
 		"classic": ["copies", "voice", "format", "illustrations", "look", "bookends"]},
 	# (its settings keep the section they had as Cards, or the workspace would forget them)
 	"table": {"label": "Table", "section": "cards", "mode": "table",
 		"blurb": "A show at a table: the episodes agents make from the note's brief, and the voice that reads them.",
 		# (the Pictures card comes with a show at a table, so it is left out here)
-		"hosts": ["table", "agents", "direction", "reference", "voice", "voice_training", "sound", "format", "camera",
+		"hosts": ["table", "agents", "direction", "reference", "voice", "voice_training", "sound", "crowd", "format", "camera",
 			"environment", "illustrations", "look", "bookends"],
 		"classic": ["copies", "table", "voice", "look", "bookends"]},
 	"clip": {"label": "Masking", "section": "",
@@ -148,6 +148,12 @@ const REGISTRY := {
 		"needs": ["places"], "provides": [], "requires": [], "comes_with": ["format", "table"], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "camera", "card": "camera",
 		"script": "res://src/show/facet_card.gd"},
+	# The people heard round the voices: the crowd an episode draws (its tiers, far and near), how loud it is against the
+	# voices, how far apart its loud and quiet voices are, how far it goes down under them, and which crowd ([CrowdCard])
+	"crowd": {"label": "Crowd", "family": &"sound",
+		"blurb": "The people heard round the voices: a crowd drawn for each episode in tiers far and near, each voice its own reader, tone, pace and seat. How loud it is against the voices, how far apart its loud and quiet voices are, how far it goes down while they speak, each tier's level, and which crowd.",
+		"needs": ["reading"], "provides": [], "requires": [], "slots": [], "workspace": "", "capabilities": ["subprocess"],
+		"marks": [], "block": "crowd", "card": "crowd", "script": "res://src/reading/crowd_card.gd"},
 	# What is round the scene the note is shown in: its light, shafts through its haze, what drifts in its
 	# air, what is heard round it and how strongly each lit thing in it shines - read by the scene its Format's format shows
 	"environment": {"label": "Environment", "family": &"environment",

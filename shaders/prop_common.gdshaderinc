@@ -36,6 +36,14 @@ uniform float mottle = 0.0;
 // whole number 0xRRGGBB in sRGB multiplied into its colors; its light of its own, over all of it; its own number (0..1), which its
 // patterns and copies vary by; and how brightly the parts built to shine of their own shine (1 as built)
 uniform bool instanced = false;
+// ...ALL ITS COPIES, AS THE SCENE HAS THEM NOW (DistributedPart, CityLights): how strongly their own light shines (a share, the
+// Environment card's light); how many of them flicker (x, a share drawn by each copy's own number), how deep (y), how fast (z,
+// Hz) at show time (w, s); and lit windows on their upright faces - how many lit (x), a floor's height and a window's width (y,
+// z, meters), how many warm (w) - and how brightly they shine.
+uniform float copy_glow = 1.0;
+uniform vec4 copy_flicker = vec4(0.0);
+uniform vec4 copy_windows = vec4(0.0);
+uniform float copy_window_glow = 2.0;
 
 varying vec3 opos;          // the thing's own space, in pattern units
 varying vec3 cpos;          // ...in centimeters
@@ -45,6 +53,8 @@ varying vec3 onrm;          // the surface's facing in the thing's own space
 varying flat vec3 inst_tint;    // an instanced copy's tint (linear), white for one drawn alone
 varying flat float inst_glow;   // ...its light of its own, 0 for one drawn alone
 varying flat float inst_lit;    // ...how brightly its shining parts shine, 1 for one drawn alone
+varying vec3 inst_wpos;         // ...where it is in the world (meters), for its windows
+varying vec3 inst_wnrm;         // ...the way it faces there
 
 // A BRUSH'S HAIRS (Bristles, a `tuft`): their root and the way they run (the mesh's own space), how long they are (meters,
 // 0: not hairs), and how they bend now - where their tips are pulled to (meters) and how far they splay - each vertex as far
@@ -149,12 +159,47 @@ float press_lands(float fs, float zf, float back, float sag) {
 	return max(h, PRESS_THIN * zf * back);
 }
 
+// A copy's light as it flickers now ([member copy_flicker]): 1 for one that does not. Mostly on, now and then dipping or cutting
+// out, each on a clock of its own.
+float copy_flickered(float own_n) {
+	if (copy_flicker.x <= 0.0 || fract(own_n * 113.17 + 0.31) >= copy_flicker.x)
+		return 1.0;
+	float ph = copy_flicker.w * copy_flicker.z * (0.6 + 0.8 * fract(own_n * 41.3)) + own_n * 97.0;
+	float k = floor(ph);
+	float a = fract(sin(k * 12.9898 + own_n * 78.233) * 43758.5453);
+	float b = fract(sin((k + 1.0) * 12.9898 + own_n * 78.233) * 43758.5453);
+	float s = mix(a, b, smoothstep(0.0, 1.0, fract(ph)));
+	return 1.0 - copy_flicker.y * smoothstep(0.5, 0.95, s);
+}
+
+// The light of a copy's lit windows here ([member copy_windows]): a grid of floors and windows on its upright faces, a few lit by
+// each window's own number, whole floors dark now and then, warm or cool. None on a copy drawn alone, a roof or a floor.
+vec3 copy_window_light(float own) {
+	if (!instanced || copy_windows.x <= 0.0 || abs(inst_wnrm.y) > 0.35)
+		return vec3(0.0);
+	vec2 along = normalize(vec2(-inst_wnrm.z, inst_wnrm.x) + vec2(1e-5));
+	vec2 at = vec2(dot(inst_wpos.xz, along) / max(copy_windows.z, 0.001), inst_wpos.y / max(copy_windows.y, 0.001));
+	vec2 cell = floor(at);
+	vec2 in_cell = fract(at);
+	float pane = step(0.28, in_cell.x) * step(in_cell.x, 0.72) * step(0.32, in_cell.y) * step(in_cell.y, 0.74);
+	float side = floor(atan(inst_wnrm.z, inst_wnrm.x) * 0.6366 + 0.5);
+	float h = fract(sin(dot(cell, vec2(12.9898, 78.233)) + own * 311.7 + side * 17.1) * 43758.5453);
+	float dark_floor = step(fract(sin(cell.y * 7.13 + own * 91.7 + side) * 43758.5453), 0.3);
+	float lit = step(h, copy_windows.x * mix(1.3, 0.15, dark_floor));
+	vec3 warm = vec3(1.0, 0.6, 0.28);
+	vec3 cool = vec3(0.4, 0.66, 1.0);
+	vec3 c = mix(cool, warm, step(fract(h * 7.7), copy_windows.w));
+	return c * pane * lit * (0.5 + 0.9 * fract(h * 3.1)) * copy_window_glow * copy_glow;
+}
+
 void vertex() {
 	drape(VERTEX, NORMAL);
 	float own_n = 0.0;
 	inst_tint = vec3(1.0);
 	inst_glow = 0.0;
 	inst_lit = 1.0;
+	inst_wpos = vec3(0.0);
+	inst_wnrm = vec3(0.0, 1.0, 0.0);
 	if (instanced) {
 		float packed = INSTANCE_CUSTOM.x;
 		vec3 srgb = vec3(floor(packed / 65536.0), mod(floor(packed / 256.0), 256.0), mod(packed, 256.0)) / 255.0;
@@ -162,6 +207,11 @@ void vertex() {
 		inst_glow = INSTANCE_CUSTOM.y;
 		own_n = INSTANCE_CUSTOM.z;
 		inst_lit = INSTANCE_CUSTOM.w;
+		float shine = copy_glow * copy_flickered(own_n);
+		inst_glow *= shine;
+		inst_lit *= shine;
+		inst_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		inst_wnrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	}
 	cpos = (rest_space ? CUSTOM0.xyz : VERTEX) * 100.0;
 	onrm = NORMAL;

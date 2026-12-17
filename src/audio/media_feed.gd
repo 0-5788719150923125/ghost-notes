@@ -1,0 +1,325 @@
+extends RefCounted
+class_name MediaFeed
+
+## MediaFeed - what an address plays, opened the way a media player opens one, and kept: a file on this machine, or the address of
+## media itself (a song, a radio station, an HLS or DASH stream: [method opened_by] by its end or its scheme), is read by ffmpeg;
+## a page a site carries a video or a broadcast on (YouTube and the many others yt-dlp knows) is found by yt-dlp first. Its sound
+## is kept once in [constant DIR] as a WAV (48 kHz, both ears, 16-bit: what [SongBed] reads where it lies), with what it is
+## ([method about]: its address, its title and its length), so Play, a scrub and an export hear the same sound, and a stream gone
+## from the web still plays. An endless one keeps its first [constant MOST] seconds.
+##
+## Fetched in the background ([method fetch]), never in a read-only process, a test or a probe: one step at a time, each a
+## program started and watched from the app's thread ([Subprocess]: nothing it starts outlives ghost), the download environment
+## built first where a page needs it and it is not ([Provision], [constant ENV]). [method look] moves a fetch along and says where
+## it is - whoever shows one asks it as they draw; a fetch that failed says why until it is asked again.
+##
+## ITS WORDS ARE HEARD ONCE IT IS KEPT ([method hear]): Whisper (hosts/speech/transcribe.py, in [constant HEAR_ENV]) writes each
+## word and its time, in the stream's own seconds, beside its sound (`<key>.words.json`, [method words_of]), for subtitles to
+## show.
+##
+## Test: tests/audio/media_feed_unit.gd.
+
+## Where what is fetched is kept, the rate and the longest kept of an endless stream (seconds).
+const DIR := "user://streams"
+const RATE := 48000
+const MOST := 3600.0
+## The environment yt-dlp runs in, and its folder (as [Deps] keeps it).
+const ENV := "ytdlp_venv"
+const ENV_DIR := "user://ytdlp_venv"
+## The ends of an address that name media itself, read by ffmpeg with no page between; and the schemes of a stream.
+const MEDIA := ["mp3", "ogg", "oga", "opus", "aac", "m4a", "wav", "flac", "m3u8", "m3u", "pls", "mpd", "webm", "mp4", "mkv",
+	"mka", "mov", "aif", "aiff"]
+const STREAMS := ["rtmp", "rtmps", "rtsp", "rtp", "mms", "mmsh", "srt", "udp", "icecast"]
+## How many lines of a failed step's log are said.
+const SAID := 3
+
+## Where what is fetched is kept now: [constant DIR], or a test's own folder.
+static var root := DIR
+
+# key -> {address, step ("env", "page", "decode"), pid, log, error, src}; touched on the app's thread alone
+static var _jobs := {}
+static var _hearing := {}         # address -> {pid, log, spec}: its words being heard
+## The environment Whisper runs in, and its folder (as [Deps] keeps it).
+const HEAR_ENV := "speech_venv"
+const HEAR_DIR := "user://speech_venv"
+
+
+## How [param address] is opened: `file` (one on this machine), `media` (ffmpeg reads it), `page` (yt-dlp finds what it carries),
+## "" for no address.
+static func opened_by(address: String) -> String:
+	var a := address.strip_edges()
+	if a.is_empty():
+		return ""
+	if a.begins_with("file://") or a.begins_with("/") or a.begins_with("user://") or a.begins_with("res://") \
+			or (a.length() > 2 and a[1] == ":" and (a[2] == "\\" or a[2] == "/")):
+		return "file"
+	var scheme := a.get_slice("://", 0).to_lower() if a.contains("://") else ""
+	if scheme in STREAMS:
+		return "media"
+	if scheme != "http" and scheme != "https":
+		return ""
+	var path := a.get_slice("://", 1).get_slice("?", 0).get_slice("#", 0)
+	var tail := path.get_slice("/", path.get_slice_count("/") - 1)
+	if tail.contains(".") and tail.get_extension().to_lower() in MEDIA:
+		return "media"
+	return "page"
+
+
+## The name [param address] is kept under in [constant DIR].
+static func key_of(address: String) -> String:
+	return address.strip_edges().sha256_text().substr(0, 16)
+
+
+static func folder() -> String:
+	return ProjectSettings.globalize_path(root)
+
+
+## The WAV [param address]'s sound is kept in, "" until it is.
+static func kept(address: String) -> String:
+	var p := folder().path_join(key_of(address) + ".wav")
+	return p if not address.strip_edges().is_empty() and FileAccess.file_exists(p) else ""
+
+
+## What [param address] is, as kept beside its sound: `{address, title, length}` (its length in seconds), {} until it is kept.
+static func about(address: String) -> Dictionary:
+	var p := folder().path_join(key_of(address) + ".json")
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else null
+	return got if got is Dictionary else {}
+
+
+## The file [param address] names on this machine, absolute.
+static func file_of(address: String) -> String:
+	var a := address.strip_edges()
+	if a.begins_with("file://"):
+		a = a.trim_prefix("file://").uri_decode()
+	return ProjectSettings.globalize_path(a) if a.begins_with("user://") or a.begins_with("res://") else a
+
+
+## ffmpeg's words reading [param from] (a file or the address of media) into [param to], as [constant DIR] keeps one: its sound
+## alone, both ears at [constant RATE], 16-bit, its first [constant MOST] seconds.
+static func decode_args(from: String, to: String) -> PackedStringArray:
+	var args := PackedStringArray(["-nostdin", "-hide_banner", "-loglevel", "error", "-y"])
+	if from.contains("://") and not from.begins_with("file://"):
+		args.append_array(PackedStringArray(["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5"]))
+	args.append_array(PackedStringArray(["-i", from, "-t", str(int(MOST)), "-vn", "-ac", "2", "-ar", str(RATE), "-c:a",
+		"pcm_s16le", "-f", "wav", to]))
+	return args
+
+
+## yt-dlp's words finding what page [param address] carries and keeping its sound beside [param stem] (its own end added), with a
+## JavaScript runtime [param runtime] (`name:path`, "" for none) to answer a site's challenges.
+static func page_args(address: String, stem: String, runtime := "") -> PackedStringArray:
+	var args := PackedStringArray(["-u", "-m", "yt_dlp", "-f", "bestaudio/best", "--no-playlist", "--newline",
+		"--write-info-json", "--throttled-rate", "100K", "--concurrent-fragments", "4"])
+	if not runtime.is_empty():
+		args.append_array(PackedStringArray(["--js-runtimes", runtime]))
+	args.append_array(PackedStringArray(["-o", stem + ".src.%(ext)s", address.strip_edges()]))
+	return args
+
+
+## Fetching [param address] begun where it is not kept and not being fetched: "" begun or under way or kept, else why not (no
+## address, a read-only process). A fetch that failed is begun again.
+static func fetch(address: String) -> String:
+	var a := address.strip_edges()
+	var how := opened_by(a)
+	if how.is_empty():
+		return "this is no address of something that plays: a page's address (https://...), a stream's, or a file's"
+	if not kept(a).is_empty():
+		return ""
+	var key := key_of(a)
+	if _jobs.has(key) and String((_jobs[key] as Dictionary).get("error", "")).is_empty():
+		return ""
+	if Settings.is_read_only():
+		return "nothing is fetched in a read-only session"
+	if how == "file" and not FileAccess.file_exists(file_of(a)):
+		return "there is no file at %s" % file_of(a)
+	DirAccess.make_dir_recursive_absolute(folder())
+	_jobs[key] = {"address": a, "step": "env" if how == "page" else "decode", "pid": -1, "error": "", "src": ""}
+	look(a)
+	return ""
+
+
+## Where fetching [param address] is, moved along: `{step, said}` - `step` is "kept", "env" (the download environment being
+## built), "page" (yt-dlp at work), "decode" (ffmpeg at work), "failed" (`said` why) or "" (never asked); `said` is a line for
+## the person. On the app's thread.
+static func look(address: String) -> Dictionary:
+	var a := address.strip_edges()
+	if not kept(a).is_empty():
+		return {"step": "kept", "said": ""}
+	var key := key_of(a)
+	if not _jobs.has(key):
+		return {"step": "", "said": ""}
+	var job: Dictionary = _jobs[key]
+	if not String(job["error"]).is_empty():
+		return {"step": "failed", "said": String(job["error"])}
+	var stem := folder().path_join(key)
+	match String(job["step"]):
+		"env":
+			var why := Provision.unsupported(ENV)
+			if not why.is_empty():
+				return _failed(job, "pages cannot be read on this machine: " + why)
+			if Provision.ensure(ENV):
+				var runtime := ""
+				var deno := Deps.venv_bin(ENV_DIR, "deno")
+				if FileAccess.file_exists(deno):
+					runtime = "deno:" + deno
+				else:
+					for rt: String in ["deno", "node"]:
+						if not Deps.resolve(rt).is_empty():
+							runtime = rt + ":" + Deps.resolve(rt)
+							break
+				Provision.hold(ENV, "a stream's fetch")
+				job["log"] = stem + ".page.log"
+				job["pid"] = Subprocess.start_logged(Deps.venv_bin(ENV_DIR, "python"), page_args(a, stem, runtime),
+					String(job["log"]), "stream")
+				job["step"] = "page"
+				if int(job["pid"]) <= 0:
+					Provision.release(ENV, "a stream's fetch")
+					return _failed(job, "yt-dlp could not be started")
+				return {"step": "page", "said": "Finding what the page carries…"}
+			var s := Provision.state(ENV)
+			if not bool(s.get("running", false)) and (s.has("error") or not Provision.can_install()):
+				return _failed(job, Deps.hint(ENV))
+			return {"step": "env", "said": "Getting ready to read pages - " + Provision.describe(ENV, s)}
+		"page":
+			if Subprocess.alive(int(job["pid"])):
+				return {"step": "page", "said": "Fetching - " + _last_line(String(job["log"]))}
+			Provision.release(ENV, "a stream's fetch")
+			var src := _fetched(key)
+			if src.is_empty():
+				return _failed(job, "the page gave nothing that plays - " + _last_line(String(job["log"]), SAID))
+			job["src"] = src
+			return _decode(job, src, stem)
+		"decode":
+			if int(job["pid"]) <= 0:
+				return _decode(job, file_of(a) if opened_by(a) == "file" else a, stem)
+			if Subprocess.alive(int(job["pid"])):
+				var info := HeardWave.wav_info(stem + ".part.wav")
+				var got := float(info.get("frames", 0)) / float(RATE) if not info.is_empty() else 0.0
+				return {"step": "decode", "said": "Keeping its sound - %s so far" % Clock.text(got) if got > 0.0
+					else "Keeping its sound…"}
+			return _keep(job, key, stem)
+	return {"step": "", "said": ""}
+
+
+# The step a fetch is at said failed with [param why]; the job kept, so it is said until the fetch is asked again.
+static func _failed(job: Dictionary, why: String) -> Dictionary:
+	job["error"] = why
+	push_warning("ghost: MediaFeed - %s: %s" % [String(job["address"]), why])
+	return {"step": "failed", "said": why}
+
+
+# ffmpeg started reading [param from] into the job's part file.
+static func _decode(job: Dictionary, from: String, stem: String) -> Dictionary:
+	var ffmpeg := Deps.resolve("ffmpeg")
+	if ffmpeg.is_empty():
+		return _failed(job, "ffmpeg is not here: " + Deps.hint("ffmpeg"))
+	job["log"] = stem + ".decode.log"
+	job["pid"] = Subprocess.start_logged(ffmpeg, decode_args(from, stem + ".part.wav"), String(job["log"]), "stream")
+	job["step"] = "decode"
+	if int(job["pid"]) <= 0:
+		return _failed(job, "ffmpeg could not be started")
+	return {"step": "decode", "said": "Keeping its sound…"}
+
+
+# The part file kept as the sound, what it is written beside it, what yt-dlp fetched let go.
+static func _keep(job: Dictionary, key: String, stem: String) -> Dictionary:
+	var part := stem + ".part.wav"
+	var info := HeardWave.wav_info(part) if FileAccess.file_exists(part) else {}
+	if info.is_empty() or int(info.get("frames", 0)) <= 0:
+		return _failed(job, "nothing that plays came of it - " + _last_line(String(job["log"]), SAID))
+	if not Files.move(part, stem + ".wav").is_empty():
+		return _failed(job, "its sound could not be kept")
+	var title := ""
+	var told: Variant = JSON.parse_string(FileAccess.get_file_as_string(stem + ".src.info.json")) \
+		if FileAccess.file_exists(stem + ".src.info.json") else null
+	if told is Dictionary:
+		title = String((told as Dictionary).get("title", ""))
+	if title.is_empty():
+		title = title_of(String(job["address"]))
+	Files.write_json(stem + ".json", {"address": String(job["address"]), "title": title,
+		"length": float(info["frames"]) / maxf(float(info["rate"]), 1.0)})
+	for f: String in [String(job["src"]), stem + ".src.info.json", stem + ".page.log", stem + ".decode.log"]:
+		if not f.is_empty() and FileAccess.file_exists(f):
+			Files.remove(f)
+	_jobs.erase(key)
+	print("ghost: MediaFeed - kept %s as %s" % [String(job["address"]), stem + ".wav"])
+	return {"step": "kept", "said": ""}
+
+
+# The file yt-dlp fetched for [param key], "" for none.
+static func _fetched(key: String) -> String:
+	for f in DirAccess.get_files_at(folder()):
+		if f.begins_with(key + ".src.") and not f.ends_with(".info.json") and not f.ends_with(".part") \
+				and not f.ends_with(".ytdl"):
+			return folder().path_join(f)
+	return ""
+
+
+## A name for [param address] where it says none of its own: its file's name, else its site's.
+## The file of [param address]'s words as Whisper heard them (`{words: [{text, t0, t1}]}`, its own seconds), "" until heard.
+static func words_of(address: String) -> String:
+	var p := folder().path_join(key_of(address) + ".words.json")
+	return p if not address.strip_edges().is_empty() and FileAccess.file_exists(p) else ""
+
+
+## [param address]'s words heard, moved along: "" once they are kept ([method words_of]), else what is happening ("hearing",
+## "waiting" while its sound is not kept or the environment is being built) or why it cannot ("failed: ..."). Nothing in a
+## read-only process. The words are written by a process of their own, nobody waiting for it.
+static func hear(address: String) -> String:
+	if not words_of(address).is_empty():
+		return ""
+	var sound := kept(address)
+	if sound.is_empty() or Settings.is_read_only():
+		return "waiting"
+	var job: Dictionary = _hearing.get(address, {})
+	if job.has("pid"):
+		if Subprocess.alive(int(job["pid"])):
+			return "hearing"
+		Provision.release(HEAR_ENV, "a stream's words")
+		_hearing.erase(address)
+		return "" if not words_of(address).is_empty() else "failed: " + _last_line(String(job["log"]), SAID)
+	if not Provision.ensure(HEAR_ENV):
+		return "waiting"
+	var model := Provision.file_path("whisper_model")
+	if model.is_empty() or not FileAccess.file_exists(model):
+		return "failed: the speech model is not fetched"
+	var ffmpeg := Deps.resolve("ffmpeg")
+	if ffmpeg.is_empty():
+		return "failed: ffmpeg is not here"
+	var stem := folder().path_join(key_of(address))
+	var spec := stem + ".hear.json"
+	var length := float(about(address).get("length", MOST))
+	Files.write_json(spec, {"video": ProjectSettings.globalize_path(sound), "spans": [[0.0, length]],
+		"out": ProjectSettings.globalize_path(stem + ".words.json")})
+	var log := stem + ".hear.log"
+	Provision.hold(HEAR_ENV, "a stream's words")
+	var pid := Subprocess.start_logged(Deps.venv_bin(HEAR_DIR, "python"), PackedStringArray(["-I",
+		BundledHosts.path("res://hosts/speech/transcribe.py"), "--ffmpeg", ffmpeg, "--model",
+		ProjectSettings.globalize_path(model.get_base_dir()), "--spec", ProjectSettings.globalize_path(spec)]), log,
+		"a stream's words")
+	if pid <= 0:
+		Provision.release(HEAR_ENV, "a stream's words")
+		return "failed: Whisper could not be started"
+	_hearing[address] = {"pid": pid, "log": log}
+	return "hearing"
+
+
+static func title_of(address: String) -> String:
+	var a := address.strip_edges().get_slice("?", 0)
+	var tail := a.get_file().get_basename()
+	return tail if not tail.is_empty() else a.get_slice("://", 1).get_slice("/", 0)
+
+
+# The last [param n] lines of the log at [param path] that say something, joined.
+static func _last_line(path: String, n := 1) -> String:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return "connecting"
+	var lines := FileAccess.get_file_as_string(path).replace("\r", "\n").split("\n", false)
+	var said := PackedStringArray()
+	for i in range(lines.size() - 1, -1, -1):
+		if said.size() >= n:
+			break
+		if not lines[i].strip_edges().is_empty():
+			said.insert(0, lines[i].strip_edges())
+	return " ".join(said) if not said.is_empty() else "connecting"

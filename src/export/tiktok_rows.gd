@@ -132,6 +132,8 @@ func _build_client_dialog() -> void:
 	_dialog.add_child(box)
 	var how := Label.new()
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# A wrapped label with no width of its own wraps a letter a line as the window sizes itself, and the window never shrinks.
+	how.custom_minimum_size = Vector2(460, 0)
 	how.text = ("Uploads go through your own app on TikTok for Developers (developers.tiktok.com): add Login Kit "
 		+ "with the Desktop platform and the Content Posting API to it, and register this redirect URI:\n\n    %s\n\n"
 		% TikTok.REDIRECT + "Then copy its Client key and Client secret here. They stay on this machine, readable only by you.")
@@ -356,6 +358,8 @@ func _open_client() -> void:
 	_key.text = str(c.get("client_key", ""))
 	_secret.text = ""
 	_secret.placeholder_text = "Client secret (kept - leave empty to keep it)" if not c.is_empty() else "Client secret"
+	_dialog.max_size = Vector2i(get_viewport().get_visible_rect().size)
+	_dialog.reset_size()
 	_dialog.popup_centered()
 
 

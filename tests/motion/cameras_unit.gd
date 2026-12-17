@@ -16,7 +16,11 @@ extends "res://tests/unit_case.gd"
 ## - a field unset reads its default, and [method Cameras.rank] is the list's order;
 ## - a move between two sides of the table goes round it: half way from one side to the other, the eye is as far from the
 ##   middle as at either end (control: a straight line between them passes over the middle);
-## - a blend's ends are its shots, and its lens goes straight between them.
+## - a blend's ends are its shots, and its lens goes straight between them;
+## - cameras that take turns ([method Cameras.turns_at]): a city's unset list is overhead, over a district and in a street, in
+##   turn; exactly where Takes over at says with nothing drawn, the first from the start whatever it says, each until the next,
+##   the turn before it handed on; drawn, within its share either way, another number another moment; a sort taking turns is
+##   seen with nothing registered (control: a sort that does not take turns has no turn).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=cameras_unit`)
 
@@ -115,6 +119,7 @@ func _init() -> void:
 	var xf := Cameras.transform_of(a)
 	_ok(((-xf.basis.z) - ((a["at"] as Vector3) - (a["eye"] as Vector3)).normalized()).length() < 0.001,
 		"a shot's transform looks where it says")
+	_turns()
 
 	print("cameras_unit: %d checks, %d failed" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
@@ -125,3 +130,32 @@ func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails += 1
 		print("  FAIL: " + what)
+
+
+func _turns() -> void:
+	var city := Cameras.sanitize([], true, "city")
+	_ok(city.map(func(e: Dictionary) -> String: return String(e["sort"])) == ["circle", "aerial", "street"],
+		"a city's unset list is overhead, over a district and in a street")
+	_ok(Cameras.seen(city, PackedStringArray()).size() == 3, "its cameras that take turns are seen with nothing registered")
+	var exact := [{"sort": "circle", "from": 0.2}, {"sort": "aerial", "from": 0.5, "drawn": 0.0},
+		{"sort": "street", "from": 0.75, "drawn": 0.0}]
+	var at := func(t: float) -> int: return Cameras.turns_at(exact, t, 200.0, 7).index
+	_ok(at.call(0.0) == 0 and at.call(99.0) == 0 and at.call(100.0) == 1 and at.call(149.0) == 1 and at.call(150.0) == 2
+		and at.call(200.0) == 2, "nothing drawn, each turn begins exactly where it says and lasts until the next")
+	var t := Cameras.turns_at(exact, 160.0, 200.0, 7)
+	_ok(is_equal_approx(t.t0, 150.0) and t.before_index == 1 and is_equal_approx(t.before_t0, 100.0),
+		"a turn knows when it began and the turn before it")
+	_ok(Cameras.turns_at(exact, 10.0, 200.0, 7).t0 == 0.0 and Cameras.turns_at(exact, 10.0, 200.0, 7).before.is_empty(),
+		"the first turn sees the show from the start, whatever its Takes over at says")
+	_ok(Cameras.turns_at(exact, 190.0, 0.0, 7).index == 0, "a show of no known length is the first turn alone")
+	var drawn := [{"sort": "circle"}, {"sort": "aerial", "from": 0.5, "drawn": 0.1}]
+	var moments := {}
+	var inside := true
+	for seed in 40:
+		var start := float(Cameras.turn_starts(drawn, 100.0, seed)[1][0])
+		inside = inside and start >= 40.0 - 0.001 and start <= 60.0 + 0.001
+		moments[snappedf(start, 0.01)] = true
+	_ok(inside and moments.size() > 20, "drawn, a turn begins within its share either way, another number another moment (%d)"
+		% moments.size())
+	_ok(Cameras.turns_at([{"sort": "seat"}], 5.0, 100.0, 1) == null, "control: a sort that does not take turns has no turn")
+

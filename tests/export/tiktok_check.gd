@@ -25,6 +25,8 @@ extends "res://tests/check_case.gd"
 ## - the card: a new card goes to YouTube alone, its TikTok rows hidden; targets and TikTok's rows round-trip through the block;
 ##   TikTok picked and not ready is refused, saying why (no client, not signed in, a post's privacy unpicked); ready, the upload
 ##   carries TikTok's part (control: YouTube alone carries none); no target at all is refused.
+## - the client window opens no taller than the screen, its Save in reach (control: a wrapped label with no width of its own
+##   wraps a letter a line and opens it thousands of pixels tall).
 
 const TikTok := preload("res://src/export/tiktok.gd")
 const ROOT := "user://tiktok_check"
@@ -67,7 +69,7 @@ func _run() -> void:
 		await _post()
 		await _draft()
 		await _exporter()
-	_card()
+	await _card()
 	TikTok.root = keep["root"]
 	TikTok.auth_url = keep["auth"]
 	TikTok.api = keep["api"]
@@ -315,6 +317,14 @@ func _card() -> void:
 	_ok(card.call("capture") == block and (card.get("_tt") as VBoxContainer).visible,
 		"targets and TikTok's rows round-trip through the block (%s)"
 		% str(card.call("capture")))
+	var rows: VBoxContainer = card.get("_tt")
+	rows.call("_open_client")
+	await process_frame
+	var dlg: ConfirmationDialog = rows.get("_dialog")
+	var screen := Vector2i(root.get_visible_rect().size)
+	_ok(dlg.visible and dlg.size.y <= screen.y and dlg.size.x <= screen.x,
+		"the client window fits the screen, its Save in reach (%s in %s)" % [dlg.size, screen])
+	dlg.hide()
 	TikTok.forget_client()
 	_ok(str((card.call("meta", {"tags": []}) as Dictionary).get("refused", "")).contains("Client key"),
 		"TikTok with no client is refused, saying so")

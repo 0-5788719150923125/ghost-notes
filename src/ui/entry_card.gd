@@ -46,7 +46,10 @@ var _hover := false
 var _color := Color(0.72, 0.74, 0.78)
 var _lines := 0          # how many lines its line is held to, 0 for none
 ## Called by a click on it in place of its opening, where set: an entry edited elsewhere (a window of its own).
-var on_click := Callable()
+var on_click := Callable():
+	set(v):
+		on_click = v
+		_show()
 
 
 ## An entry called [param name], said by [param line] under it, [param tip] on hover.
@@ -250,7 +253,7 @@ func _show() -> void:
 		_fill = Callable()
 		f.call()
 	options.visible = fixed or open
-	_head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if opens() else Control.CURSOR_ARROW
+	_head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if opens() or on_click.is_valid() else Control.CURSOR_ARROW
 	_style()
 
 
