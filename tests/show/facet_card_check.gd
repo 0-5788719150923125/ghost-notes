@@ -168,7 +168,8 @@ func _look() -> void:
 	add_child(next)
 	next.apply({"noir": 0.2})
 	_ok(Director.filter_amount("fisheye") == 0.0 and is_equal_approx(Director.filter_amount("noir"), 0.2),
-		"a card's first block is played whole: a filter it leaves unset goes off (fisheye %.2f)" % Director.filter_amount("fisheye"))
+		"a card's first block is played whole: a filter it leaves unset goes off (fisheye %.2f)"
+			% Director.filter_amount("fisheye"))
 	next.queue_free()
 
 

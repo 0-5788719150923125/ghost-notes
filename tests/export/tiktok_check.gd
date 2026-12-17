@@ -21,7 +21,8 @@ extends "res://tests/check_case.gd"
 ## - post: the file arrives whole through a dropped chunk, with the caption and settings as the card said them, a privacy the
 ##   account offers and its turned-off Duets turned off; the post's link is made and recorded, nothing left pending. Control: a
 ##   privacy the account does not offer is refused before a byte is sent, and the upload still waits.
-## - draft: an inbox upload carries no post settings and ends in the inbox; through the exporter, a TikTok-only export goes up
+## - draft: an inbox upload carries no post settings and ends in the inbox; a chunk failing every try stops the upload, saying
+##   which chunk and why, and it still waits; through the exporter, a TikTok-only export goes up
 ##   once saved and its line says so.
 ## - the card: a new card goes to YouTube alone, its TikTok rows hidden; targets and TikTok's rows round-trip through the block;
 ##   TikTok picked and not ready is refused, saying why (no client, not signed in, a post's privacy unpicked); ready, the upload
@@ -276,6 +277,17 @@ func _draft() -> void:
 	_ok(not res.has("error") and res.get("status") == "SEND_TO_USER_INBOX" and u.get("inbox") == true
 		and not u.has("post_info") and (u.get("data", PackedByteArray()) as PackedByteArray).size() == 5000,
 		"a draft goes to the inbox whole, with no post settings (%s)" % res.get("error", ""))
+	# a last chunk TikTok fails on every try: the upload stops waiting, and says which chunk and why
+	var stuck := _video("stuck.mp4", CHUNK * 2 + 99)
+	TikTok.queue(stuck, TikTok.post_of({"title": "Stuck", "tiktok": {"mode": "draft"}}), "")
+	var at: int = _fake._chunks
+	for k in range(at + 2, at + 2 + TikTok.MAX_TRIES + 1):
+		_fake.faults[k] = true
+	res = await _tt.resume()
+	_ok(str(res.get("error", "")).begins_with("chunk 2 of 2 kept failing (TikTok answered HTTP 503)")
+		and not TikTok.pending().is_empty(), "a chunk that keeps failing says which and why, and still waits (%s)"
+			% res.get("error", ""))
+	TikTok.forget_pending()
 
 
 func _exporter() -> void:

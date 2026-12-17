@@ -537,11 +537,12 @@ func _send_chunks(file: String, size: int, plan: Dictionary, dest: String) -> Di
 		f.seek(first)
 		var data := f.get_buffer(last - first + 1)
 		var tries := 0
+		var why := ""
 		while true:
 			if _stop:
 				return {"error": "the upload was stopped"}
 			if tries > MAX_TRIES:
-				return {"error": "a chunk kept failing - resume it from the Upload card"}
+				return {"error": "chunk %d of %d kept failing (%s) - resume it from the Upload card" % [i + 1, count, why]}
 			if tries > 0:
 				await get_tree().create_timer(minf(60.0, pow(2.0, tries)) * backoff_unit).timeout
 			var r: Dictionary = await _send(dest, PackedStringArray(["Content-Type: video/mp4",
@@ -549,13 +550,16 @@ func _send_chunks(file: String, size: int, plan: Dictionary, dest: String) -> Di
 			var code := int(r.get("code", 0))
 			if r.has("error") or code in RETRY:
 				tries += 1
+				why = str(r["error"]) if r.has("error") else error_text(code, r.get("body", PackedByteArray()))
+				print("ghost: TikTok - chunk %d of %d (%.1f MB) failed, try %d of %d: %s" % [i + 1, count,
+					data.size() / 1e6, tries, MAX_TRIES + 1, why])
 				continue
 			if code == 201 or code == 206 or code == 200:
 				progress = float(last + 1) / float(size)
 				break
 			if code == 403:
 				return {"error": "TikTok's upload address lapsed (it lasts an hour) - resume it from the Upload card"}
-			return {"error": "TikTok refused a chunk (HTTP %d)" % code}
+			return {"error": "TikTok refused chunk %d of %d: %s" % [i + 1, count, error_text(code, r.get("body", PackedByteArray()))]}
 	return {}
 
 

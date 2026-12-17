@@ -59,9 +59,11 @@ func _run() -> void:
 	Director.reset_show()
 	var plain := Director.show_values().duplicate(true)
 	var handed := {"pacing": 1.6, "flourish": 0.4, "camera": 1.3, "camera_follow": {"settle": 2.7, "top_speed": 60.0},
-		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "length": 200.0, "focus": 3.5, "opening": "title",
+		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "length": 200.0, "focus": 3.5,
+			"opening": "title",
 			"format": "dispatch",
-		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "subtitle_voices": 5, "tonemap": "agx",
+		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "subtitle_voices": 5,
+			"tonemap": "agx",
 		"tonemap_adjust": {"agx": {"exposure": 0.75, "contrast": 0.95, "saturation": 0.9}}}
 	_apply(handed)
 	var wrote := Director.show_values().duplicate(true)
