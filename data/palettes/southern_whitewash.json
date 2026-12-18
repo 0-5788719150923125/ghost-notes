@@ -1,0 +1,11 @@
+{"label": "Southern whitewash",
+	"blurb": "A bright coast of white walls: sun-bleached plaster, clay roofs, blue doors, silver leaves.",
+	"sets": {
+		"walls": {"colors": ["#f6f2e8", "#efe6d4", "#f2d9b8", "#e9c3a3"], "shares": [6, 3, 1, 1], "vary": 0.04,
+			"blurb": "whitewash, a sand or a peach wall among them"},
+		"roofs": {"colors": ["#c4714a", "#b3603f", "#d08a5e", "#a9583c"], "shares": [4, 3, 2, 2], "vary": 0.1,
+			"blurb": "clay tiles, each firing its own"},
+		"doors": {"colors": ["#2d6f9e", "#3f8fa8", "#25507a", "#4b7f5a"], "shares": [4, 2, 2, 1], "vary": 0.07,
+			"blurb": "doors and shutters"},
+		"stone": {"colors": ["#d9ccb2", "#c8b897", "#bda888"], "vary": 0.08, "blurb": "walls of fields, steps, quays"},
+		"leaves": {"colors": ["#8a9b6a", "#6f8658", "#a3ad7c", "#5b7248"], "vary": 0.1, "blurb": "olive, cypress, scrub"}}}

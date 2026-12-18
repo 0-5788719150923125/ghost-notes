@@ -139,7 +139,17 @@ func _told() -> void:
 		if not lang.contains("`%s`" % k):
 			missing.append(String(k))
 	_ok(missing.is_empty(), "the distributor is told every layout, name handed and name read (missing %s)" % str(missing))
-	_ok(lang.contains("(one of `top`, `side`, `foot`)"), "...and the words a choice takes")
+	_ok(lang.contains("(one of `top`, `side`, `foot`, `round`, `rim`)"), "...and the words a choice takes")
+	for what: Array in [[Array(Data.keys("palettes")), "palette"], [SkyField.files().keys(), "sky"],
+		[Landform.PAINT.keys(), "paint"],
+			[Landform.MOUND.keys(), "mound"], [SkyField.NUMBERS.keys(), "sky number"], [Landform.BEYOND.keys(), "land beyond"]]:
+		var left := (what[0] as Array).filter(func(k: Variant) -> bool: return not lang.contains("`%s`" % k))
+		_ok(left.is_empty(), "...every %s (missing %s)" % [what[1], left])
+	var from := lang.find("{\"world\"")
+	var example: Variant = JSON.parse_string(lang.substr(from, lang.rfind("}") - from + 1))
+	_ok(example is Dictionary and Distribution.problems(example).is_empty(), "the example it is shown reads (%s)"
+		% ", ".join(Distribution.problems(example)))
+	_ok(Distribution.tiles_of(example) > 0 and (example as Dictionary).has("colors"), "...a world of tiles, in colors of its own")
 	var reader := DistributedPart.reader_rules("city")
 	_ok(reader.contains("never filmed at a table"), "the reader is told the show is no table")
 

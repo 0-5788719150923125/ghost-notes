@@ -17,6 +17,10 @@ extends Node
 ## Direct Post rules: who may see it is picked from what the account allows ([method creator_info]), never by default, and an
 ## app TikTok has not audited may post only to a private account, and only as "Only me".
 ##
+## The third way (`page`) needs no app and no tokens: TikTok's own upload page in a browser window of ghost's, the video and
+## caption filled in and the post left to the author ([TikTokPage], [method page]). Its upload waits until they have posted it,
+## so a window closed before that can be filled again.
+##
 ## An upload ([method resume]) waits in `pending.json` from [method queue] until TikTok has it: opened with its post's settings,
 ## sent in chunks ([method chunks_of]), then asked how it stands until TikTok says posted, in the inbox or failed. A cut-off
 ## upload starts over: TikTok's upload address lasts an hour and does not say how much it holds.
@@ -26,6 +30,7 @@ extends Node
 
 const OAuth := preload("res://src/export/oauth.gd")
 const YouTube := preload("res://src/export/youtube.gd")
+const Page := preload("res://src/export/tiktok_page.gd")
 
 const ROOT := "user://tiktok"
 ## The redirect the TikTok app registers, as TikTok's Desktop rules allow it: any port of 127.0.0.1, this path.
@@ -38,8 +43,9 @@ const DRAFT_SCOPE := "video.upload"
 ## How a video goes to TikTok, a draft unless the card says otherwise: a draft works for an app TikTok has not audited, and
 ## its author finishes it in the app.
 const MODES := {
-	"draft": {"label": "Draft in the TikTok app", "blurb": "The video lands in your TikTok app's inbox: open the notification there to write its caption, pick who sees it and post it. Nothing is public until you post it there. TikTok holds at most five drafts waiting a day.", "scope": DRAFT_SCOPE},
+	"draft": {"label": "Draft in the TikTok app", "blurb": "The video lands in the inbox of TikTok's phone app, under its system notifications, never in Drafts or on the web: open the notification there to write its caption, pick who sees it and post it. Nothing is public until you post it there. TikTok holds at most five drafts waiting a day.", "scope": DRAFT_SCOPE},
 	"post": {"label": "Post", "blurb": "Posted straight to your account with the caption, privacy and settings below. An app TikTok has not audited may post only to a private account, and only as Only me.", "scope": POST_SCOPE},
+	"page": {"label": "Fill in TikTok's page", "blurb": "TikTok's own upload page opens in a window of Ghost Notes' own, with the video, the caption and the AI-generated label filled in: look it over, pick who sees it there, and press Post yourself. It needs no app of yours on TikTok for Developers, and you sign in once.", "scope": ""},
 }
 const MODE := "draft"
 ## Who may see a post, in TikTok's words for each of its values; the account offers some of them ([method creator_info]).
@@ -71,7 +77,8 @@ static var status_every := 5.0
 ## How the consent page is opened: the system browser, unless a test plays the browser.
 static var open_url: Callable = Callable()
 
-## "" | "signing_in" | "uploading" | "processing": a change is work begun or ended ([WorkWatch]).
+## "" | "signing_in" | "uploading" | "processing" | "filling" (TikTok's page, until it is the author's): a change is work begun or
+## ended ([WorkWatch]).
 var phase := "":
 	set(v):
 		if v != phase:
@@ -87,6 +94,7 @@ var sign_in_url: String:
 var creator := {}
 var _waiting := OAuth.Waiting.new()
 var _stop := false
+var _page: Page
 
 
 # --- the client ----------------------------------------------------------------------------------
@@ -99,6 +107,12 @@ static func client() -> Dictionary:
 
 static func has_client() -> bool:
 	return not client().is_empty()
+
+
+## Is the app kept a Sandbox one, which TikTok gives no public posts and whose drafts it may take and never show? Its Client key
+## says so.
+static func sandboxed() -> bool:
+	return str(client().get("client_key", "")).begins_with("sb")
 
 
 ## Keep the app's [param key] and [param secret] (spaces trimmed): "" once kept, else why not. A new client forgets the account
@@ -348,7 +362,61 @@ func creator_info() -> Dictionary:
 
 func stop() -> void:
 	_stop = true
+	if _page != null:
+		_page.stop()
 	stop_sign_in()
+
+
+# --- its own page --------------------------------------------------------------------------------
+
+## TikTok's own upload page in ghost's browser window, made when first asked for.
+func page() -> Page:
+	if _page == null:
+		Page.folder = root
+		_page = Page.new()
+		add_child(_page)
+	return _page
+
+
+## When the sign-in kept in that browser lapses, as unix seconds; 0 while there is none.
+static func page_until() -> float:
+	Page.folder = root
+	return Page.until()
+
+
+## Does that page hold a video the author has not posted yet?
+func page_waiting() -> bool:
+	return _page != null and _page.waiting()
+
+
+## Open it for the author to sign in: "" once they have, else why not.
+func page_sign_in() -> String:
+	if not phase.is_empty() or page_waiting():
+		return "TikTok's page is already open"
+	phase = "signing_in"
+	var err: String = await page().sign_in()
+	phase = ""
+	return err
+
+
+func page_sign_out() -> void:
+	await page().sign_out()
+
+
+## Fill the page with upload [param p]: `{status: "ON_PAGE", missed}`, or `{error}`. It waits ([method pending]) until the author
+## has posted it, and is recorded then.
+func _fill_page(p: Dictionary) -> Dictionary:
+	var post: Dictionary = p.get("post", {}) if p.get("post") is Dictionary else {}
+	phase = "filling"
+	var got: Dictionary = await page().fill(str(p["file"]), str(post.get("caption", "")), bool(post.get("is_aigc", true)))
+	phase = ""
+	if got.has("error"):
+		print("ghost: TikTok - its page was not filled: %s" % got["error"])
+		return got
+	page().posted.connect(func() -> void:
+		if pending().get("file") == p["file"]:
+			_finish(p, "", {"status": "PUBLISH_COMPLETE"}), CONNECT_ONE_SHOT)
+	return {"status": "ON_PAGE", "missed": got["missed"]}
 
 
 # --- the upload ----------------------------------------------------------------------------------
@@ -446,7 +514,7 @@ static func chunks_of(size: int) -> Dictionary:
 
 ## Send the pending upload: `{publish_id, status, url, ...}` once TikTok has it, or `{error}`, and then it still waits.
 func resume() -> Dictionary:
-	if phase in ["uploading", "processing"]:
+	if phase in ["uploading", "processing", "filling"]:
 		return {"error": "an upload is already going to TikTok"}
 	var p := pending()
 	if p.is_empty():
@@ -454,6 +522,8 @@ func resume() -> Dictionary:
 	if Files.size_of(str(p.get("file", ""))) != int(p.get("size", -1)):
 		forget_pending()
 		return {"error": "the video file has changed or gone since - export it again"}
+	if (p.get("post", {}) as Dictionary).get("mode") == "page":
+		return await _fill_page(p)
 	phase = "uploading"
 	_stop = false
 	progress = 0.0

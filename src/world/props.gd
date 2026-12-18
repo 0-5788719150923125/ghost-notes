@@ -351,6 +351,22 @@ const TEXTURES := {
 		"about": "HEAVY ROUGHNESS at every scale at once - bumps its size, smaller ones over them, finer and finer down to grit, as a rough surface is rough all the way down: raw rock, coal, a rough casting, unglazed earthenware, a broken loaf, weathered wood"},
 	"crumbled": {"code": 14, "size": 0.8, "deep": 0.3,
 		"about": "the same at every scale, but of sharp creases and ridges, as a thing broken and crumbled is - fractured coal, shale, slate's broken edge, broken rock, crumpled paper or foil, cracked bark"},
+	"rubble": {"code": 16, "size": 12.0, "deep": 0.1,
+		"about": "a wall of uneven stones set in mortar (`color2`), each its own tone; `texture_size` a stone's length - a cottage's or a field's wall, a footing, a well, a cobbled yard"},
+	"ashlar": {"code": 17, "size": 14.0, "deep": 0.05,
+		"about": "squared blocks in level courses with tight joints (`color2`), each its own tone; `texture_size` a block's length - a castle, a church, a town wall, a bridge"},
+	"shingles": {"code": 18, "size": 6.0, "deep": 0.12,
+		"about": "courses of shingles, slates or flat tiles lapped up a slope, some split and uneven, the shadow under each in `color2`; `texture_size` a shingle's width - a roof, a spire, a hung wall"},
+	"thatch": {"code": 19, "size": 8.0, "deep": 0.15,
+		"about": "straw combed down a slope in thick coats with ragged ends, `color2` between its stalks; `texture_size` about a third of a coat's depth - a thatched roof, a hayrick, a hive"},
+	"timbered": {"code": 20, "size": 60.0, "deep": 0.02,
+		"about": "timber framing: posts, rails and braces in `color2` with plaster between in `color`; `texture_size` a panel's width - the wall of a timber-framed house"},
+	"pantiles": {"code": 21, "size": 6.0, "deep": 0.25,
+		"about": "round clay tiles in ribs running down a slope, their hollows in `color2`; `texture_size` a rib's width - a southern roof"},
+	"logs": {"code": 22, "size": 10.0, "deep": 0.3,
+		"about": "round timbers laid one on another, the chinks between in `color2`; `texture_size` a log's thickness - a cabin, a stockade on its side"},
+	"boards": {"code": 23, "size": 7.0, "deep": 0.05,
+		"about": "upright boards side by side, the gaps between in `color2`; `texture_size` a board's width - a barn, a palisade, a gate, a shed"},
 }
 ## A texture of its own's shader code ([Ornaments] `texture`): written by an agent, or kept in the library by name; the size its
 ## features are drawn at (centimeters a unit of its `p`) and how deep its relief is, as a texture's `size` and `deep` are.
@@ -455,11 +471,11 @@ static func describe(working := false) -> String:
 	lines.append("")
 	lines.append(FaceWords.told())
 	lines.append("")
-	lines.append("MATERIALS: name each one used under `materials`, then give a part its name. A material is {\"kind\", \"color\", \"color2\", \"polish\", \"wear\", \"pattern\", \"clarity\", \"grain\", \"play\", \"rings\", \"texture\", \"bumps\", \"texture_size\", \"mottle\", \"density\", \"dissolves\"} - all but kind and color optional, numbers 0-1 except grain (centimeters), texture_size (centimeters), density (grams a cubic centimeter: below 1 a loose thing of it floats on a liquid - the kind's own when left out) and dissolves (seconds a grain of it takes to dissolve or melt in a liquid - snow 2, sugar 6, salt 10; 0 never). `polish` is how smooth and shiny it is: 0 dull and matte, with no gloss at all (raw stone, chalk, bone, unfinished wood, bare clay), 1 a mirror's gloss - each kind's own when left out. Kinds:")
+	lines.append("MATERIALS: name each one used under `materials`, then give a part its name. A material is {\"kind\", \"color\", \"color2\", \"polish\", \"wear\", \"pattern\", \"clarity\", \"grain\", \"play\", \"rings\", \"texture\", \"bumps\", \"texture_size\", \"mottle\", \"weather\", \"density\", \"dissolves\"} - all but kind and color optional, numbers 0-1 except grain (centimeters), texture_size (centimeters), density (grams a cubic centimeter: below 1 a loose thing of it floats on a liquid - the kind's own when left out) and dissolves (seconds a grain of it takes to dissolve or melt in a liquid - snow 2, sugar 6, salt 10; 0 never). `polish` is how smooth and shiny it is: 0 dull and matte, with no gloss at all (raw stone, chalk, bone, unfinished wood, bare clay), 1 a mirror's gloss - each kind's own when left out. Kinds:")
 	for k: Variant in MATERIALS:
 		lines.append("- %s: %s" % [k, String((MATERIALS[k] as Dictionary)["about"])])
 	lines.append("")
-	lines.append("SURFACE: what a material is like to the touch, worked all over it (on every kind but clear glass and crystal). `texture` names a relief from the list below, or a texture kept in the library by its name; `bumps` 0-1 how deep it is (0.5 when left out: 0.2 faint, 1 coarse); `texture_size` its features' size in centimeters (each texture's own when left out). Its hollows come out rougher and a little darker. `mottle` 0-1 is how unevenly it is polished: soft patches `grain` centimeters across, some duller and some glossier - few real surfaces shine evenly, so stone, wood, leather, bone and old metal want 0.2-0.5. To make a thing less shiny, lower its polish; to make it rough to the touch, give it a texture; for both, both. Textures:")
+	lines.append("SURFACE: what a material is like to the touch, worked all over it (on every kind but clear glass and crystal). `texture` names a relief from the list below, or a texture kept in the library by its name; `bumps` 0-1 how deep it is (0.5 when left out: 0.2 faint, 1 coarse); `texture_size` its features' size in centimeters (each texture's own when left out). Its hollows come out rougher and a little darker. `mottle` 0-1 is how unevenly it is polished: soft patches `grain` centimeters across, some duller and some glossier - few real surfaces shine evenly, so stone, wood, leather, bone and old metal want 0.2-0.5. To make a thing less shiny, lower its polish; to make it rough to the touch, give it a texture; for both, both. `weather` 0-1 is how long it has stood out of doors: broad patches bleached and stained toward `color2`, streaks run down its walls, its foot dark with damp - 0.3 to 0.6 for what is built outside. Textures:")
 	for k: Variant in TEXTURES:
 		lines.append("- %s: %s (features %s cm)"
 			% [k, String((TEXTURES[k] as Dictionary)["about"]), str(float((TEXTURES[k] as Dictionary)["size"]))])
@@ -562,6 +578,9 @@ static func sanitize_material(m: Variant, fallback: String) -> Dictionary:
 	var mottle := _num(d.get("mottle"), 0.0, 0.0, 1.0)
 	if mottle > 0.0:
 		out["mottle"] = mottle
+	var weather := _num(d.get("weather"), 0.0, 0.0, 1.0)
+	if weather > 0.0:
+		out["weather"] = weather
 	return out
 
 
@@ -2549,6 +2568,7 @@ static func material(m: Dictionary, orn: Variant, girth: float, height: float, s
 		mat.set_shader_parameter("tex_size", size)
 		mat.set_shader_parameter("tex_relief", depth * size * 0.01 * float(row.get("deep", TEX_OWN_DEEP)))
 	mat.set_shader_parameter("mottle", float(m.get("mottle", 0.0)))
+	mat.set_shader_parameter("weather", float(m.get("weather", 0.0)))
 	var o: Dictionary = orn if orn is Dictionary else {}
 	var own := not o.is_empty() and String(o["kind"]) == "own"
 	# an ornament or a texture of its own is drawn by a variant of the shader, its body written in ([Ornaments])

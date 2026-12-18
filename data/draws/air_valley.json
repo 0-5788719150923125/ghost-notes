@@ -1,0 +1,16 @@
+{"label": "Mist in the valley",
+	"blurb": "A day's air over open country: thin mist lying in the hollows and along the low ground, taking the color of the light, the rest clear to the hills. Another number is another hour.",
+	"salt": "air valley",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives Environment elements by kind (Surroundings: low_fog, clouds, showers); a property left out is rolled from the element's number.",
+		"mist": {
+			"low_fog": {"density": {"roll": [0.16, 0.32]},
+				"height": {"roll": [2, 5]},
+				"settle": {"roll": [0.88, 0.98]},
+				"follows": {"roll": [0, 0.1]},
+				"patches": {"roll": [0.4, 0.7]},
+				"patch": {"roll": [1.2, 3]},
+				"grain": {"roll": [8, 18]},
+				"wind": {"roll": [0.02, 0.08]},
+				"lit": {"roll": [0, 0.2]},
+				"color": {"one_of": [["#d6d3c8", 2], ["#c8ccd0", 2]]}}}}}

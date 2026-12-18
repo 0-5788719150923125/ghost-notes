@@ -8,8 +8,8 @@ class_name EpisodesCard
 ## The note's title is the show's, its body the brief, and its block (`ghost:`, by the same key) holds the knobs: which folder the
 ## episodes are kept in and which is open. An episode is one seed ([Episode]), made by [ShowProducer] and kept on disk. THE CARD
 ## LISTS ITS EPISODES AS THE COPIES CARD LISTS COPIES: an entry each, newest first ([constant LISTED] of them, the rest a press
-## away), named by its title with its seed and how many words its script has under it, the open one standing out; a click opens
-## that episode and its script in the editor ([MadeText]), its × (pressed twice) puts it in the trash, and + Episode begins
+## away), named by its title with its seed and how many words its script has under it, the open one selected; a click opens
+## that episode, the next its script in the editor ([MadeText]), its × (pressed twice) puts it in the trash, and + Episode begins
 ## another.
 ##
 ## A CARD ON THE READING, NOT A MODE OF IT: it hands the [ReadingPanel] what is read ([EpisodeWalk]: the episode's script, never
@@ -472,7 +472,8 @@ func _spec() -> Dictionary:
 		"uploads_as": publish.uploads_as(), "hooks_as": publish.hooks_as(),
 		"voices": reading.cast_names(), "seats": reading.cast_seats(), "said_word": reading.reader_said_word(),
 		"deliveries": reading.delivery_told(), "direction": Direction.text_of(reading.block_now(Direction.KEY)),
-			"format": _note_format()}
+			"format": _note_format(), "distributions": reading.many(),
+			"read_most": maxf(Director.video_length - Director.intro_hold - Director.outro_hold, 0.0)}
 	for who: String in ["writer", "painter"]:
 		var pick := Asking.who(who)
 		out.merge({who: pick["agent"], who + "_model": pick["model"], who + "_effort": pick["effort"]})
@@ -666,7 +667,8 @@ func _redraw_open() -> void:
 
 
 # Episode [param seed]'s entry, called [param title] (its plan's; the open one's as it stands): its seed and how many words its
-# script has, the open one standing out. A click opens it and its script; its × puts it in the trash.
+# script has, the open one selected. A click on another opens that episode, one on the open one its script; its × puts it in the
+# trash.
 func _episode_entry(seed: int, title: String) -> EntryCard:
 	var here := _episode != null and seed == _episode.seed
 	var dir := Episode.folder(_show_key(), seed)
@@ -681,23 +683,18 @@ func _episode_entry(seed: int, title: String) -> EntryCard:
 		said = "no script yet" if DirAccess.dir_exists_absolute(dir) else "nothing made yet"
 	var e := EntryCard.new(title if not title.is_empty() else "Not made yet", "#%d · %s" % [seed, said],
 		("The episode open now. " if here else "")
-		+ "Click to open it and its script: every word, and each mark saying what it is, to edit or talk over with a writer.")
+		+ ("Click" if here else "Double-click")
+		+ " for its script: every word, and each mark saying what it is, to edit or talk over with a writer.")
 	e.name = "Episode%d" % seed
 	e.set_meta("seed", seed)
-	e.open = here
+	e.selected = here
 	if DirAccess.dir_exists_absolute(dir):
 		var off := "It is being exported - delete it once the export is done." if _exported_dir() == dir else ""
 		e.set_remove(_delete_seed.bind(seed), ("Delete this episode: everything made of it goes to the system trash (restore it "
 			+ "from there). Exported videos and the show's other episodes are not touched."), off, "Delete?")
-	e.on_click = func() -> void: _open_seed(seed)
+	e.on_select = _go_to.bind(seed)
+	e.on_open = open_script
 	return e
-
-
-# Episode [param seed] opened where it is not, and its script with it.
-func _open_seed(seed: int) -> void:
-	if _episode == null or _episode.seed != seed:
-		_go_to(seed)
-	open_script()
 
 
 # Episode [param seed] to the trash: the open one, or another of the show's.
@@ -813,7 +810,7 @@ func _landed(step: String, err: String) -> void:
 			_dock.reload(_episode.copied("timeline"))
 
 
-## The episode's script, read and edited: what a click on its entry and its row's ✎ open.
+## The episode's script, read and edited: what a click on its entry, once it is the open one, and its row's ✎ open.
 func open_script() -> void:
 	if _episode == null or not _episode.has("script"):
 		tell("This episode has no script yet: Generate makes it.")

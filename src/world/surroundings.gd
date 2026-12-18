@@ -37,6 +37,9 @@ const KINDS := {
 	"city_lights": {"label": "City lights",
 		"blurb": "The lights of a city seen from above: how many of its lamps flicker and how, windows lit on its buildings, and beams of light running down its streets.",
 		"group": "light", "one": true, "host": "distributed"},
+	"skybox": {"label": "Sky",
+		"blurb": "The sky over a city seen from above and the light it gives: the episode's own, or another, its light, haze and clouds more or less, turned round it.",
+		"group": "light", "one": true, "host": "sky"},
 	"cumulus": {"label": "Billowing clouds",
 		"blurb": "Great billowing clouds heaped over a city seen from above, flat-bottomed and towering, drifting on one wind: lit by the moon on their tops and by the city's lights on their bellies, their shadows passing over the streets, the middle of the city kept clearer.",
 		"group": "light", "one": true, "host": "cumulus"},
@@ -281,6 +284,22 @@ const CITY_LIGHT_FIELDS := {
 		"default": 4.0, "roll": [2.5, 6.0, 0.1]},
 	"color": {"label": "Beam color", "blurb": "The beams' color; unset, each its own neon by its number.", "type": "color",
 		"default": ""},
+}
+## What the sky over a city can be told ([SkyPart], [SkyField]): which it is, the episode's own where none is chosen, and each of
+## what it gives so many times as much.
+const SKYBOX_FIELDS := {
+	"sky": {"label": "Which", "blurb": "The sky it is: the episode's own, or another in its place.", "type": "choice",
+		"options": ["episode"], "labels": {"episode": "The episode's own"}, "default": "episode"},
+	"brightness": {"label": "Light", "blurb": "How strong its light is, times its own.", "type": "times", "min": 0.0,
+		"max": 3.0, "default": 1.0},
+	"haze": {"label": "Haze", "blurb": "How soon the land is lost in its haze, times its own: 0.5 one sees twice as far.",
+		"type": "times", "min": 0.1, "default": 1.0},
+	"clouds": {"label": "Clouds", "blurb": "How much of it its high clouds cover, times its own.", "type": "times", "min": 0.0,
+		"max": 3.0, "default": 1.0},
+	"bloom": {"label": "Bloom", "blurb": "How much what shines under it bleeds into what is round it, times its own.",
+		"type": "times", "min": 0.0, "default": 1.0},
+	"turn": {"label": "Turned (°)", "blurb": "How far round the city its sun is turned from where it stands.", "type": "angle",
+		"default": 0.0},
 }
 ## What billowing clouds can be told ([CumulusPart], [Cumulus]): how many, how high their bases stand, how wide each is and how
 ## high it heaps, how clear the middle stays, how fast they drift, their color, how solid they are and how much they billow, how
@@ -851,6 +870,14 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 		return ROOM_LAMP_FIELDS.duplicate(true)
 	if kind == "city_lights":
 		return CITY_LIGHT_FIELDS.duplicate(true)
+	if kind == "skybox":
+		var out := SKYBOX_FIELDS.duplicate(true)
+		var skies := SkyField.files()
+		var which: Dictionary = out["sky"]
+		for k: Variant in skies:
+			(which["options"] as Array).append(k)
+			(which["labels"] as Dictionary)[k] = skies[k]
+		return out
 	if kind == "cumulus":
 		var out := CUMULUS_FIELDS.duplicate(true)
 		var kinds := Array(Data.keys("billows"))
@@ -1412,6 +1439,14 @@ static func line_of(el: Dictionary) -> String:
 			if float(v["sway"]) >= 0.1:
 				parts.append("swaying")
 			return ", ".join(parts)
+		"skybox":
+			var which := String(v["sky"])
+			var line := String(SkyField.files().get(which, "the episode's own"))
+			if absf(float(v["brightness"]) - 1.0) > 0.02:
+				line += ", its light %s times" % str(snappedf(float(v["brightness"]), 0.05))
+			if absf(float(v["haze"]) - 1.0) > 0.02:
+				line += ", its haze %s times" % str(snappedf(float(v["haze"]), 0.05))
+			return line
 		"cumulus":
 			return "%d clouds, %d cm wide, their bases %d cm up%s" % [int(v["count"]), roundi(float(v["size"])),
 				roundi(float(v["height"])), ", drifting" if float(v["drift"]) >= 0.05 else ""]
@@ -1532,6 +1567,8 @@ static func picture(el: Dictionary, spec: Dictionary, size := PICTURE) -> Image:
 				_fixtures(img, v, r)
 			elif kind == "city_lights":
 				_city_lights(img, v, r)
+			elif kind == "skybox":
+				_skybox(img, v, r)
 			elif kind == "cumulus":
 				_cumulus(img, v, r)
 			elif kind == "fireworks":
@@ -1597,6 +1634,23 @@ static func _city_lights(img: Image, v: Dictionary, r: RandomNumberGenerator) ->
 		var y := h - 2
 		for x in range(w / 4, w * 3 / 4):
 			img.set_pixel(x, y, c.lerp(Color.BLACK, 1.0 - float(x - w / 4) / float(w / 2)))
+
+
+## A sky [param v] as a picture: its colors from overhead to the horizon with its sun in them, over dark ground; the episode's
+## own, which no picture here knows, as a plain day.
+static func _skybox(img: Image, v: Dictionary, r: RandomNumberGenerator) -> void:
+	var sky := SkyField.of(String(v["sky"]), r.randi() % 1000)
+	if sky.is_empty():
+		sky = SkyField.sanitize({})
+	var w := img.get_width()
+	var h := img.get_height()
+	var level := h * 3 / 4
+	for y in level:
+		img.fill_rect(Rect2i(0, y, w, 1), Color.html(String(sky["top"])).lerp(Color.html(String(sky["horizon"])),
+			pow(float(y) / float(level), 1.6)))
+	if float(sky["sun_size"]) > 0.0:
+		var at := Vector2i(w * 2 / 3, int(float(level) * (1.0 - float(sky["sun_height"]) / 90.0)) - 2)
+		img.fill_rect(Rect2i(at, Vector2i(4, 4)), Color.html(String(sky["sun"])))
 
 
 ## Billowing clouds [param v] as a picture: a few heaps of round puffs in their color on one flat base each, over a dark ground.

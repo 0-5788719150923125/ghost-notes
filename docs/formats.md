@@ -143,7 +143,7 @@ Definition: [data/formats/animation.json](../data/formats/animation.json)
 
 _A table show's episode as one city seen whole from far above, the camera circling it lazily while voices talk over it: a model city of thousands of simple things placed by layouts and made each its own by laws - towers, houses, trees, lights - glowing in the dark, photographed as a miniature._
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`opening`](parts.md), [`episode`](parts.md), [`distributed`](parts.md), [`circling`](parts.md), [`cumulus`](parts.md), [`small_agents`](parts.md), [`fireworks`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`opening`](parts.md), [`episode`](parts.md), [`distributed`](parts.md), [`sky`](parts.md), [`circling`](parts.md), [`cumulus`](parts.md), [`small_agents`](parts.md), [`fireworks`](parts.md).
 
 Definition: [data/formats/city.json](../data/formats/city.json)
 

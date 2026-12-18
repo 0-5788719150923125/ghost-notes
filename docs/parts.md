@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (62 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (63 parts)
 
 ## `brought` - What the show brings
 
@@ -490,6 +490,8 @@ Built on a worker with the show held till it lands (`ShowFeed.wait_for`; at once
 
 IT STANDS ON ITS LAND AND IS SEEN THROUGH ITS AIR (`AirField`): the land the file's `seen.land` names (`Landform`, level out to the city's own reach) is drawn in place of the floor and handed to fog as its heights; the air `seen.air` names (else one drawn by the episode's number) is handed to the format's Environment beside the note's own (`environment_inputs`), with the light beneath it - what the copies glow, seen from above, blurred into pools (`glow_of`) - which lights fog lying in the streets.
 
+ITS WORLD MAY BE MANY TILES (the file's `world.tiles`, `Tiles`): the rows laid over them run from tile to tile with nothing repeated, its land goes on past them to the horizon (`Landform`, painted by land.gdshader: the fields its hedges stand between, the lanes its layouts cut worn into it, `lanes_worn`), and every copy is drawn by how small it is seen (`TieredProps`, the `tiers` setting's file of data/tiers/). A world of one tile is drawn whole, as it always is seen near. It answers `episode_sky`, the sky the file names (`SkyField`, drawn by `SkyPart`), and `world_reach`, how far off an eye has something to see.
+
 ITS READER IS TOLD WHAT THE SHOW IS (`reader_rules`): the rules its `reader` setting names, beside the show's own.
 
 Test: tests/world/distributed_part_unit.gd.
@@ -501,6 +503,7 @@ Test: tests/world/distributed_part_unit.gd.
 | `reader` Reader's rules | `table/city.reader` | What its reader is told of the show beside the show's own (a part of rules/). |
 | `floor` Floor | `#000000` | The ground round what stands, out to the fog: matte, its color (black: no floor). |
 | `floor_reach` Floor's reach | `20.0` | How far the floor reaches from the middle (m). |
+| `tiers` Tiers | `land` | How much of a world of many tiles is drawn, by how small it is seen (data/tiers/, `WorldTiers`). |
 | `air` Air | on | Whether the episode is seen through the air its distributions name (else one drawn by its number). |
 
 Named by: `city`.
@@ -512,6 +515,8 @@ Source: [src/world/distributed_part.gd](../src/world/distributed_part.gd)
 _The world's eye circling what stands, lazily and from high above, as a tilt-shift photograph of a model._
 
 CirclingPart - the world's eye over what stands, its cameras taking turns over the show (`Cameras.turns_at`: the Camera card's cameras of the format, each from where its Takes over at puts it, taking over by its Transition): circling the city lazily from high above (`circle`, round the middle of the box the format's distributions fill, `stood_box`, `DistributedPart`), circling one district of it lower and nearer (`aerial`), or drifting down one of its streets a little over the heads of whoever walks there (`street`, along the streets the distributions cut, `streets`). Overhead and over a district it rises and falls and draws nearer and farther a little as it goes, so it never feels like a turntable. Seen as a tilt-shift photograph of a model (`MiniatureSheet`), the sheet hung nearer the lower the eye is, so a street's walls stand behind it.
+
+WHERE THE WORLD GOES ON PAST WHAT STANDS (`DistributedPart.world_reach`, a land of many tiles) a camera over it looks out as well as down, as far as its Looks out says (`outward`): the roofs under it, the land beyond, the sky; and it never flies into a hill (`clear_of`). A lane that winds is gone down looking at the lane ahead, round each bend.
 
 A camera takes over from the one before it by its Transition over its Transition over (`seen`): dissolving, the shot before drawn by a camera of its own in the same world and laid over the stage, fading (`OVER_LAYER`; drawn only while it shows); flown there; or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
 
@@ -542,6 +547,27 @@ Test: tests/world/small_agent_unit.gd, tests/world/routines_unit.gd.
 Named by: `city`.
 
 Source: [src/world/small_agents_part.gd](../src/world/small_agents_part.gd)
+
+## `sky` - Sky
+
+_The sky over what stands, as its episode's distributions name it and the Environment's Sky tunes it: drawn behind the world from every side, the world lit by its sun and hazed in its horizon's color._
+
+SkyPart - the sky over a format's world: the one its episode's distributions name (asked as `episode_sky`, `SkyField`), as the Environment card's Sky element tunes it, drawn behind everything from wherever an eye looks (`sky.gdshader`, one quad that is always the whole frame at the farthest depth, so each camera of a dissolve sees it its own way) - and the world dressed in it: the set's key light turned to its sun in its color, its second light put out, the shade filled with its light, the far land lost in the color of its horizon over the distance it says, and what shines bleeding as much as it says.
+
+With no sky named the world is left as the format's definition has it, and given back so when a sky goes.
+
+Its clouds drift on show time: a render, a scrub and the live show see one sky.
+
+Test: tests/world/sky_field_unit.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `key` Key light | `Key` | The set's light that is its sun or its moon, by name: turned to where the sky has it. |
+| `fill` Second light | `Fill` | The set's light that stands down under a sky, whose whole light fills the shade. |
+
+Named by: `city`.
+
+Source: [src/world/sky_part.gd](../src/world/sky_part.gd)
 
 ## `cumulus` - Billowing clouds
 

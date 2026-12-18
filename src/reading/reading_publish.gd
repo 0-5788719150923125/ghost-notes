@@ -62,6 +62,16 @@ func name_episode(_title: String) -> String:
 	return "nothing here names an episode"
 
 
+## Its hook, as the Copies card's Hook shows and edits it ([method episode_title]'s way), null while it has none to edit.
+func episode_hook() -> Variant:
+	return null
+
+
+## ...and [param hook] is it from now on: "" once written, else why not.
+func hook_episode(_hook: String) -> String:
+	return "nothing here hooks an episode"
+
+
 ## The document a book or a table is drawn from ([method ReadingPanel.book_document]), given the
 ## reading's [param d] for [param body]: what the component adds to it.
 func book(d: Dictionary, _body: String) -> Dictionary:

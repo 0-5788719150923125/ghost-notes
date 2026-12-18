@@ -11,15 +11,15 @@ class_name YouTubeCard
 ## the description and the tags. A target that cannot take an upload yet (TikTok not signed in, a post's privacy not picked) is
 ## said under the title and refused before the export renders ([method why_not_targets]). An old block names no targets: YouTube.
 ##
-## The title is a template ([method Macros.line]) of the macros in [constant Macros.ROWS], so one note makes many
-## videos; the description takes them too, as prose ([method Macros.fill]). Its names are the Script card's: every panel
-## that shows this card binds it to its Script card ([method name_from]), which shows Title, Episode, Author and Book, and
-## the card reads %title%, %episode%, %author% and %book% from there. A panel
-## adds only what it alone knows ([member values]: a show's own name, its episode's seed), and what it hands with an export
-## (the episode rendered) is laid over the note's names. The card claims only what the note fills: the title box's tooltip
-## names only those macros, and a title naming one the note does not fill is said under it and does not go up, the export
-## refusing before it renders ([method why_not]). The rest of an upload only the panel knows (a show's description and tags,
-## its thumbnail's moment) comes through [member extra], a slot under the card's rows, and [method meta].
+## The title is a template ([method Macros.line]) of the macros in [constant Macros.ROWS], so one note makes many videos; the
+## description takes them too, as prose ([method Macros.fill]). Its names are the Script card's: every panel that shows this card
+## binds it to its Script card ([method name_from]), which shows every field a macro names ([method Macros.fields]), and the card
+## reads %title%, %episode%, %author% and %book% from there. A panel adds only what it alone knows ([member values]: a show's own
+## name, its episode's seed), and what it hands with an export (the episode rendered) is laid over the note's names. The card
+## claims only what the note fills: the title box's tooltip names only those macros, and a title naming one the note does not fill
+## is said under it and does not go up, the export refusing before it renders ([method why_not]). The rest of an upload only the
+## panel knows (a show's description and tags, its thumbnail's moment) comes through [member extra], a slot under the card's rows,
+## and [method meta].
 ##
 ## The category is the card's too ([constant YouTube.CATEGORIES]): People & Blogs until changed.
 ##
@@ -88,8 +88,6 @@ const DEFAULTS := {"upload": false, "targets": ["youtube"], "title": YouTube.TIT
 	"category": YouTube.CATEGORY, "playlist": "", "playlist_title": "", "channel": "", "channel_name": "", "client": "",
 	"management_policy": "none", "write_tags": false, "description": "", "thumbnail": YouTube.THUMBNAIL,
 	"thumbnail_match": true}
-## The Script card's rows the title's macros are read from ([method name_from]): [constant Macros.ROWS]' keys of the same names.
-const NAMES := ["title", "episode", "author", "book"]
 ## The block's fields that are the note's own: whether it goes up, what it is called and says, whether its episodes write their
 ## tags, and the visibility of its new uploads. The rest is its UPLOAD PROFILE - where it goes and how, the same in
 ## most notes - kept once in the library, named by its channel, and named in the block by version (`profile: {kept, v}`, [method
@@ -401,7 +399,7 @@ func _init() -> void:
 	_desc = TextField.new("Description", "No description yet - click to write one",
 		"The video's description, as it goes up. The playlist it joins is named and linked "
 		+ "under it, and what the note's cards add (an actor's likeness, said) between the two. "
-		+ "It takes the title's macros (%title%, %episode%, %date%...), filled as the title's are.")
+		+ "It may carry the title's macros (%s), filled as the title's are." % Macros.listed())
 	_desc.visible = false
 	_words.add_child(_desc)
 	extra = VBoxContainer.new()
@@ -777,22 +775,23 @@ func pipeline() -> PipelineSection:
 	return _section
 
 
-## The note's names are [param writer]'s (its Script card's) from now on: %title% its Title (else the note's file name),
-## %episode% its Episode, %author% its Author, %book% its Book, every row shown there. Every panel that shows this card calls it.
+## The note's names are [param writer]'s (its Script card's) from now on: %title% its Title (else the note's file name), and each
+## other field a macro names ([method Macros.fields]) as it stands there, every row shown. Every panel that shows this card calls
+## it.
 func name_from(writer: ScriptWriter) -> void:
 	_names = writer
-	for k: Variant in NAMES:
+	for k in Macros.fields():
 		writer.show_field(k)
 	refresh()
 
 
-## What the title's macros are worth now, and so which this note fills: the Script card's Title, Episode, Author and Book,
+## What the title's macros are worth now, and so which this note fills: the Script card's fields ([method Macros.fields]),
 ## under what the panel adds ([member values]). {} while no panel has bound the card: it fills nothing, and nothing goes up.
 func values_now() -> Dictionary:
 	if _names == null:
 		return {}
 	var v := {}
-	for k: Variant in NAMES:
+	for k in Macros.fields():
 		v[k] = _names.field_value(k)
 	v["title"] = _names.title_or_name()
 	var more: Variant = values.call() if values.is_valid() else {}

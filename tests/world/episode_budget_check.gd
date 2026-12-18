@@ -80,7 +80,15 @@ func _budgets() -> bool:
 	var small_total := Vector2.ZERO
 	for span: Vector2i in small.values():
 		small_total += Vector2(span) * Manuscript.SAID_WORD
+	_ok((small["work:1"] as Vector2i).x >= (small["close"] as Vector2i).x, "a short show's story is as long as its close (%s)"
+		% str(small))
 	_ok(absf(small_total.x - 120.0) < 3.0 and absf(small_total.y - 180.0) < 3.0, "an explicitly short show keeps its duration")
+	var held: Array = EpisodePlan.minutes_held([2, 5], 169.0)
+	_ok(float(held[1]) * 60.0 < 169.0 and float(held[0]) < float(held[1]), "a Length holds the writers inside it (%s)"
+		% str(held))
+	_ok(EpisodePlan.minutes_held([2, 5], 0.0) == [2, 5] and EpisodePlan.minutes_held([1, 2], 600.0) == [1.0, 2.0]
+		and EpisodePlan.minutes_held(null, 169.0) == null,
+			"control: no Length, or one with room to spare, leaves a plan's minutes")
 	plan["minutes"] = [10, 15]
 	plan["quiet"] = 0.5
 	var quiet := _lengths(plan)

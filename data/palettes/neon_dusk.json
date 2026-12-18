@@ -1,0 +1,7 @@
+{"label": "Neon dusk", "blurb": "A night city: blue-gray and lavender bodies under saturated lights.",
+	"sets": {
+		"walls": {"colors": ["#7d8db8", "#93a0c4", "#6a7aa6", "#a6a0cf", "#59627f"], "shares": [3, 3, 3, 1, 2], "vary": 0.06,
+			"blurb": "towers in cool haze"},
+		"roofs": {"colors": ["#4a5270", "#3b4158", "#5d6488"], "vary": 0.06, "blurb": "roofs and decks"},
+		"lights": {"colors": ["#ff2fa0", "#ff4fd8", "#3dff8f", "#2fe6ff", "#ff9a2f"], "shares": [3, 2, 2, 3, 1], "vary": 0.04,
+			"blurb": "signs and lamps, every one glowing"}}}

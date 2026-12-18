@@ -6,9 +6,13 @@ class_name EntryCard
 ## picture, its name and a line, and a × in its top-right corner as the card's own has. The × takes the entry away, pressed twice
 ## (the first arms it, [constant ARMED] seconds), or stands grayed saying why it cannot. One kept from episode to episode has a
 ## padlock beside it ([member Entry.locked]). A click on the entry opens it to show what can be done with it ([member options]),
-## and again closes it; one with nothing to show never opens, and a [member fixed] one is always open; one with [member on_click]
-## calls it instead (an entry edited in a window of its own). Opened by a click, it is
+## and again closes it; one with nothing to show never opens, and a [member fixed] one is always open. Opened by a click, it is
 ## brought into view whole ([method Card.reveal_part]).
+##
+## ONE EDITED IN A WINDOW OF ITS OWN ([member on_open]) IS SELECTED BY A CLICK AND OPENED BY THE NEXT, a double click both at
+## once. A list that keeps which is selected is told of the first ([member on_select]) and draws it so ([member selected]);
+## with nobody to keep it, a press anywhere else lets it go, and so does opening it. A list must not move its entries as one is
+## selected, or a double click's second press lands on another.
 ##
 ## A list draws each entry from its data, an [Entry], by [method of], and keeps which are open ([signal toggled]): a list drawn
 ## again opens them again. A list of many fills what an entry can do only as it is first opened ([method fill_on_open]).
@@ -45,11 +49,19 @@ var _word := "Remove?"
 var _hover := false
 var _color := Color(0.72, 0.74, 0.78)
 var _lines := 0          # how many lines its line is held to, 0 for none
-## Called by a click on it in place of its opening, where set: an entry edited elsewhere (a window of its own).
-var on_click := Callable():
+## Opens what it is edited in, a window of its own: called by a click on it once it is selected.
+var on_open := Callable():
 	set(v):
-		on_click = v
+		on_open = v
 		_show()
+## Called as a click selects it, by the list that keeps which one is.
+var on_select := Callable()
+## Whether it is the one selected: it stands out, and the next click on it opens it.
+var selected := false:
+	set(v):
+		selected = v
+		set_process_input(v and not on_select.is_valid())
+		_style()
 
 
 ## An entry called [param name], said by [param line] under it, [param tip] on hover.
@@ -102,6 +114,7 @@ func _init(name: String, line := "", tip := "") -> void:
 	options = VBoxContainer.new()
 	options.add_theme_constant_override("separation", 4)
 	col.add_child(options)
+	set_process_input(false)
 	_show()
 	_style()
 
@@ -209,9 +222,10 @@ func opens() -> bool:
 
 func _pressed(e: InputEvent) -> void:
 	var b := e as InputEventMouseButton
-	if b != null and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and on_click.is_valid():
+	if b != null and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and on_open.is_valid():
 		_head.accept_event()
-		on_click.call()
+		if selected or not b.double_click:
+			_clicked()              # (a double click's second press on another: the list moved under the pointer)
 		return
 	if b == null or not b.pressed or b.button_index != MOUSE_BUTTON_LEFT or not opens():
 		return
@@ -221,6 +235,26 @@ func _pressed(e: InputEvent) -> void:
 	var card := Card.holding(self)
 	if open and card != null:
 		card.reveal_part(self)
+
+
+func _clicked() -> void:
+	var kept := on_select.is_valid()
+	if selected:
+		if not kept:
+			selected = false
+		on_open.call()
+		return
+	selected = true
+	if kept:
+		on_select.call()
+
+
+## A press anywhere else lets it go, where no list keeps it selected.
+func _input(e: InputEvent) -> void:
+	var b := e as InputEventMouseButton
+	if b != null and b.pressed and b.button_index == MOUSE_BUTTON_LEFT \
+		and not Rect2(Vector2.ZERO, size).has_point((make_input_local(b) as InputEventMouseButton).position):
+		selected = false
 
 
 func _x_pressed() -> void:
@@ -253,15 +287,15 @@ func _show() -> void:
 		_fill = Callable()
 		f.call()
 	options.visible = fixed or open
-	_head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if opens() or on_click.is_valid() else Control.CURSOR_ARROW
+	_head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if opens() or on_open.is_valid() else Control.CURSOR_ARROW
 	_style()
 
 
 func _style() -> void:
 	if options == null:
 		return
-	var s := Controls.box(Color(1, 1, 1, 0.07 if _hover and opens() else (0.05 if open else 0.03)), 4,
-		Color(_color, 0.45 if open or _hover else 0.28), 1)
+	var lit := 0.1 if selected else 0.07 if _hover and (opens() or on_open.is_valid()) else 0.05 if open else 0.03
+	var s := Controls.box(Color(1, 1, 1, lit), 4, Color(_color, 0.85 if selected else 0.45 if open or _hover else 0.28), 1)
 	s.content_margin_left = 6
 	s.content_margin_right = 2
 	s.content_margin_top = 4

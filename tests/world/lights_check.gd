@@ -757,7 +757,7 @@ func _retired_flash(fk: Dictionary, t: float) -> float:
 	var i := Lights._segment(starts, t)
 	if starts.is_empty() or t < starts[i] or t > starts[i] + 1.2:
 		return 0.0
-	var h := Lights._hash(int(fk["salt"]) ^ (i * 7919))
+	var h := WholeHash.mixed(int(fk["salt"]) ^ (i * 7919))
 	var pulses := 2 + (h & 0x3) % 3
 	var out := 0.0
 	for p in pulses:

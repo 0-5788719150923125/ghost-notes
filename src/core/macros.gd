@@ -16,17 +16,18 @@ extends RefCounted
 ##
 ## Loaded by path (no class_name), as youtube.gd is: an app already running when this file lands still loads what reads it.
 
-## A macro a row: `%key%` in a line, `label` as written, `blurb` what it stands for. An `always` one is filled whatever
-## the note is; the rest only where whoever fills the line hands it ([method unfilled]). A date `takes` what follows its
-## name ([method pattern]): a `form` to write it in, or the date a count runs `since`; a `night` one counts to tonight.
+## A macro a row: `%key%` in a line, `label` as written, `blurb` what it stands for. A `field` is kept on the Copies card under
+## its key ([method fields]); an empty one takes its `else`. An `always` one is filled whatever the note is; the rest only where
+## whoever fills the line hands it ([method unfilled]). A date `takes` what follows its name ([method pattern]): a `form` to write
+## it in, or the date a count runs `since`; a `night` one counts to tonight.
 const ROWS := {
-	"title": {"label": "%title%", "blurb": "the note's Title, on its Copies card (a show's name)"},
-	"episode": {"label": "%episode%",
+	"title": {"label": "%title%", "field": true, "blurb": "the note's Title, on its Copies card (a show's name)"},
+	"episode": {"label": "%episode%", "field": true,
 		"blurb": "what this video is called: the Episode on the Copies card (a show's, its episode's title)"},
-	"hook": {"label": "%hook%",
-		"blurb": "what this video says of itself on a short-video feed: a show's episode's hook, written with it (its title where it has none)"},
-	"author": {"label": "%author%", "blurb": "who wrote it: the Author on the Copies card"},
-	"book": {"label": "%book%", "blurb": "the book it belongs to: the Book on the Copies card"},
+	"hook": {"label": "%hook%", "field": true, "else": "episode",
+		"blurb": "what this video says of itself on a short-video feed: the Hook on the Copies card (a show's, its episode's; the Episode where there is none)"},
+	"author": {"label": "%author%", "field": true, "blurb": "who wrote it: the Author on the Copies card"},
+	"book": {"label": "%book%", "field": true, "blurb": "the book it belongs to: the Book on the Copies card"},
 	"seed": {"label": "%seed%", "blurb": "the episode's seed - a show's episode's number"},
 	"date": {"label": "%date%", "blurb": "today's date: the day it renders or goes up", "always": true, "takes": "form"},
 	"tonight": {"label": "%tonight%", "blurb": "tonight's date: the evening the night began, the day before until noon",
@@ -162,6 +163,17 @@ static func said(values: Dictionary) -> String:
 	return "%s." % "; ".join(parts) if not parts.is_empty() else ""
 
 
+## The macros that are fields of the Copies card, each its field's key, in order: what its rows, the Upload card's names and a
+## byline's are read from.
+static func fields() -> PackedStringArray:
+	return PackedStringArray(ROWS.keys().filter(func(k: String) -> bool: return bool(Registry.field(ROWS, k, "field", false))))
+
+
+## Every macro as it is written, for a tooltip: "%title%, %episode%, %hook%, ...".
+static func listed() -> String:
+	return ", ".join(PackedStringArray(ROWS.keys().map(func(k: String) -> String: return Registry.label(ROWS, k))))
+
+
 # --- dates ----------------------------------------------------------------------------------------------------------
 
 ## Today's date, {year, month, day}: [param now]'s ({year, month, day, hour}), else the clock's.
@@ -256,10 +268,15 @@ static func _rx(p: String) -> RegEx:
 	return _re[p]
 
 
-## Every row's key filled empty, then [param values] over them: the dates are [method dated]'s.
+## Every row's key filled empty, then [param values] over them, one handed empty taking its `else` row's: the dates are [method
+## dated]'s.
 static func _values(values: Dictionary) -> Dictionary:
 	var v := {}
 	for k: String in ROWS:
 		v[k] = ""
 	v.merge(values, true)
+	for k: String in ROWS:
+		var other := String(Registry.field(ROWS, k, "else", ""))
+		if values.has(k) and not other.is_empty() and str(v[k]).strip_edges().is_empty():
+			v[k] = v[other]
 	return v

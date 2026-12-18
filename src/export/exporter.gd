@@ -425,7 +425,8 @@ func _process(dt: float) -> void:
 				int(round(_yt.progress * 100.0))], Color(0.95, 0.92, 0.7))
 		"tiktok":
 			var said := ("⇪  TikTok is processing %s - this can take a few minutes" % _upload_file.get_file()) \
-				if _tk.phase == "processing" else ("⇪  Sending %s to TikTok …  %d%%" % [_upload_file.get_file(),
+				if _tk.phase == "processing" else "⇪  Filling in TikTok's page - sign in there if it asks" \
+				if _tk.phase == "filling" else ("⇪  Sending %s to TikTok …  %d%%" % [_upload_file.get_file(),
 				int(round(float(_tk.progress) * 100.0))])
 			_set_status((_tiktok_before + "   " if not _tiktok_before.is_empty() else "") + said, Color(0.95, 0.92, 0.7))
 		"done":
@@ -2258,7 +2259,13 @@ func _run_tiktok() -> void:
 	var said := ""
 	match str(res.get("status", "")):
 		"SEND_TO_USER_INBOX":
-			said = "✓  In your TikTok app's inbox: open its notification there to post it"
+			said = ("✓  Sent to the inbox of TikTok's phone app: open its notification there to post it" if not TikTok.sandboxed()
+				else "⚠  TikTok took the draft, but from a Sandbox app it may never show it: look in the phone app's inbox, or upload "
+					+ "the video by hand")
+		"ON_PAGE":
+			var missed: PackedStringArray = res.get("missed", PackedStringArray())
+			said = "✓  Ready on TikTok's page: look it over there and press Post" if missed.is_empty() \
+				else "⚠  On TikTok's page, but %s could not be filled in: do that there, then press Post" % " and ".join(missed)
 		"PUBLISH_COMPLETE":
 			said = "✓  Posted to TikTok (%s)%s" % [str(TikTok.PRIVACIES.get(str(post.get("privacy", "")), "posted")),
 				(": %s" % url) if not url.is_empty() else ""]

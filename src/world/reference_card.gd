@@ -6,8 +6,8 @@ class_name ReferenceCard
 ## added - each an entry ([EntryCard]) with words and painted pictures, listed under its kind's heading.
 ##
 ## EVERY ENTRY IS THE SAME SIZE: its name, its first picture in a frame of one height (what its painter is doing said over it,
-## "Not painted yet" in an empty one), and the first lines of its words - so nothing it says or paints moves the list. A click on
-## it opens its editor: the picture whole ([PictureWindow]) with its versions, Paint, Refine… ([PictureRefine]: the painter
+## "Not painted yet" in an empty one), and the first lines of its words - so nothing it says or paints moves the list. A click
+## selects it, and the next opens its editor: the picture whole ([PictureWindow]) with its versions, Paint, Refine… ([PictureRefine]: the painter
 ## changes only what the author says), Delete and What was sent (the words and every picture its painter was given, [method
 ## Illustrations.sent_of]), and under them a button for each of its pictures, its name, the shorter names it is called by, its
 ## words and what else it has ([ReferenceEditor]) - kept as its pictures and versions are stepped through. ITS BUTTONS ARE AT ITS
@@ -37,8 +37,8 @@ const KEY := References.KEY
 const LOOK_EVERY := 0.5
 ## How tall an entry's picture is framed, whatever its shape (px): every entry is the same size.
 const BANNER_TALL := 170
-## What a click on an entry does, said on hover.
-const OPENS := "Click to see its pictures and write its words."
+## What opens an entry, said on hover.
+const OPENS := "Double-click to see its pictures and write its words."
 ## How many lines an entry's words and the line under the buttons hold, whatever they say: a list whose height changes under
 ## the view throws it.
 const LINE_LINES := 2
@@ -462,7 +462,7 @@ func _entry(e: Dictionary, beat: int) -> EntryCard:
 	var card := EntryCard.new(_title_of(e, beat), _words_of(e), OPENS)
 	card.hold_lines(LINE_LINES)
 	card.set_banner(_banner(e, pics))
-	card.on_click = _open_editor.bind(id)
+	card.on_open = _open_editor.bind(id)
 	card.set_remove(_remove.bind(id), "Take this reference away (its pictures stay in the picture library).")
 	if not _folder.is_empty():
 		var on := EpisodeOwn.locked(EpisodeOwn.read(_folder), id)

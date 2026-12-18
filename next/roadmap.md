@@ -42,15 +42,16 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   path, things the plan adds to the room.
 - **Copies** (copies.md) - a note's words are its copies: its own and the markdown files beside it, each read as a script, a
   brief, a corpus or notes; a corpus said by a crowd, a distribution of voices drawn for each episode (`Crowd`, `Chorus`,
-  `ChorusBank`, `ChorusBed`), a city's episode writing its own crowd (the step Crowd), heard as its Crowd card sets it
-  (`CrowdCard`, `CrowdMix`: Level, Spread, Duck, a level per tier, which crowd, Roll), some of it walking by or coming and going
+  `ChorusBank`, `ChorusBed`), a city's episode writing its own crowd (the step Crowd), heard as the
+  Distributions card sets it (`DistributionsCard`, `CrowdCard`, `CrowdMix`: Level, Spread, Duck, a level per tier, which crowd, Roll), some of it walking by or coming and going
   (`CrowdMoves`), a corpus said by the episode's crowd among its lines; next, the crowd by ear, heard from where it stands,
   chapters.
 - **City** (distributions.md) - many of a few props placed by layouts and laws, drawn by instancing, circled from above
   (`data/formats/city.json`, `DistributedPart`, `CirclingPart`), heard in a field of sounds (`SoundField`), seen through its air
   and standing on its land (`AirField`, `Landform`, fog in layers `FogLayers`), seen in turns (overhead, a district, a street:
   `Cameras.turns_at`, the overhead easing in and coming down), lit as the Environment says (`CityLights`: each member's glow,
-  flicker, windows, beams); its first episode, Rising High's, judged by eye and ear; then `path`, the Distribution card, light
+  flicker, windows, beams); its second episode a village in a
+  world of tiles (`Tiles`, `TieredProps`, `SkyField`, `ColorSets`), both judged by eye and ear; then `path`, light
   that spills, windows of a member's own and growth.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `TopPart`, `LaidBookPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
@@ -106,7 +107,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   flying chained routines (`Routines`); the City's dragons are the first; walking and a second maker next.
 - **3D characters** (figures_3d.md, figure_modeling.md) - put away and kept: the tools stay, their entry points hidden behind
   `FigureLibrary.offered()`; no new work until held paintings are judged.
-- **Upload** - TikTok on a real account; a playlist made from the card.
+- **Upload** - TikTok's own page filled for the author (`tiktok_page.gd`), tried on a stand-in and its login alone: to be tried on the real upload page, signed in; a playlist made from the card.
 - **Streaming and V-tubing** (streaming.md) - ideas: the stage out to OBS, a camera keyed over a scene, scenes as loopable
   backgrounds, a tracked avatar, an AI avatar talking with a chat.
 - **Shipping** (shipping.md) - a desktop build that runs everything; Steam; nothing from upstream until a week old; helpers in a

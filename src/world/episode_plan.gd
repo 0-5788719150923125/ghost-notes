@@ -243,6 +243,20 @@ static func minutes_of(plan: Dictionary) -> Vector2:
 	return MINUTES
 
 
+## How much of the time a Length leaves a reading its writers are given at most: the rest is room for the pauses they mark.
+const HELD_SHARE := 0.9
+
+
+## [param minutes] (a plan's `[least, most]`) held to the [param seconds] its note's Length leaves between the intro and the
+## outro, so no passage is written to be cut; as they are where none is set (null or 0) or the plan has none.
+static func minutes_held(minutes: Variant, seconds: Variant) -> Variant:
+	var room := float(seconds) / 60.0 * HELD_SHARE if seconds is float or seconds is int else 0.0
+	if room <= 0.0 or not (minutes is Array) or (minutes as Array).size() != 2:
+		return minutes
+	var most := minf(float(minutes[1]), room)
+	return [snappedf(minf(float(minutes[0]), most * 0.85), 0.01), snappedf(most, 0.01)]
+
+
 ## ...as a pipeline asks it.
 static func minutes_in(plan: Dictionary) -> Array:
 	var span := minutes_of(plan)
@@ -262,8 +276,7 @@ static func minutes_in(plan: Dictionary) -> Array:
 static func byline(names: Dictionary, line: String, plan: Dictionary, seed: int) -> String:
 	var titled := String(plan.get("episode_title", "")).strip_edges()
 	var hooked := String(plan.get("hook", "")).strip_edges()
-	return Macros.line(line, names.merged({"episode": titled, "hook": hooked if not hooked.is_empty() else titled,
-		"seed": str(seed)}, true))
+	return Macros.line(line, names.merged({"episode": titled, "hook": hooked, "seed": str(seed)}, true))
 
 
 # --- a passage of it: as its reader is told it, and as it lands --------------------------------------------------

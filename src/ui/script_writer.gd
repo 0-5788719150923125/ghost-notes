@@ -33,25 +33,29 @@ class_name ScriptWriter
 ## window gives each copy opened a tab of its own beside the note's words ([CopyEditor], [method open_copy]). Refine… and the
 ## foot's find are the note's own words', shown on its tab alone.
 
+const Macros := preload("res://src/core/macros.gd")
 ## The document's own metadata - top-level frontmatter keys, not ghost's block - edited on the card,
 ## never in the editor. Each is read by something: the label, its tooltip, the panels that use it. A row
 ## stands in its `modes`, and in any other once what reads it shows it ([method show_field]: a YouTube
-## card shows Title, Episode, Author and Book, the names its title is made of). Title and Episode are
+## card shows every field a macro names, [method Macros.fields]). Title and Episode are
 ## what this video is called: a note read as it is written keeps its own (`episode:`); a show that
 ## names its episodes hands the row its picked one's ([method hand_field]), so Episode is edited here,
 ## never on a card of its own.
 const FIELDS := {
 	"title": {"label": "Title", "modes": ["generative", "table", "note", "song"],
-		"tip": "The chapter's title. Read aloud first, by the voice that opens the chapter, and set at the head of the chapter in the Novel and Notebook. For a card show or a Proof note, the channel's name: on the title screen while the intro holds. The %title% of the YouTube title."},
-	"byline": {"label": "Byline", "modes": ["generative", "table"],
-		"tip": "A line under the title on the title screen while the intro holds (a show's, under the channel's name) - \"with Pen & Ink\", or \"%episode%\". It takes the YouTube title's macros: %title%, %episode%, %seed%, %author%, %book%, %date%, a show's filled for each episode. Empty, a note's Author stands there, else the title alone."},
+		"tip": "The chapter's title. Read aloud first, by the voice that opens the chapter, and set at the head of the chapter in the Novel and Notebook. For a card show or a Proof note, the channel's name: on the title screen while the intro holds."},
+	"byline": {"label": "Byline", "takes": true, "modes": ["generative", "table"],
+		"tip": "A line under the title on the title screen while the intro holds (a show's, under the channel's name) - \"with Pen & Ink\", or \"%episode%\". Empty, a note's Author stands there, else the title alone."},
 	"episode": {"label": "Episode", "modes": ["table"],
 		"wait": "named with the episode",
-		"tip": "What this video is called: the %episode% of the YouTube title and the Byline. A card show's or a Proof note's is the picked episode's - its writer names it as it plans the episode, an edit here is written into the episode, and it names the export; an episode needs one. A note read as it is written names its own here."},
+		"tip": "What this video is called. A card show's or a Proof note's is the picked episode's - its writer names it as it plans the episode, an edit here is written into the episode, and it names the export; an episode needs one. A note read as it is written names its own here."},
+	"hook": {"label": "Hook", "modes": ["table"],
+		"wait": "written with the episode",
+		"tip": "What this video says of itself on a short-video feed, in a line. A show's is the picked episode's - its writer writes it as it plans the episode, and an edit here is written into the episode. With none, the Episode stands for it."},
 	"author": {"label": "Author", "modes": ["generative"],
-		"tip": "Who wrote it. Printed on the cover in the Novel and Notebook. The %author% of the YouTube title."},
+		"tip": "Who wrote it. Printed on the cover in the Novel and Notebook."},
 	"book": {"label": "Book", "modes": ["generative"],
-		"tip": "The book this chapter belongs to. Printed on the cover in the Novel and Notebook. The %book% of the YouTube title."},
+		"tip": "The book this chapter belongs to. Printed on the cover in the Novel and Notebook."},
 }
 
 ## What the document is called, where it is not a script: a card show's body is the brief its agents
@@ -304,13 +308,13 @@ func _build_fields() -> void:
 	for k: Variant in FIELDS:
 		var f: Dictionary = FIELDS[k]
 		var l := Controls.label(String(f["label"]), 12)
-		l.tooltip_text = String(f["tip"])
+		l.tooltip_text = tip_of(String(k))
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		grid.add_child(l)
 		var e := LineEdit.new()
 		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		e.add_theme_font_size_override("font_size", 12)
-		e.tooltip_text = String(f["tip"])
+		e.tooltip_text = l.tooltip_text
 		e.placeholder_text = "none"
 		var key := String(k)
 		e.text_submitted.connect(func(_t: String) -> void:
@@ -323,6 +327,17 @@ func _build_fields() -> void:
 		l.visible = (f["modes"] as Array).has(_mode)
 		e.visible = l.visible
 		grid.visible = grid.visible or l.visible
+
+
+## Field [param key]'s tooltip: its `tip`, the macro it fills ([method Macros.fields]), and those it takes where it `takes` them.
+static func tip_of(key: String) -> String:
+	var f: Dictionary = FIELDS[key]
+	var out := String(f["tip"])
+	if Macros.fields().has(key):
+		out += " It is %s in the Byline and in the Upload card's title and description." % Registry.label(Macros.ROWS, key)
+	if bool(f.get("takes", false)):
+		out += " It may carry %s, filled for each video." % Macros.listed()
+	return out
 
 
 ## The words' first lines, a click from the editor: the body as it reads, its marks left out

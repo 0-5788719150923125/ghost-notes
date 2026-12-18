@@ -243,6 +243,7 @@ static func _rx_escape(s: String) -> String:
 ## How many words each of [param passages] has: `{step: [least, most]}`. Each is `{step, lo, hi}`, and where the episode runs to
 ## [param minutes] (`[least, most]`; null leaves them as they are) one that is `open` shares the time the others leave, at [param
 ## said_word] seconds a word; a `quiet` one gives [param quiet] of its share to silence. With none open, the last is.
+## The others together take at most their even part of it, so a short episode is never all opening and close.
 static func shared_out(passages: Array, minutes: Variant, said_word: float, quiet := 0.0) -> Dictionary:
 	var out := {}
 	if not (minutes is Array):
@@ -257,7 +258,8 @@ static func shared_out(passages: Array, minutes: Variant, said_word: float, quie
 	for p: Dictionary in set:
 		total += Vector2(float(p["lo"]), float(p["hi"]))
 	var target := Vector2(float(minutes[0]), float(minutes[1])) * (60.0 / maxf(said_word, 0.01))
-	var scale := minf(1.0, target.x / maxf(total.x + 30.0 * open.size(), 1.0))
+	var even := target.x * float(set.size()) / float(maxi(passages.size(), 1))
+	var scale := minf(1.0, minf(target.x / maxf(total.x + 30.0 * open.size(), 1.0), even / maxf(total.x, 1.0)))
 	var used := Vector2.ZERO
 	for p: Dictionary in set:
 		var span := Vector2(float(p["lo"]), float(p["hi"])) * scale

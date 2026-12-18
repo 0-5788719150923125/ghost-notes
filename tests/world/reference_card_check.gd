@@ -325,7 +325,7 @@ func _init() -> void:
 	held.free()
 	free_words.free()
 
-	# A CLICK ON AN ENTRY OPENS ITS EDITOR
+	# A CLICK ON AN ENTRY SELECTS IT, THE NEXT OPENS ITS EDITOR
 	probe._draw()
 	var place_entry: EntryCard = probe._cards["character_a"]
 	var place_frame: Control = place_entry.get_child(0).get_child(1)
@@ -338,8 +338,9 @@ func _init() -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	place_frame.gui_input.emit(click)
+	_check(probe.opened.is_empty() and place_entry.selected, "a left click on its picture selects it, opening nothing")
 	place_entry._head.gui_input.emit(click)
-	_check(probe.opened == ["character_a", "character_a"], "CONTROL: a left click on its picture or its name opens its editor")
+	_check(probe.opened == ["character_a"], "CONTROL: the next, on its name, opens its editor")
 	probe.free()
 
 	# REFINE… IN ITS WINDOW

@@ -75,6 +75,8 @@ const KINDS := {
 	"bodies": {"dir": "res://data/bodies", "schema": "res://src/stage/cast.gd", "why": "authored"},
 	"waterfalls": {"dir": "res://data/waterfalls", "schema": "res://src/render/waterfall.gd", "why": "authored"},
 	"billows": {"dir": "res://data/billows", "schema": "res://src/world/cumulus.gd", "why": "authored"},
+	"palettes": {"dir": "res://data/palettes", "schema": "res://src/core/color_sets.gd", "why": "authored"},
+	"tiers": {"dir": "res://data/tiers", "schema": "res://src/world/world_tiers.gd", "why": "authored"},
 	"auras": {"dir": "res://data/auras", "schema": "res://src/world/aura.gd", "why": "authored"},
 	"fireworks": {"dir": "res://data/fireworks", "schema": "res://src/world/fireworks.gd", "why": "authored"},
 	"shells": {"dir": "res://data/shells", "schema": "res://src/world/fireworks.gd", "constant": "SHELL", "why": "authored"},

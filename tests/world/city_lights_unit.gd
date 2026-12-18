@@ -6,6 +6,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - A member's own light is as strong as the Environment's light for it says, by its member key or its make's name (control:
 ##   told nothing, as made).
 ## - A lamp flickers and has no windows; a building has windows and does not flicker; one drawn once is neither.
+## - A building whose row says it has windows of its own is given none.
 ## - Beams run on the streets, as many as told, each where its run has taken it and on its street; a beam moves on the show's
 ##   clock (control: told none, none are drawn).
 
@@ -62,6 +63,15 @@ func _init() -> void:
 			and is_equal_approx(a.origin.y, CityLights.BEAM_LIFT) and is_equal_approx(a.basis.x.length(), 0.12)
 		moved = moved or not b.origin.is_equal_approx(a.origin)
 	_ok(on_street and moved, "each beam runs on its street, lifted over it, and moves on the show's clock")
+	var place := Node3D.new()
+	var cottage := _member(place, "member_2", "cottage", 0.0, 300)
+	(place.get_child(0) as Node).set_meta("windows", false)
+	var unlit := CityLights.new()
+	unlit.laid(place, [], 5)
+	unlit.lit(CITY, {})
+	_ok((cottage.get_shader_parameter("copy_windows") as Vector4) == Vector4.ZERO,
+		"a building with windows of its own is given none")
+	place.free()
 	var none := CITY.duplicate()
 	none["beams"] = 0
 	lights.lit(none, {})

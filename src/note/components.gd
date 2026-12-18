@@ -41,7 +41,7 @@ const FAMILIES := {
 	&"agents": {"label": "Agents", "hue": 128.0},
 	&"voice": {"label": "Voice", "hue": 172.0},
 	&"sound": {"label": "Sound", "hue": 212.0},
-	&"crowd": {"label": "Crowd", "hue": 300.0},
+	&"distributions": {"label": "Distributions", "hue": 300.0},
 	&"picture": {"label": "Picture", "hue": 32.0},
 	&"format": {"label": "Format", "hue": 128.0},
 	&"camera": {"label": "Camera", "hue": 56.0},
@@ -71,7 +71,7 @@ const WORKSPACES := {
 		"blurb": "The note's own panel: its words, and a card for each thing attached."},
 	"reading": {"label": "Reading", "section": "generative",
 		"blurb": "A voice reads the note: the cast, each speaker's delivery and room, the stream.",
-		"hosts": ["agents", "direction", "reference", "voice", "voice_training", "sound", "crowd", "format", "camera",
+		"hosts": ["agents", "direction", "reference", "voice", "voice_training", "sound", "distributions", "format", "camera",
 			"environment", "illustrations",
 			"actor", "look", "bookends"],
 		"classic": ["copies", "voice", "format", "illustrations", "look", "bookends"]},
@@ -79,7 +79,8 @@ const WORKSPACES := {
 	"table": {"label": "Table", "section": "cards", "mode": "table",
 		"blurb": "A show at a table: the episodes agents make from the note's brief, and the voice that reads them.",
 		# (the Pictures card comes with a show at a table, so it is left out here)
-		"hosts": ["table", "agents", "direction", "reference", "voice", "voice_training", "sound", "crowd", "format", "camera",
+		"hosts": ["table", "agents", "direction", "reference", "voice", "voice_training", "sound", "distributions", "format",
+			"camera",
 			"environment", "illustrations", "look", "bookends"],
 		"classic": ["copies", "table", "voice", "look", "bookends"]},
 	"clip": {"label": "Masking", "section": "",
@@ -149,12 +150,12 @@ const REGISTRY := {
 		"needs": ["places"], "provides": [], "requires": [], "comes_with": ["format", "table"], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "camera", "card": "camera",
 		"script": "res://src/show/facet_card.gd"},
-	# The people heard round the voices: the crowd an episode draws (its tiers, far and near), how loud it is against the
-	# voices, how far apart its loud and quiet voices are, how far it goes down under them, and which crowd ([CrowdCard])
-	"crowd": {"label": "Crowd", "family": &"crowd",
-		"blurb": "The people heard round the voices: a crowd drawn for each episode in tiers far and near, each voice its own reader, tone, pace and seat. How loud it is against the voices, how far apart its loud and quiet voices are, how far it goes down while they speak, each tier's level, and which crowd.",
+	# What its show has many of, each tuned as a whole: the crowd heard round the voices, what an episode laid out by the
+	# hundred, the small agents over it, and the sets of colors they are drawn from ([DistributionsCard])
+	"distributions": {"label": "Distributions", "family": &"distributions",
+		"blurb": "What the show has many of, each tuned as a whole: the crowd heard round the voices, the buildings, trees and lights an episode laid out, the small agents flying over them - how many, how large, how loud - and the sets of colors they are drawn from, each given to the parts you say.",
 		"needs": ["reading"], "provides": [], "requires": [], "slots": [], "workspace": "", "capabilities": ["subprocess"],
-		"marks": [], "block": "crowd", "card": "crowd", "script": "res://src/reading/crowd_card.gd"},
+		"marks": [], "block": "distributions", "card": "distributions", "script": "res://src/world/distributions_card.gd"},
 	# What is round the scene the note is shown in: its light, shafts through its haze, what drifts in its
 	# air, what is heard round it and how strongly each lit thing in it shines - read by the scene its Format's format shows
 	"environment": {"label": "Environment", "family": &"environment",
@@ -324,6 +325,8 @@ static func attach_blocks(key: String) -> Dictionary:
 			return {"environment": {}}
 		"camera":
 			return {"camera": {}}
+		"distributions":
+			return {"distributions": {}}
 		# its card fills its defaults (nothing goes up until "Upload after export" is ticked)
 		"youtube":
 			return {"youtube": {}}

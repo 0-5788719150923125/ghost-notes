@@ -506,6 +506,27 @@ const TOOLS := [
 		"site": "https://www.x.org/",
 	},
 	{
+		"key": "browser",
+		"name": "Chromium (or Chrome, Brave, Edge)",
+		"bins": ["chromium", "chromium-browser", "google-chrome-stable", "google-chrome", "brave", "brave-browser",
+			"microsoft-edge", "microsoft-edge-stable", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+			"/Applications/Chromium.app/Contents/MacOS/Chromium",
+			"/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+			"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+			"C:/Program Files/Google/Chrome/Application/chrome.exe",
+			"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"],
+		"no_version": true,
+		"tier": TIER_EXTRA,
+		"used_for": "TikTok's own upload page, opened in a window of Ghost Notes' own with the video and caption filled in, for "
+			+ "you to look over and post. It runs on a profile kept apart from your own browser's, so you sign in there once.",
+		"install": {
+			"linux": "sudo pacman -S chromium   ·   sudo apt install chromium   ·   sudo dnf install chromium",
+			"macos": "brew install --cask google-chrome",
+			"windows": "part of Windows 10 and later (Microsoft Edge)",
+		},
+		"site": "https://www.chromium.org/getting-involved/download-chromium/",
+	},
+	{
 		"key": "curl",
 		"name": "curl",
 		"bins": ["curl"],

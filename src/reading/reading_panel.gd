@@ -192,7 +192,9 @@ var workspace := "reading":
 ## episode's table), and a Sound's song laid over it ([SongUnder]).
 var bed: ReadingBed = ReadingBed.new()
 var _song_card: SoundCard = null   # the note's Sound, whose song is laid under the reading ([SongUnder])
-var _crowd_card: CrowdCard = null  # the note's Crowd: how its crowd is heard and drawn ([method crowd_mix])
+## What the note has many of, as its Distributions card keeps it (`() -> Dictionary`, its block `distributions`): the crowd it is
+## heard with ([method crowd_mix]) and its sets of colors. None, as each episode drew it.
+var distributions := Callable()
 var _level_heard := 0.0            # the voices' Level as last seen, so a kept take playing says when it moves
 
 ## What each card adds to the document a format is drawn from, beside the format's ([member publish]): a card's block key ->
@@ -478,6 +480,8 @@ func _build_panel() -> void:
 	if not publish.note_is_episode():
 		_writer.hand_field("episode", func() -> Variant: return publish.episode_title(),
 			func(t: String) -> String: return publish.name_episode(t), episode_changed)
+		_writer.hand_field("hook", func() -> Variant: return publish.episode_hook(),
+			func(t: String) -> String: return publish.hook_episode(t), episode_changed)
 		# the rest are the note's: the Voice ([VoiceCard], the cast this panel reads), the Format, the
 		# Look, the bookends...
 	_note_cards(false)
@@ -562,8 +566,6 @@ func _note_cards(producers: bool) -> void:
 			var sound: SoundCard = built[key]
 			document_parts["captions"] = func() -> Dictionary:
 				return {"captions": sound.captions()} if is_instance_valid(sound) else {}
-		if built[key] is CrowdCard:
-			_crowd_card = built[key]
 	# the words each corpus said by one voice alone says in the open episode, for the voices reveal ([Subtitles] `said`)
 	document_parts["said"] = func() -> Dictionary:
 		var f := publish.feed()
@@ -571,10 +573,16 @@ func _note_cards(producers: bool) -> void:
 		return {"said": alone} if not alone.is_empty() else {}
 
 
-## How the note's crowd is heard and drawn, as its Crowd card has it ([CrowdMix]'s `{level, spread, duck, tiers}`, and its `use`
-## and `roll`): {} where it has none, as drawn.
+## How the note's crowd is heard and drawn, as its Distributions card has it ([CrowdMix]'s `{level, spread, duck, tiers}`, and its
+## `use` and `roll`): {} where it has none, as drawn.
 func crowd_mix() -> Dictionary:
-	return _crowd_card.capture() if _crowd_card != null and is_instance_valid(_crowd_card) else {}
+	var c: Variant = many().get("crowd")
+	return c if c is Dictionary else {}
+
+
+## What the note's Distributions card keeps ([member distributions]), {} with none.
+func many() -> Dictionary:
+	return distributions.call() if distributions.is_valid() else {}
 
 
 ## How many readers the crowd's voices are drawn from: every one of the first voice's model ([method VoiceReaders.all]).
@@ -783,6 +791,9 @@ func _build_source(box: VBoxContainer) -> void:
 		_block_cards[NoteCopies.BLOCK] = _writer.copies
 		_writer.copies.briefs_changed.connect(briefs_changed.emit)
 		_writer.copies.voices = func() -> PackedStringArray: return PackedStringArray(cast_names())
+		_writer.copies.episode = func() -> int:
+			var f := episode_feed()
+			return f.seed() if f != null else 0
 	_doc = _writer.doc
 	_doc.capture = _doc_capture
 	_doc.apply = _doc_apply
@@ -1310,8 +1321,9 @@ const TAKE_OWN := ["source", "night", "start_words", "start_index", "start_time"
 ## The line under the title on the title screen: the note's Byline, its macros filled from its own names ([method Macros.line]),
 ## else its Author. A show hands its own ([method ReadingPublish.book]).
 func _byline_of(src: String) -> String:
-	var names := {"title": _doc_field(src, "title"), "episode": _doc_field(src, "episode"), "author": _doc_field(src, "author"),
-		"book": _doc_field(src, "book")}
+	var names := {}
+	for k in Macros.fields():
+		names[k] = _doc_field(src, k)
 	var line := Macros.line(_doc_field(src, "byline"), names)
 	return line if not line.is_empty() else String(names["author"])
 
@@ -2043,8 +2055,10 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 	Files.write_text(path.get_basename() + ".json", JSON.stringify({
 		"words": words, "phones": phones, "bookend": {"in": intro, "out": outro}, "sig": take_sig(body),
 			"sig_parts": _sig_parts.duplicate(),
-		"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain}))
-	_set_status("Rendered %.1fs for export (%.0fs intro, %.0fs outro)." % [spoken, intro, outro])
+		"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain, "cut": int(box.get("cut", 0))}))
+	var cut := Episode.cut_said(int(box.get("cut", 0)))
+	_set_status("Rendered %.1fs for export (%.0fs intro, %.0fs outro).%s" % [spoken, intro, outro,
+		"" if cut.is_empty() else "  ⚠ " + cut])
 	return abs_path
 
 
@@ -2125,7 +2139,9 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 			fade_len = fade
 	var fade_end := join.fade_end(fade_len)
 	if fade_end >= 0:
+		var said := words.size()
 		join.end_at(fade_end)
+		box["cut"] = said - words.size()
 		pcm.resize(join.frames)
 		outro = fade_len
 	else:

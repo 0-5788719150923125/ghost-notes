@@ -13,8 +13,9 @@ The story is the episode's own conversation, and the crowd never touches it:
 {{premise}}
 {{/premise}}
 
-Write SEVENTY TO A HUNDRED lines, each something one person says aloud to someone with them, or into a phone, or calls across
-to someone, overheard in passing. Each is ordinary and of no weight: an errand, the weather, what something costs, where to
+Write as many lines as the place has people to say them: SEVENTY TO A HUNDRED for a city, THIRTY TO FIFTY for a village or a
+quiet quarter, fewer still where hardly anybody is about. Each is something one person says aloud to someone with them, or calls across to someone (or,
+where and when there are phones, says into one), overheard in passing. Each is ordinary and of no weight: an errand, the weather, what something costs, where to
 meet, what is for dinner, a small complaint, a small joke, directions, a reminder, a greeting, an answer to a question nobody
 heard. Many are whole sentences and some are fragments, cut off as a person walks out of earshot. Most are short, three to
 twelve words; a few run longer. Every line is a different person's, and the people are of every kind - in a hurry and at
@@ -22,7 +23,7 @@ ease, cheerful, tired, fussing, teasing - each in their own words, none sounding
 episode's own conversation or what it is about, and none speaks to the listener.
 
 The place is the author's direction for this episode, given with this, else the brief's: let the lines belong there - its
-trades, its weather, how people get round in it, what is sold and eaten there, the hour it is - mentioned in passing the way
+century and its way of talking, its trades, its weather, how people get round in it, what is sold and eaten there, the hour it is - mentioned in passing the way
 anyone mentions their own town, never explained. Write a line as it is said: plain spoken words, with no name of who says
 it, no quotation marks, no stage directions, no sounds written out and no marks of any kind.
 

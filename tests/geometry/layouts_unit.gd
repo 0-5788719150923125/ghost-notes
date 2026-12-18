@@ -9,6 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a hole has no point in it. Control: the same layout without the hole has points there.
 ## - spiral: no point in the open ground between arms; rings: every point in a ring, clear of the roads.
 ## - along: points at the step along a line, facing along it.
+## - lanes: a place's streets wind, its plots stand clear of them and of one another and face them, and it lies where `at` says.
+## - fields: the points of one line share its number, and stand on the borders of the land's own parcels ([Tiles]).
 ## - the same numbers and seed make the same points, another seed others.
 
 
@@ -18,6 +20,8 @@ func _init() -> void:
 	_holes()
 	_spiral_rings()
 	_along()
+	_lanes()
+	_fields()
 	_same()
 	print("layouts_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -25,6 +29,56 @@ func _init() -> void:
 
 const CITY := {"use": "blocks", "size": [200.0, 150.0], "block": [12.0, 20.0], "street": 1.6, "lots": [2.0, 4.0],
 	"avenues": 2}
+
+
+func _lanes() -> void:
+	var spec := {"use": "lanes", "size": [160.0, 140.0], "lanes": 4, "branches": 2, "wander": 0.6, "width": 2.0,
+		"plot": [7.0, 8.0],
+		"green": 10.0}
+	var p := Layouts.points(spec, 11)
+	_ok(p.winding and p.count() > 40, "lanes wind, with plots along them (%d)" % p.count())
+	var on := 0
+	var close := 0
+	var away := 0
+	for i in p.count():
+		var near := INF
+		var toward := Vector2.ZERO
+		for k in p.streets.size() / 2:
+			var q := Geometry2D.get_closest_point_to_segment(p.at[i], p.streets[k * 2], p.streets[k * 2 + 1])
+			if q.distance_to(p.at[i]) < near:
+				near = q.distance_to(p.at[i])
+				toward = (q - p.at[i]).normalized()
+		on += 1 if near < 1.0 + 3.0 else 0
+		var faces := Vector2(0.0, 1.0).rotated(-deg_to_rad(p.yaw[i]))
+		away += 1 if absf(faces.dot(toward)) < 0.6 else 0
+		for j in i:
+			close += 1 if p.at[i].distance_to(p.at[j]) < 5.0 else 0
+	_ok(on == 0 and close == 0, "no plot on a lane or on another (%d, %d)" % [on, close])
+	_ok(away <= p.count() / 10, "...each square on to its lane (%d of %d not)" % [away, p.count()])
+	var moved := spec.duplicate()
+	moved["at"] = [300.0, -50.0]
+	var q := Layouts.points(moved, 11)
+	var strays := 0
+	for i in q.count():
+		strays += 0 if q.at[i].distance_to(Vector2(300.0, -50.0)) < 130.0 else 1
+	_ok(q.count() > 40 and strays == 0, "a place lies where it is put (%d strays)" % strays)
+
+
+func _fields() -> void:
+	var p := Layouts.points({"use": "fields", "field": 60.0, "spacing": 3.0}, 11, Vector2i(0, 1))
+	var lines := {}
+	for v in p.named("line"):
+		lines[v] = true
+	_ok(p.count() > 1000 and lines.size() > 30 and lines.size() < p.count() / 5,
+		"points along a patchwork's lines (%d points, %d lines)" % [p.count(), lines.size()])
+	var again := Layouts.points({"use": "fields", "field": 60.0, "spacing": 3.0}, 11, Vector2i(0, 2))
+	var held := {}
+	for at in again.at:
+		held[at.snapped(Vector2(0.01, 0.01))] = true
+	var gone := 0
+	for at in p.at:
+		gone += 0 if held.has(at.snapped(Vector2(0.01, 0.01))) else 1
+	_ok(gone <= p.count() / 50, "a wider land's patchwork goes on from the smaller one's (%d of %d moved)" % [gone, p.count()])
 
 
 func _blocks() -> void:

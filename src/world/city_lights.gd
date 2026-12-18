@@ -9,8 +9,8 @@ class_name CityLights
 ## is built again.
 ##
 ## A member that glows ([constant LAMP], its brightest copy's glow) is a lamp: it flickers. One drawn many times that does not is
-## a building ([constant MANY]): it has windows. A street's beams each run its own way at its own pace, drawn by the episode's
-## number.
+## a building ([constant MANY]): it has windows, unless its row says none (`windows`). A street's beams each run its own way at
+## its own pace, drawn by the episode's number.
 ##
 ## Use: [method laid] once what stands is put (its root, its streets, the episode's number), [method lit] when the environment
 ## changes, [method tick] each frame with show time.
@@ -46,16 +46,20 @@ func laid(root: Node3D, streets: Array, seed: int) -> void:
 		if not node.has_meta("member"):
 			continue
 		var mats: Array[ShaderMaterial] = []
-		for mmi: Node in node.get_children():
+		# (one drawn by its tiers has a material a way it is drawn, not one a node: [TieredProps])
+		if node.has_meta("mats"):
+			mats.assign(node.get_meta("mats") as Array)
+		for mmi: Node in node.get_children() if mats.is_empty() else []:
 			if mmi is MultiMeshInstance3D and (mmi as MultiMeshInstance3D).material_override is ShaderMaterial:
 				mats.append((mmi as MultiMeshInstance3D).material_override as ShaderMaterial)
 		var names := PackedStringArray([String(node.get_meta("member")), String(node.get_meta("name", ""))])
 		var lamp := float(node.get_meta("glow", 0.0)) >= LAMP
 		_members.append({"mats": mats, "names": names, "lamp": lamp,
-			"building": not lamp and int(node.get_meta("copies", 0)) >= MANY})
+			"building": not lamp and int(node.get_meta("copies", 0)) >= MANY and bool(node.get_meta("windows", true))})
 	for line: Variant in streets:
 		var pts: PackedVector3Array = line if line is PackedVector3Array else PackedVector3Array()
-		if pts.size() < 2:
+		# (no light runs down a lane that winds)
+		if pts.size() < 2 or CirclingPart.winding(pts):
 			continue
 		var along := PackedFloat32Array([0.0])
 		for i in range(1, pts.size()):

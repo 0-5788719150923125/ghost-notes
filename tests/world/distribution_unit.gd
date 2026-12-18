@@ -34,6 +34,8 @@ func _init() -> void:
 	_said()
 	_variants()
 	_same()
+	_clear()
+	_as_written()
 	print("distribution_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -143,3 +145,55 @@ func _same() -> void:
 	var c := _worked(CITY, 12)
 	_ok(a[0].at == b[0].at and a[0].size == b[0].size and a[1].at == b[1].at, "the same seed gives the same copies")
 	_ok(a[0].at != c[0].at, "another seed others")
+
+
+# A row after another leaves room round what it stood and off the lanes it cut.
+func _clear() -> void:
+	var file := {"distributions": [
+		{"key": "houses", "members": [{"thing": "member"}], "layout": {"use": "lanes", "size": [120, 120], "width": 2}},
+		{"key": "trees", "members": [{"thing": "member_2"}], "layout": {"use": "scatter", "size": [120, 120], "spacing": 4},
+			"law": [{"name": "keep", "formula": "step(1, clear) * step(0.5, lane)"}]}]}
+	var box := AABB(Vector3(-0.02, 0.0, -0.02), Vector3(0.04, 0.04, 0.04))
+	var boxes := {Distribution.variant_key("member", 0, "houses"): box, Distribution.variant_key("member_2", 0, "trees"): box}
+	var near := func(placed: Array) -> int:
+		var n := 0
+		for p: Vector2 in (placed[1] as Distribution.Placed).at:
+			for k in (placed[0] as Distribution.Placed).streets.size() / 2:
+				var s: PackedVector2Array = (placed[0] as Distribution.Placed).streets
+				if Geometry2D.get_closest_point_to_segment(p, s[k * 2], s[k * 2 + 1]).distance_to(p) < 1.4:
+					n += 1
+					break
+		return n
+	var placed := Distribution.work(Distribution.rows_of(file), boxes, 7)
+	(file["distributions"][1] as Dictionary).erase("law")
+	var without := Distribution.work(Distribution.rows_of(file), boxes, 7)
+	_ok((placed[1] as Distribution.Placed).count() > 50 and int(near.call(placed)) == 0, "trees leave the lanes clear (%d on one)"
+		% int(near.call(placed)))
+	_ok(int(near.call(without)) > 0, "control: told nothing they do not")
+
+
+# What an agent writes and means is taken: a term of its own named as a constant is, and tiles on a row that follows another.
+func _as_written() -> void:
+	var file := {"world": {"tiles": 2, "why": "a plain"}, "distributions": [
+		{"key": "farms", "members": [{"thing": "member"}], "tiles": [0, 2],
+			"layout": {"use": "scatter", "size": [250, 250], "spacing": 60},
+			"law": [{"name": "e", "formula": "(x * x + z * z) / 1000"}, {"name": "h", "formula": "2 + 0 * e"},
+				{"name": "keep", "formula": "step(r1, 2) * step(1e3, 1e3 + e)"}]},
+		{"key": "barns", "members": [{"thing": "member_2"}], "tiles": [0, 2],
+			"layout": {"use": "on", "of": "farms", "where": "round", "count": [1, 1], "spacing": 8, "out": 5}}]}
+	_ok(Distribution.problems(file).is_empty(), "a term named `e` and tiles on a row standing on another are taken (%s)"
+		% ", ".join(Distribution.problems(file)))
+	var box := AABB(Vector3(-0.02, 0.0, -0.02), Vector3(0.04, 0.04, 0.04))
+	var placed := Distribution.work(Distribution.rows_of(file), {Distribution.variant_key("member", 0, "farms"): box,
+		Distribution.variant_key("member_2", 0, "barns"): box}, 7, null, 2)
+	var farms: Distribution.Placed = placed[0]
+	var barns: Distribution.Placed = placed[1]
+	var far := 0
+	for p in barns.at:
+		far += 1 if Tiles.ring(p) == 2 else 0
+	_ok(farms.count() > 40 and is_equal_approx(farms.size[0].y, 2.0) and barns.count() >= farms.count() and far > 0,
+		"...and stand: %d farms, %d barns with them, %d two tiles out" % [farms.count(), barns.count(), far])
+	_ok(farms.afield and barns.afield and not Distribution.work(Distribution.rows_of(file), {Distribution.variant_key("member", 0,
+		"farms"): box}, 7)[0].afield, "...both are round the place, never part of it; a row of a world of one tile is the place")
+	(file["distributions"][0] as Dictionary)["tiles"] = [2, 0]
+	_ok(not Distribution.problems(file).is_empty(), "control: tiles that do not read are said")

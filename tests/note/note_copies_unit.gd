@@ -93,6 +93,10 @@ func _block() -> void:
 	var b := NoteCopies.with_setting({}, "a.md", "read", "corpus")
 	_ok(b == {"a.md": {"read": "corpus"}}, "a setting written under its copy")
 	_ok(NoteCopies.with_setting(b, "a.md", "read", "notes").is_empty(), "a copy at every default is not written")
+	var kept := NoteCopies.Copy.new()
+	_ok(NoteCopies.heard_in(kept, 7) and NoteCopies.heard_in(kept, 8), "a corpus is heard in every episode")
+	kept.settings = {"only": 7}
+	_ok(NoteCopies.heard_in(kept, 7) and not NoteCopies.heard_in(kept, 8), "...or in the one it is kept to, and no other")
 	_ok(NoteCopies.renamed(b, "a.md", "b.md") == {"b.md": {"read": "corpus"}}, "a copy renamed keeps its settings")
 	_ok(NoteCopies.without(b, "a.md").is_empty(), "a copy thrown away takes them with it")
 	_ok(NoteCopies.new_key(PackedStringArray(["copy.md", "copy 2.md"])) == "copy 3.md", "a new copy's name, numbered when taken")

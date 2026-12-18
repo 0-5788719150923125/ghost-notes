@@ -23,6 +23,8 @@ extends SceneTree
 ## - the export's take ([method ReadingPanel._join_take], on takes written here): each voice's room dialed at its mark, so a
 ##   second voice that leans makes the take stereo (control: the same voice twice is mono).
 ##
+## - a take held to a Length says how many of its words its end cut off (control: a Length it fits in cuts none).
+##
 ## Controls: a chunk read with a different Turn rests differently, a word before the hesitation does not move, a
 ## voice that rested the whole hesitation is cut nowhere, and a word inside the take survives its end.
 ##
@@ -236,6 +238,14 @@ func _check_export() -> void:
 			f.seek(22)
 			channels[second] = f.get_16()
 			f.close()
+	for length: float in [0.8, 60.0]:
+		var spoken := parts.map(func(p: Dictionary) -> Dictionary: return p.merged({"out": {"tokens": _spans()}}, true))
+		var held := {}
+		panel.call("_join_take", {"chunks": [_chunk(0, "A"), _chunk(1, "A")], "parts": spoken, "cfgs": {"A": _slot}, "turn": 0.0,
+			"head": 0, "intro": 0.0, "outro": 0.0, "fade": 0.0, "length": length, "seed": 1, "env": null, "sr": rate, "body": "",
+			"bank": [], "feel": {}, "path": dir + "/held.wav"}, held)
+		_ok((int(held.get("cut", 0)) > 0) == (length < 1.0),
+			"a take held to %.1f s says how many words its end cut off (%s of %s)" % [length, held.get("cut"), held.get("words")])
 	_ok(channels.get("B", 0) == 2, "the export dials the leaning second voice at its mark: a stereo take (%s)" % str(channels))
 	_ok(channels.get("A", 0) == 1, "THE CONTROL: the same voice twice is a mono take (%s)" % str(channels))
 	Files.remove_tree(dir)

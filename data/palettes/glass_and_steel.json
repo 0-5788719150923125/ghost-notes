@@ -1,0 +1,7 @@
+{"label": "Glass and steel", "blurb": "A modern center by day: pale concrete, blue-gray glass, a few bodies of color.",
+	"sets": {
+		"walls": {"colors": ["#c9ced3", "#aeb8c2", "#8fa0b0", "#dedad2", "#6f8192"], "shares": [3, 3, 3, 2, 2], "vary": 0.05,
+			"blurb": "concrete and glass, cool and pale"},
+		"roofs": {"colors": ["#9a9ea2", "#7f858b", "#b9bbb8"], "vary": 0.05, "blurb": "gravel and membrane"},
+		"trim": {"colors": ["#eef1f3", "#5a6672"], "vary": 0.03, "blurb": "fins, frames, parapets"},
+		"accents": {"colors": ["#d9563b", "#e0a63a", "#2f7f86"], "vary": 0.05, "blurb": "the few things in color"}}}

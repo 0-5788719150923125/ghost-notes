@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-30 scripts, 7,431 lines; the aim is under 5,000, 2,431 over it.
+32 scripts, 7,642 lines; the aim is under 5,000, 2,642 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -13,7 +13,8 @@
 | [`BlockCode`](#blockcode) | 354 | a block of settings (maps, lists, text, whole numbers, decimals, switches, null: what a note's block holds) as a code of letters and digits, and the code back to the same block. REVERSIBLE, NOT A HASH: the code holds every value, so it is as long as what is set. A word in the caller's list is one ... |
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
-| [`Data`](#data) | 280 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`ColorSets`](#colorsets) | 171 | the colors a place's things are drawn from, by name: a SET is a few colors that belong together (a street's roofs, its limewashed walls, its painted doors), how common each is, and how far a thing may stray from them; a PALETTE is the sets of one place, a file of `data/palettes/` ([constant ... |
+| [`Data`](#data) | 282 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 238 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
 | [`Described`](#described) | 279 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
@@ -27,7 +28,7 @@
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
 | [`JsonLayout`](#jsonlayout) | 91 | JSON written in data/'s layout (scripts/autodoc/data_layout.py): a value on one line where the line fits `WIDTH` columns (a tab counted as four); else its members packed onto lines of WIDTH, the first on its opening line and the rest a tab deeper, an object or a list of lists starting a ... |
 | [`KeptVersions`](#keptversions) | 233 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
-| [`macros`](#macros) | 265 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that ... |
+| [`macros`](#macros) | 282 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that ... |
 | [`Manuscript`](#manuscript) | 601 | what a chapter file says about itself, beyond the words to be read. |
 | [`Registry`](#registry) | 63 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
@@ -37,6 +38,7 @@
 | [`Terms`](#terms) | 335 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
 | [`TextDiff`](#textdiff) | 200 | what changed from one text to another, line by line as a code editor shows it (`rows`): the lines only the first has, the lines only the second has, and in each the words that differ from its counterpart. |
 | [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
+| [`WholeHash`](#wholehash) | 21 | shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line between two fields the ground is painted in). Whole numbers throughout, so one machine's is ... |
 | [`WrittenJson`](#writtenjson) | 27 | the JSON in a text somebody wrote, read leniently: one written as a bare object, in a code fence, or with a word said before it. Whoever wrote it, a file made by hand and a reply are read the same way. |
 | [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
 
@@ -88,9 +90,25 @@ Clock - how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. T
 
 Offers `text`, `parse`.
 
+## ColorSets
+
+[`src/core/color_sets.gd`](../src/core/color_sets.gd), 171 lines.
+
+ColorSets - the colors a place's things are drawn from, by name: a SET is a few colors that belong together (a street's roofs, its limewashed walls, its painted doors), how common each is, and how far a thing may stray from them; a PALETTE is the sets of one place, a file of `data/palettes/` (`SCHEMA`). Whatever is made many times over takes a set for each of its parts - the walls of a row of houses from one, their roofs from another - and each of them draws its own color of it (`drawn`): one street, no two houses alike.
+
+WHOSE SETS: an episode's `distributions.json` names a palette and writes sets of its own over it (its `colors`, `of`); the author's, set on the note's Distributions card, stand over both, by name (`own` of `of`).
+
+A thing made to be colored is white where a set colors it: a set's color is multiplied into its own.
+
+Pure; any thread.
+
+Test: tests/core/color_sets_unit.gd.
+
+Offers `files`, `told`, `of`, `made`, `problems`, `part_for`.
+
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 280 lines.
+[`src/core/data.gd`](../src/core/data.gd), 282 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 
@@ -278,7 +296,7 @@ Offers `writable`, `what`, `hash_of`, `entry`, `let_go`, `read_file`, `versions`
 
 ## macros
 
-[`src/core/macros.gd`](../src/core/macros.gd), 265 lines.
+[`src/core/macros.gd`](../src/core/macros.gd), 282 lines.
 
 Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its format shows them (`dated`). Whoever fills one hands what the note says now (its Copies card's Title, Episode, Author and Book; a show's episode and its seed); a date is the clock's unless told.
 
@@ -288,7 +306,7 @@ A night keeps its date past midnight: `%tonight%` is the evening the night began
 
 Loaded by path (no class_name), as youtube.gd is: an app already running when this file lands still loads what reads it.
 
-Offers `line`, `fill`, `dated`, `pattern`, `named_in`, `unfilled`, `said`, `today`, `tonight`, `shifted`, `days_between`, `written`, `date_of`, `counted`.
+Offers `line`, `fill`, `dated`, `pattern`, `named_in`, `unfilled`, `said`, `fields`, `listed`, `today`, `tonight`, `shifted`, `days_between`, `written`, `date_of`, `counted`.
 
 ## Manuscript
 
@@ -415,6 +433,16 @@ Read once, on first use, under a lock: a part built on a worker resolves its row
 Test: tests/core/types_unit.gd.
 
 Offers `rows`, `known`, `of`, `resolve`.
+
+## WholeHash
+
+[`src/core/whole_hash.gd`](../src/core/whole_hash.gd), 21 lines.
+
+WholeHash - shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line between two fields the ground is painted in). Whole numbers throughout, so one machine's is another's.
+
+Test: tests/geometry/tiles_unit.gd.
+
+Offers `mixed`, `cell`.
 
 ## WrittenJson
 

@@ -1,0 +1,68 @@
+{"label": "The country",
+	"blurb": "Fields and lanes round a small place: a wind in trees and long grass, birds, a brook somewhere, hens or a drowsing animal in a yard, a fire in a hearth or a forge nearby now and then, crickets as the day goes. No traffic and no machines. Another number is another afternoon.",
+	"salt": "sounds country",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
+		"bed": {
+			"wind": {"through": {"one_of": [["trees", 3], ["grass", 3]]},
+				"level": {"roll": [0.25, 0.5]},
+				"lulls": {"roll": [0.4, 0.8]}}},
+		"water": {
+			"stream": {
+				"one_of": [[null, 1],
+					[
+						{"size": {"roll": [0.1, 0.35]},
+							"from": {"roll": [0, 360]},
+							"distance": {"roll": [0.4, 0.9]},
+							"width": {"roll": [0.2, 0.5]}}, 2]]}},
+		"hearth": {
+			"fire": {
+				"one_of": [[null, 2],
+					[
+						{"size": {"roll": [0.15, 0.35]},
+							"from": {"roll": [0, 360]},
+							"distance": {"roll": [0.5, 0.85]},
+							"width": {"roll": [0.1, 0.3]}}, 1]]}},
+		"evening": {
+			"insects": {
+				"one_of": [[null, 1],
+					[
+						{"kind": "crickets",
+							"strength": {"roll": [0.1, 0.25]},
+							"amount": {"roll": [0.1, 0.4]},
+							"pitch": {"roll": [0.4, 0.7]},
+							"pace": {"roll": [0.3, 0.6]}}, 1]]}},
+		"life": {
+			"creatures": [
+				{"name": "birds",
+					"size": {"roll": [0.06, 0.2]},
+					"breath": {"roll": [0.1, 0.3]},
+					"calls": {"one_of": [[["chirp", "trill"], 3], [["chirp"], 1]]},
+					"count": {"roll": [3, 6], "whole": true},
+					"rate": {"roll": [3, 9]},
+					"side": {"roll": [-1, 1]},
+					"near": {"roll": [0.1, 0.4]}, "awake": [0.6, 0.8]},
+				{"name": "hens",
+					"size": {"roll": [0.22, 0.34]},
+					"breath": {"roll": [0.2, 0.4]}, "calls": ["coo", "squeak"],
+					"count": {"roll": [2, 4], "whole": true},
+					"rate": {"roll": [2, 6]},
+					"side": {"roll": [-1, 1]},
+					"near": {"roll": [0.15, 0.45]}, "awake": [0.45, 0.7]},
+				{
+					"one_of": [
+						[
+							{"name": "a beast in a byre",
+								"size": {"roll": [0.75, 0.95]},
+								"breath": {"roll": [0.5, 0.8]}, "calls": ["huff"], "count": 1,
+								"rate": {"roll": [0.5, 2]},
+								"side": {"roll": [-1, 1]},
+								"near": {"roll": [0.1, 0.3]}, "awake": [0.3, 0.5]}, 1],
+						[
+							{"name": "doves",
+								"size": {"roll": [0.16, 0.24]},
+								"breath": {"roll": [0.2, 0.4]}, "calls": ["coo"],
+								"count": {"roll": [2, 3], "whole": true},
+								"rate": {"roll": [1.5, 4]},
+								"side": {"roll": [-1, 1]},
+								"near": {"roll": [0.1, 0.4]}, "awake": [0.35, 0.5]}, 1]]}]}}}

@@ -1,0 +1,10 @@
+{"label": "Northern timber",
+	"blurb": "A cold-country town of painted boards: barn red, ochre and tar under dark roofs, white trim.",
+	"sets": {
+		"walls": {"colors": ["#9c3b2c", "#b8863c", "#7d4a35", "#5c6b6a", "#c9c2b0"], "shares": [4, 3, 2, 1, 2], "vary": 0.07,
+			"blurb": "painted board walls"},
+		"roofs": {"colors": ["#4b4a4c", "#5f4038", "#3f4a44", "#6a6660"], "shares": [4, 2, 1, 2], "vary": 0.08,
+			"blurb": "slate, rusted iron, turf-dark shingle"},
+		"trim": {"colors": ["#f1ede2", "#e4ddcb"], "vary": 0.03, "blurb": "window frames, corner boards, rails"},
+		"doors": {"colors": ["#2f5d62", "#274156", "#8c2f2a", "#3e5a3a"], "vary": 0.06, "blurb": "painted doors and shutters"},
+		"leaves": {"colors": ["#3d5640", "#4e6748", "#2f4637"], "vary": 0.1, "blurb": "pine and birch"}}}

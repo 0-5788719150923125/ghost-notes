@@ -175,7 +175,13 @@ func _entry() -> void:
 	field.text = ""
 	_ok(e.line_label.text == "None yet", "no words: the placeholder (%s)" % e.line_label.text)
 	await _press(e.name_label.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
-	_ok(field.editing(), "a click on it opens the window")
+	_ok(not field.editing() and e.selected, "a click on it selects it, opening nothing")
+	await _press(e.get_global_rect().end + Vector2(-2, 40), MOUSE_BUTTON_LEFT)
+	_ok(not e.selected, "a press elsewhere lets it go")
+	await _press(e.name_label.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	_ok(not field.editing(), "...so the next click selects it again")
+	await _press(e.name_label.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	_ok(field.editing(), "a second click on it opens the window")
 	if field.editing():
 		field._window.hide()
 	panel.free()

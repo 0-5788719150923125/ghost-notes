@@ -19,6 +19,7 @@ func _init() -> void:
 	_seeded()
 	_named()
 	_said()
+	_under()
 	_stood()
 	print("air_field_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -93,6 +94,17 @@ func _said() -> void:
 	var file := {"distributions": [{"key": "t", "members": [{"thing": "member"}], "layout": {"use": "one"}}],
 		"seen": {"air": "air_moon"}}
 	_ok(Distribution.problems(file).size() == 1, "a distributions file says what it is seen through wrongly")
+
+
+func _under() -> void:
+	var sky := SkyField.of("sky_golden_hour", 3)
+	var air: Array = [{"kind": "low_fog", "density": 0.2, "height": 4.0, "color": "#000000"}, {"kind": "wind"}]
+	var seen := AirField.under(air, sky)
+	_ok(float(seen[0]["density"]) < 0.2 and Color.html(String(seen[0]["color"])).get_luminance() > 0.2 and seen[1] == air[1],
+		"under a sky, mist is thinner and takes the sky's color; nothing else of the air changes")
+	_ok(float(seen[0]["most"]) < 0.4 and float(AirField.under([{"kind": "low_fog", "most": 0.8}], sky)[0]["most"]) == 0.8,
+		"...and hides little of what is behind it, unless its field says how much")
+	_ok(AirField.under(air, {}) == air and float(air[0]["density"]) == 0.2, "THE CONTROL: under none, as it was")
 
 
 func _stood() -> void:

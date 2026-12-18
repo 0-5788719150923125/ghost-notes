@@ -16,7 +16,7 @@ Near and a Lean, its own few lines, and its own way of speaking: turns of a few 
 relu, step, spike) over a slow drive of its own, never over itself (`Chorus.turns`). Each line is placed as it is said, through
 the Voice card's chain into both ears (`ChorusBank.placed`, about half a second of a worker for a three-second line); a block's
 crowd mixes in at about 3% of a core. A city's episode writes its own crowd (the step Crowd, `rules/table/crowd.md`): which crowd
-(a city block, a park, a full room, a town square) and seventy to a hundred overheard lines of no weight, said in the reader's
+(a city block, a park, a full room, a town square, a village) and its overheard lines of no weight, seventy to a hundred for a city, thirty to fifty for a village, said in the reader's
 voice by the crowd drawn for the episode (`ChorusBank.own_crowd`). Every crowd has people passing who come close for a line and
 go (its `passing` tier: a high Near and Lean), and goes down while the voices reading speak, coming back up as they pause
 (`ChorusBed.DUCK`, followed from the voice it is mixed under).

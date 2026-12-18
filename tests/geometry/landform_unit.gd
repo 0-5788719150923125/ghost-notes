@@ -17,8 +17,30 @@ func _init() -> void:
 	_level()
 	_seeded()
 	_stood_on()
+	_wide()
 	print("landform_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
+
+
+func _wide() -> void:
+	var raw := {"shape": "plain", "height": 5, "rise": 0.0, "mounds": [{"at": [100, -60], "size": 80, "height": 20, "top": 0.5}],
+		"beyond": {"shape": "mountains", "height": 600, "size": 900, "from": 900, "full": 2500}}
+	var land := Landform.of(raw, 5, 80.0, 1000.0)
+	_ok(absf(land.height_at(100, -60) - land.height_at(112, -60)) < 1.5 and land.height_at(100, -60) > 15.0,
+		"a mound rises where it is put, level on top (%.1f cm)" % land.height_at(100, -60))
+	var near := 0.0
+	var far := 0.0
+	for a in 24:
+		var d := Vector2.from_angle(TAU * a / 24.0)
+		near = maxf(near, land.height_at(d.x * 500.0, d.y * 500.0))
+		far = maxf(far, land.height_at(d.x * 2800.0, d.y * 2800.0))
+	_ok(far > 200.0 and near < 30.0, "mountains stand beyond, none near (%.0f cm off, %.0f near)" % [far, near])
+	_ok(land.rect.size.x >= Landform.HORIZON * 2.0 - 1.0, "under a world of tiles it goes on to the horizon")
+	raw.erase("mounds")
+	_ok(Landform.of(raw, 5, 80.0, 1000.0).height_at(100, -60) < 8.0, "THE CONTROL: no mound, no rise")
+	_ok(not Landform.problems({"shape": "plain", "mounds": [{"size": 5}]}).is_empty()
+		or not Landform.problems({"shape": "plain", "paint": {"grass": "#00ff00"}}).is_empty(),
+			"what is no mound or paint is said")
 
 
 func _sanitized() -> void:

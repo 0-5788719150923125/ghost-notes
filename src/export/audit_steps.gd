@@ -239,6 +239,9 @@ func _audit_row(r: PipelineRow) -> void:
 		r.said += " - stopped at %s" % Clock.text(float(got.get("to", 0.0)))
 	if r.state == "stale":
 		r.said += " - the show has changed since"
+	var cut := Episode.cut_said(int(_json(_take().get_basename() + ".json").get("cut", 0)))
+	if not cut.is_empty():
+		r.said = "⚠  %s  %s" % [cut, r.said]
 
 
 func made_missing() -> bool:

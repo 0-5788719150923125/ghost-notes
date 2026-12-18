@@ -86,6 +86,8 @@ const PARTS := {
 		"blurb": "The world's eye circling what stands, lazily and from high above, as a tilt-shift photograph of a model."},
 	"small_agents": {"label": "Small agents", "script": "res://src/world/small_agents_part.gd",
 		"blurb": "The note's small agents flying over what stands now and then, as its Agents card lists them: each its own low-poly body, flying the routines it flies most - coming in to hover a while and leaving, alone or together, in formation, swirling and playing round one another."},
+	"sky": {"label": "Sky", "script": "res://src/world/sky_part.gd",
+		"blurb": "The sky over what stands, as its episode's distributions name it and the Environment's Sky tunes it: drawn behind the world from every side, the world lit by its sun and hazed in its horizon's color."},
 	"cumulus": {"label": "Billowing clouds", "script": "res://src/world/cumulus_part.gd",
 		"blurb": "Billowing clouds heaped over what stands, as the Environment's Billowing clouds say: drifting on one wind, moonlit above and lit by the city below, shadowing it, the middle kept clearer."},
 	"fireworks": {"label": "Fireworks", "script": "res://src/world/fireworks_part.gd",

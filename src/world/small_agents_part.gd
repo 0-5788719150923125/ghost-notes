@@ -54,9 +54,11 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	var told := EpisodePlan.handed(doc, "table")
 	if told.has("seed"):
 		_seed = int(told["seed"])
-	if changed.has(SmallAgent.BLOCK) or not _read:
+	if changed.has(SmallAgent.BLOCK) or changed.has("distributions") or not _read:
 		_read = true
-		var listed := SmallAgent.in_use(SmallAgent.list_of(doc))
+		# how many of each: the Distributions card's
+		var many := int(DataPath.at(doc, ["distributions", "agents", "many"], 1))
+		var listed := SmallAgent.flock(SmallAgent.in_use(SmallAgent.list_of(doc)), many)
 		var now: Array = []
 		for spec: Dictionary in listed:
 			now.append([spec, SmallAgent.values_of(spec)])

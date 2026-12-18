@@ -2,8 +2,8 @@ extends VBoxContainer
 class_name CopiesList
 
 ## CopiesList - the Copies card's list of a note's copies ([NoteCopies]): an entry each ([EntryCard]), the note's own words
-## first - its name, how it is read and how many words it has. A click on any copy opens the Copies editor on it ([ScriptWriter],
-## a tab each), and on one beside the note shows how it is read below (Read as; a corpus's voice, how often and how loud:
+## first - its name, how it is read and how many words it has. A click selects a copy, the next opens the Copies editor on it
+## ([ScriptWriter], a tab each); selected, one beside the note shows how it is read below (Read as; a corpus's voice, how often and how loud:
 ## [constant NoteCopies.FIELDS]) and its name, to rename it; its × throws its file away to the trash, its settings with it. "+
 ## Copy" makes a new one beside the note and opens it.
 ##
@@ -13,6 +13,8 @@ class_name CopiesList
 ## says so on its line (one note, one world).
 
 const KEY := NoteCopies.BLOCK
+## Seconds after a click before the entry it left folds: past a desktop's double click.
+const FOLDS := 0.6
 ## The list was drawn again: the copies may be others ([method copies]).
 signal listed
 ## What the copies read as a brief say changed: one's words, a copy read as one or no longer, one renamed or thrown away.
@@ -24,6 +26,8 @@ var note_path := Callable()
 var brief_own := Callable()
 ## The names of the note's voices, a corpus's Voice chosen among them: `() -> PackedStringArray`.
 var voices := Callable()
+## The number of the episode open, a corpus kept to it alone: `() -> int`, 0 for none.
+var episode := Callable()
 ## Opens the editor at a copy: `(key: String) -> void`, "" the note's own words.
 var edit := Callable()
 ## Something said to the person: `(line: String) -> void`.
@@ -34,8 +38,8 @@ var _block := {}
 var _held := false
 var _copies: Array[NoteCopies.Copy] = []
 var _box: VBoxContainer
-## Each entry's key -> whether it is open, kept as the list is drawn again.
-var _open := {}
+## The key of the copy selected, kept as the list is drawn again; null for none.
+var _chosen: Variant = null
 var _due := false
 
 
@@ -135,18 +139,32 @@ func _entry(copy: NoteCopies.Copy) -> EntryCard:
 		var n := NoteCopies.lines_of(raw).size()
 		line += " · %d line%s" % [n, "" if n == 1 else "s"]
 	var e := EntryCard.new(copy.title(), line, String(read["blurb"]) + ("\n\n" + wrong if not wrong.is_empty() else ""))
+	e.set_meta("key", copy.key)
+	e.on_select = _choose.bind(copy.key)
+	e.on_open = _edit.bind("" if copy.own() else copy.key)
+	e.selected = _chosen is String and String(_chosen) == copy.key
 	if copy.own():
-		e.on_click = func() -> void: _edit("")
 		return e
 	e.set_remove(_remove.bind(copy.key), "Throw this copy away: its file goes to the trash, and how it is read with it.")
-	e.open = bool(_open.get(copy.key, false))
+	e.open = e.selected
 	e.fill_on_open(func() -> void: _fill(e, copy))
-	# a click opens it in the editor as the note's own words open, and shows how it is read below (a click again folds that)
-	e.on_click = func() -> void:
-		e.open = not e.open
-		_open[copy.key] = e.open
-		_edit(copy.key)
 	return e
+
+
+## Copy [param key] selected, how it is read shown under it. The one it was before folds once a double click would be over: folding
+## moves the entries under it.
+func _choose(key: String) -> void:
+	_chosen = key
+	for c in _box.get_children():
+		var e := c as EntryCard
+		if e != null:
+			e.selected = String(e.get_meta("key")) == key
+			e.open = e.open or (e.selected and e.opens())
+	await get_tree().create_timer(FOLDS).timeout
+	for c in _box.get_children():
+		var e := c as EntryCard
+		if e != null and not e.selected:
+			e.open = false
 
 
 ## What an opened copy shows: how it is read (a corpus's voice, how often, how loud) and its name, to rename it.
@@ -170,13 +188,28 @@ func _fill(e: EntryCard, copy: NoteCopies.Copy) -> void:
 		said_by["options"] = ["", NoteCopies.EPISODE_CROWD] + crowds.keys()
 		said_by["labels"] = {"": "One voice", NoteCopies.EPISODE_CROWD: "The episode's crowd"}
 		(said_by["labels"] as Dictionary).merge(crowds)
+		var heard: Dictionary = rows["only"]
+		var kept := int(copy.setting("only"))
+		var open: int = episode.call() if episode.is_valid() else 0
+		heard["type"] = "choice"
+		heard["default"] = "0"
+		heard["options"] = ["0"]
+		heard["labels"] = {"0": "Every episode"}
+		for seed: int in [open, kept]:
+			if seed != 0:
+				heard["options"] = (heard["options"] as Array) \
+					+ ([str(seed)] if not (heard["options"] as Array).has(str(seed)) else [])
+				heard["labels"][str(seed)] = "This episode alone" if seed == open else "Episode #%d alone" % seed
 		var names: PackedStringArray = voices.call() if voices.is_valid() else PackedStringArray()
 		if not names.is_empty():
 			rows["voice"] = {"label": "Voice", "type": "choice", "options": [""] + Array(names), "labels": {"": "The first"},
 				"default": "", "blurb": String((NoteCopies.FIELDS["voice"] as Dictionary)["blurb"])}
 	var form := SchemaForm.bound(rows,
-		func(field: String) -> Variant: return copy.settings.get(field, null),
-		func(field: String, value: Variant) -> void: _setting(copy.key, field, value))
+		func(field: String) -> Variant:
+			var v: Variant = copy.settings.get(field, null)
+			return str(int(v)) if field == "only" and v != null else v,
+		func(field: String, value: Variant) -> void:
+			_setting(copy.key, field, int(String(value)) if field == "only" else value))
 	e.options.add_child(form)
 	var row := Controls.row(6)
 	e.options.add_child(row)
@@ -227,7 +260,7 @@ func _add() -> void:
 	if not why.is_empty():
 		_tell("⚠  The copy could not be made: %s" % why)
 		return
-	_open[key] = true
+	_chosen = key
 	refresh()
 	_edit(key)
 
@@ -253,7 +286,8 @@ func _rename(from: String, asked: String) -> void:
 	_held = true
 	if _read_of(to) == "brief":
 		briefs_changed.emit()
-	_open[to] = _open.get(from, false)
+	if _chosen is String and String(_chosen) == from:
+		_chosen = to
 	refresh()
 
 

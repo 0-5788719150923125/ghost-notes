@@ -1,40 +1,33 @@
 extends VBoxContainer
 class_name CrowdCard
 
-## CrowdCard - the note's Crowd: the people heard round the voices, as the open episode drew them ([Crowd], [ChorusBank]) and as
-## they are heard ([CrowdMix]). It says who they are - how many, of which crowd, each its own Kokoro reader, tone and pace - and
-## lists its TIERS as entries (each its voices, how loud they were drawn and how often they speak). Its dials are heard within a
-## moment and say nothing again: the crowd's Level against the voices, its Spread (how far apart its loud voices and its quiet
-## ones are), its Duck under the voices, each tier's level, and how many of its voices walk by or come and go and how fast
-## ([CrowdMoves]). Which crowd, and Roll (another crowd for the episode's number), say it again in the background ([ChorusBank]),
-## as a corpus changed does.
+## CrowdCard - the note's Crowd, on its Distributions card ([DistributionsCard]): the people heard round the voices, as the open
+## episode drew them ([Crowd], [ChorusBank]) and as they are heard ([CrowdMix]). It says who they are - how many, of which crowd,
+## each its own Kokoro reader, tone and pace - and lists its TIERS as entries (each its voices, how loud they were drawn and how
+## often they speak). Its dials are heard within a moment and say nothing again: the crowd's Level against the voices, its Spread
+## (how far apart its loud voices and its quiet ones are), its Duck under the voices, each tier's level, and how many of its
+## voices walk by or come and go and how fast ([CrowdMoves]). Which crowd, and Roll (another crowd for the episode's number), say
+## it again in the background ([ChorusBank]), as a corpus changed does.
 ##
-## Its block is `crowd:` (`{level, spread, duck, walk_by, come_go, walk, tiers: {name: dB}, use, roll}`, each left out at its
-## default); the reading reads it ([method ReadingPanel.crowd_mix]).
+## Its block is `crowd` of the note's `distributions:` (`{level, spread, duck, walk_by, come_go, walk, tiers: {name: dB}, use,
+## roll}`, each left out at its default); the reading reads it ([method ReadingPanel.crowd_mix]).
 
-## The block this card keeps under `ghost:`.
-const KEY := "crowd"
+## What is heard of it, or what its episode keeps of it, changed.
+signal changed
+
 ## Seconds between looks at what the open episode keeps of its crowd.
 const LOOK_EVERY := 1.0
 
 var _block := {}
-var _workspace: Object = null
+## The reading it is heard in.
+var workspace: Object = null
+var _voices := 0
 var _about: Label
 var _pick: OptionButton
 var _form: SchemaForm
 var _tiers_box: VBoxContainer
 var _seen := "-"                # what the card was drawn from: drawn again only when it changes
 var _wait := 0.0
-
-
-## The card for a note's panel: from [param ctx], `workspace` (the reading it is heard in) and `blocks` (the note's).
-static func for_note(ctx: Dictionary) -> CrowdCard:
-	var c := CrowdCard.new()
-	c._workspace = ctx.get("workspace")
-	var blocks: Variant = ctx.get("blocks")
-	if blocks is Dictionary and (blocks as Dictionary).get(KEY) is Dictionary:
-		c._block = ((blocks as Dictionary)[KEY] as Dictionary).duplicate(true)
-	return c
 
 
 func _init() -> void:
@@ -76,6 +69,11 @@ func _process(delta: float) -> void:
 	_draw()
 
 
+## How many voices the open episode's crowd has.
+func voices() -> int:
+	return _voices
+
+
 ## The block as it stands.
 func capture() -> Dictionary:
 	return _block.duplicate(true)
@@ -91,13 +89,14 @@ func apply(block: Dictionary) -> void:
 
 # Drawn again where what the episode keeps of its crowd, or the block, changed: the line, the pick, the dials and the tiers.
 func _draw() -> void:
-	var said: Dictionary = _workspace.call("crowd_said") if _workspace != null and is_instance_valid(_workspace) \
-		and _workspace.has_method("crowd_said") else {}
+	var said: Dictionary = workspace.call("crowd_said") if workspace != null and is_instance_valid(workspace) \
+		and workspace.has_method("crowd_said") else {}
 	var voices := voices_of(said)
 	var stamp := str([said.get("sig", ""), voices.size(), _block])
 	if stamp == _seen:
 		return
 	_seen = stamp
+	_voices = voices.size()
 	var tiers := tiers_of(voices)
 	_about.text = about_line(voices, tiers, _readers())
 	_fill_pick()
@@ -121,6 +120,7 @@ func _draw() -> void:
 			% [t.capitalize(), int(d["n"]), "" if int(d["n"]) == 1 else "s"],
 			tier_line(t, d, middle, _block), "The crowd's %s voices, as the episode drew them." % t))
 		_tiers_box.add_child(e)
+	changed.emit()
 
 
 func _read(k: String) -> Variant:
@@ -173,13 +173,14 @@ func _fill_pick() -> void:
 
 # How many readers its people are drawn from: the Voice card's model's, every one.
 func _readers() -> int:
-	return int(_workspace.call("crowd_readers")) if _workspace != null and is_instance_valid(_workspace) \
-		and _workspace.has_method("crowd_readers") else 0
+	return int(workspace.call("crowd_readers")) if workspace != null and is_instance_valid(workspace) \
+		and workspace.has_method("crowd_readers") else 0
 
 
 func _touch() -> void:
-	if _workspace != null and is_instance_valid(_workspace) and _workspace.has_method("touch"):
-		_workspace.call("touch")
+	if workspace != null and is_instance_valid(workspace) and workspace.has_method("touch"):
+		workspace.call("touch")
+	changed.emit()
 
 
 ## Every voice what an episode keeps of its chorus ([param said], [method ChorusBank.said]) says with, across its copies.

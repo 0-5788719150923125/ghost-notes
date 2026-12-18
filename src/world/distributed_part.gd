@@ -21,6 +21,13 @@ class_name DistributedPart
 ## with the light beneath it - what the copies glow, seen from above, blurred into pools ([method glow_of]) - which lights fog
 ## lying in the streets.
 ##
+## ITS WORLD MAY BE MANY TILES (the file's `world.tiles`, [Tiles]): the rows laid over them run from tile to tile with nothing
+## repeated, its land goes on past them to the horizon ([Landform], painted by land.gdshader: the fields its hedges stand between,
+## the lanes its layouts cut worn into it, [method lanes_worn]), and every copy is drawn by how small it is seen ([TieredProps],
+## the `tiers` setting's file of data/tiers/). A world of one tile is drawn whole, as it always is seen near. It answers
+## `episode_sky`, the sky the file names ([SkyField], drawn by [SkyPart]), and `world_reach`, how far off an eye has something to
+## see.
+##
 ## ITS READER IS TOLD WHAT THE SHOW IS ([method reader_rules]): the rules its `reader` setting names, beside the show's own.
 ##
 ## Test: tests/world/distributed_part_unit.gd.
@@ -36,6 +43,8 @@ const FIELDS := {
 		"blurb": "The ground round what stands, out to the fog: matte, its color (black: no floor)."},
 	"floor_reach": {"label": "Floor's reach", "type": "meters", "max": 80.0, "default": 20.0,
 		"blurb": "How far the floor reaches from the middle (m)."},
+	"tiers": {"label": "Tiers", "type": "ref", "to": "tiers", "default": "land",
+		"blurb": "How much of a world of many tiles is drawn, by how small it is seen (data/tiers/, [WorldTiers])."},
 	"air": {"label": "Air", "type": "toggle", "default": true,
 		"blurb": "Whether the episode is seen through the air its distributions name (else one drawn by its number)."},
 }
@@ -69,6 +78,9 @@ var _for := ""
 ## The episode's folder its file and plan are watched in ([FileWatch]), and its seed.
 var _dir := ""
 var _seed := 0
+## What the note's Distributions card says of it: the author's sets of colors and how the episode's rows are tuned
+## ([method DistributionsCard.scene_block]).
+var _card := {}
 ## Something it is built from changed: built again at the next frame.
 var _due := true
 var _lights := CityLights.new()   # its lights as the environment has them now
@@ -133,14 +145,15 @@ static func make_for(key: String, makes: Dictionary, adds: Array, role := "membe
 	return {}
 
 
-## The distributions a [param reply] writes, made sure of, for the episode whose plan adds [param adds]: the file to keep, or
-## `{"error": why}` naming each problem.
-static func distributions_kept(reply: String, adds: Variant) -> Dictionary:
+## The distributions a [param reply] writes, made sure of, for the episode whose plan adds [param adds], the author's
+## Distributions card saying [param card] (its sets of colors may be named): the file to keep, or `{"error": why}` naming each
+## problem.
+static func distributions_kept(reply: String, adds: Variant, card: Variant = {}) -> Dictionary:
 	var d: Variant = WrittenJson.read(reply)
 	var keys := PackedStringArray()
 	for m: Dictionary in members_of(adds if adds is Array else []):
 		keys.append(String(m["key"]))
-	var wrong := Distribution.problems(d, keys)
+	var wrong := Distribution.problems(d, keys, DistributionsCard.sets_of(DataPath.record(card)))
 	if not wrong.is_empty():
 		return {"error": Rules.say("table/distributor.wrong", {"problems": "\n".join(wrong.slice(0, 12))})}
 	return d
@@ -148,8 +161,13 @@ static func distributions_kept(reply: String, adds: Variant) -> Dictionary:
 
 ## What each distribution may be written with, as its writer is told: every layout with its numbers and the names it hands, every
 ## name a law is handed and every name read back; the fields of sound it may be heard in, and of air and land it may be seen
-## through and stand on.
-static func language() -> String:
+## through and stand on; the palettes of colors, and the author's own sets, as their Distributions card [param card] has them.
+static func language(card: Variant = {}) -> String:
+	var own: Array = []
+	var theirs := DistributionsCard.sets_of(DataPath.record(card))
+	for k: String in theirs:
+		own.append({"key": k, "colors": ", ".join(DataPath.strings((theirs[k] as Dictionary).get("colors", []))),
+			"blurb": String((theirs[k] as Dictionary).get("blurb", ""))})
 	var layouts: Array = []
 	for k: Variant in Layouts.REGISTRY:
 		var row: Dictionary = Layouts.REGISTRY[k]
@@ -171,9 +189,20 @@ static func language() -> String:
 	var reads: Array = []
 	for k: Variant in Distribution.READS:
 		reads.append({"name": k, "what": String(Distribution.READS[k])})
+	var land := Landform.told()
+	var sky := SkyField.told_fields()
+	var shapes := PackedStringArray()
+	for sh: Dictionary in land["shapes"]:
+		shapes.append("`%s` %s" % [sh["name"], sh["what"]])
 	return Rules.say("table/distributor.language", {"layouts": layouts, "handed": handed, "reads": reads,
 		"warps": Deforms.told(), "funcs": ", ".join(PackedStringArray(Formula.FUNCS.keys())), "fields": SoundField.told(),
-		"airs": AirField.told(), "lands": AirField.told(AirField.LAND_PREFIX)})
+		"airs": AirField.told(), "lands": AirField.told(AirField.LAND_PREFIX), "skies": AirField.told(SkyField.PREFIX),
+		"tile": roundi(Tiles.ACROSS), "tiles_most": Tiles.MOST, "sky_colors": sky["colors"], "sky_numbers": sky["numbers"],
+		"land_shapes": "; ".join(shapes), "land_numbers": land["own"], "land_mounds": land["mounds"],
+		"mounds_most": land["mounds_most"], "land_beyond": land["beyond"], "land_colors": land["colors"],
+		"land_paint": land["paint"],
+		"palettes": ColorSets.told(), "own_sets": own, "has_own_sets": not own.is_empty(), "parts_most": TieredProps.PARTS_MOST,
+			"colors_most": ColorSets.MOST})
 
 
 # --- standing --------------------------------------------------------------------------------------
@@ -211,6 +240,24 @@ func streets() -> Array:
 	return stood.get("streets", []) if not stood.is_empty() else []
 
 
+## The sky what stands is under as its file names it ([SkyField]), {} for none or before anything stands.
+func episode_sky() -> Dictionary:
+	return stood.get("sky", NO_SKY) if not stood.is_empty() else NO_SKY
+
+
+const NO_SKY := {}
+
+
+## The land what stands is on, null where there is none or before anything stands.
+func land_under() -> Landform:
+	return stood.get("landform") as Landform if not stood.is_empty() else null
+
+
+## How far off an eye has something to see (m): the land's reach, 0 where what stands is one tile with nothing past it.
+func world_reach() -> float:
+	return float(stood.get("reach", 0.0)) if not stood.is_empty() else 0.0
+
+
 ## The episode up now (its `table` block's folder and seed) or the note's makes changed: its file and plan watched, and what
 ## stands built again.
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
@@ -218,6 +265,9 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	if changed.has("environment") or _env.is_empty():
 		_env = Surroundings.sanitize(doc.get("environment", {}))
 		_lights.lit(Surroundings.city_lights_of(_env), _env.get("lights", {}))
+	if changed.has(DistributionsCard.KEY):
+		_card = DataPath.record(doc.get(DistributionsCard.KEY))
+		_due = true
 	if not (changed.has("table") or changed.has("parts") or changed.has("format")):
 		return
 	var told := EpisodePlan.handed(doc, "table")
@@ -254,7 +304,7 @@ func _restand() -> void:
 	var set_part := format.part_by("set")
 	var makes: Variant = set_part.setting("makes") if set_part != null else {}
 	var key := str([path, FileWatch.stamp(path) if not path.is_empty() else "", FileWatch.stamp(plan) if not plan.is_empty()
-		else "", makes, _seed])
+		else "", makes, _seed, _card.get("sets", {}), _card.get("rows", {})])
 	if key == _for:
 		return
 	_for = key
@@ -303,8 +353,11 @@ func _build(path: String, plan: String, makes: Dictionary, seed: int) -> void:
 	_box = {}
 	var box := _box
 	var role := String(setting("role"))
+	var tiers := String(setting("tiers"))
+	var card := _card.duplicate(true)
 	var made := func() -> void:
-		var city := built(path, plan, makes, seed, role)
+		var city := built(path, plan, makes, seed, role, tiers, DataPath.record(card.get("sets")),
+			DataPath.record(card.get("rows")))
 		_drop_lock.lock()
 		box["city"] = city
 		var gone := box.has("dropped")
@@ -321,16 +374,22 @@ func _build(path: String, plan: String, makes: Dictionary, seed: int) -> void:
 
 
 ## The distributions of the file at [param path] built off the tree for the episode whose plan is at [param plan], each member
-## played by its make among [param makes], drawn with [param seed]: `{root, box, count, problems}`. A worker's.
-static func built(path: String, plan: String, makes: Dictionary, seed: int, role := "member") -> Dictionary:
+## played by its make among [param makes], drawn with [param seed], the author's sets of colors [param own_sets] over its own and
+## its rows tuned by a hand as [param how] says ([method Distribution.tuned]): `{root, box, count, problems}`. A worker's.
+static func built(path: String, plan: String, makes: Dictionary, seed: int, role := "member", tiers_key := "land",
+		own_sets: Dictionary = {}, how: Dictionary = {}) -> Dictionary:
 	var file: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	var plan_d: Variant = JSON.parse_string(FileAccess.get_file_as_string(plan)) if FileAccess.file_exists(plan) else null
 	var adds: Array = (plan_d as Dictionary).get("adds", []) if plan_d is Dictionary \
 		and (plan_d as Dictionary).get("adds") is Array else []
-	var problems := Distribution.problems(file)
-	var rows := Distribution.rows_of(file) if problems.is_empty() else []
+	var problems := Distribution.problems(file, PackedStringArray(), null)
+	var sets := ColorSets.of((file as Dictionary).get("colors") if file is Dictionary else null, own_sets)
+	var rows := Distribution.tuned(Distribution.rows_of(file) if problems.is_empty() else [], how)
 	var notes := PackedStringArray()
 	var land_spec := AirField.land_of(file, seed, LAND_COLOR, notes)
+	var tiles := Distribution.tiles_of(file)
+	var tiers := WorldTiers.of(tiers_key) if tiles > 0 else {}
+	var thin: Array = tiers.get("thin", [])
 	var root := Node3D.new()
 	root.name = "Distributed"
 	var builds := {}
@@ -348,7 +407,7 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 		var safe := Props.sanitize({"things": [thing], "materials": InstancedProps.drawable(sp["materials"])}, ["#ffffff"])
 		if (safe["things"] as Array).is_empty():
 			continue
-		var b := Props.build((safe["things"] as Array)[0], safe["materials"], hash([seed, vk]))
+		var b := Props.build((safe["things"] as Array)[0], safe["materials"], hash([seed, vk]), false, true)
 		if InstancedProps.meshes_of(b).is_empty():
 			problems.append("%s: %s has no part a copy can draw" % [vk.get_slice("#", 0), v["thing"]])
 		builds[vk] = b
@@ -356,20 +415,33 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 		names[vk] = String(thing.get("name", ""))
 	var land: Landform = null
 	if not land_spec.is_empty():
-		land = Landform.of(land_spec, seed, city_reach(Distribution.work(rows, boxes, seed)))
-	var placed := Distribution.work(rows, boxes, seed, land)
+		# (the city is what its own layouts stood: a wood over every tile is not where it ends)
+		var own := rows.filter(func(r: Dictionary) -> bool: return (r.get("tiles", []) as Array).is_empty())
+		land = Landform.of(land_spec, seed, city_reach(Distribution.work(own, boxes, seed)), Tiles.reach(tiles) if tiles > 0
+			else 0.0)
+	var placed := Distribution.work(rows, boxes, seed, land, tiles, thin, sets)
 	var box := AABB()
 	var first := true
 	var count := 0
 	var lows := PackedVector3Array()
 	var highs := PackedVector3Array()
+	var faces := {}
 	for i in placed.size():
 		var p: Distribution.Placed = placed[i]
 		var row: Dictionary = rows[i]
 		for msg in p.problems:
 			problems.append("%s: %s" % [p.key, msg])
 		for vk: String in p.copies:
-			var node := InstancedProps.drawn(builds[vk], p.copies[vk], bool(row.get("shadows", true)), float(row.get("far", 0.0)))
+			var shadows := bool(row.get("shadows", true))
+			var far := float(row.get("far", 0.0))
+			var node: Node3D
+			if tiers.is_empty():
+				node = InstancedProps.drawn(builds[vk], p.copies[vk], shadows, far)
+			else:
+				if not faces.has(vk):
+					faces[vk] = TieredProps.faces_of(builds[vk],
+						(p.copies[vk] as InstancedProps.Copies).parts.keys().slice(0, TieredProps.PARTS_MOST))
+				node = TieredProps.drawn(builds[vk], faces[vk], p.copies[vk], tiers, shadows, far)
 			node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]
 			# what its lights are told by: the member it plays, its make's name, its brightest copy, how many ([CityLights])
 			var copies: InstancedProps.Copies = p.copies[vk]
@@ -379,6 +451,7 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 			node.set_meta("member", vk.get_slice("#", 1))
 			node.set_meta("name", names.get(vk, ""))
 			node.set_meta("glow", brightest)
+			node.set_meta("windows", bool(row.get("windows", tiles <= 0)))
 			node.set_meta("copies", copies.count())
 			root.add_child(node)
 		for j in p.count():
@@ -386,28 +459,39 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 			var b := AABB(lo, Vector3(p.size[j].x, p.size[j].y, p.size[j].z) * 0.01)
 			box = b if first else box.merge(b)
 			first = false
-			lows.append(b.position)
-			highs.append(b.end)
+			# (what is laid over every tile is round the place, never the place itself)
+			if not p.afield:
+				lows.append(b.position)
+				highs.append(b.end)
 		count += p.count()
 	for vk: String in builds:
 		((builds[vk] as Dictionary)["node"] as Node).free()
+	var sky := SkyField.sky_of(file, seed, notes)
+	var framed := most_stand_in(lows, highs, 0.02 if tiles <= 0 else 0.05)
+	var out := {"root": root, "box": box, "framed": framed, "count": count, "problems": problems,
+		"air": AirField.under(AirField.elements_of(file, seed), sky), "glow": glow_of(placed, framed),
+		"skyline": Skyline.of(lows, highs, framed, framed.position.y),
+			"streets": streets_of(placed, framed.position.y, land)}
+	if not sky.is_empty():
+		out["sky"] = sky
+	if land != null:
+		root.add_child(land_node(land, placed, seed))
+		out["landform"] = land
+		out["land"] = {"image": land.image(), "rect": land.rect_m(), "low": land.near_low * 0.01, "high": land.near_high * 0.01}
+		if tiles > 0:
+			out["reach"] = land.rect.size.x * 0.005
 	problems.append_array(notes)
+	out["problems"] = problems
 	for msg in problems:
 		push_warning("ghost: DistributedPart - %s" % msg)
-	var framed := most_stand_in(lows, highs)
-	var out := {"root": root, "box": box, "framed": framed, "count": count, "problems": problems,
-		"air": AirField.elements_of(file, seed), "glow": glow_of(placed, framed),
-		"skyline": Skyline.of(lows, highs, framed, framed.position.y),
-			"streets": streets_of(placed, framed.position.y)}
-	if land != null:
-		root.add_child(land_node(land))
-		out["land"] = {"image": land.image(), "rect": land.rect_m(), "low": land.low * 0.01, "high": land.high * 0.01}
 	return out
 
 
 ## The streets the layouts of [param placed] cut, each a line along the ground (meters): a point every [constant STREET_PIECE],
 ## each as high as the lowest copy standing near it (none near: [param floor_y]), so a street over a hill climbs it.
-static func streets_of(placed: Array[Distribution.Placed], floor_y: float) -> Array:
+##
+## Streets that wind ([member Distribution.Placed.winding]) are each one line from end to end, on [param land] where there is one.
+static func streets_of(placed: Array[Distribution.Placed], floor_y: float, land: Landform = null) -> Array:
 	var low := {}
 	for p in placed:
 		for j in p.count():
@@ -417,6 +501,13 @@ static func streets_of(placed: Array[Distribution.Placed], floor_y: float) -> Ar
 			low[c] = minf(float(low.get(c, INF)), p.bottom[j])
 	var out: Array = []
 	for p in placed:
+		if p.winding:
+			for way in Layouts.chains(p.streets):
+				var line := PackedVector3Array()
+				for q in way:
+					line.append(Vector3(q.x * 0.01, land.height_at(q.x, q.y) * 0.01 if land != null else floor_y, q.y * 0.01))
+				out.append(line)
+			continue
 		for k in p.streets.size() / 2:
 			var a := p.streets[k * 2]
 			var b := p.streets[k * 2 + 1]
@@ -440,6 +531,8 @@ static func city_reach(placed: Array[Distribution.Placed]) -> float:
 	var lows := PackedVector3Array()
 	var highs := PackedVector3Array()
 	for p in placed:
+		if p.afield:
+			continue
 		for j in p.count():
 			var half := Vector3(p.size[j].x, 0.0, p.size[j].z) * 0.5
 			var at := Vector3(p.at[j].x, 0.0, p.at[j].y)
@@ -449,18 +542,93 @@ static func city_reach(placed: Array[Distribution.Placed]) -> float:
 	return Vector2(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z))).length() * 1.05
 
 
-## The land [param land] as it is drawn: its mesh, lit as the scene is, in its colors. A worker's.
-static func land_node(land: Landform) -> MeshInstance3D:
+## The land [param land] as it is drawn: its mesh, lit as the scene is, in its colors - painted ([constant Landform.PAINT]) with
+## the lanes what [param placed] stood along and the fields of the episode numbered [param seed], where it says how. A worker's.
+static func land_node(land: Landform, placed: Array[Distribution.Placed] = [], seed := 0) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.name = "Land"
-	node.mesh = land.mesh(LAND_EVERY)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 1.0
-	mat.metallic_specular = 0.1
+	node.mesh = land.mesh(LAND_EVERY if land.wind <= 0.0 else 1)
+	# (a wide land's far mountains would keep a low sun off the place, as far out as shadows are drawn)
+	if land.wind > 0.0:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var paint: Dictionary = land.spec.get("paint", {})
+	if paint.is_empty():
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true
+		mat.roughness = 1.0
+		mat.metallic_specular = 0.1
+		node.material_override = mat
+		return node
+	var mat := ShaderMaterial.new()
+	mat.shader = LAND_SHADER
+	var ground := Color.html(String(paint.get("ground", land.spec["color"])))
+	var otherwise := {"ground": ground, "ground2": ground.lightened(0.08), "rock": Color("#77726a"), "high": ground,
+		"path": ground.lerp(Color("#8a7252"), 0.75), "field": ground.lerp(Color("#c2a860"), 0.6),
+		"field2": ground.lerp(Color("#6f8040"), 0.5), "field3": ground.lerp(Color("#6b5236"), 0.6)}
+	for k: String in otherwise:
+		mat.set_shader_parameter(k, Color.html(String(paint[k])) if paint.has(k) else otherwise[k])
+	for k: String in ["steep", "high_from", "worn", "field_size", "field_from", "field_to", "field_share", "furrows"]:
+		mat.set_shader_parameter(k, float(paint[k]))
+	mat.set_shader_parameter("field_salt", Layouts.parcel_salt(seed))
+	var worn := lanes_worn(placed, float(paint["path_width"]))
+	if not worn.is_empty():
+		var rect: Rect2 = worn["rect"]
+		mat.set_shader_parameter("lanes", ImageTexture.create_from_image(worn["image"]))
+		mat.set_shader_parameter("lanes_rect", Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
 	node.material_override = mat
 	return node
+
+
+const LAND_SHADER := preload("res://shaders/land.gdshader")
+## The lanes' picture: its pixels along its longer side at most, the finest a pixel is (cm), and how far past a lane's edge it
+## tells the distance (cm).
+const LANES_PX := 1536
+const LANES_FINE := 0.3
+const LANES_PAST := 3.0
+
+
+## How far each place is from the edge of the nearest winding lane [param placed] cut (cm, below 0 on it, [constant LANES_PAST] at
+## the most), each lane [param width] cm wide (0: as its layout cut it), as a float picture over the box they fill: `{image,
+## rect}` (meters), {} with none.
+static func lanes_worn(placed: Array[Distribution.Placed], width := 0.0) -> Dictionary:
+	var box := Rect2()
+	var any := false
+	for p in placed:
+		if not p.winding:
+			continue
+		for q in p.streets:
+			box = box.expand(q) if any else Rect2(q, Vector2.ZERO)
+			any = true
+	if not any:
+		return {}
+	box = box.grow(LANES_PAST + 30.0)
+	var px := maxf(maxf(box.size.x, box.size.y) / float(LANES_PX), LANES_FINE)
+	var nx := ceili(box.size.x / px)
+	var nz := ceili(box.size.y / px)
+	var data := PackedFloat32Array()
+	data.resize(nx * nz)
+	data.fill(LANES_PAST)
+	for p in placed:
+		if not p.winding:
+			continue
+		var half := (width if width > 0.0 else maxf(p.street_width, 0.5)) * 0.5
+		var grow := half + LANES_PAST
+		for k in p.streets.size() / 2:
+			var a := p.streets[k * 2]
+			var b := p.streets[k * 2 + 1]
+			var lo := ((a.min(b) - Vector2.ONE * grow - box.position) / px).floor()
+			var hi := ((a.max(b) + Vector2.ONE * grow - box.position) / px).ceil()
+			var d := b - a
+			var l2 := maxf(d.length_squared(), 1e-6)
+			for j in range(maxi(int(lo.y), 0), mini(int(hi.y), nz)):
+				for i in range(maxi(int(lo.x), 0), mini(int(hi.x), nx)):
+					var q := box.position + Vector2(float(i) + 0.5, float(j) + 0.5) * px
+					var off := q.distance_to(a + d * clampf((q - a).dot(d) / l2, 0.0, 1.0)) - half
+					if off < data[j * nx + i]:
+						data[j * nx + i] = off
+	return {"image": Image.create_from_data(nx, nz, false, Image.FORMAT_RF, data.to_byte_array()),
+		"rect": Rect2(box.position * 0.01, Vector2(nx, nz) * px * 0.01)}
 
 
 ## The light beneath the air of the city [param placed], seen from above over [param framed] and past it: each copy's own light
@@ -603,12 +771,10 @@ func _put(city: Dictionary) -> void:
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 	if stood.is_empty():
 		return {}
-	if not stood.has("layer_light"):
-		stood["layer_light"] = layer_light(format.world_env, format.world_root)
-	var stage := {"layer_light": stood["layer_light"]}
+	var stage := {"layer_light": layer_light(format.world_env, format.world_root)}
 	if format.world_env != null and format.world_env.fog_enabled:
 		var f := format.world_env.fog_light_color.srgb_to_linear()
-		stage["air_fog"] = Color(f.r, f.g, f.b, format.world_env.fog_density)
+		stage["air_fog"] = Color(f.r, f.g, f.b, SkyField.thickness(format.world_env))
 	if stood.get("land") is Dictionary:
 		stage["land"] = stood["land"]
 	if stood.get("glow") is Dictionary and not (stood["glow"] as Dictionary).is_empty():
@@ -617,7 +783,7 @@ func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 
 
 ## The light falling on what lies in the air of a world seen through [param env] with its lights under [param root]: its ambient,
-## and each sun's color at its strength by how high it stands (linear).
+## and each sun's color at its strength by how high it stands (linear), no more than [constant LAYER_LIGHT_MOST].
 static func layer_light(env: Environment, root: Node) -> Color:
 	var out := Color(0.0, 0.0, 0.0)
 	if env != null:
@@ -631,7 +797,15 @@ static func layer_light(env: Environment, root: Node) -> Color:
 			var up := maxf(sun.global_transform.basis.z.y, 0.0)
 			var c := sun.light_color.srgb_to_linear()
 			out += Color(c.r, c.g, c.b) * sun.light_energy * up
-	return Color(out.r, out.g, out.b) if out.get_luminance() > 0.0 else Color.WHITE
+	var lum := out.get_luminance()
+	if lum <= 0.0:
+		return Color.WHITE
+	var share := minf(1.0, LAYER_LIGHT_MOST / lum)
+	return Color(out.r * share, out.g * share, out.b * share)
+
+
+## The most light mist is lit by, however strong the sun: never brighter than the sky it is seen against.
+const LAYER_LIGHT_MOST := 0.5
 
 
 var _floor: MeshInstance3D = null

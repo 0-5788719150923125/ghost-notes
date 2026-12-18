@@ -1,7 +1,8 @@
 extends Node
 
-## cards_look_probe - the Copies, Episode, Direction and Crowd cards as the app shows them, as a picture: a note opened on main
-## with copies beside it, a direction, three episodes and a crowd kept in each. In roots of its own. For looking; nothing is held.
+## cards_look_probe - the Copies, Episode, Direction and Distributions cards as the app shows them, as a picture: a note opened on
+## main with copies beside it, a direction, three episodes and a crowd kept in each. In roots of its own. For looking; nothing is
+## held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/ui/cards_look_probe.gd 90 [--out=<dir>]
 
@@ -25,7 +26,9 @@ func _ready() -> void:
 	var note := NoteStore.create("Rising High", "Every city has a school called Rising High.\n",
 		{"table": {"show": "look", "seed": 3},
 			"direction": {"text": "The first city: a neon megacity at night.\n\nA dense grid of blocks."},
-		"format": {"use": "city"}, "crowd": {"spread": 1.5}})
+		"format": {"use": "city"},
+			"distributions": {"crowd": {"spread": 1.5},
+			"sets": {"heather": {"colors": ["#8a6f9c", "#6f5a80"], "blurb": "the moor"}}}})
 	var beside := NoteCopies.folder_of(note)
 	DirAccess.make_dir_recursive_absolute(beside)
 	Files.write_text(beside.path_join("BRIEF.md"), "The brief, in a few words more.\n")
@@ -34,7 +37,15 @@ func _ready() -> void:
 		var ep := Episode.open("look", s, "table")
 		ep.write_json("plan", {"episode_title": ["The Duet She Keeps Skipping", "Midnight Tryouts", "The Rumor Mill"][s - 1]})
 		Files.write_text(ep.file_of("script"), "You're not even going to eat these?\nI'm pacing myself.\n")
-		# a crowd kept as said, in two tiers, for the Crowd card to show
+		Files.write_json(ep.dir.path_join("distributions.json"),
+			{"colors": {"palette": "limestone_and_thatch"}, "distributions": [
+			{"key": "houses", "label": "The village", "members": [{"thing": "member"}],
+				"layout": {"use": "grid", "size": [40, 40], "step": [5, 5]},
+				"colors": {"wall": "walls", "roof": "thatch"}},
+			{"key": "lamps", "label": "Lamps", "members": [{"thing": "member_2"}],
+				"layout": {"use": "along", "of": "houses", "spacing": 4},
+				"law": [{"name": "glow", "formula": "3"}]}]})
+		# a crowd kept as said, in two tiers, for the Distributions card to show
 		var voices: Array = []
 		for k in 9:
 			voices.append({"who": "episode crowd %d" % k, "tier": "far" if k < 6 else "around", "level": -30.0 + 1.5 * k,
@@ -53,22 +64,24 @@ func _ready() -> void:
 	if img != null:
 		img.save_png(_out.path_join("cards.png"))
 		print("cards_look_probe: wrote %s" % _out.path_join("cards.png"))
-	# the Crowd card brought into view, as its chip brings it
-	var crowd := main_node.find_children("*", "CrowdCard", true, false)
+	# the Distributions card brought into view, as its chip brings it, its first entries open
+	var many := main_node.find_children("*", "DistributionsCard", true, false)
 	var deck := main_node.find_children("*", "PanelDeck", true, false)
-	if not crowd.is_empty() and not deck.is_empty():
-		var card: Node = crowd[0]
-		while card != null and not card is Card:
-			card = card.get_parent()
-		if card != null:
-			(deck[0] as PanelDeck).reveal(card as Card)
-			for i in 30:
-				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			var shot := get_viewport().get_texture().get_image()
-			if shot != null:
-				shot.save_png(_out.path_join("crowd.png"))
-				print("cards_look_probe: wrote %s" % _out.path_join("crowd.png"))
+	if not many.is_empty() and not deck.is_empty():
+		var opened := 0
+		for e: Node in many[0].find_children("*", "EntryCard", true, false):
+			if (e as EntryCard).opens() and opened < 12 and not (e.get_parent() as Node).get_parent() is CrowdCard:
+				(e as EntryCard).open = opened != 0 and opened < 2 or opened == 3
+				opened += 1
+		var card := Card.holding(many[0] as Control)
+		(deck[0] as PanelDeck).reveal(card)
+		for i in 30:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var shot := get_viewport().get_texture().get_image()
+		if shot != null:
+			shot.save_png(_out.path_join("distributions.png"))
+			print("cards_look_probe: wrote %s" % _out.path_join("distributions.png"))
 	Episode.root = was
 	NoteStore.root = was_notes
 	Files.remove_tree(ROOT)

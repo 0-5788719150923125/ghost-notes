@@ -53,6 +53,22 @@ for it, live; the card's City lights element (a city's start) has a share of the
 buildings' upright faces by each window's own number (floors of 1.2 cm, whole floors dark now and then, warm or cool), and beams
 running down the streets, every number rolled in a range by the element's seed.
 
+**A world of tiles.** A place may go on past its own tile: `world.tiles` says how many tiles of 250 cm out, chosen by the
+distributor (0, the one place in the dark, as Rising High's first city). What is laid over tiles (`scatter` and `fields` with a
+row's `tiles`) is worked from the world's own squares and one seed, so no tile is another again and nothing ends at an edge
+(`Tiles`); the land is one wide heightfield with mounds, another land beyond, and its ground painted (`Landform`); a village's
+lanes wind out from a green with plots along them (`lanes`). Far things are drawn by tiers of data/tiers/`land.json`: whole,
+plain, a shape, nothing, by how tall they are seen, in squares culled whole (`TieredProps`).
+
+**A sky.** `seen.sky` names one of data/draws/ `sky_*` or writes one: colors, sun, clouds, haze (`SkyField`, `SkyPart`); the
+sun is the set's light, and the far land fades into the horizon. The Environment card's Sky element turns, dims or changes it.
+
+**Colors and materials.** A row's `colors` gives each named part of a member a set of colors (`ColorSets`; data/palettes/, the
+file's own, the author's); a material's `texture` is rubble, ashlar, thatch, shingles, boards, timbered, pantiles, logs.
+
+**The Distributions card** (`DistributionsCard`): the crowd, each row of the open episode's city, the small agents, the color
+sets and palette, an entry each.
+
 ## Next
 - Detail by the camera's path, once a city's triangles bind (about 2 million on this card): the camera's way is known before
   Play, so each copy's largest size on screen over the whole show is worked out with the build, and a copy never seen larger than
@@ -63,8 +79,10 @@ running down the streets, every number rolled in a range by the element's seed.
 - A show's first draw may compile its shaders, a stall at Play: once traced to that, every material the city draws is drawn
   once, unseen, while the show is cued.
 - `path`: a thing bent along a point list (decision 2). `curve` and the rest are built.
-- The Distribution card: each distribution a row with its count, its Roll and its padlock, and its Refine seeing the city
-  through the show's camera (decision 12).
+- The Distributions card's rows with a Roll and a padlock, and a Refine that sees the place through the show's camera
+  (decision 12).
+- Lanes that go round a house and cross water; a river through a world of tiles; tiles made as the camera reaches them, for a
+  place with no end.
 - Light that spills: the glow texture the fog reads (`DistributedPart.glow_of`) read too by the land and the towers' feet - the
   colored pools of the reference. It is baked with the build, so a member's light turned down on the Environment card still
   lights the fog until the city is built again: scale its pools by member at the shader.
@@ -85,11 +103,14 @@ running down the streets, every number rolled in a range by the element's seed.
 - A crowd of figures.
 
 ## The author's to judge
+- The second episode: the village, its colors and stone, the land out to the mountains, the sky; how much the miniature's blur
+  hides of the far land.
+- The Distributions card: whether the crowd, the rows, the small agents and the colors belong together as they are laid out.
 - The first city against the reference: density, the towers' slenderness and their faint glow, the lights' size and bloom,
   the blur.
 - The camera's height, distance and speed (the Camera card's Circling row) for a portrait video; the three turns and where
   they fall, the district's height, the street at 4 cm (the towers' flat faces up close, the fog it is in).
-- Whether the voices over a city hold for three to five minutes.
+- Whether the voices over a city hold for just under three minutes (a Short).
 - The low fog over the first city and the plain past it: how thick, how pale, how much the city's glow lights it; the hills
   as the distributor chooses them; how much it rolls, and its Most hidden (0.6) from the district and the street.
 - City lights on Rising High: the flicker, the windows' size and glow in the street, the beams' speed and count; the overhead

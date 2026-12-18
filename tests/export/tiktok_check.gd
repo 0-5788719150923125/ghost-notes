@@ -25,7 +25,8 @@ extends "res://tests/check_case.gd"
 ##   which chunk and why, and it still waits; through the exporter, a TikTok-only export goes up
 ##   once saved and its line says so.
 ## - the card: a new card goes to YouTube alone, its TikTok rows hidden; targets and TikTok's rows round-trip through the block;
-##   TikTok picked and not ready is refused, saying why (no client, not signed in, a post's privacy unpicked); ready, the upload
+##   TikTok's own page needs no client and shows its sign-in and label alone (tiktok_page_check fills it); TikTok picked and not
+##   ready is refused, saying why (no client, not signed in, a post's privacy unpicked); ready, the upload
 ##   carries TikTok's part (control: YouTube alone carries none); no target at all is refused. Sending the saved export again
 ##   stands under every target and names those picked, TikTok alone too (YouTube's rows hidden).
 ## - the client window opens no taller than the screen, its Save in reach (control: a wrapped label with no width of its own
@@ -209,6 +210,8 @@ func _client() -> void:
 	var dots := "•".repeat(17)
 	_ok(TikTok.set_client(dots, dots).contains("eye") and TikTok.client()["client_key"] == "ck-1",
 		"the masked dots TikTok's page shows are refused, saying to reveal them first")
+	_ok(TikTok.set_client("sbck-1", "secret-1").is_empty() and TikTok.sandboxed(), "a Sandbox app's key is known for one")
+	_ok(TikTok.set_client("ck-1", "secret-1").is_empty() and not TikTok.sandboxed(), "control: another app's is not")
 	_ok(TikTok.set_client("same-1", "same-1").contains("same") and TikTok.client()["client_key"] == "ck-1",
 		"a secret that repeats the key is refused")
 
@@ -347,6 +350,15 @@ func _card() -> void:
 	TikTok.forget_client()
 	_ok(str((card.call("meta", {"tags": []}) as Dictionary).get("refused", "")).contains("Client key"),
 		"TikTok with no client is refused, saying so")
+	card.call("apply", block.merged({"tiktok_mode": "page"}, true))
+	var paged: Dictionary = card.call("meta", {"tags": []})
+	_ok((not paged.has("refused") and (paged.get("tiktok", {}) as Dictionary).get("mode") == "page")
+		== TikTok.Page.has_browser(), "...but its own page needs none, only a browser (%s)" % str(paged.get("refused", "")))
+	card.call("refresh")
+	_ok((rows.get("_aigc") as CheckBox).is_visible_in_tree() and not (rows.get("_privacy") as Control).is_visible_in_tree()
+		and not (rows.get("_client") as Button).visible and (rows.get("_sign") as Button).visible,
+		"...and shows its sign-in and the AI-generated label alone")
+	card.call("apply", block)
 	TikTok.set_client("ck-1", "secret-1")
 	_ok(str((card.call("meta", {"tags": []}) as Dictionary).get("refused", "")).contains("Sign in"),
 		"...not signed in, refused, saying so")

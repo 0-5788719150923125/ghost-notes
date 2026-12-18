@@ -1,0 +1,9 @@
+{"label": "Brick and soot", "blurb": "An old working town: red and brown brick, gray slate, iron and smoke.",
+	"sets": {
+		"walls": {"colors": ["#8c4a38", "#7a4032", "#a05a42", "#6b4a3e", "#9a7a5e"], "shares": [4, 3, 2, 2, 1], "vary": 0.08,
+			"blurb": "brick, red to soot-brown"},
+		"roofs": {"colors": ["#4c5056", "#5a5c60", "#3e4146"], "vary": 0.07, "blurb": "slate"},
+		"trim": {"colors": ["#cfc4ad", "#b8ad98"], "vary": 0.05, "blurb": "stone sills and lintels"},
+		"iron": {"colors": ["#33373b", "#4a4743", "#6b4430"], "shares": [3, 2, 1], "vary": 0.06,
+			"blurb": "rails, gasworks, a little rust"},
+		"doors": {"colors": ["#2c4a3a", "#5a2a2c", "#26364c", "#1f1f22"], "vary": 0.05, "blurb": "painted doors"}}}

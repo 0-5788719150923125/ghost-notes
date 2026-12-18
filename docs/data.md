@@ -54,6 +54,8 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`bodies`](#bodies) | `data/bodies` | authored | [src/stage/cast.gd](../src/stage/cast.gd) |
 | [`waterfalls`](#waterfalls) | `data/waterfalls` | authored | [src/render/waterfall.gd](../src/render/waterfall.gd) |
 | [`billows`](#billows) | `data/billows` | authored | [src/world/cumulus.gd](../src/world/cumulus.gd) |
+| [`palettes`](#palettes) | `data/palettes` | authored | [src/core/color_sets.gd](../src/core/color_sets.gd) |
+| [`tiers`](#tiers) | `data/tiers` | authored | [src/world/world_tiers.gd](../src/world/world_tiers.gd) |
 | [`auras`](#auras) | `data/auras` | authored | [src/world/aura.gd](../src/world/aura.gd) |
 | [`fireworks`](#fireworks) | `data/fireworks` | authored | [src/world/fireworks.gd](../src/world/fireworks.gd) |
 | [`shells`](#shells) | `data/shells` | authored | [src/world/fireworks.gd](../src/world/fireworks.gd) |
@@ -2190,6 +2192,41 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `shade` | record |  |  |
 | `shade.spread` | number |  | How wide its shadow on the city is, a share of the cloud's. |
 | `shade.core` | fraction |  | How much of the shadow is dark before it softens to its edge. |
+
+## palettes
+
+`data/palettes`, authored; its schema is [src/core/color_sets.gd](../src/core/color_sets.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | told | yes | The place it suits, in a sentence. |
+| `sets` | map of record | yes | Its sets, by name. |
+| `sets.*.colors` | list of color | yes | The colors a thing may be, the plainest first. |
+| `sets.*.shares` | list of number |  | How common each is beside the others, in their order (none: all alike). |
+| `sets.*.vary` | fraction |  | How far each thing's own color strays from the one it drew: 0 the same exactly, 0.06 as one batch of paint from the next, 0.2 weathered each its own way. |
+| `sets.*.blurb` | told |  | What it colors, in a few words. |
+
+## tiers
+
+`data/tiers`, authored; its schema is [src/world/world_tiers.gd](../src/world/world_tiers.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text |  | What it suits. |
+| `lens` | degrees |  | The lens how tall a thing is seen is reckoned for (degrees, the frame's short side). |
+| `draws` | list of record | yes | What a copy is drawn as, the nearest first. |
+| `draws[].draw` | choice | yes | What it is drawn as. |
+| `draws[].until` | fraction | yes | The least of the frame's height it is seen at and still drawn so. |
+| `draws[].shadows` | toggle |  | Whether it casts shadows then. |
+| `thin` | list of record |  | How much of what is laid over tiles is kept, the nearest first. |
+| `thin[].from` | number | yes | How many tiles out. |
+| `thin[].keep` | fraction | yes | How much is kept there. |
+| `chunks` | list of record |  | How many tiles are drawn together, the nearest first. |
+| `chunks[].from` | whole | yes | How many tiles out. |
+| `chunks[].across` | whole | yes | How many tiles to a side. |
+| `roam` | meters |  | How far from the middle a camera goes (m). |
 
 ## auras
 

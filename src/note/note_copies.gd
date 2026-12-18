@@ -51,11 +51,13 @@ const FIELDS := {
 		"blurb": "How loud its lines are, against the voices reading (dB)."},
 	"crowd_level": {"label": "Level", "type": "level", "default": 0.0,
 		"blurb": "How loud the whole crowd is, over each voice's own loudness (dB): most of a crowd is far off and quiet."},
+	"only": {"label": "Heard in", "type": "seed", "default": 0,
+		"blurb": "Which episode its lines are heard in: every one, or one alone - what the people of one city say is no other's."},
 }
 ## The settings a corpus shows beside Read as: said by one voice, by a crowd, and by the episode's own crowd.
-const CORPUS_FIELDS := ["crowd", "voice", "every", "level"]
-const CROWD_FIELDS := ["crowd", "voice", "crowd_level"]
-const JOINED_FIELDS := ["crowd"]
+const CORPUS_FIELDS := ["crowd", "voice", "every", "level", "only"]
+const CROWD_FIELDS := ["crowd", "voice", "crowd_level", "only"]
+const JOINED_FIELDS := ["crowd", "only"]
 ## Said by the episode's own crowd: the corpus's lines said among those its crowd was written with, by the same voices.
 const EPISODE_CROWD := "episode"
 
@@ -154,6 +156,12 @@ static func read_as(copies: Array[Copy], read: String) -> Array[Copy]:
 		if c.read == read:
 			out.append(c)
 	return out
+
+
+## Whether corpus [param c] is heard in the episode of number [param seed]: in every one, or in the one it is kept to (`only`).
+static func heard_in(c: Copy, seed: int) -> bool:
+	var only := int(c.setting("only"))
+	return only == 0 or only == seed
 
 
 ## A copy's words: what its file [param raw] holds after any frontmatter of its own.

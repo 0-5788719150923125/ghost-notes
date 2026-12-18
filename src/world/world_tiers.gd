@@ -1,0 +1,54 @@
+extends RefCounted
+class_name WorldTiers
+
+## WorldTiers - how much of a wide world is drawn, by how small it is seen: rows of numbers (a file of data/tiers/) that every
+## part of it is drawn by, so a world that draws too slowly is made quicker by a number here and never by another way of drawing.
+##
+##   draws   what a copy is drawn as while it is seen at least `until` of the frame's height ([TieredProps]), the nearest first:
+##           `whole` the prop as it was made, every surface worked; `plain` its own faces joined in one mesh, each in its
+##           material's color; `shape` a few colored faces about its outline. Past the last row's `until` it is not drawn at all.
+##           `shadows` whether it casts them then (and its row says so).
+##   thin    how many of a row laid over tiles are kept that many tiles out, the rest covered by widening them ([method
+##           Tiles.kept])
+##   chunks  how many tiles to a side are drawn together that many tiles out ([method Tiles.chunk]): a square behind the camera
+##           costs nothing, and far off a few large squares cost less than many small ones
+##   roam    how far from the middle a camera goes (m): what is never seen near is never made to be
+##
+## Measured by how tall a thing is in the frame and never by how far off it is, so a mountain of a castle stays whole where a
+## cottage has become a shape; and by the camera alone, with nothing remembered, so a render, a scrub and the live show draw one
+## frame alike.
+##
+## Test: tests/world/tiered_props_unit.gd.
+
+const DRAWS := ["whole", "plain", "shape"]
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "What it is called."},
+	"blurb": {"type": "text", "default": "", "blurb": "What it suits."},
+	"lens": {"type": "degrees", "min": 8.0, "max": 90.0, "default": 38.0,
+		"blurb": "The lens how tall a thing is seen is reckoned for (degrees, the frame's short side)."},
+	"draws": {"type": "list", "required": true, "blurb": "What a copy is drawn as, the nearest first.",
+		"of": {"type": "record", "fields": {
+			"draw": {"type": "choice", "options": DRAWS, "required": true, "blurb": "What it is drawn as."},
+			"until": {"type": "fraction", "required": true,
+				"blurb": "The least of the frame's height it is seen at and still drawn so."},
+			"shadows": {"type": "toggle", "default": true, "blurb": "Whether it casts shadows then."}}}},
+	"thin": {"type": "list", "default": [], "blurb": "How much of what is laid over tiles is kept, the nearest first.",
+		"of": {"type": "record", "fields": {
+			"from": {"type": "number", "min": 0.0, "required": true, "blurb": "How many tiles out."},
+			"keep": {"type": "fraction", "required": true, "blurb": "How much is kept there."}}}},
+	"chunks": {"type": "list", "default": [], "blurb": "How many tiles are drawn together, the nearest first.",
+		"of": {"type": "record", "fields": {
+			"from": {"type": "whole", "min": 0, "required": true, "blurb": "How many tiles out."},
+			"across": {"type": "whole", "min": 1, "max": 16, "required": true, "blurb": "How many tiles to a side."}}}},
+	"roam": {"type": "meters", "max": 80.0, "default": 5.0, "blurb": "How far from the middle a camera goes (m)."}}}
+
+
+## The tiers of file [param key] of data/tiers/.
+static func of(key: String) -> Dictionary:
+	return Data.read("tiers", key, SCHEMA)
+
+
+## How far off (m) a thing [param size] m across its longest side is seen at [param share] of the frame's height through a lens of
+## [param lens] degrees; INF at none.
+static func distance(size: float, share: float, lens: float) -> float:
+	return size / (share * 2.0 * tan(deg_to_rad(lens * 0.5))) if share > 0.0 else INF

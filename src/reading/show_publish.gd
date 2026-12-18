@@ -97,19 +97,34 @@ func episode_title() -> Variant:
 
 
 func name_episode(title: String) -> String:
+	if title.strip_edges().is_empty():
+		return "An episode needs a title: it names the export and the video."
+	return _write_into_plan("episode_title", title)
+
+
+func episode_hook() -> Variant:
+	var ep := card.open_episode()
+	return String(ep.fact("hooked")) if ep != null and ep.has(ep.pipeline.listed) else null
+
+
+func hook_episode(hook: String) -> String:
+	return _write_into_plan("hook", hook)
+
+
+# [param text] kept as [param key] of the picked episode's plan. "" written, else why not.
+func _write_into_plan(key: String, text: String) -> String:
 	var ep := card.open_episode()
 	var plan: Variant = ep.read_json(ep.pipeline.listed) if ep != null else null
-	var t := title.strip_edges()
+	var t := text.strip_edges()
 	if not (plan is Dictionary):
-		return "The episode has no plan yet - Generate names it."
-	if t.is_empty():
-		return "An episode needs a title: it names the export and the video."
-	if t == String(ep.fact("titled")):
+		return "The episode has no plan yet - Generate writes it."
+	if t == String((plan as Dictionary).get(key, "")).strip_edges():
 		return ""
-	(plan as Dictionary)["episode_title"] = t
-	var err := ep.write_json(ep.pipeline.listed, plan)
+	(plan as Dictionary)[key] = t
+	# (a name is no making: what was made from the plan stands, [method KeptSteps.carry_over])
+	var err := ep.carry_over(func() -> String: return ep.write_json(ep.pipeline.listed, plan))
 	if not err.is_empty():
-		return "The title could not be saved into the episode's plan: " + err
+		return "It could not be saved into the episode's plan: " + err
 	refresh()
 	return ""
 
@@ -139,7 +154,7 @@ func names_of(ep: Episode) -> Dictionary:
 	var titled := String(ep.fact("titled")) if ep != null else ""
 	var hooked := String(ep.fact("hooked")) if ep != null else ""
 	return {"title": card.line("title"), "author": card.line("author"), "book": card.line("book"), "episode": titled,
-		"hook": hooked if not hooked.is_empty() else titled, "seed": str(ep.seed) if ep != null else ""}
+		"hook": hooked, "seed": str(ep.seed) if ep != null else ""}
 
 
 func byline_of(ep: Episode) -> String:
@@ -196,7 +211,7 @@ func youtube_built(on: YouTubeCard) -> void:
 	on.base_at = func(at: String) -> Dictionary: return upload_of(Episode.at_dir(at, card.block_key))
 	_desc = TextField.new("Description", "No description yet - click to write one",
 		"The video's description. The chapters its readers named, timed from the export itself, are added under it as the video goes "
-		+ "up. It takes the title's macros (%title%, %episode%, %seed%, %date%...), filled for each episode.")
+		+ "up. It may carry the title's macros (%s), filled for each episode." % Macros.listed())
 	_desc.text_changed.connect(func() -> void:
 		waits = QUIET
 		card.set_process(true))

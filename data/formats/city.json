@@ -32,6 +32,7 @@
 		{"part": "opening"},
 		{"part": "episode"},
 		{"part": "distributed", "settings": {"floor": "#07090f", "floor_reach": 24.0}},
+		{"part": "sky"},
 		{"part": "circling"},
 		{"part": "cumulus"},
 		{"part": "small_agents"},

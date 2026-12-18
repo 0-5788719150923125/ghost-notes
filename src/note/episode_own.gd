@@ -35,6 +35,9 @@ class_name EpisodeOwn
 
 ## The file in an episode's folder.
 const FILE := "own.json"
+## The settings that say something of what one episode alone has, which a new one is not begun with (how its distributions are
+## tuned, row by row: [DistributionsCard]).
+const STAYS: Array[String] = ["distributions.rows"]
 ## The folder beside it where each state of it is kept.
 const HISTORY := "own_history"
 ## A hand's writes closer together than this (ms) are one state kept.
@@ -203,9 +206,12 @@ static func sweep(folder: String) -> void:
 
 
 ## A new episode's own, begun from [param before] (the episode kept as [param name]'s): its settings and entries as they stand
-## and its locks.
+## - but those that stay with it ([constant STAYS]) - and its locks.
 static func carry(before: Dictionary, name: String) -> Dictionary:
-	return with_things({"rows": (before.get("rows", {}) as Dictionary).duplicate(true),
+	var rows: Dictionary = (before.get("rows", {}) as Dictionary).duplicate(true)
+	for k in STAYS:
+		rows.erase(k)
+	return with_things({"rows": rows,
 		"locked": (before.get("locked", []) as Array).duplicate(), "unlocked": (before.get("unlocked", []) as Array).duplicate(),
 		"from": name, "anew": []}, things_of(before))
 

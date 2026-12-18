@@ -673,10 +673,11 @@ func _card() -> bool:
 			"a Script card in a mode no field stands in shows no Title, Episode, Author or Book of its own")
 	card.call("name_from", names)
 	_ok(names.call("shows_field", "title") and names.call("shows_field", "episode") and names.call("shows_field", "author")
+		and names.call("shows_field", "hook")
 		and names.call("shows_field", "book")
 		and card.call("values_now")
-			== {"title": "Truthful Tarot", "episode": "The Tower", "author": "Pen", "book": "Major Arcana"},
-		"bound, the card shows all four on it and reads the note's names from there (%s)" % str(card.call("values_now")))
+			== {"title": "Truthful Tarot", "episode": "The Tower", "hook": "", "author": "Pen", "book": "Major Arcana"},
+		"bound, the card shows all five on it and reads the note's names from there (%s)" % str(card.call("values_now")))
 	_ok((card.call("meta", {"tags": ["a"]}) as Dictionary).is_empty(), "unticked, it describes no upload whatever the panel has")
 	var block := {"upload": true, "targets": ["youtube"], "title": "%title% - %episode% (%date%)", "privacy": "unlisted",
 		"category": "27",
@@ -1283,8 +1284,8 @@ func _panel_fields() -> bool:
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			lit.append(key)
 	lit.sort()
-	_ok(at >= 0 and lit == ["direction", "reference", "voice_training", "youtube"],
-		"its \"+\" offers YouTube, Voice training, a Direction and a Reference, and nothing that takes the show's clock or"
+	_ok(at >= 0 and lit == ["direction", "distributions", "reference", "voice_training", "youtube"],
+		"its \"+\" offers YouTube, Distributions, Voice training, a Direction and a Reference, and nothing that takes the show's clock or"
 			+ " presentation (%s)" % str(lit))
 	_ok((ed.get("_block_cards") as Dictionary).has("environment"), "the Environment is on the show already, brought by Table")
 	if at >= 0:
@@ -1302,7 +1303,7 @@ func _panel_fields() -> bool:
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			left.append(key)
 	left.sort()
-	_ok(not twice and left == ["direction", "reference", "voice_training"],
+	_ok(not twice and left == ["direction", "distributions", "reference", "voice_training"],
 		"and \"+\" does not offer it twice - Voice training, a Direction and a Reference are all it can be given now (%s)"
 			% str(left))
 	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)

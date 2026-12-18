@@ -245,7 +245,7 @@ func _light() -> void:
 		var a := env.ambient_light_color.srgb_to_linear()
 		_mat.set_shader_parameter("sky", Vector3(a.r, a.g, a.b) * env.ambient_light_energy)
 		var f := env.fog_light_color.srgb_to_linear()
-		_mat.set_shader_parameter("fog", Vector4(f.r, f.g, f.b, env.fog_density if env.fog_enabled else 0.0))
+		_mat.set_shader_parameter("fog", Vector4(f.r, f.g, f.b, SkyField.thickness(env)))
 
 
 ## What glows in the city under the clouds, once what stands hands it ([method DistributedPart.glow_below]): looked for every

@@ -379,14 +379,14 @@ func _check_episode_entry_follows() -> void:
 	_show._knobs["seed"] = 13
 	_show._open_episode()
 	var entry := _episode_entry(13)
-	_ok(entry != null and entry.name_label.text == "Not made yet" and entry.open,
+	_ok(entry != null and entry.name_label.text == "Not made yet" and entry.selected,
 		"a fresh episode is listed as not made yet, the one open (%s)" % (entry.name_label.text if entry != null else "missing"))
 	Episode.open("fit-check", 13).write_json("plan", {"episode_title": "Made While You Watched",
 		"spread": {"positions": [{"name": "Past"}]}})
 	_ok(_episode_entry(13).name_label.text == "Not made yet", "control: the entry is stale until the panel looks again")
 	_show._refresh()
 	entry = _episode_entry(13)
-	_ok(entry != null and entry.name_label.text == "Made While You Watched" and entry.open
+	_ok(entry != null and entry.name_label.text == "Made While You Watched" and entry.selected
 		and entry.line_label.text.begins_with("#13"),
 		"its entry takes the title once the plan lands (%s)" % (entry.name_label.text if entry != null else "missing"))
 	Files.remove(fresh.file_of("plan"))
@@ -394,7 +394,7 @@ func _check_episode_entry_follows() -> void:
 	_show._open_episode()
 
 
-## A click on an episode's entry opens it and its script; its × pressed twice takes it off the list and the disk.
+## A click on an episode's entry opens that episode, and the next its script; its × pressed twice takes it off the list and the disk.
 func _check_episode_entries() -> void:
 	for s: int in [21, 22]:
 		var ep := Episode.open("fit-check", s)
@@ -405,10 +405,21 @@ func _check_episode_entries() -> void:
 	_ok(entry != null and _show._episode.seed != 21, "CONTROL: episode 21 is listed, and another is open")
 	if entry == null:
 		return
-	entry.on_click.call()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	entry._pressed(press)
+	await _settle()
+	entry = _episode_entry(21)
+	_ok(_show._episode.seed == 21 and entry != null and entry.selected
+		and (_show._script_window == null or not _show._script_window.visible),
+		"a click on its entry opens episode 21, selected, and no editor")
+	if entry == null:
+		return
+	entry._pressed(press)
 	await _settle()
 	_ok(_show._episode.seed == 21 and _show._script_window != null and _show._script_window.visible,
-		"a click on its entry opens episode 21 and its script")
+		"the next opens its script")
 	if _show._script_window != null:
 		_show._script_window.hide()
 	Episode.discard = Files.remove_tree

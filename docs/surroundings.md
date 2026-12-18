@@ -29,7 +29,7 @@ Every light preset is a row of numbers each host reads as it can: a desk its lam
 
 Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 
-### Kinds (31)
+### Kinds (32)
 
 Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and whether a scene has at most one.
 
@@ -39,6 +39,7 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `sky` The room's fill | `light` | yes | The light filling the room from its sky and its walls - a dim blue at night, pale by day - its color and how strong; with none the room fills with nothing. |
 | `sun` Sun or moon | `light` | yes | The sun or the moon falling through the room's window across the work, the window's bars in its light, clouds and birds passing it. |
 | `city_lights` City lights | `light` | yes | The lights of a city seen from above: how many of its lamps flicker and how, windows lit on its buildings, and beams of light running down its streets. |
+| `skybox` Sky | `light` | yes | The sky over a city seen from above and the light it gives: the episode's own, or another, its light, haze and clouds more or less, turned round it. |
 | `cumulus` Billowing clouds | `light` | yes | Great billowing clouds heaped over a city seen from above, flat-bottomed and towering, drifting on one wind: lit by the moon on their tops and by the city's lights on their bellies, their shadows passing over the streets, the middle of the city kept clearer. |
 | `fireworks` Fireworks | `light` | yes | Fireworks over a city now and then: one or two shells sent up every so often from its streets, and once in a while a short volley of many - peonies, chrysanthemums trailing sparks, rings, drooping golden willows and crossettes - each lighting the city beneath it for a moment. |
 | `room_lamp` A light in the room | `light` |  | A light out of the shot - a screen, a street lamp, a fire, candles, a lantern - from a side of the room. |

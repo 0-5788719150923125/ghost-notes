@@ -32,6 +32,8 @@ uniform float tex_depth = 0.0;
 uniform float tex_size = 0.2;
 uniform float tex_relief = 0.0;
 uniform float mottle = 0.0;
+// How weathered it is: bleached and stained in broad patches, streaked, damp at its foot (0 new)
+uniform float weather = 0.0;
 
 // Drawn as one of many copies in a MultiMesh (InstancedProps): each copy's own numbers are its INSTANCE_CUSTOM - its tint, a
 // whole number 0xRRGGBB in sRGB multiplied into its colors; its light of its own, over all of it; its own number (0..1), which its
@@ -56,6 +58,11 @@ varying flat float inst_glow;   // ...its light of its own, 0 for one drawn alon
 varying flat float inst_lit;    // ...how brightly its shining parts shine, 1 for one drawn alone
 varying vec3 inst_wpos;         // ...where it is in the world (meters), for its windows
 varying vec3 inst_wnrm;         // ...the way it faces there
+// What a surface's texture is laid in: the thing's own centimeters - and on a copy stretched its own way, those as it stands, so
+// its stones keep their shape on a long wall and a narrow one and are as many up it as it was made with
+varying vec3 spos;
+varying vec3 snrm;              // ...the way it faces there
+varying flat float stall;       // ...and how many times as tall as it was made the copy is
 
 // A BRUSH'S HAIRS (Bristles, a `tuft`): their root and the way they run (the mesh's own space), how long they are (meters,
 // 0: not hairs), and how they bend now - where their tips are pulled to (meters) and how far they splay - each vertex as far
@@ -218,6 +225,15 @@ void vertex() {
 	}
 	cpos = (rest_space ? CUSTOM0.xyz : VERTEX) * 100.0;
 	onrm = NORMAL;
+	spos = cpos;
+	snrm = NORMAL;
+	stall = 1.0;
+	if (instanced) {
+		vec3 by = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+		stall = max(by.y, 1e-6);
+		spos = cpos * by / stall + vec3(own_n * 91.7, 0.0, own_n * 53.1);
+		snrm = NORMAL / max(by, vec3(1e-6));
+	}
 	opos = cpos / max(grain, 0.05) + vec3(seed * 17.31, seed * 3.7, seed * 9.13) + vec3(own_n * 31.7, own_n * 11.3, own_n * 23.9);
 	lpos = rest_space ? cpos : (VERTEX - CUSTOM0.xyz) * 100.0;
 	tag = rest_space ? 0.0 : fract(CUSTOM0.w + own_n);
@@ -515,6 +531,103 @@ vec2 laid(vec2 q, int which) {
 	return vec2(smoothstep(0.012, 0.03, d), hash3(vec3(row, floor(x / len), 11.0)));
 }
 
+// WALLS AND ROOFS laid in courses, at q across the surface and up it (the texture's size 1), at [param px] a pixel: x the relief
+// 0..1, y that stone's, shingle's or board's own number, z how much of color2 is there.
+//
+// Squared blocks in level rows, each its own length
+vec3 stones(vec2 q, float px, float tall, float gap) {
+	float row = floor(q.y / tall);
+	float fy = fract(q.y / tall) * tall;
+	float x = q.x + hash3(vec3(row, 2.0, 7.0)) * 5.0;
+	float i = floor(x);
+	float f = x - i;
+	// (each joint stands where its own number says, so a stone is as wide as the two beside it leave)
+	float a = (hash3(vec3(i, row, 13.0)) - 0.5) * 0.7;
+	float b = (hash3(vec3(i + 1.0, row, 13.0)) - 0.5) * 0.7;
+	if (f < a) { i -= 1.0; b = a; a = (hash3(vec3(i, row, 13.0)) - 0.5) * 0.7 - 1.0; }
+	else if (f > 1.0 + b) { i += 1.0; a = 1.0 + b; b = (hash3(vec3(i + 1.0, row, 13.0)) - 0.5) * 0.7 + 1.0; }
+	float d = min(min(f - a, 1.0 + b - f), min(fy, tall - fy));
+	float face = smoothstep(gap * 0.5, gap * 0.5 + max(gap, px), d);
+	float id = hash3(vec3(i, row, 29.0));
+	return vec3(face * (0.85 + 0.15 * id), id, 1.0 - face);
+}
+
+// Uneven stones fitted together, wider than they are tall, mortar where they part
+vec3 fieldstones(vec2 q, float px) {
+	q.y *= 1.65;
+	vec2 i = floor(q);
+	vec2 f = q - i;
+	float d1 = 8.0;
+	float d2 = 8.0;
+	float id = 0.0;
+	for (int x = -1; x <= 1; x++) {
+		for (int y = -1; y <= 1; y++) {
+			vec2 g = vec2(float(x), float(y));
+			vec3 c = vec3(i + g, 13.0);
+			vec2 r = g + 0.5 + (vec2(hash3(c), hash3(c + 17.1)) - 0.5) * 0.85 - f;
+			// (a little square: stones are laid, not scattered)
+			float d = mix(length(r), max(abs(r.x), abs(r.y)), 0.45);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				id = hash3(c + 33.7);
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	float gap = d2 - d1;
+	float face = smoothstep(0.05, 0.12 + px * 1.5, gap);
+	return vec3(face * (0.5 + 0.35 * smoothstep(0.1, 0.5, gap) + 0.15 * id), id, 1.0 - face);
+}
+
+// Shingles, slates or tiles: courses up the slope each lapping the one under it, every second one shifted, each thicker at its foot
+// and some a little long
+vec3 lapped(vec2 q, float px, float tall, float ragged) {
+	float row = floor(q.y / tall);
+	float x = q.x + 0.5 * mod(row, 2.0) + (hash3(vec3(row, 5.0, 1.0)) - 0.5) * ragged;
+	float i = floor(x);
+	float id = hash3(vec3(i, row, 17.0));
+	float fy = fract(q.y / tall) + (id - 0.5) * ragged * 0.35;
+	float e = min(fract(x), 1.0 - fract(x));
+	float w = max(0.04, px);
+	float side = smoothstep(0.0, w, e);
+	float foot = smoothstep(0.0, max(0.08, px / tall), fy);
+	return vec3(side * mix(0.15, 1.0 - 0.45 * clamp(fy, 0.0, 1.0), foot), id, (1.0 - side * foot) * 0.75);
+}
+
+// How far [param p] is from the stretch from [param a] to [param b]
+float off_line(vec2 p, vec2 a, vec2 b) {
+	vec2 d = b - a;
+	return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0));
+}
+
+// Timber framing: posts and rails a panel apart, a brace or a cross in some panels; z 1 on a timber
+vec3 framed(vec2 q, float px) {
+	vec2 i = floor(q);
+	vec2 f = fract(q);
+	float d = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+	float id = hash3(vec3(i, 23.0));
+	if (id > 0.45) {
+		d = min(d, id > 0.72 ? off_line(f, vec2(0.0), vec2(1.0)) : off_line(f, vec2(1.0, 0.0), vec2(0.0, 1.0)));
+	}
+	if (id > 0.9) {
+		d = min(d, off_line(f, vec2(1.0, 0.0), vec2(0.0, 1.0)));
+	}
+	float beam = 1.0 - smoothstep(0.075 - px * 0.5, 0.075 + max(px, 0.02), d);
+	return vec3(mix(0.35 + 0.2 * vnoise(vec3(q * 4.0, 1.0)), 0.75 + 0.25 * vnoise(vec3(q * 14.0, 2.0)), beam), id, beam);
+}
+
+// Where q is across and up a surface facing n: across it level, and up it along its slope - a roof's courses run level and climb
+// it - the plane chosen by the way it faces; a level face is laid across and back
+vec2 upright(vec3 q, vec3 n) {
+	float lean = length(n.xz);
+	if (lean < 0.25) {
+		return q.xz;
+	}
+	return vec2(abs(n.x) > abs(n.z) ? q.z : q.x, q.y / lean);
+}
+
 // THE SURFACE at q (the thing's space in its texture's size) facing n, a pixel `px` of those units across: its relief 0..1, how much
 // rougher it is there (-1..1) and how much of `color2` shows there (0..1). Every texture but masonry is noise in three dimensions, so
 // nothing on it tiles or seams; masonry is laid on the plane each face is nearest to, blended where a face turns. A line is never
@@ -609,6 +722,58 @@ vec3 texture_at(vec3 q, vec3 n, float px) {
 		h = total > 1e-4 ? h / total : 0.5;
 		return vec3(smoothstep(0.12, 0.88, h), 0.0, 0.0);
 	}
+	if (tex >= 16) {
+		vec2 at = upright(q, n);
+		if (tex == 16) {
+			// RUBBLE: uneven stones in mortar, each its own tone
+			vec3 s = fieldstones(at, px);
+			return vec3(s.x * (0.85 + 0.15 * vnoise(q * 5.0)), (1.0 - s.x) * 0.1, max(s.z * 0.9, s.y * s.y * 0.45));
+		}
+		if (tex == 17) {
+			// ASHLAR: squared blocks in level courses, tight joints
+			vec3 s = stones(at, px, 0.5, 0.03);
+			return vec3(s.x * (0.92 + 0.08 * vnoise(q * 6.0)), (1.0 - s.x) * 0.1, max(s.z * 0.8, s.y * s.y * 0.28));
+		}
+		if (tex == 18) {
+			// SHINGLES: lapped courses, some split, each its own tone
+			vec3 s = lapped(at, px, 0.8, 0.5);
+			return vec3(s.x, (s.y - 0.5) * 0.2, max(s.z, s.y * s.y * 0.5));
+		}
+		if (tex == 19) {
+			// THATCH: straw combed down the slope, laid in thick coats whose ends show ragged
+			float row = at.y / 2.4 + (vnoise(vec3(at.x * 2.2, floor(at.y / 2.4), 3.0)) - 0.5) * 0.16;
+			float f = fract(row);
+			float straw = vnoise(vec3(at.x * 9.0, at.y * 0.9, 1.0)) * 0.6 + vnoise(vec3(at.x * 23.0, at.y * 1.7, 6.0)) * 0.4;
+			float end = 1.0 - smoothstep(0.0, max(0.12, px * 0.5), f);
+			return vec3((0.35 + 0.65 * straw) * (1.0 - end * 0.75), 0.1, clamp(end * 0.8 + (1.0 - straw) * 0.45, 0.0, 1.0));
+		}
+		if (tex == 20) {
+			// TIMBERED: oak posts, rails and braces, plaster between
+			vec3 s = framed(at, px);
+			return vec3(s.x, s.z * 0.05, s.z);
+		}
+		if (tex == 21) {
+			// PANTILES: round ribs running down the slope, in short lapped courses
+			float rib = abs(sin(at.x * 3.14159));
+			float f = fract(at.y / 1.5);
+			float id = hash3(vec3(floor(at.x), floor(at.y / 1.5), 37.0));
+			float lap = smoothstep(0.0, max(0.1, px), f);
+			return vec3(rib * (0.55 + 0.45 * lap), 0.0, max((1.0 - smoothstep(0.0, 0.5, rib)) * 0.7, id * id * 0.5));
+		}
+		if (tex == 22) {
+			// LOGS: round timbers laid one on another, the chinks between in color2
+			float f = fract(at.y) * 2.0 - 1.0;
+			float id = hash3(vec3(floor(at.y), 41.0, 3.0));
+			float round_ = sqrt(max(1.0 - f * f, 0.0));
+			return vec3(round_ * (0.85 + 0.15 * vnoise(vec3(at.x * 0.7, at.y * 9.0, id * 9.0))), 0.0,
+				max(1.0 - smoothstep(0.1, 0.4 + px, round_), id * 0.35));
+		}
+		// BOARDS: upright boards side by side, a batten or a gap between
+		float fx = fract(at.x);
+		float id = hash3(vec3(floor(at.x), 43.0, 5.0));
+		float seam = smoothstep(0.02, 0.05 + px, min(fx, 1.0 - fx));
+		return vec3(seam * (0.7 + 0.3 * vnoise(vec3(at.x * 11.0, at.y * 0.8, id * 7.0))), 0.0, max((1.0 - seam) * 0.8, id * id * 0.4));
+	}
 	if (tex == 15) {
 		vec3 own = own_texture(q, n, fract(seed * 0.6180339));
 		return vec3(clamp(own.x, 0.0, 1.0), clamp(own.y, -1.0, 1.0), clamp(own.z, 0.0, 1.0));
@@ -623,16 +788,18 @@ vec3 texture_at(vec3 q, vec3 n, float px) {
 // does, or a pit's steep wall, seen at a glancing angle, would catch the light white however rough it is. The mottle is soft patches
 // `grain` across, some duller and some glossier. Called on every pixel, never in a branch (its derivatives)
 vec3 surface(vec3 albedo, vec3 second, inout float rough, inout float coat, inout float relief, inout float spec, inout float occl) {
-	float px = max(length(dFdx(cpos)), length(dFdy(cpos))) / max(tex_size, 0.01);
-	vec3 tx = texture_at(cpos / max(tex_size, 0.01) + vec3(seed * 7.1, seed * 3.3, seed * 5.9), normalize(onrm + vec3(1e-6)), px);
+	float px = max(length(dFdx(spos)), length(dFdy(spos))) / max(tex_size, 0.01);
+	vec3 tx = texture_at(spos / max(tex_size, 0.01) + vec3(seed * 7.1, seed * 3.3, seed * 5.9), normalize(snrm + vec3(1e-6)), px);
 	float sharp = 1.0 - smoothstep(0.3, 0.8, px);
 	float on = tex > 0 ? tex_depth : 0.0;
 	float seen = on * sharp;
 	float lost = on - seen;
-	relief += tex > 0 ? tx.x * tex_relief * sharp : 0.0;
+	relief += tex > 0 ? tx.x * tex_relief * stall * sharp : 0.0;
 	rough = clamp(rough + (tx.y + (0.5 - tx.x) * 0.2) * on + lost * 0.25, 0.03, 1.0);
 	vec3 a = mix(albedo, second, tex > 0 ? tx.z : 0.0);
 	a *= 1.0 - (seen * (1.0 - tx.x) + lost * 0.5) * 0.3;
+	// (what is laid in courses is as light over all of it as its own color: its joints are dark, its faces lighter)
+	a *= tex >= 16 ? 1.0 + 0.28 * on : 1.0;
 	float hollow = seen * (1.0 - smoothstep(0.0, 0.6, tx.x)) + lost * 0.35;
 	spec *= 1.0 - hollow;
 	coat *= 1.0 - hollow;
@@ -640,6 +807,18 @@ vec3 surface(vec3 albedo, vec3 second, inout float rough, inout float coat, inou
 	float mt = fbm(opos * 0.45 + vec3(41.0));
 	rough = clamp(rough + (mt - 0.5) * 2.0 * mottle * 0.4, 0.03, 1.0);
 	coat *= 1.0 - mottle * mt;
+	if (weather > 0.0) {
+		// WEATHER: broad patches bleached and stained, streaks run down from above, its foot darker with damp
+		float tall = max(dims.y, 0.5);
+		vec3 at = spos / tall;
+		float patches = fbm(at * 2.3 + vec3(seed * 3.1, 7.0, seed * 1.7));
+		float streaks = vnoise(vec3(at.x * 13.0 + at.z * 11.0, at.y * 1.1, seed)) * (1.0 - smoothstep(0.35, 0.8, abs(snrm.y) / max(length(snrm), 1e-6)));
+		float foot = 1.0 - smoothstep(0.0, 0.3, at.y + (patches - 0.5) * 0.3);
+		float stain = clamp((patches - 0.42) * 2.2, 0.0, 1.0) * 0.6 + smoothstep(0.55, 0.9, streaks) * 0.3 + foot * 0.35;
+		a = mix(a, a * mix(vec3(0.66), second / max(max(second.r, max(second.g, second.b)), 0.05), 0.35), clamp(stain, 0.0, 1.0) * weather);
+		a *= 1.0 + (0.5 - patches) * 0.35 * weather;
+		rough = clamp(rough + stain * 0.15 * weather, 0.03, 1.0);
+	}
 	return a;
 }
 

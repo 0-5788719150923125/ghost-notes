@@ -65,8 +65,8 @@ func _init(panel: ReadingPanel, opened: Callable, works: Callable) -> void:
 
 
 ## The note's corpus copies as they stand, and the open episode's own crowd after them: `[{key, voice, crowd, every, level,
-## crowd_level, lines}]`, each voice named (the reader's where it names none or one the note has not), its crowd a key of [method
-## Crowd.files] or "" for its voice alone.
+## crowd_level, lines}]` (a copy kept to another episode left out, [method NoteCopies.heard_in]), each voice named (the reader's
+## where it names none or one the note has not), its crowd a key of [method Crowd.files] or "" for its voice alone.
 func corpora() -> Array:
 	var out: Array = []
 	if reading == null or reading.note_path.is_empty():
@@ -74,7 +74,10 @@ func corpora() -> Array:
 	var names := reading.cast_names()
 	var crowds := Crowd.files()
 	var joined: Array = []           # the lines of each corpus said by the episode's own crowd
+	var ep := _open()
 	for c in NoteCopies.read_as(NoteCopies.read(reading.note_path, reading.copies_block()), "corpus"):
+		if not NoteCopies.heard_in(c, ep.seed if ep != null else 0):
+			continue
 		var lines := NoteCopies.lines_of(FileAccess.get_file_as_string(c.path))
 		if lines.is_empty():
 			continue
@@ -87,9 +90,9 @@ func corpora() -> Array:
 		var crowd := String(c.setting("crowd"))
 		out.append({"key": c.key, "voice": voice, "crowd": crowd if crowds.has(crowd) else "", "every": float(c.setting("every")),
 			"level": float(c.setting("level")), "crowd_level": float(c.setting("crowd_level")), "lines": lines})
-	var ep := _open()
 	var own := with_joined(own_crowd(ep.read_json(STEP) if ep != null else null), joined)
-	# the Crowd card's pick of crowd, where it makes one: the crowd the joined lines are said by where the episode wrote none
+	# the Distributions card's pick of crowd, where it makes one: the crowd the joined lines are said by where the episode wrote
+	# none
 	var use := String(reading.crowd_mix().get("use", ""))
 	if own.is_empty() and crowds.has(use):
 		own = with_joined({"key": OWN, "voice": "", "crowd": use, "every": 8.0, "level": 0.0, "crowd_level": UNDER, "lines": []},
@@ -154,7 +157,7 @@ func members_of(c: Dictionary, seed: int) -> Array:
 	var id := reading._cast.voice_id_of(base)
 	var readers := VoiceReaders.all(id)
 	var blends := reading._cast.blends(id)
-	# another crowd for the episode's number where the Crowd card rolled one
+	# another crowd for the episode's number where the Distributions card rolled one
 	var roll := int(reading.crowd_mix().get("roll", 0))
 	var drawn := hash([seed, String(c["key"])]) if roll == 0 else hash([seed, String(c["key"]), roll])
 	var crowd := Crowd.of(String(c["crowd"]), drawn)

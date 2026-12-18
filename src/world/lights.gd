@@ -1040,18 +1040,8 @@ static func _fract(x: float) -> float:
 
 # --- noise both reckon alike --------------------------------------------------------------------------
 
-static func _hash(x: int) -> int:
-	x &= 0xFFFFFFFF
-	x ^= x >> 15
-	x = (x * 739982445) & 0xFFFFFFFF
-	x ^= x >> 12
-	x = (x * 695872825) & 0xFFFFFFFF
-	x ^= x >> 15
-	return x
-
-
 static func _cell(x: int, y: int, salt: int) -> float:
-	return float(_hash(_hash((x & 0xFFFFFFFF) ^ salt) ^ (y & 0xFFFFFFFF)) & 65535) / 65535.0
+	return WholeHash.cell(x, y, salt)
 
 
 ## Value noise at [param p] (0..1), on [param salt] - shaders/light_noise.gdshaderinc's `lnoise`.
@@ -1697,7 +1687,7 @@ static func flicker(look: String, fk: Dictionary, t: float) -> Dictionary:
 			out["bright"] = 1.0 + 0.03 * n.get_noise_2d(t * 1.5, s) + 0.015 * n.get_noise_2d(t * 9.0, s + 7.0)
 		"screen":
 			var cut := _segment(fk["cuts"] as PackedFloat32Array, t)
-			var h := _hash(int(fk["salt"]) ^ cut)
+			var h := WholeHash.mixed((int(fk["salt"]) ^ cut) & 0xFFFFFFFF)
 			out["bright"] = (0.45 + 0.55 * float(h & 0xFF) / 255.0) * (1.0 + 0.03 * n.get_noise_2d(t * 4.0, s))
 			out["tint"] = Color.from_hsv(float((h >> 8) & 0xFF) / 255.0, 0.25 * float((h >> 16) & 0xFF) / 255.0, 1.0)
 		"pass":

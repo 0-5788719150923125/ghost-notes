@@ -10,6 +10,8 @@ extends "res://tests/check_case.gd"
 ##   - a fixed entry is always open, and a click does not close it;
 ##   - its × takes it away only on a second press, the first arming it (control: one press does nothing), and disarms by itself;
 ##   - a grayed × says why and does nothing however often it is pressed;
+##   - one edited in a window of its own is selected by a click and opened by the next, by its own list where one keeps which is
+##     selected, else let go as it opens (control: a double click's second press on one not selected does nothing);
 ##   - framed in the color of the card it stands on.
 
 
@@ -17,10 +19,11 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _click(e: EntryCard, button := MOUSE_BUTTON_LEFT) -> void:
+func _click(e: EntryCard, button := MOUSE_BUTTON_LEFT, double := false) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = button
 	ev.pressed = true
+	ev.double_click = double
 	e._pressed(ev)
 
 
@@ -52,6 +55,20 @@ func _run() -> void:
 	card.body.add_child(fixed)
 	_click(fixed)
 	_ok(fixed.options.visible and not fixed.opens(), "a fixed entry is always open, and a click does not close it")
+	var edited := EntryCard.new("Next episode")
+	var did: Array = []
+	edited.on_open = func() -> void: did.append("open")
+	card.body.add_child(edited)
+	_click(edited, MOUSE_BUTTON_LEFT, true)
+	_ok(not edited.selected and did.is_empty(), "the control: a double click begun on another selects nothing")
+	_click(edited)
+	_ok(edited.selected and did.is_empty(), "a click selects one edited in a window, opening nothing")
+	_click(edited, MOUSE_BUTTON_LEFT, true)
+	_ok(did == ["open"] and not edited.selected, "the next opens it, and lets it go")
+	edited.on_select = func() -> void: did.append("select")
+	_click(edited)
+	_click(edited)
+	_ok(did == ["open", "select", "open"] and edited.selected, "a list that keeps it is told, and it stays selected")
 	# its ×
 	var gone := [0]
 	e.set_remove(func() -> void: gone[0] += 1, "Take it away.")

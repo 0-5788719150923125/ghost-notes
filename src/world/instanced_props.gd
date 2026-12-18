@@ -23,6 +23,9 @@ class Copies:
 	var xforms: Array[Transform3D] = []
 	## Each copy's tint, multiplied into its colors (white: as built).
 	var tint := PackedColorArray()
+	## ...and the tint of each of its parts that has its own: the part's name -> a color a copy ([ColorSets]); any other part
+	## takes [member tint].
+	var parts := {}
 	## Each copy's light of its own over all of it (0 none).
 	var glow := PackedFloat32Array()
 	## Each copy's own number, 0..1.
@@ -32,6 +35,22 @@ class Copies:
 
 	func count() -> int:
 		return xforms.size()
+
+	## The tints part [param part] of every copy takes.
+	func tints(part := "") -> PackedColorArray:
+		return parts.get(part, tint)
+
+	## Copy [param i] of [param from] added to these.
+	func take(from: Copies, i: int) -> void:
+		add(from.xforms[i], from.tint[i], from.glow[i], from.own[i], from.lit[i])
+		for k: Variant in from.parts:
+			paint(String(k), (from.parts[k] as PackedColorArray)[i])
+
+	## The tint of part [param part] of the copy added last.
+	func paint(part: String, color: Color) -> void:
+		var list: PackedColorArray = parts.get(part, PackedColorArray())
+		list.append(color)
+		parts[part] = list
 
 	func add(xf: Transform3D, tint_of := Color.WHITE, glow_of := 0.0, own_of := 0.0, lit_of := 1.0) -> void:
 		xforms.append(xf)
@@ -46,9 +65,11 @@ const STRIDE := 16
 
 
 ## The MultiMesh buffer for [param copies], each transform after [param inner] (where a mesh stands in its prop): row by row of
-## the transform's 3 by 4, then the copy's tint as one whole number (0xRRGGBB, sRGB), its glow, its own number and its lit.
-static func buffer(copies: Copies, inner := Transform3D.IDENTITY) -> PackedFloat32Array:
+## the transform's 3 by 4, then the copy's tint (that of its part [param part], where it has one) as one whole number (0xRRGGBB,
+## sRGB), its glow, its own number and its lit.
+static func buffer(copies: Copies, inner := Transform3D.IDENTITY, part := "") -> PackedFloat32Array:
 	var n := copies.count()
+	var tints := copies.tints(part)
 	var out := PackedFloat32Array()
 	out.resize(n * STRIDE)
 	for i in n:
@@ -67,7 +88,7 @@ static func buffer(copies: Copies, inner := Transform3D.IDENTITY) -> PackedFloat
 		out[o + 9] = b.y.z
 		out[o + 10] = b.z.z
 		out[o + 11] = t.origin.z
-		var c := copies.tint[i] if i < copies.tint.size() else Color.WHITE
+		var c := tints[i] if i < tints.size() else Color.WHITE
 		out[o + 12] = float(packed(c))
 		out[o + 13] = copies.glow[i] if i < copies.glow.size() else 0.0
 		out[o + 14] = copies.own[i] if i < copies.own.size() else 0.0
@@ -96,8 +117,9 @@ static func drawable(materials: Dictionary) -> Dictionary:
 	return out
 
 
-## The meshes of built prop [param built] ([method Props.build]) that a copy draws: each `{mesh, material, xform}` where it stands
-## in the prop at rest, its material its own - each whose shader draws a copy's own numbers ([method draws_copies]).
+## The meshes of built prop [param built] ([method Props.build]) that a copy draws: each `{mesh, material, xform, name}` where it
+## stands in the prop at rest, its material its own and the name that goes by - each whose shader draws a copy's own numbers
+## ([method draws_copies]).
 static func meshes_of(built: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var root: Node3D = built["node"]
@@ -123,7 +145,8 @@ static func _walk(node: Node3D, at: Transform3D, out: Array[Dictionary]) -> void
 			var mi := c as MeshInstance3D
 			var mat := mi.material_override as ShaderMaterial
 			if mi.mesh != null and mat != null and draws_copies(mat.shader):
-				out.append({"mesh": mi.mesh, "material": mat, "xform": here})
+				out.append({"mesh": mi.mesh, "material": mat, "xform": here,
+					"name": String(mi.get_meta("material", ""))})
 		_walk(c, here, out)
 
 
@@ -141,7 +164,7 @@ static func drawn(built: Dictionary, copies: Copies, shadows := true, far := 0.0
 		mm.use_custom_data = true
 		mm.mesh = m["mesh"]
 		mm.instance_count = copies.count()
-		mm.buffer = buffer(copies, m["xform"])
+		mm.buffer = buffer(copies, m["xform"], ColorSets.part_for(m["name"], copies.parts))
 		var mat := (m["material"] as ShaderMaterial).duplicate() as ShaderMaterial
 		mat.set_shader_parameter("instanced", true)
 		var mmi := MultiMeshInstance3D.new()

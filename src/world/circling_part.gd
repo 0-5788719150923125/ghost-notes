@@ -9,6 +9,10 @@ class_name CirclingPart
 ## draws nearer and farther a little as it goes, so it never feels like a turntable. Seen as a tilt-shift photograph of a model
 ## ([MiniatureSheet]), the sheet hung nearer the lower the eye is, so a street's walls stand behind it.
 ##
+## WHERE THE WORLD GOES ON PAST WHAT STANDS ([method DistributedPart.world_reach], a land of many tiles) a camera over it looks
+## out as well as down, as far as its Looks out says ([method outward]): the roofs under it, the land beyond, the sky; and it
+## never flies into a hill ([method clear_of]). A lane that winds is gone down looking at the lane ahead, round each bend.
+##
 ## A camera takes over from the one before it by its Transition over its Transition over ([method seen]): dissolving, the shot
 ## before drawn by a camera of its own in the same world and laid over the stage, fading ([constant OVER_LAYER]; drawn only while
 ## it shows); flown there; or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
@@ -36,6 +40,16 @@ const SHEET_LEAST := 0.002
 ## How far ahead of a street's eye it looks (m), and how far from either end of its street it stops (a share of the street).
 const AHEAD := 0.3
 const ENDS := 0.06
+
+## The pitch a camera looking wholly out looks at (radians: a little under the horizon), and how far over a hill the eye keeps
+## (m).
+const LEVEL := -0.07
+const OVER_LAND := 0.18
+## How far ahead of the eye on a winding lane it looks (m), and how far off straight a street is before it winds (m).
+const AHEAD_LANE := 0.34
+const STRAIGHT := 0.03
+## The highest an eye in a street is, a share of how tall what is framed stands: among low houses it is as low as they are.
+const LOW_SHARE := 0.25
 
 ## The visual layers of the eye's own tilt-shift sheet and of the one over the shot a dissolve fades away, each left out of the
 ## other's camera; and the canvas layer that shot and a change's black are laid on: over the world, under all else drawn there.
@@ -71,6 +85,10 @@ var _streets := Callable()
 var _seed := 0
 var _starts: Array = []
 var _starts_of: Array = []
+var _reach := 0.0                # how far off there is something to see (m; 0: what stands alone, [method outward])
+var _land: Landform = null      # the land under it all
+var _asks_reach := Callable()
+var _asks_land := Callable()
 var _takes: Array[Taken] = []   # the list's entries as a frame takes them ([method taken])
 var _streets_of: Array = []     # ...for these streets and this box
 
@@ -82,8 +100,12 @@ enum Way { WHOLE, DISTRICT, STREET }
 ## A Camera card entry as a frame takes it, worked out once: how it is seen, the street it goes down and what it draws.
 class Taken:
 	var entry: Dictionary
+	## How far it looks out over the land as well as down ([method outward]).
+	var out := 0.0
 	var way := Way.WHOLE
 	var line := PackedVector3Array()
+	## Whether that street winds, so it is looked down round its bends.
+	var winds := false
 	var draw := 0.0
 	var draw2 := 0.0
 	var glide := 0.0
@@ -108,6 +130,36 @@ static func shot(t: float, entry: Dictionary, box: AABB, width := 2.6, since := 
 	var floor_y := box.position.y if box.size.length() > 0.0 else 0.0
 	var at := Vector3(mid.x, floor_y + (box.size.y * 0.15 if box.size.length() > 0.0 else 0.0), mid.z)
 	return _round(t, e, at, w, Cameras.value(e, "start"), maxf(t - since, 0.0))
+
+
+## Shot [param s] looking out over the land as well as down, where there is land to see: its look tilted up from what it looks at
+## toward the horizon by [param share], its camera's Looks out (0: not at all, 1: to just under it).
+static func outward(s: EyeShot, share: float) -> EyeShot:
+	var to := s.at - s.eye
+	var flat := Vector2(to.x, to.z).length()
+	if share <= 0.0 or flat < 0.0001:
+		return s
+	var pitch := atan2(to.y, flat)
+	if pitch >= LEVEL:
+		return s
+	var now := lerpf(pitch, LEVEL, share)
+	s.at = s.eye + Vector3(to.x / flat * cos(now), sin(now), to.z / flat * cos(now)) * to.length()
+	return s
+
+
+## Shot [param s] lifted over [param land] where its eye would be in a hill or just over one, and its look with it: eased in as
+## it nears the ground, so it rises over a hill and never jolts.
+static func clear_of(s: EyeShot, land: Landform) -> EyeShot:
+	if land == null:
+		return s
+	var ground := land.height_at(s.eye.x * 100.0, s.eye.z * 100.0) * 0.01 + OVER_LAND
+	var over := s.eye.y - ground
+	if over < OVER_LAND * 2.0:
+		# (a soft maximum: at the ground's margin it rides over it by a little, high over it not at all)
+		var up := log(1.0 + exp(-over / (OVER_LAND * 0.5))) * OVER_LAND * 0.5
+		s.eye.y += up
+		s.at.y += up
+	return s
 
 
 ## How far round a camera at [param speed] (°/s) has gone [param held] seconds into its turn, coming up to that speed from still
@@ -166,11 +218,16 @@ static func street_of(entry: Dictionary, box: AABB, streets: Array, draw: float,
 	for line: PackedVector3Array in streets:
 		if line.size() < 2:
 			continue
-		var a := Vector2(line[0].x, line[0].z)
-		var b := Vector2(line[line.size() - 1].x, line[line.size() - 1].z)
+		# (a lane that winds is as near as the nearest of it, and as long as it is to walk)
 		var m := Vector2(mid.x, mid.z)
-		var on := Geometry2D.get_closest_point_to_segment(m, a, b)
-		if on.distance_to(m) <= near and a.distance_to(b) >= half * 0.5:
+		var off := INF
+		var long := 0.0
+		for i in line.size() - 1:
+			var a := Vector2(line[i].x, line[i].z)
+			var b := Vector2(line[i + 1].x, line[i + 1].z)
+			off = minf(off, Geometry2D.get_closest_point_to_segment(m, a, b).distance_to(m))
+			long += a.distance_to(b)
+		if off <= near and long >= half * 0.5:
 			picks.append(line)
 	if picks.is_empty():
 		return PackedVector3Array()
@@ -181,8 +238,14 @@ static func street_of(entry: Dictionary, box: AABB, streets: Array, draw: float,
 ## from a little before the street's nearest point to [param mid] (by [param draw], 0 to 1), drifting along it at its speed,
 ## the way [param draw2] says, stopping short of its end; its lens its height over the ground there, looking along it and up by
 ## its rise.
-static func down_street(since: float, entry: Dictionary, line: PackedVector3Array, mid: Vector3, draw: float, draw2: float) \
-		-> EyeShot:
+##
+## Never higher than [param highest] (m; 0: as high as it says). Down one that [param winds] it looks at the lane a little ahead
+## of it, round its bends, its eye's height eased over its bumps.
+static func down_street(since: float, entry: Dictionary, line: PackedVector3Array, mid: Vector3, draw: float, draw2: float,
+		winds := false, highest := 0.0) -> EyeShot:
+	var eye_height := Cameras.value(entry, "height") * 0.01
+	if highest > 0.0:
+		eye_height = minf(eye_height, highest)
 	var lengths := PackedFloat32Array([0.0])
 	for i in range(1, line.size()):
 		lengths.append(lengths[i - 1] + Vector2(line[i].x - line[i - 1].x, line[i].z - line[i - 1].z).length())
@@ -198,15 +261,52 @@ static func down_street(since: float, entry: Dictionary, line: PackedVector3Arra
 	var begin := nearest - heading * lerpf(0.08, 0.22, draw) * total
 	var along := clampf(begin + heading * Cameras.value(entry, "speed") * 0.01 * maxf(since, 0.0), total * ENDS,
 		total * (1.0 - ENDS))
+	if winds:
+		var here := _smooth_on(line, lengths, along)
+		var then := _smooth_on(line, lengths, along + heading * AHEAD_LANE)
+		var high := Vector3.UP * eye_height
+		var off := then - here
+		var flat := Vector3(off.x, 0.0, off.z)
+		return EyeShot.of(here + high, here + high + flat + Vector3.UP * (off.y * 0.5 + tan(deg_to_rad(Cameras.value(entry,
+			"rise"))) * flat.length()), Cameras.value(entry, "lens"), Cameras.value(entry, "miniature"))
 	var k := 1
 	while k < line.size() - 1 and lengths[k] < along:
 		k += 1
 	var f := (along - lengths[k - 1]) / maxf(lengths[k] - lengths[k - 1], 0.000001)
 	var ground := line[k - 1].lerp(line[k], clampf(f, 0.0, 1.0))
 	var way := Vector3(line[k].x - line[k - 1].x, 0.0, line[k].z - line[k - 1].z).normalized() * heading
-	var eye := ground + Vector3.UP * Cameras.value(entry, "height") * 0.01
+	var eye := ground + Vector3.UP * eye_height
 	var aim := eye + way * AHEAD + Vector3.UP * tan(deg_to_rad(Cameras.value(entry, "rise"))) * AHEAD
 	return EyeShot.of(eye, aim, Cameras.value(entry, "lens"), Cameras.value(entry, "miniature"))
+
+
+## The place [param d] (m) along [param line] (its points [param lengths] along it), past either end straight on, averaged over a
+## little of it either side, so what follows it turns smoothly.
+static func _smooth_on(line: PackedVector3Array, lengths: PackedFloat32Array, d: float) -> Vector3:
+	var out := Vector3.ZERO
+	var all := 0.0
+	for i in range(-4, 5):
+		var w := 1.0 - absf(float(i)) / 5.0
+		out += _on(line, lengths, d + float(i) * 0.03) * w
+		all += w
+	return out / all
+
+
+static func _on(line: PackedVector3Array, lengths: PackedFloat32Array, d: float) -> Vector3:
+	var n := line.size()
+	var i := clampi(lengths.bsearch(d), 1, n - 1)
+	var span := maxf(lengths[i] - lengths[i - 1], 0.000001)
+	return line[i - 1] + (line[i] - line[i - 1]) * ((d - lengths[i - 1]) / span)
+
+
+## Whether [param line] bends away from the straight between its ends.
+static func winding(line: PackedVector3Array) -> bool:
+	var a := Vector2(line[0].x, line[0].z)
+	var b := Vector2(line[line.size() - 1].x, line[line.size() - 1].z)
+	for p in line:
+		if Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b).distance_to(Vector2(p.x, p.z)) > STRAIGHT:
+			return true
+	return false
 
 
 ## The shot of entry [param entry] (the [param index]th of its list) at show time [param t], its turn begun at [param since], over
@@ -222,6 +322,7 @@ static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, street
 	var k := Taken.new()
 	k.entry = entry
 	var fields: Dictionary = Registry.field(Cameras.REGISTRY, String(entry.get("sort", "")), "fields", {})
+	k.out = Cameras.value(entry, "out") if fields.has("out") else 0.0
 	k.glide = Cameras.value(entry, "glide") if fields.has("glide") else 0.0
 	k.change = CHANGES.get(Cameras.choice(entry, "transition"), Change.DISSOLVE) if fields.has("transition") else Change.FLY
 	match String(entry.get("sort", "")):
@@ -232,6 +333,7 @@ static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, street
 			k.line = street_of(entry, box, streets, Roll.unit(seed, "street %d" % index), width)
 			if k.line.size() >= 2:
 				k.way = Way.STREET
+				k.winds = winding(k.line)
 				k.draw = Roll.unit(seed, "street start %d" % index)
 				k.draw2 = Roll.unit(seed, "street way %d" % index)
 			else:
@@ -247,14 +349,26 @@ static func taken(list: Array, seed: int, box: AABB, streets: Array, width := 2.
 	return out
 
 
-## The shot of [param k] at show time [param t], its turn begun at [param since], over what fills [param box].
-static func of_taken(t: float, since: float, k: Taken, box: AABB, width := 2.6) -> EyeShot:
+## The shot of [param k] at show time [param t], its turn begun at [param since], over what fills [param box]; [param far] where
+## there is land to see past it ([method outward]), [param land] that land.
+static func of_taken(t: float, since: float, k: Taken, box: AABB, width := 2.6, far := false, land: Landform = null) -> EyeShot:
+	var s: EyeShot
 	match k.way:
 		Way.DISTRICT:
-			return district(t, k.entry, box, k.draw, width)
+			s = district(t, k.entry, box, k.draw, width)
 		Way.STREET:
-			return down_street(t - since, k.entry, k.line, box.get_center(), k.draw, k.draw2)
-	return shot(t, k.entry, box, width, since)
+			return down_street(t - since, k.entry, k.line, box.get_center(), k.draw, k.draw2, k.winds, box.size.y * LOW_SHARE)
+		_:
+			s = shot(t, k.entry, box, width, since)
+	if not far:
+		return s
+	s.mini *= FAR_MINI
+	return clear_of(outward(s, k.out), land)
+
+
+## How much of its camera's Miniature is left where there is land to see past the place: the country is the picture, not a blur
+## round a model.
+const FAR_MINI := 0.45
 
 
 ## The shot the eye is flown by at show time [param t] ([method seen]'s `shot`).
@@ -267,16 +381,17 @@ static func turned(t: float, list: Array, length: float, seed: int, box: AABB, t
 ## (the format's in force) taking turns drawn with [param seed], over what fills [param box], each as [param takes] takes it
 ## ([method taken], in the list's order): the turn's own shot, the one before handing over to it by that one's Transition over
 ## its Transition over, eased - the shot before dissolving away over it, flown from, or shown until the frame is black and the
-## turn's own coming out of it. [param starts] is [method Cameras.turn_starts]' answer where kept.
+## turn's own coming out of it. [param starts] is [method Cameras.turn_starts]' answer where kept, [param far] and [param land] as
+## [method of_taken] takes them.
 static func seen(t: float, list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width := 2.6,
-		starts: Array = []) -> Seen:
+		starts: Array = [], far := false, land: Landform = null) -> Seen:
 	var out := Seen.new()
 	var turn := Cameras.turns_at(list, t, length, seed, starts)
 	if turn == null or turn.index >= takes.size():
 		out.shot = shot(t, {}, box, width)
 		return out
 	var now := takes[turn.index]
-	out.shot = of_taken(t, turn.t0, now, box, width)
+	out.shot = of_taken(t, turn.t0, now, box, width, far, land)
 	if turn.before.is_empty() or turn.before_index >= takes.size():
 		return out
 	# the camera handing over says how: its Transition, over its Transition over
@@ -284,7 +399,7 @@ static func seen(t: float, list: Array, length: float, seed: int, box: AABB, tak
 	var u := (t - turn.t0) / going.glide if going.glide > 0.0 else 1.0
 	if u >= 1.0:
 		return out
-	var was := of_taken(t, turn.before_t0, going, box, width)
+	var was := of_taken(t, turn.before_t0, going, box, width, far, land)
 	match going.change:
 		Change.FLY:
 			out.shot = was.toward(out.shot, Hands.smooth(u), box.get_center())
@@ -309,6 +424,9 @@ func took_parts() -> void:
 	_stood = Callable(who, "stood_box") if who != null else Callable()
 	var ways: Object = format.answerer("streets")
 	_streets = Callable(ways, "streets") if ways != null else Callable()
+	var lands: Object = format.answerer("land_under")
+	_asks_land = Callable(lands, "land_under") if lands != null else Callable()
+	_asks_reach = Callable(lands, "world_reach") if lands != null and format.answerer("world_reach") == lands else Callable()
 
 
 func took_document(doc: Dictionary, _changed: PackedStringArray) -> void:
@@ -399,10 +517,12 @@ func after_advance(_delta: float) -> void:
 		_starts_of = of
 		_streets_of = [streets, box]
 		_starts = Cameras.turn_starts(list, length, _seed)
+		_reach = float(_asks_reach.call()) if _asks_reach.is_valid() else 0.0
+		_land = _asks_land.call() as Landform if _asks_land.is_valid() and _reach > 0.0 else null
 		_takes = taken(list, _seed, box, streets, _width)
 	var v: Seen = null
 	if not _starts.is_empty():
-		v = seen(format.now(), list, length, _seed, box, _takes, _width, _starts)
+		v = seen(format.now(), list, length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land)
 	else:
 		v = Seen.new()
 		v.shot = shot(format.now(), _force.entry(format.feed.cameras if format.feed != null else [], format.key, _sort), box,
@@ -416,7 +536,7 @@ func after_advance(_delta: float) -> void:
 	cam.fov = s.fov
 	# (the tilt-shift sheet hangs inside the near plane's reach: nearer than it, the sheet is clipped away)
 	cam.near = sheet * 0.4
-	cam.far = maxf(s.eye.distance_to(s.at) * 6.0, 10.0)
+	cam.far = maxf(maxf(s.eye.distance_to(s.at) * 6.0, 10.0), _reach * 1.5)
 	if _mini != null:
 		_mini.far = sheet
 		_mini.before(s, _aspect)
@@ -457,7 +577,7 @@ func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
 	_away_cam.keep_aspect = cam.keep_aspect
 	_away_cam.fov = v.away.fov
 	_away_cam.near = sheet * 0.4
-	_away_cam.far = maxf(v.away.eye.distance_to(v.away.at) * 6.0, 10.0)
+	_away_cam.far = maxf(maxf(v.away.eye.distance_to(v.away.at) * 6.0, 10.0), _reach * 1.5)
 	_away_mini.far = sheet
 	_away_mini.before(v.away, _aspect)
 	_away_rect.modulate = Color(1.0, 1.0, 1.0, v.away_alpha)

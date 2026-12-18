@@ -19,7 +19,8 @@ class_name NoteCards
 
 ## The components whose settings are a card any workspace can show, in the order they stand: the rows of
 ## [constant Components.REGISTRY] that name a `script`. What produces the text stands above what shows it.
-const KEYS := ["table", "cartoon", "direction", "agents", "reference", "voice", "voice_training", "sound", "crowd", "format",
+const KEYS := ["table", "cartoon", "direction", "agents", "reference", "voice", "voice_training", "sound", "distributions",
+	"format",
 	"camera",
 	"environment", "illustrations", "actor", "look", "bookends", "youtube"]
 

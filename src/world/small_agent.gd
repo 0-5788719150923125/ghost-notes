@@ -26,6 +26,8 @@ const KEY := "small"
 const BLOCK := "agents"
 ## The most small agents a note has.
 const MOST := 8
+## The most of each that fly ([method flock]).
+const MANY_MOST := 8
 ## What an agent keeps of its own beside its values.
 const OWN_KEYS := ["name", "seed", "locked", "off"]
 ## The longest name.
@@ -184,6 +186,15 @@ static func list_of(blocks: Dictionary) -> Array:
 ## The agents of [param list] that fly: none set aside.
 static func in_use(list: Array) -> Array:
 	return list.filter(func(a: Variant) -> bool: return a is Dictionary and (a as Dictionary).get("off") != true)
+
+
+## [param list] with each of them [param many] times over, every one after the first with a number of its own: a flock of each.
+static func flock(list: Array, many: int) -> Array:
+	var out: Array = []
+	for i in clampi(many, 1, MANY_MOST):
+		for a: Dictionary in list:
+			out.append(a if i == 0 else a.merged({"seed": absi(hash([int(a.get("seed", 0)), i, "flock"])) % 1000000}, true))
+	return out
 
 
 ## What a new agent of kind [param key] is called (its `named`): [constant KIND]'s where it is no kind there is.

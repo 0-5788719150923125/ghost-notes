@@ -130,6 +130,35 @@ static func elements_of(file: Variant, seed: int, notes := PackedStringArray()) 
 	return of(String(keys[posmod(hash([seed, "air field"]), keys.size())]), seed, notes)
 
 
+## Air [param elements] (as [method elements_of] gives them) under sky [param sky] ([SkyField]; {}: as they are): mist takes the
+## color of the sky it is seen against and hides little, and the veil toward the horizon is left to the sky's own haze.
+static func under(elements: Array, sky: Dictionary) -> Array:
+	if sky.is_empty():
+		return elements
+	var out: Array = []
+	for e: Dictionary in elements:
+		var own := e.duplicate()
+		if String(own["kind"]) == "low_fog":
+			own["color"] = "#" + Color.html(String(own.get("color", sky["horizon"]))).lerp(Color.html(String(sky["horizon"])),
+				0.8).to_html(false)
+			own["density"] = float(own.get("density", 0.1)) \
+				* (VEIL_LEFT if float(own.get("height", 0.0)) > VEIL_FROM else MIST_LEFT)
+			if not own.has("most"):
+				own["most"] = MIST_MOST
+		out.append(own)
+	return out
+
+
+## Fog lying deeper than this (cm) is a veil over everything, and how much of it is left under a sky, whose haze is its own.
+const VEIL_FROM := 15.0
+const VEIL_LEFT := 0.15
+## ...and of the mist in the low places, which the sun lights.
+const MIST_LEFT := 0.35
+## The most any of it hides of what is behind it, where its field says nothing: lit by a sun it is bright, and a hollow it lies in
+## is deep.
+const MIST_MOST := 0.3
+
+
 ## The land an episode whose `distributions.json` is [param file] stands on, drawn with its number [param seed]: the land field
 ## `seen.land` names, or the land written there (its numbers may be rolls), [param color] where it says none; {} for level ground.
 static func land_of(file: Variant, seed: int, color := "#0b0d12", notes := PackedStringArray()) -> Dictionary:

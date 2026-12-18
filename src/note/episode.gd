@@ -286,6 +286,10 @@ func problems() -> PackedStringArray:
 			out.append("%s does not parse as JSON" % file_of(step).get_file())
 	for named: String in pipeline.checks:
 		out.append_array(PackedStringArray(DataPath.strings(fact(named))))
+	if take_matches():
+		var cut := cut_said(int((_take_side() as Dictionary).get("cut", 0)))
+		if not cut.is_empty():
+			out.append(cut)
 	for step: String in steps():
 		if stale(step):
 			out.append("%s is stale: made from something that has changed since%s" % [step, " (kept)" if kept(step) else ""])
@@ -342,6 +346,12 @@ func keep_take(wav: String) -> String:
 	if not Files.copy(wav, take_file()).is_empty():
 		return "could not keep the take"
 	return _put(take_file().get_basename() + ".json", JSON.stringify(side))
+
+
+## What is said of a take whose last [param words] words its end cut off (its sidecar's `cut`), "" for none.
+static func cut_said(words: int) -> String:
+	return "" if words <= 0 else ("The reading runs past the end of the video: its last %d word%s cut. Write it shorter, "
+		+ "or give the Intro and outro a longer Length.") % [words, " is" if words == 1 else "s are"]
 
 
 # --- what its agent made first --------------------------------------------------------------

@@ -183,11 +183,14 @@ void fragment() {
 		// as many steps as its depth is crossed, at least a few: a thin layer looked down through takes few
 		float seg = spans[at].y - t0;
 		int n_steps = clamp(int(ceil(seg / max(band[at].y * 0.35, 0.005))), 4, steps);
-		float dt = seg / float(n_steps);
+		// (over land that rises and falls a layer lying on it is a thin skin at the end of a long line: the steps close up toward it)
+		float close = mix(1.0, 4.0, smoothstep(4.0, 14.0, seg / max(band[at].y, 0.001)));
 		// an eye inside it: clear near by
 		float clear = (ro.y >= span[at].x && ro.y <= span[at].y) ? CLEAR * band[at].y : 0.0;
 		for (int s = 0; s < n_steps; s++) {
-			float t = t0 + (float(s) + jitter) * dt;
+			float from = 1.0 - pow(1.0 - float(s) / float(n_steps), close);
+			float dt = (1.0 - pow(1.0 - float(s + 1) / float(n_steps), close) - from) * seg;
+			float t = t0 + from * seg + jitter * dt;
 			vec3 p = ro + rd * t;
 			float up;
 			float d = fl_thick(at, p, up);

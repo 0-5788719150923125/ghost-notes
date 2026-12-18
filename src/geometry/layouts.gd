@@ -11,6 +11,9 @@ class_name Layouts
 ## a layout with streets hands them too, the lines `along` follows. A region it fills is a rectangle or a disc (`shape`), less
 ## the `holes` written for it, where no point stands.
 ##
+## A layout laid over a land's tiles ([Tiles]; a distribution's `tiles`, handed as `rings`) runs from tile to tile with nothing
+## repeated and no seam: `scatter` and `fields`. Every other lies where its numbers put it, however far that is.
+##
 ## `on` (points on the things another distribution stood) and `along` a distribution's streets are worked by [Distribution],
 ## which has the other's instances; [method points] makes every other.
 ##
@@ -36,6 +39,10 @@ class Points:
 	var streets := PackedVector2Array()
 	## The box the layout fills (cm).
 	var extent := Rect2()
+	## Whether [member streets] wind: a pair beginning where the one before it ends is the same street going on.
+	var winding := false
+	## How much wider each point's thing is made, for those left out round it far off ([method Tiles.scattered]); none: as it is.
+	var bulk := PackedFloat32Array()
 
 	func count() -> int:
 		return at.size()
@@ -66,8 +73,56 @@ class Points:
 			names[k] = col
 
 
+## Places kept by the square they are in, to ask what is near a place without asking them all.
+class Buckets:
+	extends RefCounted
+	var _cell := 1.0
+	var _in := {}
+
+	func _init(cell: float) -> void:
+		_cell = maxf(cell, 0.01)
+
+	## [param who] put at [param p]; [param mid] is kept beside it (where the whole of it is).
+	func put(p: Vector2, who: int, mid := Vector2.INF) -> void:
+		var c := Vector2i(floori(p.x / _cell), floori(p.y / _cell))
+		if not _in.has(c):
+			_in[c] = []
+		(_in[c] as Array).append([p, who, mid])
+
+	## Everything put in the squares within [param most] cm of [param p]: each `[where, who, mid]`.
+	func about(p: Vector2, most: float) -> Array:
+		var r := ceili(most / _cell)
+		var c := Vector2i(floori(p.x / _cell), floori(p.y / _cell))
+		var out: Array = []
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if _in.has(c + Vector2i(dx, dy)):
+					out.append_array(_in[c + Vector2i(dx, dy)])
+		return out
+
+	## How far the nearest place to [param p] is, within [param most] cm (INF: none), leaving out those put as [param but].
+	func nearest(p: Vector2, most: float, but := -1) -> float:
+		var r := ceili(most / _cell)
+		var c := Vector2i(floori(p.x / _cell), floori(p.y / _cell))
+		var best := most * most
+		var found := false
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				for e: Array in _in.get(c + Vector2i(dx, dy), []):
+					var d := (e[0] as Vector2).distance_squared_to(p)
+					if int(e[1]) != but and d < best:
+						best = d
+						found = true
+		return sqrt(best) if found else INF
+
+
 ## The most points one layout makes: past it the layout stops, saying so.
 const MOST := 60000
+## Not laid over tiles ([method points]); and the layouts that can be.
+const NOT_TILED := Vector2i(-1, -1)
+const TILED := ["scatter", "fields"]
+## The layouts worked round the middle, then moved whole to their `at`.
+const MOVED := ["grid", "blocks", "scatter", "spiral", "rings"]
 
 ## A region a layout fills, or a hole in it.
 const REGION := {"type": "record", "fields": {
@@ -87,6 +142,7 @@ const REGISTRY := {
 	"grid": {"label": "Grid",
 		"blurb": "Rows and columns at an even step, over the region: a board's chips, a field's plants, a parade.",
 		"fields": {"size": {"type": "vec2", "required": true, "blurb": "How wide and deep the grid is (cm)."},
+			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Where its middle is (cm)."},
 			"step": {"type": "vec2", "required": true, "blurb": "How far apart two columns and two rows are (cm)."},
 			"jitter": {"type": "fraction", "default": 0.0,
 				"blurb": "How far each point strays from its place, a share of a step."},
@@ -97,6 +153,7 @@ const REGISTRY := {
 	"blocks": {"label": "Blocks",
 		"blurb": "A city's grid: blocks of different sizes between streets, each block cut into lots, avenues cut across on the diagonal. A point is a lot's middle, its lot its size.",
 		"fields": {"size": {"type": "vec2", "required": true, "blurb": "How wide and deep the city is (cm)."},
+			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Where its middle is (cm)."},
 			"block": {"type": "vec2", "required": true,
 				"blurb": "The least and most a block measures along a side (cm), drawn for each row and column of blocks."},
 			"street": {"type": "centimeters", "max": 40.0, "default": 1.5, "blurb": "How wide a street is (cm)."},
@@ -117,15 +174,47 @@ const REGISTRY := {
 	"scatter": {"label": "Scatter",
 		"blurb": "Points as close as `spacing` and no closer, everywhere in the region, in no order: a village, a wood, a field of stones.",
 		"fields": {"size": {"type": "vec2", "required": true, "blurb": "How wide and deep the region is (cm)."},
+			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Where its middle is (cm)."},
 			"spacing": {"type": "centimeters", "min": 0.05, "required": true,
 				"blurb": "How close two points may stand (cm)."},
 			"shape": {"type": "choice", "options": ["rect", "disc"], "default": "rect",
 				"blurb": "A rectangle, or the disc inside it."}},
 		"names": {}},
+	"lanes": {"label": "Lanes",
+		"blurb": "Lanes winding out from a middle where they meet - a green, a market, a gate - side lanes leaving them, and plots along both sides of each, every plot facing its lane: a village, a hamlet, a town that grew by itself. A point is a plot's middle, its lot its size.",
+		"fields": {"size": {"type": "vec2", "required": true,
+			"blurb": "How wide and deep the place is (cm): its lanes end there."},
+			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Where its lanes meet (cm)."},
+			"lanes": {"type": "whole", "min": 0, "max": 12, "default": 4, "blurb": "How many lanes leave the middle."},
+			"branches": {"type": "whole", "min": 0, "max": 8, "default": 2, "blurb": "How many side lanes leave each of them."},
+			"wander": {"type": "fraction", "default": 0.5, "blurb": "How much a lane winds: 0 straight."},
+			"width": {"type": "centimeters", "min": 0.1, "max": 40.0, "default": 2.0, "blurb": "How wide a lane is (cm)."},
+			"plot": {"type": "vec2", "default": [7.0, 8.0],
+				"blurb": "How wide along its lane and how deep back from it a plot is (cm)."},
+			"gap": {"type": "centimeters", "max": 60.0, "default": 1.0,
+				"blurb": "How far apart two plots along a lane stand (cm)."},
+			"green": {"type": "centimeters", "max": 200.0, "default": 8.0,
+				"blurb": "How far from the middle the first plots stand (cm): the open ground where the lanes meet."},
+			"lines": {"type": "list", "of": {"type": "list", "of": {"type": "vec2"}}, "default": [],
+				"blurb": "Lanes drawn by hand beside those that wind out, each a few points [[x, z], ...] (cm) it bends through: a road up to a gate, out over a pass. Past `size` it goes on as open road, no plot along it."}},
+		"names": {"out": "How far along its lane, 0 where it begins to 1 at its end.", "line": "Which lane, 0 to 1.",
+			"edge": "How far the plot's middle is from its lane's edge (cm)."}},
+	"fields": {"label": "Fields",
+		"blurb": "A patchwork of fields, no two alike, and points along the lines between them - hedges, walls, fences, the trees of a hedgerow. The land painted with `fields` as large is painted in the same patchwork.",
+		"fields": {"size": {"type": "vec2", "default": [250.0, 250.0],
+				"blurb": "How wide and deep the patchwork is (cm); the tiles it is laid over, where its row has `tiles`."},
+			"field": {"type": "centimeters", "min": 4.0, "max": 400.0, "default": 40.0,
+				"blurb": "How far across a field is (cm)."},
+			"spacing": {"type": "centimeters", "min": 0.05, "required": true,
+				"blurb": "How far apart two points stand along a line (cm)."}},
+		"names": {"out": "How far along its line, 0 to 1.",
+			"line": "The line's own number, 0 to 1: every point of one line has the same.",
+			"step": "How far it is to the next point along the line (cm): a piece this deep meets the next."}},
 	"spiral": {"label": "Spiral",
 		"blurb": "Arms winding out from a middle with open ground between them - water, a park, nothing - like a vortex or a galaxy. Each point faces along its arm.",
 		"fields": {"radius": {"type": "centimeters", "min": 1.0, "required": true,
 				"blurb": "How far out the arms reach (cm)."},
+			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Where its middle is (cm)."},
 			"inner": {"type": "centimeters", "default": 0.0,
 				"blurb": "How far out the arms begin (cm): inside it, the middle is open."},
 			"arms": {"type": "whole", "min": 1, "max": 12, "default": 3, "blurb": "How many arms."},
@@ -141,6 +230,7 @@ const REGISTRY := {
 		"blurb": "Rings of lots round a middle with ring roads between them: a city round a hill, a castle's walls, a target.",
 		"fields": {"radius": {"type": "centimeters", "min": 1.0, "required": true,
 				"blurb": "How far out the outermost ring reaches (cm)."},
+			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Where its middle is (cm)."},
 			"inner": {"type": "centimeters", "default": 0.0, "blurb": "How far out the first ring begins (cm)."},
 			"rings": {"type": "whole", "min": 1, "max": 40, "default": 4, "blurb": "How many rings."},
 			"road": {"type": "centimeters", "max": 40.0, "default": 1.5,
@@ -151,22 +241,35 @@ const REGISTRY := {
 			"edge": "How far the point is from the nearer road (cm)."}},
 	"along": {"label": "Along",
 		"blurb": "Points at an even step along lines: the `points` written, or the streets of the distribution `of` names - lamps down a road, trees along a river. Each faces along its line.",
-		"fields": {"points": {"type": "points", "default": [],
+		"fields": {"points": {"type": "list", "of": {"type": "vec2"}, "default": [],
 				"blurb": "A line's points, [[x, z], ...] (cm); none where `of` names a distribution whose streets it follows."},
 			"of": {"type": "key", "default": "", "blurb": "The distribution whose streets it follows, written before this one."},
 			"spacing": {"type": "centimeters", "min": 0.05, "required": true,
 				"blurb": "How far apart two points stand along a line (cm)."},
 			"side": {"type": "centimeters", "max": 100.0, "default": 0.0,
-				"blurb": "How far to each side of the line the points stand (cm; 0: on it)."}},
-		"names": {"out": "How far along its line, 0 to 1.", "line": "Which line, 0 to 1."}},
+				"blurb": "How far to each side of the line the points stand (cm; 0: on it)."},
+			"at": {"type": "choice", "options": ["steps", "between", "corners"], "default": "steps",
+				"blurb": "`steps` a point at each step and both ends; `between` one in the middle of each step, so pieces as deep as `step` meet end to end all along it - a wall, a fence; `corners` one at each point the line bends at - a wall's towers."},
+			"closed": {"type": "toggle", "default": false,
+				"blurb": "Whether the line written comes back to its first point: a wall all round."}},
+		"names": {"out": "How far along its line, 0 to 1.", "line": "Which line, 0 to 1.",
+			"step": "How far it is to the next point along the line (cm)."}},
 	"on": {"label": "On",
 		"blurb": "Points on the things another distribution stood: on their tops, up their sides, at their feet - the lights on a city's roofs and ledges, birds on the trees.",
 		"fields": {"of": {"type": "key", "required": true, "blurb": "The distribution they stand on, written before this one."},
-			"where": {"type": "choice", "options": ["top", "side", "foot"], "default": "top",
-				"blurb": "On top of each, somewhere up its sides, or on the ground at its foot."},
+			"where": {"type": "choice", "options": ["top", "side", "foot", "round", "rim"], "default": "top",
+				"blurb": "On top of each, somewhere up its sides, or on the ground at its foot; `round` all round it on the ground, `out` from its sides, a point every `spacing`, each facing along its side - a garden's fence, a hedge; `rim` the same round the edge of its top - battlements."},
 			"count": {"type": "vec2", "default": [1.0, 1.0],
-				"blurb": "The least and most points on each thing, drawn for each (a fraction is a chance of one more)."}},
-		"names": {"on_h": "How tall the thing it stands on is (cm).", "up": "How far up the thing, 0 its foot to 1 its top."}},
+				"blurb": "The least and most points on each thing, drawn for each (a fraction is a chance of one more); `round` and `rim`: a chance, 0 to 1, that a thing has them at all, drawn between the two."},
+			"spacing": {"type": "centimeters", "min": 0.05, "default": 1.0,
+				"blurb": "How far apart two points stand, `round` and `rim` (cm)."},
+			"out": {"type": "centimeters", "min": -20.0, "max": 100.0, "default": 1.0,
+				"blurb": "How far out from its sides they stand, `round` (cm); `rim` from the edge of its top, below 0 in from it."},
+			"gate": {"type": "fraction", "default": 0.0,
+				"blurb": "`round`: how much of the side it faces is left open in the middle, a way in."}},
+		"names": {"on_h": "How tall the thing it stands on is (cm).", "up": "How far up the thing, 0 its foot to 1 its top.",
+			"step": "How far it is to the next point round it (cm): a piece this deep meets the next.",
+			"on_own": "The number of the thing it stands on, 0 to 1: every point on one thing has the same."}},
 }
 
 ## Each layout as the shape a distribution's `layout` is checked by ([Schema] `one_of`, by `use`).
@@ -186,7 +289,10 @@ static func _shapes() -> Dictionary:
 
 ## The points layout [param spec] makes (its `use` and its numbers, as its row's fields say, every default laid in), drawn from
 ## [param seed]. `on` and `along` a distribution are [Distribution]'s; asked here, they make none.
-static func points(spec: Dictionary, seed: int) -> Points:
+##
+## Over a land's tiles where [param rings] (the nearest and farthest tiles out, x to y) is handed: fewer far off as [param thin]
+## says ([method Tiles.kept]), [param share] of them all.
+static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array = [], share := 1.0) -> Points:
 	var use := String(spec.get("use", ""))
 	var out := Points.new()
 	match use:
@@ -198,6 +304,12 @@ static func points(spec: Dictionary, seed: int) -> Points:
 			_grid(spec, seed, out)
 		"blocks":
 			_blocks(spec, seed, out)
+		"lanes":
+			_lanes(spec, seed, out)
+		"fields":
+			_fields(spec, seed, rings, thin, share, out)
+		"scatter" when rings != NOT_TILED:
+			Tiles.scattered(rings.x, rings.y, float(spec.get("spacing", 1.0)), seed, thin, share, out)
 		"scatter":
 			var size := _v2(spec, "size", Vector2.ONE)
 			var disc := String(spec.get("shape", "rect")) == "disc"
@@ -213,7 +325,11 @@ static func points(spec: Dictionary, seed: int) -> Points:
 			var pts := PackedVector2Array()
 			for p: Variant in spec.get("points", []):
 				pts.append(Vector2(float((p as Array)[0]), float((p as Array)[1])))
-			if pts.size() >= 2:
+			if pts.size() >= 2 and bool(spec.get("closed", false)):
+				pts.append(pts[0])
+			if pts.size() >= 2 and String(spec.get("at", "steps")) != "steps":
+				along_chain(pts, spec, 0.0, out)
+			elif pts.size() >= 2:
 				var lines := PackedVector2Array()
 				for i in pts.size() - 1:
 					lines.append(pts[i])
@@ -221,6 +337,14 @@ static func points(spec: Dictionary, seed: int) -> Points:
 				along(lines, float(spec.get("spacing", 1.0)), float(spec.get("side", 0.0)), out)
 		_:
 			pass
+	if MOVED.has(use) and rings == NOT_TILED:
+		var by := _v2(spec, "at", Vector2.ZERO)
+		if by != Vector2.ZERO:
+			for i in out.at.size():
+				out.at[i] += by
+			for i in out.streets.size():
+				out.streets[i] += by
+			out.extent.position += by
 	return without_holes(out, spec.get("holes", []) as Array)
 
 
@@ -230,6 +354,7 @@ static func without_holes(from: Points, holes: Array) -> Points:
 		return from
 	var out := Points.new()
 	out.streets = from.streets
+	out.winding = from.winding
 	out.extent = from.extent
 	for i in from.count():
 		var p := from.at[i]
@@ -241,6 +366,8 @@ static func without_holes(from: Points, holes: Array) -> Points:
 			for k: Variant in from.names:
 				said[k] = (from.names[k] as PackedFloat32Array)[i]
 			out.add(p, from.lot[i], from.yaw[i], said, from.base[i] if i < from.base.size() else 0.0)
+			if i < from.bulk.size():
+				out.bulk.append(from.bulk[i])
 	return out
 
 
@@ -280,6 +407,84 @@ static func along(lines: PackedVector2Array, spacing: float, side: float, out: P
 			else:
 				out.add(p, Vector2.ZERO, yaw, said)
 		out.extent = (out.extent if out.extent.has_area() else Rect2(a, Vector2.ZERO)).expand(a).expand(b)
+
+
+## Points along the streets [param lines] (pairs of ends) that wind ([member Points.winding]): each street followed whole round
+## its bends ([method along_chain], as [param spec] says).
+static func along_winding(lines: PackedVector2Array, spec: Dictionary, out: Points) -> void:
+	var all := chains(lines)
+	for i in all.size():
+		along_chain(all[i], spec, float(i) / float(maxi(all.size() - 1, 1)), out)
+
+
+## The streets [param lines] (pairs of ends) as whole lines: a pair beginning where the one before it ends goes on with it.
+static func chains(lines: PackedVector2Array) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var cur := PackedVector2Array()
+	for k in lines.size() / 2:
+		if cur.is_empty() or not cur[cur.size() - 1].is_equal_approx(lines[k * 2]):
+			if cur.size() >= 2:
+				out.append(cur)
+			cur = PackedVector2Array([lines[k * 2]])
+		cur.append(lines[k * 2 + 1])
+	if cur.size() >= 2:
+		out.append(cur)
+	return out
+
+
+## Points along the one line [param pts], round its bends, numbered [param line] (0 to 1), as [param spec] (`along`'s numbers)
+## says: its `spacing`, `side` and `at`.
+static func along_chain(pts: PackedVector2Array, spec: Dictionary, line: float, out: Points) -> void:
+	var spacing := maxf(float(spec.get("spacing", 1.0)), 0.05)
+	var side := float(spec.get("side", 0.0))
+	var at := String(spec.get("at", "steps"))
+	if at == "corners":
+		var shut := pts[0].is_equal_approx(pts[pts.size() - 1])
+		for i in pts.size() - (1 if shut else 0):
+			var next := pts[mini(i + 1, pts.size() - 1)] - pts[mini(i, pts.size() - 2)]
+			_put(pts[i], next.normalized(), side,
+				{"out": float(i) / float(maxi(pts.size() - 1, 1)), "line": line, "step": spacing}, out)
+		return
+	if at == "between":
+		# each straight of it in whole pieces, so a piece never cuts a corner
+		for i in pts.size() - 1:
+			var length := pts[i].distance_to(pts[i + 1])
+			if length < 0.001:
+				continue
+			var n := maxi(1, roundi(length / spacing))
+			for k in n:
+				var f := (float(k) + 0.5) / float(n)
+				_put(pts[i].lerp(pts[i + 1], f), (pts[i + 1] - pts[i]) / length, side,
+					{"out": (float(i) + f) / float(pts.size() - 1), "line": line, "step": length / n}, out)
+		return
+	var total := 0.0
+	for i in pts.size() - 1:
+		total += pts[i].distance_to(pts[i + 1])
+	var steps := maxi(1, int(floor(total / spacing)))
+	var gone := 0.0
+	var seg := 0
+	for k in steps + 1:
+		var want := total * float(k) / float(steps)
+		while seg < pts.size() - 2 and gone + pts[seg].distance_to(pts[seg + 1]) < want:
+			gone += pts[seg].distance_to(pts[seg + 1])
+			seg += 1
+		var length := maxf(pts[seg].distance_to(pts[seg + 1]), 0.0001)
+		_put(pts[seg].lerp(pts[seg + 1], clampf((want - gone) / length, 0.0, 1.0)), (pts[seg + 1] - pts[seg]) / length, side,
+			{"out": float(k) / float(steps), "line": line, "step": total / steps}, out)
+
+
+## A point at [param p] of a line running [param dir], or one [param side] to each side of it, facing along it.
+static func _put(p: Vector2, dir: Vector2, side: float, said: Dictionary, out: Points) -> void:
+	if out.count() >= MOST:
+		return
+	var yaw := rad_to_deg(atan2(dir.x, dir.y))
+	out.extent = (out.extent if out.extent.has_area() else Rect2(p - Vector2.ONE * 0.01, Vector2.ONE * 0.02)).expand(p)
+	if side > 0.0:
+		var across := Vector2(-dir.y, dir.x)
+		out.add(p + across * side, Vector2.ZERO, yaw, said)
+		out.add(p - across * side, Vector2.ZERO, yaw + 180.0, said)
+	else:
+		out.add(p, Vector2.ZERO, yaw, said)
 
 
 ## Points no closer than [param spacing] filling [param box], in no order (Bridson's sampling): the same box, spacing, seed and
@@ -450,6 +655,164 @@ static func _blocks(spec: Dictionary, seed: int, out: Points) -> void:
 		for i in streets.size():
 			streets[i] = streets[i].rotated(-turn)
 	out.streets = streets
+
+
+## How long a piece of a winding lane is (cm), and how far it turns from one to the next at the most (radians).
+const LANE_PIECE := 3.0
+const LANE_TURN := 0.16
+
+
+static func _lanes(spec: Dictionary, seed: int, out: Points) -> void:
+	var size := _v2(spec, "size", Vector2(100.0, 100.0))
+	var at := _v2(spec, "at", Vector2.ZERO)
+	var width := float(spec.get("width", 2.0))
+	var plot := _v2(spec, "plot", Vector2(7.0, 8.0)).max(Vector2(0.2, 0.2))
+	var gap := float(spec.get("gap", 1.0))
+	var green := float(spec.get("green", 8.0))
+	var wander := float(spec.get("wander", 0.5))
+	var dice := Roll.rng(seed, "lanes")
+	out.winding = true
+	out.extent = Rect2(at - size * 0.5, size)
+	var ways: Array[PackedVector2Array] = []
+	for l: Variant in spec.get("lines", []):
+		var pts := PackedVector2Array()
+		for p: Variant in l as Array:
+			pts.append(Vector2(float((p as Array)[0]), float((p as Array)[1])))
+		if pts.size() >= 2:
+			ways.append(smoothed(pts, LANE_PIECE))
+	var n := int(spec.get("lanes", 4))
+	var first := dice.randf() * TAU
+	for i in n:
+		var ang := first + TAU * (float(i) + (dice.randf() - 0.5) * 0.45) / float(maxi(n, 1))
+		var main := _wound(at, ang, INF, wander, at, size, ways, width + plot.y, dice)
+		if main.size() < 3:
+			continue
+		ways.append(main)
+		for _b in int(spec.get("branches", 2)):
+			var from := dice.randi_range(main.size() / 5, main.size() - 2)
+			if main[from].distance_to(at) < green + plot.x:
+				continue
+			var dir := (main[from + 1] - main[from]).angle()
+			var turn := lerpf(0.9, 1.7, dice.randf()) * (1.0 if dice.randf() < 0.5 else -1.0)
+			var side := _wound(main[from], dir + turn, size.length() * lerpf(0.12, 0.3, dice.randf()), wander, at, size, ways,
+				width + plot.y, dice)
+			if side.size() >= 4:
+				ways.append(side)
+	for w in ways:
+		for k in w.size() - 1:
+			out.streets.append(w[k])
+			out.streets.append(w[k + 1])
+	# the plots: down each lane on both sides, none on another lane or on a plot already there
+	var near := Buckets.new(maxf(plot.length(), 4.0))
+	var lanes := Buckets.new(maxf(plot.length(), 4.0))
+	for wi in ways.size():
+		for q in ways[wi]:
+			lanes.put(q, wi)
+	var half := plot.length() * 0.5
+	for wi in ways.size():
+		var way := ways[wi]
+		var total := 0.0
+		for k in way.size() - 1:
+			total += way[k].distance_to(way[k + 1])
+		for s: float in [1.0, -1.0]:
+			var want := (plot.x + gap) * lerpf(0.5, 1.0, dice.randf())
+			var gone := 0.0
+			var seg := 0
+			while want < total:
+				while seg < way.size() - 2 and gone + way[seg].distance_to(way[seg + 1]) < want:
+					gone += way[seg].distance_to(way[seg + 1])
+					seg += 1
+				var length := maxf(way[seg].distance_to(way[seg + 1]), 0.0001)
+				var dir := (way[seg + 1] - way[seg]) / length
+				var on := way[seg] + dir * (want - gone)
+				var across := Vector2(-dir.y, dir.x) * s
+				var p := on + across * (width * 0.5 + plot.y * 0.5)
+				want += plot.x + gap
+				if out.count() >= MOST:
+					push_error("ghost: Layouts - lanes past the most a layout makes (%d)" % MOST)
+					return
+				if p.distance_to(at) < green + plot.y * 0.5 or not out.extent.has_point(p) \
+					or near.nearest(p, plot.x * 0.5 + minf(plot.x, plot.y) * 0.45) < INF \
+					or lanes.nearest(p, minf(width * 0.5 + plot.y * 0.42, half), wi) < INF:
+					continue
+				near.put(p, 0)
+				out.add(p, plot, rad_to_deg(atan2(-across.x, -across.y)), {"out": want / total, "line":
+					float(wi) / float(maxi(ways.size() - 1, 1)), "edge": plot.y * 0.5})
+
+
+## A lane wound from [param from] the way [param ang] (radians) says, at most [param longest] cm long, till it leaves the place
+## [param size] wide round [param at] or comes within [param clear] of another of [param ways] once it is off its own start.
+static func _wound(from: Vector2, ang: float, longest: float, wander: float, at: Vector2, size: Vector2,
+		ways: Array[PackedVector2Array], clear: float, dice: RandomNumberGenerator) -> PackedVector2Array:
+	var out := PackedVector2Array([from])
+	var p := from
+	var bend := 0.0
+	var home := ang
+	var gone := 0.0
+	while gone < longest and out.size() < 4000:
+		bend = clampf(bend * 0.86 + (dice.randf() - 0.5) * LANE_TURN * wander * 1.3, -LANE_TURN, LANE_TURN)
+		# it winds, and still gets where it was going
+		ang += bend + angle_difference(ang, home) * 0.05
+		p += Vector2(cos(ang), sin(ang)) * LANE_PIECE
+		gone += LANE_PIECE
+		var off := (p - at).abs()
+		if off.x > size.x * 0.5 or off.y > size.y * 0.5:
+			break
+		if gone > clear * 2.0:
+			for w in ways:
+				for q in w:
+					if q.distance_squared_to(p) < clear * clear and q.distance_to(from) > clear:
+						return out
+		out.append(p)
+	return out
+
+
+## The line through [param pts] as a curve bending through each, a point about every [param piece] cm.
+static func smoothed(pts: PackedVector2Array, piece: float) -> PackedVector2Array:
+	var out := PackedVector2Array([pts[0]])
+	for i in pts.size() - 1:
+		var a := pts[maxi(i - 1, 0)]
+		var b := pts[i]
+		var c := pts[i + 1]
+		var d := pts[mini(i + 2, pts.size() - 1)]
+		var n := maxi(1, ceili(b.distance_to(c) / piece))
+		for k in range(1, n + 1):
+			out.append(b.cubic_interpolate(c, a, d, float(k) / float(n)))
+	return out
+
+
+static func _fields(spec: Dictionary, seed: int, rings: Vector2i, thin: Array, share: float, out: Points) -> void:
+	var field := float(spec.get("field", 40.0))
+	var spacing := maxf(float(spec.get("spacing", 1.0)), 0.05)
+	var size := _v2(spec, "size", Vector2(Tiles.ACROSS, Tiles.ACROSS))
+	var tiled := rings != NOT_TILED
+	var to := rings.y if tiled else ceili(maxf(size.x, size.y) / Tiles.ACROSS)
+	out.extent = Rect2(-Tiles.reach(to), -Tiles.reach(to), Tiles.reach(to) * 2.0, Tiles.reach(to) * 2.0) if tiled \
+		else Rect2(-size * 0.5, size)
+	for l: Array in Tiles.parcel_lines(maxi(rings.x, 0), to, field, parcel_salt(seed)):
+		var a: Vector2 = l[0]
+		var b: Vector2 = l[1]
+		var length := a.distance_to(b)
+		if length < spacing * 0.5:
+			continue
+		# far off a line is a few long pieces
+		var keep := clampf((Tiles.kept(((a + b) * 0.5).length() / Tiles.ACROSS, thin) if tiled else 1.0) * share, 0.02, 1.0)
+		var n := maxi(1, roundi(length * keep / spacing))
+		var own := WholeHash.cell(int(l[2]) * 7 + int(a.x), int(l[3]) * 13 + int(a.y), 0x77)
+		var dir := (b - a) / length
+		for k in n:
+			var f := (float(k) + 0.5) / float(n)
+			var p := a.lerp(b, f)
+			if not out.extent.has_point(p):
+				continue
+			out.add(p, Vector2.ZERO, rad_to_deg(atan2(dir.x, dir.y)), {"out": f, "line": own, "step": length / n})
+			out.bulk.append(1.0)
+
+
+## What the patchwork of fields of the episode numbered [param seed] is salted with: one for the episode, so every row's fields
+## and the ground's paint are the same patchwork.
+static func parcel_salt(seed: int) -> int:
+	return WholeHash.mixed((seed * 31 + 0x5EED) & 0xFFFFFFFF) & 0x7FFFFFFF
 
 
 static func _spiral(spec: Dictionary, seed: int, out: Points) -> void:

@@ -17,7 +17,8 @@ class_name TextField
 ## A field with no heading shows none on the card; its window is called [member window_title] then.
 ##
 ## Given an [member entry_name], it stands on its card as an entry of a list in place of its first lines ([EntryCard], as the
-## Copies card lists a copy): that name, how many words it has under it, and a click opening its window.
+## Copies card lists a copy): that name, how many words it has under it, its window opened by a click once
+## it is selected.
 ##
 ## A card that gives it the words' versions ([member versions]) has them stepped through under the words.
 ##
@@ -116,8 +117,8 @@ func _as_entry() -> void:
 	if _preview == null:
 		return
 	if not entry_name.is_empty() and _entry == null:
-		_entry = EntryCard.new(entry_name, "", _preview.tooltip_text)
-		_entry.on_click = open
+		_entry = EntryCard.new(entry_name, "", _preview.tooltip_text.replace("Click to edit.", "Double-click to edit."))
+		_entry.on_open = open
 		add_child(_entry)
 		move_child(_entry, _preview.get_index())
 	if _entry != null:

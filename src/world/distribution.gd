@@ -15,7 +15,17 @@ class_name Distribution
 ##   law      terms in order, each `{name, formula}` ([Terms], [Formula]), worked once a point, handed [constant HANDED] and every
 ##            name its layout says; a term named as one of [constant READS] is read back, a name left out its default
 ##   palette  the colors each copy may be tinted (multiplied into its own: a member to be colored is made white)
+##   colors   its parts colored apart: a part of its members (the name of a material) -> the set of colors each copy draws that
+##            part's from ([ColorSets]); a term `paint_<part>` says which, else a draw of its own; what no set colors takes
+##            `palette`
 ##   shadows  whether its copies cast them; `far` (m) past which they are not drawn; `most` copies at most
+##   tiles    the nearest and farthest tiles out its layout is laid over ([Tiles]; a `scatter` or a `fields`), where the world is
+##            more than one: a wood from the place's edge to the hills, the hedges of every field
+##
+## THE WORLD MAY BE MANY TILES (`world.tiles`: how many go out from the middle one to each side). A row laid over them is thinned
+## with distance and each copy widened for it, as the tiers say (`thin`, [WorldTiers]), and one that would place more than its
+## share is thinned evenly, never cut off part way ([method fitted]). Any layout may reach past the middle tile by its own
+## numbers.
 ##
 ## Beside the rows, `heard` names the field of sounds the episode is heard in ([SoundField]), and `seen` the air it is seen
 ## through ([AirField]: low fog, clouds, showers) and the land it stands on ([Landform], a land field of data/draws/ `land_*` or
@@ -43,6 +53,11 @@ class Placed:
 	var glow := PackedFloat32Array()
 	var tint := PackedColorArray()
 	var streets := PackedVector2Array()
+	## Whether those streets wind ([member Layouts.Points.winding]), and how wide their layout cut them (cm; 0 none).
+	var winding := false
+	var street_width := 0.0
+	## Whether it is laid over the world's tiles, or stands on or along what is: round the place, never part of it.
+	var afield := false
 	var problems := PackedStringArray()
 
 	func count() -> int:
@@ -62,7 +77,14 @@ const HANDED := {
 	"seed": "the episode's own number, the same for every point (0 to 999): added inside a noise, it makes this city's its own",
 	"ground": "how high the land is under it (cm, 0 where there is no land: the city's level)",
 	"slope": "how steep the land is there (0 level, 1 at 45 degrees)",
+	"away": "how far it is from the middle of the world (cm)",
+	"tile": "how many tiles out from the middle one it is (0 in it)",
+	"lane": "how far it is from the edge of the nearest street or lane a row before it cut (cm, below 0 on it; 999 where none is near)",
+	"clear": "how far it is from the side of the nearest thing a row before it stood (cm, below 0 inside it; 999 where none is near): `step(1, clear)` in `keep` leaves room round what stands",
 }
+## How near a lane or a thing is looked for ([constant HANDED] `lane`, `clear`): past it the name is [constant NOT_NEAR] (cm).
+const NEAR_MOST := 24.0
+const NOT_NEAR := 999.0
 ## The names a law's terms are read back by, each its default where the law leaves it out.
 const READS := {
 	"keep": "whether it is there: kept where above 0.5 (1: every point)",
@@ -79,6 +101,9 @@ const READS := {
 ## The most copies one row places, and all rows together.
 const MOST := 30000
 const MOST_ALL := 80000
+## ...and where the world is many tiles; and how many points one row's layout may make there before it is thinned.
+const MOST_TILED := 60000
+const MOST_ALL_TILED := 240000
 ## The most variants a member is built in.
 const VARIANTS_MOST := 12
 
@@ -99,24 +124,38 @@ const ROW := {"type": "record", "fields": {
 	"layout": {"type": "data", "required": true, "blurb": "Where the points go ([Layouts])."},
 	"law": {"type": "list", "default": [], "of": LAW_TERM, "blurb": "How each copy differs."},
 	"palette": {"type": "list", "default": [], "of": {"type": "color"}, "blurb": "The colors a copy may be tinted."},
+	"colors": {"type": "map", "default": {}, "of": {"type": "key"},
+		"blurb": "Its parts colored apart: a part's name -> the set of colors it is drawn from ([ColorSets])."},
 	"shadows": {"type": "toggle", "default": true, "blurb": "Whether its copies cast shadows."},
+	"windows": {"type": "toggle",
+		"blurb": "Whether the Environment's City lights light windows up its walls: towers with none of their own (left out: in a world of one tile, where it is made many times over)."},
 	"far": {"type": "meters", "default": 0.0, "blurb": "How far away its copies stop being drawn (m; 0 never)."},
-	"most": {"type": "whole", "min": 1, "max": MOST, "default": MOST, "blurb": "The most copies it places."}}}
+	"most": {"type": "whole", "min": 1, "max": MOST_TILED, "default": MOST, "blurb": "The most copies it places."},
+	"tiles": {"type": "list", "of": {"type": "whole", "min": 0, "max": Tiles.MOST}, "default": [],
+		"blurb": "The nearest and farthest tiles out a `scatter` or a `fields` is laid over (none: as large as its layout says)."}}}
 ## A `distributions.json`.
 const SCHEMA := {"type": "record", "fields": {
 	"distributions": {"type": "list", "required": true, "of": ROW, "blurb": "The rows, in the order they are worked."},
+	"colors": ColorSets.BLOCK,
+	"world": {"type": "record", "blurb": "How far the world goes ([Tiles]).", "fields": {
+		"tiles": {"type": "whole", "min": 0, "max": Tiles.MOST, "default": 0,
+			"blurb": "How many tiles go out from the middle one to each side (0: the middle one alone)."},
+		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}},
 	"heard": {"type": "record", "blurb": "What the episode is heard in ([SoundField]).", "fields": {
 		"sounds": {"type": "data", "blurb": "A field of sounds' key, or tiers of a field's parts written for it."},
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}},
 	"seen": {"type": "record", "blurb": "What the episode is seen through and stands on ([AirField], [Landform]).", "fields": {
 		"air": {"type": "data", "blurb": "A field of air's key, or tiers of the elements it gives written for it."},
 		"land": {"type": "data", "blurb": "A land field's key, or a land written for it ({shape, height, size, ...})."},
+		"sky": {"type": "data", "blurb": "A sky's key, or one written for it ([SkyField]); none: the dark."},
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}}}}
 
 
 ## What is wrong with [param file] (a `distributions.json`, parsed), a line each: its shape, a layout or law that does not read, a
 ## member not among [param members] (the set's keys; none handed: not checked), a row stood on before it is written.
-static func problems(file: Variant, members: PackedStringArray = PackedStringArray()) -> PackedStringArray:
+## [param own] are the author's sets of colors beside the file's ([method ColorSets.of]); null, and a set no one has is no problem
+## here: its part keeps the color it was made in ([method work]).
+static func problems(file: Variant, members: PackedStringArray = PackedStringArray(), own: Variant = {}) -> PackedStringArray:
 	var out := Schema.problems(file, SCHEMA, "distributions")
 	if not out.is_empty() or not (file is Dictionary):
 		return out
@@ -125,6 +164,10 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 	var rows: Array = (file as Dictionary)["distributions"]
 	if rows.is_empty():
 		out.append("distributions: none written")
+	out.append_array(ColorSets.problems((file as Dictionary).get("colors")))
+	if not out.is_empty():
+		return out
+	var sets := ColorSets.of((file as Dictionary).get("colors"), own if own is Dictionary else {})
 	for i in rows.size():
 		var row: Dictionary = rows[i]
 		var at := "distributions[%d] (%s)" % [i, String(row["key"])]
@@ -137,9 +180,25 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 			out.append("%s: its layout stands on \"%s\", which is not a row written before it" % [at, of])
 		if String(lay.get("use", "")) == "along" and of.is_empty() and (lay.get("points", []) as Array).size() < 2:
 			out.append("%s: `along` follows `points` (two or more) or the streets of the row `of` names" % at)
+		var rings := rings_of(row, Tiles.MOST)
+		if not (row.get("tiles", []) as Array).is_empty() and not _follows(row):
+			if (row["tiles"] as Array).size() != 2 or rings.x > rings.y:
+				out.append("%s.tiles: the nearest and the farthest tiles out, two whole numbers" % at)
+			elif not Layouts.TILED.has(String(lay.get("use", ""))):
+				out.append("%s.tiles: only %s is laid over tiles; `%s` reaches as far as its own numbers say" % [at,
+					" or ".join(PackedStringArray(Layouts.TILED.map(func(k: String) -> String: return "`%s`" % k))), lay.get("use", "")])
+			elif rings.y > tiles_of(file):
+				out.append("%s.tiles: %d tiles out, and the world has %d (`world.tiles`)" % [at, rings.y, tiles_of(file)])
 		var made := Terms.compile(_terms_of(row), names)
 		if not bool(made["ok"]):
 			out.append("%s.law: %s" % [at, String(made["error"])])
+		var colors: Dictionary = row.get("colors", {})
+		if colors.size() > TieredProps.PARTS_MOST:
+			out.append("%s.colors: at most %d parts colored apart" % [at, TieredProps.PARTS_MOST])
+		for part: Variant in colors:
+			if own != null and not sets.has(String(colors[part])):
+				out.append("%s.colors.%s: \"%s\" is no set of colors (%s)" % [at, part, colors[part],
+					", ".join(PackedStringArray(sets.keys()))])
 		for m: Dictionary in row["members"]:
 			if not members.is_empty() and not members.has(String(m["thing"])):
 				out.append("%s: \"%s\" is not a thing of the city (%s)" % [at, String(m["thing"]), ", ".join(members)])
@@ -150,6 +209,7 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 	if looks is Dictionary:
 		out.append_array(AirField.problems((looks as Dictionary).get("air")))
 		out.append_array(AirField.land_problems((looks as Dictionary).get("land")))
+		out.append_array(SkyField.problems((looks as Dictionary).get("sky")))
 	return out
 
 
@@ -158,6 +218,62 @@ static func rows_of(file: Variant) -> Array:
 	if not (file is Dictionary) or not ((file as Dictionary).get("distributions") is Array):
 		return []
 	return ((Schema.filled(file, SCHEMA) as Dictionary)["distributions"] as Array)
+
+
+## [param rows] tuned as [param how] says, by their keys ([constant DistributionsCard.ROW]): shown or not, how many of its copies,
+## how large, how bright, and its parts' sets of colors - each a hand's, over what the episode wrote. [method work] reads it
+## (`tuned`).
+static func tuned(rows: Array, how: Dictionary) -> Array:
+	var out: Array = []
+	for row: Dictionary in rows:
+		var t: Variant = how.get(String(row["key"]))
+		if not (t is Dictionary) or (t as Dictionary).is_empty():
+			out.append(row)
+			continue
+		var now := row.duplicate()
+		now["tuned"] = t
+		if (t as Dictionary).get("colors") is Dictionary:
+			now["colors"] = (row.get("colors", {}) as Dictionary).merged(t["colors"], true)
+		out.append(now)
+	return out
+
+
+## How many tiles go out from the middle one to each side in [param file]'s world (0: the middle one alone).
+static func tiles_of(file: Variant) -> int:
+	var w: Variant = (file as Dictionary).get("world") if file is Dictionary else null
+	return clampi(int((w as Dictionary).get("tiles", 0)), 0, Tiles.MOST) if w is Dictionary else 0
+
+
+## The nearest and farthest tiles out row [param row] is laid over, no farther than [param most]; [constant Layouts.NOT_TILED]
+## for one that is not, and for one that stands on or along another row: it goes as far as that does.
+static func rings_of(row: Dictionary, most: int) -> Vector2i:
+	var t: Array = row.get("tiles", [])
+	if t.size() != 2 or most <= 0 or _follows(row):
+		return Layouts.NOT_TILED
+	return Vector2i(mini(int(t[0]), most), mini(int(t[1]), most))
+
+
+static func _follows(row: Dictionary) -> bool:
+	return not String((row["layout"] as Dictionary).get("of", "")).is_empty() if row.get("layout") is Dictionary else false
+
+
+## The share of its points a row laid over [param rings] with layout [param lay] keeps, thinned by [param thin], so that it makes
+## no more than [param most].
+static func fitted(lay: Dictionary, rings: Vector2i, thin: Array, most: int) -> float:
+	if rings == Layouts.NOT_TILED:
+		return 1.0
+	var each := float(lay.get("spacing", 1.0))
+	var n := Tiles.count(rings.x, rings.y, each, thin)
+	if String(lay.get("use", "")) == "fields":
+		# about two sides a field, each a field across
+		var across := Tiles.reach(rings.y) * 2.0
+		var field := float(lay.get("field", 40.0))
+		n = 0.0
+		for r in range(rings.x, rings.y + 1):
+			n += pow(Tiles.ACROSS, 2.0) * (1.0 if r == 0 else 8.0 * r) / (field * field) * 2.0 * field / each \
+				* Tiles.kept(float(r), thin)
+		n = minf(n, across * across / (field * field) * 2.0 * field / each)
+	return clampf(float(most) / maxf(n, 1.0), 0.0005, 1.0)
 
 
 ## The variants of every member of [param rows], each `{thing, variant, warps}`: the warps added to the thing's own for it
@@ -181,20 +297,40 @@ static func variant_key(thing: String, v: int, row: String) -> String:
 
 ## Rows [param rows] worked with seed [param seed]: what each placed ([Placed]), in order. [param boxes] is each variant's box as
 ## built (meters, keyed by [method variant_key]); a member with none is left out, saying so. On [param land] (none: level) a copy
-## stands where the land is lowest under it.
-static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = null) -> Array[Placed]:
+## stands where the land is lowest under it. [param sets] are the sets of colors in force ([method ColorSets.of]). In a world
+## [param tiles] out (0: the middle alone), the rows laid over tiles are thinned as [param thin] says ([method Tiles.kept]).
+static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = null, tiles := 0, thin: Array = [],
+		sets: Dictionary = {}) -> Array[Placed]:
 	var out: Array[Placed] = []
 	var by_key := {}
 	var total := 0
 	var names := _names()
 	var own_seed := float(_mix(seed, 0) % 1000)
+	var all := MOST_ALL_TILED if tiles > 0 else MOST_ALL
+	var lanes: Layouts.Buckets = null      # the streets and what stands so far, filled where a law asks how near they are
+	var things: Layouts.Buckets = null
+	var sides: Array[Vector3] = []         # ...each thing's half width, half depth and turn, as `things` numbers them
+	var widths: Array[float] = []
 	for row: Dictionary in rows:
 		var placed := Placed.new()
 		placed.key = String(row["key"])
 		var salt := placed.key.hash()
-		var pts := _points(row, by_key, _mix(seed, salt))
+		var rings := rings_of(row, tiles)
+		var host: Placed = by_key.get(String((row["layout"] as Dictionary).get("of", ""))) if row["layout"] is Dictionary \
+			else null
+		placed.afield = rings != Layouts.NOT_TILED or host != null and host.afield
+		var most := mini(int(row.get("most", MOST)), all - total)
+		var lay_of: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
+		var share := fitted(lay_of, rings, thin, maxi(most, 1))
+		# (a patchwork of fields is the episode's, the same for every row and for the ground's paint)
+		var pts := _points(row, by_key, seed if String(lay_of.get("use", "")) == "fields" else _mix(seed, salt), rings, thin,
+			share)
 		placed.streets = pts.streets
-		var grounded := land != null and String((row["layout"] as Dictionary).get("use", "")) != "on"
+		placed.winding = pts.winding
+		placed.street_width = float(lay_of.get("width", lay_of.get("street", lay_of.get("road", 0.0)))) \
+			if not pts.streets.is_empty() else 0.0
+		var around := String(lay_of.get("use", "")) == "on" and String(lay_of.get("where", "")) == "round"
+		var grounded := land != null and (String(lay_of.get("use", "")) != "on" or around)
 		var made := Terms.compile(_terms_of(row), names)
 		if not bool(made["ok"]):
 			placed.problems.append(String(made["error"]))
@@ -213,8 +349,27 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 			out.append(placed)
 			by_key[placed.key] = placed
 			continue
+		var tune: Dictionary = row.get("tuned", {})
+		var many := float(tune.get("many", 1.0)) if bool(tune.get("shown", true)) else 0.0
+		var larger := float(tune.get("size", 1.0))
+		var brighter := float(tune.get("glow", 1.0))
 		var palette: Array = row.get("palette", [])
-		var most := mini(int(row.get("most", MOST)), MOST_ALL - total)
+		var apart: Array[Array] = []           # each part colored apart: its name, its set, its term, its draws' salt
+		for part: Variant in row.get("colors", {}):
+			var cs: ColorSets.ColorSet = sets.get(String((row["colors"] as Dictionary)[part]))
+			if cs != null:
+				var term := "paint_" + String(part).to_snake_case()
+				apart.append([String(part), cs, slots.find(term), String(part).hash()])
+		var asks_lane := _asks(row, "lane")
+		var asks_clear := _asks(row, "clear")
+		if asks_lane and lanes == null:
+			lanes = Layouts.Buckets.new(NEAR_MOST * 0.5)
+			for p in out:
+				_lanes_in(p, lanes, widths)
+		if asks_clear and things == null:
+			things = Layouts.Buckets.new(NEAR_MOST * 0.5)
+			for p in out:
+				_things_in(p, things, sides)
 		var ext := pts.extent
 		var half := ext.size * 0.5
 		var mid := ext.get_center()
@@ -223,6 +378,7 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 		for k: Variant in pts.names:
 			lay_names.append([slots.find(String(k)), pts.names[k]])
 		var n := pts.count()
+		var stepped := pts.names.has("step")
 		for i in n:
 			if placed.count() >= most:
 				placed.problems.append("past the most copies (%d): the rest left out" % most)
@@ -248,11 +404,15 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 			if land != null:
 				row_v[17] = land.height_at(p.x, p.y)
 				row_v[18] = land.slope_at(p.x, p.y)
+			row_v[19] = p.length()
+			row_v[20] = Tiles.ring(p)
+			row_v[21] = _lane_near(p, lanes, widths) if asks_lane else NOT_NEAR
+			row_v[22] = _thing_near(p, things, sides) if asks_clear else NOT_NEAR
 			for ln: Array in lay_names:
 				if int(ln[0]) >= 0:
 					row_v[int(ln[0])] = float((ln[1] as PackedFloat32Array)[i])
 			row_v = run.call(&"run", row_v)
-			if _read(row_v, reads, "keep", 1.0) <= 0.5:
+			if _read(row_v, reads, "keep", 1.0) <= 0.5 or many < 1.0 and _draw(seed, salt, i, 9) >= many:
 				continue
 			var mem: Dictionary = _pick(members, _read(row_v, reads, "pick", _draw(seed, salt, i, 5)))
 			var variants: Array = mem["variants"]
@@ -261,13 +421,16 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 			var vk := String(variants[vi])
 			var box: AABB = boxes[vk]
 			var own := box.size * 100.0
-			var sz := _read(row_v, reads, "size", 1.0)
-			var w := maxf(_read(row_v, reads, "w", own.x), 0.001) * sz
-			var h := maxf(_read(row_v, reads, "h", own.y), 0.001) * sz
-			var d := maxf(_read(row_v, reads, "d", own.z), 0.001) * sz
+			var sz := _read(row_v, reads, "size", 1.0) * larger
+			# far off it stands for the ones left out round it: as much wider as covers their ground, a little taller
+			var bulk := pts.bulk[i] if i < pts.bulk.size() else 1.0
+			var w := maxf(_read(row_v, reads, "w", own.x), 0.001) * sz * bulk
+			var h := maxf(_read(row_v, reads, "h", own.y), 0.001) * sz * pow(bulk, BULK_TALL)
+			var d := maxf(_read(row_v, reads, "d", own.z), 0.001) * sz * (bulk if not stepped else 1.0)
 			var yaw := pts.yaw[i] + _read(row_v, reads, "turn", 0.0)
 			var at := p + Vector2(_read(row_v, reads, "dx", 0.0), _read(row_v, reads, "dz", 0.0))
-			var bottom := pts.base[i] + _read(row_v, reads, "lift", 0.0) + (land.under(at, w, d, yaw) if grounded else 0.0)
+			var bottom := (pts.base[i] if not (around and grounded) else 0.0) + _read(row_v, reads, "lift", 0.0) \
+				+ (land.under(at, w, d, yaw) if grounded else 0.0)
 			var scale := Vector3(w / maxf(own.x, 0.001), h / maxf(own.y, 0.001), d / maxf(own.z, 0.001))
 			var basis := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_scale(scale)
 			var centre := box.get_center()
@@ -283,9 +446,17 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 				tint = Color(clampf(tint.r * shade, 0.0, 1.0), clampf(tint.g * shade, 0.0, 1.0), clampf(tint.b * shade, 0.0, 1.0))
 			if not placed.copies.has(vk):
 				placed.copies[vk] = InstancedProps.Copies.new()
-			var glow := maxf(_read(row_v, reads, "glow", 0.0), 0.0)
+			var glow := maxf(_read(row_v, reads, "glow", 0.0), 0.0) * brighter
 			(placed.copies[vk] as InstancedProps.Copies).add(Transform3D(basis, origin), tint, glow, _draw(seed, salt, i, 8),
-				maxf(_read(row_v, reads, "lit", 1.0), 0.0))
+				maxf(_read(row_v, reads, "lit", 1.0), 0.0) * brighter)
+			for a in apart:
+				var ps := _mix(salt, int(a[3]))
+				var at_of := row_v[int(a[2])] if int(a[2]) >= 0 else _draw(seed, ps, i, 0)
+				var c: Color = (a[1] as ColorSets.ColorSet).drawn(at_of, _draw(seed, ps, i, 1), _draw(seed, ps, i, 2),
+					_draw(seed, ps, i, 3))
+				if shade != 1.0:
+					c = Color(clampf(c.r * shade, 0.0, 1.0), clampf(c.g * shade, 0.0, 1.0), clampf(c.b * shade, 0.0, 1.0))
+				(placed.copies[vk] as InstancedProps.Copies).paint(String(a[0]), c)
 			placed.glow.append(glow)
 			placed.tint.append(tint)
 			placed.at.append(at)
@@ -295,7 +466,74 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 		total += placed.count()
 		out.append(placed)
 		by_key[placed.key] = placed
+		if lanes != null:
+			_lanes_in(placed, lanes, widths)
+		if things != null:
+			_things_in(placed, things, sides)
 	return out
+
+
+## How much taller a copy standing for others is, as a power of how much wider.
+const BULK_TALL := 0.35
+## A thing wider than this (cm) is what a place stands on, never what stands in it ([method _things_in]).
+const THING_WIDEST := 120.0
+
+
+## Whether the law of [param row] reads the name [param name].
+static func _asks(row: Dictionary, name: String) -> bool:
+	var word := RegEx.create_from_string("\\b%s\\b" % name)
+	for t: Variant in row.get("law", []):
+		if t is Dictionary and word.search(String((t as Dictionary).get("formula", ""))) != null:
+			return true
+	return false
+
+
+## The streets [param p] cut, put in [param lanes] a point every two centimeters, each numbered by its width in [param widths].
+static func _lanes_in(p: Placed, lanes: Layouts.Buckets, widths: Array[float]) -> void:
+	if p.streets.is_empty():
+		return
+	widths.append(p.street_width)
+	for k in p.streets.size() / 2:
+		var a := p.streets[k * 2]
+		var b := p.streets[k * 2 + 1]
+		var n := maxi(1, ceili(a.distance_to(b) * 0.5))
+		for i in n:
+			# (each stretch is kept by its middle, with where it begins: the rest of it is as far the other way)
+			lanes.put(a.lerp(b, (float(i) + 0.5) / float(n)), widths.size() - 1, a.lerp(b, float(i) / float(n)))
+
+
+## What [param p] stood, put in [param things], each numbered by its half width, half depth and turn in [param sides].
+static func _things_in(p: Placed, things: Layouts.Buckets, sides: Array[Vector3]) -> void:
+	for j in p.count():
+		var sz := p.size[j]
+		if maxf(sz.x, sz.z) > THING_WIDEST:
+			continue
+		sides.append(Vector3(sz.x * 0.5, sz.z * 0.5, deg_to_rad(p.yaw[j])))
+		# (a long thing is kept by more than its middle, so it is found from beside its ends)
+		var along := Vector2(sz.x, 0.0).rotated(-sides[sides.size() - 1].z) if sz.x >= sz.z \
+			else Vector2(0.0, sz.z).rotated(-sides[sides.size() - 1].z)
+		var n := maxi(1, ceili(along.length() / NEAR_MOST))
+		for k in n:
+			things.put(p.at[j] + along * ((float(k) + 0.5) / float(n) - 0.5), sides.size() - 1, p.at[j])
+
+
+static func _lane_near(p: Vector2, lanes: Layouts.Buckets, widths: Array[float]) -> float:
+	var best := NOT_NEAR
+	for e: Array in lanes.about(p, NEAR_MOST):
+		var mid: Vector2 = e[0]
+		var from: Vector2 = e[2]
+		best = minf(best, Geometry2D.get_closest_point_to_segment(p, from, mid * 2.0 - from).distance_to(p) - widths[int(e[1])]
+			* 0.5)
+	return best
+
+
+static func _thing_near(p: Vector2, things: Layouts.Buckets, sides: Array[Vector3]) -> float:
+	var best := NOT_NEAR
+	for e: Array in things.about(p, NEAR_MOST):
+		var s := sides[int(e[1])]
+		var q := (p - (e[2] as Vector2)).rotated(s.z).abs() - Vector2(s.x, s.y)
+		best = minf(best, maxf(q.x, q.y) if q.x <= 0.0 and q.y <= 0.0 else q.max(Vector2.ZERO).length())
+	return best
 
 
 ## Every name a point's law is handed: [constant HANDED], in order, then every name a layout says.
@@ -308,12 +546,25 @@ static func _names() -> PackedStringArray:
 	return out
 
 
+## Row [param row]'s law as [Terms] takes it: `[name, formula]` each. A term its author named as a constant is named (`e`, how far
+## out on an ellipse) is that term in every formula of the law, never the constant.
 static func _terms_of(row: Dictionary) -> Array:
 	var out: Array = []
+	var own := {}
 	for t: Variant in row.get("law", []):
 		if t is Dictionary:
-			out.append([String((t as Dictionary).get("name", "")), String((t as Dictionary).get("formula", ""))])
+			var nm := String((t as Dictionary).get("name", ""))
+			if Formula.CONSTANTS.has(nm):
+				own[nm] = RegEx.create_from_string("\\b%s\\b" % nm)
+			out.append([nm, String((t as Dictionary).get("formula", ""))])
+	for nm: String in own:
+		for t: Array in out:
+			t[0] = OWN_TERM % nm if t[0] == nm else t[0]
+			t[1] = (own[nm] as RegEx).sub(String(t[1]), OWN_TERM % nm, true)
 	return out
+
+
+const OWN_TERM := "own_%s"
 
 
 static func _named(code: Array, name: String) -> bool:
@@ -358,7 +609,8 @@ static func _pick(members: Array, f: float) -> Dictionary:
 
 ## The points row [param row]'s layout makes, each with how high it stands (`base`): those of [Layouts], or on the things a row
 ## before it stood, or along the streets it cut ([param by_key]).
-static func _points(row: Dictionary, by_key: Dictionary, seed: int) -> Layouts.Points:
+static func _points(row: Dictionary, by_key: Dictionary, seed: int, rings := Layouts.NOT_TILED, thin: Array = [],
+		share := 1.0) -> Layouts.Points:
 	var lay: Dictionary = Schema.filled(row["layout"], (Layouts.SHAPES["shapes"] as Dictionary).get(
 		String((row["layout"] as Dictionary).get("use", "")), {}) as Dictionary) if row["layout"] is Dictionary else {}
 	var use := String(lay.get("use", ""))
@@ -368,10 +620,13 @@ static func _points(row: Dictionary, by_key: Dictionary, seed: int) -> Layouts.P
 		pts = _on(lay, of, seed)
 	elif use == "along" and of != null:
 		pts = Layouts.Points.new()
-		Layouts.along(of.streets, float(lay.get("spacing", 1.0)), float(lay.get("side", 0.0)), pts)
+		if of.winding or String(lay.get("at", "steps")) != "steps":
+			Layouts.along_winding(of.streets, lay, pts)
+		else:
+			Layouts.along(of.streets, float(lay.get("spacing", 1.0)), float(lay.get("side", 0.0)), pts)
 		pts = Layouts.without_holes(pts, lay.get("holes", []) as Array)
 	else:
-		pts = Layouts.points(lay, seed)
+		pts = Layouts.points(lay, seed, rings, thin, share)
 	return pts
 
 
@@ -381,6 +636,8 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 	if of == null:
 		return out
 	var where := String(lay.get("where", "top"))
+	if where == "round" or where == "rim":
+		return Layouts.without_holes(_round(lay, of, seed), lay.get("holes", []) as Array)
 	var count := Layouts._v2(lay, "count", Vector2.ONE)
 	var dice := Roll.rng(seed, "on")
 	var lo := Vector2(INF, INF)
@@ -422,6 +679,45 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 	if out.count() > 0:
 		out.extent = Rect2(lo, hi - lo)
 	return Layouts.without_holes(out, lay.get("holes", []) as Array)
+
+
+## Points all round the things row [param of] stood, as [param lay] says: on the ground `out` from their sides (`round`), or round
+## the edge of their tops (`rim`), each facing along its side in whole steps, `gate` of the side a thing faces left open.
+static func _round(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
+	var out := Layouts.Points.new()
+	var rim := String(lay.get("where", "")) == "rim"
+	var chance := Layouts._v2(lay, "count", Vector2.ONE)
+	var spacing := maxf(float(lay.get("spacing", 1.0)), 0.05)
+	var off := minf(float(lay.get("out", 1.0)), 0.0) if rim else float(lay.get("out", 1.0))
+	var gate := float(lay.get("gate", 0.0)) if not rim else 0.0
+	var dice := Roll.rng(seed, "round")
+	for j in of.count():
+		var own := dice.randf()
+		if dice.randf() > lerpf(chance.x, chance.y, dice.randf()):
+			continue
+		var half := (Vector2(of.size[j].x, of.size[j].z) * 0.5 + Vector2.ONE * off).max(Vector2(0.05, 0.05))
+		var yaw := deg_to_rad(of.yaw[j])
+		var corners := [Vector2(-half.x, half.y), Vector2(half.x, half.y), Vector2(half.x, -half.y), Vector2(-half.x, -half.y)]
+		for s in 4:
+			var a: Vector2 = corners[s]
+			var b: Vector2 = corners[(s + 1) % 4]
+			var length := a.distance_to(b)
+			var n := maxi(1, roundi(length / spacing))
+			for k in n:
+				if out.count() >= Layouts.MOST:
+					return out
+				var f := (float(k) + 0.5) / float(n)
+				# (the side it faces is the first: +z, its way in there)
+				if s == 0 and absf(f - 0.5) < gate * 0.5:
+					continue
+				var local := a.lerp(b, f)
+				var way := (b - a).rotated(-yaw)
+				var p := of.at[j] + local.rotated(-yaw)
+				out.add(p, Vector2.ZERO, rad_to_deg(atan2(way.x, way.y)), {"on_h": of.size[j].y, "up": 1.0 if rim else 0.0,
+					"step": length / n, "on_own": own}, of.bottom[j] + (of.size[j].y if rim else 0.0))
+				out.extent = (out.extent if out.extent.has_area()
+					else Rect2(p - Vector2.ONE * 0.01, Vector2.ONE * 0.02)).expand(p)
+	return out
 
 
 ## Warps [param warps] as [Deforms] reads them, every `{"roll": [lo, hi]}` drawn at [param f] (0..1).

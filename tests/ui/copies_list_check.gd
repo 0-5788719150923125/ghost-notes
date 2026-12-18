@@ -145,12 +145,16 @@ func _panel(note: String, dir: String) -> void:
 			entry = c
 	_ok(entry != null and writer._tabs.get_tab_count() == 1, "THE CONTROL: before a click the editor has the note's own alone")
 	if entry != null:
-		entry.on_click.call()
+		_click(entry)
+	await _frames()
+	_ok(entry != null and entry.selected and entry.open and writer._tabs.get_tab_count() == 1,
+		"a click selects a copy and shows how it is read below, opening no editor")
+	if entry != null:
+		_click(entry)
 	await _frames()
 	var tab := writer._tabs.get_tab_control(writer._tabs.current_tab) as CopyEditor
 	_ok(writer._tabs.get_tab_count() == 2 and tab != null and tab.key == "vendor.md" and writer._tabs.tabs_visible,
-		"a click on a copy opens a tab of the editor for it")
-	_ok(entry != null and entry.open, "...and shows how it is read below")
+		"the next opens a tab of the editor for it")
 	_ok(not writer._own_find.visible, "...the note's own find stands on its own tab alone")
 	writer.copies._setting("vendor.md", "level", -6.0)
 	_ok(float(((np._doc_capture().get(NoteCopies.BLOCK, {}) as Dictionary).get("vendor.md", {}) as Dictionary).get("level", 0.0))
@@ -161,3 +165,10 @@ func _panel(note: String, dir: String) -> void:
 	writer._leave()
 	np.queue_free()
 	await _frames(4)
+
+
+func _click(e: EntryCard) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	e._pressed(ev)

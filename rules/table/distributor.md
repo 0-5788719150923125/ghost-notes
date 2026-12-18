@@ -1,53 +1,68 @@
 {{! THE DISTRIBUTOR - writes where an episode's things go and how each copy differs: its `distributions.json` (the row
 `distribution`, DistributedPart, Distribution), after the plan, shown the pictures of the look the author attached. The code
 gives {{members}} (the things the plan adds, a line each: the key a distribution names it by, then the plan's words for it)
-and {{language}} (`language`, below, with `fields`: the sound fields of data/draws/, SoundField; `airs` and `lands`: the
-fields of air and of land, AirField). The example
-in `language` is a wood, never a city, so a city is never copied from it. }}
+and {{language}} (`language`, below: DistributedPart.language fills it from the registries - Layouts, Distribution, ColorSets,
+Tiles, Landform, SkyField, and the fields of data/draws/). The example in `language` is a camp in a desert, held to read by
+tests/world/distributed_part_unit.gd: never a town or a city, since an example is copied. }}
 # prompt
 
-Write where the things of this episode's city go and how each copy differs from the others: its DISTRIBUTIONS. The
-whole city is seen from far above for the whole episode while the camera circles it slowly, so the city IS the
-picture: make it beautiful from above, from every side.
+Write where the things of this episode's place go and how each copy differs from the others: its DISTRIBUTIONS. The
+place is the picture for the whole episode, and it is seen three ways in turn: from far above, the camera circling it
+slowly; lower, crossing a district with the horizon in the frame; and from the ground, walking one of its streets or
+lanes. Make it beautiful from above and from every side, and a real place to stand in.
 
-THE CITY IS A MODEL at one to a thousand, in centimeters: a tower two hundred meters tall is 20 cm, a street 1 to 2 cm
-wide, a house a centimeter or two. The whole city is about 250 cm across (180 to 320), its middle at the middle, on its
-floor at height 0, x across and z toward the viewer.
+THE PLACE IS A MODEL at one to a thousand, in centimeters. A city: about 250 cm across (180 to 320), a tower two hundred
+meters tall 20 cm, a street 1 to 2 cm wide. A village or a small town: 120 to 170 cm across, drawn a little larger than
+life so its houses read - a house 3 to 6 cm, a lane 1.5 cm, a tree 3 to 7, a castle 25 to 40. The middle of the place is
+the middle of the world, on its floor at height 0, x across and z toward the viewer. What matters most stands near the
+middle: the camera looks there.
 
 ITS THINGS are these, each designed by a prop designer from the words beside it, at whatever size: you place each many
-times over, and every copy is stretched to the width, depth and height you give it, turned, tinted and lit its own way:
+times over, and every copy is stretched to the width, depth and height you give it, turned, colored and lit its own way:
 {{members}}
 
-WHAT CITY IT IS is the author's direction for this episode, given with this, else the brief's. The pictures shown with
-this, if any, are the look the author wants: match their density, the scale of things in them against the whole, their
-colors, and where their light is.
+WHAT PLACE IT IS is the author's direction for this episode, given with this, else the brief's. The pictures shown with
+this, if any, are a look the author has wanted: where the direction describes this place, follow the direction, and take
+from the pictures only what agrees with it.
 
 HOW TO MAKE IT BEAUTIFUL: one strong idea, followed everywhere. Contrast - dense against open, tall against low, light
 against dark. Variety that has a reason: a law that reads where a point is (how far from the middle, a slow noise across
-the city for its districts, how far from a street) says more than a draw alone, so use both - a noise for the large
-shapes, a draw for every copy differing a little. Things a city colors take a palette of a few close colors; its
-lights take saturated ones, glowing (`glow` 2 to 6) - light comes from glowing copies, never from lamps. Every row
-that should read as many small lights is its own row of a small member, `on` the things of another or `along` its
-streets. No more than 40000 copies in all; a row of tall things 1000 to 15000, of lights up to 20000.
+the place for its districts, how far from a street, how steep the ground) says more than a draw alone, so use both - a
+noise for the large shapes, a draw for every copy differing a little. People build for reasons: a lane runs from a gate to
+a well, houses face it, a wall goes round what is worth keeping, fields lie where it is level and woods where it is not.
 
-WHAT IT STANDS ON AND IS SEEN THROUGH: a land, level where the city stands and rising (or falling) away from it out to
-the horizon - hills, mountains, a valley, a basin - drawn round it and under it, and every copy stands on it; and the
-air over it - fog lying low in its streets and out over the land, banks drifting, clouds under the eye, showers - lit
-from below by the city's own glow. Choose the land and the air that suit the city you made, as `seen`, below. With a
-land, the city needs no ground row; without one, its ground is a row of its own, laid `one`.
+COLOR AND MATERIAL are half of it. A place of one flat color reads as blocks: give each kind of building its walls from one
+set of colors and its roofs from another, close together within a set and apart between them, so no two neighbors are
+alike and the whole still belongs together (`colors`, below). The designer lays the stone, the thatch, the boards and the
+tiles on each part; you say what colors they come in.
 
-WHAT IT SOUNDS LIKE: the city is heard as well as seen - a field of sounds round the listener the whole episode long.
-Choose the field that suits the city you made (a harbor city its harbor, a wet city its rain), as `heard`, below.
+LIGHT: by day the sky lights the place. At night light comes from glowing copies, never from lamps: their own row of a small
+member, `on` the things of another or `along` its streets, in saturated colors, `glow` 2 to 6. A window lit at dusk is made
+on the thing by its designer.
+
+HOW MANY: a city of one tile holds up to 40000 copies in all, a row of buildings 1000 to 15000, of lights up to 20000. A
+village is a few hundred houses at the most, and its fences, hedges and trees far more than its houses. In a world of many
+tiles a row over the tiles is thinned far off by itself: 10000 to 40000 a row, 100000 in all.
+
+WHAT IT STANDS ON AND IS SEEN THROUGH: how far the world goes, the land under it, the sky over it and the air between, as
+`world` and `seen`, below. Choose them together, from the direction: the hour, the season, the weather, the country round
+about. With a land, the place needs no ground row; without one, its ground is a row of its own, laid `one`.
+
+WHAT IT SOUNDS LIKE: the place is heard as well as seen - a field of sounds round the listener the whole episode long.
+Choose the field that suits the place you made (a harbor city its harbor, a wet one its rain), as `heard`, below.
 
 {{language}}
 
-Reply with JSON only, nothing before or after it: {"distributions": [ ...each row... ], "heard": {"sounds": "<a field>",
-"why": "<a few words>"}, "seen": {"air": "<a field of air>", "land": "<a land>", "why": "<a few words>"}}.
+Reply with JSON only, nothing before or after it: {"world": {"tiles": 0, "why": "<a few words>"}, "colors": {"palette":
+"<a palette>", "sets": {}}, "distributions": [ ...each row... ], "heard": {"sounds": "<a field>", "why": "<a few words>"},
+"seen": {"air": "<a field of air>", "sky": "<a sky>", "land": "<a land>", "why": "<a few words>"}}.
 
 # language
 
-A DISTRIBUTION is one row: `{"key", "label", "members", "layout", "law", "palette", "shadows", "far", "most"}`, worked
-in the order written, so a row may stand `on` or go `along` one written before it.
+A DISTRIBUTION is one row: `{"key", "label", "members", "layout", "law", "colors", "palette", "tiles",
+"shadows", "far", "most"}`, worked in the order written, so a row may stand `on` or go `along` one written before it, and
+keep `clear` of everything before it: write what there is one of first (a castle, a church, a gate), then walls, then
+buildings, then fences and hedges, then trees.
 
 - `key` its name; `label` what it is, in a few words.
 - `members` the things it copies, each `{"thing": "<a key above>", "share": 1, "variants": 1, "warps": [...]}`: how
@@ -59,7 +74,10 @@ in the order written, so a row may stand `on` or go `along` one written before i
 - `law` how each copy differs: terms in order, `[{"name": "<a name>", "formula": "<a formula>"}]`, each worked once a
   point over the names handed and the terms before it. A term named as one read back sets that; any other name is a
   step of your own.
-- `palette` colors each copy may be tinted, multiplied into its own: a thing to be colored is made white.
+- `colors` its parts colored apart, each from a set of colors: `{"wall": "walls", "roof": "thatch"}` (COLORS, below).
+- `palette` colors each whole copy may be tinted, multiplied into its own: for a thing of one part, or a light.
+- `tiles` `[nearest, farthest]`, the tiles out its layout is laid over (THE WORLD, below). A row standing `on` or `along`
+  another goes wherever that one does, and takes none.
 - `shadows` true or false (lights: false); `far` meters past which it is not drawn (0 never); `most` its most copies.
 
 THE LAYOUTS (each: what it does; its numbers; the names it hands each point):
@@ -79,9 +97,46 @@ READ BACK (a term of this name sets it; left out, as it says):
 
 A FORMULA is numbers, the names above, + - * / % ^, parentheses and these functions: {{funcs}}. `noise(a)` and
 `noise2(a, b)` are smooth, -1 to 1, the same everywhere for the same numbers - so scale what they read (`noise2(x * 0.02
-+ seed, z * 0.02)` changes over about 50 cm) and add `seed` to make the noise this city's own. `step(edge, v)` is 1 where
-v is at least edge, else 0; `smoothstep(a, b, v)` eases from 0 to 1 between a and b. A formula is at most 60 characters:
-a longer one is two terms.
++ seed, z * 0.02)` changes over about 50 cm) and add `seed` to make the noise this place's own. `step(edge, v)` is 1 where
+v is at least edge, else 0; `smoothstep(a, b, v)` eases from 0 to 1 between a and b. `pi` and `tau` are numbers of its own. A formula
+is at most 60 characters: a longer one is two terms.
+
+COLORS. The file's `colors` is `{"palette": "<a palette>", "sets": {...}}`: a palette's sets of colors, and sets of your own
+beside them or, by the same name, in their place - each `"<a name>": {"colors": ["#rrggbb", ...], "shares": [...], "vary":
+0.06, "blurb": "<what it colors>"}`: up to {{colors_most}} colors, how common each is beside the others, and how far a
+thing's own color strays from the one it drew (0 exactly, 0.06 one batch of paint from the next, 0.2 weathered each its own
+way). A row's `colors` names, for each PART of its members, the set that part is drawn from: every copy draws its own, its
+walls apart from its roof. A part is a name the plan's words for the thing give one of its materials (wall, roof, base,
+trim, door, leaves); a part two members share takes the one set in both; at most {{parts_most}} parts a row, and a part you
+leave out keeps the color it was made in. Which color of its set a part takes is a draw, or the law's: a term
+`paint_<part>`, 0 the set's first color to 1 its last (`paint_roof` from a slow noise: one quarter tiled red, the next
+slate). What belongs together is close in color (three to six browns, not a rainbow); a wall and the towers on it take one
+set of one or two colors with `vary` 0.03. The palettes:
+{{#each palettes}}
+- `{{key}}`: {{label}} - {{blurb}} Sets: {{sets}}
+{{/each}}
+
+{{#has_own_sets}}
+THE AUTHOR'S OWN SETS, made for this show and standing over any of the same name: give each to the parts it is for, by its
+name, before any other:
+{{/has_own_sets}}
+{{#each own_sets}}
+- `{{key}}`: {{colors}}{{#blurb}} - {{blurb}}{{/blurb}}
+{{/each}}
+
+THE WORLD is `world`, `{"tiles", "why"}`. At `tiles` 0 the place is all there is, and beyond it the dark: right for a city
+alone in the night. Above 0 the country goes on round it, that many tiles out to every side, each {{tile}} cm across and
+none like another: what is laid over them runs across every edge without a seam or a repeat. Say how many the place needs,
+from what would be seen from it: 3 or 4 for a misty valley or a wood close round, 6 to 9 for open country with hills, 12 or
+more for a plain seen from a height; {{tiles_most}} at the most. Distant tiles cost little (they are drawn plainer and
+thinner, and not at all behind the camera), but not nothing. Past the last tile the land itself goes on to the horizon,
+where `beyond` (LAND, below) raises mountains.
+
+In a world of tiles, a `scatter` or a `fields` row with `tiles` covers the country: woods, hedges, lone trees, farms,
+boulders. `[0, 5]` is from the place itself to five tiles out; `[1, 9]` leaves the middle tile alone. Its law decides where
+in all that ground they are, by `away`, `ground`, `slope`, `clear`, `lane` and slow noises - so that woods gather, fields
+open and the slopes turn to firs. The place itself is laid by its own numbers (`at`, `size`), its lanes running on out of it
+as `lines`, farms strung along them.
 
 WARPS a member's variants may add, each `{"use": "<a warp>", ...its numbers}`:
 {{#each warps}}
@@ -94,30 +149,95 @@ the episode, its parts placed round the listener, near and far:
 - `{{key}}`: {{label}} - {{blurb}}
 {{/each}}
 
-WHAT IS SEEN: `seen` is `{"air": "<a field of air>", "land": "<a land>", "why"}` - each drawn anew for the episode.
-Leave out `land` for level ground. The fields of air:
+WHAT IS SEEN: `seen` is `{"air", "sky", "land", "why"}`. Leave out `sky` for the dark, `land` for level ground. Each is one
+of the fields below, drawn anew for the episode, or written for this place, whole, in the numbers told.
+
+AIR, `"<a field of air>"`:
 {{#each airs}}
 - `{{key}}`: {{label}} - {{blurb}}
 {{/each}}
-The lands:
+
+SKY: it goes all the way round the world, and it lights it - its sun or moon throws the shadows, its whole light fills the
+shade, and the far land is lost in its horizon's color. `"<a sky>"`:
+{{#each skies}}
+- `{{key}}`: {{label}} - {{blurb}}
+{{/each}}
+Or one written for this place, `{"top": "#rrggbb", ..., "sun_height": 12, ...}`, each left out as it says. Its colors:
+{{#each sky_colors}}
+- `{{name}}`: {{what}}
+{{/each}}
+Its numbers:
+{{#each sky_numbers}}
+- `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
+{{/each}}
+
+LAND, `"<a land>"`:
 {{#each lands}}
 - `{{key}}`: {{label}} - {{blurb}}
 {{/each}}
+Or one written for this place - the way to have fields, lanes worn in the ground, a hill under a castle, mountains on the
+horizon - `{"shape": "<a shape>", ...its numbers, "color": "#rrggbb", "mounds": [...], "beyond": {...}, "paint": {...}}`. The
+shapes: {{land_shapes}}.
+Its numbers:
+{{#each land_numbers}}
+- `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
+{{/each}}
+`mounds`, up to {{mounds_most}}, ground raised or sunk where you say, each `{"at": [x, z], ...}`:
+{{#each land_mounds}}
+- `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
+{{/each}}
+`beyond`, a second land risen behind the first, in a world of tiles: a `shape` and
+{{#each land_beyond}}
+- `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
+{{/each}}
+`paint`, what the ground is colored with: its colors, each "#rrggbb" and each left out where there is none of it -
+{{#each land_colors}}
+- `{{name}}`: {{what}}
+{{/each}}
+and its numbers -
+{{#each land_paint}}
+- `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
+{{/each}}
+Lanes your `lanes` layouts cut are worn into the ground in `path` by themselves. Painted fields stand behind their hedges when a
+`fields` row is laid with its `field` the same as `field_size`.
+
 A law may read where the land is: `ground`, how high it is under a copy (cm), and `slope`, how steep (0 level, 1 at 45
 degrees) - a wood thicker on the slopes, houses only where it is level.
 
-FOR EXAMPLE, the shape of a row (a wood: trees scattered, thinner toward its edge, darker in its hollows):
+FOR EXAMPLE, a whole file, of a caravan's camp in a desert at evening (yours is another place, with its own things, its own
+laws and more of them):
 ```
-{"key": "trees", "label": "The wood", "members": [{"thing": "tree", "share": 3, "variants": 4,
-  "warps": [{"use": "bend", "by": {"roll": [0, 12]}, "toward": 90}]}, {"thing": "tree_2", "share": 1}],
- "layout": {"use": "scatter", "size": [200, 150], "spacing": 1.2, "shape": "disc",
-  "holes": [{"shape": "disc", "at": [30, -10], "size": [40, 40]}]},
- "law": [{"name": "dense", "formula": "1 - smoothstep(0.6, 1, mid)"},
-  {"name": "keep", "formula": "step(r1, dense)"},
-  {"name": "h", "formula": "lerp(2, 5, r2) * (0.8 + 0.3 * noise2(x * 0.03 + seed, z * 0.03))"},
-  {"name": "w", "formula": "h * lerp(0.5, 0.7, r3)"}, {"name": "d", "formula": "w"},
-  {"name": "turn", "formula": "r4 * 360"}, {"name": "paint", "formula": "r3"}],
- "palette": ["#33502a", "#3f6232", "#2b4524"], "shadows": true}
+{"world": {"tiles": 5, "why": "open dunes to a far range"},
+ "colors": {"sets": {
+  "cloths": {"colors": ["#e7d9bd", "#c9a36a", "#9c4a34", "#3f5f73"], "shares": [5, 3, 2, 1], "vary": 0.08,
+   "blurb": "the tents' cloth, mostly undyed"},
+  "poles": {"colors": ["#6b4a2e", "#7d5a3a"], "vary": 0.05, "blurb": "the tents' poles"},
+  "palms": {"colors": ["#5d7040", "#71804a", "#4c5f38"], "vary": 0.1, "blurb": "palm leaves"}}},
+ "distributions": [
+  {"key": "pool", "label": "The spring", "members": [{"thing": "spring", "share": 1}],
+   "layout": {"use": "one", "at": [6, -4]},
+   "law": [{"name": "w", "formula": "16"}, {"name": "d", "formula": "11"}, {"name": "h", "formula": "0.4"}]},
+  {"key": "tents", "label": "The tents", "members": [{"thing": "tent", "share": 4, "variants": 4,
+    "warps": [{"use": "taper", "by": {"roll": [0, 0.15]}}]}, {"thing": "tent_2", "share": 1}],
+   "layout": {"use": "scatter", "size": [90, 70], "spacing": 6, "shape": "disc"},
+   "law": [{"name": "near", "formula": "1 - smoothstep(0.35, 1, mid)"},
+    {"name": "keep", "formula": "step(r1, near) * step(3, clear)"},
+    {"name": "w", "formula": "lerp(3.4, 5.4, r2)"}, {"name": "d", "formula": "w * lerp(0.8, 1.3, r3)"},
+    {"name": "h", "formula": "lerp(2.2, 3.2, r4)"}, {"name": "turn", "formula": "r4 * 360"}],
+   "colors": {"cloth": "cloths", "pole": "poles"}},
+  {"key": "palms", "label": "Palms round the water, and a few far off",
+   "members": [{"thing": "palm", "share": 1, "variants": 3, "warps": [{"use": "lean", "by": [{"roll": [-0.8, 0.8]}, 0]}]}],
+   "layout": {"use": "scatter", "size": [250, 250], "spacing": 5}, "tiles": [0, 4], "most": 9000,
+   "law": [{"name": "water", "formula": "1 - smoothstep(14, 46, away)"},
+    {"name": "oasis", "formula": "smoothstep(0.45, 0.6, noise2(x * 0.004 + seed, z * 0.004))"},
+    {"name": "keep", "formula": "step(r1, max(water, oasis) * 0.8) * step(1.2, clear)"},
+    {"name": "h", "formula": "lerp(5, 8, r2)"}, {"name": "w", "formula": "h * 0.6"}, {"name": "d", "formula": "w"}],
+   "colors": {"leaves": "palms"}}],
+ "heard": {"sounds": "sounds_night", "why": "an open night coming on"},
+ "seen": {"air": "air_clear", "sky": "sky_dusk", "why": "the light going off the dunes",
+  "land": {"shape": "hills", "height": 40, "size": 260, "rough": 0.1, "flat": 60, "rise": 0.5, "color": "#b98f5c",
+   "beyond": {"shape": "mesas", "height": 500, "size": 1400, "from": 900, "full": 2600},
+   "paint": {"ground": "#c39a63", "ground2": "#a97f4f", "rock": "#8d6446"}}}}
 ```
 
 # wrong
