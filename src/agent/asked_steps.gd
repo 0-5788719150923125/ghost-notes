@@ -11,6 +11,7 @@ class_name AskedSteps
 ## The scripts a draft is taken up again with, by the gatherer that hands them ([constant Pipeline.ASKS]).
 const SCRIPTS := {"draft_tools": "res://src/agent/draft_tools.gd"}
 
+var _unkept := {}      # step -> {reply, why}: an answer that could not be kept, handed back to the next try
 var _tools := {}       # step -> {url, set}: the tools a step's agent is working with, until it lands
 ## Disk checkpoints are read only when they change; a card asks four times a second.
 var _resume_cache := {}
@@ -183,7 +184,8 @@ func _ask(step: String, p: Dictionary, tier: String, extra: Dictionary = {}) -> 
 		return
 	var job := {"kind": "text", "backend": String(show.spec.get("writer", "claude")),
 		"tier": tier, "dir": show.made.job_dir(step), "system": with_direction(String(p["system"]), step),
-		"prompt": _with_asked(step, String(p["prompt"])), "images": p.get("images", []), "label": show._job_label(step),
+		"prompt": _with_unkept(step, _with_asked(step, String(p["prompt"]))), "images": p.get("images", []),
+			"label": show._job_label(step),
 		"model": String(show.spec.get("writer_model", "")), "effort": String(show.spec.get("writer_effort", ""))}
 	job.merge(extra, true)
 	var t: Dictionary = _tools.get(step, {})
@@ -403,6 +405,18 @@ func _with_asked(step: String, prompt: String) -> String:
 		+ Rules.say(String(show.made.pipeline.context["asked"]), {"note": String(show.asked[step])})
 
 
+## [param prompt] for [param step], where this is another try at it, with the answer that could not be kept and why, so that what
+## was right in it stands. A step whose row hands its writer that itself (its `again`) is told there.
+func _with_unkept(step: String, prompt: String) -> String:
+	if not _unkept.has(step):
+		return prompt
+	var last: Dictionary = _unkept[step]
+	_unkept.erase(step)
+	if int(show._tries.get(step, 0)) < 2 or show._sent_back.has(step):
+		return prompt
+	return prompt + "\n\n" + Rules.say("agents/episode.unkept", last)
+
+
 ## A job of [param step] ended with [param res]: what its agent handed in, else what it said, kept by its row's `lands` ([method
 ## _lands]). Whether it landed.
 func land(step: String, res: Dictionary) -> bool:
@@ -430,5 +444,7 @@ func land(step: String, res: Dictionary) -> bool:
 	if err.is_empty():
 		show._errors.erase(step)
 		return true
+	if not had and bool(res.get("ok", false)):
+		_unkept[step] = {"reply": String(res.get("text", "")).strip_edges(), "why": err}
 	show._refused(step, err, res)
 	return false

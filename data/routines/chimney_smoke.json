@@ -1,0 +1,3 @@
+{"does": "rise", "label": "Chimney smoke",
+	"blurb": "A thin smoke going up off a chimney, leaning with the air and thinning away.", "height": 11.0, "seconds": 12.0,
+	"grow": 3.4, "drift": [5.0, 1.5]}

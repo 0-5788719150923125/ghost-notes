@@ -28,7 +28,7 @@ const MOTE_KINDS := {"dust": "dust", "pixie": "pixies", "firefly": "fireflies", 
 ## The kind each part of the sound is ([constant Soundscape.LAYERS]), in the order the card lists them.
 const SOUND_KINDS := {"wind": "wind", "water": "sea", "rain": "rain", "fire": "fire", "stream": "stream", "static": "static",
 	"hum": "hum", "insects": "insects",
-	"ride": "ride", "creatures": "creature"}
+	"ride": "ride", "bells": "bells", "creatures": "creature"}
 ## The table's key for what is set aside from its environment.
 const ASIDE := "environment_aside"
 

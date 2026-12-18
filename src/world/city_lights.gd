@@ -45,13 +45,7 @@ func laid(root: Node3D, streets: Array, seed: int) -> void:
 	for node: Node in root.get_children():
 		if not node.has_meta("member"):
 			continue
-		var mats: Array[ShaderMaterial] = []
-		# (one drawn by its tiers has a material a way it is drawn, not one a node: [TieredProps])
-		if node.has_meta("mats"):
-			mats.assign(node.get_meta("mats") as Array)
-		for mmi: Node in node.get_children() if mats.is_empty() else []:
-			if mmi is MultiMeshInstance3D and (mmi as MultiMeshInstance3D).material_override is ShaderMaterial:
-				mats.append((mmi as MultiMeshInstance3D).material_override as ShaderMaterial)
+		var mats := mats_of(node)
 		var names := PackedStringArray([String(node.get_meta("member")), String(node.get_meta("name", ""))])
 		var lamp := float(node.get_meta("glow", 0.0)) >= LAMP
 		_members.append({"mats": mats, "names": names, "lamp": lamp,
@@ -86,6 +80,18 @@ func laid(root: Node3D, streets: Array, seed: int) -> void:
 	_beams.multimesh = mm
 	root.add_child(_beams)
 	lit(_values, {})
+
+
+## The materials member node [param node]'s copies are drawn in: one drawn by its tiers has one a way it is drawn, not one a node
+## ([TieredProps]).
+static func mats_of(node: Node) -> Array[ShaderMaterial]:
+	var mats: Array[ShaderMaterial] = []
+	if node.has_meta("mats"):
+		mats.assign(node.get_meta("mats") as Array)
+	for mmi: Node in node.get_children() if mats.is_empty() else []:
+		if mmi is MultiMeshInstance3D and (mmi as MultiMeshInstance3D).material_override is ShaderMaterial:
+			mats.append((mmi as MultiMeshInstance3D).material_override as ShaderMaterial)
+	return mats
 
 
 ## The environment as it stands: [param city] its City lights ([method Surroundings.city_lights_of], {} none) and [param lights]

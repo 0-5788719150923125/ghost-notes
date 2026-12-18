@@ -241,6 +241,11 @@ func is_up() -> bool:
 	return _state == "up"
 
 
+## Whether it is on its way up: its environment being fetched, or its models loading.
+func is_starting() -> bool:
+	return _state in ["starting", "provisioning"]
+
+
 # --- the environment -----------------------------------------------------------
 
 

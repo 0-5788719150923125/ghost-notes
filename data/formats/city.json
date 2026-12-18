@@ -34,6 +34,7 @@
 		{"part": "distributed", "settings": {"floor": "#07090f", "floor_reach": 24.0}},
 		{"part": "sky"},
 		{"part": "circling"},
+		{"part": "through"},
 		{"part": "cumulus"},
 		{"part": "small_agents"},
 		{"part": "fireworks"}]}

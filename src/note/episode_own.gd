@@ -36,8 +36,8 @@ class_name EpisodeOwn
 ## The file in an episode's folder.
 const FILE := "own.json"
 ## The settings that say something of what one episode alone has, which a new one is not begun with (how its distributions are
-## tuned, row by row: [DistributionsCard]).
-const STAYS: Array[String] = ["distributions.rows"]
+## tuned, row by row, and its routines run: [DistributionsCard], [RoutinesCard]).
+const STAYS: Array[String] = ["distributions.rows", "routines.rows"]
 ## The folder beside it where each state of it is kept.
 const HISTORY := "own_history"
 ## A hand's writes closer together than this (ms) are one state kept.

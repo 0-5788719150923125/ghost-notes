@@ -1,0 +1,4 @@
+{"does": "ring", "label": "Great bells",
+	"blurb": "Heavy bells in far towers: a few slow, clanging strokes, quiet and a long way off, then nothing for a while.",
+	"bells": 2, "size": [0.75, 0.97], "distance": [0.6, 0.85], "first": [5.0, 26.0], "every": [38.0, 62.0], "strokes": [3.0, 6.0],
+	"gap": 3.1, "uneven": 0.3, "clang": 0.65}

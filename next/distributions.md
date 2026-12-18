@@ -66,6 +66,25 @@ sun is the set's light, and the far land fades into the horizon. The Environment
 **Colors and materials.** A row's `colors` gives each named part of a member a set of colors (`ColorSets`; data/palettes/, the
 file's own, the author's); a material's `texture` is rubble, ashlar, thatch, shingles, boards, timbered, pantiles, logs.
 
+**A city grown.** Courses are lines across the whole world (`Courses`: a river cut under the land's water, a wall on its ridge, a
+road), read by any law as how far aside a place is, gone along by any row. A `grown` city (`StreetGrowth`) grows its streets out
+from its gates and roads, forks them, stops them where they meet and fills what is between with plots. Trees have crowns of
+leaves (`Crown`), the land has water at one level, and the sky's clouds shade the land as they drift (`ShowState`, one small
+picture every material reads). A sky may become another over its show (`later`).
+
+**Routines.** What goes on in a place over and over is a file of data/routines/ with a contract (`Routines`): what it `does`
+(travel, rise, turn, wake, ring, or fly, the small agents'), and its numbers. A file's `routines` runs them on its rows by
+key; the Routines card lists them, each on or off, changed for another of its kind or tuned, and "+ Add" offers what each row can
+do. What moves is drawn by the clock on the graphics card alone (`Movers`); bells are struck by `StruckBell`.
+
+**A ribbon.** `world.ribbon` lays the whole place on a band bent through space (`Ribbon`): everything is worked as on level
+ground and bent after, land and water by their shaders, copies by their transforms. Its back is a grate that a second world, the
+file's `through`, is seen through (`ThroughPart`: a stage of its own under its own sky, on a ribbon of its own where it has one,
+seen by a `WindowEye`: held at one place in a street of it, drifting along, turning as the show's camera turns).
+Each camera sort says which ground it is for (`Cameras.over`): the ride along a ribbon takes a turn only over one, the
+district and the street only over level ground. One that circles keeps the loops out of its way (`CirclingPart.fitted`); a strip of
+land's grid is closest at its middle (`Landform` `open`), and a bridge is told how long its water asks (`crossing`'s `span`).
+
 **The Distributions card** (`DistributionsCard`): the crowd, each row of the open episode's city, the small agents, the color
 sets and palette, an entry each.
 
@@ -78,6 +97,8 @@ sets and palette, an entry each.
   once a build takes more than a few seconds: a note opened again stands its city at once.
 - A show's first draw may compile its shaders, a stall at Play: once traced to that, every material the city draws is drawn
   once, unseen, while the show is cued.
+- A ribbon: what moves on it (routines that travel are refused there), fog, a far tail past its last piece.
+- `Formula.noise2` runs -3 to 1; agents are told of `patch` (0 to 1) instead, and what is written to the old one stays.
 - `path`: a thing bent along a point list (decision 2). `curve` and the rest are built.
 - The Distributions card's rows with a Roll and a padlock, and a Refine that sees the place through the show's camera
   (decision 12).
@@ -103,6 +124,9 @@ sets and palette, an entry each.
 - A crowd of figures.
 
 ## The author's to judge
+- "Learned Field": the other world's street through the grate (how bright, how thick the bars, how fast it goes by), the rides along the ribbon, the stars.
+- Arcadia at dawn: how dark it begins, the lamps and windows waking, the traffic, the bells' loudness.
+- The routines as they come: how fast carts and boats go, how thick the smoke.
 - The second episode: the village, its colors and stone, the land out to the mountains, the sky; how much the miniature's blur
   hides of the far land.
 - The Distributions card: whether the crowd, the rows, the small agents and the colors belong together as they are laid out.

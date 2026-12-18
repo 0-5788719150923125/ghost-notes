@@ -274,7 +274,7 @@ func _stale_rows() -> void:
 	_pipe.call("refresh")
 	var rows: Object = _show.get("rows")
 	rows.call(&"fresh")
-	_ok(not _section().missing() and (_pipe.get("_generate") as Button).disabled, "a fresh episode has nothing for Generate")
+	_ok(not _section().missing() and _offers() != "generate", "a fresh episode has nothing for Generate")
 	_ep.write_json("acts", {"acts": [], "revision": "new work"})
 	_ep.note_made("acts", "gate")
 	_ok(bool(rows.call(&"fresh")), "a file that says what steps there are, written again, lists the rows again")
@@ -282,13 +282,13 @@ func _stale_rows() -> void:
 	_ep.note_made("say:1", "gate")
 	_pipe.call("refresh")
 	_ok(_ep.complete() and _ep.stale("say:intro") and _ep.stale("say:close") and _ep.stale("script")
-		and _section().missing() and not (_pipe.get("_generate") as Button).disabled,
+		and _section().missing() and _offers() == "generate",
 		"Generate offers stale unlocked Intro and Close when every episode file already exists")
 	_ok(not bool(rows.call(&"fresh")), "the control: a passage written again leaves the list as it was")
 	for step: Variant in ["say:intro", "say:close"]:
 		_ep.set_kept(step, true)
 	_pipe.call("refresh")
-	_ok(not _section().missing() and (_pipe.get("_generate") as Button).disabled,
+	_ok(not _section().missing() and _offers() != "generate",
 		"locked stale outputs are preserved by Generate")
 	var script_lock: Variant = _row("script").get("lock")
 	_ok(script_lock is Button and _ep.kept("script"), "Script exposes its saved lock despite having no regeneration button")
@@ -297,7 +297,7 @@ func _stale_rows() -> void:
 			"a lock's tooltip does not name a regeneration button its row lacks")
 		(script_lock as Button).pressed.emit()
 	_pipe.call("refresh")
-	_ok(not _ep.kept("script") and _section().missing() and not (_pipe.get("_generate") as Button).disabled,
+	_ok(not _ep.kept("script") and _section().missing() and _offers() == "generate",
 		"unlocking stale Script immediately offers Generate without changing the file list")
 	_pipe.call("generate")
 	_ok(_section().told.contains("read-only"), "Generate reaches the episode with only stale unlocked Script to make")
@@ -419,3 +419,8 @@ func _entry_line() -> String:
 		if e is EntryCard and int(e.get_meta("seed", -1)) == _ep.seed:
 			return (e as EntryCard).line_label.text
 	return ""
+
+
+# What the Pipeline's button does now ([PipelineState]).
+func _offers() -> String:
+	return (_pipe.get("_button") as StateButton).state.action

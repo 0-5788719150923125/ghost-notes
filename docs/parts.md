@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (63 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (64 parts)
 
 ## `brought` - What the show brings
 
@@ -538,11 +538,11 @@ Source: [src/world/circling_part.gd](../src/world/circling_part.gd)
 
 _The note's small agents flying over what stands now and then, as its Agents card lists them: each its own low-poly body, flying the routines it flies most - coming in to hover a while and leaving, alone or together, in formation, swirling and playing round one another._
 
-SmallAgentsPart - the note's small agents flying over what stands now and then, as its Agents card lists them (`SmallAgent`, the document's `agents` / `small`; none while it lists none): their flights a pure function of show time drawn from the episode's number and theirs (`Routines`), so a render, a scrub and the live show see the same. Each is one low-poly mesh its kind's maker built from its numbers and its kind's proportions (`SmallAgent.MAKERS`, data/small_agents/), bent along its spine by its shader and rippling as its kind says: a frame sets a spine of `Routines.POINTS` points and a few numbers each, and builds nothing. They cast shadows on the city.
+SmallAgentsPart - the note's small agents flying over what stands now and then, as its Agents card lists them (`SmallAgent`, the document's `agents` / `small`; none while it lists none): their flights a pure function of show time drawn from the episode's number and theirs (`Flights`), so a render, a scrub and the live show see the same. Each is one low-poly mesh its kind's maker built from its numbers and its kind's proportions (`SmallAgent.MAKERS`, data/small_agents/), bent along its spine by its shader and rippling as its kind says: a frame sets a spine of `Flights.POINTS` points and a few numbers each, and builds nothing. They cast shadows on the city.
 
-Over the box what stands fills (`stood_box`, `DistributedPart`); before anything stands, over a city `Routines.WIDTH` wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no clouds): there they play up in it. An appearance that would not be gone before the show ends is never flown.
+Over the box what stands fills (`stood_box`, `DistributedPart`); before anything stands, over a city `Flights.WIDTH` wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no clouds): there they play up in it. An appearance that would not be gone before the show ends is never flown.
 
-Test: tests/world/small_agent_unit.gd, tests/world/routines_unit.gd.
+Test: tests/world/small_agent_unit.gd, tests/world/flights_unit.gd.
 
 Named by: `city`.
 
@@ -556,7 +556,7 @@ SkyPart - the sky over a format's world: the one its episode's distributions nam
 
 With no sky named the world is left as the format's definition has it, and given back so when a sky goes.
 
-Its clouds drift on show time: a render, a scrub and the live show see one sky.
+Its clouds drift on show time, and a sky that becomes another (`SkyLook.at`) is as far on as the show is: a render, a scrub and the live show see one sky.
 
 Test: tests/world/sky_field_unit.gd.
 
@@ -568,6 +568,26 @@ Test: tests/world/sky_field_unit.gd.
 Named by: `city`.
 
 Source: [src/world/sky_part.gd](../src/world/sky_part.gd)
+
+## `through` - The world through the ribbon
+
+_Another world, seen through the back of the ribbon this one is laid on: stood in a stage of its own and seen by the show's own eye ([ThroughPart])._
+
+ThroughPart - the world seen through the back of a ribbon (`Ribbon`; answered as `world_through` by `DistributedPart`, the file's `through`): stood in a stage of its own under its own sky and its own sun, and seen each frame by an eye that stands in it (`WindowEye`): held at one place, in a street, turning as the show's camera turns. Its picture is laid behind the bars of the ribbon's outer face where that is on the screen (ribbon_back.gdshader, the node named `Back`), so the back of the band is a window and what is past it goes on past its edges. That world may lie on a ribbon of its own, seen climbing away from inside.
+
+WHILE ONE SHOT DISSOLVES INTO ANOTHER each has its own view of it (`eye_looks`), the second drawn only then; the grate knows which eye is looking by where it is.
+
+It comes after the part that moves the camera in its format's list, and its stage under the show's, which draws it first: one frame is one eye's. With no such world there is no stage, and the grate is dark behind.
+
+Test: tests/world/ribbon_check.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `scale` Scale | `0.8` | How finely the world seen through is drawn, a share of the stage's size. |
+
+Named by: `city`.
+
+Source: [src/world/through_part.gd](../src/world/through_part.gd)
 
 ## `cumulus` - Billowing clouds
 

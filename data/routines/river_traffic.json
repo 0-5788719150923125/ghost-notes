@@ -1,0 +1,3 @@
+{"does": "travel", "label": "River traffic",
+	"blurb": "Boats and barges up and down a river, each keeping right and rocking a little.", "speed": [1.6, 2.6],
+	"side": [4.0, 11.0], "bob": 0.25}

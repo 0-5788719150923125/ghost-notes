@@ -154,7 +154,7 @@ func _check() -> void:
 	pipe._begun = true
 	card._builder.running = true
 	_tick(card, up, pipe)
-	_ok(step.state(feed) == "missing" and pipe._generate.disabled and not pipe._stop.disabled and _made == first_made,
+	_ok(step.state(feed) == "missing" and pipe._button.state.action == "stop" and _made == first_made,
 		"while the actor's steps run, the tags wait for them (%s)" % step.state(feed))
 	card._builder.running = false
 	_tick(card, up, pipe)
@@ -177,7 +177,7 @@ func _check() -> void:
 
 	# stop stops a job writing them
 	step._jobs[feed.folder()] = {"id": "text-actor-upload-check-2", "feed": feed, "stamp": feed.stamp()}
-	pipe._stop.pressed.emit()
+	pipe.act("stop")
 	_ok(not step.busy(feed) and not pipe.busy(), "Stop stops the tags being written")
 
 	# Words written again: stale, and the row says what makes them again

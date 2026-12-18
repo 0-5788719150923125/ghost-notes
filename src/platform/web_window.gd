@@ -254,18 +254,24 @@ func _poll() -> void:
 		return
 	_ws.poll()
 	while _ws != null and _ws.get_available_packet_count() > 0:
-		var msg: Variant = JSON.parse_string(_ws.get_packet().get_string_from_utf8())
-		if not msg is Dictionary:
-			continue
-		var d: Dictionary = msg
-		if d.has("id"):
-			_answers[int(d["id"])] = d
-		elif str(d.get("method", "")) == "Target.targetDestroyed" \
-			and str((d.get("params", {}) as Dictionary).get("targetId", "")) == _page:
-			close()                 # its page is closed, whatever else the browser still shows
-			return
+		_took(_ws.get_packet().get_string_from_utf8())
+	if _ws == null:
+		return
 	if not _closing and _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		close()                     # closed by hand: the browser writes what it holds as it goes
+
+
+## What the browser sent: the answer to something asked, or word that its page is closed, whatever else it still shows.
+func _took(packet: String) -> void:
+	var msg: Variant = JSON.parse_string(packet)
+	if not msg is Dictionary:
+		return
+	var d: Dictionary = msg
+	if d.has("id"):
+		_answers[int(d["id"])] = d
+	elif str(d.get("method", "")) == "Target.targetDestroyed" \
+		and str((d.get("params", {}) as Dictionary).get("targetId", "")) == _page:
+		close()
 
 
 ## Let the window go, the browser with it.

@@ -141,6 +141,12 @@ static func _bake(what: String, song: String, cache: String) -> void:
 		_failed[what] = "its song could not be heard (the bake would not start)"
 		return
 	_jobs[what] = {"what": what, "step": "bake", "pid": pid, "cache": cache}
+	WarmUp.offer("screens", _reading)
+
+
+# What the Pipeline card says of it ([WarmUp]).
+static func _reading() -> String:
+	return "reading %s" % ", ".join(PackedStringArray(_jobs.keys())) if not _jobs.is_empty() else ""
 
 
 # --- a video file --------------------------------------------------------------------------------------------------------
@@ -200,6 +206,7 @@ static func _read_file(what: String, f: String, dir: String) -> void:
 		_failed[what] = "could not start ffprobe"
 		return
 	_jobs[what] = job
+	WarmUp.offer("screens", _reading)
 
 
 static func _file_landed(job: Dictionary) -> void:

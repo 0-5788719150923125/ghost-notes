@@ -57,7 +57,7 @@ func _initialize() -> void:
 func _glsl() -> void:
 	var calls: Array = []
 	for f: String in Formula.FUNCS:
-		if f in ["noise", "noise2"]:
+		if f in ["noise", "noise2", "patch"]:
 			continue
 		var args := PackedStringArray()
 		for k in int(Formula.FUNCS[f]):

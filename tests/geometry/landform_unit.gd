@@ -36,6 +36,22 @@ func _wide() -> void:
 		far = maxf(far, land.height_at(d.x * 2800.0, d.y * 2800.0))
 	_ok(far > 200.0 and near < 30.0, "mountains stand beyond, none near (%.0f cm off, %.0f near)" % [far, near])
 	_ok(land.rect.size.x >= Landform.HORIZON * 2.0 - 1.0, "under a world of tiles it goes on to the horizon")
+	_ok(Landform.of(Landform.sanitize(raw), 5, 80.0, 1000.0).height_at(100, -60) > 15.0,
+		"a land made sure of twice keeps its mounds")
+	var rect := Rect2(-200, -30000, 400, 70000)
+	var band := Landform.of(raw, 5, 80.0, 1000.0, [], rect)
+	_ok(absf(band.height_at(100, -60) - band.height_at(112, -60)) < 1.5 and band.height_at(100, -60) > 15.0,
+		"...as it does on a ribbon's strip (%.1f cm)" % band.height_at(100, -60))
+	var z := band._lines_z
+	_ok(z[0] == rect.position.y and z[-1] == rect.end.y and band.heights.size() <= Landform.STRIP_MOST * 1.05
+		and z[int(band.open.z)] == 0.0 and z[int(band.open.z) + 1] <= Landform.STRIP_CELL * 1.05 and z[-1] - z[-2] > 20.0,
+		"whose lines run from end to end, close at its middle and opening out (%d, the last %.0f cm)" % [z.size(), z[-1] - z[-2]])
+	var off := 0.0
+	for k in 60:
+		var zz := -29000.0 + 1150.0 * k + 3.0
+		var at := band._between_z(zz)
+		off = maxf(off, absf(lerpf(z[int(at)], z[int(at) + 1], at - int(at)) - zz))
+	_ok(off < 0.5, "a place along it is found between its own two lines (%.2f cm off)" % off)
 	raw.erase("mounds")
 	_ok(Landform.of(raw, 5, 80.0, 1000.0).height_at(100, -60) < 8.0, "THE CONTROL: no mound, no rise")
 	_ok(not Landform.problems({"shape": "plain", "mounds": [{"size": 5}]}).is_empty()

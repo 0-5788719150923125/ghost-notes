@@ -27,10 +27,14 @@ class_name Distribution
 ## share is thinned evenly, never cut off part way ([method fitted]). Any layout may reach past the middle tile by its own
 ## numbers.
 ##
-## Beside the rows, `heard` names the field of sounds the episode is heard in ([SoundField]), and `seen` the air it is seen
-## through ([AirField]: low fog, clouds, showers) and the land it stands on ([Landform], a land field of data/draws/ `land_*` or
-## one written for it): a copy of a row not stood `on` another stands on the land, the lowest of it under its footprint, and its
-## law is handed the land's height and slope there.
+## What they do over and over is the episode's `routines` ([Routines]): carts down a road, boats down a river, smoke off a
+## chimney, lamps coming on, a far bell. [method Routines.on_rows] tells each row what is run on it before it is worked.
+##
+## Beside the rows, `courses` are lines across the whole world ([Courses]: a great wall, a river) that a row goes `along`, stands
+## where others are `crossing`, and whose law is told by name how far aside of each a point is. `heard` names the field of sounds
+## the episode is heard in ([SoundField]), and `seen` the air it is seen through ([AirField]: low fog, clouds, showers) and the
+## land it stands on ([Landform], a land field of data/draws/ `land_*` or one written for it): a copy of a row not stood `on`
+## another stands on the land, the lowest of it under its footprint, and its law is handed the land's height and slope there.
 ##
 ## Centimeters throughout, the city's middle at 0 on its floor; [method work] hands transforms in meters. Pure and seeded: the
 ## same rows, boxes and seed give the same copies on any machine.
@@ -56,6 +60,12 @@ class Placed:
 	## Whether those streets wind ([member Layouts.Points.winding]), and how wide their layout cut them (cm; 0 none).
 	var winding := false
 	var street_width := 0.0
+	var street_wide := PackedFloat32Array()
+	## The lines a copy that moves follows ([member Layouts.Points.ways], [Movers]), and how high over the ground each runs (cm).
+	var ways: Array[PackedVector2Array] = []
+	var way_up := PackedFloat32Array()
+	## Whether its copies move: they are no part of what stands.
+	var moving := false
 	## Whether it is laid over the world's tiles, or stands on or along what is: round the place, never part of it.
 	var afield := false
 	var problems := PackedStringArray()
@@ -81,10 +91,14 @@ const HANDED := {
 	"tile": "how many tiles out from the middle one it is (0 in it)",
 	"lane": "how far it is from the edge of the nearest street or lane a row before it cut (cm, below 0 on it; 999 where none is near)",
 	"clear": "how far it is from the side of the nearest thing a row before it stood (cm, below 0 inside it; 999 where none is near): `step(1, clear)` in `keep` leaves room round what stands",
+	"wet": "how deep it is under the land's water (cm, below 0 dry; -999 where there is no water)",
 }
 ## How near a lane or a thing is looked for ([constant HANDED] `lane`, `clear`): past it the name is [constant NOT_NEAR] (cm).
 const NEAR_MOST := 24.0
 const NOT_NEAR := 999.0
+## ...in squares of so many cm, so many of them out.
+const NEAR_CELL := 8.0
+const NEAR_CELLS := 3
 ## The names a law's terms are read back by, each its default where the law leaves it out.
 const READS := {
 	"keep": "whether it is there: kept where above 0.5 (1: every point)",
@@ -129,18 +143,31 @@ const ROW := {"type": "record", "fields": {
 	"shadows": {"type": "toggle", "default": true, "blurb": "Whether its copies cast shadows."},
 	"windows": {"type": "toggle",
 		"blurb": "Whether the Environment's City lights light windows up its walls: towers with none of their own (left out: in a world of one tile, where it is made many times over)."},
+	"outside": {"type": "toggle", "default": false,
+		"blurb": "In a world on a ribbon, whether its copies are hung on its outer face, their tops pointing out, not stood on its ground."},
 	"far": {"type": "meters", "default": 0.0, "blurb": "How far away its copies stop being drawn (m; 0 never)."},
 	"most": {"type": "whole", "min": 1, "max": MOST_TILED, "default": MOST, "blurb": "The most copies it places."},
 	"tiles": {"type": "list", "of": {"type": "whole", "min": 0, "max": Tiles.MOST}, "default": [],
-		"blurb": "The nearest and farthest tiles out a `scatter` or a `fields` is laid over (none: as large as its layout says)."}}}
+		"blurb": "The nearest and farthest tiles out a `scatter` or a `fields` is laid over (none: as large as its layout says), or a course is followed or crossed (none: all of it)."}}}
 ## A `distributions.json`.
 const SCHEMA := {"type": "record", "fields": {
 	"distributions": {"type": "list", "required": true, "of": ROW, "blurb": "The rows, in the order they are worked."},
+	"routines": {"type": "list", "default": [], "of": Routines.RUN,
+		"blurb": "What its rows and the place do over and over ([Routines])."},
 	"colors": ColorSets.BLOCK,
+	"courses": Courses.SCHEMA,
 	"world": {"type": "record", "blurb": "How far the world goes ([Tiles]).", "fields": {
 		"tiles": {"type": "whole", "min": 0, "max": Tiles.MOST, "default": 0,
 			"blurb": "How many tiles go out from the middle one to each side (0: the middle one alone)."},
+		"look": {"type": "record", "blurb": "What the cameras go round (none: what its rows of no tiles stood).", "fields": {
+			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Its middle (cm)."},
+			"size": {"type": "centimeters", "min": 20.0, "max": 3000.0, "default": 250.0,
+				"blurb": "How far across it is (cm)."}}},
+		"ribbon": Ribbon.SCHEMA,
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}},
+	"through": {"type": "data",
+		"blurb": "Another world, seen through the back of this one's ribbon: a file of distributions of its own (its rows, colors, courses, world and what it is seen under), level or on a ribbon of its own, and the `eye` that stands in it."},
+	"eye": WindowEye.SCHEMA,
 	"heard": {"type": "record", "blurb": "What the episode is heard in ([SoundField]).", "fields": {
 		"sounds": {"type": "data", "blurb": "A field of sounds' key, or tiers of a field's parts written for it."},
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}},
@@ -155,18 +182,37 @@ const SCHEMA := {"type": "record", "fields": {
 ## member not among [param members] (the set's keys; none handed: not checked), a row stood on before it is written.
 ## [param own] are the author's sets of colors beside the file's ([method ColorSets.of]); null, and a set no one has is no problem
 ## here: its part keeps the color it was made in ([method work]).
-static func problems(file: Variant, members: PackedStringArray = PackedStringArray(), own: Variant = {}) -> PackedStringArray:
+##
+## [param seen_through]: it is the world seen through another's back, which says where the eye in it stands.
+static func problems(file: Variant, members: PackedStringArray = PackedStringArray(), own: Variant = {},
+		seen_through := false) -> PackedStringArray:
 	var out := Schema.problems(file, SCHEMA, "distributions")
 	if not out.is_empty() or not (file is Dictionary):
 		return out
 	var seen := {}
-	var names := _names()
+	var lines := {}
+	for c: Variant in (file as Dictionary).get("courses", []):
+		lines[String((c as Dictionary)["key"])] = true
+	out.append_array(Courses.problems((file as Dictionary).get("courses", []),
+		_names() + PackedStringArray(READS.keys() + Formula.FUNCS.keys() + Formula.CONSTANTS.keys())))
+	var names := _names(PackedStringArray(lines.keys()))
 	var rows: Array = (file as Dictionary)["distributions"]
 	if rows.is_empty():
 		out.append("distributions: none written")
 	out.append_array(ColorSets.problems((file as Dictionary).get("colors")))
 	if not out.is_empty():
 		return out
+	var other: Variant = (file as Dictionary).get("through")
+	if (file as Dictionary).has("eye") and not seen_through:
+		out.append("eye: only the world seen through another has one")
+	if other is Dictionary:
+		if not ((file as Dictionary).get("world", {}) as Dictionary).has("ribbon"):
+			out.append("through: another world is seen through a ribbon's back, and world.ribbon is not written")
+		for k: String in ["through", "heard"]:
+			if (other as Dictionary).has(k):
+				out.append("through.%s: only the first world has it" % k)
+		for msg in problems(other, members, own, true) if out.is_empty() else PackedStringArray():
+			out.append("through: " + msg)
 	var sets := ColorSets.of((file as Dictionary).get("colors"), own if own is Dictionary else {})
 	for i in rows.size():
 		var row: Dictionary = rows[i]
@@ -176,12 +222,25 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 		out.append_array(Schema.problems(row["layout"], Layouts.SHAPES, at + ".layout"))
 		var lay: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
 		var of := String(lay.get("of", ""))
-		if not of.is_empty() and not seen.has(of):
-			out.append("%s: its layout stands on \"%s\", which is not a row written before it" % [at, of])
+		var use := String(lay.get("use", ""))
+		if use == "crossing" and not of.is_empty() and not lines.has(of):
+			out.append("%s: what is crossed, \"%s\", is no course (%s)" % [at, of, ", ".join(PackedStringArray(lines.keys()))])
+		elif not of.is_empty() and not seen.has(of) and not (use in ["along", "crossing"] and lines.has(of)):
+			out.append("%s: its layout stands on \"%s\", which is not a row written before it%s" % [at, of,
+				" or a course" if use == "along" else ""])
+		for k: String in ["with", "roads", "follow"]:
+			for w: Variant in lay.get(k, []) if lay.get(k) is Array else []:
+				if not lines.has(String(w)) and not (k == "with" and seen.has(String(w))):
+					out.append("%s.layout.%s: \"%s\" is no course%s"
+						% [at, k, w, " or row written before it" if k == "with" else ""])
+		if not String(lay.get("where", "")).is_empty() and use == "grown":
+			var said := Formula.compile(String(lay["where"]), names)
+			if not bool(said["ok"]):
+				out.append("%s.layout.where: %s" % [at, String(said["error"])])
 		if String(lay.get("use", "")) == "along" and of.is_empty() and (lay.get("points", []) as Array).size() < 2:
 			out.append("%s: `along` follows `points` (two or more) or the streets of the row `of` names" % at)
 		var rings := rings_of(row, Tiles.MOST)
-		if not (row.get("tiles", []) as Array).is_empty() and not _follows(row):
+		if not (row.get("tiles", []) as Array).is_empty() and not _follows(row, lines.keys()):
 			if (row["tiles"] as Array).size() != 2 or rings.x > rings.y:
 				out.append("%s.tiles: the nearest and the farthest tiles out, two whole numbers" % at)
 			elif not Layouts.TILED.has(String(lay.get("use", ""))):
@@ -204,6 +263,7 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 				out.append("%s: \"%s\" is not a thing of the city (%s)" % [at, String(m["thing"]), ", ".join(members)])
 			out.append_array(Deforms.problems(_drawn_warps(m.get("warps", []) as Array, 0.5)).duplicate())
 		seen[String(row["key"])] = true
+	out.append_array(Routines.problems(file))
 	out.append_array(SoundField.problems((file as Dictionary).get("heard")))
 	var looks: Variant = (file as Dictionary).get("seen")
 	if looks is Dictionary:
@@ -246,21 +306,28 @@ static func tiles_of(file: Variant) -> int:
 
 ## The nearest and farthest tiles out row [param row] is laid over, no farther than [param most]; [constant Layouts.NOT_TILED]
 ## for one that is not, and for one that stands on or along another row: it goes as far as that does.
-static func rings_of(row: Dictionary, most: int) -> Vector2i:
+static func rings_of(row: Dictionary, most: int, courses: Array[Courses.Line] = []) -> Vector2i:
 	var t: Array = row.get("tiles", [])
+	var of := String((row["layout"] as Dictionary).get("of", "")) if row.get("layout") is Dictionary else ""
+	if not of.is_empty() and Courses.named(courses, of) != null:
+		return Vector2i(mini(int(t[0]), most), mini(int(t[1]), most)) if t.size() == 2 else Vector2i(0, most)
 	if t.size() != 2 or most <= 0 or _follows(row):
 		return Layouts.NOT_TILED
 	return Vector2i(mini(int(t[0]), most), mini(int(t[1]), most))
 
 
-static func _follows(row: Dictionary) -> bool:
-	return not String((row["layout"] as Dictionary).get("of", "")).is_empty() if row.get("layout") is Dictionary else false
+## Whether row [param row] is laid on what a row before it stood, and not on one of the courses [param lines].
+static func _follows(row: Dictionary, lines: Array = []) -> bool:
+	if not row.get("layout") is Dictionary:
+		return false
+	var of := String((row["layout"] as Dictionary).get("of", ""))
+	return not of.is_empty() and not lines.has(of)
 
 
 ## The share of its points a row laid over [param rings] with layout [param lay] keeps, thinned by [param thin], so that it makes
-## no more than [param most].
-static func fitted(lay: Dictionary, rings: Vector2i, thin: Array, most: int) -> float:
-	if rings == Layouts.NOT_TILED:
+## no more than [param most]. On a ribbon only [param strip] of those tiles is there.
+static func fitted(lay: Dictionary, rings: Vector2i, thin: Array, most: int, strip := Rect2()) -> float:
+	if rings == Layouts.NOT_TILED or not ["scatter", "fields"].has(String(lay.get("use", ""))):
 		return 1.0
 	var each := float(lay.get("spacing", 1.0))
 	var n := Tiles.count(rings.x, rings.y, each, thin)
@@ -273,6 +340,10 @@ static func fitted(lay: Dictionary, rings: Vector2i, thin: Array, most: int) -> 
 			n += pow(Tiles.ACROSS, 2.0) * (1.0 if r == 0 else 8.0 * r) / (field * field) * 2.0 * field / each \
 				* Tiles.kept(float(r), thin)
 		n = minf(n, across * across / (field * field) * 2.0 * field / each)
+	if strip.has_area():
+		var half := Tiles.reach(rings.y)
+		var all := Rect2(-half, -half, half * 2.0, half * 2.0)
+		n *= all.intersection(strip).get_area() / all.get_area()
 	return clampf(float(most) / maxf(n, 1.0), 0.0005, 1.0)
 
 
@@ -299,12 +370,19 @@ static func variant_key(thing: String, v: int, row: String) -> String:
 ## built (meters, keyed by [method variant_key]); a member with none is left out, saying so. On [param land] (none: level) a copy
 ## stands where the land is lowest under it. [param sets] are the sets of colors in force ([method ColorSets.of]). In a world
 ## [param tiles] out (0: the middle alone), the rows laid over tiles are thinned as [param thin] says ([method Tiles.kept]).
+##
+## [param courses] are the lines across the world ([method Courses.of]): what rows follow, cross and are told by. On a ribbon
+## nothing stands off [param strip] (cm, x then z).
 static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = null, tiles := 0, thin: Array = [],
-		sets: Dictionary = {}) -> Array[Placed]:
+		sets: Dictionary = {}, courses: Array[Courses.Line] = [], strip := Rect2()) -> Array[Placed]:
 	var out: Array[Placed] = []
 	var by_key := {}
 	var total := 0
-	var names := _names()
+	var lines := PackedStringArray()
+	for c in courses:
+		lines.append(c.key)
+	var names := _names(lines)
+	var first_course := names.size() - courses.size() * 2
 	var own_seed := float(_mix(seed, 0) % 1000)
 	var all := MOST_ALL_TILED if tiles > 0 else MOST_ALL
 	var lanes: Layouts.Buckets = null      # the streets and what stands so far, filled where a law asks how near they are
@@ -315,18 +393,25 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 		var placed := Placed.new()
 		placed.key = String(row["key"])
 		var salt := placed.key.hash()
-		var rings := rings_of(row, tiles)
+		var rings := rings_of(row, tiles, courses)
 		var host: Placed = by_key.get(String((row["layout"] as Dictionary).get("of", ""))) if row["layout"] is Dictionary \
 			else null
 		placed.afield = rings != Layouts.NOT_TILED or host != null and host.afield
 		var most := mini(int(row.get("most", MOST)), all - total)
 		var lay_of: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
-		var share := fitted(lay_of, rings, thin, maxi(most, 1))
+		var share := fitted(lay_of, rings, thin, maxi(most, 1), strip)
 		# (a patchwork of fields is the episode's, the same for every row and for the ground's paint)
 		var pts := _points(row, by_key, seed if String(lay_of.get("use", "")) == "fields" else _mix(seed, salt), rings, thin,
-			share)
+			share, courses, land, own_seed, strip)
+		if strip.has_area():
+			pts = Layouts.within(pts, strip)
 		placed.streets = pts.streets
 		placed.winding = pts.winding
+		placed.street_wide = pts.street_wide
+		placed.moving = row.get("moves") is Dictionary
+		if placed.moving:
+			placed.ways = pts.ways
+			placed.way_up = pts.way_up
 		placed.street_width = float(lay_of.get("width", lay_of.get("street", lay_of.get("road", 0.0)))) \
 			if not pts.streets.is_empty() else 0.0
 		var around := String(lay_of.get("use", "")) == "on" and String(lay_of.get("where", "")) == "round"
@@ -340,7 +425,8 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 		var slots := names.duplicate()
 		for t: Variant in made["code"]:
 			slots.append(String((t as Array)[0]))
-		var run := Terms.fast(made["code"], slots)
+		# (what `keep` is worked from first: the rest is worked for the points it keeps alone)
+		var parted := _parted(made["code"])
 		var reads := {}
 		for r: String in READS:
 			reads[r] = slots.find(r) if _named(made["code"], r) else -1
@@ -363,11 +449,14 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 		var asks_lane := _asks(row, "lane")
 		var asks_clear := _asks(row, "clear")
 		if asks_lane and lanes == null:
-			lanes = Layouts.Buckets.new(NEAR_MOST * 0.5)
+			lanes = Layouts.Buckets.new(NEAR_CELL)
+			for c in courses:
+				if float(c.spec.get("road", 0.0)) > 0.0:
+					_road_in(c, lanes, widths, Tiles.reach(mini(tiles, ROADS_MOST)))
 			for p in out:
 				_lanes_in(p, lanes, widths)
 		if asks_clear and things == null:
-			things = Layouts.Buckets.new(NEAR_MOST * 0.5)
+			things = Layouts.Buckets.new(NEAR_CELL)
 			for p in out:
 				_things_in(p, things, sides)
 		var ext := pts.extent
@@ -379,41 +468,28 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 			lay_names.append([slots.find(String(k)), pts.names[k]])
 		var n := pts.count()
 		var stepped := pts.names.has("step")
-		for i in n:
+		var points := Points.new()
+		points.take(made["code"], slots, parted, reads, seed, salt, own_seed, many)
+		points.pts = pts
+		points.mid = mid
+		points.half = half
+		points.reach = reach
+		points.lay_names = lay_names
+		points.land = land
+		points.courses = courses
+		points.first_course = first_course
+		points.lanes = lanes if asks_lane else null
+		points.widths = widths
+		points.things = things if asks_clear else null
+		points.sides = sides
+		var kept := points.worked()
+		for who in kept.size() / 2:
 			if placed.count() >= most:
 				placed.problems.append("past the most copies (%d): the rest left out" % most)
 				break
+			var i: int = kept[who * 2]
 			var p := pts.at[i]
-			var row_v := PackedFloat64Array()
-			row_v.resize(slots.size())
-			row_v[0] = i
-			row_v[1] = n
-			row_v[2] = float(i) / float(maxi(n - 1, 1))
-			row_v[3] = p.x
-			row_v[4] = p.y
-			row_v[5] = (p.x - mid.x) / maxf(half.x, 0.001)
-			row_v[6] = (p.y - mid.y) / maxf(half.y, 0.001)
-			row_v[7] = clampf(p.distance_to(mid) / reach, 0.0, 1.0)
-			row_v[8] = pts.lot[i].x
-			row_v[9] = pts.lot[i].y
-			row_v[10] = pts.yaw[i]
-			row_v[11] = pts.base[i]
-			for k in 4:
-				row_v[12 + k] = _draw(seed, salt, i, k)
-			row_v[16] = own_seed
-			if land != null:
-				row_v[17] = land.height_at(p.x, p.y)
-				row_v[18] = land.slope_at(p.x, p.y)
-			row_v[19] = p.length()
-			row_v[20] = Tiles.ring(p)
-			row_v[21] = _lane_near(p, lanes, widths) if asks_lane else NOT_NEAR
-			row_v[22] = _thing_near(p, things, sides) if asks_clear else NOT_NEAR
-			for ln: Array in lay_names:
-				if int(ln[0]) >= 0:
-					row_v[int(ln[0])] = float((ln[1] as PackedFloat32Array)[i])
-			row_v = run.call(&"run", row_v)
-			if _read(row_v, reads, "keep", 1.0) <= 0.5 or many < 1.0 and _draw(seed, salt, i, 9) >= many:
-				continue
+			var row_v: PackedFloat64Array = kept[who * 2 + 1]
 			var mem: Dictionary = _pick(members, _read(row_v, reads, "pick", _draw(seed, salt, i, 5)))
 			var variants: Array = mem["variants"]
 			var vi := clampi(int(floor(_read(row_v, reads, "variant", _draw(seed, salt, i, 6)) * variants.size())), 0,
@@ -449,6 +525,10 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 			var glow := maxf(_read(row_v, reads, "glow", 0.0), 0.0) * brighter
 			(placed.copies[vk] as InstancedProps.Copies).add(Transform3D(basis, origin), tint, glow, _draw(seed, salt, i, 8),
 				maxf(_read(row_v, reads, "lit", 1.0), 0.0) * brighter)
+			if placed.moving:
+				(placed.copies[vk] as InstancedProps.Copies).on.append(Vector2(_named_at(pts, "line", i) * float(maxi(
+					pts.ways.size() - 1, 1)), _named_at(pts, "out", i)))
+				(placed.copies[vk] as InstancedProps.Copies).lift.append(_read(row_v, reads, "lift", 0.0))
 			for a in apart:
 				var ps := _mix(salt, int(a[3]))
 				var at_of := row_v[int(a[2])] if int(a[2]) >= 0 else _draw(seed, ps, i, 0)
@@ -473,6 +553,158 @@ static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = nul
 	return out
 
 
+## A row's law worked at each of its points, for those it keeps ([method worked]): what [method work] asks of a point before it
+## stands anything there. Many points are worked side by side, on threads of its own that are all done before it answers.
+##
+## Nothing is worked that no term of the law reads: how near a lane is, how near what stands, how far aside of each course.
+class Points:
+	extends RefCounted
+	## The fewest points worth a thread, and the most threads.
+	const EACH := 1500
+	const THREADS := 5
+	var pts: Layouts.Points = null
+	var mid := Vector2.ZERO
+	var half := Vector2.ONE
+	var reach := 1.0
+	var lay_names: Array = []
+	var land: Landform = null
+	var courses: Array[Courses.Line] = []
+	var first_course := 0
+	var lanes: Layouts.Buckets = null
+	var widths: Array[float] = []
+	var widest := 0.0
+	var things: Layouts.Buckets = null
+	var sides: Array[Vector3] = []
+	var _size := 0
+	var _sift: GDScript = null
+	var _run: GDScript = null
+	var _reads := {}
+	var _seed := 0
+	var _salt := 0
+	var _own := 0.0
+	var _many := 1.0
+	var _asked := PackedByteArray()
+
+	## The law [param code] over [param slots], parted as [method Distribution._parted] parted it, its reads where [param reads]
+	## says, for draws of [param seed] and [param salt], [param many] of its points kept.
+	func take(code: Array, slots: PackedStringArray, parted: Array, reads: Dictionary, seed: int, salt: int, own: float,
+			many: float) -> void:
+		_size = slots.size()
+		_sift = Terms.fast(parted[0], slots) if not (parted[0] as Array).is_empty() else null
+		_run = Terms.fast(parted[1], slots)
+		_reads = reads
+		_seed = seed
+		_salt = salt
+		_own = own
+		_many = many
+		_asked.resize(slots.size())
+		for t: Array in code:
+			for step: Array in t[1]:
+				var at := slots.find(String(step[1])) if int(step[0]) == Formula.VAR else -1
+				if at >= 0:
+					_asked[at] = 1
+
+	## Each point kept: which it is, then every name's value there, one after the other.
+	func worked() -> Array:
+		for w in widths:
+			widest = maxf(widest, w)
+		var n := pts.count()
+		var threads := clampi(n / EACH, 1, mini(THREADS, maxi(OS.get_processor_count() - 2, 1)))
+		if threads <= 1:
+			return _stretch(0, n)
+		var running: Array[Thread] = []
+		for k in threads:
+			var t := Thread.new()
+			t.start(_stretch.bind(n * k / threads, n * (k + 1) / threads))
+			running.append(t)
+		var out: Array = []
+		for t in running:
+			out.append_array(t.wait_to_finish() as Array)
+		return out
+
+	func _stretch(from: int, to: int) -> Array:
+		var out: Array = []
+		var n := pts.count()
+		for i in range(from, to):
+			var p := pts.at[i]
+			var v := PackedFloat64Array()
+			v.resize(_size)
+			v[0] = i
+			v[1] = n
+			v[2] = float(i) / float(maxi(n - 1, 1))
+			v[3] = p.x
+			v[4] = p.y
+			v[5] = (p.x - mid.x) / maxf(half.x, 0.001)
+			v[6] = (p.y - mid.y) / maxf(half.y, 0.001)
+			v[7] = clampf(p.distance_to(mid) / reach, 0.0, 1.0)
+			v[8] = pts.lot[i].x
+			v[9] = pts.lot[i].y
+			v[10] = pts.yaw[i]
+			v[11] = pts.base[i]
+			for k in 4:
+				v[12 + k] = Distribution._draw(_seed, _salt, i, k)
+			v[16] = _own
+			if land != null and _asked[17] != 0:
+				v[17] = land.height_at(p.x, p.y)
+			if land != null and _asked[18] != 0:
+				v[18] = land.slope_at(p.x, p.y)
+			v[19] = p.length()
+			v[20] = Tiles.ring(p)
+			v[21] = Distribution._lane_near(p, lanes, widths, widest) if lanes != null else Distribution.NOT_NEAR
+			v[22] = Distribution._thing_near(p, things, sides) if things != null else Distribution.NOT_NEAR
+			v[23] = land.wet_at(p.x, p.y) if land != null and _asked[23] != 0 else Landform.DRY
+			for c in courses.size():
+				if _asked[first_course + c * 2] != 0:
+					v[first_course + c * 2] = courses[c].aside(p)
+				v[first_course + c * 2 + 1] = courses[c].along(p)
+			for ln: Array in lay_names:
+				if int(ln[0]) >= 0:
+					v[int(ln[0])] = (ln[1] as PackedFloat32Array)[i]
+			if _sift != null:
+				v = _sift.call(&"run", v)
+			if Distribution._read(v, _reads, "keep", 1.0) <= 0.5 or _many < 1.0 and Distribution._draw(_seed, _salt, i, 9) \
+				>= _many:
+				continue
+			out.append(i)
+			out.append(_run.call(&"run", v))
+		return out
+
+
+## How far out (tiles) a road along a course is told to what stands near it.
+const ROADS_MOST := 8
+
+
+static func _named_at(pts: Layouts.Points, name: String, i: int) -> float:
+	return (pts.names[name] as PackedFloat32Array)[i] if pts.names.has(name) else 0.0
+
+
+## The terms of [param code] parted in two, each in its order: those `keep` is worked from, and the rest; none and all where no
+## term is named so.
+static func _parted(code: Array) -> Array:
+	var need := {}
+	var first: Array = []
+	var rest: Array = []
+	if not _named(code, "keep"):
+		return [first, code]
+	need["keep"] = true
+	for i in range(code.size() - 1, -1, -1):
+		if need.has(String(code[i][0])):
+			for step: Array in code[i][1]:
+				if int(step[0]) == Formula.VAR:
+					need[String(step[1])] = true
+	for t: Array in code:
+		(first if need.has(String(t[0])) else rest).append(t)
+	return [first, rest]
+
+
+## The road along course [param c], as far as [param far] cm out, put in [param lanes] as a street is.
+static func _road_in(c: Courses.Line, lanes: Layouts.Buckets, widths: Array[float], far: float) -> void:
+	widths.append(float(c.spec["road"]))
+	for way in c.within(-1.0, far, 2.0):
+		for k in way.size() - 1:
+			lanes.put((way[k] + way[k + 1]) * 0.5, widths.size() - 1, way[k])
+
+
 ## How much taller a copy standing for others is, as a power of how much wider.
 const BULK_TALL := 0.35
 ## A thing wider than this (cm) is what a place stands on, never what stands in it ([method _things_in]).
@@ -493,10 +725,14 @@ static func _lanes_in(p: Placed, lanes: Layouts.Buckets, widths: Array[float]) -
 	if p.streets.is_empty():
 		return
 	widths.append(p.street_width)
+	var same := p.street_width
 	for k in p.streets.size() / 2:
 		var a := p.streets[k * 2]
 		var b := p.streets[k * 2 + 1]
 		var n := maxi(1, ceili(a.distance_to(b) * 0.5))
+		if k < p.street_wide.size() and p.street_wide[k] != same:
+			same = p.street_wide[k]
+			widths.append(same)
 		for i in n:
 			# (each stretch is kept by its middle, with where it begins: the rest of it is as far the other way)
 			lanes.put(a.lerp(b, (float(i) + 0.5) / float(n)), widths.size() - 1, a.lerp(b, float(i) / float(n)))
@@ -504,45 +740,64 @@ static func _lanes_in(p: Placed, lanes: Layouts.Buckets, widths: Array[float]) -
 
 ## What [param p] stood, put in [param things], each numbered by its half width, half depth and turn in [param sides].
 static func _things_in(p: Placed, things: Layouts.Buckets, sides: Array[Vector3]) -> void:
+	if p.moving:
+		return
 	for j in p.count():
 		var sz := p.size[j]
 		if maxf(sz.x, sz.z) > THING_WIDEST:
 			continue
 		sides.append(Vector3(sz.x * 0.5, sz.z * 0.5, deg_to_rad(p.yaw[j])))
-		# (a long thing is kept by more than its middle, so it is found from beside its ends)
-		var along := Vector2(sz.x, 0.0).rotated(-sides[sides.size() - 1].z) if sz.x >= sz.z \
-			else Vector2(0.0, sz.z).rotated(-sides[sides.size() - 1].z)
-		var n := maxi(1, ceili(along.length() / NEAR_MOST))
-		for k in n:
-			things.put(p.at[j] + along * ((float(k) + 0.5) / float(n) - 0.5), sides.size() - 1, p.at[j])
+		# (kept by points all over its ground, no farther apart than a square, so it is found from beside any of its sides)
+		var across := Vector2(sz.x, 0.0).rotated(-sides[sides.size() - 1].z)
+		var deep := Vector2(0.0, sz.z).rotated(-sides[sides.size() - 1].z)
+		var nx := maxi(1, ceili(sz.x / NEAR_CELL))
+		var nz := maxi(1, ceili(sz.z / NEAR_CELL))
+		for a in nx:
+			for b in nz:
+				things.put(p.at[j] + across * ((float(a) + 0.5) / float(nx) - 0.5) + deep * ((float(b) + 0.5) / float(nz) - 0.5),
+					sides.size() - 1, p.at[j])
 
 
-static func _lane_near(p: Vector2, lanes: Layouts.Buckets, widths: Array[float]) -> float:
+static func _lane_near(p: Vector2, lanes: Layouts.Buckets, widths: Array[float], widest: float) -> float:
 	var best := NOT_NEAR
-	for e: Array in lanes.about(p, NEAR_MOST):
-		var mid: Vector2 = e[0]
-		var from: Vector2 = e[2]
-		best = minf(best, Geometry2D.get_closest_point_to_segment(p, from, mid * 2.0 - from).distance_to(p) - widths[int(e[1])]
-			* 0.5)
+	for r in NEAR_CELLS + 1:
+		# (a stretch is kept by its middle: no part of one so many squares off is nearer than this)
+		if best <= float(r - 1) * NEAR_CELL - 1.2 - widest * 0.5:
+			break
+		for cell in lanes.ring(p, r):
+			for e: Array in cell:
+				var mid: Vector2 = e[0]
+				var from: Vector2 = e[2]
+				best = minf(best, Geometry2D.get_closest_point_to_segment(p, from, mid * 2.0 - from).distance_to(p)
+					- widths[int(e[1])] * 0.5)
 	return best
 
 
 static func _thing_near(p: Vector2, things: Layouts.Buckets, sides: Array[Vector3]) -> float:
 	var best := NOT_NEAR
-	for e: Array in things.about(p, NEAR_MOST):
-		var s := sides[int(e[1])]
-		var q := (p - (e[2] as Vector2)).rotated(s.z).abs() - Vector2(s.x, s.y)
-		best = minf(best, maxf(q.x, q.y) if q.x <= 0.0 and q.y <= 0.0 else q.max(Vector2.ZERO).length())
+	for r in NEAR_CELLS + 1:
+		if best <= float(r - 2) * NEAR_CELL:
+			break
+		for cell in things.ring(p, r):
+			for e: Array in cell:
+				var s := sides[int(e[1])]
+				var q := (p - (e[2] as Vector2)).rotated(s.z).abs() - Vector2(s.x, s.y)
+				best = minf(best, maxf(q.x, q.y) if q.x <= 0.0 and q.y <= 0.0 else q.max(Vector2.ZERO).length())
 	return best
 
 
-## Every name a point's law is handed: [constant HANDED], in order, then every name a layout says.
-static func _names() -> PackedStringArray:
+## Every name a point's law is handed: [constant HANDED], in order, then every name a layout says, then two a course of [param
+## lines]: its own name, how far aside of it the point is (cm: below 0 to its left as it runs, above 0 to its right), and that
+## with `_at`, how far along it.
+static func _names(lines: PackedStringArray = PackedStringArray()) -> PackedStringArray:
 	var out := PackedStringArray(HANDED.keys())
 	for k: Variant in Layouts.REGISTRY:
 		for nm: Variant in ((Layouts.REGISTRY[k] as Dictionary)["names"] as Dictionary):
 			if not out.has(String(nm)):
 				out.append(String(nm))
+	for k in lines:
+		out.append(k)
+		out.append(k + "_at")
 	return out
 
 
@@ -610,14 +865,29 @@ static func _pick(members: Array, f: float) -> Dictionary:
 ## The points row [param row]'s layout makes, each with how high it stands (`base`): those of [Layouts], or on the things a row
 ## before it stood, or along the streets it cut ([param by_key]).
 static func _points(row: Dictionary, by_key: Dictionary, seed: int, rings := Layouts.NOT_TILED, thin: Array = [],
-		share := 1.0) -> Layouts.Points:
+		share := 1.0, courses: Array[Courses.Line] = [], land: Landform = null, own_seed := 0.0,
+			strip := Rect2()) -> Layouts.Points:
 	var lay: Dictionary = Schema.filled(row["layout"], (Layouts.SHAPES["shapes"] as Dictionary).get(
 		String((row["layout"] as Dictionary).get("use", "")), {}) as Dictionary) if row["layout"] is Dictionary else {}
 	var use := String(lay.get("use", ""))
 	var of: Placed = by_key.get(String(lay.get("of", "")))
 	var pts: Layouts.Points
+	var course := Courses.named(courses, String(lay.get("of", "")))
 	if use == "on":
 		pts = _on(lay, of, seed)
+	elif use == "scatter" and strip.has_area() and rings != Layouts.NOT_TILED:
+		pts = Layouts.Points.new()
+		Tiles.scattered(rings.x, rings.y, float(lay.get("spacing", 1.0)), seed, thin, share, pts, strip)
+		pts = Layouts.without_holes(pts, lay.get("holes", []) as Array)
+	elif use == "along" and course != null:
+		pts = Layouts.Points.new()
+		Layouts.along_ways(course.within(Tiles.reach(rings.x - 1) if rings.x > 0 else -1.0, Tiles.reach(rings.y),
+			float(lay.get("spacing", 1.0)) if String(lay.get("at", "steps")) == "between" else Courses.STEP), lay, pts)
+		pts = Layouts.without_holes(pts, lay.get("holes", []) as Array)
+	elif use == "crossing":
+		pts = Layouts.without_holes(_crossed(lay, course, courses, by_key, rings, land), lay.get("holes", []) as Array)
+	elif use == "rounds":
+		pts = Layouts.rounds(lay, _round_what(lay, of, land), seed)
 	elif use == "along" and of != null:
 		pts = Layouts.Points.new()
 		if of.winding or String(lay.get("at", "steps")) != "steps":
@@ -626,8 +896,112 @@ static func _points(row: Dictionary, by_key: Dictionary, seed: int, rings := Lay
 			Layouts.along(of.streets, float(lay.get("spacing", 1.0)), float(lay.get("side", 0.0)), pts)
 		pts = Layouts.without_holes(pts, lay.get("holes", []) as Array)
 	else:
-		pts = Layouts.points(lay, seed, rings, thin, share)
+		pts = Layouts.points(lay, seed, rings, thin, share, _site(lay, courses, land, own_seed) if use == "grown" else null)
 	return pts
+
+
+## The places a `rounds` goes round: each thing row [param of] stood, or its `at` (x, z and how high the ground is there, cm).
+static func _round_what(lay: Dictionary, of: Placed, land: Landform) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if of == null:
+		var at := Layouts._v2(lay, "at", Vector2.ZERO)
+		out.append(Vector3(at.x, at.y, land.height_at(at.x, at.y) if land != null else 0.0))
+		return out
+	for j in of.count():
+		out.append(Vector3(of.at[j].x, of.at[j].y, of.bottom[j]))
+	return out
+
+
+## The points where [param course] is crossed as layout `crossing` [param lay] says, as far out as [param rings] goes.
+static func _crossed(lay: Dictionary, course: Courses.Line, courses: Array[Courses.Line], by_key: Dictionary, rings: Vector2i,
+		land: Landform = null) -> Layouts.Points:
+	var out := Layouts.Points.new()
+	if course == null:
+		return out
+	var inner := Tiles.reach(rings.x - 1) if rings.x > 0 else -1.0
+	var outer := Tiles.reach(rings.y)
+	out.extent = Rect2(-outer, -outer, outer * 2.0, outer * 2.0)
+	var with: Array = lay.get("with", [])
+	var apart := float(lay.get("apart", 0.0))
+	for w in with.size():
+		var other := Courses.named(courses, String(with[w]))
+		var row: Placed = by_key.get(String(with[w]))
+		var wide := PackedFloat32Array()
+		var ways: Array[PackedVector2Array] = []
+		if other != null:
+			ways = other.within(-1.0, outer, 4.0)
+			for _k in ways.size():
+				wide.append(float(other.spec.get("road", 0.0)))
+		elif row != null:
+			ways = Layouts.chains(row.streets)
+			var k := 0
+			for way in ways:
+				wide.append(row.street_wide[k] if k < row.street_wide.size() else row.street_width)
+				k += way.size() - 1
+		for i in ways.size():
+			for m: Array in Courses.crossings(course, ways[i]):
+				var p: Vector2 = m[0]
+				var way: Vector2 = m[1]
+				var far := maxf(absf(p.x), absf(p.y))
+				var near := false
+				for q in out.at:
+					near = near or q.distance_to(p) < apart
+				if near or far <= inner or far > outer:
+					continue
+				var h := course.heading(course.along(p))
+				var right := Vector2(-h.y, h.x)
+				if way.dot(right) < 0.0:
+					way = -way
+				var yaw := rad_to_deg(atan2(right.x, right.y))
+				out.add(p, Vector2.ZERO, yaw, {"with": float(w) / float(maxi(with.size() - 1, 1)), "wide": wide[i],
+					"span": land.span_at(p, way) if land != null else 0.0,
+					"skew": wrapf(rad_to_deg(atan2(way.x, way.y)) - yaw, -180.0, 180.0)})
+	return out
+
+
+## The ground a `grown` city ([param lay]) grows on: where its `where` lets a street run, the land and the courses.
+static func _site(lay: Dictionary, courses: Array[Courses.Line], land: Landform, own_seed: float) -> StreetGrowth.Site:
+	var s := StreetGrowth.Site.new()
+	s.land = land
+	s.courses = courses
+	var size := Layouts._v2(lay, "size", Vector2.ONE)
+	s.box = Rect2(Layouts._v2(lay, "at", Vector2.ZERO) - size * 0.5, size)
+	var where := String(lay.get("where", ""))
+	if where.is_empty():
+		return s
+	var lines := PackedStringArray()
+	for c in courses:
+		lines.append(c.key)
+	var names := _names(lines)
+	var made := Terms.compile([["may", where]], names)
+	if not bool(made["ok"]):
+		return s
+	var slots := names.duplicate()
+	slots.append("may")
+	var run := Terms.fast(made["code"], slots)
+	s.across = ceili(size.x / s.cell)
+	var deep := ceili(size.y / s.cell)
+	s.open.resize(s.across * deep)
+	var first := names.size() - courses.size() * 2
+	var v := PackedFloat64Array()
+	v.resize(slots.size())
+	for j in deep:
+		for i in s.across:
+			var p := s.box.position + Vector2(float(i) + 0.5, float(j) + 0.5) * s.cell
+			v[3] = p.x
+			v[4] = p.y
+			v[16] = own_seed
+			v[19] = p.length()
+			if land != null:
+				v[17] = land.height_at(p.x, p.y)
+				v[18] = land.slope_at(p.x, p.y)
+				v[23] = land.wet_at(p.x, p.y)
+			for c in courses.size():
+				v[first + c * 2] = courses[c].aside(p)
+				v[first + c * 2 + 1] = courses[c].along(p)
+			var got: PackedFloat64Array = run.call(&"run", v)
+			s.open[j * s.across + i] = 1 if got[slots.size() - 1] > 0.5 else 0
+	return s
 
 
 ## Points on the things row [param of] stood, as [param lay] says (`where`: top, side or foot; `count` each).

@@ -130,3 +130,16 @@ Edit what was made, as JSON: taken back if it is still a map, kept as yours, wha
 # changed.picture
 
 Use a picture of your own instead: imported over this one, kept as yours, what stood a version back.
+
+{{! What a writer asked again is told where its last answer could not be kept ({{reply}}, {{why}}), after the same question. }}
+# unkept
+
+YOU HAVE ANSWERED THIS ONCE ALREADY, and the answer could not be kept. It was:
+
+<your_last_answer>
+{{reply}}
+</your_last_answer>
+
+WHY: {{why}}
+
+Put right what that says, and anything else of the same kind, and give the whole answer again with the rest as it was.

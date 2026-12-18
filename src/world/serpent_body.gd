@@ -10,7 +10,7 @@ class_name SerpentBody
 ##
 ## Each vertex carries its place along the body (UV.x, 0 the head and 1 the tail's end) and where it sits off the spine there (its
 ## position: x to the right, y up, z forward, in lengths of the agent), so the shader (shaders/small_agent.gdshader) bends it
-## along a spine handed each frame ([method Routines.spine]) and nothing is built again. A whisker's vertices sit further down the
+## along a spine handed each frame ([method Flights.spine]) and nothing is built again. A whisker's vertices sit further down the
 ## body the further out they are, so whiskers stream back along it as it turns. Its color says which of an agent's colors a face
 ## takes ([enum Slot], red over [constant SLOT_SCALE]) and how dark (green); UV.y how much it sways. Triangles share no vertex:
 ## every face is one color, flat.

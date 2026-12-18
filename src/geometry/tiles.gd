@@ -92,7 +92,8 @@ const KEPT_STEPS := 16
 ## Points about [param spacing] cm apart over the tiles from [param from] to [param to] out, in no order, each handed to [param
 ## out] with the light it covers made up for what was left out round it ([member Layouts.Points.bulk]): fewer far off as [param
 ## thin] says, and [param share] of them all.
-static func scattered(from: int, to: int, spacing: float, seed: int, thin: Array, share: float, out: Layouts.Points) -> void:
+static func scattered(from: int, to: int, spacing: float, seed: int, thin: Array, share: float, out: Layouts.Points,
+		strip := Rect2()) -> void:
 	var cell := maxf(spacing, 0.05) * CELL
 	var half := reach(to)
 	var n := ceili(half / cell)
@@ -104,8 +105,12 @@ static func scattered(from: int, to: int, spacing: float, seed: int, thin: Array
 	var keeps := PackedFloat32Array()
 	for k in to * KEPT_STEPS + KEPT_STEPS * 2:
 		keeps.append(kept(float(k) / KEPT_STEPS, thin) * share)
-	for j in range(-n, n + 1):
-		for i in range(-n, n + 1):
+	var over := Rect2(-half, -half, half * 2.0, half * 2.0)
+	if strip.has_area():
+		over = over.intersection(strip)
+		out.extent = over
+	for j in range(maxi(-n, floori(over.position.y / cell) - 1), mini(n, ceili(over.end.y / cell) + 1) + 1):
+		for i in range(maxi(-n, floori(over.position.x / cell) - 2), mini(n, ceili(over.end.x / cell) + 1) + 1):
 			# a cheap look first: the most of the cells far off are left out
 			var c := Vector2((float(i) + (0.5 if j % 2 != 0 else 0.0)) * cell, float(j) * cell)
 			var far := maxf(absf(c.x), absf(c.y))

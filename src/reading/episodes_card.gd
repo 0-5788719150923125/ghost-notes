@@ -362,16 +362,18 @@ class Bed extends ReadingBed:
 		if ep == null or bed.is_empty():
 			return ReadingBed.Place.new()
 		var beds: Array = [bed] + ([bed["else"]] if bed.get("else") is Dictionary else [])
-		var now := [ep.dir, ep.seed]
+		var now := [ep.dir, ep.seed, EpisodeRows.stamp(ep.dir.path_join(EpisodeOwn.FILE))]
 		for b: Dictionary in beds:
 			now.append(EpisodeRows.stamp(ep.file_of(String(b["step"]))) if ep.has(String(b["step"])) else 0)
 		if now != _held:
 			_held = now
 			_place = ReadingBed.Place.new()
+			var own: Variant = EpisodeOwn.read(ep.dir).get("rows")
 			for b: Dictionary in beds:
 				if not ep.has(String(b["step"])):
 					continue
-				var got: ReadingBed.Place = Pipeline.gathered(String(b["asks"]), [ep.read_json(String(b["step"])), ep.seed])
+				var got: ReadingBed.Place = Pipeline.gathered(String(b["asks"]), [ep.read_json(String(b["step"])), ep.seed,
+					own if own is Dictionary else {}])
 				if not got.none():
 					_place = got
 					break

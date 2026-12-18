@@ -276,6 +276,8 @@ func begin() -> void:
 	if _pid <= 0:
 		push_warning("throws: nothing could be thrown")
 		failed = true
+		return
+	WarmUp.offer("throws", func() -> String: return "being worked out" if Subprocess.alive(_pid) else "")
 
 
 static func _faces_key(stands: Array) -> int:

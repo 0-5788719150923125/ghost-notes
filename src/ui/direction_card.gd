@@ -1,9 +1,9 @@
 extends VBoxContainer
 class_name DirectionCard
 
-## DirectionCard - the Direction's card ([Direction]): where to take what is made next, written beside the
-## note's own words and handed to every agent above them. The card lists it as the Copies card lists a copy - an entry, Next
-## episode, and how many words it has ([member TextField.entry_name]); a click selects it, the next opens the window it is written in.
+## DirectionCard - the Direction's card ([Direction]): where to take what is made next, written beside the note's own words and
+## handed to every agent above them. The card lists it as the Copies card lists a copy - an entry, Next episode, and how many
+## words it has ([member TextField.entry_name]); a click selects it, the next opens the window it is written in.
 ##
 ## Refine… stands in that window ([method TextField.add_action]): a conversation with a writer about the direction ([TextRefine],
 ## [TalkedOver]), who reads the note and changes the direction where the author sees it, turn after turn, each change one the

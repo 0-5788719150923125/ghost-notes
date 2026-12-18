@@ -54,6 +54,8 @@ func _squares(copies: InstancedProps.Copies, tiers: Dictionary) -> void:
 static func _ways(holder: Node3D) -> Dictionary:
 	var out := {}
 	for m: MultiMeshInstance3D in holder.get_children():
+		if m.has_meta("casts"):
+			continue
 		var row := [String(m.get_meta("way")), m.visibility_range_begin, m.visibility_range_end]
 		var here: Array = out.get(m.custom_aabb, [])
 		if not here.has(row):

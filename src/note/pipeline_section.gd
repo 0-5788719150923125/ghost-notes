@@ -75,7 +75,7 @@ func make() -> void:
 	pass
 
 
-## What the ▶ on its heading says, "" for no ▶: making this section alone.
+## What Generate makes of this section alone, said on its heading's button ([StateButton]); "" for nothing to say.
 func make_tip() -> String:
 	return ""
 
@@ -85,16 +85,30 @@ func stop() -> void:
 	pass
 
 
-## Whether it is making anything.
+## Whether it is making anything, whoever began it: a row is running or queued while it is ([PipelineState]'s contract).
 func busy() -> bool:
 	return false
 
 
-## Whether Generate would start more here while it is busy: making only some of what it is missing (a row made again,
-## what was made from it waiting), so Generate widens it to the rest and what is under way carries on. False by
-## default: a busy section is left to finish.
-func widens() -> bool:
-	return false
+## Whether Generate's walk stops at it: false for what is made by itself, which nothing after it waits for.
+func walked() -> bool:
+	return true
+
+
+## Whether [method stop] ends what it is making now: false only for work that cannot be left half done.
+func stops() -> bool:
+	return true
+
+
+## REGENERATE: the names of what [method remake] makes again, [] for a section that offers none (its steps are made again one at a
+## time, by their ⟳). What is locked is never among them.
+func remakes() -> PackedStringArray:
+	return PackedStringArray()
+
+
+## Makes again all that [method remakes] names. What stands plays until the new one lands.
+func remake() -> void:
+	pass
 
 
 ## Whether [method make] has anything to do. Asked at its turn in Generate's walk, so a step made from the words of the

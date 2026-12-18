@@ -94,7 +94,8 @@ func design(kind: String) -> void:
 	if not is_instance_valid(self):
 		return
 	if not got.has("name"):
-		_errors[kind] = String(got.get("error", "it could not be designed"))
+		if not Designing.STOPPED.has(got.get("error")):
+			_errors[kind] = String(got.get("error", "it could not be designed"))
 		return
 	_top.set_make(kind, {"kept": String(got["name"])})
 
@@ -119,6 +120,12 @@ func step_row(step: String, r: PipelineRow) -> void:
 
 func step_redo(step: String) -> void:
 	design(step.trim_prefix("thing:"))
+
+
+func made_stop() -> void:
+	for kind: Variant in PropMakes.ROLES:
+		if Designing.running.has(_design_key(String(kind))):
+			Designing.stop(_design_key(String(kind)))
 
 
 func made_line() -> String:

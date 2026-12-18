@@ -121,7 +121,7 @@ static func glsl(code: Array, slots: PackedStringArray, local: Dictionary) -> Di
 	var have := local.duplicate()
 	for term: Array in code:
 		for step: Array in term[1]:
-			if int(step[0]) == Formula.CALL and String(step[1]) in ["noise", "noise2"]:
+			if int(step[0]) == Formula.CALL and String(step[1]) in ["noise", "noise2", "patch"]:
 				return {"ok": false, "lines": lines, "error": "the term \"%s\" calls %s, which a shader cannot work as a law does"
 					% [String(term[0]), String(step[1])]}
 		var at := slots.find(String(term[0]))
@@ -167,7 +167,7 @@ const _CLOSED := {"extends": true, "RefCounted": true, "static": true, "func": t
 	"sin": true, "cos": true, "tan": true, "atan": true, "atan2": true, "asin": true, "acos": true, "clampf": true,
 	"absf": true, "minf": true, "maxf": true, "lerpf": true, "floorf": true, "ceilf": true, "roundf": true, "signf": true,
 	"pow": true, "exp": true, "smoothstep": true, "rad_to_deg": true, "deg_to_rad": true, "Formula": true, "noise1": true,
-	"noise2": true}
+	"noise2": true, "patch": true}
 
 
 ## How many made scripts [method fast] keeps at once.
@@ -290,6 +290,7 @@ static func _called(f: String, a: Array[String]) -> String:
 		"mod": return "_md(%s, %s)" % [a[0], a[1]]
 		"noise": return "Formula.noise1(%s)" % a[0]
 		"noise2": return "Formula.noise2(%s, %s)" % [a[0], a[1]]
+		"patch": return "Formula.patch(%s, %s)" % [a[0], a[1]]
 		"deg": return "rad_to_deg(%s)" % a[0]
 		"rad": return "deg_to_rad(%s)" % a[0]
 	return "0.0"

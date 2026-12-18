@@ -585,6 +585,8 @@ func set_waiting(who: String, on: bool) -> void:
 	if on == _waits.has(who) or (on and render_clock):
 		return
 	if on:
+		if _waits.is_empty():
+			WorkWatch.moved()
 		_waits[who] = true
 	else:
 		_waits.erase(who)
@@ -619,6 +621,12 @@ func _tick_drawn(apart: float) -> void:
 ## Whether show time is held for something that is catching up ([method set_waiting]).
 func waiting() -> bool:
 	return not _waits.is_empty()
+
+
+## Whether it is held for something being made (a set stood on a worker, physics behind), not only for the picture to be drawn at
+## pace: what the Pipeline card lists as the show being built ([WarmUp]).
+func being_built() -> bool:
+	return _waits.size() > (1 if _waits.has(DRAWN) else 0)
 
 
 ## How far ahead [param who] is ready to draw (seconds past now - [method ShowFeed.ready_ahead]), said

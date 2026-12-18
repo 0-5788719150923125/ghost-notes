@@ -2,7 +2,7 @@ extends RefCounted
 class_name SmallAgent
 
 ## SmallAgent - a small 3D agent as data (next/small_agents.md): a low-poly body a maker builds from its numbers ([constant
-## MAKERS]), how it flies, and how often it flies each kind of routine ([Routines]). Every value is a row with a safe range
+## MAKERS]), how it flies, and how often it flies each kind of routine ([Flights]). Every value is a row with a safe range
 ## ([method fields]): a value nobody set is drawn from the agent's own number inside its row's `roll` ([Roll]), so a new number
 ## is another agent of the same kind and never a wild one; a value a person or an agent set is kept over the draw.
 ##
@@ -141,7 +141,7 @@ static func fields(key: String = KIND) -> Dictionary:
 	for r: Dictionary in k["routines"]:
 		var name := String(r["routine"])
 		var w := float(r["weight"])
-		var routine := Routines.row(name)
+		var routine := Flights.row(name)
 		out[name] = {"label": String(routine["label"]), "type": "number", "min": 0.0, "max": float(weighs["most"]),
 			"default": w, "roll": [snappedf(w * float(roll[0]), 0.1), snappedf(w * float(roll[1]), 0.1), 0.1],
 			"blurb": "How often it flies this routine among its others, 0 never. %s" % String(routine["blurb"])}
@@ -279,8 +279,8 @@ static func weights_of(values: Dictionary) -> Dictionary:
 
 
 ## What the routines fly of an agent with [param values] ([method values_of]).
-static func flier(values: Dictionary) -> Routines.Flier:
-	var f := Routines.Flier.new()
+static func flier(values: Dictionary) -> Flights.Flier:
+	var f := Flights.Flier.new()
 	f.length = float(values["length"]) * 0.01
 	f.speed = float(values["speed"]) * 0.01
 	f.height = float(values["height"]) * 0.01
@@ -307,7 +307,7 @@ static func line_of(spec: Dictionary) -> String:
 	kinds.sort_custom(func(a: String, b: String) -> bool: return float(w[a]) > float(w[b]))
 	var flies := PackedStringArray()
 	for k: String in kinds.slice(0, 3):
-		flies.append(String(Routines.row(k)["label"]).to_lower())
+		flies.append(String(Flights.row(k)["label"]).to_lower())
 	return "%s, %d cm, %s" % [String(kind_of(v)["label"]), roundi(float(v["length"])),
 		(", ".join(flies) if not flies.is_empty() else "flies no routine")]
 
@@ -428,9 +428,9 @@ static func told_makers() -> Array:
 	return out
 
 
-## What the Refine of agent [param spec] is told of the routines it flies ([method Routines.told]), in its kind's order.
+## What the Refine of agent [param spec] is told of the routines it flies ([method Flights.told]), in its kind's order.
 static func told_routines(spec: Dictionary = {}) -> Array:
-	return Routines.told((kind_of(spec)["routines"] as Array).map(func(r: Dictionary) -> String: return String(r["routine"])))
+	return Flights.told((kind_of(spec)["routines"] as Array).map(func(r: Dictionary) -> String: return String(r["routine"])))
 
 
 # --- dragons kept as an Environment element, moved ---------------------------------------------------------

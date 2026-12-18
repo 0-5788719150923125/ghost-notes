@@ -14,8 +14,8 @@ class_name Layouts
 ## A layout laid over a land's tiles ([Tiles]; a distribution's `tiles`, handed as `rings`) runs from tile to tile with nothing
 ## repeated and no seam: `scatter` and `fields`. Every other lies where its numbers put it, however far that is.
 ##
-## `on` (points on the things another distribution stood) and `along` a distribution's streets are worked by [Distribution],
-## which has the other's instances; [method points] makes every other.
+## `on` (points on the things another distribution stood), `along` a distribution's streets or a course ([Courses]), `crossing`
+## and `rounds` are worked by [Distribution], which has what they are laid on; [method points] makes every other.
 ##
 ## Pure, and the same points from the same numbers and seed on any machine ([method Roll.rng]).
 ##
@@ -37,6 +37,12 @@ class Points:
 	var names := {}
 	## The streets a layout cuts, each a pair of points in [member streets] (from, to): what `along` follows.
 	var streets := PackedVector2Array()
+	## ...and how wide each of them is (cm), a pair a number, where they are not all as wide as the layout says.
+	var street_wide := PackedFloat32Array()
+	## The lines its points were laid along, where they were: what a copy that moves follows ([Movers]) - and how high over the
+	## ground each runs (cm).
+	var ways: Array[PackedVector2Array] = []
+	var way_up := PackedFloat32Array()
 	## The box the layout fills (cm).
 	var extent := Rect2()
 	## Whether [member streets] wind: a pair beginning where the one before it ends is the same street going on.
@@ -89,15 +95,16 @@ class Buckets:
 			_in[c] = []
 		(_in[c] as Array).append([p, who, mid])
 
-	## Everything put in the squares within [param most] cm of [param p]: each `[where, who, mid]`.
-	func about(p: Vector2, most: float) -> Array:
-		var r := ceili(most / _cell)
+	## What is in each square [param r] squares out from the one [param p] is in (0: it alone) that holds anything: an Array a
+	## square, each thing in it `[where, who, mid]`.
+	func ring(p: Vector2, r: int) -> Array[Array]:
 		var c := Vector2i(floori(p.x / _cell), floori(p.y / _cell))
-		var out: Array = []
+		var out: Array[Array] = []
 		for dy in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				if _in.has(c + Vector2i(dx, dy)):
-					out.append_array(_in[c + Vector2i(dx, dy)])
+			for dx in range(-r, r + 1, 1 if absi(dy) == r or r == 0 else 2 * r):
+				var got: Variant = _in.get(c + Vector2i(dx, dy))
+				if got != null:
+					out.append(got as Array)
 		return out
 
 	## How far the nearest place to [param p] is, within [param most] cm (INF: none), leaving out those put as [param but].
@@ -120,7 +127,7 @@ class Buckets:
 const MOST := 60000
 ## Not laid over tiles ([method points]); and the layouts that can be.
 const NOT_TILED := Vector2i(-1, -1)
-const TILED := ["scatter", "fields"]
+const TILED := ["scatter", "fields", "along", "crossing"]
 ## The layouts worked round the middle, then moved whole to their `at`.
 const MOVED := ["grid", "blocks", "scatter", "spiral", "rings"]
 
@@ -210,6 +217,65 @@ const REGISTRY := {
 		"names": {"out": "How far along its line, 0 to 1.",
 			"line": "The line's own number, 0 to 1: every point of one line has the same.",
 			"step": "How far it is to the next point along the line (cm): a piece this deep meets the next."}},
+	"grown": {"label": "Grown city",
+		"blurb": "A city as it grows by itself over hundreds of years: high streets out from its hearts and round them, lanes between, close together in the middle and farther apart the farther out, hugging the wall, the river or the slope they come to, and plots shoulder to shoulder along both sides of every one, each facing its street. A point is a plot's middle, its lot its size. What lies behind the plots is open: yards, gardens.",
+		"fields": {"size": {"type": "vec2", "required": true, "blurb": "How wide and deep the ground it may grow over is (cm)."},
+			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Where the middle of that ground is (cm)."},
+			"where": {"type": "text", "default": "",
+				"blurb": "Where a street may run: a formula over `x`, `z`, `away`, `ground`, `slope`, `wet`, `seed` and the courses' names, above 0.5 where one may (`step(wall, -5) * step(slope, 0.6)`)."},
+			"hearts": {"type": "list", "of": {"type": "vec2"}, "default": [],
+				"blurb": "The places it grew from, [[x, z], ...] (cm): a castle, a market, a gate. Its streets run out from them and round them, and stand closest there."},
+			"reach": {"type": "centimeters", "max": 4000.0, "default": 0.0,
+				"blurb": "How far out a heart is felt (cm; 0: a third of the ground)."},
+			"roads": {"type": "list", "of": {"type": "key"}, "default": [],
+				"blurb": "The courses that were its high streets from the first: the road in by the gate."},
+			"follow": {"type": "list", "of": {"type": "key"}, "default": [],
+				"blurb": "The courses its streets run along beside: the wall, the river."},
+			"mains": {"type": "centimeters", "min": 10.0, "max": 1000.0, "default": 70.0,
+				"blurb": "How far apart its high streets are (cm)."},
+			"block": {"type": "vec2", "default": [13.0, 34.0],
+				"blurb": "How far apart its lanes are, and how far it is along one to the next that crosses it (cm): two plots deep and a lane, for no yards."},
+			"sparse": {"type": "number", "min": 1.0, "max": 6.0, "default": 2.0,
+				"blurb": "How many times farther apart its streets are where no heart is near."},
+			"wander": {"type": "fraction", "default": 0.5, "blurb": "How crooked it is: 0 as ordered as its ground lets it be."},
+			"bend": {"type": "centimeters", "min": 10.0, "max": 2000.0, "default": 160.0,
+				"blurb": "How far it is from one bend to the next (cm)."},
+			"turn": {"type": "angle", "default": 0.0, "blurb": "The way its streets run where nothing else says (degrees)."},
+			"width": {"type": "centimeters", "min": 0.1, "max": 40.0, "default": 1.2, "blurb": "How wide a lane is (cm)."},
+			"main_width": {"type": "centimeters", "min": 0.1, "max": 60.0, "default": 2.2,
+				"blurb": "How wide a high street is (cm)."},
+			"plot": {"type": "vec2", "default": [4.0, 5.0],
+				"blurb": "How wide along its street and how deep back from it a plot is (cm)."},
+			"vary": {"type": "fraction", "default": 0.3, "blurb": "How much one plot differs from the next in size."},
+			"gap": {"type": "centimeters", "max": 60.0, "default": 0.1,
+				"blurb": "How far apart two plots along a street stand (cm)."}},
+		"names": {"out": "How far along its street, 0 to 1.", "line": "Which street, 0 to 1.",
+			"edge": "How far the plot's middle is from its street's edge (cm).", "main": "1 on a high street, 0 on a lane.",
+			"heart": "How near a heart it is, 1 in one to 0 as far out as it is felt."}},
+	"crossing": {"label": "Crossings",
+		"blurb": "A point wherever two lines meet: a gate where a road goes through the wall, a bridge where one goes over the river. Each faces across the line `of` names, toward its right side.",
+		"fields": {"of": {"type": "key", "required": true, "blurb": "The course that is crossed."},
+			"with": {"type": "list", "of": {"type": "key"}, "required": true,
+				"blurb": "What crosses it: courses, or rows written before this one whose streets do."},
+			"apart": {"type": "centimeters", "max": 2000.0, "default": 0.0,
+				"blurb": "How far apart two of them are at the least (cm): the first written is kept."}},
+		"names": {"with": "Which of what crosses it, 0 the first to 1 the last.",
+			"wide": "How wide the road that crosses it there is (cm).",
+			"skew": "How far off square the two meet (degrees): a `turn` of as much sets a bridge along its road.",
+			"span": "How long a thing set there along what crosses must be to reach dry ground at both ends (cm; 0 where it is dry, 999 where the water has no near shore): a bridge is `span` and a little over deep, and kept by `step(span, 90)` none is built out into a lake."}},
+	"rounds": {"label": "Rounds",
+		"blurb": "Points along wandering loops in the air or on the ground, round a place or round each thing another row stood: what birds fly, where a patrol walks. For a row that `moves`.",
+		"fields": {"of": {"type": "key", "default": "",
+			"blurb": "The distribution whose things are gone round, written before this one."},
+			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Where they go round, with none named (cm)."},
+			"count": {"type": "vec2", "default": [1.0, 1.0],
+				"blurb": "The least and most loops round each (a fraction is a chance of one more)."},
+			"radius": {"type": "vec2", "default": [20.0, 60.0], "blurb": "How far out they go, the least and the most (cm)."},
+			"up": {"type": "vec2", "default": [15.0, 40.0],
+				"blurb": "How high over the ground there, the least and the most (cm)."},
+			"spacing": {"type": "centimeters", "min": 0.05, "required": true,
+				"blurb": "How far apart two points of a loop are (cm)."}},
+		"names": {"out": "How far round its loop, 0 to 1.", "line": "Which loop, 0 to 1."}},
 	"spiral": {"label": "Spiral",
 		"blurb": "Arms winding out from a middle with open ground between them - water, a park, nothing - like a vortex or a galaxy. Each point faces along its arm.",
 		"fields": {"radius": {"type": "centimeters", "min": 1.0, "required": true,
@@ -243,7 +309,7 @@ const REGISTRY := {
 		"blurb": "Points at an even step along lines: the `points` written, or the streets of the distribution `of` names - lamps down a road, trees along a river. Each faces along its line.",
 		"fields": {"points": {"type": "list", "of": {"type": "vec2"}, "default": [],
 				"blurb": "A line's points, [[x, z], ...] (cm); none where `of` names a distribution whose streets it follows."},
-			"of": {"type": "key", "default": "", "blurb": "The distribution whose streets it follows, written before this one."},
+			"of": {"type": "key", "default": "", "blurb": "What it follows: a distribution written before this one, by its streets - or a course, as far out as its row's `tiles` say (none: from horizon to horizon)."},
 			"spacing": {"type": "centimeters", "min": 0.05, "required": true,
 				"blurb": "How far apart two points stand along a line (cm)."},
 			"side": {"type": "centimeters", "max": 100.0, "default": 0.0,
@@ -292,7 +358,10 @@ static func _shapes() -> Dictionary:
 ##
 ## Over a land's tiles where [param rings] (the nearest and farthest tiles out, x to y) is handed: fewer far off as [param thin]
 ## says ([method Tiles.kept]), [param share] of them all.
-static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array = [], share := 1.0) -> Points:
+##
+## [param site] is the ground a `grown` city grows on ([StreetGrowth.Site]; none: open and level).
+static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array = [], share := 1.0,
+		site: StreetGrowth.Site = null) -> Points:
 	var use := String(spec.get("use", ""))
 	var out := Points.new()
 	match use:
@@ -306,6 +375,8 @@ static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array 
 			_blocks(spec, seed, out)
 		"lanes":
 			_lanes(spec, seed, out)
+		"grown":
+			StreetGrowth.lay(spec, seed, site, out)
 		"fields":
 			_fields(spec, seed, rings, thin, share, out)
 		"scatter" when rings != NOT_TILED:
@@ -327,6 +398,8 @@ static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array 
 				pts.append(Vector2(float((p as Array)[0]), float((p as Array)[1])))
 			if pts.size() >= 2 and bool(spec.get("closed", false)):
 				pts.append(pts[0])
+			if pts.size() >= 2:
+				out.ways.append(pts)
 			if pts.size() >= 2 and String(spec.get("at", "steps")) != "steps":
 				along_chain(pts, spec, 0.0, out)
 			elif pts.size() >= 2:
@@ -352,22 +425,40 @@ static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array 
 static func without_holes(from: Points, holes: Array) -> Points:
 	if holes.is_empty():
 		return from
-	var out := Points.new()
-	out.streets = from.streets
-	out.winding = from.winding
-	out.extent = from.extent
+	var kept := PackedInt32Array()
 	for i in from.count():
-		var p := from.at[i]
 		var hit := false
 		for h: Variant in holes:
-			hit = hit or in_region(p, h as Dictionary)
+			hit = hit or in_region(from.at[i], h as Dictionary)
 		if not hit:
-			var said := {}
-			for k: Variant in from.names:
-				said[k] = (from.names[k] as PackedFloat32Array)[i]
-			out.add(p, from.lot[i], from.yaw[i], said, from.base[i] if i < from.base.size() else 0.0)
-			if i < from.bulk.size():
-				out.bulk.append(from.bulk[i])
+			kept.append(i)
+	return _only(from, kept)
+
+
+## [param from]'s points within [param rect] (cm) alone.
+static func within(from: Points, rect: Rect2) -> Points:
+	var kept := PackedInt32Array()
+	for i in from.count():
+		if rect.has_point(from.at[i]):
+			kept.append(i)
+	return from if kept.size() == from.count() else _only(from, kept)
+
+
+static func _only(from: Points, kept: PackedInt32Array) -> Points:
+	var out := Points.new()
+	out.streets = from.streets
+	out.street_wide = from.street_wide
+	out.ways = from.ways
+	out.way_up = from.way_up
+	out.winding = from.winding
+	out.extent = from.extent
+	for i in kept:
+		var said := {}
+		for k: Variant in from.names:
+			said[k] = (from.names[k] as PackedFloat32Array)[i]
+		out.add(from.at[i], from.lot[i], from.yaw[i], said, from.base[i] if i < from.base.size() else 0.0)
+		if i < from.bulk.size():
+			out.bulk.append(from.bulk[i])
 	return out
 
 
@@ -412,9 +503,14 @@ static func along(lines: PackedVector2Array, spacing: float, side: float, out: P
 ## Points along the streets [param lines] (pairs of ends) that wind ([member Points.winding]): each street followed whole round
 ## its bends ([method along_chain], as [param spec] says).
 static func along_winding(lines: PackedVector2Array, spec: Dictionary, out: Points) -> void:
-	var all := chains(lines)
-	for i in all.size():
-		along_chain(all[i], spec, float(i) / float(maxi(all.size() - 1, 1)), out)
+	along_ways(chains(lines), spec, out)
+
+
+## Points along each of [param ways], as [param spec] (`along`'s numbers) says.
+static func along_ways(ways: Array[PackedVector2Array], spec: Dictionary, out: Points) -> void:
+	out.ways = ways
+	for i in ways.size():
+		along_chain(ways[i], spec, float(i) / float(maxi(ways.size() - 1, 1)), out)
 
 
 ## The streets [param lines] (pairs of ends) as whole lines: a pair beginning where the one before it ends goes on with it.
@@ -813,6 +909,35 @@ static func _fields(spec: Dictionary, seed: int, rings: Vector2i, thin: Array, s
 ## and the ground's paint are the same patchwork.
 static func parcel_salt(seed: int) -> int:
 	return WholeHash.mixed((seed * 31 + 0x5EED) & 0xFFFFFFFF) & 0x7FFFFFFF
+
+
+## Wandering loops round each of [param round] (x, z and how high the ground is, cm), as [param spec] (`rounds`' numbers) says.
+static func rounds(spec: Dictionary, round: PackedVector3Array, seed: int) -> Points:
+	var out := Points.new()
+	var count := _v2(spec, "count", Vector2.ONE)
+	var radius := _v2(spec, "radius", Vector2(20.0, 60.0))
+	var up := _v2(spec, "up", Vector2(15.0, 40.0))
+	var dice := Roll.rng(seed, "rounds")
+	for c in round:
+		var many := lerpf(count.x, count.y, dice.randf())
+		for _k in int(many) + (1 if dice.randf() < many - floorf(many) else 0):
+			var r := lerpf(radius.x, radius.y, dice.randf())
+			var flat := lerpf(0.55, 1.0, dice.randf())
+			var turn := dice.randf() * TAU
+			var p1 := dice.randf() * TAU
+			var p2 := dice.randf() * TAU
+			var way := PackedVector2Array()
+			var n := maxi(24, int(TAU * r / 6.0))
+			for i in n + 1:
+				var a := TAU * float(i % n) / float(n)
+				var far := r * (1.0 + 0.16 * sin(2.0 * a + p1) + 0.1 * sin(3.0 * a + p2))
+				way.append(Vector2(c.x, c.y) + Vector2(cos(a) * far, sin(a) * far * flat).rotated(turn))
+			out.ways.append(way)
+			out.way_up.append(c.z + lerpf(up.x, up.y, dice.randf()))
+	var steps := {"spacing": spec.get("spacing", 10.0)}
+	for i in out.ways.size():
+		along_chain(out.ways[i], steps, float(i) / float(maxi(out.ways.size() - 1, 1)), out)
+	return out
 
 
 static func _spiral(spec: Dictionary, seed: int, out: Points) -> void:

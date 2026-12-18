@@ -4,8 +4,8 @@ class_name PipelineCard
 ## PipelineCard - everything agents and tools make for a note, one list in one place.
 ##
 ## Last in the deck, always one click away: a card like any other, its list scrolling with the panel,
-## and its title bar lies on the panel's bottom pile until it is scrolled to ([PanelDeck]). Generate,
-## Stop and how far along it is are on that bar. There is no component and no "+": it stands while
+## and its title bar lies on the panel's bottom pile until it is scrolled to ([PanelDeck]). Its one button and
+## how far along it is are on that bar. There is no component and no "+": it stands while
 ## anything on the note has something to make.
 ##
 ## One way in: a card hands a [PipelineSection] ([method add]). The list is made of what those say
@@ -15,13 +15,17 @@ class_name PipelineCard
 ## finished work away, when it says so on hover and asks once, a yes or a no, naming it
 ## ([member PipelineRow.asks]). Never a list.
 ##
-## One Generate: every section's missing work, top to bottom, each waiting for the one before
-## ([method generate]): the words first, then what is made from them. The play button on a section's
-## heading makes that section alone. While Generate walks, rows whose owners accept queued requests remain available.
-## A note opened again while it walks (a format picked, a card attached) walks on in the panel built anew ([method carry_on]).
+## ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS ([StateButton], [PipelineState]: Idle, Active, Stale, Unfinished, Failed) and, under
+## the pointer, what a press does from there (Regenerate, Stop, Generate, Try again). Each heading has one of its own, of its
+## section alone. What the app makes by itself is listed too ([WarmUpRows]), so Active never goes unexplained.
+##
+## Generate: every section's missing work, top to bottom, each waiting for the one before ([method generate]): the words first,
+## then what is made from them. Regenerate ([method regenerate]) is the same walk with each section's own made again at its turn,
+## asked first. While either walks, rows whose owners accept queued requests remain available. A note opened again while it walks
+## (a format picked, a card attached) walks on in the panel built anew ([method carry_on]).
 
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
-const BLURB := "Everything agents and tools make for this note, in one list. Generate makes what is missing or out of date, preserving kept steps, and a row's ⟳ makes that one thing again."
+const BLURB := "Everything agents and tools make for this note, in one list. The button says what is going on, and what a press does when you point at it. A row's ⟳ makes that one thing again."
 ## The widest a row's name stands: a longer one is clipped, whole in its tooltip.
 const NAME_MOST := 124.0
 ## How far a group's rows stand in.
@@ -47,6 +51,8 @@ var asking: ConfirmationDialog = null
 var _sections: Array = []        # [PipelineSection], top to bottom
 var _queue: Array = []           # the sections Generate has still to walk
 var _begun := false              # ...and whether the first of them was started
+var _remaking := []              # the sections whose own is made again at their turn ([method regenerate])
+var _stopping := {}              # what was at work as Stop was pressed, by name, while it has not ended ([method _ending])
 var _carried := false            # ...and whether the walk came from the panel before ([method carry_on])
 var _again := {}                 # a section -> how many times the walk asked it again ([constant AGAIN_MOST])
 var _moved := {}                 # a section -> whether its last ask started work
@@ -54,15 +60,14 @@ var _rounds := 0                 # how many times the walk went round again ([co
 var _started := false            # whether this round started anything
 var _t := 0.0
 
-var _bar: HBoxContainer          # the tally, Generate and Stop: on the card's title bar
+var _bar: HBoxContainer          # the tally and the button: on the card's title bar
 var _tally: Label
-var _generate: Button
-var _stop: Button
+var _button: StateButton
 var _line: Label
 var _list: VBoxContainer
 var _built := ""                 # what the list was built for
 var _rows := {}                  # "<section>/<key>" -> {section, row, glyph, name, text, redo, make, line}
-var _heads := {}                 # a section -> {go}
+var _heads := {}                 # a section -> its button
 var _groups := {}                # "<section>/<group>" -> {section, group, head, rows: [row controls]}
 var _folds := {}                 # "<section>/<group>" -> folded
 var _fold_prefix := ""
@@ -79,10 +84,9 @@ func _init(prefix := "") -> void:
 	_tally.modulate = Color(1, 1, 1, 0.75)
 	_tally.mouse_filter = Control.MOUSE_FILTER_STOP
 	_bar.add_child(_tally)
-	_generate = _bar_button("Generate", "Make everything below that is missing or out of date, preserving kept steps, top to bottom: each part waits for the one before it. It spends the agents' quota. To make one part, use the ▶ on its heading; to make one thing again, its ⟳.")
-	_generate.pressed.connect(generate)
-	_stop = _bar_button("Stop", "Stop whatever is being made here. What is finished is kept.")
-	_stop.pressed.connect(stop)
+	_button = StateButton.new()
+	_button.acted.connect(act)
+	_bar.add_child(_button)
 	_line = Label.new()
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line.add_theme_font_size_override("font_size", 11)
@@ -95,14 +99,7 @@ func _init(prefix := "") -> void:
 	add_child(_list)
 
 
-func _bar_button(text: String, tip: String) -> Button:
-	var b := Controls.button(text, tip)
-	b.add_theme_font_size_override("font_size", 11)
-	_bar.add_child(b)
-	return b
-
-
-## On [param panel], after the cards there, its Generate and Stop on the card's title bar so they stay
+## On [param panel], after the cards there, its button on the card's title bar so it stays
 ## wherever it lies. Hidden until something on the note has something to make.
 ##
 ## The card and its bar come first, and it joins last: the app's panel is in the tree as it is built, so
@@ -168,6 +165,7 @@ func _exit_tree() -> void:
 	_queue = []
 	_begun = false
 	_carried = false
+	_remaking = []
 	for s: Variant in _sections:
 		if (s as PipelineSection).alive():
 			(s as PipelineSection).leave()
@@ -193,6 +191,11 @@ func add(section: PipelineSection) -> void:
 ## The sections still here.
 func sections() -> Array:
 	return _sections.filter(func(s: PipelineSection) -> bool: return s.alive())
+
+
+# The sections Generate's walk stops at, top to bottom.
+func _walked() -> Array:
+	return sections().filter(func(s: PipelineSection) -> bool: return s.walked())
 
 
 ## The sections listed now.
@@ -237,13 +240,63 @@ func missing() -> bool:
 ## ([method _walk]), asked at its turn, so a step made from the words answers once they are written - and asked again while it
 ## still misses work its last ask opened, the walk going round again while a round starts anything: Generate runs the whole of it.
 func generate() -> void:
+	_remaking = []
+	_go()
+
+
+## Regenerate: the same walk, each section making its own again at its turn ([method PipelineSection.remake]), and after it
+## whatever it is missing.
+func regenerate() -> void:
+	_remaking = listed().filter(func(s: PipelineSection) -> bool: return not s.remakes().is_empty())
+	_go()
+
+
+func _go() -> void:
 	for s: Variant in sections():
 		(s as PipelineSection).told = ""
-	_queue = sections()
+	_queue = _walked()
 	_begun = false
 	_carried = false
+	_stopping = {}
 	_fresh_walk()
 	refresh()
+
+
+## The button pressed: [param action], a key of [constant PipelineState.ACTIONS], on everything or on [param section] alone.
+func act(action: String, section: PipelineSection = null) -> void:
+	if section != null and not section.alive():
+		return
+	match action:
+		"stop":
+			if section == null or walking():
+				stop()
+			else:
+				_stopped([section])
+		"generate", "retry":
+			if section == null:
+				generate()
+			else:
+				section.told = ""
+				section.make()
+		"regenerate":
+			_ask_regenerate(section)
+	refresh()
+
+
+# Regenerate asked first, saying what it makes again, of every section or of [param section] alone.
+func _ask_regenerate(section: PipelineSection) -> void:
+	var of := [section] if section != null else listed()
+	var lines := PackedStringArray()
+	for s: PipelineSection in of:
+		var names := s.remakes()
+		if not names.is_empty():
+			lines.append("%s: %s" % [s.title, PipelineState.some(names)])
+	if lines.is_empty():
+		return
+	_ask(String(PipelineState.ACTIONS["regenerate"]["label"]) + ("" if section == null else " " + section.title),
+		"Made again, spending the agents' quota:\n\n%s\n\nLocked steps are kept, and what stands plays until the new one lands."
+		% "\n".join(lines), String(PipelineState.ACTIONS["regenerate"]["label"]),
+		regenerate if section == null else section.remake)
 
 
 ## The walk's counts begun again.
@@ -256,13 +309,20 @@ func _fresh_walk() -> void:
 
 ## Generate's walk taken up by the panel built anew over the same note: a section still making what Generate asked of it
 ## carries on as it is, with the settings Generate was pressed with, and what comes after it is made at its turn. Called
-## once every card has opened what it shows; walks from the next refresh.
-func carry_on() -> void:
-	_queue = sections()
+## once every card has opened what it shows; walks from the next refresh. [param still] is what Regenerate had yet to reach
+## ([method still_remaking]).
+func carry_on(still := PackedStringArray()) -> void:
+	_queue = _walked()
 	_begun = false
 	_carried = true
+	_remaking = sections().filter(func(s: PipelineSection) -> bool: return still.has(s.title))
 	_fresh_walk()
 	owe(0.0)
+
+
+## The sections Regenerate has yet to reach, by title: what a panel built anew carries on with.
+func still_remaking() -> PackedStringArray:
+	return PackedStringArray(_remaking.map(func(s: PipelineSection) -> String: return s.title))
 
 
 ## Walks as far as it can: a section is started, and the walk waits while it is busy. Done and still missing something, it is
@@ -279,8 +339,13 @@ func _walk() -> void:
 			continue
 		if not _begun:
 			_begun = true
-			if s.shown() and s.missing() and not (_carried and s.busy()):
-				s.make()
+			var again := _remaking.has(s)
+			_remaking.erase(s)
+			if s.shown() and (again or s.missing()) and not (_carried and s.busy()):
+				if again:
+					s.remake()
+				else:
+					s.make()
 				_moved[s] = s.busy()
 				_started = _started or s.busy()
 			elif _carried and s.busy():
@@ -314,10 +379,31 @@ func stop() -> void:
 	_queue = []
 	_begun = false
 	_carried = false
+	_remaking = []
 	_fresh_walk()
-	for s: Variant in sections():
-		(s as PipelineSection).stop()
+	_stopped(sections())
 	refresh()
+
+
+# [param of] stopped, and what was at work in them held as ending until it has.
+func _stopped(of: Array) -> void:
+	for s: PipelineSection in of:
+		for r: PipelineRow in s.rows() if s.shown() else []:
+			if r.state == "running" or r.state == "queued":
+				_stopping["%s/%s" % [s.title, r.key]] = true
+		s.stop()
+
+
+# Whether all that is at work in [param parts] was told to stop and has not ended yet: anything begun since is work again.
+func _ending(parts: Array) -> bool:
+	var any := false
+	for part: Array in parts:
+		for r: PipelineRow in part[1]:
+			if r.state == "running" or r.state == "queued":
+				if not _stopping.has("%s/%s" % [(part[0] as PipelineSection).title, r.key]):
+					return false
+				any = true
+	return any
 
 
 ## The episode in [param feed] is being left or thrown away: what is being made of it stops, and - when it
@@ -373,6 +459,9 @@ func refresh() -> void:
 	if not is_processing() and busy():
 		owe(EVERY)
 	var shown := all.filter(func(s: PipelineSection) -> bool: return s.shown())
+	# (what is made by itself joins a list there is, and raises no card of its own)
+	if not shown.any(func(s: PipelineSection) -> bool: return s.walked()):
+		shown = []
 	if card != null:
 		card.visible = not shown.is_empty()
 	var of := {}
@@ -431,16 +520,14 @@ func _add_head(section: PipelineSection) -> void:
 		_list.add_child(gap)
 		_list.move_child(gap, row.get_index())
 	row.add_child(l)
-	var go := _small_button("▶", section.make_tip())
-	go.visible = not section.make_tip().is_empty()
-	go.pressed.connect(func() -> void:
-		if not section.alive():
-			return
-		section.told = ""
-		section.make()
-		refresh())
+	var go := StateButton.new(10)
+	go.flat = true
+	go.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for side: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		go.add_theme_stylebox_override(side, _tight())
+	go.acted.connect(act.bind(section))
 	row.add_child(go)
-	_heads[section] = {"go": go}
+	_heads[section] = go
 
 
 func _small_button(text: String, tip: String) -> Button:
@@ -555,42 +642,39 @@ func _show(shown: Array, of: Dictionary) -> void:
 	var walking_now := walking()
 	var made := 0
 	var all := 0
-	var working := false
-	var failed := false
 	var lines := PackedStringArray()
-	var any_missing := false
-	var any_busy := walking_now
-	var any_widens := false
+	var parts: Array = []
 	for section: PipelineSection in shown:
-		var busy_here := section.busy()
-		any_busy = any_busy or busy_here
-		var widens_here := busy_here and section.widens()
-		any_widens = any_widens or widens_here
-		var missing_here := section.missing()
-		any_missing = any_missing or missing_here
+		var part := [section, of[section]]
+		parts.append(part)
 		var said := section.told if not section.told.is_empty() else section.line()
 		if not said.is_empty():
 			lines.append(said)
-		var head: Dictionary = _heads.get(section, {})
-		if not head.is_empty():
-			(head["go"] as Button).disabled = (busy_here and not widens_here) or walking_now or not missing_here
+		var head: StateButton = _heads.get(section)
+		if head != null:
+			var here := PipelineState.read([part], false, _ending([part]))
+			# (while Generate walks, a section's own turn is coming: only what is at work can be pressed)
+			if walking_now and here.action != "stop":
+				here.action = ""
+			head.stand(here, section.make_tip() if here.action in ["generate", "retry"] else "")
 		for r: Variant in of[section]:
 			var it := r as PipelineRow
 			if PipelineRow.counted(it.state):
 				all += 1
 				if it.state == "made":
 					made += 1
-			working = working or it.state == "running" or it.state == "queued"
-			failed = failed or it.state == "failed"
 			_show_row(section, it, walking_now)
 	for at: Variant in _groups:
 		_show_group(at)
-	_tally.text = "%s %d/%d" % ["✗" if failed else ("◌" if working else ("✓" if all > 0 and made == all else "·")), made, all]
+	_tally.text = "%d/%d" % [made, all]
 	_tally.tooltip_text = "%d of %d made here." % [made, all]
-	# (...and while a section makes only some of what it is missing - a row made again - Generate widens it to the rest: [method
-	# PipelineSection.widens])
-	_generate.disabled = walking_now or (any_busy and not any_widens) or not any_missing
-	_stop.disabled = not any_busy
+	var now := PipelineState.read(parts, walking_now, _ending(parts))
+	if now.going.is_empty():
+		_stopping = {}
+	_button.stand(now)
+	StatusLog.say("pipeline state", now.said() + (": " + PipelineState.some(now.going) if not now.going.is_empty() else ""))
+	if not now.unsaid.is_empty():
+		StatusLog.say("pipeline contract", "at work with no row that says so: " + ", ".join(now.unsaid))
 	var line := "\n".join(lines)
 	StatusLog.say("pipeline", line)
 	if _line.text != line:
@@ -711,7 +795,7 @@ func _press_group(at: String) -> void:
 		it.redo.call()
 		refresh()
 		return
-	_ask(it)
+	_ask(it.again, "%s?\n\n%s" % [it.again, it.asks], "Make again", it.redo)
 
 
 func _toggle(at: String) -> void:
@@ -752,7 +836,7 @@ func _press_redo(at: String) -> void:
 		it.redo.call()
 		refresh()
 		return
-	_ask(it)
+	_ask(it.again, "%s?\n\n%s" % [it.again, it.asks], "Make again", it.redo)
 
 
 func _press_make(at: String) -> void:
@@ -768,15 +852,14 @@ func _press_make(at: String) -> void:
 
 
 ## A yes or a no, naming what is thrown away - never a list of what else could be done.
-func _ask(it: PipelineRow) -> void:
+func _ask(title: String, words: String, yes: String, go: Callable) -> void:
 	if asking != null and is_instance_valid(asking):
 		asking.queue_free()
 	var ask := ConfirmationDialog.new()
-	ask.title = it.again
-	ask.dialog_text = "%s?\n\n%s" % [it.again, it.asks]
+	ask.title = title
+	ask.dialog_text = words
 	ask.dialog_autowrap = true
-	ask.ok_button_text = "Make again"
-	var go := it.redo
+	ask.ok_button_text = yes
 	ask.confirmed.connect(func() -> void:
 		ask.queue_free()
 		asking = null

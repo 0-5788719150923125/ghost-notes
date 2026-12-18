@@ -683,8 +683,14 @@ func _set_stood() -> void:
 	m.dress({}, {}, other)
 	var held_now := bool(feed.held.get(SetPart.WAIT_FOR, false))
 	var same_now := is_same(m.format.world_set, before)
+	# the session ends as it is being stood, its waits forgotten, and another begins: it is stood on, and held for again
+	sp.release()
+	feed.held.clear()
+	var kept_on := sp._task >= 0
 	for i in 600:
 		sp.advance(null, 1.0 / 60.0, 1.0)
+		if i == 0 and sp._task >= 0:
+			kept_on = kept_on and bool(feed.held.get(SetPart.WAIT_FOR, false))
 		if not is_same(m.format.world_set, before):
 			break
 		await process_frame
@@ -693,6 +699,7 @@ func _set_stood() -> void:
 	now.sort()
 	var want := DressedTop.kinds(m.look()).filter(func(k: String) -> bool: return k != "mat") + ["legal_pad"]
 	want.sort()
+	_check(kept_on, "a session ended while its set is being stood leaves it being stood, and the next is held for it")
 	_check(held_now and same_now and not bool(feed.held.get(SetPart.WAIT_FOR, true)) and not is_same(m.format.world_set, before)
 		and now
 		== want,

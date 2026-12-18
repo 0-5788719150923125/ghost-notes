@@ -94,6 +94,11 @@ var grain := 0.0
 var fill: Variant = null           # grains' share of their vessel, or the lettering's share of its face where written
 var amount := 0
 var petals := 0
+# a crown: its form, how many sprays and how long each is, how broken its outline
+var form := ""
+var sprays := 0
+var spray := 0.0
+var ragged := 0.0
 var layers := 0
 var cup := 0.0
 # a solid's printing: a text a face, and where on it ([CutSolid])

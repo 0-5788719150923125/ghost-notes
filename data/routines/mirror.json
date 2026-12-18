@@ -1,4 +1,4 @@
-{"label": "Mirror",
+{"does": "fly", "label": "Mirror",
 	"blurb": "Tumbles through loops and turns in formation, every one in the same moment as the one it flies beside: synchronized flight.",
 	"chain": ["arrive", "tumble", "turn", "leave"], "keep": "wing", "from": "sweep", "least": 2, "most": 3, "pace": 0.9,
 	"high": true}

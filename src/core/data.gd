@@ -98,9 +98,9 @@ const CATALOGS := {
 	"panels": {"script": "res://src/core/facets.gd", "constants": ["PANELS"]},
 	"layouts": {"dir": "res://data/layouts"},
 	"sounds": {"dir": "res://data/sounds"},
-	"tracks": {"script": "res://src/world/routines.gd", "constants": ["TRACKS"]},
-	"keeps": {"script": "res://src/world/routines.gd", "constants": ["KEEPS"]},
-	"starts": {"script": "res://src/world/routines.gd", "constants": ["FROM"]},
+	"tracks": {"script": "res://src/world/flights.gd", "constants": ["TRACKS"]},
+	"keeps": {"script": "res://src/world/flights.gd", "constants": ["KEEPS"]},
+	"starts": {"script": "res://src/world/flights.gd", "constants": ["FROM"]},
 }
 
 static var _read := {}               # path -> the file as read

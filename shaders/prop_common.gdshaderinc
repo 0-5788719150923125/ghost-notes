@@ -20,6 +20,10 @@ uniform vec2 orn_zone = vec2(0.0, 1.0);
 uniform vec2 dims = vec2(20.0, 10.0);      // the part's girth and height, centimeters
 uniform float grain = 1.0;                 // the material's pattern size, centimeters
 uniform float seed = 0.0;
+// Several parts of one material drawn as one mesh (TieredProps.merged): each point's own `seed` and `dims` are its CUSTOM1.
+// Read everywhere as `part_own` (the seed, the girth, the height), never by the uniforms' names.
+uniform bool merged = false;
+varying flat vec3 part_own;
 // Props.PLAYS: 0 none, 1 silk, 2 flash, 3 fire, 4 glitter, 5 rainbow, 6 glow, 7 coated
 uniform int play = 0;
 // a crystal's banding or a stone's veins curve round in rings (agate, malachite)
@@ -55,6 +59,7 @@ varying flat float tag;     // the copy's own number, 0..1
 varying vec3 onrm;          // the surface's facing in the thing's own space
 varying flat vec3 inst_tint;    // an instanced copy's tint (linear), white for one drawn alone
 varying flat float inst_glow;   // ...its light of its own, 0 for one drawn alone
+varying flat float inst_own;    // ...its own number, 0 for one drawn alone
 varying flat float inst_lit;    // ...how brightly its shining parts shine, 1 for one drawn alone
 varying vec3 inst_wpos;         // ...where it is in the world (meters), for its windows
 varying vec3 inst_wnrm;         // ...the way it faces there
@@ -203,10 +208,12 @@ vec3 copy_window_light(float own) {
 }
 
 void vertex() {
+	part_own = merged ? CUSTOM1.xyz : vec3(seed, dims);
 	drape(VERTEX, NORMAL);
 	float own_n = 0.0;
 	inst_tint = vec3(1.0);
 	inst_glow = 0.0;
+	inst_own = 0.0;
 	inst_lit = 1.0;
 	inst_wpos = vec3(0.0);
 	inst_wnrm = vec3(0.0, 1.0, 0.0);
@@ -216,12 +223,19 @@ void vertex() {
 		inst_tint = pow(srgb, vec3(2.2));
 		inst_glow = INSTANCE_CUSTOM.y;
 		own_n = INSTANCE_CUSTOM.z;
+		inst_own = own_n;
 		inst_lit = INSTANCE_CUSTOM.w;
 		float shine = copy_glow * copy_flickered(own_n);
 		inst_glow *= shine;
 		inst_lit *= shine;
 		inst_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		inst_wnrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
+		// (its floors run level as it stands, wherever its up is)
+		vec3 its_up = normalize(MODEL_MATRIX[1].xyz);
+		vec3 over = cross(its_up, vec3(0.0, 1.0, 0.0));
+		float tip = 1.0 / max(1.0 + its_up.y, 0.01);
+		inst_wpos += cross(over, inst_wpos) + cross(over, cross(over, inst_wpos)) * tip;
+		inst_wnrm += cross(over, inst_wnrm) + cross(over, cross(over, inst_wnrm)) * tip;
 	}
 	cpos = (rest_space ? CUSTOM0.xyz : VERTEX) * 100.0;
 	onrm = NORMAL;
@@ -234,7 +248,7 @@ void vertex() {
 		spos = cpos * by / stall + vec3(own_n * 91.7, 0.0, own_n * 53.1);
 		snrm = NORMAL / max(by, vec3(1e-6));
 	}
-	opos = cpos / max(grain, 0.05) + vec3(seed * 17.31, seed * 3.7, seed * 9.13) + vec3(own_n * 31.7, own_n * 11.3, own_n * 23.9);
+	opos = cpos / max(grain, 0.05) + vec3(part_own.x * 17.31, part_own.x * 3.7, part_own.x * 9.13) + vec3(own_n * 31.7, own_n * 11.3, own_n * 23.9);
 	lpos = rest_space ? cpos : (VERTEX - CUSTOM0.xyz) * 100.0;
 	tag = rest_space ? 0.0 : fract(CUSTOM0.w + own_n);
 	if (skinned) {
@@ -775,7 +789,7 @@ vec3 texture_at(vec3 q, vec3 n, float px) {
 		return vec3(seam * (0.7 + 0.3 * vnoise(vec3(at.x * 11.0, at.y * 0.8, id * 7.0))), 0.0, max((1.0 - seam) * 0.8, id * id * 0.4));
 	}
 	if (tex == 15) {
-		vec3 own = own_texture(q, n, fract(seed * 0.6180339));
+		vec3 own = own_texture(q, n, fract(part_own.x * 0.6180339));
 		return vec3(clamp(own.x, 0.0, 1.0), clamp(own.y, -1.0, 1.0), clamp(own.z, 0.0, 1.0));
 	}
 	return vec3(0.5, 0.0, 0.0);
@@ -789,7 +803,7 @@ vec3 texture_at(vec3 q, vec3 n, float px) {
 // `grain` across, some duller and some glossier. Called on every pixel, never in a branch (its derivatives)
 vec3 surface(vec3 albedo, vec3 second, inout float rough, inout float coat, inout float relief, inout float spec, inout float occl) {
 	float px = max(length(dFdx(spos)), length(dFdy(spos))) / max(tex_size, 0.01);
-	vec3 tx = texture_at(spos / max(tex_size, 0.01) + vec3(seed * 7.1, seed * 3.3, seed * 5.9), normalize(snrm + vec3(1e-6)), px);
+	vec3 tx = texture_at(spos / max(tex_size, 0.01) + vec3(part_own.x * 7.1, part_own.x * 3.3, part_own.x * 5.9), normalize(snrm + vec3(1e-6)), px);
 	float sharp = 1.0 - smoothstep(0.3, 0.8, px);
 	float on = tex > 0 ? tex_depth : 0.0;
 	float seen = on * sharp;
@@ -809,10 +823,10 @@ vec3 surface(vec3 albedo, vec3 second, inout float rough, inout float coat, inou
 	coat *= 1.0 - mottle * mt;
 	if (weather > 0.0) {
 		// WEATHER: broad patches bleached and stained, streaks run down from above, its foot darker with damp
-		float tall = max(dims.y, 0.5);
+		float tall = max(part_own.z, 0.5);
 		vec3 at = spos / tall;
-		float patches = fbm(at * 2.3 + vec3(seed * 3.1, 7.0, seed * 1.7));
-		float streaks = vnoise(vec3(at.x * 13.0 + at.z * 11.0, at.y * 1.1, seed)) * (1.0 - smoothstep(0.35, 0.8, abs(snrm.y) / max(length(snrm), 1e-6)));
+		float patches = fbm(at * 2.3 + vec3(part_own.x * 3.1, 7.0, part_own.x * 1.7));
+		float streaks = vnoise(vec3(at.x * 13.0 + at.z * 11.0, at.y * 1.1, part_own.x)) * (1.0 - smoothstep(0.35, 0.8, abs(snrm.y) / max(length(snrm), 1e-6)));
 		float foot = 1.0 - smoothstep(0.0, 0.3, at.y + (patches - 0.5) * 0.3);
 		float stain = clamp((patches - 0.42) * 2.2, 0.0, 1.0) * 0.6 + smoothstep(0.55, 0.9, streaks) * 0.3 + foot * 0.35;
 		a = mix(a, a * mix(vec3(0.66), second / max(max(second.r, max(second.g, second.b)), 0.05), 0.35), clamp(stain, 0.0, 1.0) * weather);
@@ -836,7 +850,7 @@ vec2 ornament(vec2 uv, vec2 uv2) {
 		return vec2(0.0);
 	}
 	if (orn == 10) {
-		vec2 c = cells(cpos * (0.9 + orn_count * 0.08) + vec3(seed));
+		vec2 c = cells(cpos * (0.9 + orn_count * 0.08) + vec3(part_own.x));
 		float dimple = 1.0 - c.x * c.x;
 		return vec2(dimple, 0.0);
 	}
@@ -845,8 +859,8 @@ vec2 ornament(vec2 uv, vec2 uv2) {
 	float y = uv2.x;
 	float u = uv.x;
 	float n = max(orn_count, 1.0);
-	float zh = max(dims.y * (z1 - z0), 0.1);
-	float cw = max(dims.x / n, 0.05);
+	float zh = max(part_own.z * (z1 - z0), 0.1);
+	float cw = max(part_own.y / n, 0.05);
 	float rows = max(1.0, floor(zh / cw + 0.5));
 	float v = (y - z0) / max(z1 - z0, 0.001);
 	vec2 cell = vec2(u * n, v * rows);
@@ -862,7 +876,7 @@ vec2 ornament(vec2 uv, vec2 uv2) {
 	}
 	vec2 p = vec2(fract(cell.x) - 0.5, (fract(cell.y) - 0.5) * (zh / rows) / cw);
 	if (orn == 11) {
-		return clamp(own_ornament(p, floor(cell), vec2(u, v), fract(seed * 0.6180339)), 0.0, 1.0) * inzone;
+		return clamp(own_ornament(p, floor(cell), vec2(u, v), fract(part_own.x * 0.6180339)), 0.0, 1.0) * inzone;
 	}
 	float h = 0.0;
 	if (orn == 1) {
@@ -902,8 +916,8 @@ vec2 ornament(vec2 uv, vec2 uv2) {
 // would only alias. [param px]: a pixel across, in meters. Called on every pixel: its relief is bumped by its derivatives
 const float SHAPE_DEEP = 0.2;
 float glass_shape(vec2 o, vec2 uv, vec2 uv2, float px) {
-	float wide = orn == 10 ? 1.0 / (0.9 + orn_count * 0.08) : max(dims.x / max(orn_count, 1.0), 0.05);
-	float ends = min(uv2.x - min(orn_zone.x, orn_zone.y), max(orn_zone.x, orn_zone.y) - uv2.x) * dims.y;
+	float wide = orn == 10 ? 1.0 / (0.9 + orn_count * 0.08) : max(part_own.y / max(orn_count, 1.0), 0.05);
+	float ends = min(uv2.x - min(orn_zone.x, orn_zone.y), max(orn_zone.x, orn_zone.y) - uv2.x) * part_own.z;
 	float run = orn == 10 ? 1.0 : smoothstep(0.0, wide * 0.5, ends);
 	// (flutes run together toward a floor's middle: how many a pixel covers there, not only how wide they are at the girth)
 	float crowd = max(px * 100.0 / wide, orn == 10 ? 0.0 : fwidth(uv.x) * orn_count);

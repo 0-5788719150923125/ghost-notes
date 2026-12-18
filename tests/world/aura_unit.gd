@@ -18,10 +18,10 @@ func _init() -> void:
 	_ok(read, "every aura reads (%s)" % ", ".join(all))
 	_ok(Aura.of(Aura.NONE) == null and Aura.of("no such aura") == null, "control: none, or one not there, is no aura")
 	var flier := SmallAgent.flier(SmallAgent.values_of({"name": "Dragon", "seed": 11}))
-	var fliers: Array[Routines.Flier] = [flier]
-	var plan := Routines.plan(5, fliers, BOX, 2400.0)
+	var fliers: Array[Flights.Flier] = [flier]
+	var plan := Flights.plan(5, fliers, BOX, 2400.0)
 	var a := plan[0]
-	var f: Routines.Flight = a.flights[0]
+	var f: Flights.Flight = a.flights[0]
 	var l := Aura.of("embers")
 	var lag := flier.length / flier.speed
 	var t := f.begins() + 6.0

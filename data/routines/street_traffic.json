@@ -1,0 +1,3 @@
+{"does": "travel", "label": "Street traffic",
+	"blurb": "Carts and wagons at a walk, keeping to their own side, as many one way as the other.", "speed": [1.2, 1.8],
+	"side": [0.5, 0.9]}

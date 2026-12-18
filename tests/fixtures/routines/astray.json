@@ -1,2 +1,2 @@
-{"label": "Astray", "blurb": "A fixture: a chain naming a track there is not.",
+{"does": "fly", "label": "Astray", "blurb": "A fixture: a chain naming a track there is not.",
 	"chain": ["arrive", "somersault", "leave"], "keep": "trail", "from": "across", "least": 1, "most": 2, "pace": 0.9}

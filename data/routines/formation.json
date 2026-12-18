@@ -1,2 +1,3 @@
-{"label": "Formation", "blurb": "Flies through with others in a V or one behind another, sweeping round over the city.",
+{"does": "fly", "label": "Formation",
+	"blurb": "Flies through with others in a V or one behind another, sweeping round over the city.",
 	"chain": ["arrive", "sweep", "leave"], "keep": "wing", "from": "sweep", "least": 2, "most": 3, "pace": 0.9, "first": true}

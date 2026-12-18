@@ -22,7 +22,7 @@ const CONSTANTS := {"pi": PI, "tau": TAU, "e": 2.718281828459045}
 const FUNCS := {"sin": 1, "cos": 1, "tan": 1, "asin": 1, "acos": 1, "atan": 1, "atan2": 2, "abs": 1,
 	"min": 2, "max": 2, "clamp": 3, "lerp": 3, "smoothstep": 3, "ease": 1, "pingpong": 2, "fract": 1,
 	"floor": 1, "ceil": 1, "round": 1, "sqrt": 1, "pow": 2, "exp": 1, "log": 1, "sign": 1, "step": 2,
-	"mod": 2, "noise": 1, "noise2": 2, "deg": 1, "rad": 1}
+	"mod": 2, "noise": 1, "noise2": 2, "patch": 2, "deg": 1, "rad": 1}
 ## What each compiled step is ([method compile]'s `code`, [method run] works it): `[NUM, value]`, `[VAR, name]`, `[OP, op]`
 ## (one of [constant OP_CODES]) or `[CALL, function, how many arguments]` (the function by its name).
 enum {NUM, VAR, OP, CALL}
@@ -245,12 +245,19 @@ static func _call(f: String, a: PackedFloat64Array) -> float:
 		"mod": return fposmod(a[0], a[1]) if a[1] != 0.0 else 0.0
 		"noise": return noise1(a[0])
 		"noise2": return noise2(a[0], a[1])
+		"patch": return patch(a[0], a[1])
 		"deg": return rad_to_deg(a[0])
 		"rad": return deg_to_rad(a[0])
 	return 0.0
 
 
-## A smooth noise of two numbers, -1..1, as [method noise1] is of one: ground, rock, a shoreline ([AssemblyModel]).
+## A smooth noise of two numbers, 0..1, as often under a half as over it: where woods, towns and clouds are.
+static func patch(x: float, y: float) -> float:
+	return (noise2(x, y) + 3.0) * 0.25
+
+
+## A smooth noise of two numbers, -3..1, about -1 in the middle: what is already written is written to it. For one that is even
+## about its middle, [method patch].
 static func noise2(x: float, y: float) -> float:
 	var ix := floorf(x)
 	var iy := floorf(y)

@@ -1284,8 +1284,8 @@ func _panel_fields() -> bool:
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			lit.append(key)
 	lit.sort()
-	_ok(at >= 0 and lit == ["direction", "distributions", "reference", "voice_training", "youtube"],
-		"its \"+\" offers YouTube, Distributions, Voice training, a Direction and a Reference, and nothing that takes the show's clock or"
+	_ok(at >= 0 and lit == ["direction", "distributions", "reference", "routines", "voice_training", "youtube"],
+		"its \"+\" offers YouTube, Distributions, Routines, Voice training, a Direction and a Reference, and nothing that takes the show's clock or"
 			+ " presentation (%s)" % str(lit))
 	_ok((ed.get("_block_cards") as Dictionary).has("environment"), "the Environment is on the show already, brought by Table")
 	if at >= 0:
@@ -1303,8 +1303,8 @@ func _panel_fields() -> bool:
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			left.append(key)
 	left.sort()
-	_ok(not twice and left == ["direction", "distributions", "reference", "voice_training"],
-		"and \"+\" does not offer it twice - Voice training, a Direction and a Reference are all it can be given now (%s)"
+	_ok(not twice and left == ["direction", "distributions", "reference", "routines", "voice_training"],
+		"and \"+\" does not offer it twice - Routines, Voice training, a Direction and a Reference are all it can be given now (%s)"
 			% str(left))
 	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)
 	# not the author's show: a panel comes up synced to whatever document the person running this has open, and

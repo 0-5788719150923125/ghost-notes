@@ -120,6 +120,15 @@ func made_generate() -> void:
 	generate(current())
 
 
+## Regenerate: what is made from the episode's words (but a choice a person made is kept: [method EpisodeStep.is_choice]).
+func made_remakes() -> Array:
+	var feed := current()
+	if feed == null or feed.words().is_empty() or Settings.is_read_only():
+		return []
+	return made_steps().filter(func(k: String) -> bool:
+		return not _step(k).made(feed).is_empty() and not _step(k).is_choice())
+
+
 func made_stop() -> void:
 	var feed := current()
 	if feed == null:

@@ -9,6 +9,9 @@ class_name SkyField
 ## under the one its `distributions.json` names (`seen.sky`: a file's key, or a sky written for it), and under none - the dark its
 ## format is seen in - where it names none ([method sky_of]).
 ##
+## A SKY MAY BECOME ANOTHER over its show (`later`, [constant LATER]): a dawn, a storm coming, a nightfall - the colors and
+## numbers that are different by then, and from when to when they change, in shares of the show ([SkyLook]).
+##
 ## Test: tests/world/sky_field_unit.gd.
 
 const PREFIX := "sky_"
@@ -27,7 +30,8 @@ const NUMBERS := {
 	"sun_height": [2.0, 88.0, 35.0, "how high the sun or the moon stands (degrees over the horizon): low, the shadows are long"],
 	"sun_turn": [-180.0, 180.0, 40.0, "which way round it stands (degrees)"],
 	"sun_size": [0.0, 8.0, 1.2, "how wide its disc is (degrees; 0: none to be seen)"],
-	"light": [0.0, 4.0, 1.6, "how strong its light is: 0.2 a moon, 1.6 a sunny day"],
+	"light": [0.0, 4.0, 1.6,
+		"how strong its light is: 0.2 a moon, 1.2 to 1.6 a sunny day; past it pale ground and white walls burn out"],
 	"fill_light": [0.0, 2.0, 0.6, "how strong the light in the shade is: 0.2 a night, 0.6 a day, 1 an overcast one"],
 	"glow_reach": [0.0, 1.0, 0.4, "how far the glow round the sun spreads"],
 	"haze": [0.0, 1.0, 0.35, "how high the horizon's color climbs the sky"],
@@ -37,9 +41,18 @@ const NUMBERS := {
 	"cloud_size": [0.1, 4.0, 1.0, "how large they are"],
 	"cloud_soft": [0.0, 1.0, 0.5, "how soft their edges are: 0 heaped, 1 thin veils"],
 	"cloud_drift": [0.0, 1.0, 0.15, "how fast they drift"],
+	"cloud_shadow": [0.0, 1.0, 0.0,
+		"how dark the shadows are that its clouds draw over the land as they drift: 0 none, 0.75 heaped clouds on a bright day"],
 	"stars": [0.0, 1.0, 0.0, "how many stars show"],
+	"space": [0.0, 1.0, 0.0,
+		"how much it is open space and no sky: 0 a sky over land; 1 the dark of `top` every way one looks, stars underfoot too, no horizon and no haze, a far cloud of `glow` across it"],
 	"bloom": [0.0, 1.0, 0.25, "how much what shines bleeds into what is round it: 0.1 by day, 1 a neon night"],
 }
+
+## What of a sky may be another by the end: every color, and these numbers (its clouds keep their size and how they drift, or they
+## would jump).
+const LATER := ["sun_height", "sun_turn", "light", "fill_light", "glow_reach", "haze", "sight", "clouds", "cloud_soft",
+	"cloud_shadow", "stars", "bloom"]
 
 
 ## A sky as written ([param raw]) made sure of: every color a color, every number in its range.
@@ -52,6 +65,19 @@ static func sanitize(raw: Variant) -> Dictionary:
 		var f: Array = NUMBERS[k]
 		var v: Variant = d.get(k)
 		out[k] = clampf(float(v), float(f[0]), float(f[1])) if v is float or v is int else float(f[2])
+	if d.get("later") is Dictionary:
+		var l: Dictionary = d["later"]
+		var later := {}
+		for k: String in COLORS:
+			if l.get(k) is String and Color.html_is_valid(String(l[k])):
+				later[k] = String(l[k])
+		for k: String in LATER:
+			if l.get(k) is float or l.get(k) is int:
+				later[k] = clampf(float(l[k]), float((NUMBERS[k] as Array)[0]), float((NUMBERS[k] as Array)[1]))
+		if not later.is_empty():
+			var over := Layouts._v2(l, "over", Vector2(0.0, 1.0)).clamp(Vector2.ZERO, Vector2.ONE)
+			later["over"] = [over.x, maxf(over.y, over.x + 0.01)]
+			out["later"] = later
 	return out
 
 
@@ -79,19 +105,35 @@ static func problems(sky: Variant) -> PackedStringArray:
 			out.append(why)
 			return out
 		var d: Dictionary = Draws.drawn(sky, Draws.rng("own sky", 0, "sky"))
-		for k: Variant in d:
-			if COLORS.has(k):
-				if not (d[k] is String and Color.html_is_valid(String(d[k]))):
-					out.append("seen.sky.%s: a color, \"#rrggbb\"" % k)
-			elif NUMBERS.has(k):
-				if not (d[k] is float or d[k] is int):
-					out.append("seen.sky.%s: a number" % k)
-			else:
-				out.append("seen.sky: \"%s\" is not what a sky is told (%s)" % [k,
-					", ".join(PackedStringArray(COLORS.keys() + NUMBERS.keys()))])
+		var later: Variant = d.get("later")
+		d.erase("later")
+		_wrong(d, NUMBERS.keys(), "seen.sky", out)
+		if later is Dictionary:
+			var l := (later as Dictionary).duplicate()
+			var over: Variant = l.get("over", [0.0, 1.0])
+			l.erase("over")
+			_wrong(l, LATER, "seen.sky.later", out)
+			if not (over is Array and (over as Array).size() == 2 and float(over[0]) < float(over[1])):
+				out.append("seen.sky.later.over: [from, to], shares of the show, 0 to 1")
+		elif later != null:
+			out.append("seen.sky.later: what of it is different by then ({over: [from, to], horizon, sun_height, ...})")
 	elif sky != null:
 		out.append("seen.sky: a sky's key, or a sky ({top, horizon, sun_height, ...})")
 	return out
+
+
+## What of [param d] is no color and none of [param numbers], a line each into [param out].
+static func _wrong(d: Dictionary, numbers: Array, where: String, out: PackedStringArray) -> void:
+	for k: Variant in d:
+		if COLORS.has(k):
+			if not (d[k] is String and Color.html_is_valid(String(d[k]))):
+				out.append("%s.%s: a color, \"#rrggbb\"" % [where, k])
+		elif numbers.has(k):
+			if not (d[k] is float or d[k] is int):
+				out.append("%s.%s: a number" % [where, k])
+		else:
+			out.append("%s: \"%s\" is not what it is told (%s)"
+				% [where, k, ", ".join(PackedStringArray(COLORS.keys() + numbers))])
 
 
 ## Sky [param key] drawn with [param seed]; {} where there is none of it.
@@ -124,19 +166,22 @@ static func tuned(sky: Dictionary, dials: Dictionary, seed: int) -> Dictionary:
 	var out := (of(key, seed) if files().has(key) else sky).duplicate()
 	if out.is_empty():
 		return {}
-	for pair: Array in [["light", "brightness"], ["fill_light", "brightness"], ["clouds", "clouds"], ["bloom", "bloom"]]:
-		var f: Array = NUMBERS[pair[0]]
-		out[pair[0]] = clampf(float(out[pair[0]]) * float(dials.get(pair[1], 1.0)), float(f[0]), float(f[1]))
-	out["sight"] = clampf(float(out["sight"]) / maxf(float(dials.get("haze", 1.0)), 0.05), 400.0, 20000.0)
-	out["sun_turn"] = wrapf(float(out["sun_turn"]) + float(dials.get("turn", 0.0)), -180.0, 180.0)
+	_tune(out, dials)
+	if out.has("later"):
+		out["later"] = (out["later"] as Dictionary).duplicate()
+		_tune(out["later"], dials)
 	return out
 
 
-## The way to the sun of sky [param sky] (a unit vector).
-static func toward_sun(sky: Dictionary) -> Vector3:
-	var up := deg_to_rad(float(sky["sun_height"]))
-	var round := deg_to_rad(float(sky["sun_turn"]))
-	return Vector3(sin(round) * cos(up), sin(up), cos(round) * cos(up))
+static func _tune(out: Dictionary, dials: Dictionary) -> void:
+	for pair: Array in [["light", "brightness"], ["fill_light", "brightness"], ["clouds", "clouds"], ["bloom", "bloom"]]:
+		var f: Array = NUMBERS[pair[0]]
+		if out.has(pair[0]):
+			out[pair[0]] = clampf(float(out[pair[0]]) * float(dials.get(pair[1], 1.0)), float(f[0]), float(f[1]))
+	if out.has("sight"):
+		out["sight"] = clampf(float(out["sight"]) / maxf(float(dials.get("haze", 1.0)), 0.05), 400.0, 20000.0)
+	if out.has("sun_turn"):
+		out["sun_turn"] = wrapf(float(out["sun_turn"]) + float(dials.get("turn", 0.0)), -180.0, 180.0)
 
 
 ## What a sky is told, a line a name, for whoever writes one.
@@ -144,4 +189,5 @@ static func told_fields() -> Dictionary:
 	return {"colors": COLORS.keys().map(func(k: String) -> Dictionary: return {"name": k, "what": (COLORS[k] as Array)[1]}),
 		"numbers": NUMBERS.keys().map(func(k: String) -> Dictionary:
 			var f: Array = NUMBERS[k]
-			return {"name": k, "least": f[0], "most": f[1], "default": f[2], "what": f[3]})}
+			return {"name": k, "least": f[0], "most": f[1], "default": f[2], "what": f[3]}),
+		"later": LATER}

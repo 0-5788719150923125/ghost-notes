@@ -3,7 +3,7 @@ class_name Skyline
 
 ## Skyline - how high what stands reaches over each place, smoothed: a grid of the tops of the boxes standing in a city, each
 ## widened by [constant PAD] and then blurred twice and read between cells on cubics, so a thing flying over it
-## ([Routines.Flight]) can climb over and swerve round what stands on smooth curves, never meeting a wall. Outside the grid, and
+## ([Flights.Flight]) can climb over and swerve round what stands on smooth curves, never meeting a wall. Outside the grid, and
 ## between what stands, it is the ground. Built once with what stands, on its worker ([method DistributedPart.built]); read by
 ## [method steer], a pure function of a place.
 ##

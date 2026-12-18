@@ -30,6 +30,11 @@ func busy() -> bool:
 	return Designing.running.has(kept_by)
 
 
+func stop() -> void:
+	if busy():
+		Designing.stop(kept_by)
+
+
 ## Designed, again where they were.
 func design() -> void:
 	if busy() or kept_by.is_empty():
@@ -37,7 +42,7 @@ func design() -> void:
 	error = ""
 	var got: Dictionary = await Designing.head(kept_by, show, Asking.who("designer"))
 	if got.has("error"):
-		error = String(got["error"])
+		error = "" if Designing.STOPPED.has(got["error"]) else String(got["error"])
 	else:
 		designed_now.emit()
 

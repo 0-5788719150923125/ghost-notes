@@ -18,10 +18,10 @@ extends "res://tests/unit_case.gd"
 ## - a move between two sides of the table goes round it: half way from one side to the other, the eye is as far from the
 ##   middle as at either end (control: a straight line between them passes over the middle);
 ## - a blend's ends are its shots, and its lens goes straight between them;
-## - cameras that take turns ([method Cameras.turns_at]): a city's unset list is overhead, over a district and in a street, in
-##   turn; exactly where Takes over at says with nothing drawn, the first from the start whatever it says, each until the next,
-##   the turn before it handed on; drawn, within its share either way, another number another moment; a sort taking turns is
-##   seen with nothing registered (control: a sort that does not take turns has no turn).
+## - cameras that take turns ([method Cameras.turns_at]): a city's unset list is overhead, over a district, in a street and along
+##   a ribbon, in turn, each over the ground it is for; exactly where Takes over at says with nothing drawn, the first from the
+##   start whatever it says, each until the next, the turn before it handed on; drawn, within its share either way, another number
+##   another moment; a sort taking turns is seen with nothing registered (control: a sort that does not take turns has no turn).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=cameras_unit`)
 
@@ -139,9 +139,9 @@ func _ok(cond: bool, what: String) -> void:
 
 func _turns() -> void:
 	var city := Cameras.sanitize([], true, "city")
-	_ok(city.map(func(e: Dictionary) -> String: return String(e["sort"])) == ["circle", "aerial", "street"],
-		"a city's unset list is overhead, over a district and in a street")
-	_ok(Cameras.seen(city, PackedStringArray()).size() == 3, "its cameras that take turns are seen with nothing registered")
+	_ok(city.map(func(e: Dictionary) -> String: return String(e["sort"])) == ["circle", "aerial", "street", "ride"],
+		"a city's unset list is overhead, over a district, in a street and along a ribbon")
+	_ok(Cameras.seen(city, PackedStringArray()).size() == 4, "its cameras that take turns are seen with nothing registered")
 	var picked := Cameras.sanitize([{"sort": "aerial", "transition": "black"}, {"sort": "street", "transition": "wipe"},
 		{"sort": "street", "transition": "dissolve"}])
 	var black: Dictionary = picked[0]
@@ -172,4 +172,9 @@ func _turns() -> void:
 	_ok(inside and moments.size() > 20, "drawn, a turn begins within its share either way, another number another moment (%d)"
 		% moments.size())
 	_ok(Cameras.turns_at([{"sort": "seat"}], 5.0, 100.0, 1) == null, "control: a sort that does not take turns has no turn")
+	var both := [{"sort": "circle"}, {"sort": "aerial"}, {"sort": "street"}, {"sort": "ride"}]
+	_ok(Cameras.over(both, false) == both.slice(0, 3),
+		"over level ground no camera that rides a ribbon takes a turn, the rest in their places")
+	_ok(Cameras.over(both, true) == [both[0], both[3]], "...and over a ribbon, none that sees a level place")
+	_ok(Cameras.over([both[3]], false) == [both[3]], "with none for the ground there is, those there are")
 

@@ -13,8 +13,9 @@ extends "res://tests/unit_ok_case.gd"
 ##   made at the next ask once the need is); a stale step whose row keeps it stale is passed by (control: one whose row does not
 ##   is made again); one kept by its padlock is passed by; with nothing to make, Generate has nothing (missing).
 ## - The ▶ on the heading names the makers of the steps listed (control: a step not listed is not named).
-## - What is wrong with the rows is said: a maker with no made_steps or step_row, a ⟳ whose maker has no step_redo, a field no
-##   reader knows (control: the good rows have nothing wrong).
+## - Regenerate makes again only what the maker offers (control: one that offers nothing has none), and Stop is the maker's.
+## - What is wrong with the rows is said: a maker with no made_steps, step_row or made_stop, a ⟳ whose maker has no step_redo, a
+##   field no reader knows (control: the good rows have nothing wrong).
 
 
 const ROWS := {
@@ -36,6 +37,7 @@ class Maker extends RefCounted:
 	var extra := false
 	var locked := {}
 	var edits := false
+	var stopped := 0
 
 	func made_steps() -> Array:
 		return ["design"] + StepPlan.each("layer:K", [1, 2]) + (["extra"] if extra else []) + ["loose"]
@@ -55,6 +57,12 @@ class Maker extends RefCounted:
 	func step_edit(step: String) -> void:
 		edited.append(step)
 
+	func made_stop() -> void:
+		stopped += 1
+
+	func made_remakes() -> Array:
+		return ["design", "loose"]
+
 
 ## A maker that answers nothing.
 class Empty extends RefCounted:
@@ -71,6 +79,7 @@ func _run() -> void:
 	_rows(s, m)
 	_generate(s, m)
 	_tip(s, m)
+	_again(s, m)
 	_problems(s, m)
 	print("made_steps_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -137,11 +146,23 @@ func _tip(s: MadeSteps, m: Maker) -> void:
 	m.extra = false
 
 
+func _again(s: MadeSteps, m: Maker) -> void:
+	m.made = []
+	_ok(s.remakes() == PackedStringArray(["The spreads", "Loose"]), "Regenerate names the steps its maker offers: %s"
+		% str(s.remakes()))
+	s.remake()
+	_ok(m.made == ["design", "loose"], "...and makes those again, each by its ⟳: %s" % str(m.made))
+	_ok(MadeSteps.of("None", ROWS, Empty.new()).remakes().is_empty(), "control: a maker that offers none has none")
+	s.stop()
+	_ok(m.stopped == 1 and s.stops() and s.walked(), "Stop is the maker's, and it can be stopped unless it says otherwise")
+
+
 func _problems(s: MadeSteps, _m: Maker) -> void:
 	_ok(s.problems().is_empty(), "control: the fixture's rows have nothing wrong: %s" % str(s.problems()))
 	var bad := ROWS.duplicate(true)
 	(bad["extra"] as Dictionary)["when"] = ["has_extra"]
 	var wrong := MadeSteps.of("Bad", bad, Empty.new())
 	var said := " | ".join(wrong.problems())
-	_ok(said.contains("made_steps") and said.contains("step_row") and said.contains("step_redo") and said.contains("'when'"),
+	_ok(said.contains("made_steps") and said.contains("step_row") and said.contains("step_redo") and said.contains("'when'")
+		and said.contains("made_stop"),
 		"what is wrong is said - no made_steps or step_row, a ⟳ with no step_redo, a field no reader knows: %s" % said)

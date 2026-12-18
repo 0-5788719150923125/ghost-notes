@@ -1,3 +1,3 @@
-{"label": "Pass", "blurb": "Flies through alone, a loop or a circle over the city on its way.",
+{"does": "fly", "label": "Pass", "blurb": "Flies through alone, a loop or a circle over the city on its way.",
 	"chain": ["arrive", "glance", "turn", "leave"], "keep": "own", "from": "point", "least": 1, "most": 1, "pace": 1.0,
 	"leaving": 1.1, "stay": 0.25}

@@ -3,16 +3,16 @@ class_name SmallAgentsPart
 
 ## SmallAgentsPart - the note's small agents flying over what stands now and then, as its Agents card lists them ([SmallAgent],
 ## the document's `agents` / `small`; none while it lists none): their flights a pure function of show time drawn from the
-## episode's number and theirs ([Routines]), so a render, a scrub and the live show see the same. Each is one low-poly mesh its
+## episode's number and theirs ([Flights]), so a render, a scrub and the live show see the same. Each is one low-poly mesh its
 ## kind's maker built from its numbers and its kind's proportions ([constant SmallAgent.MAKERS], data/small_agents/), bent along
-## its spine by its shader and rippling as its kind says: a frame sets a spine of [constant Routines.POINTS] points and a few
+## its spine by its shader and rippling as its kind says: a frame sets a spine of [constant Flights.POINTS] points and a few
 ## numbers each, and builds nothing. They cast shadows on the city.
 ##
 ## Over the box what stands fills (`stood_box`, [DistributedPart]); before anything stands, over a city [constant
-## Routines.WIDTH] wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB,
+## Flights.WIDTH] wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB,
 ## empty for no clouds): there they play up in it. An appearance that would not be gone before the show ends is never flown.
 ##
-## Test: tests/world/small_agent_unit.gd, tests/world/routines_unit.gd.
+## Test: tests/world/small_agent_unit.gd, tests/world/flights_unit.gd.
 
 ## How far ahead the schedule is drawn while the show's length is not known, or shorter (s).
 const HORIZON := 900.0
@@ -26,7 +26,7 @@ var _seed := 0
 var _read := false
 ## The agents that fly: each `[spec, values]`, in the card's order.
 var _agents: Array = []
-var _fliers: Array[Routines.Flier] = []
+var _fliers: Array[Flights.Flier] = []
 # each agent's ripple as its kind and values say (rate, height, waves, side) and the specs its plan is drawn from, made as the
 # list changes: a frame reads these, never a row by its key
 var _ripples := PackedVector4Array()
@@ -37,7 +37,7 @@ var _motes: Array[MultiMeshInstance3D] = []
 var _lags := PackedFloat32Array()
 var _numbers := PackedInt32Array()
 const AURA_SHADER := preload("res://shaders/aura.gdshader")
-var _plan: Array[Routines.Appearance] = []
+var _plan: Array[Flights.Appearance] = []
 var _plan_of: Array = []
 
 
@@ -78,7 +78,7 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 					float(ripple["waves"]), float(ripple["side"])))
 				_specs.append(a[0])
 				_auras.append(Aura.of(String(values.get("aura", Aura.NONE))))
-				var flier: Routines.Flier = _fliers.back()
+				var flier: Flights.Flier = _fliers.back()
 				_lags.append(flier.length / maxf(flier.speed, 0.01))
 				_numbers.append(int((a[0] as Dictionary).get("seed", 0)))
 			_build()
@@ -160,12 +160,12 @@ func after_advance(_delta: float) -> void:
 	var of := [box, deck, _seed, _agents, until]
 	if of != _plan_of:
 		_plan_of = of
-		_plan = Routines.plan(SmallAgent.plan_seed(_seed, _specs), _fliers, box, until, deck)
-		Routines.kept_clear(_plan, _fliers, _sky.call() as Skyline if _sky.is_valid() else null)
+		_plan = Flights.plan(SmallAgent.plan_seed(_seed, _specs), _fliers, box, until, deck)
+		Flights.kept_clear(_plan, _fliers, _sky.call() as Skyline if _sky.is_valid() else null)
 	var t := format.now()
 	for body in _bodies:
 		var k := int(body.get_meta(&"agent"))
-		var f := Routines.flying(_plan, k, t, length)
+		var f := Flights.flying(_plan, k, t, length)
 		var motes: MultiMeshInstance3D = _motes[k] if k < _motes.size() else null
 		if f == null:
 			body.visible = false
@@ -176,18 +176,18 @@ func after_advance(_delta: float) -> void:
 			_shed(motes, _auras[k], f, t, k)
 		var ripple := _ripples[k]
 		var size := _fliers[k].length
-		var spine := Routines.spine(f, t, size)
+		var spine := Flights.spine(f, t, size)
 		var mat := body.material_override as ShaderMaterial
 		mat.set_shader_parameter("spine", spine)
 		mat.set_shader_parameter("size", size)
 		mat.set_shader_parameter("wave", Vector4(t * ripple.x + float(k) * 2.1, size * ripple.y, ripple.z, ripple.w))
 		mat.set_shader_parameter("clock", t)
-		body.custom_aabb = Routines.bounds(spine, size)
+		body.custom_aabb = Flights.bounds(spine, size)
 		body.visible = true
 
 
 ## Aura [param l]'s motes off agent [param k] flying [param f] at show time [param t] ([method Aura.mote]), into [param motes].
-func _shed(motes: MultiMeshInstance3D, l: Aura.Look, f: Routines.Flight, t: float, k: int) -> void:
+func _shed(motes: MultiMeshInstance3D, l: Aura.Look, f: Flights.Flight, t: float, k: int) -> void:
 	var mm := motes.multimesh
 	var any := false
 	for i in l.count:

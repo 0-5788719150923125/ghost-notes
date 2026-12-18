@@ -11,7 +11,8 @@ class_name EpisodeRows
 ##
 ## Use: hand it the episode and its producer ([method show]), and MadeSteps.of(title, rows.step_rows, rows, card). `beside` is
 ## steps some other maker of the card's keeps with the episode (its take), each by its name: an object of `step_row(step, row)`
-## and `step_redo(step)`, and `stands()` where its row is not always there. Test: tests/note/episode_rows_unit.gd,
+## and `step_redo(step)`, `stands()` where its row is not always there, and where it is made by itself `owes()` (Generate has it
+## to make) and `allow()` (one that was stopped may be made again). Test: tests/note/episode_rows_unit.gd,
 ## tests/reading/episode_rows_check.gd.
 
 ## How much of what a ⟳ would throw away it names, before "and 12 more".
@@ -208,17 +209,39 @@ func made_shown() -> bool:
 	return episode != null
 
 
+## Generate: the steps, then what is kept beside them, one at a time as the Pipeline asks again: the takes share one voice.
 func made_generate() -> void:
-	run.call([], false, "", false)
+	for m: Object in beside.values():
+		if m.has_method(&"allow"):
+			m.call(&"allow")
+	var owed := _beside_owed()
+	if producer.needs_work() or owed.is_empty():
+		run.call([], false, "", false)
+	else:
+		(beside[owed[0]] as Object).call(&"step_redo", owed[0])
 
 
 func made_missing() -> bool:
-	return producer != null and producer.needs_work()
+	return producer != null and (producer.needs_work() or not _beside_owed().is_empty())
 
 
-## Generate has more to do while only some steps are being made: a row made again runs alone, what was made from it waiting.
-func made_widens() -> bool:
-	return producer != null and producer.running and not producer.only.is_empty() and made_missing()
+# What is kept beside the steps and still to be made, by its name.
+func _beside_owed() -> Array:
+	return beside.keys().filter(func(k: Variant) -> bool:
+		return (beside[k] as Object).has_method(&"owes") and bool((beside[k] as Object).call(&"owes")))
+
+
+## Regenerate: every step that is made and has a ⟳, but those kept by their 🔒.
+func made_remakes() -> Array:
+	if episode == null or producer == null or Settings.is_read_only():
+		return []
+	return made_steps().filter(func(s: String) -> bool:
+		return not beside.has(s) and episode.has(s) and not episode.kept(s) \
+			and (step_rows.get(made_row_of(s), {}) as Dictionary).has("again"))
+
+
+func made_remake(steps: Array) -> void:
+	_again(steps)
 
 
 func made_busy() -> bool:

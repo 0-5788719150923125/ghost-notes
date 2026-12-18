@@ -281,7 +281,7 @@ static func _planned(bend: Dictionary) -> Dictionary:
 		slots.append(String(term[0]))
 		var steps: Array = term[1]
 		for step: Array in steps:
-			if int(step[0]) == Formula.CALL and String(step[1]) in ["noise", "noise2"]:
+			if int(step[0]) == Formula.CALL and String(step[1]) in ["noise", "noise2", "patch"]:
 				out["error"] = "the term \"%s\" calls %s, which a shader cannot work as a law does" % [term[0], step[1]]
 				return out
 		var reads := Formula.names_in(String(terms[k][1]))

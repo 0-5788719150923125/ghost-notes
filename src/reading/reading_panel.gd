@@ -144,6 +144,8 @@ var reopening := false
 ## The note whose Generate was walking as it was opened again: the panel built anew over it walks on ([method
 ## PipelineCard.carry_on]).
 static var _walk_carried := ""
+## ...and what Regenerate had yet to reach ([method PipelineCard.still_remaking]).
+static var _remake_carried := PackedStringArray()
 
 ## The components the note has ([method Components.attached_of]), read as the panel is built: the cards it shows
 ## and what "+" offers follow them. [] when started without a note (the command line, a test), which is every
@@ -318,7 +320,7 @@ func _ready() -> void:
 	# ...deferred: the cards open what they show on this panel's `ready`, which ends any walk on the episode shown
 	if not _walk_carried.is_empty():
 		if _walk_carried == note_path:
-			_pipeline.carry_on.call_deferred()
+			_pipeline.carry_on.call_deferred(_remake_carried)
 		_walk_carried = ""
 	_set_status("Starting the voice host…")
 	_host.start()
@@ -505,6 +507,11 @@ func _build_panel() -> void:
 		"take": audit_take, "plan": show_plan})
 	_audit.section.episode = episode_feed
 	_pipeline.add(_audit.section)
+	# ...and what the app makes by itself so Play never waits ([WarmUp]), the voice ahead first
+	_pipeline.add(WarmUpRows.section())
+	WarmUp.offer("voice", _stream.warming, _stream.hold_ahead)
+	WarmUp.offer("show", func() -> String: return "being built" if Spectrum.being_built() else "")
+	WarmUp.offer("model", func() -> String: return "starting" if _host != null and _host.is_starting() else "")
 	_pipeline.follow_note(_doc, things)
 	_pipeline.follow(Settings.changed)
 	_pipeline.follow(episode_changed, PipelineCard.EVERY)
@@ -707,6 +714,7 @@ func _rewrite(write: Callable) -> void:
 	_doc.capture = Callable()
 	reopening = true
 	_walk_carried = note_path if _pipeline != null and _pipeline.walking() else ""
+	_remake_carried = _pipeline.still_remaking() if _pipeline != null else PackedStringArray()
 	reopen.call(note_path)
 
 

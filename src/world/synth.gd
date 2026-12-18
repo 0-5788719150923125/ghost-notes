@@ -103,6 +103,8 @@ const PLAYS := {
 		"blurb": "Crickets, each a few short tone pulses chirp after chirp, singing a while, then resting ([method SynthPlace._chirps])."},
 	"chorus": {"label": "Cicadas", "when": "place",
 		"blurb": "Two groups swelling and fading in turn, each a chorus of broad pulsing bands ([method SynthPlace._chorus])."},
+	"toll": {"label": "A bell", "when": "place",
+		"blurb": "A bell in a tower: a few strokes a ringing, each the same stroke ([StruckBell]) struck a little harder or softer ([method SynthPlace._toll])."},
 	"calls": {"label": "Creatures", "when": "place",
 		"blurb": "Animals heard and never seen, each call a [BlockVoices.Call] of its recipe in `calls` ([method SynthPlace._voice_of])."},
 	"patch": {"label": "A designer's patch", "when": "made", "set": "effects",

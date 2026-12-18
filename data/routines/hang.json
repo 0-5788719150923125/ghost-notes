@@ -1,4 +1,4 @@
-{"label": "Hang",
+{"does": "fly", "label": "Hang",
 	"blurb": "Comes in and hangs in the air, idling in slow small circles round one spot a long while before it drifts off: each alone, unhurried.",
 	"chain": ["arrive", "hover", "hover", "leave"], "keep": "own", "from": "point", "least": 1, "most": 3, "pace": 0.55,
 	"stay": 1.6, "leaving": 0.9}

@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/whole_hash.gdshaderinc"
+#include "res://shaders/show_state.gdshaderinc"
 
 uniform vec3 ground : source_color = vec3(0.3, 0.4, 0.2);
 uniform vec3 ground2 : source_color = vec3(0.35, 0.4, 0.22);
@@ -27,14 +28,53 @@ uniform int field_salt = 1;
 // How far each place is from a lane's edge (cm, below 0 on it), over a rectangle of the world (meters: its corner, its size)
 uniform sampler2D lanes : filter_linear, repeat_disable;
 uniform vec4 lanes_rect = vec4(0.0);
+// ...and the same over all of the country they go on into, coarser
+uniform sampler2D lanes_far : filter_linear, repeat_disable;
+uniform vec4 lanes_far_rect = vec4(0.0);
+// How thickly things stand over each place (0 to 1), over a rectangle of the world (meters): what grows or is built close shades the
+// ground and litters it
+uniform sampler2D cover : filter_linear, repeat_disable;
+uniform vec4 cover_rect = vec4(0.0);
+uniform float shade_under = 0.0;
+uniform vec3 litter : source_color = vec3(0.16, 0.13, 0.08);
+uniform float lush = 0.0;             // how rough with growth the open ground is, 0 mown
+uniform vec3 growth : source_color = vec3(0.12, 0.17, 0.06);
+uniform bool wet = false;             // whether water lies in it, at the level it is told (ShowState)
+uniform vec3 shore : source_color = vec3(0.42, 0.37, 0.27);
 const float PARCEL_STRAY = 0.7;
+
+// Laid on a ribbon ([Ribbon]): where a point is and the way it faces are those of the level ground it was bent from (CUSTOM0, cm,
+// and CUSTOM1), and what is worked level is turned to how the ribbon lies there
+uniform bool bent = false;
+uniform float broad_size = 160.0;     // cm
 
 varying vec3 wp;     // cm
 varying vec3 wn;
+varying vec3 lies_x;
+varying vec3 lies_y;
+
+vec3 laid(vec3 n) {
+	if (!bent) {
+		return n;
+	}
+	vec3 y = normalize(lies_y);
+	vec3 x = normalize(lies_x);
+	return x * n.x + y * n.y + cross(x, y) * n.z;
+}
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz * 100.0;
 	wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (bent) {
+		wp = CUSTOM0.xyz;
+		lies_x = mat3(MODEL_MATRIX) * TANGENT;
+		// (its up, from how the ground faces now and faced when it was level)
+		vec3 f = CUSTOM1.xyz;
+		vec3 q = wn - lies_x * f.x;
+		vec3 ahead = cross(lies_x, q);
+		lies_y = normalize(q * f.y - ahead * f.z);
+		wn = f;
+	}
 }
 
 // Noise about `size` cm across, fading to its middle where a pixel is larger than it.
@@ -49,10 +89,32 @@ float crags(float size, float px, uint salt) {
 	return mix(patches(vec2(wp.x, 0.0) + lean, size, px, salt), patches(vec2(wp.z, 0.0) + lean, size, px, salt ^ 0x77u), side);
 }
 
+// How high a rough ground stands here (cm), for its light: tussocks and clods, finer as it is seen nearer.
+float rough_of(vec2 p, float px) {
+	return patches(p, 2.4, px, 91u) * 0.9 + patches(p, 0.8, px, 93u) * 0.4 + patches(p, 0.27, px, 95u) * 0.16;
+}
+
+float lane_at(vec2 p, float fine, float px, out float earth_in) {
+	vec2 uv = (p * 0.01 - lanes_rect.xy) / max(lanes_rect.zw, vec2(1e-4));
+	bool near = lanes_rect.z > 0.0 && uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0;
+	vec2 far_uv = (p * 0.01 - lanes_far_rect.xy) / max(lanes_far_rect.zw, vec2(1e-4));
+	earth_in = 0.0;
+	float off;
+	if (near) {
+		off = texture(lanes, uv).r;
+	} else if (lanes_far_rect.z > 0.0 && far_uv.x > 0.0 && far_uv.y > 0.0 && far_uv.x < 1.0 && far_uv.y < 1.0) {
+		off = texture(lanes_far, far_uv).r;
+	} else {
+		return 0.0;
+	}
+	off += (fine - 0.5) * 2.2 * worn + (patches(p, 2.6, px, 61u) - 0.5) * 1.1 * worn;
+	return 1.0 - smoothstep(-0.25 - px, 0.15 + worn * 0.5 + px, off);
+}
+
 void fragment() {
 	vec2 p = wp.xz;
 	float px = max(length(dFdx(wp)), length(dFdy(wp)));
-	float broad = lnoise(p / 160.0, 41u) * 0.55 + lnoise(p / 47.0 + vec2(3.1), 43u) * 0.45;
+	float broad = lnoise(p / broad_size, 41u) * 0.55 + lnoise(p / (broad_size * 0.294) + vec2(3.1), 43u) * 0.45;
 	float fine = patches(p, 5.0, px, 47u) * 0.5 + patches(p, 1.3, px, 53u) * 0.3 + patches(p, 0.35, px, 59u) * 0.2;
 	vec3 c = mix(ground, ground2, smoothstep(0.3, 0.7, broad));
 	c *= 0.82 + 0.36 * fine;
@@ -112,17 +174,49 @@ void fragment() {
 	float up = smoothstep(high_from * 0.85, high_from * 1.2, wp.y + (broad - 0.5) * high_from * 0.35)
 		* (1.0 - crag * 0.95 * smoothstep(0.75, 0.3, broken));
 	c = mix(c, high * (0.9 + 0.15 * fine), up);
-	// the lanes, over it all
-	if (lanes_rect.z > 0.0) {
-		vec2 uv = (p * 0.01 - lanes_rect.xy) / lanes_rect.zw;
+	// what grows on open ground no one mows: darker clumps of it, thicker where it is broad
+	float rise = 0.0;
+	if (lush > 0.0) {
+		float clump = smoothstep(0.42, 0.75, patches(p, 11.0, px, 83u) * 0.6 + patches(p, 3.1, px, 85u) * 0.4 + (broad - 0.5) * 0.5);
+		c = mix(c, growth * (0.7 + 0.6 * fine), clump * lush * 0.8 * (1.0 - crag) * (1.0 - up));
+		rise = lush * (1.0 - crag);
+	}
+	// the shade under what stands close, and what has fallen there
+	if (shade_under > 0.0 && cover_rect.z > 0.0) {
+		vec2 uv = (p * 0.01 - cover_rect.xy) / cover_rect.zw;
 		if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) {
-			float off = texture(lanes, uv).r + (fine - 0.5) * 2.2 * worn + (patches(p, 2.6, px, 61u) - 0.5) * 1.1 * worn;
-			float on = 1.0 - smoothstep(-0.25 - px, 0.15 + worn * 0.5 + px, off);
-			vec3 earth = path * (0.78 + 0.42 * fine);
-			c = mix(c, earth, on * mix(1.0, 0.82, worn));
+			float much = texture(cover, uv).r;
+			c = mix(c, litter * (0.65 + 0.7 * fine), clamp(much * 1.1, 0.0, 0.85) * shade_under);
+			AO = 1.0 - 0.55 * much * shade_under;
 		}
 	}
-	ALBEDO = c;
+	if (wet) {
+		// (bare and dark where the water has been)
+		float over = wp.y - texelFetch(show_state, ivec2(2, 0), 0).z * 100.0 + (fine - 0.5) * 1.4;
+		c = mix(c, shore * (0.6 + 0.5 * fine) * mix(0.55, 1.0, smoothstep(-0.2, 1.2, over)), 1.0 - smoothstep(1.0, 3.2, over));
+	}
+	// the lanes, over it all
+	float at_edge;
+	float on = lane_at(p, fine, px, at_edge);
+	if (on > 0.0) {
+		vec3 earth = path * (0.72 + 0.5 * fine) * (0.85 + 0.3 * patches(p, 0.5, px, 97u));
+		c = mix(c, earth, on * mix(1.0, 0.82, worn));
+		rise *= 1.0 - on * 0.7;
+	}
+	if (rise > 0.0 && px < 1.2) {
+		// its roughness catches the light
+		float e = max(px, 0.06);
+		float h = rough_of(p, px);
+		vec2 g = vec2(rough_of(p + vec2(e, 0.0), px) - h, rough_of(p + vec2(0.0, e), px) - h) / e;
+		vec3 n = normalize(wn - vec3(g.x, 0.0, g.y) * rise * 0.9);
+		NORMAL = normalize(mat3(VIEW_MATRIX) * laid(n));
+	}
+	if (crag > 0.02) {
+		vec3 n = normalize(wn + (vec3(crags(40.0, px, 101u), 0.5, crags(40.0, px, 103u)) - 0.5) * 1.1 * crag
+			+ (vec3(crags(11.0, px, 105u), 0.5, crags(11.0, px, 107u)) - 0.5) * 0.7 * crag);
+		NORMAL = normalize(mat3(VIEW_MATRIX) * laid(n));
+	}
+	ALBEDO = clouded(c, wp * 0.01);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.12;
 }

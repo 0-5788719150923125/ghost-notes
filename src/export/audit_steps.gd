@@ -255,6 +255,16 @@ func made_busy() -> bool:
 	return running()
 
 
+## Regenerate: played again, once there is something for it to play.
+func made_remakes() -> Array:
+	return ["audit"] if not found().is_empty() and not _take().is_empty() and _blocked().is_empty() else []
+
+
+## While its take is being copied there is no run to stop yet.
+func made_stops() -> bool:
+	return (_runs.get(folder(), {}) as Dictionary).has("pid")
+
+
 func made_generate() -> void:
 	if made_missing():
 		step_redo("audit")

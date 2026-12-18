@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-32 scripts, 7,642 lines; the aim is under 5,000, 2,642 over it.
+32 scripts, 7,650 lines; the aim is under 5,000, 2,650 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -22,7 +22,7 @@
 | [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
 | [`Files`](#files) | 480 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
-| [`Formula`](#formula) | 338 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
+| [`Formula`](#formula) | 345 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
 | [`FrontMatter`](#frontmatter) | 434 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
@@ -35,7 +35,7 @@
 | [`Rules`](#rules) | 515 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here. |
 | [`Schema`](#schema) | 274 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
 | [`TalkedOver`](#talkedover) | 111 | a conversation about a text: a person says what to change, and whoever is on the other end changes it. What the text is, how a change lands in it and what it is told are its owner's; who answers is whoever registered as `talk` (`Asking`). Where nobody did it is silent: nothing sent is taken, and a ... |
-| [`Terms`](#terms) | 335 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
+| [`Terms`](#terms) | 336 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
 | [`TextDiff`](#textdiff) | 200 | what changed from one text to another, line by line as a code editor shows it (`rows`): the lines only the first has, the lines only the second has, and in each the words that differ from its counterpart. |
 | [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
 | [`WholeHash`](#wholehash) | 21 | shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line between two fields the ground is painted in). Whole numbers throughout, so one machine's is ... |
@@ -218,7 +218,7 @@ Offers `note_folder`, `held`, `json`, `settings`, `authors_writable`, `plain`, `
 
 ## Formula
 
-[`src/core/formula.gd`](../src/core/formula.gd), 338 lines.
+[`src/core/formula.gd`](../src/core/formula.gd), 345 lines.
 
 Formula - a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here.
 
@@ -226,7 +226,7 @@ Nothing an agent writes is run as code: this is a small language of its own, the
 
 Compiled once, run every frame: `compile` turns the text into a list of steps (postfix: a number, a name, an operator, a call), refusing anything it does not know with why; `run` works the list on a stack. A result that is not a finite number (a division by zero, the root of a negative) is 0.
 
-Offers `names_in`, `compile`, `run`, `noise2`, `noise1`.
+Offers `names_in`, `compile`, `run`, `patch`, `noise2`, `noise1`.
 
 ## FrontMatter
 
@@ -396,7 +396,7 @@ Offers `offered`, `at`, `live`, `going_on`, `busy`, `activity`, `send`, `stop`, 
 
 ## Terms
 
-[`src/core/terms.gd`](../src/core/terms.gd), 335 lines.
+[`src/core/terms.gd`](../src/core/terms.gd), 336 lines.
 
 Terms - a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many times. What is looped over (the moments of an act, the members of a group) is the caller's (`VerbLaws.strokes`, `GroupLaws.baked`).
 

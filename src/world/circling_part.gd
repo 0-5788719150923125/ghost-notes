@@ -89,12 +89,15 @@ var _reach := 0.0                # how far off there is something to see (m; 0: 
 var _land: Landform = null      # the land under it all
 var _asks_reach := Callable()
 var _asks_land := Callable()
+var _asks_ribbon := Callable()
+var _list: Array = []            # the cameras that see the ground as it lies ([method Cameras.over])
+var _looks := WindowEye.Looks.new()      # how far it has turned, for an eye in another world ([method eye_looks])
 var _takes: Array[Taken] = []   # the list's entries as a frame takes them ([method taken])
 var _streets_of: Array = []     # ...for these streets and this box
 
 
 ## How an entry is seen: circling the whole, a district or down a street.
-enum Way { WHOLE, DISTRICT, STREET }
+enum Way { WHOLE, DISTRICT, STREET, RIDE }
 
 
 ## A Camera card entry as a frame takes it, worked out once: how it is seen, the street it goes down and what it draws.
@@ -106,6 +109,10 @@ class Taken:
 	var line := PackedVector3Array()
 	## Whether that street winds, so it is looked down round its bends.
 	var winds := false
+	## The ribbon it flies along.
+	var ribbon: Ribbon = null
+	## How much nearer or farther it circles than it says, so a ribbon's loops are never in its way ([method fitted]).
+	var fit := 1.0
 	var draw := 0.0
 	var draw2 := 0.0
 	var glide := 0.0
@@ -119,17 +126,20 @@ class Seen:
 	var away: EyeShot = null
 	var away_alpha := 0.0
 	var black := 0.0
+	## How far the shot, and the one fading away, have turned since their turns began ([member WindowEye.Looks.turned]).
+	var turned := Vector2.ZERO
+	var away_turned := Vector2.ZERO
 
 
 ## The shot at show time [param t] of what fills [param box] (meters; empty: a city [param width] wide at the middle), flown by
 ## Camera card entry [param entry] (`circle`'s numbers, a field unset its row's default).
-static func shot(t: float, entry: Dictionary, box: AABB, width := 2.6, since := 0.0) -> EyeShot:
+static func shot(t: float, entry: Dictionary, box: AABB, width := 2.6, since := 0.0, fit := 1.0) -> EyeShot:
 	var e := entry if not entry.is_empty() else {"sort": "circle"}
 	var w := _width_of(box, width)
 	var mid := box.get_center() if box.size.length() > 0.0 else Vector3.ZERO
 	var floor_y := box.position.y if box.size.length() > 0.0 else 0.0
 	var at := Vector3(mid.x, floor_y + (box.size.y * 0.15 if box.size.length() > 0.0 else 0.0), mid.z)
-	return _round(t, e, at, w, Cameras.value(e, "start"), maxf(t - since, 0.0))
+	return _round(t, e, at, w * fit, Cameras.value(e, "start"), maxf(t - since, 0.0))
 
 
 ## Shot [param s] looking out over the land as well as down, where there is land to see: its look tilted up from what it looks at
@@ -316,9 +326,33 @@ static func of_entry(t: float, since: float, entry: Dictionary, index: int, seed
 	return of_taken(t, since, taken_of(entry, index, seed, box, streets, width), box, width)
 
 
+## [param gone] seconds into a `ride` by [param entry]'s numbers along [param ribbon]: at its Height over the ground (or out over
+## the ribbon's back), looking at the ground ahead of it, its up the ribbon's.
+static func ride(gone: float, entry: Dictionary, ribbon: Ribbon) -> EyeShot:
+	var speed := Cameras.value(entry, "speed")
+	var s := Cameras.value(entry, "along") + speed * gone
+	var high := Cameras.value(entry, "height")
+	var aside := Cameras.value(entry, "side") * 0.01
+	var side := signf(high) if high != 0.0 else 1.0
+	var ahead := s + Cameras.value(entry, "ahead") * (signf(speed) if speed != 0.0 else 1.0)
+	var eye := ribbon.point(Vector3(aside, high * 0.01, s * 0.01))
+	var out := EyeShot.of(eye, ribbon.point(Vector3(aside * 0.4, 0.0, ahead * 0.01)), Cameras.value(entry, "lens"),
+		Cameras.value(entry, "miniature"))
+	var under := ribbon.frame(s).basis
+	out.up = under.y * side
+	# (over its back, the back is the ground: turned over along the way it goes)
+	if side < 0.0:
+		under = under * Basis(Vector3.BACK, PI)
+	var before := Cameras.value(entry, "ahead") * (signf(speed) if speed != 0.0 else 1.0)
+	out.level = Transform3D(under.inverse() * out.transform().basis,
+		Vector3(aside * side, absf(high) * 0.01, (speed * gone - before) * 0.01))
+	return out
+
+
 ## Entry [param entry] (the [param index]th of its list) as a frame takes it, drawn with [param seed] over [param box] along
 ## [param streets]: a street with none to go down circles the whole instead.
-static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, streets: Array, width := 2.6) -> Taken:
+static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, streets: Array, width := 2.6,
+		ribbon: Ribbon = null) -> Taken:
 	var k := Taken.new()
 	k.entry = entry
 	var fields: Dictionary = Registry.field(Cameras.REGISTRY, String(entry.get("sort", "")), "fields", {})
@@ -338,14 +372,19 @@ static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, street
 				k.draw2 = Roll.unit(seed, "street way %d" % index)
 			else:
 				k.entry = {}
+		"ride" when ribbon != null:
+			k.way = Way.RIDE
+			k.ribbon = ribbon
+		"ride":
+			k.entry = {}
 	return k
 
 
 ## Each of [param list]'s entries as a frame takes it ([method taken_of]).
-static func taken(list: Array, seed: int, box: AABB, streets: Array, width := 2.6) -> Array[Taken]:
+static func taken(list: Array, seed: int, box: AABB, streets: Array, width := 2.6, ribbon: Ribbon = null) -> Array[Taken]:
 	var out: Array[Taken] = []
 	for i in list.size():
-		out.append(taken_of(list[i], i, seed, box, streets, width))
+		out.append(taken_of(list[i], i, seed, box, streets, width, ribbon))
 	return out
 
 
@@ -358,12 +397,51 @@ static func of_taken(t: float, since: float, k: Taken, box: AABB, width := 2.6, 
 			s = district(t, k.entry, box, k.draw, width)
 		Way.STREET:
 			return down_street(t - since, k.entry, k.line, box.get_center(), k.draw, k.draw2, k.winds, box.size.y * LOW_SHARE)
+		Way.RIDE:
+			return ride(t - since, k.entry, k.ribbon)
 		_:
-			s = shot(t, k.entry, box, width, since)
+			s = shot(t, k.entry, box, width, since, k.fit)
 	if not far:
 		return s
 	s.mini *= FAR_MINI
 	return clear_of(outward(s, k.out), land)
+
+
+## How much nearer or farther a circle is tried at where a ribbon is in its way, and how often along its turn it is looked at (s).
+const FITS := [1.0, 0.88, 1.14, 0.76, 1.3, 0.64, 1.5, 0.52, 1.75, 0.42, 2.0, 0.34]
+const FIT_EVERY := 6.0
+## ...and how much room it is given round it, a share of the ribbon's width.
+const FIT_ROOM := 0.14
+
+
+## Every circle of [param takes] given the fit nearest its own numbers at which no loop of [param ribbon] comes between it and
+## what it looks at, all through its turn (the one least in the way where none is clear). [param starts]: when each turn begins
+## ([method Cameras.turn_starts]), in a show [param length] seconds long.
+static func fitted(takes: Array[Taken], ribbon: Ribbon, box: AABB, starts: Array, length: float, width := 2.6) -> void:
+	if ribbon == null or box.size.length() <= 0.0:
+		return
+	for n in starts.size():
+		var k := takes[int((starts[n] as Array)[1])]
+		if k.way != Way.WHOLE:
+			continue
+		# (as far off as its eye ever is at the farthest it is tried, and the band's own width more)
+		var off := Vector2(Cameras.value(k.entry, "height"), Cameras.value(k.entry, "reach")).length() * 2.5
+		var lie := ribbon.boards(box.get_center(), _width_of(box, width) * off + ribbon.width * 0.01)
+		var since := float((starts[n] as Array)[0])
+		var until := (float((starts[n + 1] as Array)[0]) if n + 1 < starts.size() else maxf(length, since)) + k.glide
+		var least := 1 << 30
+		for fit: float in FITS:
+			var missed := 0
+			var t := since
+			while t <= until and missed < least:
+				var s := shot(t, k.entry, box, width, since, fit)
+				missed += int(ribbon.in_way(lie, s.eye, s.at, ribbon.width * 0.01 * FIT_ROOM))
+				t += FIT_EVERY
+			if missed < least:
+				least = missed
+				k.fit = fit
+			if least == 0:
+				break
 
 
 ## How much of its camera's Miniature is left where there is land to see past the place: the country is the picture, not a blur
@@ -392,6 +470,8 @@ static func seen(t: float, list: Array, length: float, seed: int, box: AABB, tak
 		return out
 	var now := takes[turn.index]
 	out.shot = of_taken(t, turn.t0, now, box, width, far, land)
+	out.turned = WindowEye.turn(WindowEye.facing(of_taken(turn.t0, turn.t0, now, box, width, far, land)),
+		WindowEye.facing(out.shot))
 	if turn.before.is_empty() or turn.before_index >= takes.size():
 		return out
 	# the camera handing over says how: its Transition, over its Transition over
@@ -400,15 +480,22 @@ static func seen(t: float, list: Array, length: float, seed: int, box: AABB, tak
 	if u >= 1.0:
 		return out
 	var was := of_taken(t, turn.before_t0, going, box, width, far, land)
+	var gone := WindowEye.turn(WindowEye.facing(of_taken(turn.before_t0, turn.before_t0, going, box, width, far, land)),
+		WindowEye.facing(was))
 	match going.change:
 		Change.FLY:
+			var level: Variant = out.shot.level
 			out.shot = was.toward(out.shot, Hands.smooth(u), box.get_center())
+			out.shot.level = level
+			out.turned = gone.lerp(out.turned, Hands.smooth(u))
 		Change.DISSOLVE:
 			out.away = was
 			out.away_alpha = 1.0 - Hands.smooth(u)
+			out.away_turned = gone
 		Change.BLACK:
 			if u < 0.5:
 				out.shot = was
+				out.turned = gone
 			out.black = 1.0 - Hands.smooth(absf(u * 2.0 - 1.0))
 	return out
 
@@ -426,6 +513,8 @@ func took_parts() -> void:
 	_streets = Callable(ways, "streets") if ways != null else Callable()
 	var lands: Object = format.answerer("land_under")
 	_asks_land = Callable(lands, "land_under") if lands != null else Callable()
+	var ribbons: Object = format.answerer("ribbon_under")
+	_asks_ribbon = Callable(ribbons, "ribbon_under") if ribbons != null else Callable()
 	_asks_reach = Callable(lands, "world_reach") if lands != null and format.answerer("world_reach") == lands else Callable()
 
 
@@ -499,6 +588,11 @@ func advance(_features: Variant, _delta: float, bookend: float) -> void:
 	picture_light = _bookend
 
 
+## How far the eye has turned since its shot began, and the one a dissolve still shows: the one record, written each frame.
+func eye_looks() -> WindowEye.Looks:
+	return _looks
+
+
 func after_advance(_delta: float) -> void:
 	# a show stopped lets go of its sheets and its changes' overlay ([method release]) and the format lives on to play again
 	if _over == null and format.stage != null:
@@ -516,18 +610,24 @@ func after_advance(_delta: float) -> void:
 	if changed:
 		_starts_of = of
 		_streets_of = [streets, box]
-		_starts = Cameras.turn_starts(list, length, _seed)
+		var ribbon := _asks_ribbon.call() as Ribbon if _asks_ribbon.is_valid() else null
+		_list = Cameras.over(list, ribbon != null)
+		_starts = Cameras.turn_starts(_list, length, _seed)
 		_reach = float(_asks_reach.call()) if _asks_reach.is_valid() else 0.0
 		_land = _asks_land.call() as Landform if _asks_land.is_valid() and _reach > 0.0 else null
-		_takes = taken(list, _seed, box, streets, _width)
+		_takes = taken(_list, _seed, box, streets, _width, ribbon)
+		fitted(_takes, ribbon, box, _starts, length, _width)
 	var v: Seen = null
 	if not _starts.is_empty():
-		v = seen(format.now(), list, length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land)
+		v = seen(format.now(), _list, length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land)
 	else:
 		v = Seen.new()
 		v.shot = shot(format.now(), _force.entry(format.feed.cameras if format.feed != null else [], format.key, _sort), box,
 			_width)
 	var s := v.shot
+	_looks.turned = v.turned
+	_looks.away_turned = v.away_turned
+	_looks.away = null
 	var floor_y := box.position.y if box.size.length() > 0.0 else 0.0
 	var sheet := sheet_for(s, floor_y)
 	cam.cull_mask = cam.cull_mask & ~AWAY_LAYER
@@ -581,6 +681,7 @@ func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
 	_away_mini.far = sheet
 	_away_mini.before(v.away, _aspect)
 	_away_rect.modulate = Color(1.0, 1.0, 1.0, v.away_alpha)
+	_looks.away = _away_cam
 
 
 func release() -> void:

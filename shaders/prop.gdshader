@@ -32,6 +32,10 @@ uniform sampler2D skin_finish : filter_linear, repeat_disable;
 // ...each read over the pixel's footprint at these four places (a rotated grid, shares of the pixel's step along screen x and y)
 const vec2 SKIN_TAPS[4] = vec2[4](vec2(0.375, 0.125), vec2(-0.375, -0.125), vec2(-0.125, 0.375), vec2(0.125, -0.375));
 #include "res://shaders/prop_common.gdshaderinc"
+#include "res://shaders/show_state.gdshaderinc"
+// Whether it is a copy in a scene told of the moment (ShowState): its sun comes and goes with the clouds
+uniform bool told = false;
+uniform vec2 copy_wakes = vec2(0.0);
 // A cutaway, while `cut_on` (a room looked into from outside): what stands between the eye and the box from `cut_lo` to `cut_hi`
 // (world, m) is left out, so the box's inside is seen through it. An eye inside the box (and a light inside it) cuts nothing.
 uniform float cut_on = 0.0;
@@ -210,7 +214,7 @@ void fragment() {
 	} else if (kind == 14) {
 		// POWDER: loose fine stuff, matte and soft - snow, flour, ash, salt - a few grains catching the light (pattern)
 		albedo = color * (0.9 + 0.16 * n2);
-		vec3 c = cellsid(cpos * 7.0 + vec3(seed * 5.0));
+		vec3 c = cellsid(cpos * 7.0 + vec3(part_own.x * 5.0));
 		float spark = (1.0 - smoothstep(0.12, 0.28, c.x)) * step(1.0 - pattern * 0.6, c.z);
 		albedo = mix(albedo, color2 * 1.3, spark * 0.6);
 		rough = mix(0.93, 0.22, spark);
@@ -219,7 +223,7 @@ void fragment() {
 		back = color * 0.12 * clarity;
 	} else if (kind == 15) {
 		// CREAM: a soft waxy paste, swirled where a finger or a brush has been through its top (pattern)
-		float swirl = sin(length(cpos.xz - vec2(seed * 3.1, seed * 1.7)) * 9.0 + fbm(cpos * 0.9) * 6.0);
+		float swirl = sin(length(cpos.xz - vec2(part_own.x * 3.1, part_own.x * 1.7)) * 9.0 + fbm(cpos * 0.9) * 6.0);
 		relief += swirl * pattern * 0.00004;
 		albedo = color * (0.95 + 0.06 * n1);
 		rough = mix(0.7, 0.18, polish);
@@ -262,9 +266,10 @@ void fragment() {
 			+ vnoise(vec3(show_time * 0.57 + tag * 11.0, 2.0, tag * 71.0)) * 0.35;
 		own = mix(1.0, (0.6 + 0.8 * fract(tag * 7.31)) * (0.55 + 0.9 * wander), apart);
 	}
-	emit += color * (glow * own * inst_lit + inst_glow) * 1.6;
+	float on_now = told ? woken(copy_wakes, inst_own) : 1.0;
+	emit += color * (glow * own * inst_lit + inst_glow) * 1.6 * on_now;
 	// ...and a copy's lit windows, in their own color (divided by the copy's tint, which EMISSION is multiplied by)
-	emit += copy_window_light(tag) / max(inst_tint, vec3(0.05));
+	emit += copy_window_light(tag) * on_now / max(inst_tint, vec3(0.05));
 	// The play of light (Props.PLAYS). Where the flames are is the renderer's business, so what catches them is made of
 	// surface: a patch of layers or a flake is a small mirror facing its own way, colored as a metal is
 	vec3 nrm = NORMAL;
@@ -308,7 +313,7 @@ void fragment() {
 		// GLITTER: tiny flat flakes of `color2` all through it, each facing its own way, so a few at a time catch a
 		// flame; a flake is mostly its color and a little mirror (all mirror, it would show only the dim room it faces,
 		// a dark disc)
-		vec3 c = cellsid(cpos * 7.5 + vec3(seed * 3.0));
+		vec3 c = cellsid(cpos * 7.5 + vec3(part_own.x * 3.0));
 		float flake = (1.0 - smoothstep(0.26, 0.36, c.x)) * step(0.45, c.z);
 		tilt = tipped(c.z, 0.65);
 		albedo = mix(albedo, color2 * 1.25, flake);
@@ -379,7 +384,7 @@ void fragment() {
 	}
 	if (glit > 0.0) {
 		// Glitter in the paint: flakes of it, each its own little mirror
-		vec3 gc = cellsid(cpos * 14.0 + vec3(seed * 3.0));
+		vec3 gc = cellsid(cpos * 14.0 + vec3(part_own.x * 3.0));
 		float flake = (1.0 - smoothstep(0.22, 0.32, gc.x)) * step(0.4, gc.z) * glit;
 		tilt = tipped(gc.z, 0.7) * flake;
 		albedo = mix(albedo, min(albedo * 1.6 + vec3(0.08), vec3(1.0)), flake);
@@ -407,6 +412,9 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.8;
 	// few real surfaces reflect more than this much of the light (a white wax at its full value blows out beside a flame)
 	ALBEDO = albedo * 0.84 * inst_tint;
+	if (told) {
+		ALBEDO = clouded(ALBEDO, inst_wpos);
+	}
 	METALLIC = metal;
 	SPECULAR = spec;
 	nrm = toward_eye(bump(nrm, VERTEX, relief), VIEW);

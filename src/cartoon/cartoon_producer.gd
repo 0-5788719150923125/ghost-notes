@@ -88,6 +88,24 @@ func busy(key := "") -> bool:
 	return _work.has(key)
 
 
+## Everything being made given up: its jobs cancelled, the tools they were handed put away, and each sheet under way left with the
+## drawings it has.
+func stop() -> void:
+	for name: Variant in _sheets:
+		var made: Dictionary = (_sheets[name] as Dictionary)["made"]
+		for k: Variant in made:
+			if not String(made[k]) in ["cut", "done"]:
+				made[k] = "failed"          # (what waits for a drawing it is painted from waits no longer)
+	_sheets.clear()
+	for key: Variant in _work:
+		var w: Dictionary = _work[key]
+		Asking.jobs().cancel(String(w["job"]))
+		Asking.jobs().forget(String(w["job"]))
+		if w.has("url"):
+			Asking.ask("put_away", [w["tools"], String(w["url"])])
+	_work.clear()
+
+
 ## What [param key]'s last run said, "" for nothing wrong.
 func error_of(key: String) -> String:
 	return String(_errors.get(key, ""))

@@ -130,9 +130,19 @@ func stop() -> void:
 		_stop["stop"] = true
 
 
-## One stopped may be said again.
+## One stopped, or that failed, may be said again.
 func allow() -> void:
 	_stopped = ""
+	_failed = ""
+
+
+## Whether Generate has it to say: not said from the script and voices as they stand, and it could be said now - whether or not it
+## would be said by itself.
+func owes() -> bool:
+	var ep := _open()
+	return ep != null and reading != null and not Settings.is_read_only() \
+		and not Settings.is_probe_launch(OS.get_cmdline_args()) and ep.has("script") and reading.can_export_take() \
+		and not bool(state()["matches"])
 
 
 ## Only episode folder [param dir]'s may go on ("" none): a take is said only while its episode is open.
@@ -145,12 +155,20 @@ func leave(dir := "") -> void:
 func step_row(_step: String, r: PipelineRow) -> void:
 	var ep := _open()
 	var there := FileAccess.file_exists(ep.take_file())
-	r.state = "running" if busy() else ("made" if bool(state()["matches"]) else ("stale" if there else "none"))
-	r.said = "being said, a sentence at a time" if busy() else (Clock.text(ep.take_length()) if there
-		else "said on its own once nothing else is running")
+	var now := state()
+	var held := String(now["sig"]) in [_failed, _stopped] and not String(now["sig"]).is_empty()
+	r.state = "running" if busy() \
+		else ("made" if bool(now["matches"]) else ("stale" if there else ("missing" if owes() else "none")))
+	r.said = "being said, a sentence at a time" if busy() else (Clock.text(ep.take_length()) if there else "")
+	if not busy() and not bool(now["matches"]):
+		if held and String(now["sig"]) == _failed:
+			r.state = "failed"
+		r.said += (" - " if there else "") + ("stopped: Generate says it" if held and r.state != "failed"
+			else ("the voice made no take: Generate tries again" if held else "said on its own once nothing else is running"))
 	r.tip = Rules.job("voice/reading", "kept")
 	r.open = not bool(making.call()) and _saying.is_empty() and ep.has("script") and reading != null and reading.can_export_take()
 
 
 func step_redo(_step: String) -> void:
+	allow()
 	say()

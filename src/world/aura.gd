@@ -3,7 +3,7 @@ class_name Aura
 
 ## Aura - what comes off a small agent as it flies (data/auras/, [constant SCHEMA]): a few motes shed along its body, each living
 ## a while, drifting, rising or sinking and fading - embers, sparks, a mist. A new aura is a file. Pure: mote i of an agent is
-## born every `life` seconds at its own phase, where the body was then ([method Routines.Flight.at] a little behind the head), so
+## born every `life` seconds at its own phase, where the body was then ([method Flights.Flight.at] a little behind the head), so
 ## a render, a scrub and the live show see the same motes. [SmallAgentsPart] draws them (`aura.gdshader`).
 ##
 ## Test: tests/world/aura_unit.gd.
@@ -64,7 +64,7 @@ static func of(key: String) -> Look:
 
 ## Mote [param i] of aura [param l] on flight [param f] at show time [param t], for an agent [param lag] seconds long from head to
 ## tail and numbered [param seed]: where it is, how wide, and how strong (0 where it is not about).
-static func mote(l: Look, f: Routines.Flight, t: float, lag: float, seed: int, i: int) -> Vector4:
+static func mote(l: Look, f: Flights.Flight, t: float, lag: float, seed: int, i: int) -> Vector4:
 	var h := hash([seed, i])
 	var u := float(h & 0xffff) / 65535.0
 	var v := float((h >> 16) & 0xffff) / 65535.0

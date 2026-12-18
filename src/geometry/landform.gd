@@ -18,6 +18,11 @@ class_name Landform
 ## its ground is colored with ([constant PAINT], shaders/land.gdshader): all of it read by where a place is in the world, so none
 ## of it ends or repeats at a tile's edge.
 ##
+## ON A RIBBON ([Ribbon]: [method of] told the strip it is) it is as long as the strip and no wider, its grid even, its ground
+## risen toward both edges as its `rims` say ([constant RIMS]).
+##
+## WATER (`water`, [constant WATER]) lies at one level over all of it, wherever the land is lower; a course may cut its bed.
+##
 ## MOUNDS (`mounds`, [constant MOUND]) are ground raised or sunk where its maker says, over all of it: a castle's hill, a dell.
 ##
 ## A pure function of its numbers and the seed, with no tree: safe on a worker.
@@ -68,9 +73,13 @@ const PAINT_COLORS := {
 	"ground": "the ground's own color: grass, sand, snow", "ground2": "another it is mottled with in broad patches",
 	"rock": "bare rock, where it is steep", "high": "its color high up: snow, heather, scree",
 	"path": "the lanes' color: earth, cobbles, sand", "field": "fields, the first of three kinds", "field2": "the second",
-	"field3": "the third",
+	"field3": "the third", "growth": "the clumps that stand on ground left wild (`lush`)",
+	"litter": "what lies under trees and between houses (`shade_under`): old leaves, trodden earth",
+	"shore": "the ground where water meets it",
 }
 const PAINT := {
+	"broad": [10.0, 3000.0, 160.0,
+		"how far across the patches of `ground2` are (cm): 160 mottled grass, 1200 whole countries of it"],
 	"steep": [0.0, 3.0, 0.75, "how steep the ground is where rock shows (its rise over its run)"],
 	"high_from": [0.0, 4000.0, 4000.0, "how high the ground is where `high` begins (cm)"],
 	"path_width": [0.0, 60.0, 0.0, "how wide the lanes are worn (cm; 0: as wide as the lanes the layouts cut)"],
@@ -81,7 +90,30 @@ const PAINT := {
 	"field_to": [0.0, 12000.0, 1500.0, "how far from the middle the last of them are (cm)"],
 	"field_share": [0.0, 1.0, 0.7, "how much of the ground between is fields: the rest is left as the ground"],
 	"furrows": [0.0, 1.0, 0.5, "how plainly the fields show their rows"],
+	"lush": [0.0, 1.0, 0.0, "how rough with growth the open ground is: 0 mown, 0.4 grazed, 0.8 wild"],
+	"shade_under": [0.0, 1.0, 0.0,
+		"how dark and littered the ground is under what stands close - trees, houses shoulder to shoulder: 0 not at all, 0.8 a forest's floor"],
 }
+## The ground risen toward both edges of a ribbon (`rims`): mountains under its walls.
+const RIMS := {
+	"height": [0.0, 400.0, 30.0, "how high it stands at the edge (cm)"],
+	"wide": [1.0, 600.0, 40.0, "how far in from the edge it begins to rise (cm)"],
+	"size": [5.0, 1000.0, 60.0, "how far across one of its mountains is (cm)"],
+	"rough": [0.0, 1.0, 0.7, "how broken they are"],
+}
+## What its water is told (`water`): a lake, a river, a sea - everywhere the land lies lower than it.
+const WATER := {
+	"level": [-400.0, 400.0, 0.0, "how high it lies (cm): the land under it is its bed"],
+	"murk": [0.5, 200.0, 12.0, "how deep one sees into it (cm)"],
+	"waves": [0.0, 1.0, 0.35, "how rough it is: 0 a mirror, 1 a windy sea"],
+}
+const WATER_COLORS := {"color": "its color where it is shallow", "deep": "its color where it is deep"}
+## How deep [method wet_at] says a land with no water is everywhere (cm).
+const DRY := -999.0
+## How far apart the water's shores are looked for, how closely (cm), and what is answered where they are farther.
+const SPAN_MOST := 400.0
+const SPAN_STEP := 2.0
+const NO_SHORE := 999.0
 ## Its grid's points along a side; how much of the city's reach is level where `flat` is unset (its core: the outskirts climb the
 ## land); and how far past its level ground it eases into hills (a share of `flat`, at least a share of a hill's size).
 const GRID := 193
@@ -90,8 +122,12 @@ const EASE := 0.6
 const EASE_SIZE := 0.4
 ## A wide land's grid: its points along a side, and how much more closely they stand at the middle than at its edge (an
 ## exponent: e to it times as close).
-const WIDE_GRID := 257
+const WIDE_GRID := 449
 const WIND := 3.4
+## How far apart a strip's grid lines are at its middle (cm), and the most points it has: its lines along open out from there as
+## far as that asks ([method _open]).
+const STRIP_CELL := 5.5
+const STRIP_MOST := 200000
 ## How far past its tiles a world's land goes, a share of their reach, and the least it goes (cm): what is seen of it there is its
 ## shape through the haze.
 const PAST_TILES := 3.0
@@ -115,8 +151,15 @@ var rect := Rect2()
 ## Its lowest and highest heights (cm).
 var low := 0.0
 var high := 0.0
+## Whether it is a ribbon's strip: [member grid] points across and [member rows] along.
+var strip := false
+var rows := GRID
 var _cell := 1.0
-var _lines := PackedFloat32Array()   # where each of its grid's lines lies (cm)
+## How a strip's lines along open out: how far from its middle they are twice as far apart (cm), how much farther apart each is
+## than the one before, and which line lies at the middle.
+var open := Vector3(1.0, 1.0, 0.0)
+var _lines := PackedFloat32Array()   # where each of its grid's lines lies (cm), across and along
+var _lines_z := PackedFloat32Array()
 
 
 ## A land as written ([param raw]), every number in its range and its shape one it knows; its color a color (else [param color]).
@@ -141,6 +184,15 @@ static func sanitize(raw: Variant, color := "#0b0d12") -> Dictionary:
 			if p.get(k) is String and Color.html_is_valid(String(p[k])):
 				safe[k] = String(p[k])
 		out["paint"] = safe
+	if d.get("rims") is Dictionary:
+		out["rims"] = _numbers(d["rims"], RIMS)
+	if d.get("water") is Dictionary:
+		var w: Dictionary = d["water"]
+		var safe := _numbers(w, WATER)
+		for k: String in WATER_COLORS:
+			if w.get(k) is String and Color.html_is_valid(String(w[k])):
+				safe[k] = String(w[k])
+		out["water"] = safe
 	if d.get("mounds") is Array:
 		var list: Array = []
 		for m: Variant in (d["mounds"] as Array).slice(0, MOUNDS_MOST):
@@ -152,8 +204,9 @@ static func sanitize(raw: Variant, color := "#0b0d12") -> Dictionary:
 	return out
 
 
+# (written as a list, or a place already: a land made sure of twice is the land it was)
 static func _a_place(v: Variant) -> bool:
-	return v is Array and (v as Array).size() == 2 and Schema.is_number(v[0]) and Schema.is_number(v[1])
+	return v is Vector2 or v is Array and (v as Array).size() == 2 and Schema.is_number(v[0]) and Schema.is_number(v[1])
 
 
 ## The numbers [param fields] names of [param raw], each in its range, its default where it says none.
@@ -178,17 +231,18 @@ static func problems(raw: Variant, at := "land") -> PackedStringArray:
 	for k: Variant in d:
 		if FIELDS.has(k) and not (d[k] is float or d[k] is int):
 			out.append("%s.%s: a number" % [at, k])
-		elif k == "beyond" or k == "paint":
+		elif k == "beyond" or k == "paint" or k == "water" or k == "rims":
 			if not (d[k] is Dictionary):
 				out.append("%s.%s: a record" % [at, k])
 				continue
-			var fields: Dictionary = BEYOND if k == "beyond" else PAINT
+			var fields: Dictionary = {"beyond": BEYOND, "paint": PAINT, "water": WATER, "rims": RIMS}[k]
+			var hues: Dictionary = {"beyond": {}, "paint": PAINT_COLORS, "water": WATER_COLORS, "rims": {}}[k]
 			for f: Variant in d[k]:
 				var v: Variant = (d[k] as Dictionary)[f]
 				if fields.has(f):
 					if not (v is float or v is int):
 						out.append("%s.%s.%s: a number" % [at, k, f])
-				elif k == "paint" and PAINT_COLORS.has(f):
+				elif hues.has(f):
 					if not (v is String and Color.html_is_valid(String(v))):
 						out.append("%s.%s.%s: a color, \"#rrggbb\"" % [at, k, f])
 				elif k == "beyond" and f == "shape":
@@ -197,7 +251,7 @@ static func problems(raw: Variant, at := "land") -> PackedStringArray:
 							% [at, v, ", ".join(PackedStringArray(SHAPES.keys()))])
 				else:
 					out.append("%s.%s: \"%s\" is not what it is told (%s)" % [at, k, f, ", ".join(PackedStringArray(
-						(["shape"] if k == "beyond" else PAINT_COLORS.keys()) + fields.keys()))])
+						(["shape"] if k == "beyond" else hues.keys()) + fields.keys()))])
 		elif k == "mounds":
 			if not (d[k] is Array) or (d[k] as Array).size() > MOUNDS_MOST:
 				out.append("%s.mounds: a list, at most %d" % [at, MOUNDS_MOST])
@@ -211,7 +265,7 @@ static func problems(raw: Variant, at := "land") -> PackedStringArray:
 						out.append("%s.mounds: \"%s\" is not a number a mound is told (at, %s)" % [at, f,
 							", ".join(PackedStringArray(MOUND.keys()))])
 		elif not FIELDS.has(k) and k != "shape" and k != "color":
-			out.append("%s: \"%s\" is not what a land is told (shape, color, beyond, paint, mounds, %s)"
+			out.append("%s: \"%s\" is not what a land is told (shape, color, beyond, paint, water, rims, mounds, %s)"
 				% [at, k, ", ".join(PackedStringArray(FIELDS.keys()))])
 	return out
 
@@ -226,26 +280,43 @@ static func told() -> Dictionary:
 		"mounds": MOUND.keys().map(func(k: String) -> Dictionary: return row.call(MOUND, k)), "mounds_most": MOUNDS_MOST,
 		"beyond": BEYOND.keys().map(func(k: String) -> Dictionary: return row.call(BEYOND, k)),
 		"colors": PAINT_COLORS.keys().map(func(k: String) -> Dictionary: return {"name": k, "what": PAINT_COLORS[k]}),
-		"paint": PAINT.keys().map(func(k: String) -> Dictionary: return row.call(PAINT, k))}
+		"paint": PAINT.keys().map(func(k: String) -> Dictionary: return row.call(PAINT, k)),
+		"water_colors": WATER_COLORS.keys().map(func(k: String) -> Dictionary: return {"name": k, "what": WATER_COLORS[k]}),
+		"rims": RIMS.keys().map(func(k: String) -> Dictionary: return row.call(RIMS, k)),
+		"water": WATER.keys().map(func(k: String) -> Dictionary: return row.call(WATER, k))}
 
 
 ## The land [param raw] worked with [param seed] round a city reaching [param city] (cm) from its middle: level over its core
 ## where its own `flat` is unset. Under a world whose tiles reach [param tiles] cm (0: none) it is a wide land, out past them to
 ## the horizon.
-static func of(raw: Variant, seed: int, city := 300.0, tiles := 0.0) -> Landform:
+##
+## The ground is raised and cut along [param courses] ([constant Courses.ROW]'s `rise`, `cut`, `wide`, `ease`).
+##
+## On a ribbon it is [param on] (cm, x then z) and nothing past it, sunk nowhere below [param least] (cm): through the band.
+static func of(raw: Variant, seed: int, city := 300.0, tiles := 0.0, courses: Array[Courses.Line] = [],
+	on := Rect2(), least := -INF) -> Landform:
 	var l := Landform.new()
 	l.spec = sanitize(raw)
-	if tiles > 0.0:
+	if on.has_area():
+		l.strip = true
+		l.rect = on
+		l.grid = maxi(ceili(on.size.x / STRIP_CELL) + 1, 3)
+		l._open()
+	elif tiles > 0.0:
 		l.spec["reach"] = minf(maxf(maxf(float(l.spec["reach"]), tiles * PAST_TILES), HORIZON),
 			float((FIELDS["reach"] as Array)[1]))
 		l.near = minf(maxf(tiles, NEAR_LEAST), float(l.spec["reach"]))
 		l.grid = WIDE_GRID
 		l.wind = WIND
-	l._work(seed, city)
+	var shaping: Array[Courses.Line] = []
+	for c in courses:
+		if float(c.spec.get("rise", 0.0)) != 0.0 or float(c.spec.get("cut", 0.0)) > 0.0:
+			shaping.append(c)
+	l._work(seed, city, shaping, least)
 	return l
 
 
-func _work(seed: int, city: float) -> void:
+func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -INF) -> void:
 	var reach := float(spec["reach"])
 	var flat := float(spec["flat"]) if float(spec["flat"]) > 0.0 else city * CORE
 	flat = minf(flat, reach * 0.8)
@@ -261,19 +332,32 @@ func _work(seed: int, city: float) -> void:
 	var past: Field = null
 	if not beyond.is_empty():
 		past = _shape(String(beyond["shape"]), seed + 101, float(beyond["rough"]), int(beyond["steps"]))
-	rect = Rect2(-reach, -reach, reach * 2.0, reach * 2.0)
-	_cell = reach * 2.0 / float(grid - 1)
+	if not strip:
+		rect = Rect2(-reach, -reach, reach * 2.0, reach * 2.0)
+		rows = grid
+	_cell = rect.size.x / float(grid - 1)
 	_lines.resize(grid)
 	for i in grid:
 		_lines[i] = _line(i)
-	heights.resize(grid * grid)
+	_lines_z = _lines
+	if strip:
+		_lines_z = PackedFloat32Array()
+		for j in rows:
+			var k := float(j) - open.z
+			_lines_z.append(clampf(signf(k) * open.x * (exp(absf(k) * open.y) - 1.0), rect.position.y, rect.end.y))
+	var rims: Dictionary = spec.get("rims", {}) if strip else {}
+	var peaks: Field = _shape("ridges", seed + 211, float(rims["rough"]), 4) if not rims.is_empty() else null
+	heights.resize(grid * rows)
 	low = INF
 	high = -INF
 	near_low = INF
 	near_high = -INF
-	for j in grid:
+	var level := float((spec["water"] as Dictionary)["level"]) if spec.has("water") else 0.0
+	var told: Array = courses.map(func(c: Courses.Line) -> Array: return [c, float(c.spec["wide"]) * 0.5, float(c.spec["ease"]),
+		float(c.spec["rise"]), float(c.spec["cut"])])
+	for j in rows:
 		for i in grid:
-			var p := Vector2(_lines[i], _lines[j])
+			var p := Vector2(_lines[i], _lines_z[j])
 			var r := p.length()
 			var raw := shape.at(p / size)
 			match String(spec["shape"]):
@@ -299,6 +383,23 @@ func _work(seed: int, city: float) -> void:
 				var off := p.distance_to(m["at"]) / (float(m["size"]) * 0.5)
 				if off < 1.0:
 					h += float(m["height"]) * (1.0 - smoothstep(float(m["top"]), 1.0, off))
+			if peaks != null:
+				var up := smoothstep(float(rims["wide"]), 0.0, rect.size.x * 0.5 - absf(p.x))
+				if up > 0.0:
+					h += float(rims["height"]) * up * (0.35 + 1.0 * peaks.at(p / float(rims["size"])))
+			for c: Array in told:
+				var line: Courses.Line = c[0]
+				var half: float = c[1]
+				var ease_out: float = c[2]
+				var aside := absf(line.aside(p))
+				if aside > half + ease_out:
+					continue
+				# (how much of its own ground is left there)
+				var own := smoothstep(half, half + ease_out, aside)
+				h += float(c[3]) * (1.0 - own)
+				if float(c[4]) > 0.0:
+					h = lerpf(minf(h, level - float(c[4]) * (1.0 - 0.6 * pow(minf(aside / maxf(half, 0.1), 1.0), 2.0))), h, own)
+			h = maxf(h, least)
 			heights[j * grid + i] = h
 			low = minf(low, h)
 			high = maxf(high, h)
@@ -345,7 +446,7 @@ class _Stepped:
 func _line(i: int) -> float:
 	var reach := rect.size.x * 0.5
 	if wind <= 0.0:
-		return -reach + float(i) * _cell
+		return rect.position.x + float(i) * _cell
 	var half := float(grid - 1) * 0.5
 	var u := (float(i) - half) / half
 	return signf(u) * reach * (exp(wind * absf(u)) - 1.0) / (exp(wind) - 1.0)
@@ -371,19 +472,73 @@ func _step_at(at: float) -> float:
 	return _lines[i + 1] - _lines[i]
 
 
+## [method _between] of its lines along.
+func _between_z(at: float) -> float:
+	if not strip:
+		return _between(at)
+	var f := open.z + signf(at) * log(1.0 + absf(at) / open.x) / open.y
+	var j := clampi(floori(f + 1e-4), 0, rows - 2)
+	return float(j) + clampf((at - _lines_z[j]) / maxf(_lines_z[j + 1] - _lines_z[j], 1e-6), 0.0, 1.0)
+
+
+## A strip's lines along: [constant STRIP_CELL] apart at its middle and opening out from there by no more than keeps them to
+## [constant STRIP_MOST] points.
+func _open() -> void:
+	var most := float(STRIP_MOST) / float(grid)
+	var sides := Vector2(maxf(-rect.position.y, 0.0), maxf(rect.end.y, 0.0))
+	var lines := func(by: float) -> Vector2:
+		var far := STRIP_CELL / by
+		return Vector2(log(1.0 + sides.x / far), log(1.0 + sides.y / far)) / by
+	var a := 1e-4
+	var b := 0.1
+	if (lines.call(a) as Vector2).x + (lines.call(a) as Vector2).y > most:
+		for _k in 30:
+			var m := sqrt(a * b)
+			var n: Vector2 = lines.call(m)
+			if n.x + n.y > most:
+				a = m
+			else:
+				b = m
+		a = b
+	var got: Vector2 = lines.call(a)
+	open = Vector3(STRIP_CELL / a, a, float(ceili(got.x)))
+	rows = ceili(got.x) + ceili(got.y) + 1
+
+
 ## The land's height at [param x], [param z] (cm, the middle 0): its edge's past its reach.
 func height_at(x: float, z: float) -> float:
 	if heights.is_empty():
 		return 0.0
 	var fx := _between(x)
-	var fz := _between(z)
+	var fz := _between_z(z)
 	var i := mini(int(fx), grid - 2)
-	var j := mini(int(fz), grid - 2)
+	var j := mini(int(fz), rows - 2)
 	var u := fx - float(i)
 	var v := fz - float(j)
 	var a := lerpf(heights[j * grid + i], heights[j * grid + i + 1], u)
 	var b := lerpf(heights[(j + 1) * grid + i], heights[(j + 1) * grid + i + 1], u)
 	return lerpf(a, b, v)
+
+
+## How deep under its water the land is at [param x], [param z] (cm; below 0 dry, [constant DRY] with no water).
+func wet_at(x: float, z: float) -> float:
+	return float((spec["water"] as Dictionary)["level"]) - height_at(x, z) if spec.has("water") else DRY
+
+
+## How long a thing with its middle at [param at], lying along [param way], is that reaches dry ground at both its ends (cm): 0
+## where it is dry there, [constant NO_SHORE] where the water has no shore that near.
+func span_at(at: Vector2, way: Vector2) -> float:
+	if wet_at(at.x, at.y) <= 0.0:
+		return 0.0
+	var out := 0.0
+	for side: float in [-1.0, 1.0]:
+		var far := SPAN_STEP
+		while wet_at(at.x + way.x * side * far, at.y + way.y * side * far) > 0.0:
+			far += SPAN_STEP
+			if far * 2.0 > SPAN_MOST:
+				return NO_SHORE
+		out = maxf(out, far * 2.0)
+	return out
 
 
 ## The lowest the land is under a footprint [param w] by [param d] (cm) at [param at], turned [param yaw] degrees: where a thing
@@ -407,18 +562,21 @@ func slope_at(x: float, z: float) -> float:
 
 ## The land's heights as an image (meters, one float a pixel, [constant GRID] to a side, evenly spaced), for fog to lie on: what
 ## [method rect_m] covers.
+##
+## Where water lies it is the water's height: fog lies on a river, never down in its bed.
 func image() -> Image:
 	var data := PackedFloat32Array()
+	var water := float((spec["water"] as Dictionary)["level"]) if spec.has("water") else -INF
 	if wind <= 0.0:
 		data.resize(heights.size())
 		for i in heights.size():
-			data[i] = heights[i] * 0.01
+			data[i] = maxf(heights[i], water) * 0.01
 	else:
 		data.resize(GRID * GRID)
 		for j in GRID:
 			for i in GRID:
-				data[j * GRID + i] = height_at(near * (2.0 * float(i) / float(GRID - 1) - 1.0),
-					near * (2.0 * float(j) / float(GRID - 1) - 1.0)) * 0.01
+				data[j * GRID + i] = maxf(height_at(near * (2.0 * float(i) / float(GRID - 1) - 1.0),
+					near * (2.0 * float(j) / float(GRID - 1) - 1.0)), water) * 0.01
 	return Image.create_from_data(GRID, GRID, false, Image.FORMAT_RF, data.to_byte_array())
 
 
@@ -432,35 +590,39 @@ func rect_m() -> Rect2:
 ## The land as a mesh (meters), its points [param every] grid points apart, its color darker in its hollows and paler on its
 ## heights: one surface, lit as the scene is.
 func mesh(every := 1) -> ArrayMesh:
-	var n := (grid - 1) / maxi(every, 1) + 1
-	var step := maxi(every, 1)
+	var step := maxi(every, 1) if not strip else 1
+	var n := (grid - 1) / step + 1
+	var m := (rows - 1) / step + 1
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var idx := PackedInt32Array()
-	verts.resize(n * n)
-	normals.resize(n * n)
-	colors.resize(n * n)
+	verts.resize(n * m)
+	normals.resize(n * m)
+	colors.resize(n * m)
 	var base := Color.html(String(spec["color"]))
 	var span := maxf(high - low, 1.0)
-	for j in n:
+	for j in m:
 		for i in n:
 			var gi := mini(i * step, grid - 1)
-			var gj := mini(j * step, grid - 1)
+			var gj := mini(j * step, rows - 1)
 			var x := _lines[gi]
-			var z := _lines[gj]
+			var z := _lines_z[gj]
 			var h := heights[gj * grid + gi]
 			var k := j * n + i
 			verts[k] = Vector3(x, h, z) * 0.01
-			var e := maxf(_step_at(x), _step_at(z)) * float(step)
-			var nx := height_at(x - e, z) - height_at(x + e, z)
-			var nz := height_at(x, z - e) - height_at(x, z + e)
-			normals[k] = Vector3(nx, 2.0 * e, nz).normalized()
+			# (from its neighbors, which stand no farther apart on one side than on the other by much)
+			var il := maxi(gi - step, 0)
+			var ir := mini(gi + step, grid - 1)
+			var jl := maxi(gj - step, 0)
+			var jr := mini(gj + step, rows - 1)
+			normals[k] = Vector3((heights[gj * grid + il] - heights[gj * grid + ir]) / (_lines[ir] - _lines[il]), 1.0,
+				(heights[jl * grid + gi] - heights[jr * grid + gi]) / (_lines_z[jr] - _lines_z[jl])).normalized()
 			var up := (h - low) / span
 			colors[k] = base.darkened(0.25 * (1.0 - up)).lightened(0.12 * up)
-	idx.resize((n - 1) * (n - 1) * 6)
+	idx.resize((n - 1) * (m - 1) * 6)
 	var at := 0
-	for j in n - 1:
+	for j in m - 1:
 		for i in n - 1:
 			var k := j * n + i
 			for c: int in [k, k + 1, k + n, k + 1, k + n + 1, k + n]:

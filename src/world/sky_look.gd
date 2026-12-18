@@ -1,0 +1,185 @@
+extends RefCounted
+class_name SkyLook
+
+## SkyLook - a sky ([SkyField]) as what it lights and what draws it read it, its colors and numbers typed fields worked out once:
+## the light, the haze and the dark behind a world ([method dress]), its sun ([method shine_on]), and the sky itself
+## (sky.gdshader: [method quad], [method draw]). One that becomes another over its show is as it is at any share of it by
+## [method at]. Any stage may stand under one: the show's ([SkyPart]), one seen through something ([ThroughPart]).
+##
+## Test: tests/world/sky_field_unit.gd.
+
+const SHADER := preload("res://shaders/sky.gdshader")
+## What a sky's light and the light in its shade are to the scene's lights: a model city is seen dim, a day is not.
+const SUN := 1.5
+const FILL := 1.7
+## How much of a thing its haze hides at the most, and how much of its sight is clear before it.
+const FOG_MOST := 0.96
+const CLEAR_SHARE := 0.07
+
+var top := Color.BLACK
+var horizon := Color.BLACK
+var sun := Color.WHITE
+var glow := Color.WHITE
+var fill := Color.WHITE
+var cloud := Color.WHITE
+var cloud_shade := Color.WHITE
+var sun_height := 0.0      # radians
+var sun_turn := 0.0        # radians
+var sun_size := 0.0
+var light := 0.0
+var fill_light := 0.0
+var glow_reach := 0.0
+var haze := 0.0
+var sight := 0.0           # m
+var clouds := 0.0
+var cloud_size := 1.0
+var cloud_soft := 0.0
+var cloud_drift := 0.0
+var cloud_shadow := 0.0
+var stars := 0.0
+var space := 0.0
+var bloom := 0.0
+## What it has become by its end (null: nothing else), and between which shares of the show.
+var later: SkyLook = null
+var over := Vector2(0.0, 1.0)
+
+
+## Sky [param sky] ([method SkyField.sanitize]); null for {}, no sky.
+static func of(sky: Dictionary) -> SkyLook:
+	if sky.is_empty():
+		return null
+	var s := _read(sky)
+	if sky.has("later"):
+		var then: Dictionary = sky["later"]
+		s.later = _read(sky.merged(then, true))
+		s.over = Vector2(float(then["over"][0]), float(then["over"][1]))
+	return s
+
+
+static func _read(sky: Dictionary) -> SkyLook:
+	var s := SkyLook.new()
+	for k: String in SkyField.COLORS:
+		s.set(k, Color.html(String(sky[k])))
+	for k: String in SkyField.NUMBERS:
+		s.set(k, float(sky[k]))
+	s.sun_height = deg_to_rad(s.sun_height)
+	s.sun_turn = deg_to_rad(s.sun_turn)
+	s.sight *= 0.01
+	return s
+
+
+## It as it is [param share] of the way through its show (0 to 1): itself where it becomes no other.
+func at(share: float) -> SkyLook:
+	if later == null:
+		return self
+	var k := smoothstep(over.x, over.y, share)
+	var s := SkyLook.new()
+	s.top = top.lerp(later.top, k)
+	s.horizon = horizon.lerp(later.horizon, k)
+	s.sun = sun.lerp(later.sun, k)
+	s.glow = glow.lerp(later.glow, k)
+	s.fill = fill.lerp(later.fill, k)
+	s.cloud = cloud.lerp(later.cloud, k)
+	s.cloud_shade = cloud_shade.lerp(later.cloud_shade, k)
+	s.sun_height = lerpf(sun_height, later.sun_height, k)
+	s.sun_turn = lerp_angle(sun_turn, later.sun_turn, k)
+	s.sun_size = sun_size
+	s.light = lerpf(light, later.light, k)
+	s.fill_light = lerpf(fill_light, later.fill_light, k)
+	s.glow_reach = lerpf(glow_reach, later.glow_reach, k)
+	s.haze = lerpf(haze, later.haze, k)
+	s.sight = lerpf(sight, later.sight, k)
+	s.clouds = lerpf(clouds, later.clouds, k)
+	s.cloud_size = cloud_size
+	s.cloud_soft = lerpf(cloud_soft, later.cloud_soft, k)
+	s.cloud_drift = cloud_drift
+	s.cloud_shadow = lerpf(cloud_shadow, later.cloud_shadow, k)
+	s.stars = lerpf(stars, later.stars, k)
+	s.space = space
+	s.bloom = lerpf(bloom, later.bloom, k)
+	return s
+
+
+## The way to its sun or its moon.
+func toward_sun() -> Vector3:
+	return Vector3(sin(sun_turn) * cos(sun_height), sin(sun_height), cos(sun_turn) * cos(sun_height))
+
+
+## Environment [param env] under it: the light in the shade, its haze, and what is behind it all. What is near stands clear, and
+## the haze thickens out to its sight, where all but a little is lost; open space has none.
+func dress(env: Environment) -> void:
+	env.background_color = horizon.lerp(top, space)
+	env.ambient_light_color = fill
+	env.ambient_light_energy = fill_light * FILL
+	env.fog_enabled = space < 0.5
+	env.fog_light_color = horizon
+	env.fog_light_energy = 1.0
+	env.fog_sun_scatter = 0.0
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_density = FOG_MOST
+	env.fog_depth_begin = sight * CLEAR_SHARE
+	env.fog_depth_end = sight * 1.15
+	env.fog_depth_curve = 0.8
+	env.fog_sky_affect = 0.0
+
+
+## Environment [param env] given back all that [method dress] sets, as [param was] has it.
+static func undress(env: Environment, was: Environment) -> void:
+	env.background_color = was.background_color
+	env.ambient_light_color = was.ambient_light_color
+	env.ambient_light_energy = was.ambient_light_energy
+	env.fog_enabled = was.fog_enabled
+	env.fog_light_color = was.fog_light_color
+	env.fog_light_energy = was.fog_light_energy
+	env.fog_sun_scatter = was.fog_sun_scatter
+	env.fog_mode = was.fog_mode
+	env.fog_density = was.fog_density
+	env.fog_depth_begin = was.fog_depth_begin
+	env.fog_depth_end = was.fog_depth_end
+	env.fog_depth_curve = was.fog_depth_curve
+	env.fog_sky_affect = was.fog_sky_affect
+
+
+## Light [param key] made its sun or its moon.
+func shine_on(key: DirectionalLight3D) -> void:
+	var to := toward_sun()
+	key.global_transform = Transform3D(Basis.looking_at(-to, Vector3.UP if absf(to.y) < 0.99 else Vector3.BACK),
+		key.global_position)
+	key.light_color = sun
+	key.light_energy = light * SUN
+
+
+## The quad a sky is drawn on by [param mat]: the whole frame from anywhere, never left out for where it stands.
+static func quad(mat: ShaderMaterial) -> MeshInstance3D:
+	var out := MeshInstance3D.new()
+	out.name = "Sky"
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(2.0, 2.0)
+	out.mesh = mesh
+	mat.shader = SHADER
+	out.material_override = mat
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
+	return out
+
+
+## Material [param mat] drawing it, its clouds and stars laid by [param seed].
+func draw(mat: ShaderMaterial, seed: int) -> void:
+	mat.set_shader_parameter("top", top)
+	mat.set_shader_parameter("horizon", horizon)
+	mat.set_shader_parameter("sun", sun)
+	mat.set_shader_parameter("glow", glow)
+	mat.set_shader_parameter("cloud", cloud)
+	mat.set_shader_parameter("cloud_shade", cloud_shade)
+	mat.set_shader_parameter("sun_size", sun_size)
+	mat.set_shader_parameter("glow_reach", glow_reach)
+	mat.set_shader_parameter("haze", haze)
+	mat.set_shader_parameter("clouds", clouds)
+	mat.set_shader_parameter("cloud_size", cloud_size)
+	mat.set_shader_parameter("cloud_soft", cloud_soft)
+	mat.set_shader_parameter("cloud_drift", cloud_drift)
+	mat.set_shader_parameter("stars", stars)
+	mat.set_shader_parameter("space", space)
+	mat.set_shader_parameter("light", minf(light, 2.0))
+	mat.set_shader_parameter("to_sun", toward_sun())
+	mat.set_shader_parameter("salt", absi(hash([seed, "sky"])) % 100000)

@@ -9,7 +9,8 @@ class_name SkyPart
 ##
 ## With no sky named the world is left as the format's definition has it, and given back so when a sky goes.
 ##
-## Its clouds drift on show time: a render, a scrub and the live show see one sky.
+## Its clouds drift on show time, and a sky that becomes another ([method SkyLook.at]) is as far on as the show is: a render, a
+## scrub and the live show see one sky.
 ##
 ## Test: tests/world/sky_field_unit.gd.
 
@@ -19,7 +20,6 @@ const FIELDS := {
 	"fill": {"label": "Second light", "type": "text", "default": "Fill",
 		"blurb": "The set's light that stands down under a sky, whose whole light fills the shade."},
 }
-const SHADER := preload("res://shaders/sky.gdshader")
 ## The Environment card's kind of element that tunes it.
 const KIND := "skybox"
 
@@ -29,16 +29,18 @@ var _asks := Callable()
 var _seed := 0
 var _dials := {}
 var _read := false
-## What a sky's light and the light in its shade are to the scene's lights: a model city is seen dim, a day is not.
-const SUN := 1.5
-const FILL := 1.7
-## How much of a thing its haze hides at the most, and how much of its sight is clear before it.
-const FOG_MOST := 0.96
-const CLEAR_SHARE := 0.07
+## How long one moment of a sky that changes is held (s): less than an eye sees a step in.
+const HELD := 0.1
 
-var _sky := {}                    # the sky as dressed ({} none)
+var _sky: SkyLook = null          # the sky as dressed (null: none)
+var _now: SkyLook = null          # ...as it is at this moment
+var _when := -1                   # which moment, in HELDs
+var _light: DirectionalLight3D = null
+var _shone := Vector3.ZERO        # the glow, its bloom and its threshold as the definition has them
 var _of: Array = []               # what it was dressed from: the episode's sky, the card's, the set that stood
-var _was := {}                    # the world as its definition has it, kept while a sky is over it
+var _env: Environment = null      # the world's while a sky is over it, and as its definition has it
+var _was: Environment = null
+var _lights: Array = []           # its lights as its definition has them, a row each
 
 
 ## The values of block [param spec]'s Sky in use, {} where it has none.
@@ -49,9 +51,9 @@ static func dials_of(spec: Dictionary) -> Dictionary:
 	return {}
 
 
-## The sky over the world now ({} none).
-func sky_now() -> Dictionary:
-	return _sky
+## The sky over the world now (null: none).
+func sky_now() -> SkyLook:
+	return _now
 
 
 func took_parts() -> void:
@@ -75,8 +77,16 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	if _changed(asked):
 		_of = [asked, _dials, format.world_set]
 		_dress(SkyField.tuned(asked, _dials, _seed))
-	if not _sky.is_empty():
-		_mat.set_shader_parameter("clock", format.feed.show_time() if format.feed != null else 0.0)
+	if _sky == null:
+		return
+	var t := format.feed.show_time() if format.feed != null else 0.0
+	_mat.set_shader_parameter("clock", t)
+	var moment := int(t / HELD)
+	if _sky.later != null and moment != _when:
+		_when = moment
+		var length := format.feed.show_length() if format.feed != null else 0.0
+		_now = _sky.at(clampf(float(moment) * HELD / length, 0.0, 1.0) if length > 0.0 else 0.0)
+		_shine()
 
 
 ## Whether the sky is to be dressed again: another is [param asked], the card's dials moved, or another set stands.
@@ -87,92 +97,67 @@ func _changed(asked: Dictionary) -> bool:
 ## The world under [param sky], or ({}) as its definition has it.
 func _dress(sky: Dictionary) -> void:
 	_give_back()
-	_sky = sky
-	if sky.is_empty():
+	_sky = SkyLook.of(sky)
+	_when = -1
+	_now = _sky.at(0.0) if _sky != null else null
+	_light = null
+	if _sky == null:
 		if _quad != null:
 			_quad.visible = false
 		_redress()
 		return
 	var env := format.world_env
-	_was = {"env": env, "props": {}, "lights": []}
-	var horizon := Color.html(String(sky["horizon"]))
-	_put(env, "background_color", horizon)
-	_put(env, "ambient_light_color", Color.html(String(sky["fill"])))
-	_put(env, "ambient_light_energy", float(sky["fill_light"]) * FILL)
-	_put(env, "fog_enabled", true)
-	_put(env, "fog_light_color", horizon)
-	_put(env, "fog_light_energy", 1.0)
-	_put(env, "fog_sun_scatter", 0.0)
-	# (what is near stands clear, and the haze thickens out to its sight, where all but a little is lost)
-	var sight := float(sky["sight"]) * 0.01
-	_put(env, "fog_mode", Environment.FOG_MODE_DEPTH)
-	_put(env, "fog_density", FOG_MOST)
-	_put(env, "fog_depth_begin", sight * CLEAR_SHARE)
-	_put(env, "fog_depth_end", sight * 1.15)
-	_put(env, "fog_depth_curve", 0.8)
-	_put(env, "fog_sky_affect", 0.0)
-	_put(env, "glow_intensity", env.glow_intensity * float(sky["bloom"]))
-	_put(env, "glow_bloom", env.glow_bloom * float(sky["bloom"]))
-	_put(env, "glow_hdr_threshold", lerpf(1.25, env.glow_hdr_threshold, float(sky["bloom"])))
-	var to := SkyField.toward_sun(sky)
+	_env = env
+	_was = env.duplicate() as Environment
+	_shone = Vector3(env.glow_intensity, env.glow_bloom, env.glow_hdr_threshold)
 	for n in format.world_root.find_children("*", "DirectionalLight3D", true, false):
 		var light := n as DirectionalLight3D
 		if light.name == String(setting("key")) or light.name == String(setting("fill")):
-			(_was["lights"] as Array).append([light, light.transform, light.light_color, light.light_energy, light.visible])
+			_lights.append([light, light.transform, light.light_color, light.light_energy, light.visible])
 			if light.name == String(setting("fill")):
 				light.visible = false
-				continue
-			light.global_transform = Transform3D(Basis.looking_at(-to, Vector3.UP if absf(to.y) < 0.99 else Vector3.BACK),
-				light.global_position)
-			light.light_color = Color.html(String(sky["sun"]))
-			light.light_energy = float(sky["light"]) * SUN
-	_draw(to)
+			else:
+				_light = light
+	_shine()
 	_redress()
 
 
-func _put(env: Environment, name: String, v: Variant) -> void:
-	(_was["props"] as Dictionary)[name] = env.get(name)
-	env.set(name, v)
+## The world in the light of the sky as it is at this moment.
+func _shine() -> void:
+	_now.dress(_env)
+	_env.glow_intensity = _shone.x * _now.bloom
+	_env.glow_bloom = _shone.y * _now.bloom
+	_env.glow_hdr_threshold = lerpf(1.25, _shone.z, _now.bloom)
+	if _light != null and is_instance_valid(_light):
+		_now.shine_on(_light)
+	_draw()
 
 
 func _give_back() -> void:
-	if _was.is_empty():
+	if _was == null:
 		return
-	var env: Environment = _was["env"]
-	for k: String in _was["props"]:
-		env.set(k, (_was["props"] as Dictionary)[k])
-	for row: Array in _was["lights"]:
+	SkyLook.undress(_env, _was)
+	_env.glow_intensity = _shone.x
+	_env.glow_bloom = _shone.y
+	_env.glow_hdr_threshold = _shone.z
+	for row: Array in _lights:
 		if is_instance_valid(row[0]):
 			var light := row[0] as DirectionalLight3D
 			light.transform = row[1]
 			light.light_color = row[2]
 			light.light_energy = row[3]
 			light.visible = row[4]
-	_was = {}
+	_lights = []
+	_env = null
+	_was = null
 
 
-func _draw(to: Vector3) -> void:
+func _draw() -> void:
 	if _quad == null or not is_instance_valid(_quad):
-		_quad = MeshInstance3D.new()
-		_quad.name = "Sky"
-		var mesh := QuadMesh.new()
-		mesh.size = Vector2(2.0, 2.0)
-		_quad.mesh = mesh
-		_mat.shader = SHADER
-		_quad.material_override = _mat
-		_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# (the whole frame from anywhere: never left out for where it stands)
-		_quad.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
+		_quad = SkyLook.quad(_mat)
 		format.world_root.add_child(_quad)
 	_quad.visible = true
-	for k: String in SkyField.COLORS:
-		if k != "fill":
-			_mat.set_shader_parameter(k, Color.html(String(_sky[k])))
-	for k: String in ["sun_size", "glow_reach", "haze", "clouds", "cloud_size", "cloud_soft", "cloud_drift", "stars"]:
-		_mat.set_shader_parameter(k, float(_sky[k]))
-	_mat.set_shader_parameter("light", minf(float(_sky["light"]), 2.0))
-	_mat.set_shader_parameter("to_sun", to)
-	_mat.set_shader_parameter("salt", absi(hash([_seed, "sky"])) % 100000)
+	_now.draw(_mat, _seed)
 
 
 ## The Environment's fog and air dressed again: they are lit by what the world is lit by.
@@ -187,5 +172,7 @@ func release() -> void:
 	if _quad != null and is_instance_valid(_quad):
 		_quad.queue_free()
 	_quad = null
-	_sky = {}
+	_sky = null
+	_now = null
+	_light = null
 	_of = []

@@ -72,6 +72,7 @@ const SHAPES := {
 	"scroll": "AN ORNAMENTAL SCROLL: a band that curls into a spiral, standing upright in the thing's x-y plane and facing its front (+z), placed by its middle - what scrollwork, filigree, wrought iron, a clock's crest and feet, a mirror's frame and a bracket are made of. `kind`: volute (a tail curling into one spiral, as a fiddlehead or a column's capital; it stands, its tail below and its curl above), c (a band with a curl at each end, both curling the same way) or s (a curl at each end, curling opposite ways) - a c and an s lie along x, eye to eye. `size` (centimeters along its longest side), `curl` (how far each curl winds in, in turns: 0.5 a hook, 1.25 a scroll, 3 a tight coil), `tightness` 0-1 (how fast it closes: 0 its rings evenly spaced, 1 closing hard to a small eye, as a shell), `width` (how wide the band looks from the front, at its widest), `depth` (how deep it is front to back; as wide as it looks unless given), `taper` 0-0.95 (how much thinner it grows into each curl: 0.6 an iron scroll, 0.9 a tendril), `section` round (a wire, a cane, a tendril) or square (a bar of iron, a ribbon, a carved band), `bud` (centimeters: a ball at the eye of each curl, 0 none), `bend` (degrees the middle arches between the curls, or the tail bends before its curl; below 0 the other way) and `flip` true (winds the other way, as a mirror would). Its curls never cross themselves. Pairs of them make most ornament: copy one with `mirror` (COPIES), turn it with `turn`, and gather them in a GROUP.",
 	"sheet": "a thin flat piece lying on the cloth unless turned, placed by its middle: a leaf, a petal, a feather, a page, a scrap of cloth. `outline` (leaf, petal, feather, oval or rect - or `points` [[x,z], ...] for any outline), `size` [width, length] (its length runs front to back), `bend` -1..1 (the tip curls up), `fold` 0-1 (the sides lift).",
 	"bloom": "a flower head, petals in rings round a small middle: `petals`, `layers` 1-4, `radius`, `cup` 0 (open flat) to 1 (a closed bud), `width` (a petal's width over its length).",
+	"crown": "LEAVES AS A MASS, and the only way to make a tree, a bush, a hedge, ivy or long grass that looks grown: hundreds of small sprays of leaves standing out of a dark broken core, resting on y = 0, its `size` [width, height, depth]. `form` \"round\" (a broad treetop, a bush), \"cone\" (a fir: skirts of boughs up to a point), \"column\" (a poplar, a clipped hedge) or \"mat\" (ivy, undergrowth, weeds: a low heap, flat beneath); `sprays` how many, 40-900 (260 a treetop of several, 500 a fir alone); `spray` how long each is (about a tenth of its width); `ragged` 0-1 how broken its outline is (0.5 a wild tree, 0.1 a clipped one). A tree is a trunk and limbs of `tube` reaching up INTO two to five crowns of different sizes, overlapping, none level with another. Its material is a `plant` with no texture, `polish` low, its `color` the leaf's own, darker than it seems it should be.",
 	"strand": "something long and limp laid down or hung up: a rope, a cord, a wire, a vine, a string of beads, a chain, a string of lights. `kind` (rope, cord, wire, vine, beads or chain), `length` (centimeters along it), `thickness` (how wide it is), and how it lies, `lay`: \"coil\" (coiled down, loop piled on loop, as a rope is - `radius` the loops'), \"flemish\" (wound flat in a spiral from the middle out), \"heap\" (dropped in a loose tangle, crossing over itself - within `radius`), \"path\" (laid along `path` [[x, z], ...], centimeters from the thing's middle, its length the path's), \"hang\" (HUNG UP: from point to point of `path` [[x, y, z], ...] in the thing's own space, centimeters, sagging `sag` centimeters at the middle of each meter of a span between two points - 0 taut, stuck along them as an LED strip is; it runs straight down a side, its length the path's) or \"drape\" (laid across the table itself and over its edge - DRAPED, below). `loose` 0-1: how unkempt it lies, 0 laid neatly, 1 thrown down. A vine carries leaves - `leaf` their length (centimeters) and `leaves` their material, if not the stem's. It rests on the cloth, and on itself wherever it crosses itself (hung, it rests on nothing). `bulbs` makes it a STRING OF LIGHTS - Christmas lights, fairy lights, an LED strip: {\"every\" (centimeters between bulbs), \"size\" (a bulb's, centimeters), \"shape\" (round, a fairy light's; drop, a big Christmas bulb hanging under the wire; or chip, an LED strip's flat square facing the thing's front), \"material\" (a name, or a LIST of names the bulbs take in turn: red, green, blue and gold bulbs - a glass or plastic that glows its color), \"lit\" (0-1, how brightly they glow), \"light\" ({\"strength\" 0-8, \"reach\" centimeters, \"shadows\" true or false}: EVERY BULB THROWS ITS OWN LIGHT from its middle, in its color, casting its own shadows unless shadows is false - so strength is one bulb's, a tenth or two each on a string of a hundred; false throws none)}.",
 	"bone": "a bone, lying on its side along x: `kind` \"femur\" (a thigh bone: a ball on a neck at one end, two knuckles at the other), \"long\" (an arm or leg bone, knobbed at both ends), \"rib\" (a curved, flattened bar), \"small\" (a chicken's or a small animal's - thin, knobbed, a little bent: copy it in a `heap` for a pile of them) or \"wishbone\"; `length` and `thickness` (the shaft's, centimeters). Its material is most often `bone`.",
 	"skull": "a skull, resting on its jaw and facing the thing's front: `kind` \"human\", \"horned\" (a cow's, a goat's or a ram's, long-snouted, with `horns` \"straight\", \"curved\" or \"curled\", or \"none\") or \"bird\" (a long beak); `length` (centimeters, front to back - a person's is about 19). Its sockets are deep and its openings go through. It is bone, not a head: no eyes, no skin, nothing living.",
@@ -711,6 +712,12 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			out["size"] = _vec3(p.get("size"), Vector3(r, r, r) * 2.0 if r > 0.0 else Vector3(4, 4, 4), MAX_SIZE, 0.1)
 			out["lumpy"] = _num(p.get("lumpy"), 0.0, 0.0, 1.0)
 			out["facets"] = _flag(p.get("facets"))
+		"crown":
+			out["size"] = _vec3(p.get("size"), Vector3(6, 6, 6), MAX_SIZE, 0.1)
+			out["form"] = String(p["form"]) if Crown.FORMS.has(String(p.get("form", ""))) else "round"
+			out["sprays"] = int(_num(p.get("sprays"), 260.0, 40.0, float(Crown.LEAVES_MOST)))
+			out["spray"] = _num(p.get("spray"), (out["size"] as Vector3).x * 0.11, 0.02, MAX_SIZE)
+			out["ragged"] = _num(p.get("ragged"), 0.5, 0.0, 1.0)
 		"point":
 			out["radius"] = _num(p.get("radius"), 1.0, 0.1, 12.0)
 			out["length"] = _num(p.get("length"), 5.0, 0.2, 40.0)
@@ -3222,6 +3229,8 @@ static func _shaped(p: PropPart, rng: RandomNumberGenerator) -> Array:
 			return [{"geo": g}]
 		"bloom":
 			return [{"geo": _bloom(p, rng)}]
+		"crown":
+			return [{"geo": _crown(p, rng)}]
 		"extrude":
 			return [{"geo": _extrude(p)}]
 		"loft":
@@ -6443,6 +6452,17 @@ static func _outline_w(kind: String, t: float) -> float:
 
 
 ## A flower head: rings of petals round a small middle, the inner rings shorter and more upright.
+static func _crown(p: PropPart, rng: RandomNumberGenerator) -> Tris:
+	var made := Crown.of(p.form, (p.size as Vector3) * 0.01, p.sprays, p.spray * 0.01, p.ragged, rng)
+	var g := Tris.new()
+	g.v = made.verts
+	g.n = made.normals
+	g.uv = made.uv
+	g.uv2 = made.uv2
+	g.measure()
+	return g
+
+
 static func _bloom(p: PropPart, rng: RandomNumberGenerator) -> Tris:
 	var g := Tris.new()
 	var R := float(p.radius)

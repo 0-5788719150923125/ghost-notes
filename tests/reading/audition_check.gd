@@ -18,6 +18,8 @@ extends Node
 ## - Test has the host: the reading's sentences in its line are let go and asked again from the first once Test is
 ##   done, and the reading asks nothing while Test plays ([method ReadingStream.yield_host]).
 ##
+## - What a reading says ahead of Play is seen ([method ReadingStream.warming]; control: asking nothing, it says nothing), and
+##   Stop holds it until Play.
 ## - A sentence already said in the voice as it is now ([TakeCache]) lands at once and is never asked of the host (control: one
 ##   not kept is asked); a dial of the room moved mid-test asks nothing again (control: a pace changed does, above).
 ## - Test is heard at the Voice card's Level, followed as it moves.
@@ -238,7 +240,30 @@ func _run() -> void:
 	_ok(_host.cancelled.is_empty() and st._next_to_request == 5,
 		"control: with nothing of the reading's in line, Test cancelled %s" % [_host.cancelled])
 	st._ready_takes.clear()
+	# what a waiting reading says ahead of Play is seen, and Stop holds it until Play ([method ReadingStream.hold_ahead])
+	var ahead := "The kettle had gone quiet. Nobody came down the stairs. The lamp was still lit."
+	st.chunks = ReadingPlan.make(ahead, "", _ed._plan_ask(ahead))["chunks"]
+	st._chunk_t = ReadingPlan.timeline(st.chunks)
+	st._next_to_request = 0
+	_ok(st.warming().is_empty(), "control: asking nothing, the reading says it is at work (%s)" % st.warming())
+	var was_paused := Spectrum.paused
+	Spectrum.paused = true
+	st._pump()
+	var said := st.warming()
+	var asked_n := _host.asked.size()
+	_ok(said.contains("of %d sentences" % st.chunks.size()) and not st._req_chunk.is_empty(),
+		"saying ahead, the reading does not say so (%s)" % said)
+	st.hold_ahead()
+	st._pump()
+	_ok(st.warming().is_empty() and _host.asked.size() == asked_n and st._next_to_request == 0,
+		"stopped, it went on saying ahead while it waits (%s)" % st.warming())
+	Spectrum.paused = false
+	st._pump()
+	_ok(_host.asked.size() > asked_n, "played, it did not carry on from where it was held")
+	Spectrum.paused = was_paused
+	st._let_go()
 	st.chunks = []
+	st._next_to_request = 0
 	# Test pauses a show playing where it is, and never ends it: a reading on the stream stays there
 	var calls: Array = []
 	var playing := [true]

@@ -290,7 +290,8 @@ func design(role: String, another := false) -> void:
 	if not is_instance_valid(kept):
 		return
 	if not got.has("name"):
-		errors[role] = String(got.get("error", "it could not be designed"))
+		if not Designing.STOPPED.has(got.get("error")):
+			errors[role] = String(got.get("error", "it could not be designed"))
 		return
 	var name := String(got["name"])
 	if not words.is_empty() and asked_words(role).is_empty():

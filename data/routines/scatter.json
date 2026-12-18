@@ -1,4 +1,4 @@
-{"label": "Scatter",
+{"does": "fly", "label": "Scatter",
 	"blurb": "Sweeps in together from all round, then each breaks away its own way - a loop, a glance at the city - and leaves alone.",
 	"chain": ["arrive", "sweep", "glance", "leave"], "keep": "own", "from": "round", "least": 2, "most": 3, "pace": 0.95,
 	"stay": 0.6}

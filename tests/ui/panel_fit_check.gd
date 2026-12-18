@@ -394,7 +394,8 @@ func _check_episode_entry_follows() -> void:
 	_show._open_episode()
 
 
-## A click on an episode's entry opens that episode, and the next its script; its × pressed twice takes it off the list and the disk.
+## A click on an episode's entry opens that episode, and the next its script; its × pressed twice takes it off the list and the
+## disk.
 func _check_episode_entries() -> void:
 	for s: int in [21, 22]:
 		var ep := Episode.open("fit-check", s)

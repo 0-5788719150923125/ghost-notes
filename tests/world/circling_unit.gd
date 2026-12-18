@@ -7,6 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   Control: a city twice as wide is circled twice as far out and as high.
 ## - a circle eases up to its speed from still, then goes round at it; over its Comes in over it comes nearer and lower by its
 ##   shares, only ever down, looking at the same place, so it sees the city more from its side (control: told neither, it holds).
+## - over a ribbon it flies nearer or farther than it says, no loop between it and what it looks at (control: none in the way, as
+##   it says), and one that rides it sees its ground level, its back as well as its inside.
 ## - with wander its height and distance move, never by more than a fifth.
 ## - a pure function of show time: one moment, one shot; nothing standing yet, the width it is given.
 ## - over a district it circles a point off the middle, lower and nearer; another number another district.
@@ -23,6 +25,7 @@ const BOX := AABB(Vector3(-1.0, 0.0, -0.8), Vector3(2.0, 0.3, 1.6))
 
 func _init() -> void:
 	_round()
+	_ribbon()
 	_comes_in()
 	_wanders()
 	_pure()
@@ -51,6 +54,39 @@ func _round() -> void:
 	_ok(absf(absf(turned) - 90.0) < 0.1, "in 30 s at 3 degrees a second it goes a quarter round (%.2f)" % turned)
 	var wide := CirclingPart.shot(0.0, e, AABB(BOX.position * 2.0, BOX.size * 2.0))
 	_ok(absf(Vector2(wide.eye.x, wide.eye.z).length() - 6.0) < 0.001, "control: twice as wide, twice as far out")
+
+
+
+## Over a ribbon a circle keeps its loops out of its way, and a ride sees its ground level.
+func _ribbon() -> void:
+	var r := Ribbon.of({"width": 200, "thick": 10, "ahead": [{"length": 3000, "bend": 360, "aside": 300}],
+		"behind": [{"length": 3000, "bend": 360, "aside": 300}]})
+	var box := r.box(-100.0, 100.0)
+	var list := [_entry({"height": 5.2, "reach": 0.6, "start": -60.0})]
+	var lie := r.boards(box.get_center(), 40.0)
+	var hit := func(takes: Array) -> int:
+		var n := 0
+		for k in 20:
+			var s := CirclingPart.of_taken(k * 6.0, 0.0, takes[0], box)
+			n += int(r.in_way(lie, s.eye, s.at, 0.1))
+		return n
+	var takes := CirclingPart.taken(list, 3, box, [], 2.6, r)
+	var before: int = hit.call(takes)
+	CirclingPart.fitted(takes, r, box, [[0.0, 0]], 120.0)
+	_ok(before > 0 and hit.call(takes) == 0 and takes[0].fit != 1.0,
+		"a circle keeps a ribbon's loops out of its way (%d before, fit %.2f)" % [before, takes[0].fit])
+	var clear := CirclingPart.taken([{"sort": "circle", "height": 1.0, "reach": 0.4, "wander": 0.0}], 3, box, [], 2.6, r)
+	CirclingPart.fitted(clear, r, box, [[0.0, 0]], 120.0)
+	_ok(clear[0].fit == 1.0, "...and where none is, it flies as it says")
+	for high: float in [60.0, -60.0]:
+		var level: Array[Transform3D] = []
+		for along: float in [100.0, 1400.0]:
+			var s := CirclingPart.ride(2.0, {"sort": "ride", "along": along, "height": high, "ahead": 100.0, "side": 20.0}, r)
+			level.append(s.level)
+			_ok(absf(level[-1].origin.y - 0.6) < 0.001 and -level[-1].basis.z.y < -0.2 and -level[-1].basis.z.z > 0.5
+				and level[-1].basis.y.y > 0.5, "over level ground it looks down and along, at %.0f, %.0f high" % [along, high])
+		_ok(level[0].basis.is_equal_approx(level[1].basis) or level[0].basis.y.angle_to(level[1].basis.y) < 0.15,
+			"...the same wherever on the loop it is")
 
 
 func _comes_in() -> void:

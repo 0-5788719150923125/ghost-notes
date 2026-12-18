@@ -258,5 +258,16 @@ func made_missing() -> bool:
 		or hands.has_hands() and hands.keys.is_empty() and hands.written()
 
 
+## Regenerate: each thing designed for the episode and not kept by its padlock. The sounds follow by themselves: they are made
+## from how a thing is worked.
+func made_remakes() -> Array:
+	return [] if Settings.is_read_only() else made_steps().filter(func(s: String) -> bool:
+		return StepPlan.row_of(s, _steps.pipeline.rows) == "thing:K" and makes.designed(_of(s)) and not makes.locked(_of(s)))
+
+
 func made_stop() -> void:
+	for role: Variant in makes.set_roles():
+		if Designing.running.has(makes.design_key(String(role))):
+			Designing.stop(makes.design_key(String(role)))
+	head.stop()
 	hands.maker.stop()

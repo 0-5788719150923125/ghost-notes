@@ -88,6 +88,8 @@ const PARTS := {
 		"blurb": "The note's small agents flying over what stands now and then, as its Agents card lists them: each its own low-poly body, flying the routines it flies most - coming in to hover a while and leaving, alone or together, in formation, swirling and playing round one another."},
 	"sky": {"label": "Sky", "script": "res://src/world/sky_part.gd",
 		"blurb": "The sky over what stands, as its episode's distributions name it and the Environment's Sky tunes it: drawn behind the world from every side, the world lit by its sun and hazed in its horizon's color."},
+	"through": {"label": "The world through the ribbon", "script": "res://src/world/through_part.gd",
+		"blurb": "Another world, seen through the back of the ribbon this one is laid on: stood in a stage of its own and seen by the show's own eye ([ThroughPart])."},
 	"cumulus": {"label": "Billowing clouds", "script": "res://src/world/cumulus_part.gd",
 		"blurb": "Billowing clouds heaped over what stands, as the Environment's Billowing clouds say: drifting on one wind, moonlit above and lit by the city below, shadowing it, the middle kept clearer."},
 	"fireworks": {"label": "Fireworks", "script": "res://src/world/fireworks_part.gd",

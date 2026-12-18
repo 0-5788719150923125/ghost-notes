@@ -21,7 +21,7 @@ A row's `script` is the path of the script that builds the component's card, loa
 
 Static and free of autoload names, like `Capabilities`, so a test can read it under `--script`.
 
-Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (21 components, 2 slots, 4 workspaces).
+Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (22 components, 2 slots, 4 workspaces).
 
 ## Slots
 
@@ -84,6 +84,11 @@ By family - the color a component's card, chip and marks are drawn in.
 
 - **Distributions** (`distributions`) - What the show has many of, each tuned as a whole: the crowd heard round the voices, the buildings, trees and lights an episode laid out, the small agents flying over them - how many, how large, how loud - and the sets of colors they are drawn from, each given to the parts you say.
   - needs reading; asks for `subprocess`; kept in `distributions:`
+
+### Routines
+
+- **Routines** (`routines`) - What the show does over and over: carts down its streets, boats on its river, smoke off its chimneys, lamps coming on, a bell somewhere far off. Each a small routine from one shelf, with numbers of its own - turn one off, put another in its place, or run one more.
+  - needs reading; asks for `subprocess`; kept in `routines:`
 
 ### Picture
 

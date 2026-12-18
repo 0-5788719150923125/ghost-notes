@@ -54,13 +54,13 @@ func _run() -> void:
 	part.after_advance(0.0)
 	var bodies := _bodies(part)
 	var early := bodies.filter(func(b: MeshInstance3D) -> bool: return b.visible).size()
-	var a: Routines.Appearance = part._plan[0]
+	var a: Flights.Appearance = part._plan[0]
 	clock.t = lerpf(a.start, a.end, 0.4)
 	part.after_advance(0.016)
 	var up := bodies.filter(func(b: MeshInstance3D) -> bool: return b.visible)
 	var bent := up.all(func(b: MeshInstance3D) -> bool:
 		var spine: PackedVector4Array = (b.material_override as ShaderMaterial).get_shader_parameter("spine")
-		return spine.size() == Routines.POINTS and b.custom_aabb.size.length() > 0.0)
+		return spine.size() == Flights.POINTS and b.custom_aabb.size.length() > 0.0)
 	var faces := bodies.map(func(b: MeshInstance3D) -> int:
 		return (b.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() / 3)
 	_ok(bodies.size() == 3 and up.size() == a.flights.size() and bent and faces[1] < faces[0],

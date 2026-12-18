@@ -103,6 +103,11 @@ func owed(feed: EpisodeFeed) -> bool:
 	return not fresh(feed)
 
 
+## Whether what it made is a choice kept over the words it came from, so Regenerate leaves it and only its ⟳ makes another.
+func is_choice() -> bool:
+	return false
+
+
 ## Is it still to make for [param feed]'s episode - being made, failed, or [method owed]? What Generate waits on
 ## ([method EpisodeSteps.missing_on]).
 func to_make(feed: EpisodeFeed) -> bool:

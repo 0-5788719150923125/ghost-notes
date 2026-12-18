@@ -6,7 +6,7 @@ class_name MadeSteps
 ## kind of step is called and stands under, who makes it and what its ⟳ and ✎ do; the maker lists the steps, says what each is
 ## made from ([StepPlan]), says where each stands and makes it. GENERATE WALKS THE STEPS: each not made, failed or stale (but
 ## where its row keeps one stale), whose steps it is made from are made, is made by its maker - and at the Pipeline's next ask the
-## rest, so a step made from another is made once that one is. The ▶ on its heading says the same for every section ([method
+## rest, so a step made from another is made once that one is. Its heading's button says the same for every section ([method
 ## make_tip]).
 ##
 ## A row is one kind of step, keyed by its name (`K` its last word for one made once each of something: [method StepPlan.row_of]);
@@ -17,10 +17,9 @@ class_name MadeSteps
 ##   asks         what its ⟳ throws away besides what it remakes, a job of the same file, said once something is made
 ##   edit         what its ✎ does, in words (`{{label}}` its name), offered where its row's vars say `edits`
 ##   keeps_stale  Generate passes it by stale: made under another look, it plays until its ⟳
-##   lasts        how long it takes, in words, where that is long enough to say on the ▶ (`about an hour, on the graphics card`)
-##   by           who makes it; none where code makes it and names nobody
-##   local        true where it is made here with no agent
-##   rules        the `rules/` file its maker is told by
+##   lasts how long it takes, in words, where that is long enough to say on its heading (`about an hour, on the graphics card`) by
+##   who makes it; none where code makes it and names nobody local true where it is made here with no agent rules the `rules/`
+##   file its maker is told by
 ##
 ## The maker answers by name ([method problems] holds it):
 ##   made_steps() -> Array  the steps listed now, in order  (required)
@@ -35,7 +34,12 @@ class_name MadeSteps
 ##   made_generate()        Generate (default: the walk above)
 ##   made_busy() -> bool    making anything (default: a row running or queued)
 ##   made_missing() -> bool Generate has work here (default: a step it would make)
-##   made_stop()  made_tick()  made_line() -> String  made_blocked() -> String  made_widens() -> bool
+##   made_stop()            ends all that made_busy says is under way  (required)
+##   made_tick()  made_line() -> String  made_blocked() -> String
+##   made_stops() -> bool   made_stop ends what is being made now (default: yes)
+##   made_walked() -> bool  Generate's walk stops at it (default: yes)
+##   made_remakes() -> Array  the steps Regenerate makes again (default: none, so it is not offered), by their keys
+##   made_remake(steps)     those made again (default: each one's ⟳)
 ##   made_leave()           the panel going: what must not outlive it stopped (default: nothing - a card's work is its own)
 ##   made_left(feed)        an episode left: what is being made of it stopped
 ##   made_group_said(group) -> String  made_group_again(group) -> PipelineRow
@@ -47,7 +51,8 @@ class_name MadeSteps
 const FIELDS := ["group", "again", "asks", "edit", "keeps_stale", "lasts", "by", "local", "rules"]
 ## The section's own answers a maker may give, each with the default it replaces.
 const HOOKS := ["made_needs", "made_shown", "made_generate", "made_busy", "made_missing", "made_stop", "made_tick", "made_leave",
-	"made_left", "made_line", "made_blocked", "made_widens", "made_group_said", "made_group_again", "made_row_of", "step_make",
+	"made_left", "made_line", "made_blocked", "made_stops", "made_walked",
+	"made_remakes", "made_remake", "made_group_said", "made_group_again", "made_row_of", "step_make",
 	"step_edit"]
 ## The states Generate makes a step from.
 const WANTING := ["missing", "failed", "stale"]
@@ -164,8 +169,8 @@ func make() -> void:
 			maker.call(&"step_make" if _has["step_make"] else &"step_redo", step)
 
 
-## The ▶ on its heading, said one way for every section: what it makes, by whom - the makers of the steps listed now - and how
-## long the long ones take.
+## What its heading's button says of Generate, one way for every section: what it makes, by whom - the makers of the steps listed
+## now - and how long the long ones take.
 func make_tip() -> String:
 	var who := PackedStringArray()
 	var long := PackedStringArray()
@@ -229,8 +234,34 @@ func export_blocked() -> String:
 	return String(maker.call(&"made_blocked")) if _alive() and _has["made_blocked"] else ""
 
 
-func widens() -> bool:
-	return _alive() and _has["made_widens"] and bool(maker.call(&"made_widens"))
+func walked() -> bool:
+	return not _has["made_walked"] or _alive() and bool(maker.call(&"made_walked"))
+
+
+func stops() -> bool:
+	return _alive() and (not _has["made_stops"] or bool(maker.call(&"made_stops")))
+
+
+func remakes() -> PackedStringArray:
+	var out := PackedStringArray()
+	for step: String in _remade():
+		out.append(row_of(step).label)
+	return out
+
+
+func remake() -> void:
+	var steps := _remade()
+	if steps.is_empty():
+		return
+	if _has["made_remake"]:
+		maker.call(&"made_remake", steps)
+		return
+	for step: String in steps:
+		maker.call(&"step_redo", step)
+
+
+func _remade() -> Array:
+	return maker.call(&"made_remakes") if _alive() and _has["made_remakes"] else []
 
 
 func group_said(group: String) -> String:
@@ -273,6 +304,8 @@ func problems() -> PackedStringArray:
 	for h: StringName in [&"made_steps", &"step_row"]:
 		if not maker.has_method(h):
 			out.append("its maker has no %s" % h)
+	if not maker.has_method(&"made_stop"):
+		out.append("its maker has no made_stop: what it makes could not be ended")
 	for key: Variant in step_rows:
 		var row: Dictionary = step_rows[key]
 		for f: Variant in ["label", "blurb"]:

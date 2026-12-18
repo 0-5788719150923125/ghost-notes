@@ -372,8 +372,7 @@ func _steps() -> void:
 		"sketch": {"key": "held"}, "tries": 1}
 	pipe.call("generate")
 	_tick_steps(card, up, pipe)
-	_check(step.call("state", feed) == "missing" and (pipe.get("_generate") as Button).disabled
-		and not (pipe.get("_stop") as Button).disabled,
+	_check(step.call("state", feed) == "missing" and (pipe.get("_button") as StateButton).state.action == "stop",
 		"while a sketch is drawn, the tags wait for it (%s)" % step.call("state", feed))
 	((card.get("_step") as VBoxContainer).get("sketches") as Sketches)._jobs.erase("held")
 	AgentJobs.cancel("text-letter-format-check-sketch")
@@ -393,7 +392,7 @@ func _steps() -> void:
 		"landed: its ✓, and the note's tags replaced (%s)" % (r["text"] as Label).text)
 	# Stop stops a job writing them
 	step.get("_jobs")[feed.call("folder")] = {"id": "text-letter-card-check-2", "feed": feed, "stamp": feed.call("stamp")}
-	(pipe.get("_stop") as Button).pressed.emit()
+	pipe.call("act", "stop")
 	_check(not step.call("busy", feed) and not pipe.call("busy"), "Stop stops the tags being written")
 	card.free()
 	ed.free()

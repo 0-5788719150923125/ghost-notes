@@ -451,6 +451,9 @@ var _by_generator := false
 
 func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_land()
+	# (a session begun while one is being stood has been told of no wait yet)
+	if _task >= 0:
+		format.feed.wait_for(WAIT_FOR, true)
 	_burn()
 	# (a generated set is stood as its format hands it inputs, [method generate])
 	if not _settings_taken:
@@ -476,10 +479,11 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 			restand(makes, places)
 
 
+## The session's end: what stands stands on, and a set being stood goes on being stood for the next one, which asks for nothing
+## it asked for already ([method restand]).
 func release() -> void:
 	_subs = null
 	_seen = -2
-	_let_go()
 
 
 func _exit_tree() -> void:

@@ -7,7 +7,7 @@ routines it flies and their weights). A note keeps them on its Agents card as th
 and one form. "+ Add" draws one from safe values; Roll draws what is not set and keeps a locked agent whole. Refine… talks its
 values over with the designer (`rules/agents/small_agent.md`), read back held to their bounds. The shows read the document's
 `agents` / `small` (`SmallAgentsPart`, the City's part): each its maker's mesh built from its numbers (`SerpentBody`, one
-mesh a set of numbers, bent along its spine by `shaders/small_agent.gdshader`), flown by `Routines` - kinds of routine in `data/routines/`,
+mesh a set of numbers, bent along its spine by `shaders/small_agent.gdshader`), flown by `Flights` - the kinds of routine that `fly` in `data/routines/`,
 each a chain of named tracks (arrive, hover, glance, turn, sweep, spiral, curve, tumble, weave, leave) with how the others keep
 with the first and where they begin, plus a seeded wander off the track, all pure functions of show time. The Environment's
 `dragons` kind is gone; a note that kept one has it moved onto its small agents once as it is read (`SmallAgent.moved`).

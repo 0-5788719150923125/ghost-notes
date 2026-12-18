@@ -1,3 +1,3 @@
-{"label": "Twine", "blurb": "Spirals round one or two others as they cross the city, coiling closer and wider.",
+{"does": "fly", "label": "Twine", "blurb": "Spirals round one or two others as they cross the city, coiling closer and wider.",
 	"chain": ["arrive", "curve", "curve", "leave"], "keep": "twine", "from": "across", "least": 2, "most": 3, "pace": 0.8,
 	"high": true}

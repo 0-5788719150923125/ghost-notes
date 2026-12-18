@@ -1,0 +1,113 @@
+// One of many copies of a prop that go about ([Movers]): its faces in the colors they were joined with, as far_prop.gdshader draws
+// them, each where the show's clock has it by now - along a line laid on the land, up off a chimney, round its own hub. What a
+// copy does is in the numbers it is handed and the clock alone, so a render, a scrub and the live show see one moment.
+#include "res://shaders/whole_hash.gdshaderinc"
+#include "res://shaders/show_state.gdshaderinc"
+
+// How it goes (Movers.HOWS): 0 travels, 1 rises, 2 turns
+uniform int how = 0;
+// The lines travelled, a place every `pace` meters, one after another (world meters)
+uniform sampler2D ways : filter_nearest, repeat_disable;
+uniform float pace = 0.03;
+uniform float bob = 0.0;      // meters
+uniform float flap = 0.0;     // beats a second
+uniform float flap_deep = 0.6;
+uniform float height = 0.06;  // meters it rises
+uniform float seconds = 8.0;
+uniform float grow = 2.5;
+uniform vec2 drift = vec2(0.0);
+uniform float rate = 0.1;     // turns a second
+uniform float far = 60.0;     // meters past which it is not drawn
+uniform float copy_glow = 1.0;
+
+varying flat vec3 tint;
+varying flat vec4 own;
+varying flat float shine;
+varying vec3 wp;
+varying flat float life;
+
+vec3 way_at(float first, float count, float d, bool round) {
+	float f = d / pace;
+	f = round ? mod(f, count - 1.0) : clamp(f, 0.0, count - 1.001);
+	float i = floor(f);
+	int a = int(first + i);
+	int w = textureSize(ways, 0).x;
+	return mix(texelFetch(ways, ivec2(a % w, a / w), 0).xyz, texelFetch(ways, ivec2((a + 1) % w, (a + 1) / w), 0).xyz, f - i);
+}
+
+void vertex() {
+	float packed = INSTANCE_CUSTOM.x;
+	if (UV.x > 0.5) {
+		packed = UV.x < 1.5 ? COLOR.r : (UV.x < 2.5 ? COLOR.g : (UV.x < 3.5 ? COLOR.b : COLOR.a));
+	}
+	own = CUSTOM0;
+	vec3 srgb = vec3(floor(packed / 65536.0), mod(floor(packed / 256.0), 256.0), mod(packed, 256.0)) / 255.0;
+	tint = pow(srgb, vec3(2.2));
+	shine = INSTANCE_CUSTOM.y * copy_glow;
+	float mine = INSTANCE_CUSTOM.z;
+	float t = show_clock();
+	life = 0.0;
+	vec3 w;
+	vec3 n;
+	if (how == 0) {
+		// (the copy's transform holds its numbers, not where it stands: Movers.travelling)
+		vec3 size = vec3(MODEL_MATRIX[0][0], MODEL_MATRIX[0][1], MODEL_MATRIX[0][2]);
+		float side = MODEL_MATRIX[1][0];
+		float speed = MODEL_MATRIX[1][1];
+		bool round = MODEL_MATRIX[1][2] > 0.5;
+		float lift = MODEL_MATRIX[2][0];
+		float total = max(MODEL_MATRIX[2][1], 0.001);
+		float count = MODEL_MATRIX[2][2];
+		float first = MODEL_MATRIX[3][0];
+		float d = mod(MODEL_MATRIX[3][1] + speed * t, total);
+		float s = speed < 0.0 ? -1.0 : 1.0;
+		float ends = min(0.06, total * 0.15);
+		float there = round ? 1.0 : smoothstep(0.0, ends, d) * smoothstep(0.0, ends, total - d);
+		vec3 v = VERTEX * size * there;
+		float beat = sin((t * flap + mine) * 6.28318) * step(0.001, flap) * step(0.0, sin(t * 0.35 + mine * 40.0) + 0.55);
+		v.y += abs(v.x) * beat * flap_deep;
+		// each part of it over its own place on the way, so what is long bends round a bend
+		float at = d + v.z * s;
+		vec3 p = way_at(first, count, at, round);
+		vec3 ahead = way_at(first, count, at + 0.035, round) - way_at(first, count, at - 0.035, round);
+		vec3 fwd = normalize(ahead + vec3(1e-6, 0.0, 0.0)) * s;
+		vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
+		vec3 up = cross(fwd, x);
+		w = p + x * (v.x - side) + up * v.y + vec3(0.0, lift + bob * sin(t * 1.7 + mine * 70.0), 0.0);
+		n = x * NORMAL.x / max(size.x, 1e-5) + up * NORMAL.y / max(size.y, 1e-5) + fwd * NORMAL.z / max(size.z, 1e-5);
+	} else if (how == 1) {
+		life = fract(t / seconds + mine);
+		vec3 at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+		float big = mix(0.35, grow, sqrt(life)) * smoothstep(0.0, 0.08, life);
+		float away = life * life;
+		w = at + mat3(MODEL_MATRIX) * VERTEX * big + vec3(drift.x * away, height * life, drift.y * away)
+			+ vec3(sin(t * 0.5 + mine * 31.0), 0.0, cos(t * 0.43 + mine * 17.0)) * height * 0.07 * life;
+		n = mat3(MODEL_MATRIX) * NORMAL;
+	} else {
+		float a = t * rate * 6.28318 * (mine < 0.5 ? 0.8 + mine * 0.4 : 1.0 + mine * 0.2) + mine * 6.28318;
+		mat2 m = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+		vec3 v = vec3(m * VERTEX.xy, VERTEX.z);
+		w = (MODEL_MATRIX * vec4(v, 1.0)).xyz;
+		n = mat3(MODEL_MATRIX) * vec3(m * NORMAL.xy, NORMAL.z);
+	}
+	if (distance(w, CAMERA_POSITION_WORLD) > far) {
+		w = vec3(0.0, -1000.0, 0.0);
+	}
+	wp = w;
+	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
+	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
+}
+
+void fragment() {
+	vec3 c = pow(own.rgb, vec3(2.2)) * 0.84 * tint;
+	ALBEDO = clouded(c, wp);
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.3;
+	EMISSION = pow(own.rgb, vec3(2.2)) * tint * (own.a * 8.0 + shine) * 1.6;
+#ifdef SOFT
+	// (what rises has no edge: thick where it is looked into, thinner as it goes)
+	float into = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float torn = lnoise(wp.xy * 90.0 + wp.z * 60.0, 21u);
+	ALPHA = pow(into, 1.6) * (0.35 + 0.65 * torn) * (1.0 - smoothstep(0.35, 1.0, life)) * smoothstep(0.0, 0.1, life) * 0.5;
+#endif
+}

@@ -29,6 +29,14 @@ const LEVELS := 25
 const PARTS_MOST := 4
 ## A prop of no more triangles than this is its own far shape.
 const FEW := 60
+## How many triangles a plain drawing is brought near.
+const PLAIN_MOST := 260
+## The uniforms of the prop shader that are a part's own and not its material's ([method merged]); `apart` is how a glowing part's
+## copies wander, which a copy seen small never shows.
+const OWN_UNIFORMS := ["seed", "dims", "apart"]
+## How many heights and directions a mass of leaves is kept at far away ([method _mass_of]).
+const MASS_RINGS := 4
+const MASS_SIDES := 6
 ## The most light a joined face's color holds in its alpha (a face's own `glow` at the full).
 const LIT_MOST := 8.0
 ## How much of a surface's second color its average has, by the prop shader's kind (stone, wood) and texture (bricks to planks).
@@ -60,6 +68,7 @@ static func faces_of(built: Dictionary, asked: Array = []) -> Dictionary:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var leafy := PackedByteArray()
 	for m: Dictionary in InstancedProps.meshes_of(built):
 		var mesh: Mesh = m["mesh"]
 		var xf: Transform3D = m["xform"]
@@ -73,19 +82,35 @@ static func faces_of(built: Dictionary, asked: Array = []) -> Dictionary:
 				else PackedVector3Array()
 			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array \
 				else PackedInt32Array()
+			# (a crown of leaves is its core alone, swelled to where its sprays stood: [Crown])
+			var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] is PackedVector2Array \
+				else PackedVector2Array()
+			var mids: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0] if arrays[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array \
+				else PackedFloat32Array()
 			var many := idx.size() if not idx.is_empty() else v.size()
 			for i in many:
 				var k := idx[i] if not idx.is_empty() else i
-				verts.append(xf * v[k])
+				var tag := tags[k].x if k < tags.size() else 0.0
+				if tag >= Crown.SPRAY:
+					continue
+				var core := tag >= Crown.CORE
+				var at := v[k]
+				if core and k * 4 + 2 < mids.size():
+					var mid := Vector3(mids[k * 4], mids[k * 4 + 1], mids[k * 4 + 2])
+					at = mid + (at - mid) * Crown.FAR_SWELL
+				leafy.append(1 if core else 0)
+				verts.append(xf * at)
 				normals.append((turn * n[k]).normalized() if k < n.size() else Vector3.UP)
 				colors.append(c)
 				of.append(slot)
-	return {"verts": verts, "normals": normals, "colors": colors, "parts": of}
+	return {"verts": verts, "normals": normals, "colors": colors, "parts": of, "leafy": leafy}
 
 
 ## A mesh of those: its colors its CUSTOM0 and whose tint each takes its UV, a copy's instance color left free to carry tints.
-static func _mesh(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, parts: PackedFloat32Array)\
-		-> ArrayMesh:
+##
+## Where [param leafy] marks a point it is of a mass of leaves, its UV's y 1: drawn broken as leaves are.
+static func _mesh(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, parts: PackedFloat32Array,
+		leafy := PackedByteArray()) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -99,7 +124,7 @@ static func _mesh(verts: PackedVector3Array, normals: PackedVector3Array, colors
 		own[i * 4 + 1] = colors[i].g
 		own[i * 4 + 2] = colors[i].b
 		own[i * 4 + 3] = colors[i].a
-		uv[i] = Vector2(parts[i], 0.0)
+		uv[i] = Vector2(parts[i], float(leafy[i]) if i < leafy.size() else 0.0)
 	arrays[Mesh.ARRAY_CUSTOM0] = own
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	var out := ArrayMesh.new()
@@ -111,7 +136,7 @@ static func _mesh(verts: PackedVector3Array, normals: PackedVector3Array, colors
 
 ## Faces [param f] ([method faces_of]) as one mesh: the `plain` drawing.
 static func joined(f: Dictionary) -> ArrayMesh:
-	return _mesh(f["verts"], f["normals"], f["colors"], f["parts"])
+	return _mesh(f["verts"], f["normals"], f["colors"], f["parts"], f.get("leafy", PackedByteArray()))
 
 
 ## Faces [param f] as a few about their outline: the `shape` drawing.
@@ -121,6 +146,8 @@ static func shape_of(f: Dictionary) -> ArrayMesh:
 	var parts: PackedFloat32Array = f["parts"]
 	if v.size() <= FEW * 3:
 		return joined(f)
+	if _leaves_of(f) * 3 > v.size():
+		return _mass_of(f)
 	var lo := v[0]
 	var hi := v[0]
 	for p in v:
@@ -191,6 +218,210 @@ static func shape_of(f: Dictionary) -> ArrayMesh:
 	return _mesh(out_v, out_n, out_c, out_p)
 
 
+## The far shape of a thing mostly leaves, faces [param f]: how far out they reach at a few heights, in a few directions, round
+## the middle of each - a treetop stays round and a fir a fir - on a trunk of a few faces where something holds them up.
+static func _mass_of(f: Dictionary) -> ArrayMesh:
+	var v: PackedVector3Array = f["verts"]
+	var leafy: PackedByteArray = f["leafy"]
+	var colors: PackedColorArray = f["colors"]
+	var parts: PackedFloat32Array = f["parts"]
+	var low := INF
+	var high := -INF
+	var foot := INF
+	var tint := Color.BLACK
+	var many := 0
+	var of := 0.0
+	var bark := Color.BLACK
+	var barks := 0
+	var bark_of := 0.0
+	for i in v.size():
+		foot = minf(foot, v[i].y)
+		if leafy[i] != 0:
+			low = minf(low, v[i].y)
+			high = maxf(high, v[i].y)
+			tint += colors[i]
+			of = parts[i]
+			many += 1
+		else:
+			bark += colors[i]
+			bark_of = parts[i]
+			barks += 1
+	tint /= float(maxi(many, 1))
+	var tall := maxf(high - low, 1e-5)
+	# the middle of the leaves at each height, and how far they reach from it each way
+	var mids := PackedVector2Array()
+	var counts := PackedInt32Array()
+	mids.resize(MASS_RINGS)
+	counts.resize(MASS_RINGS)
+	for i in v.size():
+		if leafy[i] != 0:
+			var k := clampi(int((v[i].y - low) / tall * float(MASS_RINGS)), 0, MASS_RINGS - 1)
+			mids[k] += Vector2(v[i].x, v[i].z)
+			counts[k] += 1
+	for k in MASS_RINGS:
+		mids[k] = mids[k] / float(counts[k]) if counts[k] > 0 else (mids[k - 1] if k > 0 else Vector2.ZERO)
+	var far := PackedFloat32Array()
+	far.resize(MASS_RINGS * MASS_SIDES)
+	for i in v.size():
+		if leafy[i] == 0:
+			continue
+		var k := clampi(int((v[i].y - low) / tall * float(MASS_RINGS)), 0, MASS_RINGS - 1)
+		var d := Vector2(v[i].x, v[i].z) - mids[k]
+		var side := posmod(roundi(d.angle() / TAU * float(MASS_SIDES)), MASS_SIDES)
+		far[k * MASS_SIDES + side] = maxf(far[k * MASS_SIDES + side], d.length())
+	var rings: Array[PackedVector3Array] = []
+	for k in MASS_RINGS:
+		var ring := PackedVector3Array()
+		var mean := 0.0
+		for s in MASS_SIDES:
+			mean += far[k * MASS_SIDES + s] / float(MASS_SIDES)
+		for s in MASS_SIDES:
+			var a := TAU * float(s) / float(MASS_SIDES)
+			var r := maxf(far[k * MASS_SIDES + s], mean * 0.7)
+			ring.append(Vector3(mids[k].x + cos(a) * r, low + tall * (float(k) + 0.5) / float(MASS_RINGS), mids[k].y + sin(a)
+				* r))
+		rings.append(ring)
+	var out_v := PackedVector3Array()
+	var out_n := PackedVector3Array()
+	var out_c := PackedColorArray()
+	var out_p := PackedFloat32Array()
+	var out_l := PackedByteArray()
+	var whole_mid := Vector3(mids[MASS_RINGS / 2].x, low + tall * 0.45, mids[MASS_RINGS / 2].y)
+	var top := Vector3(mids[MASS_RINGS - 1].x, high, mids[MASS_RINGS - 1].y)
+	var under := Vector3(mids[0].x, low, mids[0].y)
+	var put := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		var tri := [a, b, c] if (b - a).cross(c - a).dot((a + b + c) / 3.0 - whole_mid) <= 0.0 else [a, c, b]
+		for p: Vector3 in tri:
+			out_v.append(p)
+			out_n.append((p - whole_mid).normalized())
+			out_c.append(tint)
+			out_p.append(of)
+			out_l.append(1)
+	for s in MASS_SIDES:
+		var t := (s + 1) % MASS_SIDES
+		put.call(rings[0][s], rings[0][t], under)
+		put.call(rings[MASS_RINGS - 1][s], rings[MASS_RINGS - 1][t], top)
+		for k in MASS_RINGS - 1:
+			put.call(rings[k][s], rings[k][t], rings[k + 1][t])
+			put.call(rings[k][s], rings[k + 1][t], rings[k + 1][s])
+	if barks > 0 and low - foot > tall * 0.04:
+		bark /= float(barks)
+		var r := tall * 0.035
+		for s in 3:
+			var a := TAU * float(s) / 3.0
+			var b := TAU * float(s + 1) / 3.0
+			var n := Vector3(cos((a + b) * 0.5), 0.0, sin((a + b) * 0.5))
+			var q := [Vector3(cos(a) * r, foot, sin(a) * r), Vector3(cos(b) * r, foot, sin(b) * r),
+				Vector3(cos(b) * r, low + tall * 0.2, sin(b) * r), Vector3(cos(a) * r, low + tall * 0.2, sin(a) * r)]
+			for p: Vector3 in [q[0], q[1], q[2], q[0], q[2], q[3]]:
+				out_v.append(p)
+				out_n.append(n)
+				out_c.append(bark)
+				out_p.append(bark_of)
+				out_l.append(0)
+	return _mesh(out_v, out_n, out_c, out_p, out_l)
+
+
+## How many of faces [param f]'s points are of a mass of leaves.
+static func _leaves_of(f: Dictionary) -> int:
+	return (f.get("leafy", PackedByteArray()) as PackedByteArray).count(1)
+
+
+## Meshes [param meshes] ([method InstancedProps.meshes_of]) with those of one material, standing one way, made one: a house of
+## forty parts in five materials is five draws. A part's own seed and size, which its material's uniforms say, go with its points
+## (CUSTOM1; the shader's `merged`).
+static func merged(meshes: Array[Dictionary]) -> Array[Dictionary]:
+	var groups := {}
+	for m: Dictionary in meshes:
+		var mat := m["material"] as ShaderMaterial
+		var mesh := m["mesh"] as ArrayMesh
+		if mesh == null or mesh.get_surface_count() != 1:
+			groups[groups.size()] = [m]
+			continue
+		var told: Array = [m["name"], m["xform"], mat.shader, mesh.surface_get_format(0) & ~Mesh.ARRAY_FORMAT_INDEX]
+		for u: Dictionary in mat.shader.get_shader_uniform_list():
+			if not u["name"] in OWN_UNIFORMS:
+				told.append(mat.get_shader_parameter(u["name"]))
+		if not groups.has(told):
+			groups[told] = []
+		(groups[told] as Array).append(m)
+	var out: Array[Dictionary] = []
+	for k: Variant in groups:
+		var of: Array = groups[k]
+		out.append(of[0] if of.size() == 1 else _as_one(of))
+	return out
+
+
+static func _as_one(of: Array) -> Dictionary:
+	var first: Dictionary = of[0]
+	var all: Array = []
+	all.resize(Mesh.ARRAY_MAX)
+	var own := PackedFloat32Array()
+	var index := PackedInt32Array()
+	for m: Dictionary in of:
+		var mat := m["material"] as ShaderMaterial
+		var arrays := (m["mesh"] as ArrayMesh).surface_get_arrays(0)
+		var n := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var from := own.size() / 4
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array \
+			else PackedInt32Array()
+		if idx.is_empty():
+			for i in n:
+				index.append(from + i)
+		for i in idx:
+			index.append(from + i)
+		for a in Mesh.ARRAY_MAX:
+			if a == Mesh.ARRAY_INDEX or arrays[a] == null:
+				continue
+			all[a] = arrays[a] if all[a] == null else all[a] + arrays[a]
+		var seed: Variant = mat.get_shader_parameter("seed")
+		var dims: Variant = mat.get_shader_parameter("dims")
+		var size: Vector2 = dims if dims is Vector2 else Vector2(20.0, 10.0)
+		for i in n:
+			own.append(float(seed) if seed != null else 0.0)
+			own.append(size.x)
+			own.append(size.y)
+			own.append(0.0)
+	all[Mesh.ARRAY_CUSTOM1] = own
+	all[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	var flags := 0
+	for a: int in [0, 1]:
+		if all[Mesh.ARRAY_CUSTOM0 + a] != null:
+			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << (Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + a * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, flags)
+	var mat := (first["material"] as ShaderMaterial).duplicate() as ShaderMaterial
+	mat.set_shader_parameter("merged", true)
+	return {"mesh": mesh, "material": mat, "xform": first["xform"], "name": first["name"]}
+
+
+## Joined faces [param mesh] with fewer of them, where they are many: what is seen a few dozen pixels tall needs no more than
+## [constant PLAIN_MOST].
+static func reduced(mesh: ArrayMesh) -> ArrayMesh:
+	if mesh.surface_get_array_len(0) <= PLAIN_MOST * 3 * 5 / 4:
+		return mesh
+	var st := SurfaceTool.new()
+	st.create_from(mesh, 0)
+	st.index()
+	var arrays := st.commit_to_arrays()
+	var made := ImporterMesh.new()
+	made.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "",
+		Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	made.generate_lods(60.0, 25.0, [])
+	var idx := PackedInt32Array()
+	for k in made.get_surface_lod_count(0):
+		idx = made.get_surface_lod_indices(0, k)
+		if idx.size() <= PLAIN_MOST * 3 * 5 / 4:
+			break
+	if idx.size() < 12:
+		return mesh
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+		Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return out
+
+
 ## An outline's four corners at height [param y], round from the front left.
 static func _ring(o: Vector4, y: float) -> PackedVector3Array:
 	return PackedVector3Array([Vector3(o.x, y, o.w), Vector3(o.y, y, o.w), Vector3(o.y, y, o.z), Vector3(o.x, y, o.z)])
@@ -255,17 +486,46 @@ static func _weigh(into: Dictionary, part: float, color: Vector4, area: float) -
 
 ## The copies [param copies] cut by the square of tiles each is drawn with ([param chunks], [method Tiles.chunk]): a `Vector3i`
 ## for each square -> its copies.
-static func squares(copies: InstancedProps.Copies, chunks: Array) -> Dictionary:
+##
+## Cut instead in blocks [param blocks] (m; 0 not) across, up and along, where the ground itself rises and turns over ([Ribbon]).
+static func squares(copies: InstancedProps.Copies, chunks: Array, blocks := 0.0) -> Dictionary:
 	var out := {}
 	for i in copies.count():
 		var o := copies.xforms[i].origin
-		var at := Tiles.chunk(Vector2(o.x, o.z) * 100.0, chunks)
+		var at := Tiles.chunk(Vector2(o.x, o.z) * 100.0, chunks) if blocks <= 0.0 else Vector3i((o / blocks).floor())
 		var c: InstancedProps.Copies = out.get(at)
 		if c == null:
 			c = InstancedProps.Copies.new()
 			out[at] = c
 		c.take(copies, i)
 	return out
+
+
+## [param copies] into [param out], cut in four about the middle of what they fill while more than [param most] of them are
+## together (0: never) and [param worth] (asked with the box they fill and how large the largest is) says one is ever seen near.
+static func _parted(copies: InstancedProps.Copies, box: AABB, most: int, worth: Callable,
+	out: Array[InstancedProps.Copies]) -> void:
+	if most <= 0 or copies.count() <= most:
+		out.append(copies)
+		return
+	var fill := filled(copies, box)
+	var all: AABB = fill[0]
+	if maxf(all.size.x, all.size.z) < float(fill[1]) * 4.0 or not worth.call(all, fill[1]):
+		out.append(copies)
+		return
+	var mid := all.get_center()
+	var four: Array[InstancedProps.Copies] = []
+	for _k in 4:
+		four.append(InstancedProps.Copies.new())
+	for i in copies.count():
+		var o := copies.xforms[i].origin
+		four[(1 if o.x > mid.x else 0) + (2 if o.z > mid.z else 0)].take(copies, i)
+	for c in four:
+		if c.count() == copies.count():
+			out.append(copies)
+			return
+		if c.count() > 0:
+			_parted(c, box, most, worth, out)
 
 
 ## The box [param copies] of a prop whose own box is [param box] fill (m), and the longest side of the largest of them: `[AABB,
@@ -308,7 +568,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	if copies.count() == 0:
 		return holder
 	var ways := {"whole": [], "plain": [], "shape": []}
-	for m: Dictionary in InstancedProps.meshes_of(built):
+	for m: Dictionary in merged(InstancedProps.meshes_of(built)):
 		var mat := (m["material"] as ShaderMaterial).duplicate() as ShaderMaterial
 		mat.set_shader_parameter("instanced", true)
 		(ways["whole"] as Array).append({"mesh": m["mesh"], "material": mat, "xform": m["xform"],
@@ -316,7 +576,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	for k: String in ["plain", "shape"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = FAR_SHADER
-		(ways[k] as Array).append({"mesh": joined(faces) if k == "plain" else shape_of(faces), "material": mat,
+		(ways[k] as Array).append({"mesh": reduced(joined(faces)) if k == "plain" else shape_of(faces), "material": mat,
 			"xform": Transform3D.IDENTITY})
 	var asked := copies.parts.keys().slice(0, PARTS_MOST)
 	var mats: Array[ShaderMaterial] = []
@@ -324,11 +584,20 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 		for w: Dictionary in ways[k]:
 			mats.append(w["material"])
 	holder.set_meta("mats", mats)
-	var cut := squares(copies, tiers["chunks"])
+	var blocks := float(tiers.get("blocks", 0.0))
+	var cut := squares(copies, tiers["chunks"], blocks)
 	var lens := float(tiers["lens"])
-	var roam := float(tiers["roam"])
+	# (cut in blocks, a camera goes anywhere among them)
+	var roam := float(tiers["roam"]) if blocks <= 0.0 else 1e6
+	# (a square that is never seen as more than its last drawing is not worth cutting)
+	var last := (tiers["draws"] as Array).size() - 1
+	var near_by := float((tiers["draws"][maxi(last - 1, 0)] as Dictionary)["until"])
+	var parted: Array[InstancedProps.Copies] = []
 	for at: Vector3i in cut:
-		var here: InstancedProps.Copies = cut[at]
+		_parted(cut[at], built["size"], int(tiers["crowd"]), func(b: AABB, size: float) -> bool:
+			var c := b.get_center()
+			return Vector2(c.x, c.z).length() - roam - b.size.length() * 0.5 < WorldTiers.distance(size, near_by, lens), parted)
+	for here in parted:
 		var fill := filled(here, built["size"])
 		var box: AABB = fill[0]
 		var half := box.size.length() * 0.5
@@ -342,6 +611,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 				end = minf(end, far + half)
 			if end <= nearest or end <= begin:
 				continue
+			var casts := String(row["casts"])
 			for w: Dictionary in ways[String(row["draw"])]:
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -355,10 +625,29 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 				mmi.material_override = w["material"]
 				mmi.custom_aabb = box
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and bool(row["shadows"]) \
-					else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					and casts.is_empty() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mmi.visibility_range_begin = begin
 				mmi.visibility_range_end = end if end < INF else 0.0
 				mmi.set_meta("way", String(row["draw"]))
 				holder.add_child(mmi)
+				if casts.is_empty() or not shadows or not bool(row["shadows"]) or w != (ways[String(row["draw"])] as Array)[0]:
+					continue
+				var by: Dictionary = (ways[casts] as Array)[0]
+				var shade := MultiMeshInstance3D.new()
+				var dark := MultiMesh.new()
+				dark.transform_format = MultiMesh.TRANSFORM_3D
+				dark.use_custom_data = true
+				dark.use_colors = not asked.is_empty()
+				dark.mesh = by["mesh"]
+				dark.instance_count = here.count()
+				dark.buffer = buffer(here, asked)
+				shade.multimesh = dark
+				shade.material_override = by["material"]
+				shade.custom_aabb = box
+				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				shade.visibility_range_begin = begin
+				shade.visibility_range_end = mmi.visibility_range_end
+				shade.set_meta("casts", true)
+				holder.add_child(shade)
 			begin = end
 	return holder

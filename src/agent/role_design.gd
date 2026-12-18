@@ -31,6 +31,10 @@ static func stop(key: String) -> void:
 	var job := String((Designing.running.get(key, {}) as Dictionary).get("job", ""))
 	if not job.is_empty():
 		AgentJobs.cancel(job)
+	else:
+		# (between its jobs, being looked at: [method design] finds it gone and answers that it was stopped)
+		Designing.running.erase(key)
+		WorkWatch.moved()
 
 
 ## What the designer of role [param role] is told: `{system, prompt}` - for [param show], beside [param others] (the scene's other

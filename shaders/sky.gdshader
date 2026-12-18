@@ -23,6 +23,7 @@ uniform float cloud_size = 1.0;
 uniform float cloud_soft = 0.5;
 uniform float cloud_drift = 0.15;
 uniform float stars = 0.0;
+uniform float space = 0.0;
 uniform float clock = 0.0;
 uniform int salt = 1;
 
@@ -53,6 +54,41 @@ float cover(vec2 p) {
 	float edge = mix(0.04, 0.34, cloud_soft);
 	float from = mix(0.82, 0.22, clouds);
 	return smoothstep(from, from + edge, n);
+}
+
+// Open space the way `d`: the dark, a far cloud across it with lanes of dust in it, fine stars every way and more of them in it.
+vec3 open_space(vec3 d, vec3 s) {
+	vec3 pole = normalize(vec3(0.42, 0.78, -0.46));
+	float off = dot(d, pole);
+	vec3 u = normalize(cross(pole, vec3(0.0, 0.0, 1.0)));
+	vec2 on = vec2(atan(dot(d, cross(pole, u)), dot(d, u)), off);
+	// (round it, its noise meets itself)
+	vec3 q = d * 3.1;
+	float n = heaps(q.xy + vec2(q.z * 1.7, q.z * 0.6));
+	float n2 = heaps(q.yz * 2.1 + vec2(q.x * 1.3 + 7.0, -q.x));
+	float lane = exp(-pow((off + (n - 0.5) * 0.35) * 3.4, 2.0));
+	float dust = smoothstep(0.35, 0.75, n2) * exp(-pow(off * 7.0, 2.0));
+	vec3 c = top + glow * lane * mix(0.02, 0.17, n * n * 1.4) * (1.0 - dust * 0.8);
+	vec3 a = abs(d);
+	vec3 f = a.x > a.y && a.x > a.z ? vec3(d.yz / a.x, 1.0 + step(0.0, d.x))
+		: (a.y > a.z ? vec3(d.xz / a.y, 5.0 + step(0.0, d.y)) : vec3(d.xy / a.z, 3.0 + step(0.0, d.z)));
+	for (int k = 0; k < 2; k++) {
+		float fine = k == 0 ? 60.0 : 170.0;
+		vec2 at = f.xy * fine;
+		vec2 cell = floor(at);
+		uint own = uint(salt) ^ (uint(f.z) * 7919u + uint(k) * 104729u);
+		float h = lcell(int(cell.x), int(cell.y), own);
+		vec2 to = vec2(lcell(int(cell.x), int(cell.y), own ^ 11u), lcell(int(cell.x), int(cell.y), own ^ 23u)) * 0.6 + 0.2;
+		float one = step(1.0 - stars * (k == 0 ? 0.22 : 0.16 + 0.4 * lane), h);
+		float px = max(length(dFdx(at)), length(dFdy(at)));
+		float size = max(mix(0.04, 0.11, pow(fract(h * 91.7), 4.0)) * (k == 0 ? 1.0 : 1.3), min(px, 0.4));
+		vec3 hue = mix(vec3(1.0, 0.82, 0.66), vec3(0.72, 0.84, 1.0), fract(h * 57.1));
+		c += hue * one * smoothstep(size, size * 0.2, length(fract(at) - to)) * mix(0.12, k == 0 ? 2.2 : 0.7, pow(fract(h * 37.3), 5.0));
+	}
+	float near = max(dot(d, s), 0.0);
+	c += sun * (pow(near, 900.0) * 1.2 + pow(near, 60.0) * 0.12 * glow_reach) * light;
+	float r = radians(sun_size) * 0.5;
+	return mix(c, sun * 6.0, smoothstep(r, r * 0.9, acos(clamp(dot(d, s), -1.0, 1.0))) * step(0.001, sun_size));
 }
 
 void fragment() {
@@ -98,6 +134,9 @@ void fragment() {
 		vec3 lit = mix(cloud, cloud_shade, clamp(much * 0.35 + shade * 0.6, 0.0, 1.0));
 		lit = lit * mix(vec3(1.0), sun, 0.55) * clamp(0.16 + light * 0.62, 0.0, 1.35) + glow * pow(near, 14.0) * 0.35 * light;
 		c = mix(c, lit, much * smoothstep(0.02, 0.22, d.y) * mix(0.95, 0.7, cloud_soft));
+	}
+	if (space > 0.0) {
+		c = mix(c, open_space(d, s), space);
 	}
 	ALBEDO = c;
 }

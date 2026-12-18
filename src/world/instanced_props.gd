@@ -32,6 +32,9 @@ class Copies:
 	var own := PackedFloat32Array()
 	## How brightly each copy's shining parts shine (1 as built).
 	var lit := PackedFloat32Array()
+	## A copy's that moves ([Movers]): which line it follows and how far along it it begins (0 to 1), and how far over it (cm).
+	var on := PackedVector2Array()
+	var lift := PackedFloat32Array()
 
 	func count() -> int:
 		return xforms.size()

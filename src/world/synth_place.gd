@@ -276,6 +276,8 @@ func _setup() -> void:
 					_make_insects(st, r, x)
 				"calls":
 					_make_creatures(r, x)
+				"toll":
+					_make_bell(st, x)
 				_:
 					push_error("SynthPlace: the part '%s' is played by '%s', which plays no place" % [part, String(r["play"])])
 					continue
@@ -320,6 +322,8 @@ func _block() -> void:
 				_ride_block(st, r, t, dt)
 			"calls":
 				_creatures_block(t, dt)
+			"toll":
+				_toll(st, r, t, dt)
 	kit.run_bands()
 	kit.run_eddies()
 	kit.run_bubbles()
@@ -1230,6 +1234,67 @@ func _chorus(st: Dictionary, r: Dictionary, t: float) -> void:
 ## that does not rise.
 func _bubble(f: float, decay: float, rise: float, amp: float, ears: Vector2, attack := 0.0004) -> void:
 	kit.bubble(f * float(_tones.get(_making, 1.0)), decay, rise, amp * float(_gains.get(_making, 1.0)), ears, attack)
+
+
+# --- the bells ----------------------------------------------------------------------------------------
+
+
+func _make_bell(st: Dictionary, x: Dictionary) -> void:
+	_place(st, x, [])
+	# (what was struck before the place is first heard may be humming still)
+	st.merge({"x": x, "upto": _t0 - BELL_HUMS, "due": PackedVector2Array(), "ringing": [], "salt": hash([_seed, _making])})
+
+
+## How long a stroke may hum on (s), and how far ahead its ringings are drawn.
+const BELL_HUMS := 30.0
+const BELL_AHEAD := 60.0
+
+
+## A bell over the block: each stroke that has begun read from the one stroke it has ([StruckBell], made as the first is due), a
+## harder one louder, in the ears of where it hangs.
+func _toll(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
+	var x: Dictionary = st["x"]
+	var ringing: Array = st["ringing"]
+	if t + dt > float(st["upto"]):
+		var due: PackedVector2Array = st["due"]
+		due.append_array(Soundscape.strokes_of(x, int(st["salt"]), float(st["upto"]), t + dt + BELL_AHEAD))
+		st["due"] = due
+		st["upto"] = t + dt + BELL_AHEAD
+	var due: PackedVector2Array = st["due"]
+	var begun := 0
+	while begun < due.size() and due[begun].x < t + dt:
+		ringing.append([(due[begun].x - _t0) * _sr, lerpf(float(r["hard"][0]), float(r["hard"][1]), due[begun].y)])
+		begun += 1
+	if begun > 0:
+		st["due"] = due.slice(begun)
+	if ringing.is_empty():
+		return
+	var far := float(x["distance"])
+	if not st.has("stroke"):
+		st["stroke"] = StruckBell.rung(float(x["size"]), float(x["clang"]),
+			lerpf(float(r["dull"][0]), float(r["dull"][1]), sqrt(far)),
+			float(_tones.get(_making, 1.0)), r)
+	var stroke: PackedFloat32Array = st["stroke"]
+	var e: Vector2 = st["ears"]
+	var g := float(r["level"]) * lerpf(float(r["near"][0]), float(r["near"][1]), far) * float(_gains.get(_making, 1.0))
+	var step := StruckBell.RATE / _sr
+	var most := stroke.size() - 2
+	for k in range(ringing.size() - 1, -1, -1):
+		var at := (float(_n) - float(ringing[k][0])) * step
+		if at >= float(most):
+			ringing.remove_at(k)
+			continue
+		var gl := g * float(ringing[k][1]) * e.x
+		var gr := g * float(ringing[k][1]) * e.y
+		for i in Soundscape.CR:
+			if at >= 0.0:
+				var j := int(at)
+				if j >= most:
+					break
+				var v := lerpf(stroke[j], stroke[j + 1], at - float(j))
+				_bl[i] += v * gl
+				_br[i] += v * gr
+			at += step
 
 
 # --- the creatures ------------------------------------------------------------------------------------

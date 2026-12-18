@@ -29,7 +29,7 @@ Every light preset is a row of numbers each host reads as it can: a desk its lam
 
 Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 
-### Kinds (32)
+### Kinds (33)
 
 Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and whether a scene has at most one.
 
@@ -64,6 +64,7 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `static` Static | `sound` |  | A set left between stations, a loose wire, a speaker somewhere off - a hiss that swells and fades, and crackles in fits. |
 | `hum` Hum | `sound` |  | A city's hum - traffic and machines far off, run together, swelling and easing slowly. |
 | `sea` Sea | `sound` |  | Waves on a shore some way off, against a hull, round a dock. |
+| `bells` A bell | `sound` |  | A bell in a tower somewhere off: a few strokes and their long hum, then quiet a while. |
 | `creature` A creature | `sound` |  | An animal heard and never seen, made of numbers rather than a kind: how big, how breathy, the calls it makes, how many and how lively. |
 | `ride` The ride | `sound` | yes | What the scene is aboard, heard - a train's rumble and its wheels knocking, a cart jolting: heard only where the scene moves. |
 | `flies` Flies | `air` |  | Dark specks that zip about in zig-zags, hover a moment and fly off - flies, gnats. |
@@ -274,6 +275,18 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | `distance` Distance | How far off it is. | `fraction` | 0 to 1 | 0.6 to 0.95, on a grid of 0.05 |
 | `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
 | `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.7 to 1, on a grid of 0.05 |
+
+### Heard: `bells` (`SOUND_FIELDS`)
+
+| Property | What it is | Type | Bounds | Rolled in |
+| --- | --- | --- | --- | --- |
+| `size` Size | From a handbell to the great bell of a cathedral: lower, and longer dying away. | `fraction` | 0 to 1 | 0.4 to 0.95, on a grid of 0.05 |
+| `distance` Distance | How far off it hangs. | `fraction` | 0 to 1 | 0.5 to 0.9, on a grid of 0.05 |
+| `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
+| `first` First at | How many seconds into the show it first rings. | `number` | 0 to 600 | 4 to 30, on a grid of 1 |
+| `gap` Between strokes | How long from one stroke to the next (seconds). | `number` | 0.4 to 12 | 1.2 to 3.6, on a grid of 0.1 |
+| `uneven` Uneven | How unevenly it is rung: a clock's strokes to a rope pulled by hand. | `fraction` | 0 to 1 | 0 to 0.6, on a grid of 0.05 |
+| `clang` Clang | How much of the strike is heard over the hum. | `fraction` | 0 to 1 | 0.2 to 0.8, on a grid of 0.05 |
 
 ### Heard: `water` (`SOUND_FIELDS`)
 

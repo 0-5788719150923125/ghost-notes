@@ -7,6 +7,8 @@ class_name Designing
 
 ## What each design under way is doing, by the key it was started with: `{line, job}` (whose job it is, "" before it starts).
 static var running := {}
+## What a design that was stopped answers as its `error`: nothing went wrong, so nobody says it failed.
+const STOPPED := ["cancelled", "stopped"]
 
 
 ## A thing that plays no role, in a role's row's place: [param words] what it is, [param where] what the scene is and does with

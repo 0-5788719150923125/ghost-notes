@@ -5,7 +5,7 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
-##       [--length=S] [--cameras=<the Camera card's list, as JSON>] [--environment=<the Environment's block, as JSON>]
+##       [--nodes (lists what large things stand in the stage)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--environment=<the Environment's block, as JSON>]
 ##
 ## With no `--dir`, a fixture of its own: stand-in members written as a designer writes them (a tower of named parts, a glass
 ## light, a slab) and a night city's distributions over them, written to `dist/city_look/episode/`. An episode's own folder is
@@ -87,9 +87,14 @@ func _timed(stage: SubViewport, format: Format, n: int, at: float) -> void:
 	var rid := stage.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	var casters: Array[GeometryInstance3D] = []
+	# (what only casts stays so: switched on as the rest are it would be drawn over them)
+	var cast := {}
 	for g in stage.find_children("*", "MultiMeshInstance3D", true, false):
 		if (g as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			casters.append(g as GeometryInstance3D)
+			cast[g] = (g as GeometryInstance3D).cast_shadow
+			if (g as GeometryInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				cast[g] = -1
 	var sheets: Array[Node] = []
 	for g in stage.find_children("*", "MeshInstance3D", true, false):
 		if g is MiniatureSheet:
@@ -99,8 +104,11 @@ func _timed(stage: SubViewport, format: Format, n: int, at: float) -> void:
 		sheet_shown.append((sh as Node3D).visible if sh is Node3D else true)
 	for way: String in ["as it stands", "no copy shadows", "no miniature sheet", "neither"]:
 		for g in casters:
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if way in ["no copy shadows", "neither"] \
-				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			var none := way in ["no copy shadows", "neither"]
+			if int(cast[g]) < 0:
+				g.visible = not none
+			else:
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if none else cast[g]
 		for i in sheets.size():
 			if sheets[i] is Node3D:
 				(sheets[i] as Node3D).visible = sheet_shown[i] and not way in ["no miniature sheet", "neither"]
@@ -132,7 +140,9 @@ func _timed(stage: SubViewport, format: Format, n: int, at: float) -> void:
 			info.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
 			sheets.size(), casters.size()])
 	for g in casters:
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		g.visible = true
+		if int(cast[g]) >= 0:
+			g.cast_shadow = cast[g]
 	for i in sheets.size():
 		if sheets[i] is Node3D:
 			(sheets[i] as Node3D).visible = sheet_shown[i]
@@ -214,6 +224,7 @@ func _run() -> void:
 		Spectrum._has_audio = true
 		Spectrum._player.stream = quiet
 		Spectrum.bookend_baked = true
+		Director.set_video_length(float(_arg("length", "0")))
 		print("city_look_probe: the show is %.1f s long" % Director.show_length())
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
@@ -252,7 +263,21 @@ func _run() -> void:
 			path = ProjectSettings.globalize_path("%s_t%05.1f_%d.png" % [_out, float(want), shot])
 		shot += 1
 		img.save_png(path)
+		# (the world seen through a ribbon's back, as it is handed to it)
+		var through := stage.get_node_or_null("Through") as SubViewport
+		if through != null:
+			var other := through.get_texture().get_image()
+			other.convert(Image.FORMAT_RGB8)
+			other.linear_to_srgb()
+			other.linear_to_srgb()
+			other.save_png(path.replace(".png", ".through.png"))
 		print("city_look_probe: wrote %s" % path)
+		if OS.get_cmdline_user_args().has("--nodes"):
+			for n in stage.find_children("*", "MeshInstance3D", true, false):
+				var mi := n as MeshInstance3D
+				var fills := mi.global_transform * mi.get_aabb()
+				if mi.is_visible_in_tree() and fills.size.length() > 4.0:
+					print("city_look_probe: t stands %s %s" % [stage.get_path_to(mi), fills])
 		if int(_arg("frames", "0")) > 0:
 			await _timed(stage, format, int(_arg("frames", "0")), float(want))
 	Director.detach()

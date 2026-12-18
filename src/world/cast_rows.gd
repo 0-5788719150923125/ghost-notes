@@ -278,6 +278,22 @@ func made_missing() -> bool:
 	return made_steps().any(_wanting)
 
 
+func made_stop() -> void:
+	_walking = false
+	if _producer != null:
+		_producer.stop()
+	for m: PoseMaker in _posers.values():
+		if m.busy():
+			m.stop()
+	var refs: Array = []
+	for step: String in made_steps():
+		if _kind(step) == "ref":
+			refs.append(_of(step))
+		elif _kind(step) == "figure" and designing(_of(step)):
+			FigureDesign.held(_of(step)).stop()
+	Illustrations.stop(refs)
+
+
 func made_line() -> String:
 	return "Agents at work on the cartoon." if made_busy() else ""
 

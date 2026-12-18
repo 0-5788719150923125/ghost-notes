@@ -7,6 +7,7 @@ extends "res://tests/unit_case.gd"
 ##   characters (CONTROL: nothing said quotes nothing).
 ## - A KIT READER'S REPLY IS REFUSED FOR WHAT IT LACKS: prose is not the JSON asked for, JSON with no `carries` list lacks the
 ##   list (CONTROL: the JSON asked for is read, an empty list included).
+## - ANOTHER TRY IS HANDED THE ANSWER THAT COULD NOT BE KEPT and why, once (CONTROL: a first try is handed nothing).
 ##
 ##     a unit of tests/world/world_units_check.gd (`-- --only=producer_reply_unit`)
 
@@ -40,5 +41,18 @@ func _init() -> void:
 	_check(CarriedKit.from_reply("{\"carries\": [], \"build\": {\"heads\": 3}}") is Array
 		and CarriedKit.from_reply("{\"carries\": [{\"thing\": \"sword_hip\", \"side\": \"left\"}]}") is Array,
 		"CONTROL: the JSON asked for is read, an empty list included")
+
+	# ANOTHER TRY IS HANDED THE ANSWER THAT COULD NOT BE KEPT
+	var asks := AskedSteps.of(prod)
+	prod._tries["distribution"] = 1
+	asks.land("distribution", {"ok": true, "text": "{\"distributions\": \"none of them\"}"})
+	prod._tries["distribution"] = 2
+	var second := asks._with_unkept("distribution", "THE QUESTION")
+	_check(second.begins_with("THE QUESTION") and second.contains("none of them") and second.contains("could not be used"),
+		"another try has the last answer and why it was not kept: %s" % second.left(300))
+	_check(asks._with_unkept("distribution", "THE QUESTION") == "THE QUESTION", "...once")
+	prod._tries["distribution"] = 1
+	asks.land("distribution", {"ok": true, "text": "nothing"})
+	_check(asks._with_unkept("distribution", "THE QUESTION") == "THE QUESTION", "CONTROL: a first try is handed nothing")
 	print("producer_reply_unit: ", "ok" if fails == 0 else "%d failed" % fails)
 	quit(1 if fails > 0 else 0)

@@ -14,6 +14,11 @@ var eye := Vector3.ZERO
 var at := Vector3.ZERO
 var fov := 0.0
 var mini := 0.0
+## Which way is up for it.
+var up := Vector3.UP
+## Where its camera would be were the ground it goes over level, for a shot over a [Ribbon] (a Transform3D; null: it is where it
+## is).
+var level: Variant = null
 
 
 ## A moment a camera wants: from when to when, how long it eases either way, how far it goes (1 all the way), and its shot: one
@@ -63,11 +68,14 @@ static func through(cam: Transform3D, lens: float, m := 0.0) -> EyeShot:
 
 
 func copy() -> EyeShot:
-	return EyeShot.of(eye, at, fov, mini)
+	var s := EyeShot.of(eye, at, fov, mini)
+	s.up = up
+	s.level = level
+	return s
 
 
 func transform() -> Transform3D:
-	return Cameras.transform_at(eye, at)
+	return Cameras.transform_at(eye, at, up)
 
 
 ## Toward [param b] by [param w], round [param center] ([method Cameras.blend_eye]).
@@ -76,7 +84,9 @@ func toward(b: EyeShot, w: float, center: Vector3) -> EyeShot:
 		return self
 	if w >= 1.0:
 		return b
-	return EyeShot.of(Cameras.blend_eye(eye, b.eye, w, center), at.lerp(b.at, w), lerpf(fov, b.fov, w), lerpf(mini, b.mini, w))
+	var s := EyeShot.of(Cameras.blend_eye(eye, b.eye, w, center), at.lerp(b.at, w), lerpf(fov, b.fov, w), lerpf(mini, b.mini, w))
+	s.up = up if up == b.up else up.slerp(b.up, w) if absf(up.dot(b.up)) < 0.999 else up.lerp(b.up, w).normalized()
+	return s
 
 
 ## Looking down far enough that the top of a landscape frame is [param below] degrees under the horizon.

@@ -2220,12 +2220,14 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `draws[].draw` | choice | yes | What it is drawn as. |
 | `draws[].until` | fraction | yes | The least of the frame's height it is seen at and still drawn so. |
 | `draws[].shadows` | toggle |  | Whether it casts shadows then. |
+| `draws[].casts` | choice |  | What its shadow is cast by, if not by itself: a simpler drawing of it, whose shadow looks the same. |
 | `thin` | list of record |  | How much of what is laid over tiles is kept, the nearest first. |
 | `thin[].from` | number | yes | How many tiles out. |
 | `thin[].keep` | fraction | yes | How much is kept there. |
 | `chunks` | list of record |  | How many tiles are drawn together, the nearest first. |
 | `chunks[].from` | whole | yes | How many tiles out. |
 | `chunks[].across` | whole | yes | How many tiles to a side. |
+| `crowd` | whole |  | How many copies of one prop a square holds before it is cut in four, and each of those again (0: never): a crowded square is handed over a part at a time, not whole because one copy in it is near. |
 | `roam` | meters |  | How far from the middle a camera goes (m). |
 
 ## auras
@@ -2324,19 +2326,29 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 
 | field | type | required | what it is |
 | --- | --- | --- | --- |
-| `label` | text | yes | What it is called on an agent's card. |
-| `blurb` | text | yes | How it flies, in a sentence a person and an agent read. |
-| `chain` | list of ref | yes | The tracks its first flies one after another ([constant TRACKS]), arriving first and leaving last. |
-| `keep` | ref of keeps | yes | How the others flying it keep with the first ([constant KEEPS]). |
-| `from` | ref of starts | yes | Where its way begins ([constant FROM]). |
-| `least` | count | yes | The fewest that fly it. |
-| `most` | count | yes | The most that fly it. |
-| `pace` | share | yes | Its speed, as a share of theirs. |
-| `leaving` | share |  | Its leaving's speed, as a share of its pace. |
-| `stay` | share |  | How long its hovers last, as a share of each agent's Stay. |
-| `first` | toggle |  | A schedule begins with it where enough fly to fly it. |
-| `deck` | toggle |  | Flown only up in a cloud deck, where one hangs. |
-| `high` | toggle |  | Flown now and then at a cloud deck's height. |
+| `chain` (does `fly`) | list of ref | yes | The tracks its first flies one after another ([constant TRACKS]), arriving first and leaving last. |
+| `keep` (does `fly`) | ref of keeps | yes | How the others flying it keep with the first ([constant KEEPS]). |
+| `from` (does `fly`) | ref of starts | yes | Where its way begins ([constant FROM]). |
+| `least` (does `fly`) | count | yes | The fewest that fly it. |
+| `most` (does `fly`) | count | yes | The most that fly it. |
+| `pace` (does `fly`) | share | yes | Its speed, as a share of theirs. |
+| `leaving` (does `fly`) | share |  | Its leaving's speed, as a share of its pace. |
+| `stay` (does `fly`) | share |  | How long its hovers last, as a share of each agent's Stay. |
+| `first` (does `fly`) | toggle |  | A schedule begins with it where enough fly to fly it. |
+| `deck` (does `fly`) | toggle |  | Flown only up in a cloud deck, where one hangs. |
+| `high` (does `fly`) | toggle |  | Flown now and then at a cloud deck's height. |
+| `during` (does `wake`) | vec2 |  | When the first and the last of them come on, in shares of the show: 0 its start, 1 its end. |
+| `bells` (does `ring`) | whole |  | How many bells, each in a place of its own, ringing in its own time. |
+| `size` (does `ring`) | vec2 |  | How big each is, the least and the most: 0 a handbell, 0.5 a chapel's, 1 the great bell of a cathedral. |
+| `distance` (does `ring`) | vec2 |  | How far off, the least and the most: 0 overhead, 1 over the hills - quieter, and only its low hum left. |
+| `from` (does `ring`) | vec2 |  | Where they are heard from, the least and the most (degrees: 0 ahead, 90 the right, 270 the left). |
+| `first` (does `ring`) | vec2 |  | When each first rings, the least and the most (seconds into the show). |
+| `every` (does `ring`) | vec2 |  | How long from one ringing to the next, the least and the most (seconds). |
+| `strokes` (does `ring`) | vec2 |  | How many strokes a ringing has, the least and the most. |
+| `gap` (does `ring`) | number |  | How long from one stroke to the next (seconds): a great bell swings slowly. |
+| `uneven` (does `ring`) | fraction |  | How unevenly it is rung: 0 a clock's strokes, 1 a rope pulled by hand. |
+| `clang` (does `ring`) | fraction |  | How much of the strike is heard over the hum: 0 a soft toll, 1 iron on bronze. |
+| `volume` (does `ring`) | number |  | How loud it is over how it is made (dB). |
 
 ## small_agents
 

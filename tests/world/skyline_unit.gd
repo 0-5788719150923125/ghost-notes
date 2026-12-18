@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## How high what stands reaches, smoothed, and a flight kept clear of it ([Skyline], [method Routines.kept_clear]): a unit of
+## How high what stands reaches, smoothed, and a flight kept clear of it ([Skyline], [method Flights.kept_clear]): a unit of
 ## tests/world/world_units_check.gd (`-- --only=skyline_unit`)
 ##
 ## - over a tower the skyline is as high as its roof; far from it, the ground (control: a point well over the roof is left be).
@@ -27,7 +27,7 @@ func _init() -> void:
 	_ok(into.y >= 0.3 + 0.1 * 0.9 and flank.x > 0.12,
 		"into the tower it is lifted clear of the roof (%s), and on its flank swerved away (%s)"
 		% [into, flank])
-	var f := Routines.Flight.new()
+	var f := Flights.Flight.new()
 	f.times = PackedFloat32Array([0.0, 4.0])
 	f.points = PackedVector3Array([Vector3(-1.0, 0.15, 0.01), Vector3(1.0, 0.15, 0.01)])
 	f.vels = PackedVector3Array([Vector3(0.5, 0.0, 0.0), Vector3(0.5, 0.0, 0.0)])

@@ -281,8 +281,8 @@ an earlier one wins):
 {{/each}}
 ANY SHAPE ALSO TAKES:
 {{any}}
-A FORMULA: numbers, x, z and y, + - * / % ^, parentheses, and {{funcs}}. noise2(a, b) is smooth noise from -1
-to 1: scale what goes into it to set how broad its lumps are.
+A FORMULA: numbers, x, z and y, + - * / % ^, parentheses, and {{funcs}}. patch(a, b) is smooth noise from 0
+to 1, even about a half (noise2(a, b) the same from -3 to 1): scale what goes into it to set how broad its lumps are.
 
 WHAT IT COMES TO: you say the shapes, and the real parts are worked out for you: the fewest that will do, each
 course's joints off the last's, hollow inside where nobody can see. Aim for {{lo}} to {{hi}} parts in all:

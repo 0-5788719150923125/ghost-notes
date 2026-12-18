@@ -5,6 +5,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - every sky kept draws whole, in range, the same for the same number and another for another.
 ## - an episode names one by its key or writes its own; none named is none (control); a word no sky is told is said.
 ## - the Environment card's Sky element takes another, dims it and turns it.
+## - one with a `later` is itself at the start, the other at the end and between them between; the card dims both. Control: one
+##   with none is the same all through.
 ## - its sun is where its height and turn say.
 
 
@@ -32,7 +34,29 @@ func _init() -> void:
 			deg_to_rad(30.0)),
 		"dimmed and turned by the card")
 	_ok(SkyField.tuned(named, {"sky": "sky_storm"}, 3)["top"] == SkyField.of("sky_storm", 3)["top"], "...or another in its place")
-	var up := SkyField.toward_sun(SkyField.sanitize({"sun_height": 30.0}))
+	var up := SkyLook.of(SkyField.sanitize({"sun_height": 30.0})).toward_sun()
 	_ok(is_equal_approx(up.y, 0.5) and is_equal_approx(up.length(), 1.0), "its sun as high as it says (%.3f)" % up.y)
+	var dawn := SkyField.sky_of({"seen": {"sky": {"horizon": "#400000", "sun_height": 2, "light": 0.4,
+		"later": {"over": [0.2, 0.8], "horizon": "#ff0000", "sun_height": 12, "light": 1.0}}}}, 3)
+	var look := SkyLook.of(dawn)
+	var early := look.at(0.1)
+	var midway := look.at(0.5)
+	var late := look.at(0.9)
+	_ok(early.horizon.is_equal_approx(Color("#400000")) and late.horizon.is_equal_approx(Color("#ff0000"))
+		and is_equal_approx(rad_to_deg(midway.sun_height), 7.0) and late.later == null,
+			"a dawn: as it begins, half way, as it ends")
+	var env := Environment.new()
+	env.fog_depth_end = 77.0
+	var was := env.duplicate() as Environment
+	midway.dress(env)
+	_ok(env.fog_enabled and env.fog_light_color.is_equal_approx(midway.horizon), "a world is dressed in it")
+	SkyLook.undress(env, was)
+	_ok(not env.fog_enabled and is_equal_approx(env.fog_depth_end, 77.0), "...and given back as it was")
+	var dimmed := SkyField.tuned(dawn, {"brightness": 0.5}, 3)
+	_ok(is_equal_approx(SkyLook.of(dimmed).at(1.0).light, 0.5), "...dimmed by the card to its end")
+	var same := SkyLook.of(named)
+	_ok(same.at(0.9) == same, "the control: one that becomes no other is the same all through")
+	_ok(SkyField.problems({"later": {"horizon": "#ff0000"}}).is_empty() and not SkyField.problems({"later": {"cloud_size": 2}})
+		.is_empty() and not SkyField.problems({"later": {"over": [0.9, 0.1]}}).is_empty(), "...and what cannot change is said")
 	print("sky_field_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)

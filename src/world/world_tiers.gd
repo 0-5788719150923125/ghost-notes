@@ -31,7 +31,9 @@ const SCHEMA := {"type": "record", "fields": {
 			"draw": {"type": "choice", "options": DRAWS, "required": true, "blurb": "What it is drawn as."},
 			"until": {"type": "fraction", "required": true,
 				"blurb": "The least of the frame's height it is seen at and still drawn so."},
-			"shadows": {"type": "toggle", "default": true, "blurb": "Whether it casts shadows then."}}}},
+			"shadows": {"type": "toggle", "default": true, "blurb": "Whether it casts shadows then."},
+			"casts": {"type": "choice", "options": [""] + DRAWS, "default": "",
+				"blurb": "What its shadow is cast by, if not by itself: a simpler drawing of it, whose shadow looks the same."}}}},
 	"thin": {"type": "list", "default": [], "blurb": "How much of what is laid over tiles is kept, the nearest first.",
 		"of": {"type": "record", "fields": {
 			"from": {"type": "number", "min": 0.0, "required": true, "blurb": "How many tiles out."},
@@ -40,6 +42,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"of": {"type": "record", "fields": {
 			"from": {"type": "whole", "min": 0, "required": true, "blurb": "How many tiles out."},
 			"across": {"type": "whole", "min": 1, "max": 16, "required": true, "blurb": "How many tiles to a side."}}}},
+	"crowd": {"type": "whole", "min": 0, "default": 0,
+		"blurb": "How many copies of one prop a square holds before it is cut in four, and each of those again (0: never): a crowded square is handed over a part at a time, not whole because one copy in it is near."},
 	"roam": {"type": "meters", "max": 80.0, "default": 5.0, "blurb": "How far from the middle a camera goes (m)."}}}
 
 

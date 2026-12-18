@@ -37,6 +37,7 @@ func _init() -> void:
 	_kept()
 	_built()
 	_framed()
+	_goes_on()
 	_told()
 	_streets()
 	Files.remove_tree(ROOT)
@@ -105,6 +106,19 @@ func _built() -> void:
 	_ok((none["root"] as Node).get_child_count() == 2 and int(none["count"]) == 13 * 9,
 		"control: with no make for the lights only the towers are drawn (%d)" % int(none["count"]))
 	(none["root"] as Node).free()
+
+
+## A session's end lets no build go: the part outlives it, and the next is told nothing it was told before. Control: the part's
+## own end does.
+func _goes_on() -> void:
+	var part := DistributedPart.new()
+	part._dir = "an episode"
+	part._task = WorkerThreadPool.add_task(func() -> void: pass)
+	part.release()
+	_ok(part._task >= 0 and part._dir == "an episode", "a session ended while the city is built leaves it being built")
+	part._let_go()
+	_ok(part._task == -1, "control: let go, it is not")
+	part.free()
 
 
 func _framed() -> void:

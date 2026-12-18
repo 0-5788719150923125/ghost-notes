@@ -51,8 +51,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   and standing on its land (`AirField`, `Landform`, fog in layers `FogLayers`), seen in turns (overhead, a district, a street:
   `Cameras.turns_at`, the overhead easing in and coming down), lit as the Environment says (`CityLights`: each member's glow,
   flicker, windows, beams); its second episode a village in a
-  world of tiles (`Tiles`, `TieredProps`, `SkyField`, `ColorSets`), both judged by eye and ear; then `path`, light
-  that spills, windows of a member's own and growth.
+  world of tiles (`Tiles`, `TieredProps`, `SkyField`, `ColorSets`), both judged by eye and ear; its third, "Learned Field", a world on a
+  ribbon with another seen through its back (`Ribbon`, `ThroughPart`); what goes on in a place over and over is its Routines
+  card's (`Routines`, data/routines/); then `path`, light that spills, windows of a member's own and growth.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `TopPart`, `LaidBookPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
   the block's thickness and its section - the gutter, a thick book open near an end (`BoundSection`) - the leaves going over
@@ -104,7 +105,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   travelling, the place in parallax, hair and cloth in the set's air, a bank that grows by need; next: the demo judged, which
   way a drawing faces, one scene of the pilot, the head apart, two sets of mouths, the same in the Animation format.
 - **Small agents** (small_agents.md) - built, unjudged: low-poly agents on the Agents card like Props, rolled and refined,
-  flying chained routines (`Routines`); the City's dragons are the first; walking and a second maker next.
+  flying chained routines (`Flights`); the City's dragons are the first; walking and a second maker next.
 - **3D characters** (figures_3d.md, figure_modeling.md) - put away and kept: the tools stay, their entry points hidden behind
   `FigureLibrary.offered()`; no new work until held paintings are judged.
 - **Upload** - TikTok's own page filled for the author (`tiktok_page.gd`), tried on a stand-in and its login alone: to be tried on the real upload page, signed in; a playlist made from the card.

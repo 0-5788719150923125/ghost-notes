@@ -97,6 +97,7 @@ var stops := 0
 ## Play is pressed, or the bar has settled on a sentence, and it waits on a plan a worker is making ([method
 ## ReadingPanel.plan_ahead]): [method planned] carries on. Stop, or a reading begun any other way, lets go of it.
 var _planning := false
+var _held_ahead := false     # nothing more is said ahead until Play, or the words change ([method hold_ahead])
 var _reading_take := false   # a cue waits for its take to be read ([method Spectrum.read_ahead])
 var _plan_from := -1                     # ...the sentence a seek waits to read from, -1 for Play from the top
 ## The outro mark, live: how long the fade is (0 = no mark; where it starts is the join's, [member ReadingJoin.fade_at]).
@@ -279,6 +280,26 @@ func at_top() -> bool:
 	return (cued or (_planning and _plan_held)) and not stale
 
 
+## What it is making by itself so that Play need not wait ([WarmUp]), "" at rest.
+func warming() -> String:
+	if _planning:
+		return "its script being planned"
+	if _reading_take:
+		return "the kept take being read"
+	if _req_chunk.is_empty() and _landing.is_empty():
+		return ""
+	return "being said: %d of %d sentences" % [mini(_next_to_request, chunks.size()), chunks.size()]
+
+
+## Stop, of what it makes by itself: waiting at its top or paused, it says no more ahead until Play; playing, it ends.
+func hold_ahead() -> void:
+	if live() and not Spectrum.paused:
+		stop()
+		return
+	_held_ahead = true
+	yield_host()
+
+
 ## Whether Play waits on a plan being made ([member _planning]).
 func planning() -> bool:
 	return _planning
@@ -414,6 +435,7 @@ func _reset_playback() -> void:
 	_planning = false
 	_plan_from = -1
 	_plan_held = false
+	_held_ahead = false
 	cued = false
 	chunks = []
 	_speakers = PackedStringArray()
@@ -801,6 +823,11 @@ func yield_host() -> void:
 func _pump() -> void:
 	if panel._cast.voice_meta.is_empty() or panel._test_busy():
 		return
+	if _held_ahead:
+		if Spectrum.paused:
+			return
+		_held_ahead = false
+	var at_rest := _req_chunk.is_empty()
 		# The intro is not lookahead: it is seeded as silence before anything is requested, so counting it would let an
 		# Intro of LOOKAHEAD_SECONDS or more look like a full buffer and nothing would be requested. Only the speech
 		# queued counts; the intro still to be pushed is taken off.
@@ -831,6 +858,8 @@ func _pump() -> void:
 		asked.sent = Time.get_ticks_msec()
 		asked.key = key
 		_req_chunk[id] = asked
+	if at_rest and not _req_chunk.is_empty():
+		WorkWatch.moved()
 
 
 ## Where each reader is from chunk [param from] on ([method ReadingPanel._plan_near]), each voice's Near dial as it is

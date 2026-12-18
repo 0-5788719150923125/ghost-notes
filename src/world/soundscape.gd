@@ -100,7 +100,7 @@ const PLACED_APART := 10.0
 ## shore across the whole view.
 const SPREAD := 0.7
 ## The parts there may be more than one of, each a layer where it is and as wide as it is (written as a list), and how many.
-const LAYERED := ["water", "fire", "stream", "static", "hum"]
+const LAYERED := ["water", "fire", "stream", "static", "hum", "bells"]
 const LAYERS_MOST := 3
 ## Each layered part when it says nothing: its size, where it is (degrees, [method Lights._from]), how far off and how wide; and
 ## how far a breaker runs along the shore ([constant TRAVEL]).
@@ -108,7 +108,11 @@ const PLACED := {"water": {"size": 0.4, "from": 180.0, "distance": 0.3, "width":
 	"fire": {"size": 0.5, "from": 315.0, "distance": 0.4, "width": 0.25},
 	"stream": {"size": 0.4, "from": 90.0, "distance": 0.4, "width": 0.4},
 	"static": {"size": 0.4, "from": 60.0, "distance": 0.5, "width": 0.15},
-	"hum": {"size": 0.5, "from": 0.0, "distance": 0.8, "width": 1.0}}
+	"hum": {"size": 0.5, "from": 0.0, "distance": 0.8, "width": 1.0},
+	"bells": {"size": 0.8, "from": 300.0, "distance": 0.7, "width": 0.0}}
+## How a bell is rung when it says nothing: when first (s), how long from one ringing to the next and how many strokes each has
+## (the least and the most), how long between strokes (s), how unevenly, and how much of its strike is heard.
+const RUNG := {"first": 8.0, "every": [35.0, 60.0], "strokes": [3.0, 6.0], "gap": 2.6, "uneven": 0.25, "clang": 0.5}
 const TRAVEL := 0.5
 ## How much later one ear may hear a placed sound than the other (milliseconds, its `lag`): under a millisecond is how far apart a
 ## head's ears are; a few more is the room's first reflection (the ear that hears first is the side it seems to come from).
@@ -147,6 +151,7 @@ const LAYERS := {
 	"hum": "a city's hum - traffic and machines far off, run together: a low rumble with the hiss of tires over it, swelling and easing slowly",
 	"insects": "insects of a warm evening or a summer day",
 	"ride": "the ride, heard - the table's own `ride`: a rumble through the floor and the roll of the wheels, every knock and jolt heard as it shakes the table",
+	"bells": "a bell in a tower somewhere off - a few strokes and their long hum, then quiet a while",
 	"creatures": "animals heard and never seen, each made of numbers rather than a kind - a hatchling dragon dozing by the hearth, a cat asleep on a chair, frogs at the pond's edge, pigeons roosting under the eaves, an owl out in the yard, a puppy in its basket",
 }
 ## What the wind blows through, which is most of what it sounds like.
@@ -253,6 +258,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	_layers(d, out, "stream", notes)
 	_layers(d, out, "static", notes)
 	_layers(d, out, "hum", notes)
+	_layers(d, out, "bells", notes)
 	var rd: Variant = d.get("ride")
 	if rd is Dictionary:
 		out["ride"] = {"level": Props._num((rd as Dictionary).get("level"), 0.6, 0.0, 1.0)}
@@ -334,12 +340,45 @@ static func _placed(key: String, x: Dictionary, notes: PackedStringArray) -> Dic
 	out["width"] = Props._num(x.get("width"), float(base["width"]), 0.0, 1.0)
 	if typeof(x.get("lag")) in [TYPE_INT, TYPE_FLOAT] and absf(float(x["lag"])) >= 0.05:
 		out["lag"] = snappedf(clampf(float(x["lag"]), -LAG_MOST, LAG_MOST), 0.1)
+	if key == "bells":
+		out["first"] = Props._num(x.get("first"), float(RUNG["first"]), 0.0, 600.0)
+		out["every"] = _least_most(x.get("every"), RUNG["every"], 4.0, 900.0)
+		out["strokes"] = _least_most(x.get("strokes"), RUNG["strokes"], 1.0, 24.0)
+		out["gap"] = Props._num(x.get("gap"), float(RUNG["gap"]), 0.4, 12.0)
+		out["uneven"] = Props._num(x.get("uneven"), float(RUNG["uneven"]), 0.0, 1.0)
+		out["clang"] = Props._num(x.get("clang"), float(RUNG["clang"]), 0.0, 1.0)
 	if key == "water":
 		out["travel"] = Props._num(x.get("travel"), TRAVEL, 0.0, 1.0)
 	if typeof(x.get("volume")) in [TYPE_INT, TYPE_FLOAT]:
 		out["volume"] = clampf(float(x["volume"]), VOLUME.x, VOLUME.y)
 	if typeof(x.get("tone")) in [TYPE_INT, TYPE_FLOAT]:
 		out["tone"] = clampf(float(x["tone"]), TONE.x, TONE.y)
+	return out
+
+
+static func _least_most(v: Variant, otherwise: Array, least: float, most: float) -> Array:
+	var got: Array = v if v is Array and (v as Array).size() == 2 else [v, v] if Schema.is_number(v) else otherwise
+	var lo := Props._num(got[0], float(otherwise[0]), least, most)
+	return [lo, maxf(lo, Props._num(got[1], float(otherwise[1]), least, most))]
+
+
+## The strokes of bell [param b] (made safe) from show time [param from] up to [param until], each (when, how hard 0-1): the same
+## whoever asks and however they slice it, drawn by [param seed] from its first ringing on.
+static func strokes_of(b: Dictionary, seed: int, from: float, until: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var t := float(b["first"])
+	var gap := float(b["gap"])
+	while t < until:
+		var at := t
+		for k in rng.randi_range(roundi(float(b["strokes"][0])), roundi(float(b["strokes"][1]))):
+			# (the first pull is never the hardest)
+			var hard := rng.randf_range(0.35, 0.6) if k == 0 else rng.randf_range(0.6, 1.0)
+			if at >= from and at < until:
+				out.append(Vector2(at, hard))
+			at += gap * (1.0 + float(b["uneven"]) * rng.randf_range(-0.35, 0.45))
+		t = at + rng.randf_range(float(b["every"][0]), float(b["every"][1]))
 	return out
 
 
@@ -419,8 +458,9 @@ static func of_table(table: Dictionary, seed: int) -> Dictionary:
 
 
 ## Where a set described as [param table] is heard from [param seed] ([method of_table]), as a reading lays it under its voice.
-## Keyed by what is heard, never by the file: a prop set aside or a cloth changed is the same place.
-static func place_of(table: Variant, seed: int) -> ReadingBed.Place:
+## ([param _own], the episode's own rows, say nothing of a set's.) Keyed by what is heard, never by the file: a prop set aside or
+## a cloth changed is the same place.
+static func place_of(table: Variant, seed: int, _own: Dictionary = {}) -> ReadingBed.Place:
 	var made := of_table(table as Dictionary, seed) if table is Dictionary else {}
 	# (the wind's eddies are a noise made from the seed: as an object they would be told by an id, another at every launch)
 	var told := made.duplicate()

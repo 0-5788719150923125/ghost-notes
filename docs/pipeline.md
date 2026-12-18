@@ -5,19 +5,21 @@ Everything agents and tools make for a note, one list: each step kept with the v
 
 Everything agents and tools make for a note, one list in one place.
 
-Last in the deck, always one click away: a card like any other, its list scrolling with the panel, and its title bar lies on the panel's bottom pile until it is scrolled to (`PanelDeck`). Generate, Stop and how far along it is are on that bar. There is no component and no "+": it stands while anything on the note has something to make.
+Last in the deck, always one click away: a card like any other, its list scrolling with the panel, and its title bar lies on the panel's bottom pile until it is scrolled to (`PanelDeck`). Its one button and how far along it is are on that bar. There is no component and no "+": it stands while anything on the note has something to make.
 
 One way in: a card hands a `PipelineSection` (`add`). The list is made of what those say (`PipelineRow`); nothing here knows what a card, a sketch or a tag is.
 
 One refresh button per row, all one color: it starts its one thing at once - unless that throws other finished work away, when it says so on hover and asks once, a yes or a no, naming it (`PipelineRow.asks`). Never a list.
 
-One Generate: every section's missing work, top to bottom, each waiting for the one before (`generate`): the words first, then what is made from them. The play button on a section's heading makes that section alone. While Generate walks, rows whose owners accept queued requests remain available. A note opened again while it walks (a format picked, a card attached) walks on in the panel built anew (`carry_on`).
+ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS (`StateButton`, `PipelineState`: Idle, Active, Stale, Unfinished, Failed) and, under the pointer, what a press does from there (Regenerate, Stop, Generate, Try again). Each heading has one of its own, of its section alone. What the app makes by itself is listed too (`WarmUpRows`), so Active never goes unexplained.
+
+Generate: every section's missing work, top to bottom, each waiting for the one before (`generate`): the words first, then what is made from them. Regenerate (`regenerate`) is the same walk with each section's own made again at its turn, asked first. While either walks, rows whose owners accept queued requests remain available. A note opened again while it walks (a format picked, a card attached) walks on in the panel built anew (`carry_on`).
 
 Source: [src/ui/pipeline_card.gd](../src/ui/pipeline_card.gd)
 
 ## Where a row stands
 
-`PipelineRow.STATES` in [src/note/pipeline_row.gd](../src/note/pipeline_row.gd), 9 rows.
+`PipelineRow.STATES` in [src/note/pipeline_row.gd](../src/note/pipeline_row.gd), 10 rows.
 
 | Key | Name | What it is |
 | --- | --- | --- |
@@ -29,6 +31,7 @@ Source: [src/ui/pipeline_card.gd](../src/ui/pipeline_card.gd)
 | `missing` | Not made | Nothing made yet. |
 | `none` | Nothing to make | This note has nothing here to make: left out of the count. |
 | `on_demand` | On demand | Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count. |
+| `warm` | Ready | Made ahead by the app itself so Play need not wait (`WarmUp`): left out of the count. |
 | `found` | Found | Something a check found wrong in what was made (the show audit): its ▶ shows it. Left out of the count. |
 
 ## Steps kept

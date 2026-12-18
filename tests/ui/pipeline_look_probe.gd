@@ -7,8 +7,9 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/ui/pipeline_look_probe.gd 60 [--out=<dir>]
 ##
-## Writes `top.png` (scrolled to the top, its piles), `middle.png` (a pile at each end), `fanned.png` (the pointer on a bar in a
-## pile) and `small.png` (a 720-tall window) under the out folder, and the panel's numbers to the log.
+## Writes `top.png` (scrolled to the top, its piles), `middle.png` (a pile at each end), `list.png` (the Pipeline's own list),
+## `fanned.png` (the pointer on a bar in a pile) and `small.png` (a 720-tall window) under the out folder, and the panel's numbers
+## to the log.
 
 const ROOT := "user://pipeline_look_probe"
 
@@ -65,15 +66,17 @@ func _ready() -> void:
 	var bar: ScrollBar = _ed._panel._scroll.get_v_scroll_bar()
 	bar.value = _pipe.card.position.y * 0.45
 	await _shot("middle")
+	bar.value = bar.max_value
+	await _shot("list")
 	bar.value = 0.0
 	await _shot("fanned", _ed._panel.cards()[_ed._panel.cards().size() - 3])
 	get_tree().root.size = Vector2i(1280, 720)
 	await _shot("small")
 	print("pipeline_look_probe: rows %s" % str(_pipe.names()))
-	print("pipeline_look_probe: panel %d wide, %d tall; list %d; peek %d; Generate on its bar %s"
+	print("pipeline_look_probe: panel %d wide, %d tall; list %d; peek %d; its button on its bar %s"
 		% [int(_ed._panel.size.x), int(_ed._panel.size.y),
 		int(_pipe._list.get_combined_minimum_size().y), int(_ed._panel._deck.peek()),
-			_pipe.card.head.is_ancestor_of(_pipe._generate)])
+			_pipe.card.head.is_ancestor_of(_pipe._button)])
 	show._producer._jobs.clear()
 	Episode.root = was
 	NoteStore.root = was_notes

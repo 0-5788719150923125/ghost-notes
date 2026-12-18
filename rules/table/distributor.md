@@ -60,7 +60,7 @@ Reply with JSON only, nothing before or after it: {"world": {"tiles": 0, "why": 
 # language
 
 A DISTRIBUTION is one row: `{"key", "label", "members", "layout", "law", "colors", "palette", "tiles",
-"shadows", "far", "most"}`, worked in the order written, so a row may stand `on` or go `along` one written before it, and
+"shadows", "outside", "far", "most"}`, worked in the order written, so a row may stand `on` or go `along` one written before it, and
 keep `clear` of everything before it: write what there is one of first (a castle, a church, a gate), then walls, then
 buildings, then fences and hedges, then trees.
 
@@ -78,6 +78,7 @@ buildings, then fences and hedges, then trees.
 - `palette` colors each whole copy may be tinted, multiplied into its own: for a thing of one part, or a light.
 - `tiles` `[nearest, farthest]`, the tiles out its layout is laid over (THE WORLD, below). A row standing `on` or `along`
   another goes wherever that one does, and takes none.
+- `outside` true hangs its copies on a ribbon's outer face, their tops pointing out (A RIBBON, below).
 - `shadows` true or false (lights: false); `far` meters past which it is not drawn (0 never); `most` its most copies.
 
 THE LAYOUTS (each: what it does; its numbers; the names it hands each point):
@@ -95,8 +96,8 @@ READ BACK (a term of this name sets it; left out, as it says):
 - `{{name}}`: {{what}}
 {{/each}}
 
-A FORMULA is numbers, the names above, + - * / % ^, parentheses and these functions: {{funcs}}. `noise(a)` and
-`noise2(a, b)` are smooth, -1 to 1, the same everywhere for the same numbers - so scale what they read (`noise2(x * 0.02
+A FORMULA is numbers, the names above, + - * / % ^, parentheses and these functions: {{funcs}}. `patch(a, b)` is a
+smooth noise, 0 to 1 and even about a half, the same everywhere for the same numbers - so scale what it reads (`patch(x * 0.02
 + seed, z * 0.02)` changes over about 50 cm) and add `seed` to make the noise this place's own. `step(edge, v)` is 1 where
 v is at least edge, else 0; `smoothstep(a, b, v)` eases from 0 to 1 between a and b. `pi` and `tau` are numbers of its own. A formula
 is at most 60 characters: a longer one is two terms.
@@ -138,6 +139,72 @@ in all that ground they are, by `away`, `ground`, `slope`, `clear`, `lane` and s
 open and the slopes turn to firs. The place itself is laid by its own numbers (`at`, `size`), its lanes running on out of it
 as `lines`, farms strung along them.
 
+`world.look`, `{"at": [x, z], "size": cm}`, is what the cameras go round, where that is not simply all the place's own rows.
+
+COURSES are lines across the whole world, worked before any row: a river, a great road, a wall from horizon to horizon. The
+file's `courses` is a list of them, up to a dozen, each `{"key", "label", ...}`:
+{{#each course_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+A law reads how far aside of each a place is by its key (cm, below 0 on its left, the way it runs: `step(river, -20)` is all of
+one bank), and `abs(...)` is how near. A row goes `along` one by its key as `of`, stands where one crosses another with
+`crossing`, and a `grown` city takes them for its first streets (`roads`) or runs beside them (`follow`).
+
+ROUTINES are what goes on over and over, the whole episode long, each written once and used by its key. The file's `routines`
+is a list of runs, `{"use": "<a routine>", "of": "<a row's key>", "with": {...}}`: `of` the row whose copies do it (left out by
+one that belongs to the place, as bells do), `with` any of its numbers changed for this run. What one may do:
+{{#each routine_does}}
+- `{{key}}`: {{what}} {{fields}}
+{{/each}}
+The routines there are, each with its own numbers:
+{{#each routines}}
+- `{{key}}` ({{does}}): {{what}} {{numbers}}
+{{/each}}
+A few, each with a reason, make a place lived in: what travels needs a row laid `along` the course or the streets it goes by.
+
+A RIBBON. The ground need not be level: `world.ribbon` bends the whole place onto one long band through space, its world on the
+inside of its loops and its bare back turned outward. Write one only where the direction asks for a world that is not level
+ground. Everything else is written as if the ground were level - x across the band, z along it, 0 its middle, up off its inner
+face - and is bent onto it after, so streets climb, pass overhead and come down again. Its numbers:
+{{#each ribbon_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+- `grate`: the bars over the whole of its back, one for the ribbon and none for a piece, `{"cell", "bar", "deep"}` -
+{{#each ribbon_grate}}
+  - `{{name}}`: {{what}}
+{{/each}}
+A piece, each `{"length", "bend", "aside", "roll"}`:
+{{#each ribbon_pieces}}
+- `{{name}}`: {{what}}
+{{/each}}
+The band comes with its metal edges, its walls (`wall`) and the grate over its whole back: a member made for one of those is
+laid over it only where it adds something - ribs hung `outside`, a few - and never a second lattice over the grate, which hides
+the view it is there for.
+The band is as deep as its `thick` and no deeper: a hollow or a river's bed cut lower than that is stopped there. Inside a loop
+the sun stands over pale ground and white walls from all sides: a `light` of 1 to 1.3 is a full day there.
+The place's heart is at z 0, where the band lies level at the foot of a loop. Cover it all: a row `[0, 24]` tiles out is laid
+over the band alone, 6000 cm each way, and what is past that is too far off to see things on; `tiles` counts nothing else
+there. A loop of `length` 2900 and `bend` 350 is about 920 cm across. On a ribbon nothing goes about (no routine that travels),
+no fog lies, and its `land` may have `rims`, the ground risen to both edges:
+{{#each land_rims}}
+- `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
+{{/each}}
+
+ANOTHER WORLD THROUGH IT. `through`, beside `world`, is a whole second file of distributions - its own `distributions`,
+`colors`, `courses`, `world` and `seen`, never `heard` or `through` - and an `eye`, under a sky of its own. It is seen only
+through the grate of the ribbon's back, as a place is through a window: the back of the band is where it is looked into from, and
+it goes on past the window's edges. Its `world.ribbon`, where it has one, is a band of its own, turning another way than the
+first: from inside it, its far loops are seen climbing over the roofs.
+The `eye` is who looks: held at one place in it, in a street, drifting along that street for the whole episode and turning as the
+show's camera turns, `{"at", "height", "speed", "rise", "lens"}`:
+{{#each eye_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+So it needs a street to stand in: a row of `blocks` or `grown` round 0, 0, walls close on both sides and taller than the eye is
+high, lights along it, and the street running on long enough to see down. What is worth seeing is at the eye's own height and
+up the street, never a pattern seen from above. Give it members the first world has none of, colors nothing inside has, and an
+hour of its own: bright enough to read between dark bars.
+
 WARPS a member's variants may add, each `{"use": "<a warp>", ...its numbers}`:
 {{#each warps}}
 - `{{key}}` ({{fields}}): {{blurb}}
@@ -170,6 +237,8 @@ Its numbers:
 {{#each sky_numbers}}
 - `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
 {{/each}}
+A sky may become another over the show: `later`, `{"over": [0.1, 0.9], ...}`, the colors and numbers that are different by its
+end and the shares of the show it changes between - a dawn, a nightfall, a storm coming.
 
 LAND, `"<a land>"`:
 {{#each lands}}
@@ -198,6 +267,11 @@ and its numbers -
 {{#each land_paint}}
 - `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
 {{/each}}
+`water`, lying at one level over all of the land wherever the land is lower - its `color` and `deep`, "#rrggbb", and
+{{#each land_water}}
+- `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
+{{/each}}
+A law reads `wet`, how deep the land is under it: `step(wet, -1)` keeps a row on dry ground, and what floats has `lift` `wet`.
 Lanes your `lanes` layouts cut are worn into the ground in `path` by themselves. Painted fields stand behind their hedges when a
 `fields` row is laid with its `field` the same as `field_size`.
 
@@ -229,7 +303,7 @@ laws and more of them):
    "members": [{"thing": "palm", "share": 1, "variants": 3, "warps": [{"use": "lean", "by": [{"roll": [-0.8, 0.8]}, 0]}]}],
    "layout": {"use": "scatter", "size": [250, 250], "spacing": 5}, "tiles": [0, 4], "most": 9000,
    "law": [{"name": "water", "formula": "1 - smoothstep(14, 46, away)"},
-    {"name": "oasis", "formula": "smoothstep(0.45, 0.6, noise2(x * 0.004 + seed, z * 0.004))"},
+    {"name": "oasis", "formula": "smoothstep(0.45, 0.6, patch(x * 0.004 + seed, z * 0.004))"},
     {"name": "keep", "formula": "step(r1, max(water, oasis) * 0.8) * step(1.2, clear)"},
     {"name": "h", "formula": "lerp(5, 8, r2)"}, {"name": "w", "formula": "h * 0.6"}, {"name": "d", "formula": "w"}],
    "colors": {"leaves": "palms"}}],

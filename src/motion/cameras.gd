@@ -141,7 +141,7 @@ const REGISTRY := {
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 70.0, "default": 30.0,
 				"blurb": "How much it takes in, across the frame's short side."},
 		}},
-	"aerial": {"format": "city", "label": "Over a district",
+	"aerial": {"format": "city", "label": "Over a district", "ground": "level",
 		"blurb": "Lower and nearer: circles one district of the city slowly, the streets and roofs round it filling the frame, the rest of the city beyond.",
 		"fields": {
 			"from": {"label": "Takes over at", "type": "fraction", "default": 0.34,
@@ -170,7 +170,7 @@ const REGISTRY := {
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 70.0, "default": 34.0,
 				"blurb": "How much it takes in, across the frame's short side."},
 		}},
-	"street": {"format": "city", "label": "In a street",
+	"street": {"format": "city", "label": "In a street", "ground": "level",
 		"blurb": "Down in one of the city's streets between its towers, over its lights, drifting slowly along it and looking along it, the towers rising either side and the street running off to its end.",
 		"fields": {
 			"from": {"label": "Takes over at", "type": "fraction", "default": 0.67,
@@ -193,6 +193,33 @@ const REGISTRY := {
 			"miniature": {"label": "Miniature", "type": "fraction", "step": 0.05, "default": 0.2,
 				"blurb": "How much it looks like a tilt-shift photograph of a model: a narrow band in focus where it looks, everything nearer and farther soft. 0 sharp throughout."},
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 90.0, "default": 52.0,
+				"blurb": "How much it takes in, across the frame's short side."},
+		}},
+	"ride": {"format": "city", "label": "Along the ribbon", "ground": "ribbon",
+		"blurb": "In a world laid on a ribbon: flies along it as it bends and rolls, over the ground of its inside or over its back, its up the ribbon's own. Over level ground it takes no turn.",
+		"fields": {
+			"from": {"label": "Takes over at", "type": "fraction", "default": 0.5,
+				"blurb": "How far into the show its turn begins: 0 the first frame, 0.5 halfway. The cameras take turns in the order their turns begin, each until the next takes over."},
+			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.04,
+				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
+			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
+				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
+				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, flown from here to there, or fading to black and back. A Transition over of 0 is a cut."},
+			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
+				"blurb": "How long its Transition to the next camera takes, eased: 0 a cut."},
+			"along": {"label": "Begins at (cm)", "type": "centimeters", "min": -20000.0, "max": 20000.0, "default": -300.0,
+				"blurb": "How far along the ribbon from its middle it begins, below 0 the other way."},
+			"speed": {"label": "Speed (cm/s)", "type": "number", "min": -60.0, "max": 60.0, "step": 0.5, "default": 9.0,
+				"blurb": "How fast it flies along, on the model; below 0 the other way."},
+			"height": {"label": "Height (cm)", "type": "centimeters", "min": -800.0, "max": 800.0, "default": 60.0,
+				"blurb": "How high over the ground it flies, on the model; below 0 out over its back, so far off its outer face."},
+			"side": {"label": "Aside (cm)", "type": "centimeters", "min": -800.0, "max": 800.0, "default": 0.0,
+				"blurb": "How far to the right of the ribbon's middle line it flies (left below 0)."},
+			"ahead": {"label": "Looks ahead (cm)", "type": "centimeters", "min": 10.0, "max": 1500.0, "default": 220.0,
+				"blurb": "How far ahead of it along the ribbon the ground it looks at is: near, it looks down; far, along the ribbon as it climbs away."},
+			"miniature": {"label": "Miniature", "type": "fraction", "step": 0.05, "default": 0.2,
+				"blurb": "How much it looks like a tilt-shift photograph of a model: a narrow band in focus where it looks, everything nearer and farther soft. 0 sharp throughout."},
+			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 90.0, "default": 50.0,
 				"blurb": "How much it takes in, across the frame's short side."},
 		}},
 	"chair": {"format": "dispatch", "label": "From the chair", "kept": "The desk is seen from the chair.", "held": true,
@@ -530,6 +557,15 @@ static func seen(sorts: Array, registered: PackedStringArray) -> Array:
 		return not kept(sort).is_empty() or registered.has(sort) or takes_turns(sort))
 
 
+## Those of [param list] that see ground as it lies, bent onto a ribbon ([param ribbon]) or level: a sort says which it is for
+## (`ground`), and one that says neither sees both. With none for it, the whole list.
+static func over(list: Array, ribbon: bool) -> Array:
+	var not_for := "level" if ribbon else "ribbon"
+	var out := list.filter(func(e: Variant) -> bool:
+		return String(Registry.field(REGISTRY, String((e as Dictionary).get("sort", "")), "ground", "")) != not_for)
+	return list if out.is_empty() else out
+
+
 ## Whether cameras of [param sort] take turns over the show ([method turns_at]): it declares `from`.
 static func takes_turns(sort: String) -> bool:
 	return declares(sort, "from")
@@ -719,11 +755,11 @@ static func transform_of(shot: Dictionary) -> Transform3D:
 
 
 ## A camera at [param eye] looking at [param at], as a transform ([method transform_of]).
-static func transform_at(eye: Vector3, at: Vector3) -> Transform3D:
+static func transform_at(eye: Vector3, at: Vector3, over := Vector3.UP) -> Transform3D:
 	var d := at - eye
 	if d.length() < 0.0001:
 		d = Vector3(0, -1, -0.01)
-	var up := Vector3.UP if absf(d.normalized().dot(Vector3.UP)) < 0.995 else Vector3.BACK
+	var up := over if absf(d.normalized().dot(over)) < 0.995 else Vector3.BACK if absf(over.z) < 0.9 else Vector3.UP
 	return Transform3D(Basis.looking_at(d, up), eye)
 
 

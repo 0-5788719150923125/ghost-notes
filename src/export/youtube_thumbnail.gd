@@ -130,6 +130,11 @@ func owed(feed: EpisodeFeed) -> bool:
 	return made(feed).is_empty()
 
 
+## The one picked goes up until its ⟳ makes another.
+func is_choice() -> bool:
+	return true
+
+
 ## The versions kept for [param feed]'s episode, oldest first.
 func versions(feed: EpisodeFeed) -> Array:
 	return versions_of(super.made(feed))

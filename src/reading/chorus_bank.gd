@@ -669,8 +669,19 @@ func stop() -> void:
 		_stop["stop"] = true
 
 
+## One stopped, or that failed, may be said again.
 func allow() -> void:
 	_stopped = ""
+	_failed = ""
+
+
+## Whether Generate has it to say: not said from the script and voices as they stand, and it could be said now - whether or not it
+## would be said by itself.
+func owes() -> bool:
+	var ep := _open()
+	return ep != null and reading != null and not Settings.is_read_only() \
+		and not Settings.is_probe_launch(OS.get_cmdline_args()) and ep.has("script") and reading.can_export_take() \
+		and stands() and not matches()
 
 
 ## Only episode folder [param dir]'s may go on ("" none).
@@ -690,9 +701,16 @@ func stands() -> bool:
 func step_row(_step: String, r: PipelineRow) -> void:
 	var ep := _open()
 	var n := _lines_in(said(ep.dir))
-	r.state = "running" if busy() else ("made" if matches() else ("stale" if n > 0 else "none"))
+	var now := sig()
+	r.state = "running" if busy() else ("made" if matches() else ("stale" if n > 0 else ("missing" if owes() else "none")))
 	r.said = ("being said: %d of %d lines" % [_done, _total]) if busy() else ("%d line%s" % [n, "" if n == 1 else "s"] if n > 0
-		else "said on its own once nothing else is running")
+		else "")
+	if not busy() and not matches():
+		if not now.is_empty() and now == _failed:
+			r.state = "failed"
+		r.said += (" - " if n > 0 else "") + ("the voice did not say it: Generate tries again" if r.state == "failed"
+			else ("stopped: Generate says it" if not now.is_empty() and now == _stopped
+			else "said on its own once nothing else is running"))
 	r.tip = Rules.job("copies", "kept")
 	r.open = not bool(making.call()) and _saying.is_empty() and reading != null and reading.can_export_take()
 

@@ -1,11 +1,11 @@
 extends VBoxContainer
 class_name CopiesList
 
-## CopiesList - the Copies card's list of a note's copies ([NoteCopies]): an entry each ([EntryCard]), the note's own words
-## first - its name, how it is read and how many words it has. A click selects a copy, the next opens the Copies editor on it
-## ([ScriptWriter], a tab each); selected, one beside the note shows how it is read below (Read as; a corpus's voice, how often and how loud:
-## [constant NoteCopies.FIELDS]) and its name, to rename it; its × throws its file away to the trash, its settings with it. "+
-## Copy" makes a new one beside the note and opens it.
+## CopiesList - the Copies card's list of a note's copies ([NoteCopies]): an entry each ([EntryCard]), the note's own words first
+## - its name, how it is read and how many words it has. A click selects a copy, the next opens the Copies editor on it
+## ([ScriptWriter], a tab each); selected, one beside the note shows how it is read below (Read as; a corpus's voice, how often
+## and how loud: [constant NoteCopies.FIELDS]) and its name, to rename it; its × throws its file away to the trash, its settings
+## with it. "+ Copy" makes a new one beside the note and opens it.
 ##
 ## Its block is the note's `copies:` ([constant KEY]), handed to the panel's autosave by [method capture] and taken from the note
 ## by [method apply], as every card's; a note that never had one is given none until a copy's settings change. The folder is
@@ -151,8 +151,8 @@ func _entry(copy: NoteCopies.Copy) -> EntryCard:
 	return e
 
 
-## Copy [param key] selected, how it is read shown under it. The one it was before folds once a double click would be over: folding
-## moves the entries under it.
+## Copy [param key] selected, how it is read shown under it. The one it was before folds once a double click would be over:
+## folding moves the entries under it.
 func _choose(key: String) -> void:
 	_chosen = key
 	for c in _box.get_children():
