@@ -4,7 +4,7 @@ extends "res://tests/probe_case.gd"
 ##
 ##   tests/run_boot_probe.sh tests/world/thing_inspector_check.gd 90
 ##
-## On an episode and a library of its own (never the author's), the Episode card's timeline docked:
+## On an episode and a library of its own (never the author's), the episode's timeline docked:
 ##   - an act picked is its rows; a field set is written into `acts.json` as a hand's version, kept, and Undo puts back what it
 ##     was. The control: a field the acts would be read otherwise than written (a track with no such law) is refused and said;
 ##   - a track picked is its law's rows ([method Motions.track_rows]: the puppeteer's own sentences; the control an unknown law

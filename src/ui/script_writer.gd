@@ -2,11 +2,12 @@ extends VBoxContainer
 class_name ScriptWriter
 
 ## ScriptWriter - where a note's words are written: the Copies card on its panel, and an editor window it
-## opens. A show's Brief keeps its own words ([constant WORDING]). Its fields name the note: a Title
-## edited here renames a file named after its title ([method NoteStore.follows]).
+## opens. A show's Brief keeps its own words ([constant WORDING]).
 ##
-## The panel holds a card (where the words come from, how many there are, how many voices and pictures
-## they ask for) and the writing happens in a centered window: the text on the left, highlighted by what
+## The panel holds a card - the file the words are kept in, then an entry for each of the note's copies ([CopiesList],
+## [NoteCopies]), its own words first: how many there are, how many voices and pictures they ask for, their first lines and what
+## the note is called ([constant FIELDS], a line each on the entry; a Title edited there renames a file named after its title,
+## [method NoteStore.follows]) - and the writing happens in a centered window: the text on the left, highlighted by what
 ## the panel will make of it ([ScriptHighlighter]), and on the right a palette of every mark this panel
 ## honors ([MarkPalette]), each one click from being inserted at the caret.
 ##
@@ -29,29 +30,24 @@ class_name ScriptWriter
 ## Ctrl+F, or the magnifier in the foot, finds and replaces in the words ([FindBar]). Under them, the versions they have had
 ## ([TextVersions]): each as what has changed since, the one stopped on kept as the window is left.
 ##
-## A note's words are its copies ([NoteCopies]): bound to a note, the card lists them ([member copies], [CopiesList]) and the
-## window gives each copy opened a tab of its own beside the note's words ([CopyEditor], [method open_copy]). Refine… and the
+## The window gives each copy opened a tab of its own beside the note's words ([CopyEditor], [method open_copy]). Refine… and the
 ## foot's find are the note's own words', shown on its tab alone.
 
 const Macros := preload("res://src/core/macros.gd")
-## The document's own metadata - top-level frontmatter keys, not ghost's block - edited on the card,
+## The document's own metadata - top-level frontmatter keys, not ghost's block - edited on the entry of the note's own words,
 ## never in the editor. Each is read by something: the label, its tooltip, the panels that use it. A row
-## stands in its `modes`, and in any other once what reads it shows it ([method show_field]: a YouTube
-## card shows every field a macro names, [method Macros.fields]). Title and Episode are
-## what this video is called: a note read as it is written keeps its own (`episode:`); a show that
-## names its episodes hands the row its picked one's ([method hand_field]), so Episode is edited here,
-## never on a card of its own.
+## stands in its `modes`, and in any other once what reads it shows it ([method show_field]: an Upload
+## card shows every field a macro names, [method Macros.fields]). One `of_episode` is each episode's own where a show makes them,
+## kept on that episode's entry ([EpisodesCard]) and never on the show's.
 const FIELDS := {
 	"title": {"label": "Title", "modes": ["generative", "table", "note", "song"],
-		"tip": "The chapter's title. Read aloud first, by the voice that opens the chapter, and set at the head of the chapter in the Novel and Notebook. For a card show or a Proof note, the channel's name: on the title screen while the intro holds."},
+		"tip": "The chapter's title. Read aloud first, by the voice that opens the chapter, and set at the head of the chapter in the Novel and Notebook. For a show, its name: on the title screen while the intro holds."},
 	"byline": {"label": "Byline", "takes": true, "modes": ["generative", "table"],
-		"tip": "A line under the title on the title screen while the intro holds (a show's, under the channel's name) - \"with Pen & Ink\", or \"%episode%\". Empty, a note's Author stands there, else the title alone."},
-	"episode": {"label": "Episode", "modes": ["table"],
-		"wait": "named with the episode",
-		"tip": "What this video is called. A card show's or a Proof note's is the picked episode's - its writer names it as it plans the episode, an edit here is written into the episode, and it names the export; an episode needs one. A note read as it is written names its own here."},
-	"hook": {"label": "Hook", "modes": ["table"],
-		"wait": "written with the episode",
-		"tip": "What this video says of itself on a short-video feed, in a line. A show's is the picked episode's - its writer writes it as it plans the episode, and an edit here is written into the episode. With none, the Episode stands for it."},
+		"tip": "A line under the title on the title screen while the intro holds (a show's, under its name) - \"with Pen & Ink\", or \"%episode%\". Empty, a note's Author stands there, else the title alone."},
+	"episode": {"label": "Episode", "modes": [], "of_episode": true,
+		"tip": "What this video is called. A show's episode is named by its writer as it is planned; an edit here is written into the episode, and it names the export. A note read as it is written names its own."},
+	"hook": {"label": "Hook", "modes": [], "of_episode": true,
+		"tip": "What this video says of itself on a short-video feed, in a line. A show's episode has one written as it is planned, and an edit here is written into the episode. With none, what the video is called stands for it."},
 	"author": {"label": "Author", "modes": ["generative"],
 		"tip": "Who wrote it. Printed on the cover in the Novel and Notebook."},
 	"book": {"label": "Book", "modes": ["generative"],
@@ -72,7 +68,7 @@ const WORDING := {
 		"speakers": "Voices in these words"},
 }
 
-## How long typing must pause before the card's summary is recounted.
+## How long typing must pause before the card's words are recounted.
 const SUMMARY_MS := 0.4
 
 ## Where the words come from (the file they are saved in, or none), built into the window's top bar.
@@ -83,16 +79,14 @@ var text_edit: CodeEdit
 var _mode := "generative"
 var _window: Window
 var _name: Label
-var _summary: Label
 var _preview: Label
 var _note: Label
 var _palette: MarkPalette = null    # the Insert list beside the words
 var _timer: Timer
-var _field_edits := {}          # key -> LineEdit
-var _field_rows := {}           # key -> [Label, LineEdit]: a row hidden outside its modes until shown
-var _fields_grid: GridContainer
-## Fields another part keeps, not the document: key -> {read: Callable, write: Callable} ([method hand_field]).
-var _handed := {}
+## The note's [constant FIELDS] on its own words' entry, a row hidden outside its modes until shown.
+var _names: NameRows
+## What else the note's own words hold, for their entry's line: `() -> String`, "" for nothing (a brief's deck); unset, nothing.
+var counted := Callable()
 var _open_btn: Button
 var _clear_btn: Button
 var _save_btn: Button
@@ -113,7 +107,7 @@ var _refine: TextRefine = null
 var _find: FindBar
 ## The versions the words have had, under them.
 var _versions: TextVersions
-## The note's copies, on the card once it is bound to a note ([method bind_note]); null before.
+## The entries on the card: the note's own words, and once it is bound to a note ([method bind_note]) the copies beside it.
 var copies: CopiesList = null
 ## The note's own words, then a tab for each copy opened.
 var _tabs: TabContainer
@@ -165,12 +159,6 @@ func setup(section: String, blocks: PackedStringArray, mode: String) -> void:
 	clear.text = "Clear"
 	clear.pressed.connect(func() -> void: doc.clear())
 	row.add_child(clear)
-	_summary = Label.new()
-	_summary.add_theme_font_size_override("font_size", 12)
-	_summary.modulate = Color(1, 1, 1, 0.65)
-	add_child(_summary)
-	_build_fields()
-	_build_preview()
 	_note = Label.new()
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.add_theme_font_size_override("font_size", 11)
@@ -185,6 +173,7 @@ func setup(section: String, blocks: PackedStringArray, mode: String) -> void:
 	add_child(_timer)
 
 	_build_window(section, blocks)
+	_build_copies()
 	open.tooltip_text = DocSource.OPEN_TIP
 	clear.tooltip_text = DocSource.CLEAR_TIP
 	save.tooltip_text = DocSource.SAVE_TIP
@@ -209,14 +198,9 @@ func bind_note() -> void:
 	_clear_btn.visible = false
 	_open_btn.tooltip_text = DocSource.OPEN_NOTE_TIP
 	_save_btn.tooltip_text = DocSource.SAVE_NOTE_TIP
-	copies = CopiesList.new()
 	copies.note_path = func() -> String: return doc.doc_path() if doc.is_sync() else ""
-	copies.brief_own = func() -> bool: return _mode == "table"
-	copies.edit = open_copy
-	copies.say = func(line: String) -> void: doc.tell(line)
-	copies.listed.connect(_copies_listed)
+	copies.add.visible = true
 	doc.opened.connect(func(_path: String) -> void: copies.refresh())
-	add_child(copies)
 
 
 ## The editor opened at copy [param key] of the note's ("" its own words), a tab made for it the first time.
@@ -293,40 +277,30 @@ func open_as_note(path: String) -> void:
 		doc.tell("⚠  " + why)
 
 
-## The fields, as a two-column form under the summary: those of this panel's mode shown, the rest until
-## something shows them ([method show_field]). An edit is committed on Enter or on leaving the box (each
-## commit is a write to the file), and the box then shows what the source holds, so a refused write
-## shows as a revert.
-func _build_fields() -> void:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 2)
-	add_child(grid)
-	_fields_grid = grid
-	grid.visible = false
-	for k: Variant in FIELDS:
-		var f: Dictionary = FIELDS[k]
-		var l := Controls.label(String(f["label"]), 12)
-		l.tooltip_text = tip_of(String(k))
-		l.mouse_filter = Control.MOUSE_FILTER_STOP
-		grid.add_child(l)
-		var e := LineEdit.new()
-		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		e.add_theme_font_size_override("font_size", 12)
-		e.tooltip_text = l.tooltip_text
-		e.placeholder_text = "none"
-		var key := String(k)
-		e.text_submitted.connect(func(_t: String) -> void:
-			_commit_field(key)
-			e.release_focus())
-		e.focus_exited.connect(_commit_field.bind(key))
-		grid.add_child(e)
-		_field_edits[key] = e
-		_field_rows[key] = [l, e]
-		l.visible = (f["modes"] as Array).has(_mode)
-		e.visible = l.visible
-		grid.visible = grid.visible or l.visible
+## The card's entries ([CopiesList]), the note's own words' filled: their first lines, then what the note is called.
+func _build_copies() -> void:
+	copies = CopiesList.new()
+	copies.add.visible = false
+	copies.brief_own = func() -> bool: return _mode == "table"
+	copies.edit = open_copy
+	copies.say = func(line: String) -> void: doc.tell(line)
+	copies.listed.connect(_copies_listed)
+	_build_preview()
+	var rows := {}
+	for k: String in FIELDS:
+		rows[k] = {"label": (FIELDS[k] as Dictionary)["label"], "tip": tip_of(k)}
+	_names = NameRows.new(rows, field_value, set_field)
+	for k: String in FIELDS:
+		_names.show_row(k, ((FIELDS[k] as Dictionary)["modes"] as Array).has(_mode))
+	copies.own.options.add_child(_names)
+	add_child(copies)
+	copies.remove_child(copies.add)
+	add_child(copies.add)
+
+
+## "+ Add" under everything listed on the card, whatever was listed after it.
+func add_last() -> void:
+	move_child(copies.add, -1)
 
 
 ## Field [param key]'s tooltip: its `tip`, the macro it fills ([method Macros.fields]), and those it takes where it `takes` them.
@@ -340,7 +314,7 @@ static func tip_of(key: String) -> String:
 	return out
 
 
-## The words' first lines, a click from the editor: the body as it reads, its marks left out
+## The words' first lines on their entry, a click from the editor: the body as it reads, its marks left out
 ## ([method Manuscript.preview_of]), a few lines of it; clicked, the editor opens. A
 ## note of words alone is written in its own card on the notes list ([NoteEditor]), the phone's every
 ## note too - this is the card of a note that is more than that.
@@ -349,39 +323,23 @@ func _build_preview() -> void:
 	_preview.tooltip_text = String(_wording("edit_tip",
 		"Open the text in an editor, with every mark this panel understands listed "
 		+ "beside it - speakers, hesitations, pictures, pronunciations - ready to insert at the cursor."))
-	add_child(_preview)
+	copies.own.options.add_child(_preview)
 
 
-## The field [param key] is shown from now on, whatever the mode: something reads it (a YouTube card).
+## The field [param key] is shown from now on, whatever the mode: something reads it (an Upload card) - but an episode's own on a
+## show.
 func show_field(key: String) -> void:
-	for c: Variant in _field_rows.get(key, []):
-		(c as Control).visible = true
-	_fields_grid.visible = _fields_grid.visible or _field_rows.has(key)
+	if _mode != "table" or not bool((FIELDS[key] as Dictionary).get("of_episode", false)):
+		_names.show_row(key, true)
 
 
 ## Is the field [param key] shown?
 func shows_field(key: String) -> bool:
-	return _field_rows.has(key) and ((_field_rows[key] as Array)[1] as Control).visible
+	return _names.shows(key)
 
 
-## A field another part keeps, not the document (a show's Episode is its picked episode's): the box
-## shows what [param read] returns (a String; null while there is nothing to name - the box empty, not
-## editable, saying what it waits for), an edit goes to [param write] (the text; it returns "" once
-## written, else why not, said on the card), and the row is shown. Looked at again whenever [param told] is raised.
-func hand_field(key: String, read: Callable, write: Callable, told: Signal) -> void:
-	_handed[key] = {"read": read, "write": write}
-	show_field(key)
-	_refresh_handed()
-	if not told.is_connected(_refresh_handed):
-		told.connect(_refresh_handed)
-
-
-## What the field [param key] holds now: the part's that keeps it ([method hand_field]), else the
-## document's line; "" for none.
+## What the document's field [param key] holds, "" for none.
 func field_value(key: String) -> String:
-	if _kept(key):
-		var v: Variant = (_handed[key]["read"] as Callable).call()
-		return str(v).strip_edges() if v != null else ""
 	return doc.field(key).strip_edges() if doc != null else ""
 
 
@@ -394,49 +352,15 @@ func title_or_name() -> String:
 	return t
 
 
-func _commit_field(key: String) -> void:
-	var e: LineEdit = _field_edits[key]
-	if _kept(key):
-		var read: Variant = (_handed[key]["read"] as Callable).call()
-		if read != null and e.text.strip_edges() != str(read).strip_edges():
-			var why := str((_handed[key]["write"] as Callable).call(e.text))
-			if not why.is_empty():
-				doc.tell("⚠  " + why)
-		var now: Variant = (_handed[key]["read"] as Callable).call()
-		e.text = str(now) if now != null else ""
-		return
-	# A note named after its title is renamed with it ([method NoteStore.follows]): its name read before the
-	# title changes, and the move told as Save...'s is ([method DocSource.rename_to])
+## [param text] written as the document's field [param key]; "" always, a write the file refused said by [DocSource]. A note named
+## after its title is renamed with it ([method NoteStore.follows]): its name read before the title changes, and the move told as
+## Save...'s is ([method DocSource.rename_to]).
+func set_field(key: String, text: String) -> String:
 	var follow := key == "title" and _in_note and doc.is_sync() and NoteStore.follows(doc.doc_path(), title_or_name())
-	doc.set_field(key, e.text)
-	e.text = doc.field(key)
-	if follow and not e.text.strip_edges().is_empty():
-		doc.rename_to(NoteStore.path_for(doc.doc_path(), e.text))
-
-
-## Whether a part still keeps the field [param key]: one freed before this card (a panel taken down)
-## keeps it no more, and the field is the document's again.
-func _kept(key: String) -> bool:
-	if not _handed.has(key):
-		return false
-	if (_handed[key]["read"] as Callable).is_valid() and (_handed[key]["write"] as Callable).is_valid():
-		return true
-	_handed.erase(key)
-	return false
-
-
-## The handed fields' boxes from what keeps them, unless one is being typed in.
-func _refresh_handed() -> void:
-	for k: Variant in _handed.keys():
-		var e: LineEdit = _field_edits.get(k)
-		if not _kept(k) or e == null or e.has_focus():
-			continue
-		var v: Variant = (_handed[k]["read"] as Callable).call()
-		e.editable = v != null
-		e.placeholder_text = "none" if v != null else String((FIELDS[k] as Dictionary).get("wait", "none"))
-		var t := str(v) if v != null else ""
-		if e.text != t:
-			e.text = t
+	if doc.set_field(key, text) and follow and not text.is_empty():
+		doc.rename_to(NoteStore.path_for(doc.doc_path(), text))
+	_refresh()
+	return ""
 
 
 func _process(_dt: float) -> void:
@@ -634,7 +558,7 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	foot.add_child(close)
 
 
-## Recount the card and refresh what depends on the text: the summary, the window title and
+## Recount the card and refresh what depends on the text: the words' entry, the window title and
 ## the speakers already in the script (each a one-click cue).
 func _refresh() -> void:
 	if text_edit == null:
@@ -647,22 +571,25 @@ func _refresh() -> void:
 		"Kept by Ghost Notes alone, in no file. Save… writes it into one."
 	_window.title = "%s - %s" % [_wording("window", "Copies"), source]
 	_tabs.set_tab_title(0, source.get_basename() if doc.is_sync() else _wording("window", "Copies"))
-	for k: Variant in _field_edits:
-		var e: LineEdit = _field_edits[k]
-		if not e.has_focus() and not _handed.has(k):
-			e.text = doc.field(k)
-	_refresh_handed()
+	_names.refresh()
 	var spoken := Manuscript.unspoken(text)
+	CopiesList.mark(copies.own, "brief" if _mode == "table" else "script", _wording("window", "Script").to_lower())
 	var parts := PackedStringArray([_count(Manuscript._rx("\\S+").search_all(spoken).size(), "word")])
 	if _mode in ["generative", "table"]:
 		var names := Manuscript.speakers(text)
-		parts.append(_count(names.size(), "voice"))
+		if not names.is_empty():
+			parts.append(_count(names.size(), "voice"))
 		var pics := Manuscript.images(text).size()
 		if pics > 0:
 			parts.append(_count(pics, "picture"))
 		if _palette != null:
 			_palette.take_text(text)
-	_summary.text = " · ".join(parts)
+	var more := String(counted.call()) if counted.is_valid() else ""
+	if not more.is_empty():
+		parts.append(more)
+	var named := title_or_name()
+	copies.own.name_label.text = named if not named.is_empty() else source
+	copies.own.line_label.text = " · ".join(parts)
 	TextField.show_words(_preview, NoteStore.plain_of(text), _wording("placeholder", "Take a note…"))
 
 

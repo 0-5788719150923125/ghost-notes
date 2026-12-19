@@ -1,0 +1,18 @@
+{
+	"line": "A power pole: a tall post with a crossarm and its insulators, its arm across the way it faces. Lines may be strung to it. Parts: wood, cap.",
+	"materials": {"cap": {"color": "#b9c4bd", "kind": "ceramic"}, "wood": {"color": "#6b5540", "kind": "wood"}},
+	"name": "a power pole",
+	"thing": {"holds": [[-42, 290.5, 4], [-21, 290.5, 4], [21, 290.5, 4], [42, 290.5, 4]], "name": "a power pole",
+		"parts": [
+			{"at": [0, 0, 0], "material": "wood",
+				"profile": [[0, 0], [4.6, 0], [3.2, 294], [0, 294]], "shape": "lathe", "sides": 6},
+			{"at": [0, 280, 4], "material": "wood", "round": 0, "shape": "box", "size": [92, 4.5, 4.5]},
+			{"at": [-42, 284.5, 4], "material": "cap",
+				"profile": [[0, 0], [1.6, 0], [1.2, 6], [0, 6]], "shape": "lathe", "sides": 5},
+			{"at": [-21, 284.5, 4], "material": "cap",
+				"profile": [[0, 0], [1.6, 0], [1.2, 6], [0, 6]], "shape": "lathe", "sides": 5},
+			{"at": [21, 284.5, 4], "material": "cap",
+				"profile": [[0, 0], [1.6, 0], [1.2, 6], [0, 6]], "shape": "lathe", "sides": 5},
+			{"at": [42, 284.5, 4], "material": "cap",
+				"profile": [[0, 0], [1.6, 0], [1.2, 6], [0, 6]], "shape": "lathe", "sides": 5},
+			{"at": [0, 294, 0], "material": "cap", "profile": [[0, 0], [1.6, 0], [1.2, 5], [0, 5]], "shape": "lathe", "sides": 5}]}}

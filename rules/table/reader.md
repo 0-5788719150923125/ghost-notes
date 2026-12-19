@@ -62,7 +62,7 @@ The spread: {{spread_name}}, {{spread_size}} cards:
 The episode's beats, in order, between your intro and your close:
 {{/cardless}}
 {{#each positions}}
-{{n}}. {{name}} - {{asks}}{{#how}} ({{how}}){{/how}}
+{{n}}. {{name}} - {{asks}}{{#how}} ({{how}}){{/how}}{{#cast}} [heard: {{cast}}]{{/cast}}
 {{/each}}
 {{^cardless}}
 The deck: "{{deck_name}}". On the table: {{surface}}. Also on it: {{on_the_table}}, set out before the
@@ -200,6 +200,9 @@ AFTER YOUR LAST WORD: {{after}}
 
 # intro
 
+{{#cast_first}}
+HEARD HERE, and nobody else: the people of the first beat - {{cast_first}}.
+{{/cast_first}}
 {{#cardless}}
 NOW: the video opens. Welcome the viewer to "{{title}}" the way the brief says, and set up this episode and
 who it is for. The beats follow yours, in order: lead into the first of them as your words go on, never by
@@ -226,6 +229,9 @@ AFTER YOUR LAST WORD: {{after}}
 {{! THE CLOSE: every card face up on the table }}
 # close
 
+{{#cast_last}}
+HEARD HERE, and nobody else: the people of the last beat - {{cast_last}}.
+{{/cast_last}}
 {{#cardless}}
 NOW: the last beat is done. Pull the episode together in the light of everything you have said, and close it
 the way the brief says the show closes.
@@ -421,6 +427,10 @@ has: the next passage opens with it done.
 # beat
 
 NOW: beat {{k}}, "{{position}}" - {{asks}}.
+{{#cast}}
+HEARD IN THIS BEAT, and nobody else: {{cast}}. Open on the cue of whoever speaks first.
+{{> small_stories}}
+{{/cast}}
 {{#work_acts}}
 {{> work_list}}
 {{/work_acts}}
@@ -429,6 +439,15 @@ Begin it in your own way, not the way you began the beat before: if your last pa
 alike, this one opens and ends otherwise.
 {{/not_first}}
 AFTER YOUR LAST WORD: {{after}}
+
+{{! An episode of more than one small story ({{cast}} on its beats): told with the beat, so no other episode's rules change }}
+# small_stories
+
+The beats may hold more than one small story: different people, somewhere else in the same place, talking about something
+of their own. Coming to new people, drop in on them mid-conversation, as someone passing under a window would: no
+greeting, no introduction, a name said the way friends say one, and within a line or two it is plain what matters to
+them. Leaving them, stop on a line that hangs or lands; never sum up and never hand over. Coming back to people heard
+before, they have gone on talking meanwhile. Nobody in one story knows they are in an episode with another.
 
 {{! THE VIDEO'S CHAPTERS (the user, 2026-10-31, of the-quiet-crucible 841899's description - "0:00 Intro, 1:58
 The Card from the Tin - Lighting a New Furnace, 9:14 The spread": a seven-minute brew in one chapter, and a

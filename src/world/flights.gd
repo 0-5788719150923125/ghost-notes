@@ -18,6 +18,9 @@ class_name Flights
 ## kind marked `deck` is flown up in it, and now and then one marked `high` is flown at its height. Every arrival starts outside
 ## the city, past where a camera circling it stands, and every leaving ends there.
 ##
+## A world may be wider than any eye sees, so where the shots are known ahead some appearances are a crossing of the frame itself
+## ([method before_eye]).
+##
 ## A flight ([Flight]) is a curve through waypoints in time - Hermite, its velocity at each waypoint the mean of the chords either
 ## side weighted by their times, so neither speed nor heading ever jumps - each leg timed by the pace it is flown at; or another's
 ## flight with a place kept by it. Over it each agent wanders a little at random, as much as its `wander` says: slow drifts drawn
@@ -129,6 +132,8 @@ class Flier:
 	var often := 120.0
 	var stay := 12.0
 	var wander := 0.0
+	## The largest it is ever seen, a share of the frame's width: never nearer the eye than that. 0: as it comes.
+	var seen := 0.0
 	var weights := {}
 
 
@@ -422,6 +427,182 @@ static func plan(seed: int, fliers: Array[Flier], box: AABB, until: float, deck 
 		last = routine
 		t = maxf(a.end + gap * BETWEEN, t + gap * r.randf_range(0.7, 1.3))
 		i += 1
+	return out
+
+
+## How much of the frame's width a flier is as it crosses it, how far past its sides it comes in and goes out (half widths), and
+## how long it takes at least and at most (s).
+const SHOWN_SIZE := 0.5
+const SHOWN_PAST := 1.9
+const SHOWN_TIME := Vector2(5.0, 9.0)
+## Once in how many of its comings an agent crosses the frame, and the most times a show.
+const SHOWN_ONE_IN := 2.0
+const SHOWN_MOST := 8
+## How much oftener an agent kept at a distance ([member Flier.seen]) crosses: what it loses by never coming near.
+const FAR_OFTENER := 2.0
+## How often its size in the frame is asked over an appearance (s), and how far past the frame's sides still counts (half widths).
+const SIZED_EVERY := 0.5
+const SIZED_PAST := 1.3
+## How many ways a crossing is tried before that stretch of the show goes without.
+const SHOWN_TRIES := 160
+## One kept far off comes in from this much past the frame's side, its way free to climb, sink and come nearer between these
+## shares of how deep it crosses.
+const FAR_PAST := 1.3
+const FAR_DEEP := Vector2(0.85, 1.9)
+
+
+## [param plan] with some appearances in place of those they meet: one flier crossing the frame in a shot of [param shots], in at
+## one side and out at the other, as large in it as [constant SHOWN_SIZE] says - wherever the eye is, so a world too wide to meet
+## anything in by chance still shows what flies over it. At least one a show, and as often as they come ([constant SHOWN_ONE_IN]),
+## spread over its [param length] seconds, drawn by [param seed]; never through what stands ([param sky], null for none). One kept
+## at a distance ([member Flier.seen]) has no appearance that would bring it nearer.
+static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: ShownShots, seed: int, length: float,
+		sky: Skyline = null) -> Array[Appearance]:
+	var rate := 0.0
+	for f in fliers:
+		for k: String in f.weights:
+			if float(f.weights[k]) > 0.0:
+				rate += (FAR_OFTENER if f.seen > 0.0 else 1.0) / maxf(f.often, 1.0)
+				break
+	if rate <= 0.0 or length < SOONEST + SHOWN_TIME.x:
+		return plan
+	var many := clampi(roundi(length * rate / SHOWN_ONE_IN), 1, SHOWN_MOST)
+	var out := plan.filter(func(a: Appearance) -> bool: return not _too_near(a, fliers, shots) and not _through(a, fliers, sky))
+	for i in many:
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([seed, "before the eye", i])
+		var part := Vector2(SOONEST + (length - SOONEST) * float(i) / float(many), SOONEST + (length - SOONEST) * float(i + 1)
+			/ float(many))
+		for _n in SHOWN_TRIES:
+			var lead := _leader(r, fliers)
+			var a := _crossing(shots, part, fliers[lead], lead, r, sky)
+			if a == null:
+				continue
+			out = out.filter(func(b: Appearance) -> bool: return b.end < a.start or b.start > a.end)
+			out.append(a)
+			break
+	out.sort_custom(func(a: Appearance, b: Appearance) -> bool: return a.start < b.start)
+	return out
+
+
+# Whether any of [param fliers] would fly through the band of a world bent onto one ([method Skyline.meets]) in [param a].
+static func _through(a: Appearance, fliers: Array[Flier], sky: Skyline) -> bool:
+	if sky == null:
+		return false
+	for k: int in a.flights:
+		var flight := a.flights[k] as Flight
+		var t := flight.begins()
+		var was := flight.at(t)
+		while t < flight.ends():
+			t += SIZED_EVERY
+			var now := flight.at(t)
+			if sky.meets(was, now, fliers[k].length * CLEAR):
+				return true
+			was = now
+	return false
+
+
+# Whether [param a] brings any of [param fliers] larger into the frame of [param shots] than it is to be seen.
+static func _too_near(a: Appearance, fliers: Array[Flier], shots: ShownShots) -> bool:
+	for k: int in a.flights:
+		var f := fliers[k]
+		if f.seen <= 0.0:
+			continue
+		var flight := a.flights[k] as Flight
+		var t := maxf(flight.begins(), 0.0)
+		while t <= flight.ends():
+			if size_seen(flight.at(t), f.length, shots.eye.call(t) as EyeShot, shots.aspect) > f.seen:
+				return true
+			t += SIZED_EVERY
+	return false
+
+
+## How much of the frame's width what is [param long] (m) at [param p] fills, seen by [param s] in a frame [param aspect] wide by
+## tall; 0 out of it.
+static func size_seen(p: Vector3, long: float, s: EyeShot, aspect: float) -> float:
+	var q := s.transform().affine_inverse() * p
+	if q.z >= 0.0:
+		return long if q.length() < long else 0.0
+	var wide := wide_of(s, aspect)
+	if absf(q.x) > -q.z * wide * SIZED_PAST + long or absf(q.y) > -q.z * wide / aspect * SIZED_PAST + long:
+		return 0.0
+	return long / (-q.z * 2.0 * wide)
+
+
+## Half of what [param s] sees across at a meter off, in a frame [param aspect] wide by tall.
+static func wide_of(s: EyeShot, aspect: float) -> float:
+	var half := tan(deg_to_rad(s.fov * 0.5))
+	return half if Cameras.keep(aspect) == Camera3D.KEEP_WIDTH else half * aspect
+
+
+# Flier [param f] (the [param k]th) crossing the frame within [param part] of the show (s), as [param r] draws it; null where the
+# shot drawn is too short or what stands is in the way.
+static func _crossing(shots: ShownShots, part: Vector2, f: Flier, k: int, r: RandomNumberGenerator, sky: Skyline) -> Appearance:
+	var fits := PackedVector2Array()
+	var weights := PackedFloat32Array()
+	# (it comes nearest at this share of how deep it crosses)
+	const NEAREST := 0.8
+	var size := f.seen * NEAREST if f.seen > 0.0 else SHOWN_SIZE
+	# (one far off crosses more of the sky, and is let take as much longer)
+	var past := FAR_PAST if f.seen > 0.0 else SHOWN_PAST
+	var own_time := past * f.length / size / maxf(f.speed, 0.02)
+	var least := clampf(own_time * 0.5, SHOWN_TIME.x, SHOWN_TIME.x * SHOWN_SIZE / size) if f.seen > 0.0 else SHOWN_TIME.x
+	for s in shots.spans:
+		# (a shot still coming out of the one before it is not yet its own)
+		var own := Vector2(maxf(s.x + 1.0, part.x), minf(s.y, part.y))
+		if own.y - own.x >= least:
+			fits.append(own)
+			weights.append(own.y - own.x)
+	if fits.is_empty():
+		return null
+	var here := fits[r.rand_weighted(weights)]
+	var mid_eye := shots.eye.call((here.x + here.y) * 0.5) as EyeShot
+	var wide := wide_of(mid_eye, shots.aspect)
+	var tall := wide / shots.aspect
+	var deep := f.length / (size * 2.0 * wide)
+	var took := clampf(own_time, least, minf(SHOWN_TIME.y * maxf(SHOWN_SIZE / size, 1.0), here.y - here.x))
+	var t0 := r.randf_range(here.x, here.y - took)
+	var sense := 1.0 if r.randf() < 0.5 else -1.0
+	var from_y := r.randf_range(0.1, 0.45)
+	var to_y := r.randf_range(0.2, 0.6)
+	var from_deep := 1.15
+	var to_deep := 1.15
+	if f.seen > 0.0:
+		from_y = r.randf_range(-0.5, 1.0)
+		to_y = r.randf_range(-0.5, 1.0)
+		from_deep = r.randf_range(FAR_DEEP.x, FAR_DEEP.y)
+		to_deep = r.randf_range(FAR_DEEP.x, FAR_DEEP.y)
+	var nearer := r.randf_range(NEAREST, 1.0)
+	const STEPS := 8
+	var flight := Flight.new()
+	for j in STEPS + 1:
+		var u := float(j) / STEPS
+		var at := t0 + took * u
+		var eye := (shots.eye.call(at) as EyeShot).transform()
+		var d := deep * lerpf(lerpf(from_deep, to_deep, u), maxf(nearer, minf(from_deep, to_deep) * NEAREST), sin(PI * u))
+		var p := eye * Vector3(sense * lerpf(-past, past, u) * wide * d,
+			(lerpf(from_y, to_y, u) - 0.12 * sin(PI * u)) * tall * d, -d)
+		if sky != null and p.y < sky.top_at(p.x, p.z) + f.length * CLEAR:
+			return null
+		if sky != null and (j > 0 and sky.meets(flight.points[j - 1], p, f.length * 0.6)
+				or j == STEPS / 2 and sky.meets((shots.eye.call(at) as EyeShot).eye, p, 0.0)):
+			return null
+		flight.points.append(p)
+		flight.times.append(at)
+	flight.vels.resize(STEPS + 1)
+	for j in STEPS + 1:
+		var a := maxi(j - 1, 0)
+		var b := mini(j + 1, STEPS)
+		flight.vels[j] = (flight.points[b] - flight.points[a]) / (flight.times[b] - flight.times[a])
+	_bend_through(flight)
+	flight.tracks = PackedStringArray(["cross"])
+	flight.track_times = PackedFloat32Array([t0])
+	flight.gone = t0 + took + f.length / maxf(flight.vels[STEPS].length(), 0.02) + 0.5
+	var out := Appearance.new()
+	out.routine = "cross"
+	out.start = t0 - 1.0
+	out.end = flight.gone
+	out.flights[k] = flight
 	return out
 
 
@@ -941,6 +1122,19 @@ static func spine(f: Flight, t: float, length: float) -> PackedVector4Array:
 	return out
 
 
+## How hard an agent [param length] (m) long works its wings flying [param f] at show time [param t], 0 gliding to 1 beating: hard
+## as it climbs or hangs nearly still, hardly as it comes down, and between them in spells of its own ([param own]).
+static func effort(f: Flight, t: float, length: float, own: float) -> float:
+	var v := Vector3.ZERO
+	for k in 3:
+		v += f.velocity(t + (float(k) - 1.0) * 0.35) / 3.0
+	var fast := v.length()
+	var climb := v.y / maxf(fast, 0.0001)
+	var spell := 0.5 + 0.35 * sin(t * 0.43 + own) + 0.25 * sin(t * 0.71 + own * 1.7)
+	var still := 1.0 - smoothstep(0.25, 0.8, fast / maxf(length, 0.001))
+	return clampf(smoothstep(0.25, 0.75, spell) + smoothstep(0.02, 0.3, climb) + still - smoothstep(0.08, 0.35, -climb), 0.0, 1.0)
+
+
 ## The box [param spine] fills, grown by what stands off it on an agent [param length] long: what it is drawn within.
 static func bounds(spine: PackedVector4Array, length: float) -> AABB:
 	if spine.is_empty():
@@ -948,4 +1142,4 @@ static func bounds(spine: PackedVector4Array, length: float) -> AABB:
 	var box := AABB(Vector3(spine[0].x, spine[0].y, spine[0].z), Vector3.ZERO)
 	for p in spine:
 		box = box.expand(Vector3(p.x, p.y, p.z))
-	return box.grow(length * 0.25)
+	return box.grow(length * 0.8)

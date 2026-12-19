@@ -26,6 +26,7 @@ const KIND := "skybox"
 var _quad: MeshInstance3D = null
 var _mat := ShaderMaterial.new()
 var _asks := Callable()
+var _bands := Callable()      # the ribbon the world is bent onto, if it is
 var _seed := 0
 var _dials := {}
 var _read := false
@@ -59,6 +60,8 @@ func sky_now() -> SkyLook:
 func took_parts() -> void:
 	var who: Object = format.answerer("episode_sky")
 	_asks = Callable(who, "episode_sky") if who != null else Callable()
+	var bands: Object = format.answerer("ribbon_under")
+	_bands = Callable(bands, "ribbon_under") if bands != null else Callable()
 
 
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
@@ -79,12 +82,12 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		_dress(SkyField.tuned(asked, _dials, _seed))
 	if _sky == null:
 		return
-	var t := format.feed.show_time() if format.feed != null else 0.0
+	var t := format.feed.whole_time() if format.feed != null else 0.0
 	_mat.set_shader_parameter("clock", t)
 	var moment := int(t / HELD)
 	if _sky.later != null and moment != _when:
 		_when = moment
-		var length := format.feed.show_length() if format.feed != null else 0.0
+		var length := format.feed.whole_length() if format.feed != null else 0.0
 		_now = _sky.at(clampf(float(moment) * HELD / length, 0.0, 1.0) if length > 0.0 else 0.0)
 		_shine()
 
@@ -113,7 +116,8 @@ func _dress(sky: Dictionary) -> void:
 	for n in format.world_root.find_children("*", "DirectionalLight3D", true, false):
 		var light := n as DirectionalLight3D
 		if light.name == String(setting("key")) or light.name == String(setting("fill")):
-			_lights.append([light, light.transform, light.light_color, light.light_energy, light.visible])
+			_lights.append([light, light.transform, light.light_color, light.light_energy, light.visible,
+				light.light_angular_distance, light.shadow_blur, light.shadow_bias, light.shadow_normal_bias])
 			if light.name == String(setting("fill")):
 				light.visible = false
 			else:
@@ -129,7 +133,7 @@ func _shine() -> void:
 	_env.glow_bloom = _shone.y * _now.bloom
 	_env.glow_hdr_threshold = lerpf(1.25, _shone.z, _now.bloom)
 	if _light != null and is_instance_valid(_light):
-		_now.shine_on(_light)
+		_now.shine_on(_light, _bands.is_valid() and _bands.call() != null)
 	_draw()
 
 
@@ -147,6 +151,10 @@ func _give_back() -> void:
 			light.light_color = row[2]
 			light.light_energy = row[3]
 			light.visible = row[4]
+			light.light_angular_distance = row[5]
+			light.shadow_blur = row[6]
+			light.shadow_bias = row[7]
+			light.shadow_normal_bias = row[8]
 	_lights = []
 	_env = null
 	_was = null
@@ -155,9 +163,15 @@ func _give_back() -> void:
 func _draw() -> void:
 	if _quad == null or not is_instance_valid(_quad):
 		_quad = SkyLook.quad(_mat)
+		_quad.add_to_group(LensFlare.SKY_SUNS)
 		format.world_root.add_child(_quad)
 	_quad.visible = true
 	_now.draw(_mat, _seed)
+	# (the sun a lens flares at)
+	_quad.set_meta(&"toward", _now.toward_sun())
+	_quad.set_meta(&"color", _now.sun)
+	_quad.set_meta(&"radius", deg_to_rad(_now.sun_size) * 0.5)
+	_quad.set_meta(&"bright", clampf(_now.light, 0.0, 1.0) if _now.sun_size > 0.0 and _now.sun_height > -0.02 else 0.0)
 
 
 ## The Environment's fog and air dressed again: they are lit by what the world is lit by.

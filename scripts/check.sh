@@ -100,7 +100,8 @@ GPU=(clown_anchor_check clown_coat_check clown_controls_check clown_coverage_che
 	splat_head_check table_shadow_check table_lens_check ribbon_check puppeteer_tools_check sheet_light_check
 	dispatch_redact_check ornament_compile_check studio_screen_check sheet_shade_check popup_light_check
 	prop_viewer_shadow_check faces_check sheet_check surface_still_check shaders_ahead_check
-	instanced_props_check)
+	instanced_props_check undergrowth_check ranges_check cumulus_band_check small_life_check world_polish_check
+	world_look_check frame_blend_check)
 
 gpu=0
 keep=0

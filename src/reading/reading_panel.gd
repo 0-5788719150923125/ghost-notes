@@ -131,7 +131,7 @@ var _format_rows := {}
 var note_path := ""
 
 ## Set by main: (from: String, to: String) -> String - the note was saved into another file (its
-## Script card's Save…), which is the note from here on; returns what became of the file it left.
+## Copies card's Save…), which is the note from here on; returns what became of the file it left.
 var note_moved: Callable
 
 ## Set by main: (path: String) -> void - open the note again, as what a component attached to it
@@ -176,7 +176,7 @@ var _cue_tried: Array = []               # the edit and the Stop the last cue wa
 ## cast): the workspace's (its row's `section`). A synced document's settings are not per mode: its blocks are
 ## the components' ([method _doc_blocks]), so two panels reading one chapter share its voice.
 var _section := "generative"
-## The mode its Script card works in - its rows, wording and marks ([method Components.script_mode]): a table's
+## The mode its Copies card works in - its rows, wording and marks ([method Components.script_mode]): a table's
 ## is "table", though its settings keep the section "cards".
 var _mode := "generative"
 
@@ -197,7 +197,6 @@ var _song_card: SoundCard = null   # the note's Sound, whose song is laid under 
 ## What the note has many of, as its Distributions card keeps it (`() -> Dictionary`, its block `distributions`): the crowd it is
 ## heard with ([method crowd_mix]) and its sets of colors. None, as each episode drew it.
 var distributions := Callable()
-var _level_heard := 0.0            # the voices' Level as last seen, so a kept take playing says when it moves
 
 ## What each card adds to the document a format is drawn from, beside the format's ([member publish]): a card's block key ->
 ## `() -> Dictionary`, merged in ([method book_document]) - the Environment card's `environment`. A card hands its own; none
@@ -334,16 +333,10 @@ func _process(delta: float) -> void:
 	_process_persist()
 	_plan_landed()
 	_cue_tick()
-	# the take heard at its input gain (the voices' Level is in it, against what is laid under them: [method
-	# ReadingCast.voice_gain])
-	var heard_db := _take_gain()
+	# the take heard at its input gain and the voices' Level, against what is laid under them ([UnderTake])
+	var heard_db := take_gain() + (maxf(linear_to_db(_cast.voice_gain()), -80.0) if take_playing() else 0.0)
 	if not is_equal_approx(Spectrum.take_db, heard_db):
 		Spectrum.take_db = heard_db
-	# ...so a kept take playing is as it was joined: the voices' Level moved, it says so (Stop, then Play, says it live)
-	if not is_equal_approx(_level_heard, _cast.level_db()):
-		_level_heard = _cast.level_db()
-		if take_playing():
-			_stream.mark_stale()
 		# the audition whether or not a reading plays: it is not part of one, and would otherwise never be noticed to
 		# have finished
 	_audition.tick()
@@ -476,14 +469,8 @@ func _build_panel() -> void:
 	_seek_timer.wait_time = SEEK_SETTLE
 	_seek_timer.timeout.connect(_stream.seek_now)
 	add_child(_seek_timer)
-		# what produces the text comes before the voice that reads it (a table show's episode)
+		# what produces the text comes before the voice that reads it (a table show's episodes, on the Copies card)
 	_note_cards(true)
-		# a show that names its episodes keeps the Script card's Episode: the picked one's title
-	if not publish.note_is_episode():
-		_writer.hand_field("episode", func() -> Variant: return publish.episode_title(),
-			func(t: String) -> String: return publish.name_episode(t), episode_changed)
-		_writer.hand_field("hook", func() -> Variant: return publish.episode_hook(),
-			func(t: String) -> String: return publish.hook_episode(t), episode_changed)
 		# the rest are the note's: the Voice ([VoiceCard], the cast this panel reads), the Format, the
 		# Look, the bookends...
 	_note_cards(false)
@@ -504,7 +491,7 @@ func _build_panel() -> void:
 	_pipeline.put_on(_panel)
 	# ...the show audit last in it, once what an export plays is made ([AuditSteps])
 	_audit = AuditSteps.of({"feed": episode_feed, "note": func() -> String: return note_path, "blocked": export_blocked,
-		"take": audit_take, "plan": show_plan})
+		"quiet": _audit_may, "take": audit_take, "plan": show_plan})
 	_audit.section.episode = episode_feed
 	_pipeline.add(_audit.section)
 	# ...and what the app makes by itself so Play never waits ([WarmUp]), the voice ahead first
@@ -547,7 +534,7 @@ func _note_cards(producers: bool) -> void:
 	var with := {"reading": true, "workspace": self, "cast": _cast, "blocks": _blocks, "reshape": _reshape, "attached": have,
 		"provides": Components.provided(have), "path": note_path, "folder": NoteUpload.folder_of(note_path),
 		"brought": Components.brought_by(_note_words()), "show_sounds": func() -> Array: return sound_sections,
-		"song_of": NoteSong.of_title, "things": things}
+		"song_of": NoteSong.of_title, "things": things, "copies": _writer}
 	var fmt: Variant = _blocks.get("format")
 	var rows: Array = []
 	for key: Variant in have:
@@ -969,7 +956,7 @@ func _note(msg: String) -> void:
 # these few things by name - never its own members.
 
 
-## A block as it stands now, for a card that reads another component's without naming its card (the Episode card
+## A block as it stands now, for a card that reads another component's without naming its card (a show's episodes
 ## reads the Direction, [method Direction.text_of]): the card's own as it is (what [method _doc_capture] would
 ## write) where that card is up, else the note's as it was opened, else {}.
 func block_now(key: String) -> Dictionary:
@@ -980,7 +967,12 @@ func block_now(key: String) -> Dictionary:
 	return stored if stored is Dictionary else {}
 
 
-## The document the script card holds (the note, or a draft).
+## The note's Copies card: its words, and the entries listed on it.
+func writer() -> ScriptWriter:
+	return _writer
+
+
+## The document the Copies card holds (the note, or a draft).
 func doc_source() -> DocSource:
 	return _doc
 
@@ -1001,7 +993,7 @@ func section() -> String:
 	return _section
 
 
-## The mode its Script card works in ([member _mode]): what marks its words may carry.
+## The mode its Copies card works in ([member _mode]): what marks its words may carry.
 func script_mode() -> String:
 	return _mode
 
@@ -1723,11 +1715,38 @@ func export_take() -> String:
 	var path: String = _kept_copy(kept, body) if not kept.is_empty() else ""
 	if path.is_empty():
 		path = await _render_take()
+	if not path.is_empty():
+		path = await _lay_under(path)
 	if _note_upload != null and not path.is_empty():
 		await _note_upload.settled()
 	var said := publish.after_take(path)
 	if not said.is_empty():
 		_set_status(said)
+	return path
+
+
+## What is laid under the reading as it stands, the voices at their Level, laid into the export's own take at [param path]
+## ([method UnderTake.lay]). Its path, "" where it could not be.
+func _lay_under(path: String) -> String:
+	var env := bed.of(true).bed(int(HeardWave.wav_info(path).get("rate", _sr)), 0.0)
+	var gain := _cast.voice_gain()
+	if env == null and is_equal_approx(gain, 1.0):
+		return path
+	if env != null:
+		env.set_level(bed.level())
+		env.gain_db = bed.gain_db()
+	_set_status("Mixing in the place's sound...")
+	var box := [""]
+	var thread := Thread.new()
+	_take_threads.append(thread)
+	thread.start(func() -> void: box[0] = UnderTake.lay(path, env, gain), Thread.PRIORITY_LOW)
+	while thread.is_alive():
+		await get_tree().process_frame
+	thread.wait_to_finish()
+	_take_threads.erase(thread)
+	if not String(box[0]).is_empty():
+		_set_status("No take for the export: %s." % box[0])
+		return ""
 	return path
 
 
@@ -1765,6 +1784,14 @@ func _export_side(kept: String, body: String) -> Dictionary:
 	return side
 
 
+# Whether a show audit may begin by itself ([AuditSteps]): nothing plays, is made or is exported.
+func _audit_may() -> bool:
+	var shell := Shell.of(self)
+	var exporting := shell != null and shell.exporter != null \
+		and not String(shell.exporter.get(&"_state")) in ["idle", "done", "failed"]
+	return not exporting and not Spectrum.transport_playing() and can_export_take() and not _pipeline.busy()
+
+
 ## The take a show audit plays ([AuditSteps]), as an export would play it now: `{take, side}` - the episode's take kept for the
 ## words as they stand and the sidecar its copy plays with ([method _export_side]) - or `{error}`. Asked on a press.
 func audit_take() -> Dictionary:
@@ -1779,16 +1806,16 @@ func audit_take() -> Dictionary:
 
 
 ## What a take of [param body] (the words to read, by default) is said from, as a digest: the words, every voice's settings and
-## the record of the voice each is said in, the bookend and the place under it - everything [method _render_take] reads, the
-## note's own `say:` marks among them. Written in every take's sidecar (`sig`): a take kept whose `sig` is this one is the reading
-## as it would be said now. A voice read by name counts as what it says (the kept voice's fields, [method
-## ReadingCast.follow_library]), never by its name: a kept voice changed changes it, one renamed or made a note's own does not.
+## the record of the voice each is said in and the bookend - everything [method _render_take] reads, the note's own `say:` marks
+## among them, and nothing that is mixed as the take is heard ([UnderTake]: what is under the voices, and every Level). Written in
+## every take's sidecar (`sig`): a take kept whose `sig` is this one is the reading as it would be said now. A voice read by name
+## counts as what it says (the kept voice's fields, [method ReadingCast.follow_library]), never by its name: a kept voice changed
+## changes it, one renamed or made a note's own does not.
 func take_sig(body := "") -> String:
 		# ...the words as they stand, never pulled: a pull reads the file and lays its blocks over every card, and a row
 		# asks this at every refresh (panel_fit_check)
 	var b := (Macros.dated(walk.body(_doc.shown() if _doc != null else "")) if body.is_empty() else body).strip_edges()
 	var cast := _cast.capture()
-	# (the Level counts below, and only where it is not 0, so takes kept at 0 stay the reading)
 	cast.erase("level")
 	var records := {}
 	var voices: Dictionary = cast.get("voices", {}) if cast.get("voices") is Dictionary else {}
@@ -1798,19 +1825,13 @@ func take_sig(body := "") -> String:
 		for v: Variant in _cast.voice_meta:
 			if String((v as Dictionary).get("id", "")) == id:
 				records[id] = v
-	var parts := [b, cast, records, Director.intro_hold, Director.outro_hold, bed.of(true).key, bed.level()]
+	var parts := [b, cast, records, Director.intro_hold, Director.outro_hold, "voices alone"]
 	# ...and the length it is held to, where the Intro and outro set one
 	if Director.video_length > 0.0:
 		parts.append(["length", Director.video_length])
-	# ...and the voices' Level, joined into the take against what is laid under them
-	if absf(_cast.level_db()) > 0.001:
-		parts.append(["voice level", _cast.level_db()])
 	# ...and the fade its sound goes out by at the end of an outro hold ([method ShowFeed.end_gain])
 	if Director.outro_hold > 0.0:
 		parts.append(["end fade", ShowFeed.END_FADE])
-	# ...and the Environment's Level, where it is set (the bed is in the take)
-	if absf(bed.gain_db()) > 0.001:
-		parts.append(["bed gain", bed.gain_db()])
 	# ...and how the note says its words where the words read do not say them (an episode's script is read with its brief's `say:`
 	# marks, [method _plan_ask]): a mark added to the brief says the take again
 	var told := ReadingPlan.said_in(_text.text if _text != null else "")
@@ -1848,7 +1869,7 @@ func take_sig(body := "") -> String:
 
 ## The input gain of the take playing (its sidecar's `gain_db`; 0 for none, or for one made before takes had one), read once a
 ## take.
-func _take_gain() -> float:
+func take_gain() -> float:
 	var path := _stream.take_path if _stream != null else ""
 	if path != _gain_of:
 		_gain_of = path
@@ -1885,7 +1906,7 @@ var _sig_parts: Array = []
 ## Which parts of [param body]'s take signature differ from those a take kept at [param side_path] was made with: their names, for
 ## the log.
 func sig_changes(body: String, side_path: String) -> PackedStringArray:
-	var names := ["words", "voices", "voice records", "intro hold", "outro hold", "place", "place level", "said", "head phrases",
+	var names := ["words", "voices", "voice records", "intro hold", "outro hold", "what it holds", "said", "head phrases",
 		"ears", "head feel"]
 	take_sig(body)
 	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(side_path)) if FileAccess.file_exists(side_path) else null
@@ -2002,22 +2023,15 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 			_set_status("Gathering the take: %d of %d…" % [i + 1, chunks.size()])
 			await get_tree().process_frame
 			t0 = Time.get_ticks_msec()
-		# The place, under the whole take (its first sample at show time 0, since the take carries its own bookend), so
-		# the export hears the gusts the render shows: made here, mixed on the worker.
-	var env := bed.of(true).bed(_sr, 0.0)
-	if env != null:
-		env.set_level(bed.level())
-		env.gain_db = bed.gain_db()
 	for who: Variant in join_speakers(chunks):
 		if not cfgs.has(who):
 			cfgs[who] = _cast.cfg_of(who)
 	if bool(stop.get("stop", false)):
 		return _take_stopped(parts)
-	var box := {"at": 0, "mixing": false}
+	var box := {"at": 0}
 	var job := {"chunks": chunks, "parts": parts, "cfgs": cfgs, "turn": turn, "head": head, "intro": intro, "outro": outro,
 		"length": Director.video_length,
-		"voice_gain": _cast.voice_gain(),
-		"fade": fade_len, "seed": hash(body), "env": env, "path": take_dir + "/take_%d.wav" % stamp, "sr": _sr, "body": body,
+		"fade": fade_len, "seed": hash(body), "path": take_dir + "/take_%d.wav" % stamp, "sr": _sr, "body": body,
 			"bank": head_bank(), "feel": head_feel()}
 		# ...on a thread of its own, never the pool's: minutes of work in one of the pool's few low-priority places leave what the
 		# table and the reading queue there, and whatever waits on it, waiting as long
@@ -2025,11 +2039,9 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 	_take_threads.append(thread)
 	thread.start(func() -> void: _join_take(job, box), Thread.PRIORITY_LOW)
 	while thread.is_alive():
-		# (the sentences are joined quickly; the voice placed and the room laid under it is the long part, told in the take's own
-		# time)
+		# (the sentences are joined quickly; the voice placed in its room is the long part, told in the take's own time)
 		var placed := float(box.get("placed", -1.0))
-		_set_status(("Mixing in the place's sound...") if bool(box["mixing"]) else
-			("Placing the voice: %s of %s…" % [Clock.text(placed), Clock.text(float(box.get("whole", 0.0)))]) if placed
+		_set_status(("Placing the voice: %s of %s…" % [Clock.text(placed), Clock.text(float(box.get("whole", 0.0)))]) if placed
 				>= 0.0 else
 			"Joining the take: %d of %d…" % [mini(int(box["at"]) + 1, chunks.size()), chunks.size()])
 		await get_tree().process_frame
@@ -2063,7 +2075,8 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 	Files.write_text(path.get_basename() + ".json", JSON.stringify({
 		"words": words, "phones": phones, "bookend": {"in": intro, "out": outro}, "sig": take_sig(body),
 			"sig_parts": _sig_parts.duplicate(),
-		"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain, "cut": int(box.get("cut", 0))}))
+		"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain, "cut": int(box.get("cut", 0)),
+		"fade": box.get("fade", [])}))
 	var cut := Episode.cut_said(int(box.get("cut", 0)))
 	_set_status("Rendered %.1fs for export (%.0fs intro, %.0fs outro).%s" % [spoken, intro, outro,
 		"" if cut.is_empty() else "  ⚠ " + cut])
@@ -2202,20 +2215,11 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 	# the recorder's input gain: the voice brought to [constant VOICE_LOUDNESS] as a microphone's gain would bring it (what is
 	# laid under it after is not what it is set by)
 	box["gain_db"] = clampf(VOICE_LOUDNESS - loudness_of(wet, int(job["sr"])), GAIN_LEAST, GAIN_MOST)
-	# the voices at their Level against what is laid under them
-	var voice_gain := float(job.get("voice_gain", 1.0))
-	if not is_equal_approx(voice_gain, 1.0):
-		for i in wet.size():
-			wet[i] *= voice_gain
-	var env: SoundBed = job["env"]
-	if env != null:
-		box["mixing"] = true
-		wet = env.mix(wet)
-		leans = true          # the place is stereo
-		# ...faded after the effects, so the room and the ambience bed go down with the voice
+	# faded after the effects, so the room and the ambience bed go down with the voice
 	if fade_end >= 0:
 		var f0 := join.fade_at
 		var fade_n := fade_end - f0
+		box["fade"] = [float(f0) / float(sr), float(fade_n) / float(sr)]
 		for i in range(f0, wet.size()):
 			var u := float(i - f0) / maxf(1.0, float(fade_n))
 			wet[i] *= 0.0 if u >= 1.0 else 0.5 + 0.5 * cos(PI * u)

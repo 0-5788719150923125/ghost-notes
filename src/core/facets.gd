@@ -10,10 +10,11 @@ class_name Facets
 ## What a thing has set is kept by [Things]; this says what it may be, and how a form shows it ([method fields]: each field
 ## `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread`
 ## names the maps a block of it once kept nested ([method migrated]). Its `properties_of` lists rows kept elsewhere that are
-## properties of it too ([method laid]), each source laid after its own properties or before the one its `before` names: `rows`
-## a source of [constant SOURCES] by key; `take` the fields a row gives (all where it names none), `each` laid over every row,
-## `blurb_after` said after each blurb; and `per` another source, a property for each pair keyed `<per>_<row>` and shown while
-## the property `chosen_by` names is that one (`agx_exposure` while `tonemap` is `agx`).
+## properties of it too ([method laid]), each source laid after its own properties or before the one its `before` names: `rows` a
+## source of [constant SOURCES] by key; `take` the fields a row gives (all where it names none), `each` laid over every row,
+## `blurb_after` said after each blurb, a row's own default its `start` where `each` lays another; and `per` another source, a
+## property for each pair keyed `<per>_<row>` and shown while the property `chosen_by` names is that one (`agx_exposure` while
+## `tonemap` is `agx`).
 ##
 ## Read once, on first use, under a lock: a set stood on a worker reads its places' rows too. Pure after that.
 ##
@@ -31,7 +32,12 @@ const SOURCES := {
 ## What a card's declaration in data/cards/ holds ([Data], [FacetCard]): a view of one facet.
 const CARD := {"type": "record", "fields": {
 	"facet": {"type": "ref", "to": "facets", "required": true, "blurb": "The facet of the note it draws ([Facets])."},
-	"summary": {"type": "text", "blurb": "A line at the head of the card, leading its tooltip."},
+	"entries": {"type": "map", "blurb": "The properties its list holds together as one option ([FacetList]), each other its own.",
+		"of": {"type": "record", "fields": {
+			"label": {"type": "text", "required": true, "blurb": "Its name on the list."},
+			"blurb": {"type": "text", "required": true, "blurb": "What it does."},
+			"of": {"type": "list", "of": {"type": "key"}, "required": true,
+				"blurb": "Its properties, the one it is named for first."}}}},
 	"panel": {"type": "ref", "to": "panels",
 		"blurb": "A panel drawn below the rows that keeps its own key of the block ([constant PANELS])."}}}
 ## The panels a card may hold below its rows ([FacetCard]), by the key of the block each keeps (its script's `KEY`).
@@ -49,6 +55,7 @@ const SCHEMA := {"type": "record", "fields": {
 			"blurb": {"type": "text", "required": true, "blurb": "What it does."},
 			"default": {"blurb": "The thing as it is made: a value equal to it is no value ([method as_made])."},
 			"unset": {"blurb": "Where it is made where that is not its default; null: the show makes it."},
+			"start": {"blurb": "Where it stands as it is put on a list ([FacetList]), where as made it does nothing."},
 			"min": {"type": "number", "blurb": "The least it may be."},
 			"max": {"type": "number", "blurb": "The most it may be."},
 			"step": {"type": "number", "blurb": "How its dial steps."},
@@ -123,7 +130,10 @@ static func _rows_of(of: Dictionary) -> Dictionary:
 			for f: Variant in of.get("take", row.keys()):
 				if row.has(f):
 					taken[f] = row[f]
-			taken.merge(of.get("each", {}) as Dictionary, true)
+			var each: Dictionary = of.get("each", {})
+			if row.has("default") and each.has("default"):
+				taken["start"] = row["default"]
+			taken.merge(each, true)
 			if of.has("blurb_after"):
 				taken["blurb"] = String(taken.get("blurb", "")) + String(of["blurb_after"])
 			if not p.is_empty():

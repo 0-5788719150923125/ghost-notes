@@ -18,6 +18,7 @@ const NOTES_LIST := "res://src/app/notes_list.gd"
 const FEEDBACK := "res://src/app/feedback.gd"
 const SHOWCASE := "res://src/app/showcase.gd"
 const AUTO_DOCS := "res://src/app/auto_docs.gd"
+const SUCCESSOR := "res://src/app/successor.gd"
 const SHOWCASE_RECORDER := "res://src/app/showcase_recorder.gd"
 const NOTE_PANEL := "res://src/app/note_panel.gd"
 const READING_PANEL := "res://src/reading/reading_panel.gd"
@@ -111,11 +112,14 @@ func _ready() -> void:
 		await get_tree().create_timer(3.0).timeout
 		get_tree().quit()
 		return
-	#`--defaults-snapshot`: the defaults the code falls back on written as a new snapshot where none holds them (NoteDefaults);
+	#`--write-defaults`: the defaults the code falls back on written to data/defaults.yaml where it differs (NoteDefaults), and
+	#what is wrong with any file under data/ said ([method Data.problems]);
 	#`--rewrite-notes [path ...]`: notes written once as a note keeps them now (NoteRewrite). Both read-only to the settings.
 	#(named by path: what they name, every card, would compile into every launch)
-	if args.has("--defaults-snapshot"):
-		get_tree().quit(int((load("res://src/app/note_defaults.gd") as Script).call(&"write_snapshot")))
+	if args.has("--write-defaults"):
+		for problem: String in Data.problems():
+			push_error("Data: " + problem)
+		get_tree().quit(int((load("res://src/app/note_defaults.gd") as Script).call(&"write")))
 		return
 	if args.has("--rewrite-notes"):
 		get_tree().quit(int((load("res://src/app/note_rewrite.gd") as Script).call(&"run", args)))
@@ -203,7 +207,7 @@ func _ready() -> void:
 		return
 	#`--bring-home <file or folder>`: notes kept elsewhere copied into the notes folder with all they have, then exit.
 	if args.has("--bring-home"):
-		get_tree().quit(await NoteHome.run_cli(_arg_value(args, "--bring-home")))
+		get_tree().quit(int(await _script("res://src/app/note_home.gd").call(&"run_cli", _arg_value(args, "--bring-home"))))
 		return
 	#`--episode-check <dir>`: print what is wrong with an episode as it stands, then exit; non-zero when
 	#anything is.
@@ -229,7 +233,7 @@ func _ready() -> void:
 	#The phone shell: on a phone, or with --handheld, only the notes list and editor - no
 	#stage, transport, furniture or agent.
 	if Boot.handheld():
-		add_child(preload("res://src/app/phone_shell.gd").new())
+		add_child(_script("res://src/app/phone_shell.gd").new() as Node)
 		return
 	#Before anything loads a show's shaders; a render waits for its frames anyway.
 	if Engine.get_write_movie_path().is_empty():
@@ -269,6 +273,8 @@ func _ready() -> void:
 		if _audit_run:
 			_render_audit = RenderAudit.new(_format, _arg_value(args, "--audit-file"), func() -> float: return Spectrum.current.time)
 			_render_audit.length = Spectrum.song_length()
+			if not _arg_value(args, "--audit-onto").is_empty():
+				_render_audit.onto(_arg_value(args, "--audit-onto"), float(_arg_value(args, "--audit-from")))
 			_render_audit.watch(self)
 		#`--from <seconds>`: render only a stretch from there (Stitch puts it back into the earlier export)
 		var from := float(_arg_value(args, "--from")) if not _arg_value(args, "--from").is_empty() else 0.0
@@ -297,11 +303,11 @@ func _ready() -> void:
 	if args.has("--showcase"):
 		add_child(_made(SHOWCASE_RECORDER, {"main": self, "work": _arg_value(args, "--showcase")}))
 		return
-	add_child(_script(SHOWCASE).new())
-	add_child(_script(AUTO_DOCS).new())
+	add_child(_made(SUCCESSOR, {"main": self, "taken": _begin_writing}))
 	Spectrum.song_finished.connect(_on_song_finished)
 	#every save kept from here on ([History]), what was kept before moved in the first time
-	History.begin()
+	if Settings.successor.is_empty():
+		_begin_writing()
 	_adopt_old_episodes()
 	#each note's format, moved once into its `format:` block
 	_adopt_old_media()
@@ -324,6 +330,32 @@ func _ready() -> void:
 		_begin_session()                 # CLI flags: straight into a song session
 	else:
 		_show_list()
+
+
+## What only a session that may write begins: the docs after the code, the history, what ghost installs (which began by itself,
+## but for one that took over from another).
+func _begin_writing() -> void:
+	History.begin()
+	_upkeep()
+	if not Settings.successor.is_empty():
+		Provisioner.begin()
+
+
+## The seconds a launch has to itself before its upkeep begins, at least.
+const SETTLED_S := 5.0
+
+
+## The upkeep of a launch, each its own process: the docs and the defaults written again ([AutoDocs]), the README's animation
+## ([Showcase]). Begun once the launch has settled - every script asked for ahead compiled - so none of it is waited for, or
+## takes the processor from what is.
+func _upkeep() -> void:
+	await get_tree().create_timer(SETTLED_S).timeout
+	var kept: Array[String] = [AUTO_DOCS, SHOWCASE]
+	ScriptsAhead.ask(kept)
+	while not ScriptsAhead.idle():
+		await get_tree().create_timer(1.0).timeout
+	for path in kept:
+		add_child(_script(path).new() as Node)
 
 
 # A CLI flag means "I know what I want" (authoring, automation, headless): boot straight into a song
@@ -1024,6 +1056,8 @@ func _process(delta: float) -> void:
 		get_tree().quit()
 		return
 	if _audit_run:
+		if _render_audit != null and _render_audit.parted:
+			get_tree().quit()
 		return
 	if _export_mode:
 		if _draw_watch.step(Engine.get_frames_drawn(), delta, Spectrum.current.time):
@@ -1086,6 +1120,8 @@ func _say_slow_frames(delta: float) -> void:
 
 ## How long a close may take before it is made hard ([method _arm_close_watch]): the reap waits up to 3 s for its sweep.
 const CLOSE_GRACE_MS := 8000
+## How long a close waits for what workers are at, everything saved by then.
+const CLOSE_WORK_MS := 500
 var _close_watch: Thread = null
 
 
@@ -1133,8 +1169,11 @@ func _shutdown() -> void:
 	#ghost killed from outside.
 	History.leave()
 	Subprocess.reap_all()
+	if not Workers.settle(CLOSE_WORK_MS):
+		print("ghost: work still going was left as the app closed")
 	#Likewise the --live-tap recording: Spectrum writes it in _exit_tree, which the hard exit never reaches.
 	Spectrum._write_tap()
+	_script(SUCCESSOR).call(&"left")
 	print("ghost: bye (hard exit - audio-input teardown workaround, see main._shutdown)")
 	OS.kill(OS.get_process_id())
 

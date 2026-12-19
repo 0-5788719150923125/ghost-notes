@@ -67,7 +67,7 @@ func _run() -> void:
 	_write_audit(a, dir, true,
 		[{"rule": "eye", "things": ["microphone"], "at": 167.0, "t0": 166.5, "t1": 167.2, "worst": 0.01, "say": ""},
 		{"rule": "through", "things": ["brush", "fur"], "at": 139.0, "t0": 138.0, "t1": 140.0, "worst": 1.2, "say": "1.2 cm"}])
-	Files.write_json(dir.path_join(Steps.get("OF")), {"inputs": a.call("inputs")})
+	Files.write_json(dir.path_join(Steps.get("OF")), a.call("made_from"))
 	var made := _row(a, "audit")
 	var rows := _section(a).rows()
 	var first: PipelineRow = rows[1] if rows.size() > 1 else null
@@ -78,6 +78,11 @@ func _run() -> void:
 		and not PipelineRow.counted(first.state) and first.go.contains("2:17") and first.make.is_valid(),
 		"a row for each finding, worst first, Found and out of the count, its ▶ going a moment before it began (%s: %s; %s)"
 			% [first.label if first != null else "-", first.said if first != null else "-", first.go if first != null else "-"])
+	# what moves nothing
+	Files.write_text(dir.path_join("plan.json"), "{\"episode_title\": \"Another\"}")
+	Files.write_text(note, "---\ntitle: Another\nghost:\n  look: {bloom: 0.4}\n---\n# A note\n")
+	a.call("forget")
+	_ok(_row(a, "audit").state == "made", "a title and a look changed leave it made: they move nothing")
 	# stale, and the control: written again as it was
 	Files.write_text(dir.path_join("plan.json"), "{}")
 	a.call("forget")
@@ -85,9 +90,9 @@ func _run() -> void:
 	Files.write_text(dir.path_join("plan.json"), "{\"acts\": 1}")
 	a.call("forget")
 	var stale := _row(a, "audit")
-	_ok(stale.state == "stale" and stale.said.ends_with("the show has changed since") and _section(a).missing(),
+	_ok(stale.state == "stale" and stale.said.contains("the show has changed since") and _section(a).missing(),
 		"stale once a file it was made from holds something else, and Generate runs it again (%s)" % stale.said)
-	Files.write_json(dir.path_join(Steps.get("OF")), {"inputs": a.call("inputs")})
+	Files.write_json(dir.path_join(Steps.get("OF")), a.call("made_from"))
 	# clean, and stopped short
 	_write_audit(a, dir, true, [])
 	var clean := _row(a, "audit")
@@ -109,6 +114,10 @@ func _run() -> void:
 		"/e/audit.json")
 	_ok(" ".join(kept).contains("--bake-file user://bake_1.spec") and not kept.has("--use-bake"),
 		"the control: a kept spectrum is handed, nothing baked")
+	var on: PackedStringArray = Steps.call("args_of", "/s/take.wav", "", "/e/take.wav", "/s/show.cfg", "", "/e/audit.json",
+		"/s/before.json", 60.0)
+	_ok(" ".join(on).contains("--audit-onto /s/before.json --audit-from 60.000 --from 35.000") and not args.has("--audit-onto"),
+		"one that goes on from a kept audit is handed it, where, and begins before there (control: a whole run is not)")
 	Files.remove_tree(DIR)
 	print("audit_steps_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)

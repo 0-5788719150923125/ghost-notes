@@ -71,6 +71,7 @@ const SHAPES := {
 	"coil": "a band wound round the vertical axis: an incense coil, a spring, a coiled cord, a curling tendril, a spiral of wire. `turns`, `radius` (where it starts) and `radius2` (where it ends: larger for a flat spiral), `height` (how far it climbs over all its turns; 0 lies flat), `thickness` (the band's, as a ring's).",
 	"scroll": "AN ORNAMENTAL SCROLL: a band that curls into a spiral, standing upright in the thing's x-y plane and facing its front (+z), placed by its middle - what scrollwork, filigree, wrought iron, a clock's crest and feet, a mirror's frame and a bracket are made of. `kind`: volute (a tail curling into one spiral, as a fiddlehead or a column's capital; it stands, its tail below and its curl above), c (a band with a curl at each end, both curling the same way) or s (a curl at each end, curling opposite ways) - a c and an s lie along x, eye to eye. `size` (centimeters along its longest side), `curl` (how far each curl winds in, in turns: 0.5 a hook, 1.25 a scroll, 3 a tight coil), `tightness` 0-1 (how fast it closes: 0 its rings evenly spaced, 1 closing hard to a small eye, as a shell), `width` (how wide the band looks from the front, at its widest), `depth` (how deep it is front to back; as wide as it looks unless given), `taper` 0-0.95 (how much thinner it grows into each curl: 0.6 an iron scroll, 0.9 a tendril), `section` round (a wire, a cane, a tendril) or square (a bar of iron, a ribbon, a carved band), `bud` (centimeters: a ball at the eye of each curl, 0 none), `bend` (degrees the middle arches between the curls, or the tail bends before its curl; below 0 the other way) and `flip` true (winds the other way, as a mirror would). Its curls never cross themselves. Pairs of them make most ornament: copy one with `mirror` (COPIES), turn it with `turn`, and gather them in a GROUP.",
 	"sheet": "a thin flat piece lying on the cloth unless turned, placed by its middle: a leaf, a petal, a feather, a page, a scrap of cloth. `outline` (leaf, petal, feather, oval or rect - or `points` [[x,z], ...] for any outline), `size` [width, length] (its length runs front to back), `bend` -1..1 (the tip curls up), `fold` 0-1 (the sides lift).",
+	"cloth": "A PIECE OF CLOTH HUNG UP, thin and upright, seen from both sides and moved by the wind: a flag, a banner, washing on a line, an awning's top and its valance, bunting. `size` [width, height]; `cloth` says how it is held (CLOTH, below): held by its `side`, `at` is the top of its hoist and it goes out along +x; held any other way, `at` is the middle of its top edge. An awning is one held by its `edges`, turned [-60, 0, 0] so it comes forward as it falls. `cut` its free end: straight, swallowtail, point (a pennant, a corner of bunting) or scallop. `stripes` 2-12 upright stripes, every other one of the material `base`.",
 	"bloom": "a flower head, petals in rings round a small middle: `petals`, `layers` 1-4, `radius`, `cup` 0 (open flat) to 1 (a closed bud), `width` (a petal's width over its length).",
 	"crown": "LEAVES AS A MASS, and the only way to make a tree, a bush, a hedge, ivy or long grass that looks grown: hundreds of small sprays of leaves standing out of a dark broken core, resting on y = 0, its `size` [width, height, depth]. `form` \"round\" (a broad treetop, a bush), \"cone\" (a fir: skirts of boughs up to a point), \"column\" (a poplar, a clipped hedge) or \"mat\" (ivy, undergrowth, weeds: a low heap, flat beneath); `sprays` how many, 40-900 (260 a treetop of several, 500 a fir alone); `spray` how long each is (about a tenth of its width); `ragged` 0-1 how broken its outline is (0.5 a wild tree, 0.1 a clipped one). A tree is a trunk and limbs of `tube` reaching up INTO two to five crowns of different sizes, overlapping, none level with another. Its material is a `plant` with no texture, `polish` low, its `color` the leaf's own, darker than it seems it should be.",
 	"strand": "something long and limp laid down or hung up: a rope, a cord, a wire, a vine, a string of beads, a chain, a string of lights. `kind` (rope, cord, wire, vine, beads or chain), `length` (centimeters along it), `thickness` (how wide it is), and how it lies, `lay`: \"coil\" (coiled down, loop piled on loop, as a rope is - `radius` the loops'), \"flemish\" (wound flat in a spiral from the middle out), \"heap\" (dropped in a loose tangle, crossing over itself - within `radius`), \"path\" (laid along `path` [[x, z], ...], centimeters from the thing's middle, its length the path's), \"hang\" (HUNG UP: from point to point of `path` [[x, y, z], ...] in the thing's own space, centimeters, sagging `sag` centimeters at the middle of each meter of a span between two points - 0 taut, stuck along them as an LED strip is; it runs straight down a side, its length the path's) or \"drape\" (laid across the table itself and over its edge - DRAPED, below). `loose` 0-1: how unkempt it lies, 0 laid neatly, 1 thrown down. A vine carries leaves - `leaf` their length (centimeters) and `leaves` their material, if not the stem's. It rests on the cloth, and on itself wherever it crosses itself (hung, it rests on nothing). `bulbs` makes it a STRING OF LIGHTS - Christmas lights, fairy lights, an LED strip: {\"every\" (centimeters between bulbs), \"size\" (a bulb's, centimeters), \"shape\" (round, a fairy light's; drop, a big Christmas bulb hanging under the wire; or chip, an LED strip's flat square facing the thing's front), \"material\" (a name, or a LIST of names the bulbs take in turn: red, green, blue and gold bulbs - a glass or plastic that glows its color), \"lit\" (0-1, how brightly they glow), \"light\" ({\"strength\" 0-8, \"reach\" centimeters, \"shadows\" true or false}: EVERY BULB THROWS ITS OWN LIGHT from its middle, in its color, casting its own shadows unless shadows is false - so strength is one bulb's, a tenth or two each on a string of a hundred; false throws none)}.",
@@ -500,6 +501,10 @@ static func describe(working := false) -> String:
 	lines.append("")
 	lines.append(Rules.say("table/warps.told", {"steps": Deforms.told()}))
 	lines.append("")
+	lines.append(Rules.say("table/cloth.told", {"fields": HungCloth.told_fields()}))
+	lines.append("")
+	lines.append(Rules.say("table/bridges.told", {"fields": Bridging.told_fields()}))
+	lines.append("")
 	lines.append("WHERE PARTS MEET: a spout, a handle, an arm, a stem or a branch grows OUT of what it joins - start it a little inside that part, so no gap or seam of light shows. A thing has as many parts as its form needs to read as itself up close - a rim, a foot, a handle, a lid and its knob each their own - every one joined well, never small ones floating side by side. A vessel's profile carries its character - foot, belly, shoulder, neck, lip - and most stand on a flat base. A spout leaves the body wide and low and narrows as it rises to a lip about level with the rim; a handle is a rod bent round, both ends sunk into the body; a lid is its own part, sitting in or on the rim, with a knob.")
 	lines.append("")
 	lines.append("DRAPED: a strand laid `drape` is laid across the TABLE ITSELF, not in a thing's own space: its `path` is in the table's centimeters, from the middle of the reading (as a layer's `at`), x to the reader's right and z toward the reader. Where the path runs past the top's edge the strand rolls over the edge and hangs straight down as far as it ran past - a path ending 30 cm past the right edge hangs 30 cm down the side, to the floor at most. It is its thing's only part, its thing's `place` is not used, and it keeps clear of the middle of the cloth, where the deck and the cards go: along the back, round a corner, across one side and over an edge. The camera sees the far edge and a little of the sides; what hangs over the near edge is under the lens.")
@@ -820,6 +825,8 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			out["bend"] = _num(p.get("bend"), 0.0, -1.0, 1.0)
 			out["fold"] = _num(p.get("fold"), 0.0, 0.0, 1.0)
 			out["thickness"] = _num(p.get("thickness"), 0.08, 0.02, 1.0)
+		"cloth":
+			HungCloth.sanitize_shape(p, out, mats)
 		"strand":
 			var kind := word(p.get("kind"), "").strip_edges().to_lower()
 			out["kind"] = kind if STRANDS.has(kind) else "cord"
@@ -936,6 +943,10 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 		work.erase("loose")
 		if shape == "grains":
 			work.erase("joint")
+	# Cloth, moved by a place's wind ([HungCloth])
+	var hung := HungCloth.sanitize(p.get("cloth"), shape == "cloth") if not shape in ["grains", "strand", "tuft", "face"] else {}
+	if not hung.is_empty():
+		out["cloth"] = hung
 	# A blade ([Particles]): what soft thing it is brought down through, it cuts
 	if p.get("edge") == true and not bool(out["wick"]):
 		out["edge"] = true
@@ -1640,6 +1651,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		for gi in geos.size():
 			var gb := _bounds_of((geos[gi] as Dictionary)["geo"])
 			own_box = gb if gi == 0 else own_box.merge(gb)
+		if not part.cloth.is_empty():
+			HungCloth.hold(geos, part.cloth)
 		var held_meshes := {}     # holder -> its meshes of this part
 		# A flame for every wick on the top of a candle that is not turned (a turned one's are set where its pool is, in [method
 		# _lathe])
@@ -1708,6 +1721,13 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 					if (part.work as Dictionary).get("start") is Dictionary else {}
 				if starts.has("glow") or part.shape == "face":
 					mat.set_shader_parameter("glow", float(starts.get("glow", part.lit)))
+				if not part.cloth.is_empty():
+					HungCloth.told(mat, part.cloth, own_box, mine[0])
+					# (what streams is as wide as it reaches any way round where it is held)
+					for at: Transform3D in mine if String(part.cloth["held"]) == "side" else []:
+						var reach := (own_box.end.x - g.hold.x) * at.basis.get_scale().x
+						for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+							all.append(at * g.hold + way * reach)
 				# (a piece that glows of its own: a string of lights' bulbs, [method _bulbs] - each with its light inside it, so
 				# casting no shadow)
 				if (geos[gi] as Dictionary).has("lit"):
@@ -1835,7 +1855,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 ## apart is a glow's, and it has none.
 static func _plain(part: PropPart, m: Dictionary, fixed: bool) -> bool:
 	if not fixed or not part.work.is_empty() or part.skin or not part.light.is_empty() or part.shape == "face" or part.wick \
-			or not part.fur.is_empty() or not part.bulbs.is_empty():
+			or not part.fur.is_empty() or not part.bulbs.is_empty() or not part.cloth.is_empty():
 		return false
 	if String(part.shape) in ["face", "tuft", "grains"] or not (part.ornament as Dictionary).is_empty():
 		return false
@@ -3227,6 +3247,8 @@ static func _shaped(p: PropPart, rng: RandomNumberGenerator) -> Array:
 			_sheet(g, p, Transform3D(Basis(), mid))
 			g.measure()
 			return [{"geo": g}]
+		"cloth":
+			return HungCloth.made(p)
 		"bloom":
 			return [{"geo": _bloom(p, rng)}]
 		"crown":
@@ -6901,6 +6923,8 @@ class Tris:
 	var girth := 10.0
 	var height := 10.0
 	var top := Vector3.ZERO
+	## Where it is held, for cloth ([HungCloth]): what its copies carry in place of their middles.
+	var hold := Vector3.INF
 
 	## One triangle, wound so its front faces the way its normals point (Godot draws clockwise
 	## fronts): no builder's index arithmetic has to get the winding right.
@@ -6957,7 +6981,7 @@ class Tris:
 			var box := AABB(v[0], Vector3.ZERO)
 			for q in v:
 				box = box.expand(q)
-			mid = box.get_center()
+			mid = box.get_center() if hold == Vector3.INF else hold
 		for k in xforms.size():
 			var t: Transform3D = xforms[k]
 			var nb := t.basis.inverse().transposed()
@@ -7008,6 +7032,7 @@ class Tris:
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		MeshFaces.tell(m, v)
+		MadeOf.tell(m, [Mesh.PRIMITIVE_TRIANGLES, arrays, flags])
 		return m
 
 

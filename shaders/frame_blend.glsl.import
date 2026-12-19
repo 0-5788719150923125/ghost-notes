@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dgy3lep00yoc8"
+path="res://.godot/imported/frame_blend.glsl-5773f7c484c60a57f03b69e29ec0598f.res"
+
+[deps]
+
+source_file="res://shaders/frame_blend.glsl"
+dest_files=["res://.godot/imported/frame_blend.glsl-5773f7c484c60a57f03b69e29ec0598f.res"]
+
+[params]
+

@@ -18,8 +18,65 @@ func _init() -> void:
 	_seeded()
 	_stood_on()
 	_wide()
+	_ranges()
 	print("landform_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
+
+
+## Mountains along a strip's edges ([Ranges]): their close mesh meets the land's at their foot, some peaks far over the rest
+## (control: none `wild`), and a tall one leans in over the land (control: upright).
+func _ranges() -> void:
+	var strip := Rect2(-200, -2000, 400, 4000)
+	var rims := {"height": 60, "wide": 80, "size": 60, "long": 400, "wild": 0.7, "arch": 0.5}
+	var tell := func(more: Dictionary) -> Landform:
+		return Landform.of({"shape": "plain", "height": 0, "rims": rims.merged(more, true)}, 5, 100.0, 0.0, [], strip)
+	var land: Landform = tell.call({})
+	var foot := land.ranges_from()
+	_ok(foot > 100.0 and foot <= 120.0 and land.height_at(foot, 37.0) < 0.5 and land.height_at(0.0, 0.0) < 0.5,
+		"they stand from their foot out, the land between them level (%.0f cm out)" % foot)
+	var even: Landform = tell.call({"wild": 0.0})
+	_ok(land.high > even.high * 1.6, "a few peaks tower (%.0f cm; control: %.0f with none wild)" % [land.high, even.high])
+	var verts := 0
+	var inner := INF
+	for m in land.ranges.meshes(land):
+		var box := m.get_aabb()
+		inner = minf(inner, minf(absf(box.position.x), absf(box.end.x)))
+		verts += (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	_ok(verts > land.heights.size() and land.ranges.lean(100.0) > 10.0
+		and (tell.call({"arch": 0.0}) as Landform).ranges.lean(100.0) == 0.0,
+		"drawn far more closely than the land (%d points to its %d), the tall leaning in" % [verts, land.heights.size()])
+	_ok(inner > 0.2, "none reaches the middle (%.2f m)" % inner)
+	# against a band's walls: no cleft behind them, the tall onto the top, none out through the metal or far outside
+	var band := Ribbon.of({"width": 400.0, "thick": 14.0, "wall": 54.0, "ahead": [{"length": 2000.0}],
+		"behind": [{"length": 2000.0}]})
+	var rim := band.rim_thick()
+	var cap := 54.0 + rim * 0.6
+	var met := {}
+	var astray := 0
+	var banked := 0
+	for grows: float in [1.0, 0.0]:
+		var held: Landform = tell.call({"grows": grows})
+		var onto := 0
+		var apart := 0
+		for k in 60:
+			var z := -900.0 + 30.0 * k
+			var top := Vector2(196.0, 10.0 + 2.5 * k)
+			var back := held.ranges._back(top, 0.0, z, 1.0, band)
+			var last := back[back.size() - 1]
+			onto += 1 if last.x > 200.0 and last.y > cap - 12.0 else 0
+			apart += 1 if last.y < minf(top.y, cap) - 12.0 else 0
+			if grows > 0.0:
+				banked += 1 if held.ranges._banked(5.0, cap, z, 1.0) > 15.0 else 0
+				for p in back:
+					astray += 1 if p.x > 200.0 + rim * 2.0 or (top.y < cap and p.x > 200.0) else 0
+		met[grows] = Vector2i(onto, apart)
+	_ok((met[1.0] as Vector2i).x > 30 and (met[1.0] as Vector2i).y == 0 and (met[0.0] as Vector2i).x == 0
+		and (met[0.0] as Vector2i).y > 30,
+			"they grow onto a wall, with no cleft behind (%s of 60 onto its top, %s apart; control: %s)"
+			% [(met[1.0] as Vector2i).x, (met[1.0] as Vector2i).y, met[0.0]])
+	_ok(astray == 0 and banked > 15 and banked < 60,
+		"none comes out through the wall or far past it (%d), the low banked up against it in places (%d of 60)"
+			% [astray, banked])
 
 
 func _wide() -> void:

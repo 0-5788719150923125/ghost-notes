@@ -1242,7 +1242,12 @@ func _bubble(f: float, decay: float, rise: float, amp: float, ears: Vector2, att
 func _make_bell(st: Dictionary, x: Dictionary) -> void:
 	_place(st, x, [])
 	# (what was struck before the place is first heard may be humming still)
-	st.merge({"x": x, "upto": _t0 - BELL_HUMS, "due": PackedVector2Array(), "ringing": [], "salt": hash([_seed, _making])})
+	st.merge({"x": x, "upto": _t0 - BELL_HUMS, "due": PackedVector2Array(), "ringing": [], "salt": bell_salt(_seed, _making)})
+
+
+## What the strokes of the bell of layer [param key] are drawn with in a place numbered [param seed].
+static func bell_salt(seed: int, key: String) -> int:
+	return hash([seed, key])
 
 
 ## How long a stroke may hum on (s), and how far ahead its ringings are drawn.

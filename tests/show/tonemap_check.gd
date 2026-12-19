@@ -1,6 +1,6 @@
 extends Node
 
-## tonemap_check - the tonemapper on the Look card ([Tonemaps], [member Director.tonemap], the Look a [FacetCard]).
+## tonemap_check - the tonemapper on the Look card ([Tonemaps], [member Director.tonemap], the Look a [FacetList]).
 ##
 ##   tests/run_boot_probe.sh tests/show/tonemap_check.gd 90
 ##
@@ -113,7 +113,7 @@ func _kept() -> void:
 func _card() -> void:
 	print("-- the card")
 	var store := Things.new()
-	var card := NoteCards.make("look", {"things": store}) as FacetCard
+	var card := NoteCards.make("look", {"things": store}) as FacetList
 	add_child(card)
 	store.set_value(Things.NOTE, "look", "tonemap", "aces")
 	store.set_value(Things.NOTE, "look", "aces_exposure", -0.5)
@@ -127,31 +127,36 @@ func _card() -> void:
 	Director.reset_show()
 	card.queue_free()
 	store = Things.new()
-	card = NoteCards.make("look", {"things": store}) as FacetCard
+	card = NoteCards.make("look", {"things": store}) as FacetList
 	add_child(card)
 	card.apply(back)
 	_ok(Director.tonemap == "aces" and is_equal_approx(float(Director.tonemap_adjustments()["exposure"]), -0.5),
 		"it round-trips through a note's block")
-	var pick: OptionButton = (card._form._row_of["tonemap"] as Node).find_children("*", "OptionButton", true, false)[0]
-	var dial: HSlider = (card._form._row_of["aces_exposure"] as Node).find_children("*", "HSlider", true, false)[0]
+	var pick: OptionButton = (card.form_of(FacetList.GLOBAL, "tonemap")._row_of["tonemap"] as Node).find_children("*",
+		"OptionButton", true, false)[0]
+	var dial: HSlider = (card.form_of(FacetList.GLOBAL, "tonemap")._row_of["aces_exposure"] as Node).find_children("*", "HSlider",
+		true, false)[0]
 	_ok(String(pick.get_item_metadata(pick.selected)) == "aces" and is_equal_approx(dial.value, -0.5),
 		"and the card shows it: ACES, its dial at -0.5")
 	card.apply({"filters": {}})
 	_ok(Director.tonemap == "filmic", "a block that names no tonemapper is Filmic")
-	card._form.edit("tonemap", "agx")
+	card.add("tonemap")
+	var form := func() -> SchemaForm: return card.form_of(FacetList.GLOBAL, "tonemap")
+	(form.call() as SchemaForm).edit("tonemap", "agx")
 	_ok(Director.tonemap == "agx", "picking AgX on the card sets the Director")
-	card._form.edit("agx_saturation", 0.8)
+	(form.call() as SchemaForm).edit("agx_saturation", 0.8)
 	_ok(is_equal_approx(float(Director.tonemap_adjustments()["saturation"]), 0.8), "a dial moved is AgX's adjustment")
-	_ok(card._summary.text.begins_with("Tonemapper AgX"), "the summary leads with AgX (%s)" % card._summary.text)
-	_ok((card._form._row_of["agx_saturation"] as Control).visible
-		and not (card._form._row_of["filmic_saturation"] as Control).visible,
+	var line := func() -> String: return card.entry_of(FacetList.GLOBAL, "tonemap").line_label.text
+	_ok(String(line.call()) == "AgX, Saturation 0.8", "its entry says AgX and what is adjusted (%s)" % line.call())
+	_ok(((form.call() as SchemaForm)._row_of["agx_saturation"] as Control).visible
+		and not ((form.call() as SchemaForm)._row_of["filmic_saturation"] as Control).visible,
 		"at AgX the card shows AgX's dials alone")
-	card._form.edit("tonemap", String(Tonemaps.REGISTRY.keys()[0]))
-	card._form.refresh()
-	var sat: HSlider = (card._form._row_of["filmic_saturation"] as Node).find_children("*", "HSlider", true, false)[0]
-	_ok(is_equal_approx(sat.value, 1.0) and (card._form._row_of["filmic_saturation"] as Control).visible
-		and not (card._form._row_of["agx_saturation"] as Control).visible,
+	(form.call() as SchemaForm).edit("tonemap", String(Tonemaps.REGISTRY.keys()[0]))
+	(form.call() as SchemaForm).refresh()
+	var sat: HSlider = ((form.call() as SchemaForm)._row_of["filmic_saturation"] as Node).find_children("*", "HSlider", true,
+		false)[0]
+	_ok(is_equal_approx(sat.value, 1.0) and ((form.call() as SchemaForm)._row_of["filmic_saturation"] as Control).visible
+		and not ((form.call() as SchemaForm)._row_of["agx_saturation"] as Control).visible,
 		"Filmic's dials show its own, neutral, and AgX's are hidden")
-	_ok(not card._summary.text.contains("Filmic") and not card._summary.text.contains("AgX"),
-		"and at Filmic it names no tonemapper (%s)" % card._summary.text)
+	_ok(String(line.call()) == "Filmic", "and its line says Filmic alone (%s)" % line.call())
 	card.queue_free()

@@ -238,12 +238,13 @@ func refresh() -> void:
 	var paged := mode() == "page"
 	var lapses := TikTok.page_until() if paged else 0.0
 	var on_page := tt != null and tt.page_waiting()
+	var signing := tt != null and tt.page_signing()
 	var busy := tt != null and (phase in ["uploading", "processing", "filling"] or on_page)
 	var pct := int(round(float(tt.progress) * 100.0)) if tt != null else 0
 	_ask_quietly(tt)
 	var now := [TikTok.has_client(), a.get("name", ""), a.get("username", ""), a.get("scope", ""), TikTok.signed_in(), phase,
 		pct, creator.hash(), p.get("file", ""), mode(), _privacy_want, _brand_paid.button_pressed, _asking, _said, tt != null,
-		lapses, on_page]
+		lapses, on_page, signing]
 	if now == _seen:
 		return
 	_seen = now
@@ -254,7 +255,8 @@ func refresh() -> void:
 	if tt == null:
 		_account.text = "Uploads are made by the export, which this window does not have."
 	elif paged:
-		_account.text = ("TikTok is open in its own window: sign in there." if phase == "signing_in"
+		_account.text = ("Sign in to TikTok in the window that opened, then close that window." if signing
+			else "Looking whether you are signed in…" if phase == "signing_in"
 			else "Signed in on TikTok's page, until %s at the latest." % Time.get_date_string_from_unix_time(int(lapses))
 				if signed
 			else "Not signed in on TikTok's page yet: it asks when it opens, or sign in now.")
@@ -273,7 +275,7 @@ func refresh() -> void:
 				+ "you its drafts.")
 	_sign.visible = tt != null and (paged or TikTok.has_client()) and (not signed or lacks or phase == "signing_in")
 	_sign.text = "Cancel" if phase == "signing_in" else ("Sign in again" if lacks else "Sign in")
-	_sign.tooltip_text = ("Open TikTok in a window of Ghost Notes' own, where you stay signed in." if paged
+	_sign.tooltip_text = ("Open TikTok in a window of Ghost Notes' own, where you stay signed in. Close it once you are: Google lets nobody sign in to a window Ghost Notes is working." if paged
 		else "Open your browser to sign in to TikTok, asking to %s." % ("post" if mode() == "post" else "send drafts"))
 	_again.visible = phase == "signing_in" and not paged
 	_out.visible = tt != null and signed and phase != "signing_in"
@@ -300,7 +302,7 @@ func refresh() -> void:
 	elif phase == "processing":
 		_state.text = "TikTok is processing it - this can take a few minutes."
 	elif phase == "filling":
-		_state.text = "Filling in TikTok's page…"
+		_state.text = "Filling in TikTok's page…" if not signing else "It is filled in once you have signed in."
 	elif on_page:
 		_state.text = "Ready on TikTok's page: look it over there and press Post."
 	elif _asking:

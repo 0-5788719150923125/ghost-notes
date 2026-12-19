@@ -24,6 +24,8 @@ func _sanitized() -> void:
 	_ok(float(fx["height"]) == 400.0 and float(fx["density"]) == 0.0 and String(fx["shape"]) == "smooth"
 		and String(fx["color"]) == "#abcdef" and float(fx["fall"]) == 0.5 and String(fx["where"]) == "room",
 		"a layer as written is made sure of (%s)" % str(fx))
+	_ok(float(fx["from"]) == 0.0 and float(FogLayers.sanitize({"from": 3.0}, "room", "#abcdef")["from"]) == 3.0,
+		"it begins at the eye, or as far from it as it says")
 
 
 ## The share of what is under it a layer at its thickest [param most] hides looked straight down through [param height] m.

@@ -1,0 +1,8 @@
+{"label": "Tangled",
+	"blurb": "A hack job: many lines of every sag from anything to anything, needless ones among them, ends left hanging.",
+	"salt": "lines tangled",
+	"gives": {"//": "`lines` gives a net's numbers (LineNet.FIELDS), any of them a roll.",
+		"lines": {"through": "air",
+			"served": {"roll": [0.8, 1.0]}, "trunks": 1.0, "cross": 1.0, "side": [2, 6], "slack": [0.004, 0.07], "uneven": 0.8,
+			"mess": {"roll": [0.5, 0.9]}, "touch": 0.25, "loose": [0, 2], "loose_long": [0.6, 2.8], "thick": 0.045, "room": 16,
+			"over": 2.0}}}

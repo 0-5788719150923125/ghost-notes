@@ -19,6 +19,10 @@ class_name Graphics
 ## ([method stage_size], asked by whoever sizes the stage and again when the row changes, [method bind_stage]'s
 ## `refit`); an export is drawn at its own size. GPU time grows about 2.4 ms a million pixels over a 1.4 ms base.
 ##
+## Two supersamplings blend ([constant BLENDED], [FrameBlend]): drawn a little larger, a share of the last frame kept. One fixed
+## size blended is steadier than a size drawn anew each frame, and smears less than the engine's TAA or FSR 2, which lose what
+## props move by in their shaders (`tests/render/edges_probe.gd` scores every way).
+##
 ## It reaches the stage's own viewport ([method bind_stage]: supersampling, texture filtering) and the renderer's
 ## globals (ambient occlusion and bounce light quality, subsurface scattering, shadow filtering, the fog's grid); one
 ## process has one stage. A medium hands its environment to [method dress], which sets bounce light on it and keeps it
@@ -50,8 +54,12 @@ const SETTINGS := {
 		"options": [[720, "720p"], [1080, "1080p"], [1440, "1440p"], [2160, "4K"]], "only": "live", "live": 1080,
 		"other": "its own size"},
 	"supersample": {"label": "Supersampling",
-		"blurb": "Draws the 3D larger and scales it down, so every pixel is the mean of several: glints on metal and glass, brush hairs, chains and thin lines stop shimmering, which multisampling (only the edges of shapes) cannot do. The cost grows with the square - 2x is four times the shading.",
-		"options": [[1.0, "Off"], [1.5, "1.5x"], [2.0, "2x"]], "live": 1.0, "export": 1.5},
+		"blurb": "Draws the 3D larger and scales it down, so every pixel is the mean of several: glints on metal and glass, brush hairs, chains and thin lines stop shimmering, which multisampling (only the edges of shapes) cannot do. The cost grows with the square - 2x is four times the shading. The blended choices draw only a little larger and keep a share of the last frame in each new one: most of the steadiness for much less of the cost, and a little softer.",
+		"options": [[1.0, "Off"], [1.1, "1.1x, blended"], [1.25, "1.25x, blended"], [1.5, "1.5x"], [2.0, "2x"]], "live": 1.0,
+			"export": 1.5},
+	"nudge": {"label": "Nudge",
+		"blurb": "Moves the eye half a pixel between one frame and the next and shows the two averaged, so every pixel has twice the samples for nearly no cost, at any Supersampling: jagged edges and thin lines smooth out. What moves is a little softer.",
+		"options": [[false, "Off"], [true, "On"]], "live": false, "export": false},
 	"anisotropy": {"label": "Texture filtering",
 		"blurb": "How sharp a texture stays across a slant: a table's painting toward its far side, words on a sheet lying flat, a desk's grain. Nearly free on a recent graphics card.",
 		"options": [[1, "2x"], [2, "4x"], [3, "8x"], [4, "16x"]], "live": 2, "export": 4},
@@ -71,6 +79,9 @@ const SETTINGS := {
 		"blurb": "CHANGES THE LOOK, so it is one choice for the viewer and the export: light falling on the cloth and the things bounces onto what is near them (screen-space indirect light) - a candle's pool on a red cloth tints the brass bowl over it. Only what is on screen bounces. Its quality is Ambient occlusion's.",
 		"options": [[false, "Off"], [true, "On"]], "shared": true, "default": false},
 }
+
+## The supersamplings that keep a share of the last frame too ([FrameBlend]).
+const BLENDED := [1.1, 1.25]
 
 ## The most pixels the 3D is drawn at, supersampled: a 1080p export's 2880 x 1620 at 2x. A 4K export (drawn at its own
 ## size) takes 1.5x under it, and a large live window less: the buffers, multisampled four times, grow with the pixels.
@@ -92,6 +103,9 @@ static var overrides := {}
 
 static var _stage: WeakRef = null
 static var _refit := Callable()      # what sizes the stage again when its resolution changes ([method bind_stage])
+static var _nudged: Camera3D = null   # the eye [method _nudge] last moved
+static var _nudge_odd := false
+static var _blend: Compositor = null  # what blends frames, laid over the stage's world while it is chosen
 static var _measuring := {}          # who has asked for the stage's drawing time ([method measure]): a name -> true
 static var _envs: Array = []         # WeakRefs of the environments the mediums handed in
 ## What this process's main thread last read of each row (its key in [constant SECTION]), for what is built on a worker:
@@ -251,6 +265,67 @@ static func _dress_stage() -> void:
 	st.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	st.scaling_3d_scale = supersample_for(st.size, float(value("supersample")))
 	st.anisotropic_filtering_level = int(value("anisotropy")) as Viewport.AnisotropicFiltering
+	var nudges := bool(value("nudge"))
+	_lay_blend(st, nudges or BLENDED.has(value("supersample")), nudges)
+	if nudges != RenderingServer.frame_pre_draw.is_connected(_nudge):
+		if nudges:
+			RenderingServer.frame_pre_draw.connect(_nudge)
+		else:
+			RenderingServer.frame_pre_draw.disconnect(_nudge)
+			_eye_set(_nudged, Vector2.ZERO)
+			_nudged = null
+
+
+## The stage's eye moved a quarter of a drawn pixel each way from its middle, the other way each frame. Told to the renderer
+## alone: the camera's own node, and whatever asks it where a thing is seen, are as they were.
+static func _nudge() -> void:
+	var st := stage()
+	var cam := st.get_camera_3d() if st != null else null
+	if cam != _nudged:
+		_eye_set(_nudged, Vector2.ZERO)
+	_nudged = cam
+	if cam == null:
+		return
+	_nudge_odd = not _nudge_odd
+	var px := (Vector2(st.size) * st.scaling_3d_scale).max(Vector2.ONE)
+	_eye_set(cam, Vector2.ONE * (0.25 if _nudge_odd else -0.25) / (px.y if cam.keep_aspect == Camera3D.KEEP_HEIGHT else px.x))
+
+
+## [param cam] drawn [param by] aside, of what it sees across its kept side. An orthogonal one is left as it is.
+static func _eye_set(cam: Variant, by: Vector2) -> void:
+	if not is_instance_valid(cam):
+		return
+	var eye := cam as Camera3D
+	var rid := eye.get_camera_rid()
+	match eye.projection:
+		Camera3D.PROJECTION_PERSPECTIVE:
+			if by == Vector2.ZERO:
+				RenderingServer.camera_set_perspective(rid, eye.fov, eye.near, eye.far)
+			else:
+				var across := 2.0 * eye.near * tan(deg_to_rad(eye.fov) * 0.5)
+				RenderingServer.camera_set_frustum(rid, across, by * across, eye.near, eye.far)
+		Camera3D.PROJECTION_FRUSTUM:
+			RenderingServer.camera_set_frustum(rid, eye.size, eye.frustum_offset + by * eye.size, eye.near, eye.far)
+
+
+## [FrameBlend] laid over the world [param st] shows, or taken off it: by the world, so every camera and every view of it has it.
+static func _lay_blend(st: SubViewport, on: bool, nudged := false) -> void:
+	var world := st.find_world_3d()
+	if world == null:
+		return
+	if on and _blend == null:
+		_blend = Compositor.new()
+		_blend.compositor_effects = [FrameBlend.new()]
+	if _blend != null:
+		(_blend.compositor_effects[0] as FrameBlend).nudged = nudged
+		RenderingServer.scenario_set_compositor(world.scenario, _blend.get_rid() if on else RID())
+	if not on:
+		_blend = null
+
+
+## Whether frames are blended on the stage.
+static func blends() -> bool:
+	return _blend != null
 
 
 ## How many pixels the stage is drawn at where its frame is [param shown] units of the window's canvas large: that many

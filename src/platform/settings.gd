@@ -44,6 +44,9 @@ var _dirty_since := 0
 ## True in a process that must never write: an export render and the offline analyzer boot the whole app
 ## against this same file (see exporter.gd).
 var _read_only := false
+## The folder a fresh Ghost Notes speaks by to the one it takes over from ([Successor]), "" for any other launch. It is read-only
+## until [method take_over].
+var successor := ""
 ## A folder scripts/check.sh names for a test's run: each process lists in `<folder>/<pid>` every key it reads,
 ## once, so the test cache keeps a pass on those values rather than on the whole of ghost.cfg.
 var _reads_dir := OS.get_environment("GHOST_SETTINGS_READS")
@@ -63,6 +66,9 @@ var _followers := {}
 # Whether this process may write is decided as the node is made, from the command line alone: a test script's first moments run
 # before any autoload is ready, and what they ask must already be answered.
 func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.has("--successor") and args.find("--successor") + 1 < args.size():
+		successor = args[args.find("--successor") + 1]
 	var why := _read_only_why()
 	_read_only = not why.is_empty()
 	if _read_only:
@@ -88,9 +94,12 @@ static func _read_only_why() -> String:
 	# so a test that pokes a setter, or reads a default and hands it back, would persist it.
 	elif is_probe_launch(OS.get_cmdline_args()):
 		why = "a test"
-	# ...and the tools that write the defaults' snapshot or rewrite notes (main.gd), a second ghost beside the author's
-	elif args.has("--defaults-snapshot") or args.has("--rewrite-notes") or args.has("--rewrite-props"):
+	# ...and the tools that write the defaults' file or rewrite notes (main.gd), a second ghost beside the author's
+	elif args.has("--write-defaults") or args.has("--rewrite-notes") or args.has("--rewrite-props"):
 		why = "a tool"
+	# ...and a fresh Ghost Notes while the one before it still has the place (Successor)
+	elif args.has("--successor"):
+		why = "until it takes over"
 	# ...and the bricks' record ([AssemblyBake]), a second ghost with nothing to say to anyone's settings
 	elif OS.get_cmdline_args().has("res://src/world/assembly_bake.gd"):
 		why = "the bricks' record"
@@ -107,6 +116,25 @@ static func is_probe_launch(args: PackedStringArray) -> bool:
 ## probe. Public because [DocSource] also asks it before saving the voice into a document.
 func is_read_only() -> bool:
 	return _read_only
+
+
+## The Ghost Notes before this one has saved and gone ([Successor]): the settings read again as it left them, what is bound to one
+## that changed meanwhile following it, and this process may write them from now on.
+func take_over() -> void:
+	if successor.is_empty():
+		return
+	var before := _cfg
+	_cfg = ConfigFile.new()
+	_cfg.load(PATH)
+	_read_only = is_probe_launch(OS.get_cmdline_args())
+	_dirty = false
+	for section in _cfg.get_sections():
+		for key in _cfg.get_section_keys(section):
+			var was: Variant = before.get_value(section, key, null)
+			var now: Variant = _cfg.get_value(section, key)
+			if typeof(was) != typeof(now) or was != now:
+				_follow(section, key)
+				changed.emit(section, key, was, now)
 
 
 ## Let a test that is testing persistence write after all. Nothing else may call this.

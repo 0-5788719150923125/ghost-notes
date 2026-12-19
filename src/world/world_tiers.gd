@@ -12,6 +12,7 @@ class_name WorldTiers
 ##           Tiles.kept])
 ##   chunks  how many tiles to a side are drawn together that many tiles out ([method Tiles.chunk]): a square behind the camera
 ##           costs nothing, and far off a few large squares cost less than many small ones
+##   band    how much of the way to a hand-over its copies are spread over, each at a distance of its own, so none shows as a line
 ##   roam    how far from the middle a camera goes (m): what is never seen near is never made to be
 ##
 ## Measured by how tall a thing is in the frame and never by how far off it is, so a mountain of a castle stays whole where a
@@ -42,6 +43,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"of": {"type": "record", "fields": {
 			"from": {"type": "whole", "min": 0, "required": true, "blurb": "How many tiles out."},
 			"across": {"type": "whole", "min": 1, "max": 16, "required": true, "blurb": "How many tiles to a side."}}}},
+	"band": {"type": "fraction", "max": 0.9, "default": 0.4,
+		"blurb": "How much of the way to a hand-over its copies are spread over, each handed over at a distance of its own: 0 all at once, along a line."},
 	"crowd": {"type": "whole", "min": 0, "default": 0,
 		"blurb": "How many copies of one prop a square holds before it is cut in four, and each of those again (0: never): a crowded square is handed over a part at a time, not whole because one copy in it is near."},
 	"roam": {"type": "meters", "max": 80.0, "default": 5.0, "blurb": "How far from the middle a camera goes (m)."}}}

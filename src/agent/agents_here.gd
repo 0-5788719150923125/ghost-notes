@@ -4,6 +4,9 @@ class_name AgentsHere
 ## AgentsHere - what the agents do for the app, registered with it as it starts ([Asking]): a row each, told by what is asked for.
 ## With [method leave] they are gone, and the app goes on without them.
 ##
+## It is compiled before the home screen is drawn, so what names a world (a designer, a painter of figures) is named by its path
+## ([method Asking.register_at]), never by its class: tests/app/boot_reach_check.gd.
+##
 ## Test: tests/agent/no_agent_check.gd.
 
 
@@ -150,14 +153,14 @@ static func register() -> void:
 	Asking.register("model_label", _model_label)
 	Asking.register("count", TextGen.count)
 	Asking.register("reports_said", AgentJobs.reports_said)
-	Asking.register("design", RoleDesign.design)
-	Asking.register("design_head", RoleDesign.head)
-	Asking.register("design_stop", RoleDesign.stop)
-	Asking.register("turnaround", TurnaroundPainter.paint)
-	Asking.register("turnaround_read", TurnaroundPainter.read_again)
+	Asking.register_at("design", "res://src/agent/role_design.gd", &"design")
+	Asking.register_at("design_head", "res://src/agent/role_design.gd", &"head")
+	Asking.register_at("design_stop", "res://src/agent/role_design.gd", &"stop")
+	Asking.register_at("turnaround", "res://src/agent/turnaround_painter.gd", &"paint")
+	Asking.register_at("turnaround_read", "res://src/agent/turnaround_painter.gd", &"read_again")
 	Asking.register("draft_tools", DraftTools.of)
-	Asking.register("scene_talk", SceneTools.chat)
-	Asking.register("figure_stages", FigureTools.stages_said)
+	Asking.register_at("scene_talk", "res://src/agent/scene_tools.gd", &"chat")
+	Asking.register_at("figure_stages", "res://src/agent/figure_tools.gd", &"stages_said")
 
 
 static func leave() -> void:

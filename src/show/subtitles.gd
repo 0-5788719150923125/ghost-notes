@@ -342,6 +342,8 @@ func _hear_voices() -> void:
 		var loud := {}
 		# a stream is heard while the reading lasts: its words past the reading's end are no one's
 		var until := float((words.back() as Dictionary).get("t1", 3600.0)) + 1.0 if not words.is_empty() else 3600.0
+		# ...and both are on the show's clock, where a reading begun part way counts its own from where it starts
+		var from := float(document.get("start_time", 0.0))
 		for w: Variant in words:
 			var who := String((w as Dictionary).get("speaker", ""))
 			if not all.has(who):
@@ -352,13 +354,13 @@ func _hear_voices() -> void:
 			if not c is Dictionary:
 				continue
 			var who := String((c as Dictionary).get("who", "stream"))
-			all[who] = caption_words(c, _caption_file(String((c as Dictionary).get("file", ""))), until)
+			all[who] = words_from(caption_words(c, _caption_file(String((c as Dictionary).get("file", ""))), from + until), from)
 			loud[who] = db_to_linear(float((c as Dictionary).get("level", 0.0)))
 		for s: Variant in alone if alone is Array else []:
 			if not s is Dictionary:
 				continue
 			var who := said_name(s, all)
-			all[who] = said_words(s, until)
+			all[who] = words_from(said_words(s, from + until), from)
 			loud[who] = db_to_linear(float((s as Dictionary).get("level", 0.0)))
 		_voice_names = voices_of(all, loud, count)
 		_voice_lists = []
@@ -420,6 +422,18 @@ static func caption_words(c: Dictionary, said: Array, until := 3600.0) -> Array:
 		if not loop:
 			break
 		round_at += length - into
+	return out
+
+
+## [param said], words on the show's clock, as a reading begun at show time [param from] counts them: those over by then left out,
+## the rest from there.
+static func words_from(said: Array, from: float) -> Array:
+	if from <= 0.0:
+		return said
+	var out: Array = []
+	for w: Dictionary in said:
+		if float(w["t1"]) > from:
+			out.append(w.merged({"t0": float(w["t0"]) - from, "t1": float(w["t1"]) - from}, true))
 	return out
 
 

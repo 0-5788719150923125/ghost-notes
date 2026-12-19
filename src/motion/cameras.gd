@@ -24,6 +24,9 @@ class_name Cameras
 ## turn begins - cut to, or flown to over its `glide`. Such a sort is seen wherever its format is ([method seen]) and may be
 ## listed more than once, each entry a turn of its own (the city's: overhead, over a district, in a street).
 ##
+## WHERE THE STORY MOVES to other people ([member ShowFeed.story]) a turn begins there, over the part of the place that is theirs
+## ([method story_turns]), by a sort that sees a part of it (its row's `part`); the turns drawn go on between.
+##
 ## AN UNKNOWN NAME IS AN ERROR: a field its sort does not declare, or an entry of no known sort, is reported once ([method value],
 ## [method sway_at]) and reads 0; docs.py holds every literal key read to some sort's fields, and [constant HELD] whole.
 ##
@@ -141,7 +144,7 @@ const REGISTRY := {
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 70.0, "default": 30.0,
 				"blurb": "How much it takes in, across the frame's short side."},
 		}},
-	"aerial": {"format": "city", "label": "Over a district", "ground": "level",
+	"aerial": {"format": "city", "label": "Over a district", "ground": "level", "part": true,
 		"blurb": "Lower and nearer: circles one district of the city slowly, the streets and roofs round it filling the frame, the rest of the city beyond.",
 		"fields": {
 			"from": {"label": "Takes over at", "type": "fraction", "default": 0.34,
@@ -170,7 +173,7 @@ const REGISTRY := {
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 70.0, "default": 34.0,
 				"blurb": "How much it takes in, across the frame's short side."},
 		}},
-	"street": {"format": "city", "label": "In a street", "ground": "level",
+	"street": {"format": "city", "label": "In a street", "ground": "level", "part": true,
 		"blurb": "Down in one of the city's streets between its towers, over its lights, drifting slowly along it and looking along it, the towers rising either side and the street running off to its end.",
 		"fields": {
 			"from": {"label": "Takes over at", "type": "fraction", "default": 0.67,
@@ -195,7 +198,7 @@ const REGISTRY := {
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 90.0, "default": 52.0,
 				"blurb": "How much it takes in, across the frame's short side."},
 		}},
-	"ride": {"format": "city", "label": "Along the ribbon", "ground": "ribbon",
+	"ride": {"format": "city", "label": "Along the ribbon", "ground": "ribbon", "part": true,
 		"blurb": "In a world laid on a ribbon: flies along it as it bends and rolls, over the ground of its inside or over its back, its up the ribbon's own. Over level ground it takes no turn.",
 		"fields": {
 			"from": {"label": "Takes over at", "type": "fraction", "default": 0.5,
@@ -597,6 +600,84 @@ static func turn_starts(list: Array, length: float, seed: int) -> Array:
 		return float(a[0]) < float(b[0]) or (float(a[0]) == float(b[0]) and int(a[1]) < int(b[1])))
 	if not out.is_empty():
 		out[0][0] = 0.0
+	return out
+
+
+## The turns of a show ([method story_turns]): its cameras, a turn each where the story moves ([member list]), when each begins
+## ([member starts], as [method turn_starts] has them, into that list), and of each its place in the list as written
+## ([member of]) and which part of the place it sees ([member places]) - both empty for a story that stays put.
+class Turns:
+	var list: Array = []
+	var starts: Array = []
+	var of := PackedInt32Array()
+	var places := PackedInt32Array()
+	## The longest the camera before may take to hand over to each (s; INF: as long as it says).
+	var overs := PackedFloat32Array()
+	## The show's length as [method turns_at] is to be told it.
+	var length := 0.0
+
+
+## How near a move of the story a drawn turn is left out (s): one new shot at a time.
+const STORY_CLEAR := 10.0
+## The longest a move of the story takes to come to the new place (s), where the quiet before its people speak and [constant
+## STORY_PAST] more is no longer: theirs is the place seen as they begin.
+const STORY_OVER := 1.5
+const STORY_PAST := 0.5
+
+
+## The turns [param list] takes in a show [param length] seconds long drawn with [param seed], whose story goes as [param story]
+## says among [param places] places ([member ShowFeed.story]). One that stays put has [method turn_starts]' own, untouched.
+## Where it moves a turn begins, always by the same camera for the same place; a turn drawn well between two moves is taken where
+## the story is. While the length is not known, the moves heard of are the turns.
+static func story_turns(list: Array, length: float, seed: int, story: PackedVector3Array, places: int) -> Turns:
+	var out := Turns.new()
+	out.length = length
+	var drawn := turn_starts(list, length, seed)
+	if places < 2 or story.size() < 2 or drawn.is_empty():
+		out.list = list
+		out.starts = drawn
+		return out
+	var seers := PackedInt32Array()
+	var any := PackedInt32Array()
+	for i in list.size():
+		var e: Dictionary = list[i]
+		var sort := String(e.get("sort", ""))
+		if not takes_turns(sort):
+			continue
+		any.append(i)
+		# (one out over a ribbon's back sees none of the people there)
+		if bool(Registry.field(REGISTRY, sort, "part", false)) and value(e, "height") > 0.0:
+			seers.append(i)
+	if seers.is_empty():
+		seers = any
+	var turns: Array = []         # [when, which entry, where, whether the story moves there, the longest it takes]
+	for k in range(1, story.size()):
+		var place := int(story[k].y)
+		turns.append([story[k].x, seers[posmod(place - 1, seers.size())], place, true,
+			maxf(STORY_OVER, story[k].z - story[k].x + STORY_PAST)])
+	for k in drawn.size() if length > 0.0 else 1:
+		var t := float(drawn[k][0])
+		var place := int(story[0].y)
+		var clear := true
+		for s in story.slice(1):
+			clear = clear and (k == 0 or absf(s.x - t) >= STORY_CLEAR)
+			if s.x <= t:
+				place = int(s.y)
+		if clear:
+			turns.append([t, int(drawn[k][1]), place, false, INF])
+	turns.sort_custom(func(a: Array, b: Array) -> bool:
+		return float(a[0]) < float(b[0]) or (float(a[0]) == float(b[0]) and bool(b[3]) and not bool(a[3])))
+	for turn: Array in turns:
+		# (a drawn turn of the camera already there is none)
+		if not bool(turn[3]) and not out.of.is_empty() and out.of[out.of.size() - 1] == int(turn[1]):
+			continue
+		out.starts.append([float(turn[0]), out.list.size()])
+		out.list.append(list[int(turn[1])])
+		out.of.append(int(turn[1]))
+		out.places.append(int(turn[2]))
+		out.overs.append(float(turn[4]))
+	if length <= 0.0:
+		out.length = float(out.starts[out.starts.size() - 1][0]) + 1.0
 	return out
 
 

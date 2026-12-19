@@ -2,9 +2,10 @@ extends RefCounted
 class_name ShowState
 
 ## ShowState - what every material of a scene of copies is told of the moment: the show's clock, what moves by it ([Movers], the
-## water), and the clouds whose shadows drift over the land, as its sky says ([SkyField] `cloud_shadow`, `clouds`, `cloud_drift`).
-## One picture of three pixels that they all read (shaders/show_state.gdshaderinc), written once a frame ([method tick]), so a
-## scene of hundreds of materials costs a frame one small write.
+## water), the clouds whose shadows drift over the land, as its sky says ([SkyField] `cloud_shadow`, `clouds`, `cloud_drift`), and
+## the world's one wind ([Weather]), which its cloth moves in ([HungCloth]), and how far its bells have swung ([Tolls]). One
+## picture of five pixels that they all read (shaders/show_state.gdshaderinc), written once a frame ([method tick]), so a scene of
+## hundreds of materials costs a frame one small write.
 ##
 ## Use: [method of] where the scene is built (a worker may), [method wear] its materials, [method tick] each frame.
 ##
@@ -17,7 +18,11 @@ const DRIFT := 0.02
 ## No sun is so low that a shadow is carried farther aside than this for each meter of height.
 const SLANT_MOST := 4.0
 
+const WIDE := 5
+
 var texture: ImageTexture = null
+## The bells heard, for those seen to swing with them; null for none.
+var tolls: Tolls = null
 var _image: Image = null
 var _told := PackedFloat32Array()
 var _drift := 0.0
@@ -25,11 +30,12 @@ var _drift := 0.0
 
 static func of(sky: Dictionary, seed: int, water := 0.0) -> ShowState:
 	var s := ShowState.new()
-	s._told.resize(12)
+	s._told.resize(WIDE * 4)
 	s._told[9] = float(absi(hash([seed, "cloud shade"])) % 65536)
 	s._told[10] = water
 	s.under(SkyLook.of(sky))
-	s._image = Image.create_from_data(3, 1, false, Image.FORMAT_RGBAF, s._told.to_byte_array())
+	s._told[14] = 1.0
+	s._image = Image.create_from_data(WIDE, 1, false, Image.FORMAT_RGBAF, s._told.to_byte_array())
 	s.texture = ImageTexture.create_from_image(s._image)
 	return s
 
@@ -51,19 +57,32 @@ func under(sky: SkyLook) -> void:
 	_told[8] = ACROSS * sky.cloud_size
 
 
-## As at show time [param t], [param share] of the show gone.
-func tick(t: float, share := 0.0) -> void:
+## As at show time [param t], [param share] of the show gone, in the wind [param weather] (null: still air).
+func tick(t: float, share := 0.0, weather: Weather.Plan = null) -> void:
 	_told[0] = t
+	var wind := blow_at(weather, t)
+	_told[12] = wind.x
+	_told[13] = wind.y
 	_told[11] = share
+	var swung := tolls.at(t) if tolls != null else Vector4.ZERO
+	for i in 4:
+		_told[16 + i] = swung[i]
 	var gone := DRIFT * t * _drift
 	_told[4] = gone
 	_told[5] = gone * 0.375
-	_image.set_data(3, 1, false, Image.FORMAT_RGBAF, _told.to_byte_array())
+	_image.set_data(WIDE, 1, false, Image.FORMAT_RGBAF, _told.to_byte_array())
 	texture.update(_image)
 
 
-## Every material drawn under [param root] handed it.
-func wear(root: Node) -> void:
+## The wind of [param weather] at show time [param t]: its way over the ground (x, z), as long as it blows hard, 0 to 1.
+static func blow_at(weather: Weather.Plan, t: float) -> Vector2:
+	if weather == null:
+		return Vector2.ZERO
+	return (Weather.velocity_at(weather, t) / maxf(weather.open * weather.scale * Winds.FULL, 1e-6)).limit_length(1.0)
+
+
+## Every material drawn under [param root] handed it, and the world's climes ([param climes], [method Climes.volume]).
+func wear(root: Node, climes := {}) -> void:
 	var done := {}
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var mat := (n as GeometryInstance3D).material_override as ShaderMaterial
@@ -71,3 +90,4 @@ func wear(root: Node) -> void:
 			done[mat] = true
 			mat.set_shader_parameter("show_state", texture)
 			mat.set_shader_parameter("told", true)
+			Climes.tell(mat, climes)

@@ -84,6 +84,8 @@ var chunks: Array = []        # [{tokens, words, ...}] planned up front, cheap
 ## The take kept, playing whole as the session's audio ([method _play_take]): its wav, "" while the reading is said live.
 var take_path := ""
 var _voice_gain := 1.0          # the voices' gain the last slice ended at ([method ReadingCast.voice_gain])
+## What is laid under it, heard beside it.
+var under: UnderTake
 ## ...and it has played to its end: the reading is over ([method ReadingPanel.take_ended]).
 var take_done := false
 ## The reading on the stream no longer matches the panel: the next Play reads it again.
@@ -194,6 +196,7 @@ var _env_poll := 0.0
 
 func _init(owner: ReadingPanel) -> void:
 	panel = owner
+	under = UnderTake.new(owner)
 
 
 # --- playing, stopping, and reading from part way ---------------------------------------------
@@ -227,7 +230,7 @@ func play(held := false) -> void:
 	if panel._host == null or not panel._host.is_up() or panel._cast.voice_pick.selected < 0:
 		return
 	if body.is_empty():
-		panel._set_status("Nothing to read yet: write the words on the Script card, then press ▶.")
+		panel._set_status("Nothing to read yet: write the words on the Copies card, then press ▶.")
 		return
 		# The cast now, not at the next pause in typing: a name written a moment ago must read in its own voice.
 	panel._cast.refresh(body)
@@ -248,6 +251,7 @@ func play(held := false) -> void:
 		panel._set_status("Nothing speakable in that text.")
 		return
 	stale = false
+	Director.whole_about = length()
 	Spectrum.set_stream_paused(held)
 	cued = held
 	_sync_speak_buttons()
@@ -335,6 +339,7 @@ func _play_take(path: String, held := false) -> bool:
 	# (what the show is drawn with is the note as it stands now, never as it stood when the take was made)
 	panel.freshen_document()
 	take_path = path
+	under.of(path)
 	take_done = false
 	stale = false
 	cued = held
@@ -361,6 +366,7 @@ func restart() -> void:
 	if chunks.is_empty():
 		return
 	stale = false
+	Director.whole_about = length()
 	Spectrum.set_stream_paused(held)
 	cued = held
 	_sync_speak_buttons()
@@ -440,6 +446,7 @@ func _reset_playback() -> void:
 	chunks = []
 	_speakers = PackedStringArray()
 	take_path = ""
+	under.stop()
 	take_done = false
 	_ready_takes = []
 	_wide = {}
@@ -515,7 +522,7 @@ func speak_from(k: int) -> void:
 		_seek_k = k
 		panel._set_status("Planning the reading…")
 		return
-	if not chunks.is_empty() or playback != null:
+	if has_reading() or playback != null:
 		Spectrum.set_stream_paused(false)
 		_reset_playback()
 		if panel.end_stream.is_valid():
@@ -541,6 +548,8 @@ func _start_at(k: int) -> int:
 	_start_chunk = k
 	_start_t = _bar_t[k] if k > 0 and k < _bar_t.size() else 0.0
 	Director.part_way = k > 0
+	Director.part_from = _start_t
+	Director.whole_about = length()
 	if k > 0:
 		_pending = PackedFloat32Array()
 		_read = 0
@@ -746,6 +755,15 @@ func seek_now() -> void:
 	var k := _seek_k
 	if k >= 0:
 		var hold := Spectrum.paused
+		# (its take kept since it began: played from there, as every seek after it)
+		var body := panel._reading_body().strip_edges()
+		panel._cast.refresh(body)
+		var t := _bar_t[k] if k < _bar_t.size() else 0.0
+		if _play_take(panel.kept_take(body), hold):
+			cued = false
+			_seek_k = -1
+			Spectrum.seek_file(t)
+			return
 		speak_from(k)
 		if hold:
 			Spectrum.set_stream_paused(true)
@@ -1181,7 +1199,7 @@ func _drain_ready() -> void:
 					panel.subtitles.set("phones", _sub_phones)
 						# the place opens with the stream: its first sample is the stream's first, at the show time the stream's
 						# frame 0 is heard at
-			_open_environment(Spectrum.stream_origin())
+			_open_environment(_show_time(0))
 						# No scrub hooks here: seeking a live generator is not offered (see the note over the scrub, below).
 						# Measure the ring, do not compute it: Godot sizes a generator's buffer to a power of two (131071 frames),
 						# not STREAM_BUFFER * sample_rate, so a computed figure made `queued` negative. An empty ring reports its
@@ -1204,6 +1222,8 @@ func words_for(idx: int, spans: Array) -> Array:
 ## must never fall behind; it is a few array copies a frame, the room's work a worker's ([method _pump_fx]).
 func tick(delta: float) -> void:
 	_landed()
+	if not take_path.is_empty() and not take_done:
+		under.tick(Spectrum.current.time, Spectrum.paused, panel.take_gain(), delta, panel)
 	if playback == null:
 		return
 	_tick_environment(delta)
@@ -1389,6 +1409,12 @@ func _notification(what: int) -> void:
 
 # --- the place under the voice ----------------------------------------------------------------
 
+## The show time frame [param n] of the stream is heard at. A reading begun part way counts its stream from 0 where it starts
+## ([method start_time]); what is laid under it is on the whole show's clock.
+func _show_time(n: int) -> float:
+	return Spectrum.stream_origin() + start_time() + float(n) / float(panel._sr)
+
+
 func _open_environment(t0: float) -> void:
 	_close_environment()
 	var place := panel.bed.of()
@@ -1424,4 +1450,4 @@ func _tick_environment(delta: float) -> void:
 		return
 	_env_poll = 0.0
 	if panel.bed.of().key != _env_key:
-		_open_environment(Spectrum.stream_origin() + float(_pushed) / float(panel._sr))
+		_open_environment(_show_time(_pushed))

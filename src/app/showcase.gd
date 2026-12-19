@@ -85,6 +85,8 @@ var ended := ""
 static func skip_reason() -> String:
 	if not OS.has_feature("editor"):
 		return "not a development build"
+	if Boot.checkout() != Boot.project_dir():
+		return "a copy of the checkout"
 	var asked := OS.get_cmdline_user_args().has("--showcase-now")
 	if DisplayServer.get_name() == "headless" and not asked:
 		return "headless"

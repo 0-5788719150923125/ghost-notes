@@ -11,10 +11,14 @@ class_name SmallAgent
 ## flies in the order they are drawn with their weights and how far a new agent's are drawn round them, and how its body
 ## ripples. "+ Add", Roll and Refine all read those rows.
 ##
-## Kept in the note's `agents:` block under `small` ([constant KEY]), a list, each agent `{name, seed, locked, off, <its values
-## set>}` ([constant OWN_KEYS] its own): `locked` keeps it as it is when it or the list is rolled, `off` sets it aside.
-## [method clean] makes one safe, [method values_of] is every value it flies with, [method flier] what the routines fly. The
-## Agents card lists them ([SmallAgentsList]) and the show flies them ([SmallAgentsPart]), handed the block in the document.
+## Kept in the note's `agents:` block under `small` ([constant KEY]), a list, each agent `{name, seed, locked, off, only, <its
+## values set>}` ([constant OWN_KEYS] its own): `locked` keeps it as it is when it or the list is rolled, `off` sets it aside,
+## `only` names the one episode it flies in (its number; unset, every one). [method clean] makes one safe, [method values_of] is
+## every value it flies with, [method flier] what the routines fly. The Agents card lists them ([SmallAgentsList]) and the show
+## flies them ([SmallAgentsPart]), handed the block in the document.
+##
+## A KIND THAT FLIES NO ROUTINE LIVES ON THE GROUND ([method flies]): [GroundLife] puts many of it about the land, seen where a
+## camera comes near, and the routines know nothing of it. A flock ([FlockBody]) is many that fly as one agent.
 ##
 ## A note that kept dragons as an Environment element has them moved here once as it opens ([method moved]): each dragon a
 ## small agent, the element's own choices kept.
@@ -29,17 +33,28 @@ const MOST := 8
 ## The most of each that fly ([method flock]).
 const MANY_MOST := 8
 ## What an agent keeps of its own beside its values.
-const OWN_KEYS := ["name", "seed", "locked", "off"]
+const OWN_KEYS := ["name", "seed", "locked", "off", "only"]
 ## The longest name.
 const NAME_MOST := 40
 ## The kind an agent is where it names none there is (data/small_agents/).
 const KIND := "serpent"
 ## What builds an agent's body from its numbers and its kind's proportions: `script` a class with `mesh(values, proportions)`,
-## `material(values, proportions)` and `paint(material, values, proportions)`, by path; a kind names one as its `maker`, and its
-## proportions are checked against the maker's own ([constant SCHEMA]'s `shapes`).
+## `material(values, proportions)` and `paint(material, values, proportions)`, by path - and where it has them `coat` (what is
+## drawn over the body), `reach(values)` (how long what flies is, where its Length is not that) and `picture`; a kind names one as
+## its `maker`, and its proportions are checked against the maker's own ([constant SCHEMA]'s `shapes`).
 const MAKERS := {
 	"serpent": {"label": "Serpent", "script": "res://src/world/serpent_body.gd",
 		"blurb": "A tube bent along its spine with a head, an open jaw, eyes, horns, whiskers, a mane, a ridge of fins, four legs and a tail fin ([SerpentBody])."},
+	"wyvern": {"label": "Wyvern", "script": "res://src/world/wyvern_body.gd",
+		"blurb": "A heavy winged body: a long neck and tail, two legs and two great wings of skin on finger bones that beat and glide ([WyvernBody])."},
+	"raptor": {"label": "Raptor", "script": "res://src/world/raptor_body.gd",
+		"blurb": "A great bird of prey: a hooked beak, a fanned tail and broad wings laid feather by feather, held wide as it soars ([RaptorBody])."},
+	"flock": {"label": "Flock", "script": "res://src/world/flock_body.gd",
+		"blurb": "Many small fliers that go as one, each a few faces with beating wings, apart from one another ([FlockBody])."},
+	"critter": {"label": "Critter", "script": "res://src/world/critter_body.gd",
+		"blurb": "A small creature of the ground on four legs or six, with ears or feelers, a tail or a shell ([CritterBody], put about the land by [GroundLife])."},
+	"spark": {"label": "Spark", "script": "res://src/world/spark_body.gd",
+		"blurb": "A living spark of electricity on the ground: a bright core, thin arcs feeling about it, and a pool of its light ([SparkBody], put about the land by [GroundLife])."},
 }
 ## A kind of small agent (data/small_agents/): what it is and is called, its maker and the maker's proportions, the rows of its
 ## values with their safe ranges, the routines it flies and how its body ripples.
@@ -51,22 +66,27 @@ const SCHEMA := {"type": "one_of", "by": "maker", "fields": {
 	"colors": {"type": "list", "of": {"type": "color"}, "default": [],
 		"blurb": "The colors a color row with no roll of its own is drawn among."},
 	"values": {"type": "map", "required": true, "of": SchemaForm.ROWS["of"],
-		"blurb": "Its values in the order its card shows them, each a row whose `roll` is the safe range a new agent is drawn in; a kind that flies has length, speed, height, often, stay, wander and wave ([method flier], [SmallAgentsPart])."},
+		"blurb": "Its values in the order its card shows them, each a row whose `roll` is the safe range a new agent is drawn in; a kind that flies has length, speed, height, often, stay, wander and wave ([method flier], [SmallAgentsPart]), one of the ground many, length, keeps, speed, rest and out ([GroundLife])."},
 	"routines": {"type": "list", "required": true, "of": {"type": "record", "fields": {
 		"routine": {"type": "ref", "to": "routines", "required": true, "blurb": "A kind of routine (data/routines/)."},
 		"weight": {"type": "number", "required": true,
 			"blurb": "How often it flies it among the rest, where an agent sets none."}}},
-		"blurb": "The routines it flies, each a value of its own, in the order they are drawn among."},
-	"weighs": {"type": "record", "required": true, "blurb": "How a routine's weight is drawn.", "fields": {
+		"blurb": "The routines it flies, each a value of its own, in the order they are drawn among; none for a kind that lives on the ground."},
+	"weighs": {"type": "record", "blurb": "How a routine's weight is drawn: a kind's that flies.", "fields": {
 		"roll": {"type": "vec2", "required": true,
 			"blurb": "The least and the most a new agent's weight is, as shares of the kind's (snapped to a tenth)."},
 		"most": {"type": "number", "required": true, "blurb": "The most a weight may be set to."}}},
-	"ripple": {"type": "record", "required": true, "blurb": "How its body's ripple is handed to its shader.", "fields": {
+	"ripple": {"type": "record", "blurb": "How its body's ripple is handed to its shader: a kind's that flies.", "fields": {
 		"height": {"type": "number", "required": true, "blurb": "Its height at an Undulation of 1, a share of its length."},
 		"rate": {"type": "number", "required": true, "blurb": "How fast it ripples (radians a second)."},
 		"waves": {"type": "number", "required": true, "blurb": "How many waves along the body."},
 		"side": {"type": "fraction", "required": true, "blurb": "How much of it is sideways."}}}},
-	"shapes": {"serpent": {"type": "record", "fields": {"proportions": SerpentBody.PROPORTIONS}}}}
+	"shapes": {"serpent": {"type": "record", "fields": {"proportions": SerpentBody.PROPORTIONS}},
+		"wyvern": {"type": "record", "fields": {"proportions": WyvernBody.PROPORTIONS}},
+		"raptor": {"type": "record", "fields": {"proportions": RaptorBody.PROPORTIONS}},
+		"flock": {"type": "record", "fields": {"proportions": FlockBody.PROPORTIONS}},
+		"critter": {"type": "record", "fields": {"proportions": CritterBody.PROPORTIONS}},
+		"spark": {"type": "record", "fields": {"proportions": SparkBody.PROPORTIONS}}}}
 ## An agent's kind, the first of its values: the kinds there are, by their labels.
 const KIND_ROW := {"label": "Body", "type": "choice", "default": KIND, "blurb": "What builds its body from the numbers below."}
 ## How each of the dragons an Environment element kept is moved here ([method moved]): the element's values by their keys there,
@@ -136,8 +156,8 @@ static func fields(key: String = KIND) -> Dictionary:
 		if String(row["type"]) == "color" and not row.has("roll") and not colors.is_empty():
 			row["roll"] = colors.duplicate()
 		out[v] = row
-	var weighs: Dictionary = k["weighs"]
-	var roll: Array = weighs["roll"]
+	var weighs := DataPath.record(k.get("weighs"))
+	var roll: Array = weighs.get("roll", [1.0, 1.0])
 	for r: Dictionary in k["routines"]:
 		var name := String(r["routine"])
 		var w := float(r["weight"])
@@ -165,6 +185,8 @@ static func clean(raw: Variant) -> Dictionary:
 		out["locked"] = true
 	if d.get("off") == true:
 		out["off"] = true
+	if typeof(d.get("only")) in [TYPE_INT, TYPE_FLOAT]:
+		out["only"] = int(d["only"])
 	return out
 
 
@@ -183,9 +205,16 @@ static func list_of(blocks: Dictionary) -> Array:
 	return clean_list((b as Dictionary).get(KEY, [])) if b is Dictionary else []
 
 
-## The agents of [param list] that fly: none set aside.
-static func in_use(list: Array) -> Array:
-	return list.filter(func(a: Variant) -> bool: return a is Dictionary and (a as Dictionary).get("off") != true)
+## The agents of [param list] that fly in the episode numbered [param episode]: none set aside, nor one kept for another (its
+## `only`). With no episode said, those of every one: what a card hands on, which the show narrows to the episode it plays.
+static func in_use(list: Array, episode := ANY) -> Array:
+	return list.filter(func(a: Variant) -> bool:
+		return (a is Dictionary and (a as Dictionary).get("off") != true
+			and (episode == ANY or int((a as Dictionary).get("only", episode)) == episode)))
+
+
+## No episode in particular ([method in_use]).
+const ANY := -1
 
 
 ## [param list] with each of them [param many] times over, every one after the first with a number of its own: a flock of each.
@@ -269,6 +298,16 @@ static func with_value(spec: Dictionary, key: String, value: Variant) -> Diction
 	return out
 
 
+## Whether [param spec] (an agent, or its values) flies: one whose kind flies no routine lives on the ground.
+static func flies(spec: Dictionary) -> bool:
+	return not (kind_of(spec)["routines"] as Array).is_empty()
+
+
+## The class that builds [param spec]'s body ([constant MAKERS]), null for none.
+static func maker_of(spec: Dictionary) -> GDScript:
+	return load(String(Registry.field(MAKERS, String(kind_of(spec)["maker"]), "script", ""))) as GDScript
+
+
 ## How often [param values] (an agent's, [method values_of]) flies each routine its kind flies, in its kind's order.
 static func weights_of(values: Dictionary) -> Dictionary:
 	var out := {}
@@ -281,12 +320,15 @@ static func weights_of(values: Dictionary) -> Dictionary:
 ## What the routines fly of an agent with [param values] ([method values_of]).
 static func flier(values: Dictionary) -> Flights.Flier:
 	var f := Flights.Flier.new()
-	f.length = float(values["length"]) * 0.01
+	var maker := maker_of(values)
+	f.length = float(maker.call(&"reach", values)) if maker != null and maker.has_method(&"reach") \
+		else float(values["length"]) * 0.01
 	f.speed = float(values["speed"]) * 0.01
 	f.height = float(values["height"]) * 0.01
 	f.often = float(values["often"])
 	f.stay = float(values["stay"])
 	f.wander = float(values["wander"])
+	f.seen = float(values.get("seen", 0.0))
 	f.weights = weights_of(values)
 	return f
 
@@ -299,25 +341,36 @@ static func plan_seed(seed: int, list: Array) -> int:
 	return hash(seeds)
 
 
-## What [param spec] is, a line: its body, its length and the routines it flies most.
+## What [param spec] is, a line: its body, its length and the routines it flies most - of a flock how many, of one that lives on
+## the ground how many to a square meter.
 static func line_of(spec: Dictionary) -> String:
 	var v := values_of(spec)
+	var label := String(kind_of(v)["label"])
+	var long := ("%d cm" % roundi(float(v["length"]))) if float(v["length"]) >= 5.0 else "%s cm" % _said(float(v["length"]))
+	if not flies(v):
+		return "%s, %s, on the ground, about %d to a square meter" % [label, long, roundi(float(v["many"]))]
+	if v.has("many"):
+		label = "%s of %d" % [label, int(v["many"])]
 	var w := weights_of(v)
 	var kinds := w.keys().filter(func(k: String) -> bool: return float(w[k]) > 0.0)
 	kinds.sort_custom(func(a: String, b: String) -> bool: return float(w[a]) > float(w[b]))
 	var flies := PackedStringArray()
 	for k: String in kinds.slice(0, 3):
 		flies.append(String(Flights.row(k)["label"]).to_lower())
-	return "%s, %d cm, %s" % [String(kind_of(v)["label"]), roundi(float(v["length"])),
+	return "%s, %s, %s" % [label, long,
 		(", ".join(flies) if not flies.is_empty() else "flies no routine")]
 
 
 ## [param spec] as a picture [param size] pixels: a streak across the dark in its color, its mane's color along its back,
-## thinning to its tail.
+## thinning to its tail. A maker with a `picture` of its own draws it in place of that.
 static func picture(spec: Dictionary, size := Vector2i(88, 66)) -> Image:
 	var v := values_of(spec)
 	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
 	img.fill(Color(0.03, 0.035, 0.06))
+	var maker := maker_of(v)
+	if maker != null and maker.has_method(&"picture"):
+		maker.call(&"picture", v, kind_of(v)["proportions"], int(spec.get("seed", 0)), img)
+		return img
 	var body := Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) else Color(0.95, 0.7, 0.2)
 	var mane := Color.html(String(v["mane_color"])) if Color.html_is_valid(String(v["mane_color"])) else body
 	var r := RandomNumberGenerator.new()
@@ -332,7 +385,7 @@ static func picture(spec: Dictionary, size := Vector2i(88, 66)) -> Image:
 		var y := roundi(h * 0.5 + sin(phase + a * TAU * 1.2) * h * 0.18)
 		var t := maxi(1, roundi(thick * (1.0 - 0.7 * a)))
 		img.fill_rect(Rect2i(x, y - t / 2, 2, t), body.lerp(Color.BLACK, a * 0.35))
-		if float(v["mane"]) > 0.0 and i % 3 == 0 and a < 0.85:
+		if float(v.get("mane", 1.0)) > 0.0 and i % 3 == 0 and a < 0.85:
 			img.fill_rect(Rect2i(x, y - t / 2 - 2, 1, 2), mane)
 	return img
 

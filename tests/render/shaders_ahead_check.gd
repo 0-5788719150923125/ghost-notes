@@ -10,6 +10,8 @@ extends "res://tests/check_case.gd"
 ##
 ##   tests/run_quiet.sh shaders_ahead_check
 
+## How long nobody touches it here before it loads (s).
+const STILL := 0.6
 const WAIT := 12   # frames given the engine to make what it will
 
 
@@ -51,6 +53,8 @@ func _run() -> void:
 
 	LooksSeen.path = "user://shaders_ahead_test.json"   # (none kept)
 	var ahead := ShadersAhead.new()
+	ahead.still_for = STILL
+	ahead.away_for = STILL
 	root.add_child(ahead)
 	for i in WAIT:
 		await process_frame
@@ -73,7 +77,7 @@ func _run() -> void:
 	_ok(ahead.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "and is again once the stage draws none")
 
 	var all := ahead._left.size()
-	var until := Time.get_ticks_msec() + int(ShadersAhead.STILL * 3000.0)
+	var until := Time.get_ticks_msec() + int(STILL * 3000.0)
 	var typed := 0
 	while Time.get_ticks_msec() < until:
 		var key := InputEventKey.new()

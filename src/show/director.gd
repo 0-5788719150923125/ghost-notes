@@ -115,6 +115,9 @@ var tonemap: String = Tonemaps.DEFAULT
 ## The adjustments a person made, kept per tonemapper (key -> its adjustments); a tonemapper not here
 ## is at its preset.
 var tonemap_adjust: Dictionary = {}
+## The look drawn in a 3D world itself ([constant WorldLook.MADE]'s keys: its ink, its lens's flare), handed to every world as
+## it changes; `--world-look KEY=VALUE,...` overrides it for one run.
+var world_look: Dictionary = WorldLook.sanitize({})
 const FLOURISH_MIN := 0.0
 const FLOURISH_MAX := 4.0
 const PACING_MIN := 0.25
@@ -326,6 +329,7 @@ func reset_show() -> void:
 	set_subtitle_reveal("karaoke")
 	set_subtitle_voices(VOICES_SHOWN)
 	set_tonemap_all(Tonemaps.DEFAULT, {})
+	set_world_look(WorldLook.MADE)
 
 
 ## Is a session attached - is there a show for a cut, a restage or the transport to act on?
@@ -416,13 +420,15 @@ func made_of(facet: String, property: String) -> Variant:
 	return null
 
 
-## The note's look at [param property] (facet `look`): a filter's amount, the tonemapper, a tonemapper's own adjustment
-## (`<tonemapper>_<adjustment>`, kept for it alone) or how the subtitles reveal a line.
+## The note's look at [param property] (facet `look`): a filter's amount, what a 3D world is drawn in, the tonemapper, a
+## tonemapper's own adjustment (`<tonemapper>_<adjustment>`, kept for it alone) or how the subtitles reveal a line.
 func _take_look(property: String, v: Variant) -> void:
 	var tm := property.get_slice("_", 0)
 	var adj := property.trim_prefix(tm + "_")
 	if Filters.REGISTRY.has(property):
 		set_filter(property, float(v))
+	elif WorldLook.MADE.has(property):
+		set_world_look({property: v})
 	elif property == "tonemap":
 		set_tonemap(String(v))
 	elif property == "subtitles":
@@ -633,6 +639,16 @@ func _push_tonemap() -> void:
 	Tonemaps.choose(tonemap, tonemap_adjustments())
 
 
+## What [param part] says of the look drawn in a 3D world ([constant WorldLook.MADE]'s keys), the rest as it is.
+func set_world_look(part: Dictionary) -> void:
+	var now := WorldLook.sanitize(world_look.merged(part, true))
+	if now == world_look:
+		return
+	world_look = now
+	_save_pacing()
+	WorldLook.choose(world_look)
+
+
 ## How strongly [param key] is applied right now, 0 when it is off.
 func filter_amount(key: String) -> float:
 	return float(filters.get(key, 0.0))
@@ -752,6 +768,9 @@ func _load_pacing(given: ConfigFile = null) -> void:
 		tonemap = String(over["key"])
 		tonemap_adjust[tonemap] = over["adjust"]
 	_push_tonemap()
+	var drawn: Variant = WorldLook.from_args(_cli())
+	world_look = WorldLook.sanitize(drawn if drawn is Dictionary else read.call("world_look", {}))
+	WorldLook.choose(world_look)
 
 
 ## The show settings handed to this run (`--show-settings PATH`, [method write_show_settings]), or null to read
@@ -776,7 +795,7 @@ func show_values() -> Dictionary:
 			"format": format,
 			"frame": frame,
 		"filters": filters, "subtitle_reveal": subtitle_reveal, "subtitle_voices": subtitle_voices, "tonemap": tonemap,
-			"tonemap_adjust": tonemap_adjust}
+			"tonemap_adjust": tonemap_adjust, "world_look": world_look}
 
 
 ## Write [method show_values] to [param path] (a ConfigFile, its `[director]` section) for a render to be handed with
@@ -938,6 +957,10 @@ func show_length() -> float:
 	var known := s.song_length()
 	# (a stream's, once its end is made: [member Spectrum.stream_length])
 	return known if known > 0.0 or not s.is_streaming() else s.stream_length
+
+
+func whole_length() -> float:
+	return video_length if video_length > 0.0 else super()
 
 
 func lead() -> float:

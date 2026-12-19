@@ -1,0 +1,7 @@
+{"line": "A plank bench on two legs. Parts: wood.",
+	"materials": {"wood": {"color": "#8a6a48", "kind": "wood"}}, "name": "a plank bench on two legs. parts",
+	"thing": {"name": "bench",
+		"parts": [{"at": [0, 40, 0], "material": "wood", "round": 0, "shape": "box", "size": [150, 6, 36]},
+			{"at": [-58, 0, 0], "material": "wood", "round": 0, "shape": "box", "size": [8, 40, 30]},
+			{"at": [58, 0, 0], "material": "wood", "round": 0, "shape": "box", "size": [8, 40, 30]},
+			{"at": [0, 18, 0], "material": "wood", "round": 0, "shape": "box", "size": [116, 6, 6]}]}}

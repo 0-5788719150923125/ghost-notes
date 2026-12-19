@@ -1,9 +1,10 @@
 extends VBoxContainer
 class_name DirectionCard
 
-## DirectionCard - the Direction's card ([Direction]): where to take what is made next, written beside the note's own words and
-## handed to every agent above them. The card lists it as the Copies card lists a copy - an entry, Next episode, and how many
-## words it has ([member TextField.entry_name]); a click selects it, the next opens the window it is written in.
+## DirectionCard - the note's Direction ([Direction]): where to take what is made next, written beside the note's own words and
+## handed to every agent above them, the same for each new episode until it is changed. It is AN ENTRY OF THE COPIES CARD
+## ([method listed_in]), framed in a color of its own ([constant CopiesList.KINDS]): a click selects it and shows its first lines,
+## the next opens the window it is written in, its × takes it off the note.
 ##
 ## Refine… stands in that window ([method TextField.add_action]): a conversation with a writer about the direction ([TextRefine],
 ## [TalkedOver]), who reads the note and changes the direction where the author sees it, turn after turn, each change one the
@@ -17,7 +18,11 @@ class_name DirectionCard
 
 ## The block this card keeps under `ghost:`.
 const KEY := Direction.KEY
+## What its entry is called in the list: no copy's file name.
+const ENTRY := ":direction"
 
+## Its entry on the Copies card, null for one that stands by itself.
+var entry: EntryCard = null
 var _field: TextField
 var _refine_btn: Button
 var _status: Label
@@ -50,7 +55,6 @@ func _init() -> void:
 		+ "told this first, and follows it where the note says otherwise. An episode keeps the direction it was made from, so "
 		+ "change this for the next one freely."))
 	_field.window_title = "Direction"
-	_field.entry_name = "Next episode"
 	_field.versions = _versions_under
 	_field.text_changed.connect(_touch)
 	add_child(_field)
@@ -76,6 +80,33 @@ func _init() -> void:
 	add_child(_problem)
 
 
+## Stood on [param list] as an entry, this what it shows once open; its × calls [param remove].
+func listed_in(list: CopiesList, remove: Callable) -> void:
+	entry = EntryCard.new("Direction", " ",
+		("What every new episode is told first, above the note's own words. Click to select it, "
+		+ "again to write it."))
+	CopiesList.mark(entry, "direction")
+	entry.on_open = _field.open
+	entry.set_remove(remove, "Take the Direction off this note: its words go with it, kept in the note's history.")
+	entry.options.add_child(self)
+	list.stand(ENTRY, entry)
+	_say()
+
+
+# The entry's line: how many words, and what is wrong or under way.
+func _say() -> void:
+	if entry == null:
+		return
+	var n := Manuscript.word_count(_field.text)
+	var line := "%d word%s · for every new episode" % [n, "" if n == 1 else "s"] if n > 0 else "Nothing written yet"
+	if not _problem.text.is_empty():
+		line += " · ⚠ too long"
+	if _status.visible:
+		line += " · the writer is at work"
+	if entry.line_label.text != line:
+		entry.line_label.text = line
+
+
 func _ready() -> void:
 	chat()
 
@@ -93,6 +124,7 @@ func _process(_delta: float) -> void:
 	_status.visible = busy
 	if busy:
 		_status.text = "The writer is at work on it: " + _chat.activity()
+	_say()
 
 
 ## The direction as written now.
@@ -164,6 +196,7 @@ func _judge() -> void:
 		StatusLog.say("Direction", said)
 	_problem.text = said
 	_problem.visible = not said.is_empty()
+	_say()
 
 
 func _doc() -> DocSource:

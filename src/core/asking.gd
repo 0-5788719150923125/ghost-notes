@@ -72,13 +72,19 @@ class Jobs extends RefCounted:
 		pass
 
 
-static var _does := {}             # what can be asked for -> how (a Callable)
+static var _does := {}             # what can be asked for -> how (a Callable, or [path, method]: [method register_at])
 static var _jobs: Jobs = Jobs.new()
 
 
 ## [param how] answers [param what] from now on ([method ask] hands it its arguments).
 static func register(what: String, how: Callable) -> void:
 	_does[what] = how
+
+
+## Static [param method] of the script at [param path] answers [param what], the script compiled the first time it is asked: for
+## one that names much of the app, which would otherwise all be compiled before the home screen is drawn.
+static func register_at(what: String, path: String, method: StringName) -> void:
+	_does[what] = [path, method]
 
 
 ## [param queue] takes the jobs from now on.
@@ -99,7 +105,11 @@ static func offers(what: String) -> bool:
 
 ## What whoever does [param what] answers to [param with]; null where nobody does.
 static func ask(what: String, with: Array = []) -> Variant:
-	return (_does[what] as Callable).callv(with) if _does.has(what) else null
+	var how: Variant = _does.get(what)
+	if how is Array:
+		var at: Array = how
+		return (load(String(at[0])) as GDScript).callv(at[1] as StringName, with)
+	return (how as Callable).callv(with) if how is Callable else null
 
 
 static func jobs() -> Jobs:

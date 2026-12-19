@@ -1,0 +1,8 @@
+{"line": "A long banner hung flat on a wall from a rod. Parts: cloth, rod.",
+	"materials": {"cloth": {"color": "#ffffff", "kind": "fabric"}, "rod": {"color": "#8a6f3c", "kind": "metal"}},
+	"name": "a long banner hung flat on a wall from a rod. parts",
+	"thing": {"name": "banner",
+		"parts": [{"at": [0, 296, 0], "material": "rod", "round": 0, "shape": "box", "size": [92, 5, 5]},
+			{"at": [0, 297, 3],
+				"cloth": {"against": true, "held": "top"}, "cut": "swallowtail", "material": "cloth", "shape": "cloth",
+				"size": [80, 290]}]}}

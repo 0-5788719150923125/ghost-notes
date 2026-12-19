@@ -5,9 +5,9 @@ class_name Direction
 ## show is, every episode; a direction says what the next one does ("explain a Turing machine") without the brief being
 ## edited.
 ##
-## A component of its own, on any note: the Direction card ([DirectionCard]) keeps it in the note's `ghost: direction:`
+## A component of any note, an entry of its Copies card ([DirectionCard]), which keeps it in the note's `ghost: direction:`
 ## block, and whatever runs agents for the note reads it from there through this, never naming the card (a table's
-## Episode card hands it to its producer, [method Pipeline.with_after]).
+## show's episodes hand it to their producer, [method Pipeline.with_after]).
 ##
 ## An episode keeps the direction it was made from: its producer writes it into the episode as the first step when the
 ## plan is first made ([method ShowProducer._opening]), and every agent behind that episode reads the episode's
@@ -42,13 +42,20 @@ static func in_note(raw: String) -> String:
 	return String((got["data"] as Dictionary).get("text", "")) if bool(got["ok"]) and got["data"] is Dictionary else ""
 
 
+## What an episode not made yet goes by: the first sentence of its direction [param text].
+static func opening(text: String) -> String:
+	var line := text.strip_edges().get_slice("\n", 0)
+	var end := line.find(". ")
+	return line.left(end) if end > 0 else line.trim_suffix(".")
+
+
 ## Why the direction [param text] cannot go to an agent as it is, "" when it can: longer than [constant MOST]. Whatever hands it
 ## on refuses until it is shortened.
 static func problem(text: String) -> String:
 	var n := text.strip_edges().length()
 	if n <= MOST:
 		return ""
-	return "The Direction card's words are %d characters, and an agent takes at most %d: shorten them by %d, and Generate runs." \
+	return "The Direction is %d characters, and an agent takes at most %d: shorten them by %d, and Generate runs." \
 		% [n, MOST, n - MOST]
 
 

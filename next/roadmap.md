@@ -22,6 +22,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **Formats as data** (formats_as_data.md) - done; left: the hot path's last 33 functions, Dispatch's camera spots and device
   builders as data, Studio's keep-out volumes and tracks on `Work`'s channels, one drawing of ink for the table and the desk.
 - **The docs** (docs.md) - the remaining pages as data, guides, every header to its full shape.
+- **Reflections and contact shade** - every world mirrors a room or a sky and shades where things meet (`WorldPart`'s `mirrored` and
+  `contact`); to judge by eye: each format's `least` and `depth`; open: a lens's depth of field over Dispatch and Studio, focused
+  where the camera looks; screen-space reflections, untried.
 - **The framework** - a GPU test over a whole Studio episode and the whole `--gpu` suite run again; Studio's sound bodies as
   data; its frame intervals measured, cold and warm.
 - **Table** - verbs that find their own geometry (the `roll` and `present` laws, the puppeteer's `trace`); one model of where a
@@ -40,6 +43,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   clip's sound heard from its screen.
 - **Studio** (studio.md) - its next episode, by ear and eye: the slow brush, loudness against the voice, a piece, the head's
   path, things the plan adds to the room.
+- **Look** - its options are entries, Global or Local to an episode (`FacetList`). To judge: which looks belong together as one
+  entry, and whether "+ Add look" should begin on Global.
 - **Copies** (copies.md) - a note's words are its copies: its own and the markdown files beside it, each read as a script, a
   brief, a corpus or notes; a corpus said by a crowd, a distribution of voices drawn for each episode (`Crowd`, `Chorus`,
   `ChorusBank`, `ChorusBed`), a city's episode writing its own crowd (the step Crowd), heard as the
@@ -51,8 +56,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   and standing on its land (`AirField`, `Landform`, fog in layers `FogLayers`), seen in turns (overhead, a district, a street:
   `Cameras.turns_at`, the overhead easing in and coming down), lit as the Environment says (`CityLights`: each member's glow,
   flicker, windows, beams); its second episode a village in a
-  world of tiles (`Tiles`, `TieredProps`, `SkyField`, `ColorSets`), both judged by eye and ear; its third, "Learned Field", a world on a
-  ribbon with another seen through its back (`Ribbon`, `ThroughPart`); what goes on in a place over and over is its Routines
+  world of tiles (`Tiles`, `TieredProps`, `SkyField`, `ColorSets`), both judged by eye and ear; its third, "Learning Fields Hypothesis", a world on a
+  ribbon with another seen through its back (`Ribbon`, `ThroughPart`), its stretches each with a weather (`Climes`: rain, wind and storms next, as weather is where the shows are going); what goes on in a place over and over is its Routines
   card's (`Routines`, data/routines/); then `path`, light that spills, windows of a member's own and growth.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `TopPart`, `LaidBookPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
@@ -113,6 +118,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   backgrounds, a tracked avatar, an AI avatar talking with a chat.
 - **Shipping** (shipping.md) - a desktop build that runs everything; Steam; nothing from upstream until a week old; helpers in a
   sandbox; rendering in the cloud.
+- **A window that stays** (two_processes.md) - a fresh app takes the running one's place (`Successor`, on trial); next a thin
+  front window over clones that send it events, and a built world kept on disk.
 - **Computing faster** (compute.md) - measure a frame first.
 - **Faster tests** (tests.md) - the long sweeps cut to the least that holds, the impure mid-size tests as units, a lower floor
   for the test cache.
@@ -157,6 +164,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 
 - [ ] **A description and tags for every note's upload**
       Only a table show gives its upload a description and tags; a reading or a song goes up with its title alone.
+
+- [ ] **One repository, every platform**
+      Notes taken in from other machines by themselves, then a phone and a browser connected to the same repository ([sync.md](sync.md)).
 
 - [ ] **The same show in another key**
       Whether a song moved to another key should play the same show: a key shift rotates the chroma, and only a shift-invariant

@@ -31,7 +31,7 @@ class_name ScriptMarks
 ##            ends up in the fill is left selected so typing replaces it.
 ##   line     "own": the mark goes on a line of its own; "start": at the head of the line;
 ##            "" anywhere
-##   modes    the Script cards that offer it, by their workspace's mode ([method Components.script_mode]:
+##   modes    the Copies cards that offer it, by their workspace's mode ([method Components.script_mode]:
 ##            "generative", "table"), or "song" - a note with a Sound, whose words are its lyrics ([Lyrics])
 ##   blurbs   optional, {mode: blurb}: what it does in a panel where that differs ([method blurb])
 ##   within   optional, a key of [constant REGIONS]: colored only inside that section of the script

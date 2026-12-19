@@ -3,7 +3,8 @@ extends Node
 ## TikTokPage - TikTok's own upload page, filled for the author: opened in ghost's browser window ([WebWindow], its sign-in kept
 ## from launch to launch), the video given to it, the caption typed and the AI-generated label turned on. THE AUTHOR PRESSES
 ## POST, after looking it over and picking who sees it; nothing here ever does, and a question TikTok asks (a captcha, a code)
-## is the author's to answer in the window.
+## is the author's to answer in the window. THE AUTHOR SIGNS IN BY HAND, in a window ghost cannot read, and closes it
+## ([method WebWindow.by_hand]): Google, and others TikTok signs in through, refuse a browser a program speaks to.
 ##
 ##   var res: Dictionary = await page.fill(file, caption, true)    # {missed: [...]}, or {error}
 ##   page.posted                                                   # emitted once the author has posted it
@@ -21,8 +22,7 @@ signal posted
 
 const UPLOAD := "https://www.tiktok.com/tiktokstudio/upload?lang=en"
 const COOKIE := "sessionid"
-## How long the author has to sign in, and the page to show its parts, in seconds.
-const SIGN_WAIT := 900.0
+## How long the page has to show its parts, in seconds.
 const FORM_WAIT := 60.0
 const EDITOR_WAIT := 60.0
 const SWITCH_WAIT := 15.0
@@ -95,12 +95,15 @@ static func until() -> float:
 	return t if t > Time.get_unix_time_from_system() else 0.0
 
 
-## Open the page for the author to sign in, and close it once they have: "" then, else why not.
+## Is the author signing in, in a window of their own that waits for them to close it?
+func signing() -> bool:
+	return _window != null and _window.in_hand()
+
+
+## Open the page for the author to sign in and, once they have closed it, look whether they did: "" then, else why not.
 func sign_in() -> String:
 	_stop = false
-	var err := await _window.open(address)
-	if err.is_empty():
-		err = await _signed_in()
+	var err := await _open_signed(true)
 	await _window.close()
 	return err
 
@@ -108,6 +111,7 @@ func sign_in() -> String:
 ## Forget the sign-in: the browser's whole profile goes.
 func sign_out() -> void:
 	_watching = false
+	_window.let_go()
 	await _window.close()
 	Files.remove_tree(_folder().path_join("browser"))
 	Files.remove(_folder().path_join("page.json"))
@@ -117,11 +121,30 @@ func sign_out() -> void:
 ## Stop waiting for the page or its sign-in.
 func stop() -> void:
 	_stop = true
+	_window.let_go()
 
 
-## Wait until the author is signed in and the page takes a file: "" then, else why not.
+## The page opened for ghost to fill, the author signed in and it ready for a file: "" then, else why not. They sign in by hand
+## first where [param ask], or where the profile holds no sign-in.
+func _open_signed(ask: bool) -> String:
+	if ask or until() == 0.0:
+		ask = true
+		var err := await _window.by_hand(address)
+		if not err.is_empty() or _stop:
+			return "stopped" if _stop else err
+	var opened := await _window.open(address)
+	if not opened.is_empty():
+		return opened
+	if await _window.cookie_until(COOKIE, address) == 0.0:
+		if ask:
+			return "nobody signed in before its window was closed"
+		await _window.close()
+		return "stopped" if _stop else await _open_signed(true)
+	return await _signed_in()
+
+
+## Wait until the page takes a file: "" then, else why not.
 func _signed_in() -> String:
-	var t0 := _now()
 	var form_since := 0.0
 	var sent := _now()
 	while true:
@@ -141,8 +164,8 @@ func _signed_in() -> String:
 			if _now() - sent > 10.0 and not (await _window.address()).contains("/upload"):
 				sent = _now()           # signing in can land on another of its pages
 				await _window.go(address)
-		elif _now() - t0 > SIGN_WAIT:
-			return "nobody signed in"
+		else:
+			return "its sign-in has ended"
 		await _wait(look_every)
 	return ""
 
@@ -162,9 +185,7 @@ static func _keep(lapses: float) -> void:
 func fill(file: String, caption: String, aigc: bool) -> Dictionary:
 	_stop = false
 	_watching = false
-	var err := await _window.open(address)
-	if err.is_empty():
-		err = await _signed_in()
+	var err := await _open_signed(false)
 	if err.is_empty():
 		err = await _window.give_file("(() => {%s return file(); })()" % _LOOK, file)
 	if not err.is_empty():

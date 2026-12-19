@@ -50,6 +50,7 @@ uniform float broad_size = 160.0;     // cm
 
 varying vec3 wp;     // cm
 varying vec3 wn;
+varying vec3 at_w;   // where it is (m), bent or not
 varying vec3 lies_x;
 varying vec3 lies_y;
 
@@ -64,6 +65,7 @@ vec3 laid(vec3 n) {
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz * 100.0;
+	at_w = wp * 0.01;
 	wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	if (bent) {
 		wp = CUSTOM0.xyz;
@@ -82,16 +84,33 @@ float patches(vec2 p, float size, float px, uint salt) {
 	return mix(lnoise(p / size, salt), 0.5, smoothstep(0.25, 0.9, px / size));
 }
 
-// Rock about `size` cm across as it is broken: read across and up a face, never from above, which would smear it down a cliff.
+// Noise through the land's whole depth: the same on a face however it stands, so nothing is drawn out along one.
+float lnoise3(vec3 p, uint salt) {
+	vec3 i = floor(p);
+	vec3 f = p - i;
+	float z = f.z * f.z * (3.0 - 2.0 * f.z);
+	int k = int(i.z);
+	vec2 q = i.xy + f.xy;
+	return mix(lnoise(q, salt ^ lhash(uint(k))), lnoise(q, salt ^ lhash(uint(k + 1))), z);
+}
+
+// Rock about `size` cm across as it is broken, read by where it is in the level land and how high.
 float crags(float size, float px, uint salt) {
-	float side = abs(wn.x) / max(abs(wn.x) + abs(wn.z), 0.001);
-	vec2 lean = vec2(0.0, wp.y * 0.6 + wp.x * 0.35 + wp.z * 0.2);
-	return mix(patches(vec2(wp.x, 0.0) + lean, size, px, salt), patches(vec2(wp.z, 0.0) + lean, size, px, salt ^ 0x77u), side);
+	float far = smoothstep(0.25, 0.9, px / size);
+	return far >= 1.0 ? 0.5 : mix(lnoise3(wp / size, salt), 0.5, far);
+}
+
+// Rock as it is split and gullied at the size of what is built under it: sharp ridges about `size` cm apart, 1 along each, gone to
+// their middle where a pixel is larger than they are.
+float ridges(float size, float px, uint salt) {
+	float n = 1.0 - abs(crags(size, 0.0, salt) * 2.0 - 1.0);
+	return mix(n * n, 0.42, smoothstep(0.3, 0.95, px / size));
 }
 
 // How high a rough ground stands here (cm), for its light: tussocks and clods, finer as it is seen nearer.
 float rough_of(vec2 p, float px) {
-	return patches(p, 2.4, px, 91u) * 0.9 + patches(p, 0.8, px, 93u) * 0.4 + patches(p, 0.27, px, 95u) * 0.16;
+	return patches(p, 2.4, px, 91u) * 0.9 + patches(p, 0.8, px, 93u) * 0.4 + patches(p, 0.27, px, 95u) * 0.16
+		+ (px < 0.1 ? patches(p, 0.09, px, 96u) * 0.06 + patches(p, 0.035, px, 98u) * 0.022 : 0.0);
 }
 
 float lane_at(vec2 p, float fine, float px, out float earth_in) {
@@ -169,16 +188,40 @@ void fragment() {
 		broken = crags(230.0, px, 71u) * 0.45 + crags(75.0, px, 73u) * 0.33 + crags(24.0, px, 79u) * 0.22;
 		broken = smoothstep(0.25, 0.75, broken);
 	}
-	c = mix(c, rock * (0.7 + 0.6 * fine) * (0.5 + 0.8 * broken), crag);
+	// ...split finely, the more the higher it stands. (a face seen aslant is as fine as it is across, not as it is along)
+	float craggy = max(crag, smoothstep(high_from * 0.6, high_from * 1.1, wp.y) * 0.8);
+	float cut = 0.42;
+	float stands = 0.0;
+	if (craggy > 0.02) {
+		float rpx = sqrt(px * max(min(length(dFdx(wp)), length(dFdy(wp))), px * 0.1));
+		float r1 = ridges(30.0, rpx, 111u);
+		float r2 = ridges(11.0, rpx, 113u);
+		float r3 = ridges(4.2, rpx, 115u);
+		float r4 = ridges(1.6, rpx, 117u);
+		cut = r1 * 0.3 + r2 * 0.32 + r3 * 0.24 + r4 * 0.14;
+		stands = (r1 * 6.0 + r2 * 3.4 + r3 * 1.5 + r4 * 0.6) * craggy * mix(0.6, 1.25, smoothstep(0.0, high_from, wp.y));
+	}
+	c = mix(c, rock * (0.7 + 0.6 * fine) * (0.5 + 0.8 * broken) * (0.42 + 1.35 * cut), crag);
 	// (snow lies where it can: on ledges, and off the faces that are sheer)
 	float up = smoothstep(high_from * 0.85, high_from * 1.2, wp.y + (broad - 0.5) * high_from * 0.35)
 		* (1.0 - crag * 0.95 * smoothstep(0.75, 0.3, broken));
-	c = mix(c, high * (0.9 + 0.15 * fine), up);
+	// (...and in the hollows between ridges, the rock showing along them)
+	up *= 1.0 - craggy * 0.92 * smoothstep(0.36, 0.5, cut + (slope - steep) * 0.05);
+	c = mix(c, high * (0.7 + 0.2 * fine + 0.25 * (1.0 - cut)), up);
 	// what grows on open ground no one mows: darker clumps of it, thicker where it is broad
 	float rise = 0.0;
 	if (lush > 0.0) {
 		float clump = smoothstep(0.42, 0.75, patches(p, 11.0, px, 83u) * 0.6 + patches(p, 3.1, px, 85u) * 0.4 + (broad - 0.5) * 0.5);
 		c = mix(c, growth * (0.7 + 0.6 * fine), clump * lush * 0.8 * (1.0 - crag) * (1.0 - up));
+		// ...and seen from close by, the bare earth between what stands on it, crumbled and stony
+		float close = 1.0 - smoothstep(0.05, 0.22, px);
+		if (close > 0.0) {
+			float bare = smoothstep(0.5, 0.68, patches(p, 1.7, px, 87u) * 0.55 + patches(p, 0.45, px, 89u) * 0.45);
+			float crumb = patches(p, 0.12, px, 99u) * 0.6 + patches(p, 0.04, px, 103u) * 0.4;
+			vec3 soil = mix(litter, path, 0.35) * (0.55 + 0.9 * crumb);
+			c *= mix(1.0, 0.72 + 0.56 * crumb, close);
+			c = mix(c, soil, bare * close * 0.75 * (1.0 - crag) * (1.0 - up));
+		}
 		rise = lush * (1.0 - crag);
 	}
 	// the shade under what stands close, and what has fallen there
@@ -197,7 +240,7 @@ void fragment() {
 	}
 	// the lanes, over it all
 	float at_edge;
-	float on = lane_at(p, fine, px, at_edge);
+	float on = lane_at(p, fine, px, at_edge) * (1.0 - smoothstep(0.1, 0.6, crag)) * (1.0 - smoothstep(0.55, 0.9, slope));
 	if (on > 0.0) {
 		vec3 earth = path * (0.72 + 0.5 * fine) * (0.85 + 0.3 * patches(p, 0.5, px, 97u));
 		c = mix(c, earth, on * mix(1.0, 0.82, worn));
@@ -205,7 +248,7 @@ void fragment() {
 	}
 	if (rise > 0.0 && px < 1.2) {
 		// its roughness catches the light
-		float e = max(px, 0.06);
+		float e = max(px, 0.018);
 		float h = rough_of(p, px);
 		vec2 g = vec2(rough_of(p + vec2(e, 0.0), px) - h, rough_of(p + vec2(0.0, e), px) - h) / e;
 		vec3 n = normalize(wn - vec3(g.x, 0.0, g.y) * rise * 0.9);
@@ -216,7 +259,18 @@ void fragment() {
 			+ (vec3(crags(11.0, px, 105u), 0.5, crags(11.0, px, 107u)) - 0.5) * 0.7 * crag);
 		NORMAL = normalize(mat3(VIEW_MATRIX) * laid(n));
 	}
-	ALBEDO = clouded(c, wp * 0.01);
+	if (craggy > 0.02) {
+		// its ridges catch the light: how high they stand, as it changes from pixel to pixel
+		vec3 a = dFdx(VERTEX) * 100.0;
+		vec3 b = dFdy(VERTEX) * 100.0;
+		vec3 s = cross(b, NORMAL);
+		vec3 t = cross(NORMAL, a);
+		float det = dot(a, s);
+		vec3 g = sign(det) * (dFdx(stands) * s + dFdy(stands) * t);
+		NORMAL = normalize(max(abs(det), 1e-6) * NORMAL - clamp(g, vec3(-2.5 * abs(det)), vec3(2.5 * abs(det))));
+	}
+	// (trodden off the lanes)
+	ALBEDO = climed(clouded(c, wp * 0.01), at_w, clamp(1.0 - slope * 0.55, 0.0, 1.0) * (1.0 - 0.45 * on) - crag * 0.25);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.12;
 }

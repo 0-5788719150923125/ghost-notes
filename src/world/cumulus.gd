@@ -28,7 +28,7 @@ const SCHEMA := {"type": "record", "fields": {
 		"sizes": {"type": "vec2", "default": [0.7, 1.35],
 			"blurb": "The least and most a cloud's width is of the element's Size."},
 		"heaps": {"type": "vec2", "default": [0.7, 1.3], "blurb": "The least and most a cloud heaps of the element's Heaped."},
-		"stretch": {"type": "vec2", "default": [1.0, 1.45], "blurb": "The least and most a cloud is drawn out one way."},
+		"stretch": {"type": "vec2", "default": [1.0, 1.45], "blurb": "The least and most a heap is drawn out one way."},
 		"aloft": {"type": "number", "min": 0.0, "max": 10.0, "default": 2.0,
 			"blurb": "How much farther than the air at the ground the city's wind carries them (where an Environment Wind blows)."}}},
 	"rings": {"type": "list", "required": true,
@@ -41,6 +41,21 @@ const SCHEMA := {"type": "record", "fields": {
 				"blurb": "The least and most a puff's radius is, a share of the cloud's width."},
 			"up": {"type": "vec2", "default": [0.0, 0.0],
 				"blurb": "The least and most a puff is heaped over the base, a share of the cloud's heap."}}}},
+	"forms": {"type": "list", "default": [],
+		"blurb": "What else a cloud may be than a heap of rings: puffs laid down a line - a bank, a roll, a broken strip.",
+		"of": {"type": "record", "fields": {
+			"share": {"type": "fraction", "required": true, "blurb": "How many of the clouds are this, a share of them all."},
+			"long": {"type": "vec2", "required": true, "blurb": "The least and most its line is long, in the cloud's width."},
+			"radius": {"type": "vec2", "required": true,
+				"blurb": "The least and most a puff's radius is where it swells, a share of the cloud's width."},
+			"thin": {"type": "fraction", "default": 0.5,
+				"blurb": "How thick it is between its swells, a share of where it swells."},
+			"swells": {"type": "vec2", "default": [2, 3], "blurb": "The fewest and most swells down it."},
+			"drawn": {"type": "number", "min": 1.0, "max": 6.0, "default": 2.4,
+				"blurb": "How many times longer than wide each of its puffs is drawn, along the line."},
+			"flat": {"type": "fraction", "default": 0.75, "blurb": "How tall its puffs are, a share of how wide."},
+			"bend": {"type": "fraction", "default": 0.12, "blurb": "How far its line wanders aside, a share of its length."},
+			"up": {"type": "fraction", "default": 0.3, "blurb": "How high it heaps at a swell, a share of the cloud's heap."}}}},
 	"strew": {"type": "record", "default": {}, "fields": {
 		"angle": {"type": "number", "min": 0.0, "max": 3.2, "default": 0.35,
 			"blurb": "How far a puff strays round its ring from its even place (rad)."},
@@ -79,19 +94,84 @@ const WIDTH := 2.4
 const SOFT := 1.4
 
 
-## One cloud: where its base's middle stands at show time 0 (m), how wide it is, its puffs about that point (`xyz`, radius `w`),
-## and the box that holds what it shows, about the same point.
+## One cloud: where its base's middle stands at show time 0 (m), how wide it is, its puffs about that point (`xyz`, radius `w`)
+## and the box that holds what they show, both before it is drawn out (`drawn`, times along each of its own ways) and turned
+## (`turn`, rad).
 class Cloud:
 	var at := Vector3.ZERO
 	var size := 0.0
 	var puffs := PackedVector4Array()
 	var bounds := AABB()
+	var drawn := Vector3.ONE
+	var turn := 0.0
+
+	## Its own ways as it lies, each as long as it is drawn out.
+	func lies() -> Basis:
+		return Basis(Vector3.UP, turn) * Basis.from_scale(drawn)
+
+	## The box over the ground holding it as it lies, about its base's middle.
+	func whole() -> AABB:
+		return Transform3D(lies(), Vector3.ZERO) * bounds
 
 
 ## The kind of cloud [param values] name (`shape`), read from data/billows/; the default kind where it names none there.
 static func shape_of(values: Dictionary) -> Dictionary:
 	var key := String(values.get("shape", SHAPE))
 	return Data.read("billows", key if Data.keys("billows").has(key) else SHAPE)
+
+
+## What an episode says of its clouds (`seen.clouds`): what [method told] names of [constant Surroundings.CUMULUS_FIELDS], each
+## within its range; {} where [param raw] says nothing that reads.
+static func said(raw: Variant) -> Dictionary:
+	var out := {}
+	if not (raw is Dictionary) or not problems(raw).is_empty():
+		return out
+	for k: String in raw:
+		var f: Dictionary = Surroundings.fields_of("cumulus")[k]
+		if String(f["type"]) == "choice":
+			out[k] = raw[k]
+		else:
+			var most := 1.0 if String(f["type"]) == "fraction" else float(f["max"])
+			out[k] = clampf(float(raw[k]), float(f.get("min", 0.0)), most)
+	return out
+
+
+## What is wrong with `seen.clouds` [param raw], a line each.
+static func problems(raw: Variant) -> PackedStringArray:
+	var out := PackedStringArray()
+	if raw == null:
+		return out
+	if not (raw is Dictionary):
+		out.append("seen.clouds: {%s}, each left out as it is" % ", ".join(SAID))
+		return out
+	var fields := Surroundings.fields_of("cumulus")
+	for k: Variant in raw:
+		if not SAID.has(String(k)):
+			out.append("seen.clouds: \"%s\" is not what clouds are told (%s)" % [k, ", ".join(SAID)])
+		elif String((fields[k] as Dictionary)["type"]) == "choice":
+			if not ((fields[k] as Dictionary)["options"] as Array).has(raw[k]):
+				out.append("seen.clouds.%s: one of %s"
+					% [k, ", ".join(PackedStringArray((fields[k] as Dictionary)["options"] as Array))])
+		elif not typeof(raw[k]) in [TYPE_INT, TYPE_FLOAT]:
+			out.append("seen.clouds.%s: a number" % k)
+	return out
+
+
+## What an episode may say of its clouds, as its agent is told: `[{name, what}]`.
+static func told() -> Array:
+	var fields := Surroundings.fields_of("cumulus")
+	var out: Array = []
+	for k in SAID:
+		var f: Dictionary = fields[k]
+		var kinds := PackedStringArray()
+		if String(f["type"]) == "choice":
+			for o: Variant in f["options"]:
+				kinds.append("\"%s\" %s" % [o, (f["labels"] as Dictionary)[o]])
+		out.append({"name": k, "what": String(f["blurb"]) + ("" if kinds.is_empty() else " " + ", ".join(kinds) + ".")})
+	return out
+
+
+const SAID: PackedStringArray = ["shape", "count", "height", "size", "heap", "density", "drift", "shade", "falls", "cold"]
 
 
 ## How far past the city's edge the deck over [param box] reaches, each side from its middle (m).
@@ -134,24 +214,36 @@ static func clouds(seed: int, values: Dictionary, box: AABB) -> Array[Cloud]:
 	var lift := float(deck["lift"])
 	for k in mini(n, order.size()):
 		var xz := places.at[order[k]] * 0.01
-		var c := Cloud.new()
-		c.size = size * rng.randf_range(sizes.x, sizes.y)
+		var wide := size * rng.randf_range(sizes.x, sizes.y)
+		var c := shaped(rng, wide, heap * rng.randf_range(heaps.x, heaps.y), kind)
 		c.at = Vector3(mid.x + xz.x, base + rng.randf_range(-lift, lift), mid.z + xz.y)
-		c.puffs = puffs_of(rng, c.size, heap * rng.randf_range(heaps.x, heaps.y), kind)
-		c.bounds = bounds_of(c.puffs)
 		out.append(c)
 	return out
 
 
-## The puffs of one cloud [param size] wide, heaped [param heap] of its width over its base, drawn from [param rng] in [param
-## kind]'s rings ([constant SCHEMA]), stretched a little one way: about its base's middle, so it heaps the same seen from any
-## side; at most [constant PUFFS].
-static func puffs_of(rng: RandomNumberGenerator, size: float, heap: float, kind: Dictionary) -> PackedVector4Array:
+## One cloud [param size] wide, heaped [param heap] of its width over its base, drawn from [param rng]: heaped in [param kind]'s
+## rings ([constant SCHEMA]) or laid down a line as one of its `forms`, at most [constant PUFFS] puffs, with how it is drawn out
+## and which way it lies; it stands nowhere yet.
+static func shaped(rng: RandomNumberGenerator, size: float, heap: float, kind: Dictionary) -> Cloud:
+	var c := Cloud.new()
+	c.size = size
+	c.turn = rng.randf() * TAU
+	var form := form_of(rng.randf(), kind)
+	if form.is_empty():
+		var stretch := _v2((kind["deck"] as Dictionary)["stretch"])
+		c.drawn = Vector3(1.0, 1.0, rng.randf_range(stretch.x, stretch.y))
+		c.puffs = _heaped(rng, size, heap, kind)
+	else:
+		c.drawn = Vector3(1.0, float(form["flat"]), float(form["drawn"]))
+		c.puffs = _line(rng, size, heap, form)
+	c.bounds = bounds_of(c.puffs)
+	return c
+
+
+# The puffs of a heap: [param kind]'s rings about its base's middle.
+static func _heaped(rng: RandomNumberGenerator, size: float, heap: float, kind: Dictionary) -> PackedVector4Array:
 	var out := PackedVector4Array()
-	var deck: Dictionary = kind["deck"]
 	var strew: Dictionary = kind["strew"]
-	var turn := rng.randf() * TAU
-	var stretch := rng.randf_range(_v2(deck["stretch"]).x, _v2(deck["stretch"]).y)
 	var stray := float(strew["angle"])
 	var far := _v2(strew["out"])
 	for row: Variant in kind["rings"]:
@@ -164,10 +256,47 @@ static func puffs_of(rng: RandomNumberGenerator, size: float, heap: float, kind:
 			var r := size * rng.randf_range(radius.x, radius.y)
 			var a := start + TAU * float(i) / float(m) + rng.randf_range(-stray, stray)
 			var d := float(ring["out"]) * size * rng.randf_range(far.x, far.y)
-			var xz := Vector2(cos(a) * d * stretch, sin(a) * d).rotated(turn)
 			var y := r * 0.4 + heap * size * rng.randf_range(up.x, up.y)
 			if out.size() < PUFFS:
-				out.append(Vector4(xz.x, y, xz.y, r))
+				out.append(Vector4(cos(a) * d, y, sin(a) * d, r))
+	return out
+
+
+## Which of [param kind]'s `forms` a cloud is by [param pick] (0-1), as many of each as its share; {} for a heap of rings.
+static func form_of(pick: float, kind: Dictionary) -> Dictionary:
+	var left := pick
+	for f: Variant in kind.get("forms", []):
+		var form: Dictionary = f
+		left -= float(form["share"])
+		if left < 0.0:
+			return form
+	return {}
+
+
+# The puffs down one line of [param form], along z before it is drawn out: as thick at each place as a few gaussian swells along
+# it make it, thin at both ends, the line wandering as it goes.
+static func _line(rng: RandomNumberGenerator, size: float, heap: float, form: Dictionary) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	var between := _v2(form["long"])
+	var radius := _v2(form["radius"])
+	var many := _v2(form["swells"])
+	var long := size * rng.randf_range(between.x, between.y) / float(form["drawn"])
+	var thin := float(form["thin"])
+	var bend := float(form["bend"]) * long * float(form["drawn"])
+	var phase := rng.randf() * TAU
+	var waves := rng.randf_range(0.5, 1.1) * TAU
+	var swells := PackedVector3Array()   # where, how wide, how strong
+	for i in rng.randi_range(int(many.x), int(many.y)):
+		swells.append(Vector3(rng.randf_range(0.15, 0.85), rng.randf_range(0.07, 0.18), rng.randf_range(0.6, 1.0)))
+	for i in PUFFS:
+		var u := (float(i) + 0.5 + rng.randf_range(-0.4, 0.4)) / float(PUFFS)
+		var swell := 0.0
+		for s in swells:
+			swell = maxf(swell, s.z * exp(-0.5 * pow((u - s.x) / s.y, 2.0)))
+		var ends := smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.75, 1.0, u))
+		var r := size * rng.randf_range(radius.x, radius.y) * lerpf(thin, 1.0, swell) * lerpf(0.5, 1.0, ends)
+		var aside := bend * sin(phase + u * waves) + r * rng.randf_range(-0.8, 0.8)
+		out.append(Vector4(aside, r * 0.4 + heap * size * float(form["up"]) * swell * rng.randf(), (u - 0.5) * long, r))
 	return out
 
 
@@ -202,7 +331,7 @@ static func deck(list: Array[Cloud], values: Dictionary, box: AABB) -> AABB:
 	var high := -INF
 	for c in list:
 		low = minf(low, c.at.y)
-		high = maxf(high, c.at.y + c.bounds.end.y / SOFT)
+		high = maxf(high, c.at.y + c.whole().end.y / SOFT)
 	return AABB(Vector3(mid.x - half, low, mid.z - half), Vector3(half * 2.0, high - low, half * 2.0))
 
 

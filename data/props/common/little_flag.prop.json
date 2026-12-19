@@ -1,0 +1,5 @@
+{"line": "A little three-cornered flag hung by its top, to hang along a line. Parts: cloth.",
+	"materials": {"cloth": {"color": "#ffffff", "kind": "fabric"}}, "name": "a little flag",
+	"thing": {"name": "a little flag",
+		"parts": [
+			{"at": [0, 56, 0], "cloth": {"held": "top"}, "cut": "point", "material": "cloth", "shape": "cloth", "size": [44, 56]}]}}

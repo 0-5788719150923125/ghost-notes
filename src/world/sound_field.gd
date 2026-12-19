@@ -114,10 +114,15 @@ static func heard_of(file: Variant, seed: int, notes := PackedStringArray()) -> 
 ## The bells its routines ring are part of it ([method Routines.bells_of]), as a hand has them in [param own], the episode's own
 ## rows ([EpisodeOwn]).
 static func place_of(file: Variant, seed: int, own: Dictionary = {}) -> ReadingBed.Place:
+	return Soundscape.place_of({"sound": sounds_of(file, seed, own)}, seed)
+
+
+## What [method place_of] makes it heard from: its field of sounds, its bells among them.
+static func sounds_of(file: Variant, seed: int, own: Dictionary = {}) -> Dictionary:
 	var sound := heard_of(file, seed)
 	var tuned: Variant = own.get(Routines.TUNED)
 	var bells := Routines.bells_of(Routines.runs_of(file, tuned if tuned is Dictionary else {}), seed)
 	if not bells.is_empty():
 		sound = sound.duplicate(true)
 		sound["bells"] = Soundscape.layers_of(sound, "bells") + bells
-	return Soundscape.place_of({"sound": sound}, seed)
+	return sound

@@ -1,0 +1,7 @@
+{"line": "A long forked pennant on a slender pole, which streams downwind: for a tower's top. Parts: cloth, pole.",
+	"materials": {"cloth": {"color": "#ffffff", "kind": "fabric"}, "pole": {"color": "#d8d2c4", "kind": "wood"}},
+	"name": "a long forked pennant on a slender pole",
+	"thing": {"name": "pennant",
+		"parts": [{"material": "pole", "profile": [[0, 0], [4, 0], [2.8, 300], [0, 300]], "shape": "lathe", "sides": 6},
+			{"at": [0, 296, 0],
+				"cloth": {"held": "side"}, "cut": "swallowtail", "material": "cloth", "shape": "cloth", "size": [145, 40]}]}}

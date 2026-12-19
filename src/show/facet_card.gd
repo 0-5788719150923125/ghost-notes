@@ -7,11 +7,9 @@ class_name FacetCard
 ## written in the card's block of the document, only what differs from the facet as made; the show plays each as it changes
 ## ([method Director.take_facet]), whoever changed it.
 ##
-## A property's `when` names what the format in use draws ([method Format.uses]), or is `<property>=<value>`, a sibling's value
-## (a tonemapper's own adjustments): its row shows only while it holds. A choice's `options_of` names the registry its options are
-## ([constant OPTIONS]; a registry whose rows are each a sentence names an option by its key). A workspace words a property its
-## own way by handing `<property>_tip` ([method for_note]). A declaration's `summary` puts a line at the head of the card,
-## what the note sets of the facet by label (the rows shown), with that `summary` leading its tooltip. A block written in an
+## A property's `when` names what the format in use draws ([method Format.uses]): its row shows only while it does. A choice's
+## `options_of` names the registry its options are ([constant OPTIONS]; a registry whose rows are each a sentence names an option
+## by its key). A workspace words a property its own way by handing `<property>_tip` ([method for_note]). A block written in an
 ## older shape is read as the facet says ([method Facets.migrated]), and the next save writes it as it is now.
 ##
 ## A row the show makes at a value of its own, differing by what plays ([method Director.made_of]: a camera's follow at the
@@ -34,9 +32,7 @@ var _facet := ""
 var _store: Things
 var _form: SchemaForm
 var _when := {}                 # property -> what must hold for its row to show
-var _siblings := {}             # the properties a `when` names by value
 var _off := {}                  # the properties whose rows are hidden now
-var _summary: Label             # what the note sets, by label (a declaration's `summary`), else null
 var _panel: Control = null      # a declaration's `panel`, else null
 var _panel_key := ""
 var _card: Control = null       # the card it stands on, put away while it has nothing to show
@@ -51,12 +47,15 @@ static func for_note(ctx: Dictionary) -> FacetCard:
 	return FacetCard.new(String(ctx.get("card", "")), ctx.get("things") as Things, ctx)
 
 
-## The note itself as [ThingsTools] lists it, with each facet a card among [param cards] (block key -> card) shows: `[{key,
+## The note itself as [ThingsTools] lists it, with each facet a card among [param cards] (block key -> card) shows, a
+## [FacetList] too: `[{key,
 ## name, facets: {facet: {}}}]`, empty where none is a facet's.
 static func shown_in(cards: Dictionary) -> Array:
 	var own := {}
 	for key: Variant in cards:
-		if cards[key] is FacetCard:
+		if cards[key] is FacetList:
+			own[(cards[key] as FacetList).facet] = {}
+		elif cards[key] is FacetCard:
 			own[String(declaration((cards[key] as FacetCard).block_key).get("facet", ""))] = {}
 	return [] if own.is_empty() else [{"key": Things.NOTE, "name": Things.NOTE, "facets": own}]
 
@@ -71,20 +70,12 @@ static func declaration(key: String) -> Dictionary:
 	return _declared[key]
 
 
-func _init(key := "", store: Things = null, ctx := {}) -> void:
-	block_key = key
-	_facet = String(declaration(key).get("facet", ""))
-	_store = store if store != null else Things.new()
-	_store.changed.connect(_on_changed)
+## The rows a form draws of facet [param facet]: each property's own, a choice's options laid in from the registry it names.
+static func rows_of(facet: String) -> Dictionary:
 	var rows := {}
-	var props := Facets.properties(_facet)
+	var props := Facets.properties(facet)
 	for p: String in props:
 		var row: Dictionary = (props[p] as Dictionary).duplicate(true)
-		var when := String(row.get("when", ""))
-		if not when.is_empty():
-			_when[p] = when
-			if when.contains("="):
-				_siblings[when.get_slice("=", 0)] = true
 		var of := String(row.get("options_of", ""))
 		if not of.is_empty():
 			if not OPTIONS.has(of):
@@ -94,19 +85,37 @@ func _init(key := "", store: Things = null, ctx := {}) -> void:
 			for k: String in reg:
 				row["labels"][k] = k.capitalize() if reg[k] is String else Registry.label(reg, k)
 				row["tips"][k] = String(reg[k]) if reg[k] is String else Registry.blurb(reg, k)
-		row.erase("when")
 		row.erase("options_of")
+		rows[p] = row
+	return rows
+
+
+## [param v] of row [param of] in words: a choice by its label, a fraction as percent, a number with its unit.
+static func shown_as(of: Dictionary, v: Variant) -> String:
+	var row := Types.resolve(of)
+	if (row.get("labels", {}) as Dictionary).has(v):
+		return String(row["labels"][v])
+	if String(row.get("type", "")) in ["fraction", "signed"]:
+		return "%d%%" % roundi(float(v) * 100.0)
+	if v is float or v is int:
+		return String.num(float(v), 2) + String(row.get("suffix", ""))
+	return str(v)
+
+
+func _init(key := "", store: Things = null, ctx := {}) -> void:
+	block_key = key
+	_facet = String(declaration(key).get("facet", ""))
+	_store = store if store != null else Things.new()
+	_store.changed.connect(_on_changed)
+	var rows := rows_of(_facet)
+	for p: String in rows:
+		var row: Dictionary = rows[p]
+		if not String(row.get("when", "")).is_empty():
+			_when[p] = row["when"]
+		row.erase("when")
 		if ctx.get(p + "_tip") is String:
 			row["blurb"] = ctx[p + "_tip"]
-		rows[p] = row
 	_lay_made(rows)
-	if not String(declaration(key).get("summary", "")).is_empty():
-		_summary = Label.new()
-		_summary.add_theme_font_size_override("font_size", 11)
-		_summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_summary.modulate = Color(1, 1, 1, 0.6)
-		_summary.mouse_filter = Control.MOUSE_FILTER_PASS
-		add_child(_summary)
 	_form = SchemaForm.bound(rows, func(p: String) -> Variant: return _store.value_or_made(Things.NOTE, _facet, p),
 		func(p: String, v: Variant) -> void: _store.set_value(Things.NOTE, _facet, p, v))
 	add_child(_form)
@@ -157,23 +166,16 @@ func _on_changed(thing: String, facet: String, property: String) -> void:
 		return
 	Director.take_facet(facet, property, _store.value_or_made(thing, facet, property))
 	_form.refresh()
-	if _siblings.has(property):
-		_show_when()
-	else:
-		_summarize()
 
 
 ## Each row whose `when` holds shown, the rest hidden.
 func _show_when() -> void:
 	_off.clear()
 	for p: String in _when:
-		var when := String(_when[p])
-		var on := Format.uses(Director.resolved_format(), when) if not when.contains("=") \
-			else str(_store.value_or_made(Things.NOTE, _facet, when.get_slice("=", 0))) == when.get_slice("=", 1)
+		var on := Format.uses(Director.resolved_format(), String(_when[p]))
 		_form.show_row(p, on)
 		if not on:
 			_off[p] = true
-	_summarize()
 	_stand()
 
 
@@ -198,29 +200,6 @@ func _own_card() -> Control:
 	if _card == null or not is_instance_valid(_card):
 		_card = Card.holding(self)
 	return _card
-
-
-## The line at the head ([member _summary]): each value the note sets of the facet on a row shown, by label, in the facet's
-## order; "none" for none.
-func _summarize() -> void:
-	if _summary == null:
-		return
-	var said: Array = []
-	for p: String in _form.rows:
-		var v: Variant = _store.value(Things.NOTE, _facet, p)
-		if v == null or _off.has(p):
-			continue
-		var row := Types.resolve(_form.rows[p])
-		var shown := str(v)
-		if (row.get("labels", {}) as Dictionary).has(v):
-			shown = String(row["labels"][v])
-		elif String(row.get("type", "")) in ["fraction", "signed"]:
-			shown = "%d%%" % roundi(float(v) * 100.0)
-		elif v is float or v is int:
-			shown = String.num(float(v), 2) + String(row.get("suffix", ""))
-		said.append("%s %s" % [row.get("label", p), shown])
-	_summary.text = ", ".join(said) if not said.is_empty() else "none"
-	_summary.tooltip_text = String(declaration(block_key)["summary"]) + "\n\nSet now: " + _summary.text
 
 
 ## The block for a document: what the note sets of the facet, and the panel's key where it holds anything.

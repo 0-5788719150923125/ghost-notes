@@ -164,6 +164,9 @@ func _read() -> void:
 	var doc := {"agents": {"small": [{"name": "Dragon", "seed": 3}, {"name": "Dragon 2", "seed": 4, "off": true}]}}
 	var list := SmallAgent.list_of(doc)
 	_ok(list.size() == 2 and SmallAgent.in_use(list).size() == 1, "a note's list is read from its agents block, one set aside")
+	var kept: Array = [{"name": "A", "only": 7}, {"name": "B"}, {"name": "C", "only": 8}]
+	_ok(SmallAgent.in_use(SmallAgent.in_use(kept), 7).size() == 2 and SmallAgent.in_use(kept, 8).size() == 2,
+		"one kept for an episode flies in it, handed on by a card that names none (control: in another's it does not)")
 	var written := MiniYaml.parse("agents:\n  writer:\n    agent: claude\n  small:\n    - name: Dragon\n      seed: 638567\n"
 		+ "      color: \"#f2b631\"\n      mane_color: \"#d8322b\"\n    - name: Dragon 2\n      seed: 893527\n")["data"] as Dictionary
 	var read := SmallAgent.list_of(written)

@@ -11,6 +11,8 @@ extends Node
 ##   title and body, typed, are written on the quiet period (frontmatter kept byte for byte) and the file is
 ##   renamed after its title; the shell torn down and built again lists it and opens it with its words.
 ##   Import… and Export… copy a note in and out, and Delete… (once asked) sends the open note away.
+## - A note with parts a phone cannot run is listed, gray, and opens; its words are written and its blocks stay byte for byte.
+##   Controls: a note of words alone is not gray, and neither is the same note once the desktop answers for itself.
 ## - Back is the shell's: Godot quits on every back press by default (control, read before the shell is up)
 ##   and the shell turns that off; back in a note shows the list, back on the list leaves (its seam).
 ## - The settings a phone depends on are there (Godot drops a value equal to its default when it rewrites
@@ -77,6 +79,28 @@ func _run() -> void:
 	var copy := shell.import_from(out)
 	_ok(not copy.is_empty() and copy != path and FileAccess.get_file_as_string(copy) == raw,
 		"Import… copies a note into the folder and opens it")
+	# a note made of more than a phone can run
+	var show := ProjectSettings.globalize_path(ROOT).path_join("Show.md")
+	var blocks := "---\ntitle: Show\nghost:\n  voice:\n    speed: 1.1   # as it was\n  format:\n    use: letter\n---\n"
+	Files.write_text(show, blocks + "\nDear you.\n")
+	shell.show_list()
+	await _frames(2)
+	var listed_show := shell._list_view.visible_paths().filter(func(p: String) -> bool: return p.get_file() == "Show.md")
+	_ok(listed_show.size() == 1, "a note with parts a phone cannot run is listed")
+	if listed_show.size() == 1:
+		var tile := shell._list_view.tile_of(listed_show[0])
+		_ok(tile.grayed and tile.color == NoteTile.COL_AWAY, "...gray")
+		_ok(not shell._list_view.tile_of(path).grayed, "CONTROL: a note of words alone is not")
+		shell.open_note(listed_show[0])
+		_ok(shell._editor._away.visible and shell._editor._away.get_child_count() >= 3 and shell._body.editable,
+			"it opens, its parts named, its words open to writing")
+		shell._body.text = "Dear me.\n"
+		shell._body.text_changed.emit()
+		shell.save()
+		_ok(FileAccess.get_file_as_string(show) == blocks + "\nDear me.\n", "what is written leaves its blocks byte for byte")
+		shell.open_note(path)
+		_ok(not shell._editor._away.visible, "a note of words alone names none")
+	shell.open_note(copy)
 	# Delete…, once asked: the open note goes (to the trash - here the test's seam, a plain delete)
 	NoteStore.discard = Files.remove
 	shell.delete_note("trash")
@@ -95,6 +119,7 @@ func _run() -> void:
 	_ok(left[0], "back on the list leaves the app")
 	main.queue_free()
 	await _frames(4)
+	_ok(Components.out_of_reach(["copies", "voice"]).is_empty(), "CONTROL: the shell gone, a desktop answers for itself")
 	Boot.handheld_for_test = false
 	_settings()
 	Files.remove_tree(ROOT)

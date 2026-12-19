@@ -6,9 +6,13 @@ class_name TieredProps
 ## outline far away, and nothing past that. A square is a MultiMesh of its own for each, so one behind the camera or out of the
 ## frame is left out whole, and which of them is seen is the engine's visibility range: nothing is worked out in a frame.
 ##
-## A RANGE IS MEASURED TO THE MIDDLE OF A SQUARE'S BOX, so it is lengthened by half the box: the nearest thing in a square is
-## never drawn as less than its size in the frame earns. Every drawing of a square is given the same box, so one begins exactly
-## where the one before it ends.
+## EACH COPY IS HANDED OVER BY ITSELF, at a distance of its own within a band (`band`, shaders/handed_over.gdshaderinc), so no
+## line runs where a square ends: both drawings of a square are there while any of its copies may be handed over, and the shaders
+## show each copy in one of them. A square's range is only what saves drawing it, so it is never shorter than its copies need: it
+## is measured to the middle of the square's box and lengthened by half of it.
+##
+## NOTHING IS SEEN TO COME OR GO: a copy fades from one drawing to the next, and from its last to nothing, over the seconds the
+## eye's trail goes back ([EyeTrail], which whoever shows these ticks; with none they hand over at once). Its shadow goes with it.
 ##
 ## THE FAR SHAPE ([method shape_of]) is the prop's outline from the side at a few heights - the ones that lose the least between
 ## them - joined as a solid, each band the average color of the prop's own faces there: a gable stays a gable, a tree a crown on a
@@ -21,6 +25,8 @@ class_name TieredProps
 ##
 ## Test: tests/world/tiered_props_unit.gd.
 
+## The metadata of a node of [method drawn]: its materials, `mats`, hand over ([EyeTrail] tells them).
+const HANDS := &"hands_over"
 const FAR_SHADER := preload("res://shaders/far_prop.gdshader")
 ## The most heights a far shape's outline is kept at, and how many it is chosen from.
 const RINGS := 7
@@ -37,6 +43,10 @@ const OWN_UNIFORMS := ["seed", "dims", "apart"]
 ## How many heights and directions a mass of leaves is kept at far away ([method _mass_of]).
 const MASS_RINGS := 4
 const MASS_SIDES := 6
+## ...how much of its size the dark middle of it is drawn at, and how large each spray of leaves over that is (a share of how far
+## the leaves reach there): every other side of every height has one, and the top ([method _spray]).
+const MASS_CORE := 0.74
+const SPRAY := 0.78
 ## The most light a joined face's color holds in its alpha (a face's own `glow` at the full).
 const LIT_MOST := 8.0
 ## How much of a surface's second color its average has, by the prop shader's kind (stone, wood) and texture (bricks to planks).
@@ -74,9 +84,13 @@ static func faces_of(built: Dictionary, asked: Array = []) -> Dictionary:
 		var xf: Transform3D = m["xform"]
 		var turn := xf.basis.inverse().transposed()
 		var c := color_of(m["material"])
+		# (a window's light is told from a lamp's by its sign)
+		if InstancedProps.is_window(m["name"]):
+			c.a = -c.a
+		var green := InstancedProps.is_leaves(m["name"])
 		var slot := float(asked.find(ColorSets.part_for(m["name"], by)) + 1)
 		for s in mesh.get_surface_count():
-			var arrays := mesh.surface_get_arrays(s)
+			var arrays := MadeOf.arrays(mesh, s)
 			var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array \
 				else PackedVector3Array()
@@ -98,7 +112,7 @@ static func faces_of(built: Dictionary, asked: Array = []) -> Dictionary:
 				if core and k * 4 + 2 < mids.size():
 					var mid := Vector3(mids[k * 4], mids[k * 4 + 1], mids[k * 4 + 2])
 					at = mid + (at - mid) * Crown.FAR_SWELL
-				leafy.append(1 if core else 0)
+				leafy.append(1 if core or green else 0)
 				verts.append(xf * at)
 				normals.append((turn * n[k]).normalized() if k < n.size() else Vector3.UP)
 				colors.append(c)
@@ -108,9 +122,10 @@ static func faces_of(built: Dictionary, asked: Array = []) -> Dictionary:
 
 ## A mesh of those: its colors its CUSTOM0 and whose tint each takes its UV, a copy's instance color left free to carry tints.
 ##
-## Where [param leafy] marks a point it is of a mass of leaves, its UV's y 1: drawn broken as leaves are.
+## Where [param leafy] marks a point it is of a mass of leaves, its UV's y 1: drawn broken as leaves are. [param sprays], where
+## there are any, is each point's place in a spray of them ([method _spray]).
 static func _mesh(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, parts: PackedFloat32Array,
-		leafy := PackedByteArray()) -> ArrayMesh:
+		leafy := PackedByteArray(), sprays := PackedFloat32Array()) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -127,10 +142,15 @@ static func _mesh(verts: PackedVector3Array, normals: PackedVector3Array, colors
 		uv[i] = Vector2(parts[i], float(leafy[i]) if i < leafy.size() else 0.0)
 	arrays[Mesh.ARRAY_CUSTOM0] = own
 	arrays[Mesh.ARRAY_TEX_UV] = uv
+	if not sprays.is_empty():
+		arrays[Mesh.ARRAY_CUSTOM1] = sprays
 	var out := ArrayMesh.new()
 	if verts.size() >= 3:
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
-			Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		if not sprays.is_empty():
+			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, flags])
 	return out
 
 
@@ -144,10 +164,10 @@ static func shape_of(f: Dictionary) -> ArrayMesh:
 	var v: PackedVector3Array = f["verts"]
 	var colors: PackedColorArray = f["colors"]
 	var parts: PackedFloat32Array = f["parts"]
-	if v.size() <= FEW * 3:
-		return joined(f)
 	if _leaves_of(f) * 3 > v.size():
 		return _mass_of(f)
+	if v.size() <= FEW * 3:
+		return joined(f)
 	var lo := v[0]
 	var hi := v[0]
 	for p in v:
@@ -292,7 +312,7 @@ static func _mass_of(f: Dictionary) -> ArrayMesh:
 	var put := func(a: Vector3, b: Vector3, c: Vector3) -> void:
 		var tri := [a, b, c] if (b - a).cross(c - a).dot((a + b + c) / 3.0 - whole_mid) <= 0.0 else [a, c, b]
 		for p: Vector3 in tri:
-			out_v.append(p)
+			out_v.append(whole_mid + (p - whole_mid) * MASS_CORE)
 			out_n.append((p - whole_mid).normalized())
 			out_c.append(tint)
 			out_p.append(of)
@@ -319,7 +339,34 @@ static func _mass_of(f: Dictionary) -> ArrayMesh:
 				out_c.append(bark)
 				out_p.append(bark_of)
 				out_l.append(0)
-	return _mesh(out_v, out_n, out_c, out_p, out_l)
+	var sprays := PackedFloat32Array()
+	sprays.resize(out_v.size() * 4)
+	for k in MASS_RINGS:
+		for s in MASS_SIDES:
+			if (s + k) % 2 == 0:
+				var at := rings[k][s]
+				var reach := maxf(Vector2(at.x - mids[k].x, at.z - mids[k].y).length(), tall * 0.12)
+				_spray(whole_mid.lerp(at, 0.7), reach * SPRAY, whole_mid, tint, of, out_v, out_n, out_c, out_p, out_l, sprays)
+	var crown := (rings[MASS_RINGS - 1][0].distance_to(rings[MASS_RINGS - 1][MASS_SIDES / 2])) * 0.5
+	_spray(whole_mid.lerp(top, 0.72), maxf(crown, tall * 0.12) * SPRAY, whole_mid, tint, of, out_v, out_n, out_c, out_p, out_l,
+		sprays)
+	return _mesh(out_v, out_n, out_c, out_p, out_l, sprays)
+
+
+## A spray of leaves put at [param at], [param size] across its half: two faces all at one point, spread toward whoever looks by
+## the shader (far_prop.gdshader), which breaks their edge into leaves. [param sprays] takes each point's `(across, up, size, its
+## number)`; its UV's y is 2.
+static func _spray(at: Vector3, size: float, mid: Vector3, color: Color, part: float, v: PackedVector3Array,
+	n: PackedVector3Array,
+		c: PackedColorArray, p: PackedFloat32Array, l: PackedByteArray, sprays: PackedFloat32Array) -> void:
+	var own := float(sprays.size() / 4)
+	for q: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)]:
+		v.append(at)
+		n.append((at - mid).normalized())
+		c.append(color)
+		p.append(part)
+		l.append(2)
+		sprays.append_array(PackedFloat32Array([q.x, q.y, size, own]))
 
 
 ## How many of faces [param f]'s points are of a mass of leaves.
@@ -339,9 +386,10 @@ static func merged(meshes: Array[Dictionary]) -> Array[Dictionary]:
 			groups[groups.size()] = [m]
 			continue
 		var told: Array = [m["name"], m["xform"], mat.shader, mesh.surface_get_format(0) & ~Mesh.ARRAY_FORMAT_INDEX]
-		for u: Dictionary in mat.shader.get_shader_uniform_list():
-			if not u["name"] in OWN_UNIFORMS:
-				told.append(mat.get_shader_parameter(u["name"]))
+		# (read off its code: a worker that asks the shader waits a frame for the answer)
+		for u in PropBuilds._uniforms_of(mat.shader.code):
+			if not u in OWN_UNIFORMS:
+				told.append(mat.get_shader_parameter(u))
 		if not groups.has(told):
 			groups[told] = []
 		(groups[told] as Array).append(m)
@@ -360,7 +408,7 @@ static func _as_one(of: Array) -> Dictionary:
 	var index := PackedInt32Array()
 	for m: Dictionary in of:
 		var mat := m["material"] as ShaderMaterial
-		var arrays := (m["mesh"] as ArrayMesh).surface_get_arrays(0)
+		var arrays := MadeOf.arrays(m["mesh"] as ArrayMesh, 0)
 		var n := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var from := own.size() / 4
 		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array \
@@ -390,18 +438,19 @@ static func _as_one(of: Array) -> Dictionary:
 		if all[Mesh.ARRAY_CUSTOM0 + a] != null:
 			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << (Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + a * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, flags)
-	var mat := (first["material"] as ShaderMaterial).duplicate() as ShaderMaterial
+	MadeOf.tell(mesh, [Mesh.PRIMITIVE_TRIANGLES, all, flags])
+	var mat := PropBuilds.material_copy(first["material"] as ShaderMaterial) as ShaderMaterial
 	mat.set_shader_parameter("merged", true)
 	return {"mesh": mesh, "material": mat, "xform": first["xform"], "name": first["name"]}
 
 
 ## Joined faces [param mesh] with fewer of them, where they are many: what is seen a few dozen pixels tall needs no more than
-## [constant PLAIN_MOST].
-static func reduced(mesh: ArrayMesh) -> ArrayMesh:
-	if mesh.surface_get_array_len(0) <= PLAIN_MOST * 3 * 5 / 4:
+## [param most].
+static func reduced(mesh: ArrayMesh, most := PLAIN_MOST) -> ArrayMesh:
+	if mesh.surface_get_array_len(0) <= most * 3 * 5 / 4:
 		return mesh
 	var st := SurfaceTool.new()
-	st.create_from(mesh, 0)
+	st.create_from_arrays(MadeOf.arrays(mesh, 0))
 	st.index()
 	var arrays := st.commit_to_arrays()
 	var made := ImporterMesh.new()
@@ -411,14 +460,15 @@ static func reduced(mesh: ArrayMesh) -> ArrayMesh:
 	var idx := PackedInt32Array()
 	for k in made.get_surface_lod_count(0):
 		idx = made.get_surface_lod_indices(0, k)
-		if idx.size() <= PLAIN_MOST * 3 * 5 / 4:
+		if idx.size() <= most * 3 * 5 / 4:
 			break
 	if idx.size() < 12:
 		return mesh
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
-		Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+	MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, flags])
 	return out
 
 
@@ -475,7 +525,7 @@ static func _band(v: PackedVector3Array, colors: PackedColorArray, parts: Packed
 		return [Color.WHITE, 0.0]
 	var got: Vector4 = (from_all[most][0] as Vector4) / maxf(float(from_all[most][1]), 1e-12)
 	var out := Color(got.x, got.y, got.z).linear_to_srgb()
-	out.a = clampf(got.w, 0.0, 1.0)
+	out.a = clampf(got.w, -1.0, 1.0)
 	return [out, most]
 
 
@@ -557,6 +607,38 @@ static func buffer(copies: InstancedProps.Copies, asked: Array) -> PackedFloat32
 	return out
 
 
+# How much larger than it was made a copy at [param xf] is, by its longest side.
+static func _large(xf: Transform3D) -> float:
+	return maxf(xf.basis.x.length(), maxf(xf.basis.y.length(), xf.basis.z.length()))
+
+
+# The materials each of [param tiers]' draws is shown with, told where it begins and ends (shaders/handed_over.gdshaderinc):
+# `{mats (one for each of its [param ways]), shade (its shadow's alone, null for none)}` each. [param its]: how long the thing is,
+# the least size a copy counts as, the band, and how far off its row is drawn (0: however far).
+static func _handings(ways: Dictionary, tiers: Dictionary, its: Vector4) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var rows: Array = tiers["draws"]
+	var lens := float(tiers["lens"])
+	var from := 0.0
+	for n in rows.size():
+		var row: Dictionary = rows[n]
+		var to := minf(WorldTiers.distance(1.0, float(row["until"]), lens), 1e9)
+		var tell := func(w: Dictionary) -> ShaderMaterial:
+			var mat := (w["material"] as ShaderMaterial).duplicate() as ShaderMaterial
+			mat.set_shader_parameter("handed", Vector4(from, to, its.z, its.y))
+			mat.set_shader_parameter("handed_spans", Vector2(its.x, its.w))
+			mat.set_shader_parameter("handed_in", Projection((w["xform"] as Transform3D).affine_inverse()))
+			return mat
+		var mats: Array[ShaderMaterial] = []
+		for w: Dictionary in ways[String(row["draw"])]:
+			mats.append(tell.call(w))
+		var casts := String(row["casts"])
+		out.append({"mats": mats, "shade": tell.call((ways[casts] as Array)[0]) \
+			if bool(row["shadows"]) and not casts.is_empty() else null})
+		from = to
+	return out
+
+
 ## Built prop [param built] (its faces [param faces], [method faces_of]) drawn at every copy of [param copies] as [param tiers]
 ## ([method WorldTiers.of]) say: a node holding, for each square of tiles and each way it is drawn there, its MultiMeshes. [param
 ## shadows] whether its row casts them, [param far] (m; 0 none) past which its row is not drawn. Each way has one material over
@@ -569,24 +651,35 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 		return holder
 	var ways := {"whole": [], "plain": [], "shape": []}
 	for m: Dictionary in merged(InstancedProps.meshes_of(built)):
-		var mat := (m["material"] as ShaderMaterial).duplicate() as ShaderMaterial
+		var mat := PropBuilds.material_copy(m["material"] as ShaderMaterial) as ShaderMaterial
 		mat.set_shader_parameter("instanced", true)
+		mat.set_shader_parameter("window", InstancedProps.is_window(m["name"]))
+		InstancedProps.hang(mat, m)
 		(ways["whole"] as Array).append({"mesh": m["mesh"], "material": mat, "xform": m["xform"],
 			"part": ColorSets.part_for(m["name"], copies.parts)})
+	var span: Vector3 = (built["size"] as AABB).size
 	for k: String in ["plain", "shape"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = FAR_SHADER
 		(ways[k] as Array).append({"mesh": reduced(joined(faces)) if k == "plain" else shape_of(faces), "material": mat,
 			"xform": Transform3D.IDENTITY})
 	var asked := copies.parts.keys().slice(0, PARTS_MOST)
-	var mats: Array[ShaderMaterial] = []
-	for k: String in ways:
-		for w: Dictionary in ways[k]:
-			mats.append(w["material"])
-	holder.set_meta("mats", mats)
 	var blocks := float(tiers.get("blocks", 0.0))
 	var cut := squares(copies, tiers["chunks"], blocks)
 	var lens := float(tiers["lens"])
+	var band := float(tiers["band"])
+	var longest := maxf(span.x, maxf(span.y, span.z))
+	var least := 0.0
+	for xf in copies.xforms:
+		least = maxf(least, _large(xf) * longest * 0.5)
+	var told_of := _handings(ways, tiers, Vector4(longest, least, band, far))
+	var mats: Array[ShaderMaterial] = []
+	for row: Dictionary in told_of:
+		mats.append_array(row["mats"])
+		if row["shade"] != null:
+			mats.append(row["shade"])
+	holder.set_meta("mats", mats)
+	holder.set_meta(HANDS, true)
 	# (cut in blocks, a camera goes anywhere among them)
 	var roam := float(tiers["roam"]) if blocks <= 0.0 else 1e6
 	# (a square that is never seen as more than its last drawing is not worth cutting)
@@ -601,28 +694,51 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 		var fill := filled(here, built["size"])
 		var box: AABB = fill[0]
 		var half := box.size.length() * 0.5
+		var big := 0.0
+		var small := INF
+		for xf in here.xforms:
+			var its := maxf(_large(xf) * longest, least)
+			big = maxf(big, its)
+			small = minf(small, its)
 		var mid := box.get_center()
 		# (the nearest a camera comes to the middle of it)
 		var nearest := maxf(Vector2(mid.x, mid.z).length() - roam, 0.0)
 		var begin := 0.0
-		for row: Dictionary in tiers["draws"]:
-			var end := WorldTiers.distance(float(fill[1]), float(row["until"]), lens) + half
+		# (worked once for all that draw the same copies the same way)
+		var far_told := PackedFloat32Array()
+		var near_told := {}
+		for n: int in (tiers["draws"] as Array).size():
+			var row: Dictionary = tiers["draws"][n]
+			var end := WorldTiers.distance(big, float(row["until"]), lens) + half
 			if far > 0.0:
 				end = minf(end, far + half)
 			if end <= nearest or end <= begin:
 				continue
 			var casts := String(row["casts"])
-			for w: Dictionary in ways[String(row["draw"])]:
+			var each: Array = ways[String(row["draw"])]
+			for j in each.size():
+				var w: Dictionary = each[j]
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
 				mm.use_custom_data = true
 				mm.use_colors = not w.has("part") and not asked.is_empty()
 				mm.mesh = w["mesh"]
 				mm.instance_count = here.count()
-				mm.buffer = InstancedProps.buffer(here, w["xform"], w["part"]) if w.has("part") else buffer(here, asked)
+				var told: PackedFloat32Array
+				if w.has("part"):
+					var key := [w["xform"], w["part"]]
+					if not near_told.has(key):
+						near_told[key] = InstancedProps.buffer(here, w["xform"], w["part"])
+					told = near_told[key]
+				else:
+					if far_told.is_empty():
+						far_told = buffer(here, asked)
+					told = far_told
+				mm.buffer = told
+				MadeOf.tell(mm, told)
 				var mmi := MultiMeshInstance3D.new()
 				mmi.multimesh = mm
-				mmi.material_override = w["material"]
+				mmi.material_override = (told_of[n]["mats"] as Array)[j]
 				mmi.custom_aabb = box
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and bool(row["shadows"]) \
 					and casts.is_empty() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -630,7 +746,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 				mmi.visibility_range_end = end if end < INF else 0.0
 				mmi.set_meta("way", String(row["draw"]))
 				holder.add_child(mmi)
-				if casts.is_empty() or not shadows or not bool(row["shadows"]) or w != (ways[String(row["draw"])] as Array)[0]:
+				if casts.is_empty() or not shadows or not bool(row["shadows"]) or j > 0:
 					continue
 				var by: Dictionary = (ways[casts] as Array)[0]
 				var shade := MultiMeshInstance3D.new()
@@ -640,14 +756,17 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 				dark.use_colors = not asked.is_empty()
 				dark.mesh = by["mesh"]
 				dark.instance_count = here.count()
-				dark.buffer = buffer(here, asked)
+				if far_told.is_empty():
+					far_told = buffer(here, asked)
+				dark.buffer = far_told
+				MadeOf.tell(dark, far_told)
 				shade.multimesh = dark
-				shade.material_override = by["material"]
+				shade.material_override = told_of[n]["shade"]
 				shade.custom_aabb = box
 				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 				shade.visibility_range_begin = begin
 				shade.visibility_range_end = mmi.visibility_range_end
 				shade.set_meta("casts", true)
 				holder.add_child(shade)
-			begin = end
+			begin = maxf(WorldTiers.distance(small, float(row["until"]), lens) * (1.0 - band) - half, 0.0)
 	return holder

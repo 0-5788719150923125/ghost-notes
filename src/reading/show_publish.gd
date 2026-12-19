@@ -91,30 +91,21 @@ func upload_values() -> Dictionary:
 	return names_of(card.open_episode())
 
 
-func episode_title() -> Variant:
-	var ep := card.open_episode()
-	return String(ep.fact("titled")) if ep != null and ep.has(ep.pipeline.listed) else null
-
-
-func name_episode(title: String) -> String:
+## Episode [param ep] called [param title] from now on, everywhere it is named: "" once written, else why not.
+func name_episode(ep: Episode, title: String) -> String:
 	if title.strip_edges().is_empty():
 		return "An episode needs a title: it names the export and the video."
-	return _write_into_plan("episode_title", title)
+	return _write_into_plan(ep, "episode_title", title)
 
 
-func episode_hook() -> Variant:
-	var ep := card.open_episode()
-	return String(ep.fact("hooked")) if ep != null and ep.has(ep.pipeline.listed) else null
+## ...and [param hook] its hook.
+func hook_episode(ep: Episode, hook: String) -> String:
+	return _write_into_plan(ep, "hook", hook)
 
 
-func hook_episode(hook: String) -> String:
-	return _write_into_plan("hook", hook)
-
-
-# [param text] kept as [param key] of the picked episode's plan. "" written, else why not.
-func _write_into_plan(key: String, text: String) -> String:
-	var ep := card.open_episode()
-	var plan: Variant = ep.read_json(ep.pipeline.listed) if ep != null else null
+# [param text] kept as [param key] of the plan of [param ep]. "" written, else why not.
+func _write_into_plan(ep: Episode, key: String, text: String) -> String:
+	var plan: Variant = ep.read_json(ep.pipeline.listed)
 	var t := text.strip_edges()
 	if not (plan is Dictionary):
 		return "The episode has no plan yet - Generate writes it."

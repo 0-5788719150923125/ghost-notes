@@ -61,7 +61,7 @@ const SLOTS := {
 
 ## The workspaces: the panels that run a note. Most components are a card on whichever panel is up; a few are an
 ## editor of their own, and name the workspace that is ([method workspace_of]). `section` is the panel's [Settings]
-## section, and `mode` the name its Script card works in (the rows it shows, what its words are called, the marks it
+## section, and `mode` the name its Copies card works in (the rows it shows, what its words are called, the marks it
 ## offers: [ScriptWriter], [ScriptMarks] `modes`), the section's where the row names none ([method script_mode]).
 ## The two a [ReadingPanel] runs say the rest of that panel too, so nothing extends it: `hosts` (which of a note's
 ## component cards it can show; a table show's Format offers only Table's formats, [method Format.offered]) and `classic` (what a
@@ -175,13 +175,14 @@ const REGISTRY := {
 		"blurb": "A finish over the whole picture: filters such as grain, noir and a vignette, the tonemapper, and how subtitles appear.",
 		"needs": ["picture"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "look", "card": "look",
-		"script": "res://src/show/facet_card.gd"},
+		"script": "res://src/show/facet_list.gd"},
 	# Where to take what is made next: a direction beside the note's words and above them, read by
-	# whatever runs agents for the note - a table's episode keeps the one it was made from ([Direction])
+	# whatever runs agents for the note - a table's episode keeps the one it was made from ([Direction]). An entry of the
+	# Copies card, added there
 	"direction": {"label": "Direction", "family": &"paper",
 		"blurb": "Where to take what is made next: every agent making the next episode is told it first. The note's own words stay as you wrote them.",
 		"needs": [], "provides": [], "requires": [], "slots": [], "workspace": "",
-		"capabilities": ["agent:writer"], "marks": [], "block": "direction", "card": "direction",
+		"capabilities": ["agent:writer"], "marks": [], "block": "direction", "card": "copies", "added_on": "copies",
 		"script": "res://src/ui/direction_card.gd"},
 	"reference": {"label": "Reference", "family": &"picture",
 		"blurb": "What an episode is planned from and its agents come back to: the story's beats as storyboard panels, its characters as model sheets, its places, and anything else you add - each with words and painted pictures.",
@@ -194,12 +195,12 @@ const REGISTRY := {
 		"needs": ["audio"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "bookends", "card": "bookends",
 		"script": "res://src/show/facet_card.gd"},
-	# Its card is the episode: the show's knobs, its agents and every step they make. It hands the reading what is read (the
-	# episode's script), where it is heard (the table's sound) and how it goes out (the episode's title and upload notes). It
-	# brings a Format, whose formats are Table's (the table, the desk - an episode keeps the one it was made for), the
-	# Environment, which lists what the episode's table is heard with and what lasts in its air, the Camera, which lists the
-	# cameras the table sees through, and the Sound, which lists the sounds the show makes (a studio's acts). `heading` is the
-	# card's title where it is not the label; the tips are what the bookends hold at a table.
+	# Its episodes are listed on the Copies card (its `card`), under a heading that takes it off the note. It hands the reading
+	# what is read (the episode's script), where it is heard (the table's sound) and how it goes out (the episode's title and
+	# upload notes). It brings a Format, whose formats are Table's (the table, the desk - an episode keeps the one it was made
+	# for), the Environment, which lists what the episode's table is heard with and what lasts in its air, the Camera, which lists
+	# the cameras the table sees through, and the Sound, which lists the sounds the show makes (a studio's acts). `heading` is
+	# what it is called where it is not the label; the tips are what the bookends hold at a table.
 	"table": {"label": "Table", "family": &"producer",
 		"blurb": "Agents plan, build, paint and write a show's episodes, one beat at a time, and a voice reads them - at a table, a desk or the studio. The note's words are the brief they all work from.",
 		"needs": ["text"], "provides": ["text", "picture", "moments", "episode"],
@@ -207,7 +208,7 @@ const REGISTRY := {
 		"slots": [], "workspace": "table", "starter": "res://data/starters/table.md",
 		"capabilities": ["forward_plus", "subprocess", "agent:writer", "agent:painter"],
 		"roles": ["writer", "painter", "designer"], "marks": [],
-		"block": "table", "card": "episode", "heading": "Episode",
+		"block": "table", "card": "copies", "heading": "Episodes",
 		"script": "res://src/reading/episodes_card.gd",
 		"shown_by": {"things": "res://src/world/set_props.gd", "air": "res://src/world/set_environment.gd",
 			"picked": "res://src/world/set_inspector.gd"},
@@ -272,7 +273,7 @@ static func card_blurb(card: String, component := "") -> String:
 	return ""
 
 
-## The mode the script card of workspace [param key] works in: its row's `mode`, else its section.
+## The mode the Copies card of workspace [param key] works in: its row's `mode`, else its section.
 static func script_mode(key: String) -> String:
 	return String(Registry.field(WORKSPACES, key, "mode", Registry.field(WORKSPACES, key, "section", "generative")))
 
@@ -368,12 +369,12 @@ static func detach_blocker(key: String, attached: Array) -> String:
 		if other != key and REGISTRY.has(other) and not attach_blocks(other).is_empty() \
 				and ((REGISTRY[other] as Dictionary)["requires"] as Array).has(key):
 			var label := title_of(other)
-			return "%s brings it - detach %s first." % [label, label]
+			return "It comes with %s - detach %s first." % [label, label]
 	return ""
 
 
-## What a person sees component [param key] called: its card's title - a row's `heading` where its card is titled otherwise
-## (Table's card is its Episode), else its `label` - on its card, on the note's tile on the home screen, in "+" and in every
+## What a person sees component [param key] called: its card's title - a row's `heading` where it is titled otherwise
+## (Table's is its Episodes), else its `label` - on its card, on the note's tile on the home screen, in "+" and in every
 ## sentence about it. The key stays the code's name.
 static func title_of(key: String) -> String:
 	var row: Dictionary = REGISTRY.get(key, {})
@@ -522,6 +523,12 @@ static func impossible(key: String) -> String:
 		else Capabilities.impossible_any(capabilities_of([key]))
 
 
+## Which of [param attached] cannot run on this platform at all ([method impossible]): a note that has any is still listed, opened
+## and written in there, those parts grayed and left as they are in its file.
+static func out_of_reach(attached: Array) -> Array:
+	return attached.filter(func(k: String) -> bool: return REGISTRY.has(k) and not impossible(k).is_empty())
+
+
 ## Why [param key] cannot be attached right now, "" when it can.
 static func not_ready(key: String) -> String:
 	return Capabilities.not_ready_any(capabilities_of([key]))
@@ -572,7 +579,8 @@ static func slot_note(key: String, attached: Array) -> String:
 
 
 ## What "+" offers a note with [param attached], in the families' order: every component that is attached by itself,
-## is not there already (nor standing beside what is, [method standing]) and is possible on this platform.
+## is not there already (nor standing beside what is, [method standing]) and is possible on this platform - but one added on a
+## card (its row's `added_on`), which that card offers.
 static func offered(attached: Array) -> Array:
 	var have := standing(with_required(attached))
 	var order: Array = FAMILIES.keys()
@@ -580,7 +588,8 @@ static func offered(attached: Array) -> Array:
 	keys.sort_custom(func(a: String, b: String) -> bool:
 		return order.find(REGISTRY[a]["family"]) < order.find(REGISTRY[b]["family"]))
 	return keys.filter(func(k: String) -> bool:
-		return not have.has(k) and not attach_blocks(k).is_empty() and impossible(k).is_empty())
+		return not have.has(k) and not (REGISTRY[k] as Dictionary).has("added_on") and not attach_blocks(k).is_empty() \
+			and impossible(k).is_empty())
 
 
 ## Why [param key] cannot be attached to a note with [param attached] this moment, "" when it can:

@@ -3,6 +3,8 @@
 // window. With no picture, the dark behind the grate. UV is across and along the face (cm).
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx, fog_disabled;
+// (marked, so this world's ink is not laid over the other's: ink.gdshader)
+stencil_mode write, compare_always, 1;
 
 uniform sampler2D through : filter_linear, repeat_disable, hint_default_black;
 uniform bool seen = false;
@@ -39,13 +41,18 @@ void fragment() {
 	vec2 ux = dFdx(UV);
 	vec2 uy = dFdy(UV);
 	float det = ux.x * uy.y - ux.y * uy.x;
-	vec3 x = normalize((dx * uy.y - dy * ux.y) / (abs(det) < 1e-12 ? 1e-12 : det));
-	vec3 z = normalize((dy * ux.x - dx * uy.x) / (abs(det) < 1e-12 ? 1e-12 : det));
 	vec3 n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+	// (at an edge a pixel may see no way along it at all: no direction is worked out of nothing, or the pixel burns)
+	vec3 x = (dx * uy.y - dy * ux.y) * sign(det);
+	vec3 z = (dy * ux.x - dx * uy.x) * sign(det);
+	float xl = length(x);
+	float zl = length(z);
+	x = xl > 1e-12 ? x / xl : vec3(0.0);
+	z = zl > 1e-12 ? z / zl : vec3(0.0);
 	vec3 look = normalize(wpos - CAMERA_POSITION_WORLD);
 	float into = max(abs(dot(look, n)), 0.08);
 	vec2 slide = vec2(dot(look, x), dot(look, z)) / into;
-	vec2 px = max(abs(ux), abs(uy));
+	vec2 px = max(max(abs(ux), abs(uy)), vec2(1e-5));
 	float on = 0.0;
 	float round_x = 0.0;
 	float round_z = 0.0;
@@ -70,7 +77,14 @@ void fragment() {
 			round_z = f.y * f.x;
 		}
 	}
-	NORMAL = normalize(mat3(VIEW_MATRIX) * normalize(n + x * round_x * 0.9 + z * round_z * 0.9));
+	// (nothing it says may be no number, nor brighter than a light: one such pixel glows over the whole frame)
+	on = on > 0.0 && on <= 1.0 ? on : 0.0;
+	shade = shade > 0.0 && shade <= 1.0 ? shade : 0.38;
+	vec3 turned = n + x * round_x * 0.9 + z * round_z * 0.9;
+	float tl = dot(turned, turned);
+	if (tl > 0.01 && tl < 100.0) {
+		NORMAL = normalize(mat3(VIEW_MATRIX) * turned);
+	}
 	ALBEDO = metal * shade * on;
 	METALLIC = 0.35 * on;
 	ROUGHNESS = 0.5;
@@ -80,5 +94,6 @@ void fragment() {
 		beyond = away && distance(CAMERA_POSITION_WORLD, away_eye) < 0.0005 ? textureLod(through_away, SCREEN_UV, 0.0).rgb
 			: textureLod(through, SCREEN_UV, 0.0).rgb;
 	}
-	EMISSION = beyond * bright * (1.0 - on);
+	float lit = beyond.r + beyond.g + beyond.b;
+	EMISSION = lit > 0.0 && lit < 60.0 ? beyond * bright * (1.0 - on) : vec3(0.0);
 }

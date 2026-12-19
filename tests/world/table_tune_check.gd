@@ -11,7 +11,7 @@ extends "res://tests/check_case.gd"
 ##     out. The control: a show's tune changes the number the table reads;
 ##   - as a form shows them ([method WorkTune.fields] in a [SchemaForm]): a slider per row within its bounds (the control: a row
 ##     with no bound draws none); each offered by the laws it paces (the control: acts that only turn things are offered none);
-##     the Episode card's Pacing rows ([OfferedForm]) shown while the episode offers a row, a row moved handed back (the
+##     a show's Pacing rows ([OfferedForm]) shown while the episode offers a row, a row moved handed back (the
 ##     control: nothing offered, no rows), looked at again only when told (episode_environment_check follows the acts).
 
 
@@ -43,7 +43,7 @@ func _initialize() -> void:
 		"a key with no row, and a value that is no number, are said and left out")
 	_ok(WorkTune.value(v, "slow_most") != WorkTune.value({}, "slow_most"),
 		"the control: a show's tune changes the number the table reads")
-	# As a form (the Episode card's rows): a slider per row, its bounds the row's, a number told standing where it was told
+	# As a form (a show's rows): a slider per row, its bounds the row's, a number told standing where it was told
 	var form := SchemaForm.new()
 	form.show_fields(WorkTune.fields(), {"slow_most": 3.0})
 	var sliders := form.find_children("*", "HSlider", true, false)
@@ -64,7 +64,7 @@ func _initialize() -> void:
 		"each law brings the numbers that pace it: %s, %s"
 			% [WorkTune.fields(["paint"]).keys(), WorkTune.fields(["carry", "turn"]).keys()])
 	_ok(WorkTune.fields(["turn", "clock"]).is_empty(), "the control: acts that only turn things are offered nothing to pace")
-	# The Episode card's Pacing rows: shown while the episode offers a row, a row moved handed back - the control: nothing
+	# A show's Pacing rows: shown while the episode offers a row, a row moved handed back - the control: nothing
 	# offered, no rows
 	var offer := Offer.new()
 	offer.offered = WorkTune.fields(["paint"])

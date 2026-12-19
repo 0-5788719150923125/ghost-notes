@@ -9,6 +9,9 @@ class_name NoteEditor
 ## bar at the top where the keyboard never covers it; while the keyboard is up the card ends at the keyboard's
 ## top and the caret is kept in view, and it fills the screen again once the keyboard goes ([SystemKeyboard]).
 ##
+## A note with parts this platform cannot run ([method Components.out_of_reach]) has them named in gray under its title; they stay
+## in its file as they are.
+##
 ## Who opens it: on the desktop, New and a note with nothing attached ([NotesList]) - a note that is more
 ## than its words opens on its own panel, where the Copies card shows its first lines and Edit; the card's
 ## [Icons] "open" takes a note there, where "+" attaches what it becomes. On a phone, every note ([PhoneShell]).
@@ -54,6 +57,7 @@ var _card: PanelContainer
 var _band: PanelContainer
 var _bar: HBoxContainer
 var _date: Label
+var _away: HFlowContainer       # the parts that cannot run here, hidden where there are none
 var _close: Button
 var _saved_body := ""           # the words as last read or written: what write_body expects
 var _lead := ""                 # the blank lines between the frontmatter and the words, kept as they are
@@ -146,7 +150,13 @@ func _build() -> void:
 		_title_dirty = true
 		_dirty_ms = Time.get_ticks_msec())
 	title_edit.text_submitted.connect(func(_t: String) -> void: body.take_focus())
-	_band.add_child(title_edit)
+	var head := Controls.column(0)
+	_band.add_child(head)
+	head.add_child(title_edit)
+	_away = HFlowContainer.new()
+	_away.add_theme_constant_override("h_separation", roundi(4 * s))
+	_away.add_theme_constant_override("v_separation", roundi(4 * s))
+	head.add_child(_away)
 
 	body = TouchText.new()
 	body.s = s
@@ -197,7 +207,9 @@ func open(p: String, fresh := false) -> void:
 	body.set_caret_line(0)
 	_dirty_ms = -1
 	_title_dirty = false
-	color = NoteTile.color_of(p, Components.attached_of(NoteStore.blocks_of(p)))
+	var attached := Components.attached_of(NoteStore.blocks_of(p))
+	color = NoteTile.color_of(p, attached)
+	_say_away(Components.out_of_reach(attached))
 	_date.text = "Edited %s" % NoteTile.when(FileAccess.get_modified_time(p)) if not fresh else ""
 	_style()
 	visible = true
@@ -205,6 +217,22 @@ func open(p: String, fresh := false) -> void:
 	_fit.call_deferred()
 	if fresh:
 		title_edit.grab_focus.call_deferred()
+
+
+## The parts [param keys] named under the title, gray, and what can still be done here.
+func _say_away(keys: Array) -> void:
+	for c in _away.get_children():
+		_away.remove_child(c)
+		c.queue_free()
+	_away.visible = not keys.is_empty()
+	if keys.is_empty():
+		return
+	for k: String in NoteTile.chips_of(keys):
+		_away.add_child(NoteTile.chip(k, s, true))
+	var l := Controls.label("not on this device - the words can be edited")
+	l.add_theme_font_size_override("font_size", roundi(11 * s))
+	l.add_theme_color_override("font_color", NoteTile.COL_DATE)
+	_away.add_child(l)
 
 
 ## Write what waits: the words, keeping the frontmatter byte for byte, and the title ([method NoteStore.retitle] -

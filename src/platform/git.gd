@@ -17,8 +17,10 @@ class_name Git
 
 ## Who the history's commits are by, and the address git wants of them: nobody's.
 const ADDRESS := "history@ghost-notes.invalid"
-## An empty file's content in every repository.
-const EMPTY := "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+## The hash a repository made here names its saves by, where this git knows it, and the one every git knows. Two repositories
+## speak to each other only where theirs is the same.
+const HASH := "sha256"
+const OLD_HASH := "sha1"
 
 ## Where each run's answer is written, taken away as it is read.
 static var _runs := 0
@@ -30,16 +32,17 @@ static func ready() -> bool:
 
 
 ## git run over the repository [param repo] (its folder, absolute; "" for none) with [param args]: its exit `code` (-1 where it
-## could not start), what it answered (`out`, bytes) and what it said of it (`err`). [param stdin] is a file it reads whole. Await
-## it; never from a worker.
-static func run(repo: String, args: PackedStringArray, stdin := "", online := false) -> Dictionary:
+## could not start), what it answered (`out`, bytes) and what it said of it (`err`). [param stdin] is a file it reads whole;
+## [param into] a file its answer is left in, unread. Await it; never from a worker.
+static func run(repo: String, args: PackedStringArray, stdin := "", online := false, into := "") -> Dictionary:
 	_runs += 1
 	var at := OS.get_temp_dir().path_join("ghost-git-%d-%d" % [OS.get_process_id(), _runs])
+	var answer := into if not into.is_empty() else at + ".out"
 	var words := PackedStringArray()
 	if not repo.is_empty():
 		words.append("--git-dir=" + repo)
 	words.append_array(args)
-	var pid := Subprocess.start_redirected("git", words, {"stdin": stdin, "out": at + ".out", "err": at + ".err",
+	var pid := Subprocess.start_redirected("git", words, {"stdin": stdin, "out": answer, "err": at + ".err",
 		"env": env(online)}, "git")
 	if pid <= 0:
 		return {"code": -1, "out": PackedByteArray(), "err": "git could not be started"}
@@ -48,7 +51,7 @@ static func run(repo: String, args: PackedStringArray, stdin := "", online := fa
 		await tree.process_frame
 	var code := OS.get_process_exit_code(pid)
 	var got: Variant = await Workers.away(func() -> Array:
-		var out := FileAccess.get_file_as_bytes(at + ".out")
+		var out := FileAccess.get_file_as_bytes(answer) if into.is_empty() else PackedByteArray()
 		var err := FileAccess.get_file_as_string(at + ".err")
 		Files.remove(at + ".out")
 		Files.remove(at + ".err")
@@ -93,13 +96,16 @@ static func home_env(program: String, windows: bool, path: String) -> Dictionary
 
 
 ## An empty repository made at [param repo] where there is none: no working files, its one branch `main`, LF kept as LF, nothing
-## in it ever thrown away for being old. "" once it is there, else why not.
+## in it ever thrown away for being old, its saves named by [constant HASH]. "" once it is there, else why not.
 static func make(repo: String) -> String:
 	if FileAccess.file_exists(repo.path_join("HEAD")):
 		return ""
 	DirAccess.make_dir_recursive_absolute(repo.get_base_dir())
-	var r: Dictionary = await run("",
-		PackedStringArray(["init", "--quiet", "--bare", "--template=", "--initial-branch=main", repo]))
+	var ask := PackedStringArray(["init", "--quiet", "--bare", "--template=", "--initial-branch=main"])
+	var r: Dictionary = await run("", ask + PackedStringArray(["--object-format=" + HASH, repo]))
+	if int(r["code"]) != 0 and (String(r["err"]).contains("object-format") or String(r["err"]).contains("hash algorithm")):
+		# (a git too old for it, or built without it)
+		r = await run("", ask + PackedStringArray([repo]))
 	if int(r["code"]) != 0:
 		return "the history could not be made: " + why(r)
 	for kv: Array in [["core.autocrlf", "false"], ["core.eol", "lf"], ["core.precomposeunicode", "true"],
@@ -109,6 +115,75 @@ static func make(repo: String) -> String:
 		if int(c["code"]) != 0:
 			return "the history could not be set up: " + why(c)
 	return ""
+
+
+## The hash the repository at [param repo] names its saves by.
+static func hash_of(repo: String) -> String:
+	var r: Dictionary = await run(repo, PackedStringArray(["rev-parse", "--show-object-format"]))
+	return HASH if (r["out"] as PackedByteArray).get_string_from_ascii().strip_edges() == HASH else OLD_HASH
+
+
+## Where [method rehash] leaves the repository at [param repo] as it was.
+static func before_of(repo: String) -> String:
+	return "%s.%s.git" % [repo.trim_suffix(".git"), OLD_HASH]
+
+
+## The repository at [param repo] made again with [constant HASH] where it has the old one: every save with its words, moment and
+## files, under a new name - the same new names on every machine, so two that were converted apart still meet. It is made beside
+## its place, read back whole and compared before it takes it; the old one is kept ([method before_of]). One already so, or that
+## this git cannot make so, is left as it is. "" done, else why not, the old one standing.
+static func rehash(repo: String) -> String:
+	var old := before_of(repo)
+	if not FileAccess.file_exists(repo.path_join("HEAD")):
+		# (ended between the two moves: the old one goes back, to be made again)
+		if not FileAccess.file_exists(old.path_join("HEAD")):
+			return ""
+		var put := Files.move(old, repo)
+		if not put.is_empty():
+			return put
+	if await hash_of(repo) == HASH:
+		return ""
+	if DirAccess.dir_exists_absolute(old):
+		return "there is a repository at %s already" % old
+	var tag := ".rehash-%d" % OS.get_process_id()
+	var fresh := repo + tag
+	var why := await _rehashed(repo, fresh, repo + tag + ".a.in", repo + tag + ".b.in", old)
+	for left: String in [repo + tag + ".a.in", repo + tag + ".b.in"]:
+		Files.remove(left)
+	Files.remove_tree(fresh)
+	return why
+
+
+static func _rehashed(repo: String, fresh: String, a: String, b: String, old: String) -> String:
+	var why := await make(fresh)
+	if not why.is_empty() or await hash_of(fresh) != HASH:
+		return why
+	var top := PackedStringArray(["rev-parse", "--verify", "--quiet", "refs/heads/main"])
+	var was: Dictionary = await run(repo, top)
+	if int(was["code"]) == 0:
+		var all := PackedStringArray(["fast-export", "--reencode=no"])
+		for step: Array in [[repo, all + PackedStringArray(["refs/heads/main"]), a, ""],
+				[fresh, PackedStringArray(["fast-import", "--quiet"]), "", a],
+				[fresh, PackedStringArray(["fsck", "--full", "--no-dangling", "--no-progress"]), "", ""],
+				[fresh, all + PackedStringArray(["refs/heads/main"]), b, ""]]:
+			var r: Dictionary = await run(step[0], step[1], step[3], false, step[2])
+			if int(r["code"]) != 0:
+				return "git could not convert it: " + Git.why(r)
+		# (neither stream names a save by its hash: the same bytes are the same history)
+		var same: Variant = await Workers.away(func() -> bool:
+			return Files.size_of(a) > 0 and FileAccess.get_sha256(a) \
+				== FileAccess.get_sha256(b), "the two histories compared", false)
+		if not bool(same):
+			return "the converted history is not the one there was"
+	var now: Dictionary = await run(repo, top)
+	if now["out"] != was["out"]:
+		return "something was saved meanwhile"
+	why = Files.move(repo, old)
+	if why.is_empty():
+		why = Files.move(fresh, repo)
+		if not why.is_empty():
+			Files.move(old, repo)
+	return why
 
 
 ## The git this machine would run put to work in the folder [param dir] (absolute, made and taken away): a repository made, a
@@ -144,7 +219,10 @@ static func why(r: Dictionary) -> String:
 	for said: Array in [["could not read Username", "the host wants a sign-in and none is set up"],
 			["Authentication failed", "the host refused the sign-in"], ["Permission denied", "the host refused the sign-in"],
 			["Repository not found", "there is no such repository, or this sign-in may not see it"],
-			["Could not resolve host", "the host could not be reached"], ["No space left", "the disk is full"]]:
+			["Could not resolve host", "the host could not be reached"], ["No space left", "the disk is full"],
+			["repository's hash algorithm",
+				"that repository names its saves by another hash: make a new, empty one with SHA-256"],
+			["mismatched algorithms", "that repository names its saves by another hash: make a new, empty one with SHA-256"]]:
 		if err.contains(String(said[0])):
 			return String(said[1])
 	for line in err.split("\n", false):
@@ -155,10 +233,11 @@ static func why(r: Dictionary) -> String:
 	return err.get_slice("\n", 0) if not err.is_empty() else "git stopped with code %d" % int(r.get("code", -1))
 
 
-## The name git keeps [param bytes] under, as git works it out: the same words are the same name, wherever they are kept.
-static func name_of(bytes: PackedByteArray) -> String:
+## The name git keeps [param bytes] under in a repository of [param hash] ([method hash_of]), as git works it out: the same words
+## are the same name, wherever they are kept.
+static func name_of(bytes: PackedByteArray, hash: String) -> String:
 	var h := HashingContext.new()
-	h.start(HashingContext.HASH_SHA1)
+	h.start(HashingContext.HASH_SHA256 if hash == HASH else HashingContext.HASH_SHA1)
 	h.update(("blob %d" % bytes.size()).to_ascii_buffer() + PackedByteArray([0]))
 	if not bytes.is_empty():
 		h.update(bytes)

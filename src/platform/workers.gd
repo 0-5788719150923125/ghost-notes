@@ -69,15 +69,36 @@ static func reclaim() -> void:
 	_released = left
 
 
-## Every released or awaited task waited for: before the process quits, never as an object is freed.
-static func settle() -> void:
+## Every released or awaited task waited for: before the process quits, never as an object is freed. [param most_ms] bounds it
+## for a process about to be killed outright, whose files are each put in place whole ([method Files.write_with]): false where
+## some were still at work then.
+static func settle(most_ms := -1) -> bool:
 	quitting = true
+	if most_ms >= 0:
+		var until_ms := Time.get_ticks_msec() + most_ms
+		for t: int in _released + Array(_awaited.keys(), TYPE_INT, &"", null):
+			while not WorkerThreadPool.is_task_completed(t):
+				if Time.get_ticks_msec() >= until_ms:
+					return false
+				RenderingServer.force_sync()
+				OS.delay_usec(1000)
 	for t in _released:
 		wait(t)
 	for t: int in _awaited.keys():
 		wait(t)
 	_released.clear()
 	_awaited.clear()
+	return true
+
+
+## What workers ask of the rendering server answered for [param ms] of this frame, as it is asked: otherwise each answer waits for
+## the next frame, and a build that asks for thousands takes minutes. The app's thread's to call, each frame while something it
+## shows is being built.
+static func serve(ms := 6.0) -> void:
+	var until_us := Time.get_ticks_usec() + int(ms * 1000.0)
+	while Time.get_ticks_usec() < until_us:
+		RenderingServer.force_sync()
+		OS.delay_usec(50)
 
 
 ## Task [param task] waited for on the app's thread, the rendering server's queue flushed until it is done.

@@ -50,6 +50,7 @@ func _apply(values: Dictionary) -> void:
 	Director.set_subtitle_reveal(String(values["subtitle_reveal"]))
 	Director.set_subtitle_voices(int(values["subtitle_voices"]))
 	Director.set_tonemap_all(String(values["tonemap"]), values["tonemap_adjust"])
+	Director.set_world_look(values["world_look"] as Dictionary)
 
 
 func _run() -> void:
@@ -64,7 +65,8 @@ func _run() -> void:
 			"format": "dispatch",
 		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "subtitle_voices": 5,
 			"tonemap": "agx",
-		"tonemap_adjust": {"agx": {"exposure": 0.75, "contrast": 0.95, "saturation": 0.9}}}
+		"tonemap_adjust": {"agx": {"exposure": 0.75, "contrast": 0.95, "saturation": 0.9}},
+		"world_look": {"contours": 0.4, "hatching": 0.3, "ink": "#201040", "flare": 0.2}}
 	_apply(handed)
 	var wrote := Director.show_values().duplicate(true)
 	_ok(wrote.keys() == plain.keys(), "the show settings' keys change with their values")

@@ -8,7 +8,7 @@ extends "res://tests/probe_case.gd"
 ## - ITS SONGS ARE A LIST ([method SoundCard.listed]): a Song's old block is a file song, and what it plays is that file (the
 ##   control - a composed Sound with nothing made plays nothing); a block written before the list (its `source`, a file's start,
 ##   loop and level) is read into it, `none` an empty list, and one with its `songs` kept as it is. A song file chosen is the
-##   first song ([method SoundCard.with_file]): a composed one after it, a file's Start at kept. "+ Add a song" offers every
+##   first song ([method SoundCard.with_file]): a composed one after it, a file's Start at kept. "+ Add" offers every
 ##   kind on an empty list and none beside the song that times the note, which plays one; a song added is an entry, and a
 ##   composed song taken off takes its settings with it.
 ## - What it keeps is what it shows: `capture` hands back the block it was given, a part's pattern set is written into
@@ -228,12 +228,12 @@ func _old_block(note: String, folder: String) -> void:
 	var listed := {"songs": [{"kind": "note", "note": "A"}, {"kind": "file", "path": song}], "parts": {}}
 	_ok(JSON.stringify(SoundCard.listed(listed)) == JSON.stringify(listed),
 		"the control: a block with its songs is kept as it is")
-	# "+ Add a song": every kind on an empty list, none beside the song that times the note
+	# "+ Add": every kind on an empty list, none beside the song that times the note
 	var none := _card({"sound": {"songs": []}}, note, folder)
 	var pop := none._add_song.get_popup()
 	_ok(pop.item_count == SoundCard.KINDS.size() and range(pop.item_count).all(func(i: int) -> bool:
 		return not pop.is_item_disabled(i)) and none._none.visible and none.source() == "none",
-		"an empty list says so, and + Add a song offers every kind")
+		"an empty list says so, and + Add offers every kind")
 	none._add_kind("composed")
 	_ok(none.source() == "composed" and none._song_rows.size() == 1 and none._composed_box.get_parent() != none._parked
 		and range(pop.item_count).all(func(i: int) -> bool: return pop.is_item_disabled(i)) and not none._none.visible,

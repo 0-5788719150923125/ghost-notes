@@ -334,6 +334,12 @@ const CUMULUS_FIELDS := {
 		"default": true},
 	"shade": {"label": "Shade", "blurb": "How dark the city is under a cloud, its moonlight and skylight alike; what glows there stays lit. 0: no shade but the moon's shadow.",
 		"type": "fraction", "default": 0.5, "roll": [0.4, 0.6]},
+	"falls": {"label": "Rain or snow",
+		"blurb": "How many of the clouds have a patch of rain or snow falling under them, a share: 0 none, 0.15 a few.",
+		"type": "fraction", "default": 0.0},
+	"cold": {"label": "Cold",
+		"blurb": "Where what falls is snow: 0 nowhere, 0.5 over land as high as its own snow lies, 1 everywhere; rain elsewhere.",
+		"type": "fraction", "default": 0.5},
 }
 ## What fireworks can be told ([FireworksPart], [Fireworks]): which show of them (data/fireworks/), how often a shell or two goes
 ## up and how often a volley of many, how many in a volley, the band they burst in, how wide a burst opens and how bright, the
@@ -554,6 +560,8 @@ const LAYER_FIELDS := {
 	"rolls": {"label": "Rolls",
 		"blurb": "How much its swirls roll and churn as it drifts: 0 they hold their shapes, 1 a bank turning over and over.",
 		"type": "fraction", "default": 0.4},
+	"from": {"label": "Begins at", "blurb": "How far from the camera it begins (m): 0 everywhere; at 3 what is nearer stands clear and only what is past it is in fog. It goes where the camera goes.",
+		"type": "number", "min": 0.0, "max": 60.0, "default": 0.0},
 	"most": {"label": "Most hidden", "blurb": "The most of what is behind it it may hide, however far a line of sight runs through it: lower, a camera near it still sees the city through it; 1 it may close to white.",
 		"type": "number", "min": 0.2, "max": 1.0, "default": 0.6},
 	"glow": {"label": "Glow", "blurb": "Light of its own, so it shows where no light falls on it.", "type": "fraction",
@@ -1468,7 +1476,8 @@ static func line_of(el: Dictionary) -> String:
 			return line
 		"cumulus":
 			return "%d clouds, %d cm wide, their bases %d cm up%s" % [int(v["count"]), roundi(float(v["size"])),
-				roundi(float(v["height"])), ", drifting" if float(v["drift"]) >= 0.05 else ""]
+				roundi(float(v["height"])), (", drifting" if float(v["drift"]) >= 0.05 else "")
+					+ (", rain or snow under some" if float(v.get("falls", 0.0)) > 0.0 else "")]
 		"fireworks":
 			return "a shell or two about every %d s, a volley of %d about every %d s" % [roundi(float(v["often"])),
 				int(v["volley"]), roundi(float(v["volley_often"]))]

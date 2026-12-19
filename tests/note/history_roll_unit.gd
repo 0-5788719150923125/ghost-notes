@@ -69,7 +69,8 @@ func _initialize() -> void:
 	_ok(got == {"aa11": "t\nwo", "cc33": ""}, "git's answer is read by its lengths, a missing text left out")
 	_ok(HistoryStream.quoted("a b.md") == "a b.md" and HistoryStream.quoted("a\"b") == "\"a\\\"b\"",
 		"a place is quoted only where it must be")
-	_ok(Git.name_of(PackedByteArray()) == Git.EMPTY and Git.name_of("hello\n".to_utf8_buffer())
-		== "ce013625030ba8dba906f756967f9e9ca394464a",
+	var hello := "hello\n".to_utf8_buffer()
+	_ok(Git.name_of(hello, Git.OLD_HASH) == "ce013625030ba8dba906f756967f9e9ca394464a"
+		and Git.name_of(hello, Git.HASH) == "2cf8d83d9ee29543b34a87727421fdecb7e3f3a183d337639025de576db9ebb4",
 		"a text has the name git gives it")
 	quit(1 if _fails > 0 else 0)

@@ -10,8 +10,8 @@ class_name NoteStore
 ## that says it is there ([method Components.attach_blocks]) and leaves every setting to its card, which writes one the
 ## first time it is changed (an empty `illustrations:` block would wipe the pictures' look).
 ##
-## THE LIST IS IN THE ORDER THE AUTHOR WORKED ON THEM, newest first ([method list]): a note a tool rewrites on its own (moved onto
-## new defaults, [NoteDefaults]) keeps the place its time before put it ([method rewritten]) until its file changes again.
+## THE LIST IS IN THE ORDER THE AUTHOR WORKED ON THEM, newest first ([method list]): a note a tool rewrites on its own
+## ([NoteRewrite]) keeps the place its time before put it ([method rewritten]) until its file changes again.
 
 ## The default folder.
 const DEFAULT := "user://notes"

@@ -12,6 +12,14 @@ const SHADER := preload("res://shaders/sky.gdshader")
 ## What a sky's light and the light in its shade are to the scene's lights: a model city is seen dim, a day is not.
 const SUN := 1.5
 const FILL := 1.7
+## How wide a sun is to its shadows for how wide its disc is, and the least and most (degrees).
+const SOFT := 1.0
+const SOFT_LEAST := 0.8
+const SOFT_MOST := 3.0
+## Over a world bent onto a band: how soft its shadows are (a filter's `shadow_blur`) and their biases. What stands between it and the
+## ground may be a loop meters off, and shadows softened by how far that is leave none of a house's.
+const BENT_BLUR := 1.5
+const BENT_BIAS := Vector2(0.02, 0.5)
 ## How much of a thing its haze hides at the most, and how much of its sight is clear before it.
 const FOG_MOST := 0.96
 const CLEAR_SHARE := 0.07
@@ -140,13 +148,19 @@ static func undress(env: Environment, was: Environment) -> void:
 	env.fog_sky_affect = was.fog_sky_affect
 
 
-## Light [param key] made its sun or its moon.
-func shine_on(key: DirectionalLight3D) -> void:
+## Light [param key] made its sun or its moon, over a world bent onto a band where [param bent].
+func shine_on(key: DirectionalLight3D, bent := false) -> void:
 	var to := toward_sun()
 	key.global_transform = Transform3D(Basis.looking_at(-to, Vector3.UP if absf(to.y) < 0.99 else Vector3.BACK),
 		key.global_position)
 	key.light_color = sun
 	key.light_energy = light * SUN
+	# (its shadows soften with how far off what throws them is, as a sun with a width does: a long one ends in nothing)
+	key.light_angular_distance = 0.0 if bent else clampf(sun_size * SOFT, SOFT_LEAST, SOFT_MOST)
+	if bent:
+		key.shadow_blur = BENT_BLUR
+		key.shadow_bias = BENT_BIAS.x
+		key.shadow_normal_bias = BENT_BIAS.y
 
 
 ## The quad a sky is drawn on by [param mat]: the whole frame from anywhere, never left out for where it stands.

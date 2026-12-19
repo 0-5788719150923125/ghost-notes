@@ -108,6 +108,12 @@ func _panel(name: String, make: Callable, overflows: bool) -> void:
 func _brings(name: String, panel: SidePanel) -> void:
 	var cards: Array = panel.cards()
 	var last: Card = cards[cards.size() - 1]
+	# (looks put on the picture, so the panel is taller than its window)
+	for look: Node in panel.find_children("*", "VBoxContainer", true, false):
+		if look is FacetList:
+			for key: String in ["tonemap", "subtitles", "drawn"]:
+				(look as FacetList).add(key)
+	await _settle()
 	panel._scroll.get_v_scroll_bar().value = 0.0
 	await _settle()
 	_ok(panel._deck.side_of(last) == 1, "%s: the control - at the top, '%s' lies in the bottom pile" % [name, last.title])

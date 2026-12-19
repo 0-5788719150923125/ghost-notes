@@ -8,7 +8,8 @@ class_name ThroughPart
 ## a window and what is past it goes on past its edges. That world may lie on a ribbon of its own, seen climbing away from inside.
 ##
 ## WHILE ONE SHOT DISSOLVES INTO ANOTHER each has its own view of it (`eye_looks`), the second drawn only then; the grate knows
-## which eye is looking by where it is.
+## which eye is looking by where it is. The shot going keeps the view it had and the one coming takes the other, and keeps it
+## after: a view's first frame may come a frame late, which only a shot not yet seen can afford.
 ##
 ## It comes after the part that moves the camera in its format's list, and its stage under the show's, which draws it first: one
 ## frame is one eye's. With no such world there is no stage, and the grate is dark behind.
@@ -41,12 +42,16 @@ var _quad: MeshInstance3D = null
 var _st: SubViewport = null
 var _of := {}                     # the world that stands in it
 var _state: ShowState = null
+var _rest: Node = null            # the world kept out of any view while the show is stopped ([method release])
+var _weather := Callable()        # the wind its cloth moves in (the format's `weather_plan`)
 var _scale := 0.8
 var _seed := 0
 
 
 func took_parts() -> void:
 	var who: Object = format.answerer("world_through")
+	var winds: Object = format.answerer("weather_plan")
+	_weather = Callable(winds, "weather_plan") if winds != null else Callable()
 	_asks = Callable(who, "world_through") if who != null else Callable()
 	var flies: Object = format.answerer("eye_looks")
 	_looks = Callable(flies, "eye_looks").call() as WindowEye.Looks if flies != null else null
@@ -71,21 +76,24 @@ func after_advance(_delta: float) -> void:
 		_stand(world)
 	if _stage == null or format.world_camera == null:
 		return
-	var t := format.feed.show_time() if format.feed != null else 0.0
-	var length := format.feed.show_length() if format.feed != null else 0.0
+	var t := format.feed.whole_time() if format.feed != null else 0.0
+	var length := format.feed.whole_length() if format.feed != null else 0.0
 	if _state != null:
-		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0)
+		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0,
+			_weather.call() as Weather.Plan if _weather.is_valid() else null)
 	_sky_mat.set_shader_parameter("clock", t)
 	var size := Vector2i((Vector2(_st.size) * _scale).round())
-	if _stage.size != size:
-		_stage.size = size
 	var keep := format.world_camera.keep_aspect
-	_seen_by(_cam, t, length, _looks.turned if _looks != null else Vector2.ZERO, keep)
 	var other := _looks != null and _looks.away != null
 	if other != (_away.render_target_update_mode == SubViewport.UPDATE_ALWAYS):
+		if other:
+			_trade()
 		_away.render_target_update_mode = SubViewport.UPDATE_ALWAYS if other else SubViewport.UPDATE_DISABLED
 		for w in _windows:
 			w.set_shader_parameter("away", other)
+	if _stage.size != size:
+		_stage.size = size
+	_seen_by(_cam, t, length, _looks.turned if _looks != null else Vector2.ZERO, keep)
 	if not other:
 		return
 	if _away.size != size:
@@ -93,6 +101,20 @@ func after_advance(_delta: float) -> void:
 	_seen_by(_away_cam, t, length, _looks.away_turned, keep)
 	for w in _windows:
 		w.set_shader_parameter("away_eye", _looks.away.global_position)
+
+
+## The two views traded: the shot coming takes the one that was idle, the shot going keeps its own.
+func _trade() -> void:
+	var v := _stage
+	_stage = _away
+	_away = v
+	var c := _cam
+	_cam = _away_cam
+	_away_cam = c
+	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for w in _windows:
+		w.set_shader_parameter("through", _stage.get_texture())
+		w.set_shader_parameter("through_away", _away.get_texture())
 
 
 ## [param cam] put where the eye stands at show time [param t] of [param length], turned by [param turned].
@@ -111,9 +133,13 @@ func _changed(world: Dictionary) -> bool:
 func _stand(world: Dictionary) -> void:
 	_clear()
 	_of = world
+	if is_instance_valid(_rest) and not is_same(_rest, world.get("root")):
+		_rest.free()
+		_rest = null
 	if world.is_empty() or _st == null or not is_instance_valid(world.get("root")):
 		return
 	_eye = world["eye"] as WindowEye
+	_rest = null
 	_stage = _view("Through")
 	_stage.own_world_3d = true
 	var sky := SkyLook.of(world.get("sky", {}) if not (world.get("sky", {}) as Dictionary).is_empty() else SkyField.sanitize({}))
@@ -128,6 +154,7 @@ func _stand(world: Dictionary) -> void:
 	_quad = SkyLook.quad(_sky_mat)
 	_stage.add_child(_quad)
 	_stage.add_child(world["root"])
+	WorldLook.hang(_stage, _env, false)
 	_cam = _camera(_stage, float(world.get("reach", 0.0)))
 	_st.add_child(_stage)
 	_away = _view("ThroughAway")
@@ -187,5 +214,17 @@ func _clear() -> void:
 	_of = {}
 
 
+## A show stopped: the views go, and the world they saw is kept for when it plays again (a reading sought live stops and begins).
 func release() -> void:
+	var root: Variant = _of.get("root")
+	if is_instance_valid(root) and (root as Node).get_parent() == _stage and _stage != null:
+		_stage.remove_child(root as Node)
+		if is_instance_valid(_rest) and _rest != root:
+			_rest.free()
+		_rest = root as Node
 	_clear()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_rest) and _rest.get_parent() == null:
+		_rest.free()

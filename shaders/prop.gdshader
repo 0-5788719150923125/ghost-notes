@@ -31,8 +31,13 @@ uniform sampler2D skin_color : filter_linear, repeat_disable;
 uniform sampler2D skin_finish : filter_linear, repeat_disable;
 // ...each read over the pixel's footprint at these four places (a rotated grid, shares of the pixel's step along screen x and y)
 const vec2 SKIN_TAPS[4] = vec2[4](vec2(0.375, 0.125), vec2(-0.375, -0.125), vec2(-0.125, 0.375), vec2(0.125, -0.375));
-#include "res://shaders/prop_common.gdshaderinc"
+#include "res://shaders/whole_hash.gdshaderinc"
 #include "res://shaders/show_state.gdshaderinc"
+#define CLOTH
+#include "res://shaders/prop_common.gdshaderinc"
+#include "res://shaders/rooms_lit.gdshaderinc"
+// This part is a building's windows (rooms_lit.gdshaderinc)
+uniform bool window = false;
 // Whether it is a copy in a scene told of the moment (ShowState): its sun comes and goes with the clouds
 uniform bool told = false;
 uniform vec2 copy_wakes = vec2(0.0);
@@ -43,6 +48,9 @@ uniform vec3 cut_lo = vec3(0.0);
 uniform vec3 cut_hi = vec3(0.0);
 
 void fragment() {
+	if (handed_off(shown_of, FRAGCOORD.xy)) {
+		discard;
+	}
 	if (cut_on > 0.5) {
 		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 eye = CAMERA_POSITION_WORLD;
@@ -267,7 +275,14 @@ void fragment() {
 		own = mix(1.0, (0.6 + 0.8 * fract(tag * 7.31)) * (0.55 + 0.9 * wander), apart);
 	}
 	float on_now = told ? woken(copy_wakes, inst_own) : 1.0;
-	emit += color * (glow * own * inst_lit + inst_glow) * 1.6 * on_now;
+	if (window && instanced && glow > 0.0 && copy_rooms.x > 0.0) {
+		// a room behind its glass: what is lit in it falls off toward its edges, and one with nobody in it is dark glass
+		vec3 room = room_light(inst_own, tag + part_own.x) * on_now;
+		emit += color * room * (0.7 + 0.6 * n2) * glow * inst_lit * 1.6;
+		albedo = mix(vec3(0.035, 0.04, 0.05), albedo, min(room.r, 1.0) * 0.5);
+	} else {
+		emit += color * (glow * own * inst_lit + inst_glow) * 1.6 * on_now;
+	}
 	// ...and a copy's lit windows, in their own color (divided by the copy's tint, which EMISSION is multiplied by)
 	emit += copy_window_light(tag) * on_now / max(inst_tint, vec3(0.05));
 	// The play of light (Props.PLAYS). Where the flames are is the renderer's business, so what catches them is made of
@@ -413,9 +428,10 @@ void fragment() {
 	// few real surfaces reflect more than this much of the light (a white wax at its full value blows out beside a flame)
 	ALBEDO = albedo * 0.84 * inst_tint;
 	if (told) {
-		ALBEDO = clouded(ALBEDO, inst_wpos);
+		ALBEDO = climed_built(clouded(ALBEDO, inst_wpos), (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, inst_wnrm.y);
 	}
-	METALLIC = metal;
+	// (under an open sky, black at night, there is little for metal to reflect: it keeps some of its own color)
+	METALLIC = told ? metal * 0.5 : metal;
 	SPECULAR = spec;
 	nrm = toward_eye(bump(nrm, VERTEX, relief), VIEW);
 	NORMAL = nrm;

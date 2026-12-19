@@ -22,7 +22,7 @@ extends Node
 ##   patch's play is one the synthesizer knows, made ahead by a set it reads; the system prompt names every source and field.
 ## - A WAV is read into frames as written (16-bit stereo): left and right apart, at their levels; the control, not a WAV, none.
 ## - The heard numbers are told in words: an abrupt end says so, a fade says how long.
-## - The Sound card: beside a Voice it plays no song (none times the note, + Add a song grays what is composed here saying why
+## - The Sound card: beside a Voice it plays no song (none times the note, + Add grays what is composed here saying why
 ##   and offers a file's or a note's song to lie under the reading) and holds the sound effects; alone, composed (the control).
 ##   Its part lists one entry a sound mark, and the Pipeline a row a sound - missing, then made once its file is there.
 ##   Generate's tip names who makes the sounds, and no song where there is none.

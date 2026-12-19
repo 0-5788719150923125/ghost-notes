@@ -12,7 +12,7 @@ extends Node
 ## - it keeps its declared width: checked on every panel, the Cards one holding real long titles;
 ## - nothing on a card scrolls of its own ([TextField]): what would take the wheel from the panel, found
 ##   by walking what is on the cards (a window is a place of its own);
-## - the Episode card lists its episodes as entries: a click on one opens it and its script, and its × pressed twice takes it away
+## - a show lists its episodes as entries: a click on one opens it and its script, and its × pressed twice takes it away
 ##   (control: pressed once, it is still there); the trash is a plain delete here, so the author's never fills;
 ## - a Refine opened from one of its cards docks beside the cards, inside the panel ([RefineDock]): the panel widens by it and
 ##   stands the window's height, and folded it narrows back to its own width and its short height (control: a three-row panel
@@ -324,7 +324,7 @@ func _check_the_old_arrangement_overflows() -> void:
 func _rows_in(body: Control) -> int:
 	var n := 0
 	for r in body.get_children():
-		n += _rows_of(r) if (r is FormatCard or r is FacetCard or r is VoiceCard) else 1
+		n += _rows_of(r) if (r is FormatCard or r is FacetCard or r is FacetList or r is VoiceCard) else 1
 	return n
 
 
@@ -442,7 +442,7 @@ func _check_episode_entries() -> void:
 	_show._open_episode()
 
 
-## The Episode card's entry for episode [param seed], null where it lists none.
+## The entry of episode [param seed], null where it lists none.
 func _episode_entry(seed: int) -> EntryCard:
 	for e: Node in _show._list.get_children():
 		if e is EntryCard and int(e.get_meta("seed", -1)) == seed:

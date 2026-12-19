@@ -20,6 +20,7 @@ middle: the camera looks there.
 ITS THINGS are these, each designed by a prop designer from the words beside it, at whatever size: you place each many
 times over, and every copy is stretched to the width, depth and height you give it, turned, colored and lit its own way:
 {{members}}
+Beside them stand the everyday things, made already: EVERYDAY THINGS, below.
 
 WHAT PLACE IT IS is the author's direction for this episode, given with this, else the brief's. The pictures shown with
 this, if any, are a look the author has wanted: where the direction describes this place, follow the direction, and take
@@ -38,7 +39,8 @@ tiles on each part; you say what colors they come in.
 
 LIGHT: by day the sky lights the place. At night light comes from glowing copies, never from lamps: their own row of a small
 member, `on` the things of another or `along` its streets, in saturated colors, `glow` 2 to 6. A window lit at dusk is made
-on the thing by its designer.
+on the thing by its designer. Lamps along a street that people hung by hand are few and uneven - `gaps` and `stray` of `along` - so
+each is seen by itself; a row without a gap is a runway.
 
 HOW MANY: a city of one tile holds up to 40000 copies in all, a row of buildings 1000 to 15000, of lights up to 20000. A
 village is a few hundred houses at the most, and its fences, hedges and trees far more than its houses. In a world of many
@@ -59,15 +61,21 @@ Reply with JSON only, nothing before or after it: {"world": {"tiles": 0, "why": 
 
 # language
 
-A DISTRIBUTION is one row: `{"key", "label", "members", "layout", "law", "colors", "palette", "tiles",
-"shadows", "outside", "far", "most"}`, worked in the order written, so a row may stand `on` or go `along` one written before it, and
+A DISTRIBUTION is one row: `{"key", "label", "members", "layout", "law", "colors", "palette", "footing",
+"tiles", "shadows", "outside", "far", "most"}`, worked in the order written, so a row may stand `on` or go `along` one written before it, and
 keep `clear` of everything before it: write what there is one of first (a castle, a church, a gate), then walls, then
 buildings, then fences and hedges, then trees.
 
 - `key` its name; `label` what it is, in a few words.
-- `members` the things it copies, each `{"thing": "<a key above>", "share": 1, "variants": 1, "warps": [...]}`: how
+- `members` the things it copies, each `{"thing": "<a key above, or an everyday thing's>", "share": 1, "variants": 1, "warps": [...]}`: how
   much of the row it takes beside the others, and how many variants of it are built - each the thing reshaped by
   `warps` (below), every number written `{"roll": [lo, hi]}` drawn for each variant, the first least and the last most.
+  A building takes `"massing": {"storeys": [1, 5]}` instead: each variant is put together anew out of blocks in the thing's
+  own walls, roof, trim, windows and door - so a street of one house is not one house many times. Give it 8 to 12
+  `variants`; they go from the fewest storeys to the most, so let the law's `variant` follow `h`. How common each way of
+  going on up is beside the others (a number, 0 never): `plain` a flat roof, `back` one block set back, `pair` two side by
+  side of two heights, `twins` two alike, `corner` a turret, `row` three or four small ones, `wings` an L round a terrace.
+  It is for what is built of square blocks with flat roofs; a gabled cottage keeps its own shape.
   Copies take their member by `share` (or by `pick`) and their variant at random (or by `variant`).
 - `layout` where the points go: `{"use": "<a layout>", ...its numbers}`, any filled layout also taking `holes` -
   `[{"shape": "rect" | "disc", "at": [x, z], "size": [w, d]}]` where no point stands (a plaza, a lake, a river).
@@ -76,6 +84,14 @@ buildings, then fences and hedges, then trees.
   step of your own.
 - `colors` its parts colored apart, each from a set of colors: `{"wall": "walls", "roof": "thatch"}` (COLORS, below).
 - `palette` colors each whole copy may be tinted, multiplied into its own: for a thing of one part, or a light.
+- `footing` for what is built where the land is uneven, with a door that must open on the ground: each copy stands level with the
+  land at its front, and the gap under its other sides is walled down to the land below, in stones of one size however deep it
+  goes. `{"texture": "rubble", "size": 0.5, "color": "<a set>"}`:
+{{#each footing_fields}}
+  - `{{name}}`: {{what}}
+{{/each}}
+  It is for gentle and middling ground: past a `slope` of about 0.5 the wall stands taller than what is on it, so let the row's
+  `keep` leave such ground bare.
 - `tiles` `[nearest, farthest]`, the tiles out its layout is laid over (THE WORLD, below). A row standing `on` or `along`
   another goes wherever that one does, and takes none.
 - `outside` true hangs its copies on a ribbon's outer face, their tops pointing out (A RIBBON, below).
@@ -85,6 +101,35 @@ THE LAYOUTS (each: what it does; its numbers; the names it hands each point):
 {{#each layouts}}
 - `{{key}}`: {{blurb}} Numbers: {{fields}}.{{#names}} Hands: {{names}}.{{/names}}
 {{/each}}
+
+EVERYDAY THINGS, what people leave about a place they live in. Any row may copy one by its key; nobody need design it:
+{{#each common}}
+- `{{key}}`: {{line}}
+{{/each}}
+Each is made life size, so give its row a `size`, one number near the same for all of them: the height of a door where it stands
+(cm) over 210, or up to half as much again so it reads from above; leave `w`, `h` and `d` alone. The parts named may be colored
+from sets, as any thing's. They belong where people do, few and uneven, and only those this place would have:
+- along a street: `along` with `edge` and a `side`, and a `turn` of 90, which faces each to its street from either side.
+- on open ground: `scatter` with a `size`, its `keep` asking for room (`clear`, `lane`).
+- at a wall, or hung on one: `walls`, its `room` the thing's own width and height at that `size`. Clear of heads is `up` about a
+  door's height; `open` keeps it to walls that look on a street.
+- from wall to wall over a street: `across`.
+- on a roof: `on`, `where` the top, with a `room` as wide as the thing is at that `size`, and only what is small beside the roof: a
+  vase, a barrel, flowers, a flag. A market stand belongs on the ground.
+Cloth moves by itself in the place's one wind, and whatever flies from a pole points downwind: no law turns it.
+
+LINES THROUGH THE AIR (power lines, cables along the walls, strings over a street) are one row of layout `strung`, in a place
+that would have them; most have none. It is drawn by its `kind` and works the rest out itself: what joins what, how each hangs,
+clear of the houses.
+{{#each nets}}
+- `{{key}}`: {{label}} - {{blurb}}
+{{/each}}
+Stand the poles first, rows of their own `along` a road's or a street's edge, and name them in `with`; the row's own `members` is
+the pole it adds where a house is out of reach. Anything in `how` is set over the kind's:
+{{#each net_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+What hangs on the lines is a row after it, of layout `on_lines`.
 
 HANDED TO EVERY POINT'S LAW, beside its layout's names:
 {{#each handed}}
@@ -149,6 +194,22 @@ file's `courses` is a list of them, up to a dozen, each `{"key", "label", ...}`:
 A law reads how far aside of each a place is by its key (cm, below 0 on its left, the way it runs: `step(river, -20)` is all of
 one bank), and `abs(...)` is how near. A row goes `along` one by its key as `of`, stands where one crosses another with
 `crossing`, and a `grown` city takes them for its first streets (`roads`) or runs beside them (`follow`).
+A course with a `road` is graded by itself: the land is cut and banked to it, and a hill too high for that has a tunnel through it,
+so lay it where it ought to go and leave the ground to it. Where ways meet there is an open square by itself, as large as they
+ask; no way is left ending in the open, and none is drawn under water, up a cliff or over mountains. A road that should go on over
+water needs a row of bridges laid by `crossing`.
+
+ROADS are whole roads along the streets you laid, for a place with traffic: paving, lanes with lines between them, a strip each
+side where vehicles stand, kerbs and pavements. The file's `roads` is one record for all of them, left out where the lanes are
+worn earth:
+{{#each road_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+Make the streets wide enough for what drives there: two ways of one lane with a strip to park in on both sides are twice (`lane`
++ `park`) across. What drives is a row laid `along` the streets with a routine that travels, its `lane` and `park` the roads'
+own, so that each keeps to its side and its lane. What stands parked is a row of its own, `along` the same streets with
+`edge` true and its `side` just inside the kerb, most places left empty by its `keep`, and only where the street is
+`wide` enough. Lamps and trees go past the kerb, `edge` true and `side` above 0.
 
 ROUTINES are what goes on over and over, the whole episode long, each written once and used by its key. The file's `routines`
 is a list of runs, `{"use": "<a routine>", "of": "<a row's key>", "with": {...}}`: `of` the row whose copies do it (left out by
@@ -173,10 +234,22 @@ face - and is bent onto it after, so streets climb, pass overhead and come down 
 {{#each ribbon_grate}}
   - `{{name}}`: {{what}}
 {{/each}}
+- `suns`: where the direction has suns inside the coil: a few hung along the line it goes round, unevenly and with no regard to the
+  loops, still, each lighting the ground that goes round it; one set of numbers for them all and none for a piece -
+{{#each ribbon_suns}}
+  - `{{name}}`: {{what}}
+{{/each}}
 A piece, each `{"length", "bend", "aside", "roll"}`:
 {{#each ribbon_pieces}}
 - `{{name}}`: {{what}}
 {{/each}}
+CLIMES, `world.climes`, up to 6: stretches with an hour and a weather of their own, for a world wide enough to have more than one -
+a far loop where it is night and snowing while the rest lies in the sun, a valley under cloud. Put one where a camera comes to it, and
+where its light is true: night far from every sun. Each:
+{{#each clime_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+
 The band comes with its metal edges, its walls (`wall`) and the grate over its whole back: a member made for one of those is
 laid over it only where it adds something - ribs hung `outside`, a few - and never a second lattice over the grate, which hides
 the view it is there for.
@@ -216,12 +289,20 @@ the episode, its parts placed round the listener, near and far:
 - `{{key}}`: {{label}} - {{blurb}}
 {{/each}}
 
-WHAT IS SEEN: `seen` is `{"air", "sky", "land", "why"}`. Leave out `sky` for the dark, `land` for level ground. Each is one
+WHAT IS SEEN: `seen` is `{"air", "clouds", "sky", "land", "why"}`. Leave out `sky` for the dark, `land` for level ground. Each is one
 of the fields below, drawn anew for the episode, or written for this place, whole, in the numbers told.
 
 AIR, `"<a field of air>"`:
 {{#each airs}}
 - `{{key}}`: {{label}} - {{blurb}}
+{{/each}}
+
+CLOUDS, `"clouds": {...}` beside them in `seen`: billowing clouds stand over the place, high over its roofs, and shade it as they
+pass; on a ribbon they stand over its ground all the way round each loop. Each number left out is drawn for the episode; leave
+`clouds` out where the direction says nothing of them. Patches of weather suit a wide or a wild country, a few and not the whole
+sky: `falls` 0.1 to 0.25, and `cold` by the season:
+{{#each cloud_fields}}
+- `{{name}}`: {{what}}
 {{/each}}
 
 SKY: it goes all the way round the world, and it lights it - its sun or moon throws the shadows, its whole light fills the
@@ -272,7 +353,7 @@ and its numbers -
 - `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
 {{/each}}
 A law reads `wet`, how deep the land is under it: `step(wet, -1)` keeps a row on dry ground, and what floats has `lift` `wet`.
-Lanes your `lanes` layouts cut are worn into the ground in `path` by themselves. Painted fields stand behind their hedges when a
+Lanes your `lanes` layouts cut are worn into the ground in `path` by themselves, and a grid's streets once `streets` is over 0: a city with grass between its houses looks unfinished. Painted fields stand behind their hedges when a
 `fields` row is laid with its `field` the same as `field_size`.
 
 A law may read where the land is: `ground`, how high it is under a copy (cm), and `slope`, how steep (0 level, 1 at 45

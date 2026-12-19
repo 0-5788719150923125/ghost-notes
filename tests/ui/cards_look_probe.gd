@@ -1,8 +1,9 @@
 extends Node
 
-## cards_look_probe - the Copies, Episode, Direction and Distributions cards as the app shows them, as a picture: a note opened on
-## main with copies beside it, a direction, three episodes and a crowd kept in each. In roots of its own. For looking; nothing is
-## held.
+## cards_look_probe - the Copies, Direction and Distributions cards as the app shows them, as pictures: a show opened on main with
+## copies beside it, a direction, three episodes and a crowd kept in each (cards.png, an episode selected; show.png, the show's
+## own entry; copy.png, a copy beside it; distributions.png), then a plain note a voice reads (reading.png). In roots of its own.
+## For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/ui/cards_look_probe.gd 90 [--out=<dir>]
 
@@ -35,7 +36,8 @@ func _ready() -> void:
 	Files.write_text(beside.path_join("NOTES.md"), "Notes nobody reads.\n")
 	for s: int in [1, 2, 3]:
 		var ep := Episode.open("look", s, "table")
-		ep.write_json("plan", {"episode_title": ["The Duet She Keeps Skipping", "Midnight Tryouts", "The Rumor Mill"][s - 1]})
+		ep.write_json("plan", {"episode_title": ["The Duet She Keeps Skipping", "Midnight Tryouts", "The Rumor Mill"][s - 1],
+			"hook": "Two friends at 1 a.m. in a neon city"})
 		Files.write_text(ep.file_of("script"), "You're not even going to eat these?\nI'm pacing myself.\n")
 		Files.write_json(ep.dir.path_join("distributions.json"),
 			{"colors": {"palette": "limestone_and_thatch"}, "distributions": [
@@ -59,11 +61,12 @@ func _ready() -> void:
 	App.open(main_node, note)
 	for i in 60:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
-	if img != null:
-		img.save_png(_out.path_join("cards.png"))
-		print("cards_look_probe: wrote %s" % _out.path_join("cards.png"))
+	await _shoot("cards")
+	var copies := main_node.find_children("*", "CopiesList", true, false)[0] as CopiesList
+	copies._choose("")
+	await _shoot("show")
+	copies._choose("NOTES.md")
+	await _shoot("copy")
 	# the Distributions card brought into view, as its chip brings it, its first entries open
 	var many := main_node.find_children("*", "DistributionsCard", true, false)
 	var deck := main_node.find_children("*", "PanelDeck", true, false)
@@ -75,16 +78,28 @@ func _ready() -> void:
 				opened += 1
 		var card := Card.holding(many[0] as Control)
 		(deck[0] as PanelDeck).reveal(card)
-		for i in 30:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		var shot := get_viewport().get_texture().get_image()
-		if shot != null:
-			shot.save_png(_out.path_join("distributions.png"))
-			print("cards_look_probe: wrote %s" % _out.path_join("distributions.png"))
+		await _shoot("distributions")
+	(main_node.get("_chrome") as Chrome)._home_button.pressed.emit()
+	for i in 12:
+		await get_tree().process_frame
+	App.open(main_node, NoteStore.create("The Lighthouse", "The lamp went out at ten. Nobody rowed over to ask why.\n",
+		{"voice": {}}))
+	for i in 60:
+		await get_tree().process_frame
+	await _shoot("reading")
 	Episode.root = was
 	NoteStore.root = was_notes
 	Files.remove_tree(ROOT)
 	Files.remove_tree(ROOT + "_notes")
 	print("cards_look_probe: PASS")
 	get_tree().quit(0)
+
+
+# What is on the screen once what folds has folded, as [param named].png.
+func _shoot(named: String) -> void:
+	await get_tree().create_timer(CopiesList.FOLDS + 0.3).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png(_out.path_join(named + ".png"))
+		print("cards_look_probe: wrote %s" % _out.path_join(named + ".png"))

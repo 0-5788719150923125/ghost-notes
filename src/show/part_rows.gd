@@ -330,7 +330,7 @@ func _sync_episode(publish := true) -> void:
 			own = EpisodeOwn.carry(before, String(before.get("from", "")) if left_unmade else was.get_file())
 			own["rows"] = _numbered(own["rows"], before_seed)
 		elif not before.is_empty():
-			own = EpisodeOwn.with_things({"rows": (before.get("rows", {}) as Dictionary).duplicate(true)},
+			own = EpisodeOwn.with_things({"rows": EpisodeOwn.rows_for_another(before)},
 				EpisodeOwn.things_of(before))
 		else:
 			own = EpisodeOwn.with_things({"rows": held}, _note_entries())

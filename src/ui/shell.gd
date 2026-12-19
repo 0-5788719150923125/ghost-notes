@@ -401,7 +401,7 @@ func set_note(path: String, open := Callable()) -> void:
 	_note_open = open
 
 
-## Open another file as the note, from inside a note (its Script card's Open...): "" once it is open,
+## Open another file as the note, from inside a note (its Copies card's Open...): "" once it is open,
 ## or why it could not be.
 func open_file(path: String) -> String:
 	if not _note_open.is_valid():

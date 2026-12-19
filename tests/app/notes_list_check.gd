@@ -29,7 +29,7 @@ extends Node
 ##   background programs, mode node).
 ## - A show of cards starts with a brief: attaching Cards to a note with no words fills it with the bundled
 ##   starter, and the Cards workspace opens showing it.
-## - Save… takes the note with it: the Script card has Save… and a [SaveMark], the editor window has no such
+## - Save… takes the note with it: the Copies card has Save… and a [SaveMark], the editor window has no such
 ##   button, and Save… asks for a file every time. Saved elsewhere, the note is that file for main, the shell and
 ##   the list; the one Ghost Notes kept goes (`discard`); left and opened again it is still that file, with
 ##   the words typed before and after; and what was made for it (a letter's sketches and its steps' work, in
@@ -109,9 +109,9 @@ func _check_title_renames() -> void:
 	panel._writer._preview.gui_input.emit(click)
 	_ok(panel._writer._window.visible, "and a click on them opens the editor")
 	panel._writer._window.hide()
-	var e: LineEdit = panel._writer._field_edits["title"]
+	var e: LineEdit = panel._writer._names.boxes["title"]
 	e.text = "Plan for Sunday"
-	panel._writer._commit_field("title")
+	panel._writer._names.commit("title")
 	await _frames(4)
 	var now: String = _main._note
 	_ok(now.get_file() == "Plan for Sunday.md" and FileAccess.file_exists(now) and not FileAccess.file_exists(named),
@@ -126,9 +126,9 @@ func _check_title_renames() -> void:
 	await _frames(12)
 	panel = _main._note_panel
 	if panel != null:
-		var f: LineEdit = panel._writer._field_edits["title"]
+		var f: LineEdit = panel._writer._names.boxes["title"]
 		f.text = "Another"
-		panel._writer._commit_field("title")
+		panel._writer._names.commit("title")
 		await _frames(4)
 	_ok(String(_main._note) == own and FileAccess.get_file_as_string(own).contains("title: Another"),
 		"THE CONTROL: a file under a name of its own keeps it, its title changed")
@@ -531,12 +531,14 @@ func _check_new_card_starter() -> void:
 		"the Cards workspace opens, and Edit shows the starter brief")
 	if editor != null:
 		var titles: Array = (editor._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
-		_ok(titles.has("Episode") and titles.has("Voice") and titles.has("Format"),
-			"its cards are the show's: the Episode, and the Voice and the Format it brings (%s)" % str(titles))
+		_ok(titles.has("Copies") and not titles.has("Episodes") and titles.has("Voice") and titles.has("Format")
+			and editor._writer.is_ancestor_of(editor._block_cards["table"]),
+			"its cards are the show's: its episodes on the Copies card, and the Voice and the Format it brings (%s)"
+				% str(titles))
 		_ok(bool(editor.show_plan()["picture"]), "...and the table is what it is seen in")
 
 
-## Save… on the Script card, from the Cards note the last check left open.
+## Save… on the Copies card, from the Cards note the last check left open.
 func _check_save_moves_the_note() -> void:
 	print("-- Save… takes the note with it")
 	var ch: Chrome = _main._chrome
@@ -550,7 +552,7 @@ func _check_save_moves_the_note() -> void:
 	var writer: ScriptWriter = editor._writer
 	_ok(writer._save_btn.visible and writer._save_btn.text == "Save…" and writer._open_btn.visible
 		and writer._open_btn.get_index() < writer._save_btn.get_index() and not writer._clear_btn.visible,
-		"the Script card has Open… and Save… (and, in a note, no Clear)")
+		"the Copies card has Open… and Save… (and, in a note, no Clear)")
 	_ok(writer.save_mark != null and writer.save_mark.state() == "saved" and writer._name.text == old.get_file(),
 		"...and a mark beside the file's name (%s)" % writer._name.text)
 	var stray := writer._window.find_children("*", "Button", true, false).filter(func(b: Node) -> bool:
@@ -650,7 +652,7 @@ func _check_save_moves_the_note() -> void:
 		NoteStore.remove(p)
 
 
-## Open… on the Script card, from the Cards note [param from] the check above ends in.
+## Open… on the Copies card, from the Cards note [param from] the check above ends in.
 func _check_open_from_disk(dir: String, from: String) -> void:
 	print("-- Open… loads a file from disk")
 	var editor := _main._generative as ReadingPanel

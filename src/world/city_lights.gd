@@ -8,6 +8,9 @@ class_name CityLights
 ## (prop_common.gdshaderinc, `copy_*`) and one MultiMesh of beams moved on the show's clock, so a dial is seen at once and nothing
 ## is built again.
 ##
+## THE WINDOWS OF A BUILDING'S OWN MODEL (its part `window`) are rooms: as many are lit as the card's Windows lit says, or
+## [constant ROOMS] where the scene has no City lights, each its own brightness, the others dark (shaders/rooms_lit.gdshaderinc).
+##
 ## A member that glows ([constant LAMP], its brightest copy's glow) is a lamp: it flickers. One drawn many times that does not is
 ## a building ([constant MANY]): it has windows, unless its row says none (`windows`). A street's beams each run its own way at
 ## its own pace, drawn by the episode's number.
@@ -20,6 +23,9 @@ class_name CityLights
 ## The glow a member's brightest copy has from which it is a lamp; how many copies make a member a building.
 const LAMP := 1.0
 const MANY := 8
+## How many rooms are lit where the card says nothing, and the Window glow at which a room is as bright as it was made.
+const ROOMS := 0.25
+const ROOM_GLOW := 1.3
 ## How high over its street a beam runs (m), and how thick it is (m).
 const BEAM_LIFT := 0.004
 const BEAM_THICK := 0.0025
@@ -111,6 +117,8 @@ func lit(city: Dictionary, lights: Dictionary) -> void:
 		for mat: ShaderMaterial in m["mats"]:
 			mat.set_shader_parameter("copy_glow", share)
 			mat.set_shader_parameter("copy_windows", windows)
+			mat.set_shader_parameter("copy_rooms", Vector2(maxf(float(city.get("windows", ROOMS)), 1e-4),
+				float(city.get("window_glow", ROOM_GLOW)) / ROOM_GLOW))
 			mat.set_shader_parameter("copy_window_glow", float(city.get("window_glow", 1.3)))
 	if _beams != null and is_instance_valid(_beams):
 		var n := int(city.get("beams", 0)) if not _streets.is_empty() else 0

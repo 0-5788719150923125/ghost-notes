@@ -12,6 +12,9 @@ class_name NoteTile
 ## come and go, and two notes beside each other are seldom alike. Drawn at the cards' one saturation and value ([constant
 ## Card.SAT], [constant Card.VAL]); a note of words alone is the paper's gray. Nothing in the note's file says its color.
 ##
+## A note with a part this platform cannot run ([method Components.out_of_reach]) is drawn gray, that part's chip with it, and
+## opens all the same: its words can be written anywhere.
+##
 ## A tap is a press and a release in place ([constant TAP_SLOP]): the tile passes its presses on, so a
 ## finger dragged across it scrolls the list on a phone instead of opening the note under it.
 
@@ -23,11 +26,15 @@ const TAP_SLOP := 8.0
 const COL_DATE := Color(0.5, 0.56, 0.66)
 const COL_WORDS := Color(0.78, 0.8, 0.84)
 const COL_BODY := Color(0.045, 0.045, 0.062)
+## What cannot run on this platform.
+const COL_AWAY := Color(0.36, 0.37, 0.4)
 
 var path := ""
 var title := ""
 ## The note's color ([method color_of]).
 var color := Card.PAPER
+## Whether it has a part this platform cannot run.
+var grayed := false
 ## The size of everything on it: 1 on a desktop, larger on a phone.
 var s := 1.0
 
@@ -47,7 +54,9 @@ func _init(p_path: String, summary: Dictionary, mtime: int, p_scale := 1.0, dele
 	path = p_path
 	title = String(summary.get("title", p_path.get_file().get_basename()))
 	s = p_scale
-	color = color_of(p_path, summary.get("attached", []))
+	var away := Components.out_of_reach(summary.get("attached", []))
+	grayed = not away.is_empty()
+	color = COL_AWAY if grayed else color_of(p_path, summary.get("attached", []))
 	tooltip_text = p_path
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	clip_contents = true
@@ -74,7 +83,7 @@ func _init(p_path: String, summary: Dictionary, mtime: int, p_scale := 1.0, dele
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(inner)
 
-	_words = _label(String(summary.get("preview", "")), 13, COL_WORDS)
+	_words = _label(String(summary.get("preview", "")), 13, COL_DATE if grayed else COL_WORDS)
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_words.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -86,7 +95,7 @@ func _init(p_path: String, summary: Dictionary, mtime: int, p_scale := 1.0, dele
 	_chips.add_theme_constant_override("h_separation", roundi(4 * s))
 	_chips.add_theme_constant_override("v_separation", roundi(4 * s))
 	for k: Variant in chips_of(summary.get("attached", [])):
-		_chips.add_child(_chip(k))
+		_chips.add_child(chip(k, s, away.has(k)))
 	inner.add_child(_chips)
 
 	var foot := HBoxContainer.new()
@@ -184,21 +193,27 @@ static func when(mtime: int) -> String:
 
 
 func _label(text: String, size_px: int, c: Color) -> Label:
+	return _said(text, roundi(size_px * s), c)
+
+
+static func _said(text: String, font_px: int, c: Color) -> Label:
 	var l := Controls.label(text)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", roundi(size_px * s))
+	l.add_theme_font_size_override("font_size", font_px)
 	l.add_theme_color_override("font_color", c)
 	return l
 
 
-func _chip(key: String) -> Label:
-	var fc := Card.family_color(StringName(Components.REGISTRY[key]["family"]))
-	var l := _label(Components.title_of(key), 11, fc.lightened(0.35))
-	var box := Controls.box(Color(fc, 0.12), roundi(3 * s), Color(fc, 0.85), 1)
-	box.content_margin_left = roundf(5 * s)
-	box.content_margin_right = roundf(5 * s)
-	box.content_margin_top = roundf(1 * s)
-	box.content_margin_bottom = roundf(1 * s)
+## The component [param key]'s chip at [param scale], in its family's color, or gray where it is [param away] (it cannot run
+## here).
+static func chip(key: String, scale: float, away := false) -> Label:
+	var fc := COL_AWAY if away else Card.family_color(StringName(Components.REGISTRY[key]["family"]))
+	var l := _said(Components.title_of(key), roundi(11 * scale), fc.lightened(0.35))
+	var box := Controls.box(Color(fc, 0.12), roundi(3 * scale), Color(fc, 0.85), 1)
+	box.content_margin_left = roundf(5 * scale)
+	box.content_margin_right = roundf(5 * scale)
+	box.content_margin_top = roundf(1 * scale)
+	box.content_margin_bottom = roundf(1 * scale)
 	l.add_theme_stylebox_override("normal", box)
 	return l
 

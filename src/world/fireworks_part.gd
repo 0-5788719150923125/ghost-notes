@@ -201,14 +201,14 @@ func after_advance(_delta: float) -> void:
 	var box: AABB = _stood.call() if _stood.is_valid() else AABB()
 	var deck: AABB = _deck.call() if _deck.is_valid() else AABB()
 	var streets: Array = _streets.call() if _streets.is_valid() else []
-	var length := format.feed.show_length() if format.feed != null else 0.0
+	var length := format.feed.whole_length() if format.feed != null else 0.0
 	var until := maxf(length, Fireworks.HORIZON)
 	var of := [box, deck, streets.size(), _seed, _values, until]
 	if of != _plan_of:
 		_plan_of = of
 		_plan = Fireworks.plan(hash([_seed, _own_seed]), _values, box, until, streets, deck)
 		_span = Fireworks.span_of(_plan)
-	var t := format.now()
+	var t := format.whole_now()
 	_shown(Fireworks.live(_plan, t, length, _span), t, Fireworks.box_of(box).position.y)
 
 

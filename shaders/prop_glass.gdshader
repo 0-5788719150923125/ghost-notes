@@ -16,6 +16,9 @@ uniform float clarity : hint_range(0.0, 1.0) = 0.85;
 #include "res://shaders/prop_common.gdshaderinc"
 
 void fragment() {
+	if (handed_off(shown_of, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec2 o = ornament(UV, UV2);
 	float shape = glass_shape(o, UV, UV2, max(length(dFdx(VERTEX)), length(dFdy(VERTEX))));
 	vec3 shaped = shaped_wall(NORMAL, VERTEX, VIEW, shape);

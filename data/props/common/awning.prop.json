@@ -1,0 +1,16 @@
+{"line": "A striped awning to hang over a door or a shop front, its back to the wall. Parts: awning, stripe, rail.",
+	"materials": {"awning": {"color": "#ffffff", "kind": "fabric"},
+		"rail": {"color": "#55504a", "kind": "metal"},
+		"stripe": {"color": "#f2ead8", "kind": "fabric"}}, "name": "a striped awning to hang over a door or a shop front",
+	"thing": {"name": "awning",
+		"parts": [
+			{"at": [0, 66, -50], "base": "stripe",
+				"cloth": {"held": "edges"}, "material": "awning", "shape": "cloth", "size": [200, 116], "stripes": 8,
+				"turn": [-64, 0, 0]},
+			{"at": [0, 15.3, 54.4], "base": "stripe",
+				"cloth": {"held": "top"}, "cut": "scallop", "material": "awning", "shape": "cloth", "size": [200, 20],
+				"stripes": 8},
+			{"at": [0, 14, 53], "material": "rail", "round": 0, "shape": "box", "size": [200, 3, 3]},
+			{"at": [0, 64, -50], "material": "rail", "round": 0, "shape": "box", "size": [200, 4, 4]},
+			{"at": [-98, 12, 2], "material": "rail", "round": 0, "shape": "box", "size": [3, 3, 104]},
+			{"at": [98, 12, 2], "material": "rail", "round": 0, "shape": "box", "size": [3, 3, 104]}]}}

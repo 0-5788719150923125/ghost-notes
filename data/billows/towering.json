@@ -4,6 +4,9 @@
 	"rings": [{"count": 5, "out": 0.28, "radius": [0.2, 0.26], "up": [0.0, 0.0]},
 		{"count": 4, "out": 0.17, "radius": [0.24, 0.32], "up": [0.25, 0.42]},
 		{"count": 3, "out": 0.08, "radius": [0.2, 0.27], "up": [0.65, 0.9]}],
+	"forms": [
+		{"share": 0.45, "long": [1.8, 3.0], "radius": [0.24, 0.36], "thin": 0.5, "swells": [2, 3], "drawn": 1.8, "flat": 0.95,
+			"bend": 0.08, "up": 0.9}],
 	"strew": {"angle": 0.3, "out": [0.7, 1.1]},
 	"look": {"edge": 0.28, "sharp": 3.6, "grain": 12.0, "octaves": [0.7, 0.24, 0.06], "forward": 0.6, "moonlit": 2.6,
 		"skylit": 0.5, "glow": 1.8, "soft_far": 0.7, "veil": [0.15, 0.12, 0.7]},

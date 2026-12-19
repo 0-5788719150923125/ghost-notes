@@ -389,6 +389,11 @@ func page_waiting() -> bool:
 	return _page != null and _page.waiting()
 
 
+## Is the author signing in there, in a window that waits for them to close it?
+func page_signing() -> bool:
+	return _page != null and _page.signing()
+
+
 ## Open it for the author to sign in: "" once they have, else why not.
 func page_sign_in() -> String:
 	if not phase.is_empty() or page_waiting():

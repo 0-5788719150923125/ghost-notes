@@ -119,10 +119,10 @@ func _missing_cli(entry: Dictionary) -> String:
 	return "" if AssistantBackends.installed().has(b) else "%s is not installed" % Backends.label(b)
 
 
-## ghost's project root is the repository, so the subprocess runs from res:// and sees the same
+## An agent works in the checkout, never in a copy of it this app may run from ([method Boot.checkout]), and sees the same
 ## Claude.md and git context as an interactive session.
 func _resolve_repo_root() -> void:
-	_repo_root = Boot.project_dir().simplify_path()
+	_repo_root = Boot.checkout().simplify_path()
 
 
 func _ensure_dir() -> void:

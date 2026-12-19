@@ -52,6 +52,8 @@ var title := ""
 ## before its cards are added - a card added with a component then carries an x that asks and calls
 ## it ([method add_card]). Unset, cards have none.
 var detach := Callable()
+## Attaches a component to the note, as "+" does: `(component: String) -> void` ([method add_component_row]).
+var attach := Callable()
 ## Why a component cannot be detached this moment: `(component: String) -> String`, "" when it can. Asked as it is set, as a ×
 ## is added, as the pointer comes over a ×, and whenever the panel's owner says what it answers changed ([method follow_detach]).
 var detach_blocker := Callable():
@@ -142,8 +144,9 @@ func add_card_row() -> CardRow:
 ## The component row: "+", then the chips ([CardRow]), under the heading. "+" offers what a note with
 ## [param attached] - `() -> Array`, asked as the menu opens - can take next
 ## ([method Components.attach_menu]: the impossible left out; the not-ready, the unmet and what there is
-## no room for grayed with the reason), and hands the key of the one picked to [param attach].
-func add_component_row(attached: Callable, attach: Callable) -> CardRow:
+## no room for grayed with the reason), and hands the key of the one picked to [param to_attach].
+func add_component_row(attached: Callable, to_attach: Callable) -> CardRow:
+	attach = to_attach
 	# what is heard, metered over everything on a note's panel, pinned where it never scrolls away ([LevelMeter])
 	if meter == null:
 		meter = LevelMeter.new()
@@ -198,13 +201,15 @@ func add_card(key: String, card_title: String, family: StringName, component := 
 	if card_row != null:
 		card_row.track(card)
 	if not component.is_empty() and detach.is_valid():
-		_add_detach(card, component)
+		card.add_title_bar_control(detach_button(component,
+			Components.title_of(component) if Components.REGISTRY.has(component) else card_title))
 	return card.body
 
 
-## The x on a component's card: asked first, its settings in the note go with it. Grayed, with the
-## reason, while it cannot ([member detach_blocker]: a component another one brings stays with it).
-func _add_detach(card: Card, component: String) -> void:
+## The × that takes [param component], called [param label], off the note, for its card's title bar ([method ask_detach]).
+## Grayed, with the reason, while it cannot ([member detach_blocker]: a component another one
+## brings stays with it).
+func detach_button(component: String, label: String) -> Button:
 	var x := Controls.button("×")
 	x.flat = true
 	x.add_theme_font_size_override("font_size", 14)
@@ -214,28 +219,32 @@ func _add_detach(card: Card, component: String) -> void:
 	snug.content_margin_right = 4
 	for st: Variant in ["normal", "hover", "pressed", "disabled", "focus"]:
 		x.add_theme_stylebox_override(st, snug)
-	var label := Components.title_of(component) if Components.REGISTRY.has(component) else card.title
 	var tip := "Detach %s from this note. Its settings here are removed with it." % label
 	x.tooltip_text = tip
 	x.pressed.connect(func() -> void:
 		if x.disabled:
 			return
-		var ask := ConfirmationDialog.new()
-		ask.title = "Detach %s?" % label
-		ask.dialog_autowrap = true
-		ask.dialog_text = ("%s comes off this note, and its settings in the note are removed. "
-			+ "The note's words, and everything else attached, stay as they are.") % label
-		ask.ok_button_text = "Detach"
-		ask.confirmed.connect(func() -> void:
-			ask.queue_free()
-			detach.call(component))
-		ask.canceled.connect(ask.queue_free)
-		add_sibling(ask)
-		ask.popup_centered(Vector2i(480, 0)))
-	card.add_title_bar_control(x)
+		ask_detach(component, label))
 	_detach_buttons.append([x, component, tip])
 	x.mouse_entered.connect(_say_detach.bind(_detach_buttons.back()))
 	_say_detach(_detach_buttons.back())
+	return x
+
+
+## [param component], called [param label], taken off the note once the person says so: its settings in the note go with it.
+func ask_detach(component: String, label: String) -> void:
+	var ask := ConfirmationDialog.new()
+	ask.title = "Detach %s?" % label
+	ask.dialog_autowrap = true
+	ask.dialog_text = ("This takes %s off the note, and removes its settings there. "
+		+ "The note's words, and everything else attached, stay as they are.") % label
+	ask.ok_button_text = "Detach"
+	ask.confirmed.connect(func() -> void:
+		ask.queue_free()
+		detach.call(component))
+	ask.canceled.connect(ask.queue_free)
+	add_sibling(ask)
+	ask.popup_centered(Vector2i(480, 0))
 
 
 ## A card pinned under the scrolling body, with a chip in [member card_row]; returns the card's body.

@@ -223,8 +223,11 @@ static func _target(made: bool) -> String:
 	if FileAccess.file_exists(w.path_join("HEAD")) and DirAccess.dir_exists_absolute(w.path_join("objects")):
 		return "at:" + w
 	var inside := w.path_join(FOLDER_REPO)
+	var why := await Git.rehash(inside)
+	if not why.is_empty():
+		return "the backup there could not be converted: " + why
 	if made:
-		var why := await Git.make(inside)
+		why = await Git.make(inside)
 		if not why.is_empty():
 			return why
 	return "at:" + inside if FileAccess.file_exists(inside.path_join("HEAD")) else "there is no backup in that folder"

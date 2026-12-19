@@ -1,7 +1,8 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## What a scene's materials are told of the moment ([ShowState]): the show's time and how much of it has gone, its sky's clouds as
-## they shade the land, drifting by the clock alone - the same moment always told the same - and no shade under no sky.
+## they shade the land, drifting by the clock alone - the same moment always told the same - and no shade under no sky; the wind
+## its cloth moves in, and none in still air.
 
 
 static func _told(s: ShowState) -> PackedFloat32Array:
@@ -27,6 +28,15 @@ func _init() -> void:
 	var lean := _told(low)
 	_ok(Vector2(lean[6], lean[7]).length() <= ShowState.SLANT_MOST + 0.001,
 		"no sun is so low that the shade is carried past its most")
+	var blows := Weather.plan(Surroundings.values_of(Surroundings.element({"kind": "wind", "seed": 5, "strength": 0.6,
+		"turn": 30.0})),
+		Winds.plan({"from": 90.0, "strength": 0.6, "gusts": 0.4, "every": 30.0}, 3), {"air": {"scale": 0.001, "open": 20.0}},
+			"state", 1)
+	s.tick(12.0, 0.25, blows)
+	var windy := _told(s)
+	_ok(Vector2(windy[12], windy[13]).length() > 0.05 and windy[14] == 1.0, "the wind is told")
+	s.tick(12.0, 0.25)
+	_ok(Vector2(_told(s)[12], _told(s)[13]) == Vector2.ZERO, "THE CONTROL: still air is told as none")
 	s.under(null)
 	s.tick(12.0)
 	_ok(is_zero_approx(_told(s)[1]), "THE CONTROL: under no sky there is no shade")

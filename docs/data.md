@@ -108,6 +108,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `properties.*.blurb` | text | yes | What it does. |
 | `properties.*.default` | any |  | The thing as it is made: a value equal to it is no value ([method as_made]). |
 | `properties.*.unset` | any |  | Where it is made where that is not its default; null: the show makes it. |
+| `properties.*.start` | any |  | Where it stands as it is put on a list ([FacetList]), where as made it does nothing. |
 | `properties.*.min` | number |  | The least it may be. |
 | `properties.*.max` | number |  | The most it may be. |
 | `properties.*.step` | number |  | How its dial steps. |
@@ -286,7 +287,10 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | field | type | required | what it is |
 | --- | --- | --- | --- |
 | `facet` | ref of facets | yes | The facet of the note it draws ([Facets]). |
-| `summary` | text |  | A line at the head of the card, leading its tooltip. |
+| `entries` | map of record |  | The properties its list holds together as one option ([FacetList]), each other its own. |
+| `entries.*.label` | text | yes | Its name on the list. |
+| `entries.*.blurb` | text | yes | What it does. |
+| `entries.*.of` | list of key | yes | Its properties, the one it is named for first. |
 | `panel` | ref of panels |  | A panel drawn below the rows that keeps its own key of the block ([constant PANELS]). |
 
 ## sticker_book
@@ -2168,13 +2172,23 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `deck.lift` | fraction |  | How far a cloud's base strays up or down from the deck's height (m). |
 | `deck.sizes` | vec2 |  | The least and most a cloud's width is of the element's Size. |
 | `deck.heaps` | vec2 |  | The least and most a cloud heaps of the element's Heaped. |
-| `deck.stretch` | vec2 |  | The least and most a cloud is drawn out one way. |
+| `deck.stretch` | vec2 |  | The least and most a heap is drawn out one way. |
 | `deck.aloft` | number |  | How much farther than the air at the ground the city's wind carries them (where an Environment Wind blows). |
 | `rings` | list of record | yes | The rings of puffs a cloud is heaped from, the lowest first: at most 12 puffs in all. |
 | `rings[].count` | count | yes | How many puffs round the ring. |
 | `rings[].out` | fraction | yes | How far out from the middle the ring stands, a share of the cloud's width. |
 | `rings[].radius` | vec2 | yes | The least and most a puff's radius is, a share of the cloud's width. |
 | `rings[].up` | vec2 |  | The least and most a puff is heaped over the base, a share of the cloud's heap. |
+| `forms` | list of record |  | What else a cloud may be than a heap of rings: puffs laid down a line - a bank, a roll, a broken strip. |
+| `forms[].share` | fraction | yes | How many of the clouds are this, a share of them all. |
+| `forms[].long` | vec2 | yes | The least and most its line is long, in the cloud's width. |
+| `forms[].radius` | vec2 | yes | The least and most a puff's radius is where it swells, a share of the cloud's width. |
+| `forms[].thin` | fraction |  | How thick it is between its swells, a share of where it swells. |
+| `forms[].swells` | vec2 |  | The fewest and most swells down it. |
+| `forms[].drawn` | number |  | How many times longer than wide each of its puffs is drawn, along the line. |
+| `forms[].flat` | fraction |  | How tall its puffs are, a share of how wide. |
+| `forms[].bend` | fraction |  | How far its line wanders aside, a share of its length. |
+| `forms[].up` | fraction |  | How high it heaps at a swell, a share of the cloud's heap. |
 | `strew` | record |  |  |
 | `strew.angle` | number |  | How far a puff strays round its ring from its even place (rad). |
 | `strew.out` | vec2 |  | The least and most a puff's distance out is of its ring's. |
@@ -2227,6 +2241,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `chunks` | list of record |  | How many tiles are drawn together, the nearest first. |
 | `chunks[].from` | whole | yes | How many tiles out. |
 | `chunks[].across` | whole | yes | How many tiles to a side. |
+| `band` | fraction |  | How much of the way to a hand-over its copies are spread over, each handed over at a distance of its own: 0 all at once, along a line. |
 | `crowd` | whole |  | How many copies of one prop a square holds before it is cut in four, and each of those again (0: never): a crowded square is handed over a part at a time, not whole because one copy in it is near. |
 | `roam` | meters |  | How far from the middle a camera goes (m). |
 
@@ -2371,3 +2386,48 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `proportions.belly_color` | color | yes | The color its belly is drawn toward... |
 | `proportions.belly_mix` | fraction | yes | ...and how far from its body's. |
 | `proportions.horn_color` | color | yes | Its horns' and claws' color. |
+| `proportions` (maker `wyvern`) | record | yes | The wyvern's proportions, in lengths of the agent. |
+| `proportions.sides` | count | yes | How many sides its body has round. |
+| `proportions.body` | list | yes | Its body from neck to tail: how far down it is (0 the head, 1 the tail's end), half its width and half its height there. |
+| `proportions.head` | list | yes | The head's rings back to front: how far forward of the head's point, half its width, half its height, how high its middle sits. |
+| `proportions.jaw` | list | yes | The lower jaw's, the same. |
+| `proportions.wing_at` | fraction | yes | Where down the body its shoulders are. |
+| `proportions.wing` | list | yes | The right wing spread, out from the spine and forward of the shoulder: shoulder, elbow, wrist, its fingers' tips from the first, and where its skin meets the body behind. |
+| `proportions.legs` | fraction | yes | Where down the body its legs are. |
+| `proportions.belly_color` | color | yes | The color its belly is drawn toward... |
+| `proportions.belly_mix` | fraction | yes | ...and how far from its body's. |
+| `proportions.horn_color` | color | yes | Its horns' and claws' color. |
+| `proportions` (maker `raptor`) | record | yes | The bird's proportions, in lengths of the agent. |
+| `proportions.sides` | count | yes | How many sides its body has round. |
+| `proportions.body` | list | yes | Its body from crown to rump: how far down it is (0 the head, 1 the tail's end), half its width, half its height, how high its middle sits. |
+| `proportions.crown` | fraction | yes | How far down the body its head's color goes. |
+| `proportions.wing_at` | fraction | yes | Where down the body its shoulders are. |
+| `proportions.wing` | list | yes | The right wing's bones spread, out from the spine and forward of the shoulder: shoulder, elbow, wrist, the hand's end. |
+| `proportions.primaries` | list of number | yes | The hand's feathers: how many, how long the longest, how wide, how far round they fan (degrees). |
+| `proportions.secondaries` | list of number | yes | The arm's: how many, how long, how wide. |
+| `proportions.tail` | list of number | yes | The tail's: how many, how long, how wide, how far round they fan (degrees), and where down the body they grow from. |
+| `proportions.belly_color` | color | yes | The color its breast is drawn toward... |
+| `proportions.belly_mix` | fraction | yes | ...and how far from its back's. |
+| `proportions.horn_color` | color | yes | Its beak's and feet's color. |
+| `proportions` (maker `flock`) | record | yes | One of the flock, in its own lengths. |
+| `proportions.sides` | count | yes | How many sides its body has round. |
+| `proportions.body` | list of list | yes | Its body from beak to rump: how far forward, half its width, half its height, how high its middle sits. |
+| `proportions.wing` | list of list | yes | The right wing spread, out from its root to its tip: how far out, its front edge, its back edge (forward of the middle). |
+| `proportions.wrist` | number | yes | How far out the wing bends as it beats. |
+| `proportions.tail` | list of number | yes | Its tail: where it grows from, how long, half its width at the end. |
+| `proportions` (maker `critter`) | record | yes | The creature's proportions, in its own lengths. |
+| `proportions.sides` | count | yes | How many sides its body has round. |
+| `proportions.body` | list | yes | Its body from rump to neck: how far forward, half its width, half its height, how high its middle sits. |
+| `proportions.head` | list | yes | Its head from neck to nose, as its body. |
+| `proportions.eye` | list of number | yes | An eye: how far forward, how far aside, how high, how large. |
+| `proportions.horns` | list |  | Its ears or feelers, the right ones: from forward, aside, up, to forward, aside, up, how thick at the root. |
+| `proportions.legs` | list | yes | Its right legs, front first: the hip forward, aside, up, the knee the same, the foot's forward and aside, how thick, where in a step it is (turns), and 1 for a leg it sits up on. |
+| `proportions.tail` | list |  | Its tail from root to tip: how far forward, half its width, half its height, how high. |
+| `proportions.shell` | list |  | Its wing cases over its back, as its body. |
+| `proportions.hips` | vec2 | yes | Where it bends to sit up: forward and up. |
+| `proportions.bounds` | fraction | yes | 1 goes by bounds, 0 walks. |
+| `proportions.sits` | fraction | yes | How many of its stops it sits up in. |
+| `proportions.stride` | number | yes | How far a step takes it. |
+| `proportions` (maker `spark`) | record | yes | How a spark is made. |
+| `proportions.arcs` | count | yes | How many arcs feel about each. |
+| `proportions.pieces` | count | yes | How many pieces an arc is bent in. |

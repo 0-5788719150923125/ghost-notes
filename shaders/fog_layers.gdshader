@@ -30,6 +30,7 @@ uniform vec4 lean[MOST];    // how far it leans downwind (x, z m across a meter 
 uniform vec4 tint[MOST];    // its color in its light (linear), its own glow
 uniform vec4 span[MOST];    // the lowest and highest it can be (m), its middle (x, z m)
 uniform vec4 more[MOST];    // how much the light below lights it, fall, its region's floor (m), how much its swirls roll
+uniform float past[MOST];            // how far from the eye each begins (m): thin at two thirds of it, whole at four
 uniform float hide_most = 1.0;       // the most the layers together may hide along a line of sight
 uniform sampler2D land_map : filter_linear, repeat_disable;
 uniform vec4 land_rect = vec4(-1.0, -1.0, 2.0, 2.0);   // where the land's heights lie: x, z, width, depth (m)
@@ -163,6 +164,7 @@ void fragment() {
 	vec2 spans[MOST];
 	for (int i = 0; i < MOST; i++) {
 		spans[i] = i < count ? fl_span(i, ro, rd, dist) : vec2(1.0, 0.0);
+		spans[i].x = max(spans[i].x, past[i] * 0.66);
 	}
 	float trans = 1.0;
 	vec3 col = vec3(0.0);
@@ -196,6 +198,9 @@ void fragment() {
 			float d = fl_thick(at, p, up);
 			if (clear > 0.0) {
 				d *= smoothstep(0.0, clear, t);
+			}
+			if (past[at] > 0.0) {
+				d *= smoothstep(past[at] * 0.66, past[at] * 1.34, t);
 			}
 			if (d <= 0.0) {
 				continue;

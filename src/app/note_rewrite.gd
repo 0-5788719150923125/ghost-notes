@@ -3,12 +3,11 @@ class_name NoteRewrite
 
 ## NoteRewrite - a note written once as a note keeps it now (next/small_core.md, "What a note stores"): each thing's values in
 ## the store, out of the maps a show reads them by ([constant Things.MAPS]), handed over as the cards hand them as a note opens;
-## its own facets only what differs, as their cards write them ([FacetCard]); stamped with the current defaults ([method
-## Defaults.current]) and written by [FrontMatter], which drops each value they hold ([Defaults]). What it was is kept in its
-## history first ([NoteHistory]), to be put back from there.
+## its own facets only what differs, as their cards write them ([FacetCard]); written by [FrontMatter], which drops each value
+## the defaults hold ([Defaults]). What it was is kept in its history first ([NoteHistory]), to be put back from there.
 ##
-## `--rewrite-notes [path ...]` (main.gd): the notes named, else every note the notes list shows. A note already stamped, or with
-## no `ghost:` block, is left as it is.
+## `--rewrite-notes [path ...]` (main.gd): the notes named, else every note the notes list shows. A note kept so already, or
+## with no `ghost:` block, is left as it is.
 ##
 ## Test: tests/app/note_rewrite_check.gd.
 
@@ -50,9 +49,9 @@ static func rewrite(path: String) -> String:
 	var ghost: Dictionary = res.data
 	if ghost.is_empty():
 		return "left: it has no ghost: block"
-	if ghost.has(Defaults.KEY):
-		return "left: it is kept so already"
 	var now := rewritten(ghost)
+	if FrontMatter.put_block(before, now) == before:
+		return "left: it is kept so already"
 	var unlike := _plays_unlike(ghost, now)
 	if not unlike.is_empty():
 		return "!it would not play as it did (%s)" % unlike
@@ -76,7 +75,7 @@ static func rewrite(path: String) -> String:
 
 
 ## [param ghost] (a note's `ghost:` block, read as written) as a note keeps it now: the store's maps handed to its things, its own
-## facets cleaned, stamped with the current defaults ([method Defaults.current]). A copy.
+## facets cleaned. A copy.
 static func rewritten(ghost: Dictionary) -> Dictionary:
 	var out := ghost.duplicate(true)
 	var store := Things.new()
@@ -98,7 +97,6 @@ static func rewritten(ghost: Dictionary) -> Dictionary:
 	for key: String in ["bookends", "camera", "look"]:
 		if out.get(key) is Dictionary:
 			out[key] = _facet_block(key, out[key])
-	out[Defaults.KEY] = Defaults.current()
 	return out
 
 
@@ -141,12 +139,14 @@ static func _hand_parts(fmt: Dictionary, store: Things) -> void:
 
 
 ## Block [param key] of a note's own facet as its card writes it ([method FacetCard.capture]): only what differs from as made,
-## an older shape read as it is now, and its panel's key as it was.
+## an older shape read as it is now, and its panel's key and the options listed as they were.
 static func _facet_block(key: String, block: Dictionary) -> Dictionary:
 	var decl := FacetCard.declaration(key)
 	var facet := String(decl.get("facet", ""))
 	var cleaned := Facets.clean({Things.NOTE: {facet: Facets.migrated(facet, block)}})
 	var out: Dictionary = (cleaned.get(Things.NOTE, {}) as Dictionary).get(facet, {})
+	if decl.has("entries") and block.has(FacetList.LISTED):
+		out[FacetList.LISTED] = block[FacetList.LISTED]
 	var panel := String(Facets.PANELS.get(String(decl.get("panel", "")), ""))
 	if not panel.is_empty():
 		var pk := String((load(panel) as Script).get_script_constant_map().get("KEY", ""))
@@ -158,9 +158,7 @@ static func _facet_block(key: String, block: Dictionary) -> Dictionary:
 ## What of the blocks [param now] fills back other than [param was] did ("" none): every block the store and the facet cards do
 ## not reshape, read whole, is as it was read whole.
 static func _plays_unlike(was: Dictionary, now: Dictionary) -> String:
-	var a := was.duplicate(true)
-	a[Defaults.KEY] = Defaults.current()
-	a = Defaults.filled(a)
+	var a := Defaults.filled(was)
 	var b := Defaults.filled(_as_kept(now))
 	for k: Variant in a:
 		if k in [Things.KEY, ENVIRONMENT, "format", "bookends", "camera", "look"]:
@@ -176,9 +174,9 @@ static func _plays_unlike(was: Dictionary, now: Dictionary) -> String:
 	return ""
 
 
-## [param ghost] as the file will keep it ([method FrontMatter.kept_value]), every value its defaults hold dropped.
+## [param ghost] as the file will keep it ([method FrontMatter.kept_value]), every value the defaults hold dropped.
 static func _as_kept(ghost: Dictionary) -> Dictionary:
-	var v: Variant = FrontMatter.kept_value("", ghost)
+	var v: Variant = FrontMatter.kept_value(ghost)
 	return v if v is Dictionary else {}
 
 

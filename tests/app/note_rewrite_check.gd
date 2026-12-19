@@ -10,8 +10,7 @@ extends "res://tests/probe_case.gd"
 ## - A studio's places, kept on the format's block before they were its set's, are each role's.
 ## - The note's own facets keep only what differs, an older shape read as it is now (`filters: {noir}` is `noir`), and the
 ##   camera's list as it was.
-## - It is stamped with the first defaults, and written by FrontMatter it reads back whole as it was, its defaults dropped
-##   from the text.
+## - Written by FrontMatter it reads back whole as it was, its defaults dropped from the text.
 ## - What it plays is told apart: a block read whole otherwise than before is said (control: the note as rewritten is not).
 ##
 ## A boot probe: the set's roles are its format's ([method SetPart.roles_of]).
@@ -57,7 +56,6 @@ func _ready() -> void:
 		"the look keeps only what differs, read as it is now (%s)" % str(now["look"]))
 	_ok(Defaults.same(now["bookends"], {"outro": 3.0}), "the bookends keep only what differs (%s)" % str(now["bookends"]))
 	_ok(Defaults.same(now["camera"], {"cameras": [{"kind": "dice"}]}), "the camera's list as it was (%s)" % str(now["camera"]))
-	_ok(String(now.get(Defaults.KEY, "")) == Defaults.current(), "stamped with the current defaults")
 	var text := FrontMatter.put_block("Words.\n", now)
 	var back := FrontMatter.read_block(text)
 	_ok(bool(back.ok) and Defaults.same(back.data, Defaults.filled(now)), "written, it reads back whole as it was")

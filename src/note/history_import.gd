@@ -24,11 +24,12 @@ static func run(repo: String, world: Dictionary) -> String:
 	var why := await Git.make(fresh)
 	if not why.is_empty():
 		return why
+	var hash := await Git.hash_of(fresh)
 	var got: Variant = await Workers.away(func() -> Array: return kept_before(world), "what was kept before", [])
 	var states: Array = got
 	states.append_array(await _pasts(world))
 	var stream := fresh.get_base_dir().path_join("import-%d.in" % OS.get_process_id())
-	var made: Variant = await Workers.away(func() -> Dictionary: return _write(stream, states, world), "the history's first commits",
+	var made: Variant = await Workers.away(func() -> Dictionary: return _write(stream, states, world, hash), "the history's first commits",
 		{"why": "it stopped"})
 	why = String((made as Dictionary)["why"])
 	if why.is_empty() and int(made["count"]) > 0:
@@ -167,7 +168,7 @@ static func repo_of(path: String) -> String:
 
 ## On a worker: [param states] and every source as it stands, oldest first, written to [param path] as commits: `{why, count,
 ## names: {name: true}, tip: {place: name}}`.
-static func _write(path: String, states: Array, world: Dictionary) -> Dictionary:
+static func _write(path: String, states: Array, world: Dictionary, hash: String) -> Dictionary:
 	var last := {}
 	for s: Dictionary in states:
 		last[s["place"]] = maxf(float(last.get(s["place"], 0.0)), float(s["at"]))
@@ -195,7 +196,7 @@ static func _write(path: String, states: Array, world: Dictionary) -> Dictionary
 			if not HistorySources.refused(bytes).is_empty():
 				continue
 			var place := String(s["place"])
-			var name := Git.name_of(bytes)
+			var name := Git.name_of(bytes, hash)
 			if String(tip.get(place, "")) == name:
 				continue
 			var text := bytes.get_string_from_utf8()

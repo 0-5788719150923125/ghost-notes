@@ -832,21 +832,15 @@ func tick() -> void:
 			if not _hosts.has(s):
 				_go_on(String(s))
 				moved = moved or _hosts.has(s)
+		var glance := Glance.new()
 		for step: Variant in made.steps():
-			var s := String(step)
-			if _jobs.has(s) or _hosts.has(s) or _errors.has(s) or _owed_more.has(s) or passes_by(s) \
-				or (made.has(s) and not owed(s)):
-				continue
-			# Generate must not silently erase an interrupted draft. Resume continues it; an explicit
-			# row redo (again) starts over after the row has said what it will replace.
-			if not again.has(s) and not asker.resumes(s).is_empty():
-				continue
-			# ...once what it is made from is made, and not about to be made again: made now from what goes a version back, it
-			# would only go stale
-			if not (_requested(s) or _local(s)) or not waiting_on(s).is_empty() or not _may_start(s):
-				continue
-			_make(s)
-			moved = true
+			glance.open()
+			var starts := _starts(String(step))
+			glance.close()
+			if starts:
+				_make(String(step))
+				glance = Glance.new()
+				moved = true
 		if _jobs.is_empty() and _hosts.is_empty() and _waiting.is_empty() and _owed_more.is_empty():
 			running = false          # done, or stopped on a failure nothing else can get past
 			if again.is_empty():
@@ -854,6 +848,19 @@ func tick() -> void:
 			moved = true
 	if moved:
 		changed.emit()
+
+
+# Whether step [param s] can start in this run as things stand.
+func _starts(s: String) -> bool:
+	if _jobs.has(s) or _hosts.has(s) or _errors.has(s) or _owed_more.has(s) or passes_by(s) or (made.has(s) and not owed(s)):
+		return false
+	# Generate must not silently erase an interrupted draft. Resume continues it; an explicit
+	# row redo (again) starts over after the row has said what it will replace.
+	if not again.has(s) and not asker.resumes(s).is_empty():
+		return false
+	# ...once what it is made from is made, and not about to be made again: made now from what goes a version back, it
+	# would only go stale
+	return (_requested(s) or _local(s)) and waiting_on(s).is_empty() and _may_start(s)
 
 
 ## Whether [param step], made, is to be made again in this run: asked for again ([member again]), or stale and not kept ([method
@@ -867,6 +874,10 @@ func owed(step: String) -> bool:
 ## Whether Generate has work: requested remakes, missing outputs, or stale outputs that are not kept.
 ## This is read fresh: a changed input or lock leaves the episode's file listing unchanged.
 func needs_work() -> bool:
+	return bool(Glance.once([self, "needs_work"], _needs_work))
+
+
+func _needs_work() -> bool:
 	if not again.is_empty():
 		return true
 	for step: Variant in made.steps():

@@ -57,6 +57,13 @@ func _init() -> void:
 		"how long a bridge over its water must be is told, none where it is dry (%.0f cm)" % over)
 	_ok(Landform.of({"shape": "plain", "height": 0, "water": {"level": 5}}, 3, 100.0, 0.0, [], r.strip()).span_at(
 		Vector2.ZERO, Vector2.DOWN) == Landform.NO_SHORE, "...and water with no shore that near says so")
+	var near := r.frame(400.0)
+	var by := near * Vector3(0.95, 0.5, 0.0)
+	_ok(not r.in_way(r.boards(by, 40.0), by, by + near.basis.y * 3.0, 0.05), "over its edge, nothing is in the way")
+	r.sides.resize(ceili((r.to - r.from) / Ribbon.SIDES))
+	r.sides.fill(90.0)
+	_ok(r.in_way(r.boards(by, 40.0), by, by + near.basis.y * 3.0, 0.05), "...until mountains stand there")
+	r.sides.clear()
 	var lie := r.boards(Vector3.ZERO, 40.0)
 	_ok(r.in_way(lie, top.origin + Vector3.UP * 3.0, Vector3.ZERO, 0.2) and r.in_way(lie, top.origin, Vector3.ZERO, 0.2)
 		and not r.in_way(lie, Vector3(0.0, 3.0, 3.0), Vector3.ZERO, 0.2),

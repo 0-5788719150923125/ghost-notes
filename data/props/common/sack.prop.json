@@ -1,0 +1,7 @@
+{"line": "A full sack tied at its neck, sagging where it stands. Parts: cloth.",
+	"materials": {"cloth": {"color": "#c8b48a", "kind": "fabric"}}, "name": "a full sack tied at its neck",
+	"thing": {"name": "sack",
+		"parts": [
+			{"material": "cloth",
+				"profile": [[0, 0], [24, 0], [29, 12], [27, 34], [17, 50], [6, 56], [12, 66], [0, 62]], "shape": "lathe",
+				"sides": 8}]}}

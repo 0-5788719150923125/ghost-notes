@@ -5,7 +5,8 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
-##       [--nodes (lists what large things stand in the stage)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--environment=<the Environment's block, as JSON>]
+##       [--nodes (lists what large things stand in the stage)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--environment=<the Environment's block, as JSON>]
+##       [--agents=<the small agents, a list as the Agents card keeps it, as JSON>]
 ##
 ## With no `--dir`, a fixture of its own: stand-in members written as a designer writes them (a tower of named parts, a glass
 ## light, a slab) and a night city's distributions over them, written to `dist/city_look/episode/`. An episode's own folder is
@@ -15,11 +16,16 @@ extends Node
 ## throughout. `--length=S` makes the show S seconds long (a silent song of that length), so the cameras take their turns where
 ## they would in an episode that long (the episode's own take: `ffprobe` its `take.wav`).
 ##
+## `--take=1` has the episode's own take heard (its `take.json`'s words and script, its `plan.json`), so what follows the story
+## does.
+##
 ## `--frames=N` times N frames at each moment on the graphics card and the app's thread (the engine's own measure of the stage's
 ## render), with its draws and triangles, its shadows' apart: as the show stands, with the copies casting no shadows, with no
 ## miniature sheet, and with neither - what each costs - and the show's own work on the app's thread each frame (its advance).
-## Timing needs a graphics card to itself (`nvidia-smi` first). `--graphics` draws the stage as the live viewer does ([method
-## Graphics.bind_stage]: the author's settings, read).
+## With `--weigh=A,B` too, what each of the stage's nodes of those names costs by itself over a stage with none of them, the
+## moment held. `--burnt=N` says which shader makes pixels that are no number ([method _burnt]). Timing needs a graphics card to
+## itself (`nvidia-smi` first). `--graphics` draws the stage as the live viewer does ([method Graphics.bind_stage]: the author's
+## settings, read).
 
 const DT := 1.0 / 30.0
 const STUFF := {"pale": {"kind": "painted", "color": "#e9edf5"}, "dark": {"kind": "painted", "color": "#30343e"},
@@ -148,6 +154,93 @@ func _timed(stage: SubViewport, format: Format, n: int, at: float) -> void:
 			(sheets[i] as Node3D).visible = sheet_shown[i]
 
 
+## What each of the stage's nodes named in [param names] (its drawn children with it, "*" in a name any) costs the graphics card
+## at moment [param at], held: the median of [param n] frames with every one of them taken off, then with each back alone, in
+## turns.
+func _weighed(stage: SubViewport, format: Format, names: PackedStringArray, n: int, at: float) -> void:
+	const TURNS := 5
+	var rid := stage.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var drawn := {}
+	var layers := {}
+	for named in names:
+		var all: Array[GeometryInstance3D] = []
+		for top in stage.find_children(named, "Node3D", true, false):
+			for g in [top] + top.find_children("*", "GeometryInstance3D", true, false):
+				if g is GeometryInstance3D:
+					all.append(g as GeometryInstance3D)
+					layers[g] = (g as GeometryInstance3D).layers
+		drawn[named] = all
+	var took := {}
+	var shapes := {}
+	for turn in TURNS:
+		for on: String in PackedStringArray(["none of them"]) + names:
+			for g: GeometryInstance3D in layers:
+				g.layers = int(layers[g]) if on in drawn and (drawn[on] as Array).has(g) else 0
+			for i in 6 + n / TURNS:
+				format.advance(Spectrum.current, 0.0, 1.0)
+				await get_tree().process_frame
+				if i >= 6:
+					var into: PackedFloat64Array = took.get(on, PackedFloat64Array())
+					into.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+					took[on] = into
+			shapes[on] = RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,
+				RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+	for g: GeometryInstance3D in layers:
+		g.layers = int(layers[g])
+	var bare := 0.0
+	for on: String in took:
+		var sorted: PackedFloat64Array = took[on]
+		sorted.sort()
+		var mid := sorted[sorted.size() / 2]
+		bare = mid if on == "none of them" else bare
+		print("city_look_probe: t %.1f %-18s gpu %.2f ms (%+.2f; a quarter under %.2f, over %.2f)  triangles %d (%+d)%s"
+			% [at, on, mid,
+			mid - bare, sorted[sorted.size() / 4], sorted[sorted.size() * 3 / 4], shapes[on],
+			int(shapes[on]) - int(shapes["none of them"]), "" if on == "none of them" else "  [%d drawn, %d shown]" % [
+			(drawn[on] as Array).size(), (drawn[on] as Array).filter(func(g: GeometryInstance3D) -> bool:
+				return g.is_visible_in_tree()).size()]])
+
+
+## Which shader burns: pixels that are no number come out black in the middle of a glare. How many there are over [param n]
+## frames from moment [param at], as the stage stands and with each shader's things taken off it in turn.
+func _burnt(stage: SubViewport, format: Format, n: int, at: float) -> void:
+	var by := {}
+	for node in stage.find_children("*", "GeometryInstance3D", true, false):
+		var g := node as GeometryInstance3D
+		var mats: Array[Material] = [g.material_override, g.material_overlay]
+		var mesh := (g as MeshInstance3D).mesh if g is MeshInstance3D else (g as MultiMeshInstance3D).multimesh.mesh \
+			if g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null else null
+		if mesh != null:
+			for i in mesh.get_surface_count():
+				mats.append(mesh.surface_get_material(i))
+		for m in mats:
+			if m != null and g.is_visible_in_tree():
+				var of := (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial else m.get_class()
+				(by.get_or_add(of, {}) as Dictionary)[g] = g.layers
+	for off: String in PackedStringArray(["nothing"]) + PackedStringArray(by.keys()):
+		for g: GeometryInstance3D in by.get(off, {}):
+			g.layers = 0
+		var count := 0
+		for i in n:
+			Spectrum.virtual_clock = at + i * DT
+			Spectrum.current.time = at + i * DT
+			format.advance(Spectrum.current, DT if i > 0 else 0.0, 1.0)
+			for _k in 2:
+				await get_tree().process_frame
+			var img := stage.get_texture().get_image()
+			img.convert(Image.FORMAT_RGB8)
+			var b := img.get_data()
+			var wide := img.get_width() * 3
+			for k in range(wide * 3 + 9, b.size() - wide * 3 - 12, 3):
+				if b[k] == 0 and b[k + 1] == 0 and b[k + 2] == 0 and b[k + 9] > 150 and b[k - 9] > 150 \
+					and b[k + wide * 3] > 150 and b[k - wide * 3] > 150:
+					count += 1
+		for g: GeometryInstance3D in by.get(off, {}):
+			g.layers = int(by[off][g])
+		print("city_look_probe: t %.1f without %-28s %d burnt over %d frames" % [at, off, count, n])
+
+
 static func _make(thing: Dictionary, words: String) -> Dictionary:
 	return {"kept": String(thing["name"]), "asked": words, "draft": {"thing": thing, "materials": STUFF}}
 
@@ -201,9 +294,18 @@ func _run() -> void:
 	subs.words = words
 	subs.document = {"source": "", "title": "Rising High", "table": {"dir": _dir, "seed": _seed},
 		"parts": {"set": {"makes": makes}}}
+	if not _arg("take", "").is_empty():
+		var take: Variant = JSON.parse_string(FileAccess.get_file_as_string(_dir.path_join("take.json")))
+		subs.words = (take as Dictionary)["words"]
+		subs.document["source"] = ((take as Dictionary)["book"] as Dictionary)["source"]
+		(subs.document["table"] as Dictionary)["plan"] = JSON.parse_string(
+			FileAccess.get_file_as_string(_dir.path_join("plan.json")))
 	var env_told: Variant = JSON.parse_string(_arg("environment", "")) if not _arg("environment", "").is_empty() else null
 	if env_told is Dictionary:
 		subs.document["environment"] = env_told
+	var small_told: Variant = JSON.parse_string(_arg("agents", "")) if not _arg("agents", "").is_empty() else null
+	if small_told is Array:
+		subs.document["agents"] = {"small": small_told}
 	add_child(subs)
 	if format.bind_captions(subs):
 		subs.overlay_hidden = true
@@ -272,13 +374,52 @@ func _run() -> void:
 			other.linear_to_srgb()
 			other.save_png(path.replace(".png", ".through.png"))
 		print("city_look_probe: wrote %s" % path)
+		if shot == 1:
+			for part: Variant in format.parts:
+				if part is SmallAgentsPart:
+					print("city_look_probe: t flies %s" % str((part as SmallAgentsPart).comings()))
+		if not _arg("try", "").is_empty():
+			await _tried(stage, format, path)
+		if OS.get_cmdline_user_args().has("--lights"):
+			var eye := stage.get_camera_3d()
+			for n in stage.find_children("*", "Light3D", true, false):
+				var l := n as Light3D
+				var off := l.global_position.distance_to(eye.global_position)
+				if l.is_visible_in_tree() and (l is DirectionalLight3D or off < 12.0):
+					print("city_look_probe: t lit by %s %s energy %.2f casts %s, %.1f m off, shines %s, seen along %s" % [l.get_class(), l.name,
+						l.light_energy, l.shadow_enabled, off, -l.global_basis.z, -eye.global_basis.z])
 		if OS.get_cmdline_user_args().has("--nodes"):
 			for n in stage.find_children("*", "MeshInstance3D", true, false):
 				var mi := n as MeshInstance3D
 				var fills := mi.global_transform * mi.get_aabb()
 				if mi.is_visible_in_tree() and fills.size.length() > 4.0:
 					print("city_look_probe: t stands %s %s" % [stage.get_path_to(mi), fills])
+		if int(_arg("burnt", "0")) > 0:
+			await _burnt(stage, format, int(_arg("burnt", "0")), float(want))
 		if int(_arg("frames", "0")) > 0:
-			await _timed(stage, format, int(_arg("frames", "0")), float(want))
+			if _arg("weigh", "").is_empty():
+				await _timed(stage, format, int(_arg("frames", "0")), float(want))
+			else:
+				await _weighed(stage, format, _arg("weigh", "").split(","), int(_arg("frames", "0")), float(want))
 	Director.detach()
-	get_tree().quit(0)
+	# (left at once: the engine's own teardown may wait for good after a world this size, as the app's own close never does)
+	OS.kill(OS.get_process_id())
+
+
+# The picture at [param path] again with the set's lights told other things (`--try=Key.shadow_bias:0.02,Key.light_energy:2/...`, a
+# picture for each between slashes): what each does to it.
+func _tried(stage: SubViewport, format: Format, path: String) -> void:
+	var ways := _arg("try", "").split("/")
+	for n in ways.size():
+		var were: Array = []
+		for said in ways[n].split(","):
+			var to := said.get_slice(":", 1)
+			for l in stage.find_children(said.get_slice(".", 0), "Light3D", true, false):
+				var what := said.get_slice(":", 0).get_slice(".", 1)
+				were.append([l, what, l.get(what)])
+				l.set(what, str_to_var(to))
+		for _i in 3:
+			await get_tree().process_frame
+		stage.get_texture().get_image().save_png(path.replace(".png", ".try%d.png" % n))
+		for was: Array in were:
+			(was[0] as Light3D).set(String(was[1]), was[2])

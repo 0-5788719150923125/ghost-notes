@@ -5,30 +5,31 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-32 scripts, 7,650 lines; the aim is under 5,000, 2,650 over it.
+33 scripts, 7,641 lines; the aim is under 5,000, 2,641 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
-| [`Asking`](#asking) | 142 | what can be asked of somebody here who is not the app: words, a picture, a change talked over. The one place the framework asks. Whoever can do a thing registers how, by key, as the app starts; with nobody registered each question is answered "nobody here does that" and the app goes on: what would ... |
+| [`Asking`](#asking) | 152 | what can be asked of somebody here who is not the app: words, a picture, a change talked over. The one place the framework asks. Whoever can do a thing registers how, by key, as the app starts; with nobody registered each question is answered "nobody here does that" and the app goes on: what would ... |
 | [`BlockCode`](#blockcode) | 354 | a block of settings (maps, lists, text, whole numbers, decimals, switches, null: what a note's block holds) as a code of letters and digits, and the code back to the same block. REVERSIBLE, NOT A HASH: the code holds every value, so it is as long as what is set. A word in the caller's list is one ... |
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
 | [`ColorSets`](#colorsets) | 171 | the colors a place's things are drawn from, by name: a SET is a few colors that belong together (a street's roofs, its limewashed walls, its painted doors), how common each is, and how far a thing may stray from them; a PALETTE is the sets of one place, a file of `data/palettes/` ([constant ... |
 | [`Data`](#data) | 282 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 238 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
-| [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
+| [`Defaults`](#defaults) | 141 | what a note's blocks hold where they say nothing: one file, `data/defaults.yaml`. As a note is read its values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and follows the defaults as ... |
 | [`Described`](#described) | 279 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
 | [`Draws`](#draws) | 306 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
-| [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
+| [`Facets`](#facets) | 271 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
 | [`Files`](#files) | 480 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`Formula`](#formula) | 345 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
-| [`FrontMatter`](#frontmatter) | 434 | YAML frontmatter on a Markdown document, read and (carefully) written. |
+| [`FrontMatter`](#frontmatter) | 410 | YAML frontmatter on a Markdown document, read and (carefully) written. |
+| [`Glance`](#glance) | 39 | one look at how things stand, in which each thing asked is worked out once (`once`): what lists many rows asks the same few things of the same files over and over, and nothing changes while it looks. While one is open, what asks through `once` is answered from it; with none open it is ... |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
 | [`JsonLayout`](#jsonlayout) | 91 | JSON written in data/'s layout (scripts/autodoc/data_layout.py): a value on one line where the line fits `WIDTH` columns (a tab counted as four); else its members packed onto lines of WIDTH, the first on its opening line and the rest a tab deeper, an object or a list of lists starting a ... |
 | [`KeptVersions`](#keptversions) | 233 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
-| [`macros`](#macros) | 282 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that ... |
+| [`macros`](#macros) | 283 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that ... |
 | [`Manuscript`](#manuscript) | 601 | what a chapter file says about itself, beyond the words to be read. |
 | [`Registry`](#registry) | 63 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
@@ -44,7 +45,7 @@
 
 ## Asking
 
-[`src/core/asking.gd`](../src/core/asking.gd), 142 lines.
+[`src/core/asking.gd`](../src/core/asking.gd), 152 lines.
 
 Asking - what can be asked of somebody here who is not the app: words, a picture, a change talked over. The one place the framework asks. Whoever can do a thing registers how, by key, as the app starts; with nobody registered each question is answered "nobody here does that" and the app goes on: what would have been made so waits, to be filled by hand.
 
@@ -54,7 +55,7 @@ var id := Asking.jobs().submit({"kind": "text", "dir": folder, "prompt": words})
 
 Test: tests/core/asking_unit.gd; tests/agent/no_agent_check.gd plays and makes a show with nobody registered.
 
-Offers `register`, `take_jobs`, `clear`, `offers`, `ask`, `jobs`, `who`, `said`, `painters`, `first_painter`, `no_painter`, `at_hand`.
+Offers `register`, `register_at`, `take_jobs`, `clear`, `offers`, `ask`, `jobs`, `who`, `said`, `painters`, `first_painter`, `no_painter`, `at_hand`.
 
 ## BlockCode
 
@@ -138,15 +139,15 @@ Offers `at`, `has`, `put`, `cut`, `insert`, `move`, `text`, `one_line`, `clip`, 
 
 ## Defaults
 
-[`src/core/defaults.gd`](../src/core/defaults.gd), 186 lines.
+[`src/core/defaults.gd`](../src/core/defaults.gd), 141 lines.
 
-Defaults - what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and plays as it did whatever the code's defaults become. `FrontMatter` does both, so every reader sees a block whole.
+Defaults - what a note's blocks hold where they say nothing: one file, `data/defaults.yaml`. As a note is read its values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and follows the defaults as they change. `FrontMatter` does both, so every reader sees a block whole.
 
-A snapshot is `data/defaults/<hash>.yaml`, written by `--defaults-snapshot` from the values the code falls back on (`NoteDefaults`), only ever added, never edited. Its `blocks` name each field a card always writes and reads back onto the same value, by block (`"*"` for every entry of a map, as each voice of a cast); its `facets` hold each facet's properties as made. A note is written onto `current`, the one snapshot kept: every development launch adds it once the code's defaults change and moves every note onto it (`NoteDefaults`). A snapshot this build lacks is an error that names it, never the current defaults: the note is neither read whole nor written (`missing`).
+Its `blocks` name each field a card always writes and reads back onto the same value, by block (`"*"` for every entry of a map, as each voice of a cast); its `facets` hold each facet's properties as made. The values are the code's: a development launch writes the file again where they differ (`NoteDefaults`), so a default is changed where its card or facet declares it.
 
-Test: tests/core/defaults_unit.gd; the snapshot against the code, tests/app/note_defaults_check.gd.
+Test: tests/core/defaults_unit.gd; the file against the code, tests/app/note_defaults_check.gd.
 
-Offers `current`, `snapshot`, `missing`, `fill`, `filled`, `trimmed`, `made`, `hash_of`, `text_of`, `same`.
+Offers `held`, `fill`, `filled`, `trimmed`, `text_of`, `same`.
 
 ## Described
 
@@ -180,9 +181,9 @@ Offers `of`, `gives`, `rng_of`, `rng`, `drawn`, `picked`, `word`, `glow`, `form_
 
 ## Facets
 
-[`src/core/facets.gd`](../src/core/facets.gd), 261 lines.
+[`src/core/facets.gd`](../src/core/facets.gd), 271 lines.
 
-Facets - what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that says it has it carries it (a flame's flicker). A PROPERTY'S DEFAULT IS THE THING AS IT IS MADE: a value equal to it is no value (`as_made`), unless the property names `unset`: then it is made at its `unset` and its `default` is only where a form starts it (a filter off at 0, its dial landing on its default once moved); an `unset` of null is a property the show makes, its value as made differing by what plays, so any value set is kept. What a thing has set is kept by `Things`; this says what it may be, and how a form shows it (`fields`: each field `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread` names the maps a block of it once kept nested (`migrated`). Its `properties_of` lists rows kept elsewhere that are properties of it too (`laid`), each source laid after its own properties or before the one its `before` names: `rows` a source of `SOURCES` by key; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each blurb; and `per` another source, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by` names is that one (`agx_exposure` while `tonemap` is `agx`).
+Facets - what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that says it has it carries it (a flame's flicker). A PROPERTY'S DEFAULT IS THE THING AS IT IS MADE: a value equal to it is no value (`as_made`), unless the property names `unset`: then it is made at its `unset` and its `default` is only where a form starts it (a filter off at 0, its dial landing on its default once moved); an `unset` of null is a property the show makes, its value as made differing by what plays, so any value set is kept. What a thing has set is kept by `Things`; this says what it may be, and how a form shows it (`fields`: each field `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread` names the maps a block of it once kept nested (`migrated`). Its `properties_of` lists rows kept elsewhere that are properties of it too (`laid`), each source laid after its own properties or before the one its `before` names: `rows` a source of `SOURCES` by key; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each blurb, a row's own default its `start` where `each` lays another; and `per` another source, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by` names is that one (`agx_exposure` while `tonemap` is `agx`).
 
 Read once, on first use, under a lock: a set stood on a worker reads its places' rows too. Pure after that.
 
@@ -230,7 +231,7 @@ Offers `names_in`, `compile`, `run`, `patch`, `noise2`, `noise1`.
 
 ## FrontMatter
 
-[`src/core/front_matter.gd`](../src/core/front_matter.gd), 434 lines.
+[`src/core/front_matter.gd`](../src/core/front_matter.gd), 410 lines.
 
 FrontMatter - YAML frontmatter on a Markdown document, read and (carefully) written.
 
@@ -249,6 +250,20 @@ A document is read however its lines end, and written with LF alone, as all text
 Nothing here touches the scene tree, so `tests/note/doc_source_unit.gd` holds all of it headless.
 
 Offers `with_head`, `split`, `read_block`, `put_block`, `kept_value`, `write_block`, `write_body`, `create`, `field_of`, `put_body`, `lf`.
+
+## Glance
+
+[`src/core/glance.gd`](../src/core/glance.gd), 39 lines.
+
+Glance - one look at how things stand, in which each thing asked is worked out once (`once`): what lists many rows asks the same few things of the same files over and over, and nothing changes while it looks. While one is open, what asks through `once` is answered from it; with none open it is worked out each time, as whoever acts on an answer needs it.
+
+var look := Glance.new() look.open()          # only while looking: never across a frame, nor over anything that acts on what it reads ... look.close()         # what it found is kept, for it to be opened again
+
+It is the app's thread's alone: a worker asking meanwhile works its own out.
+
+Test: tests/core/glance_unit.gd.
+
+Offers `open`, `close`, `once`.
 
 ## HttpWire
 
@@ -296,7 +311,7 @@ Offers `writable`, `what`, `hash_of`, `entry`, `let_go`, `read_file`, `versions`
 
 ## macros
 
-[`src/core/macros.gd`](../src/core/macros.gd), 282 lines.
+[`src/core/macros.gd`](../src/core/macros.gd), 283 lines.
 
 Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its format shows them (`dated`). Whoever fills one hands what the note says now (its Copies card's Title, Episode, Author and Book; a show's episode and its seed); a date is the clock's unless told.
 

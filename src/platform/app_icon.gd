@@ -288,6 +288,38 @@ static func packaged(seed: PackedByteArray) -> Dictionary:
 	return out
 
 
+## How wide a piece's frame is ([method piece]), the ghost's own (0, 0) at its middle.
+const PIECE_FRAME := 160.0
+
+
+## One piece of the ghost of [param design] alone, drawn [param size] pixels square in the ghost's own frame, for one that moves
+## ([HomeGhost]): its face's `eyes` or `mouth` as row [param row] of [constant EYES] or [constant MOUTHS] draws it (about where
+## the body puts it, at the frame's middle), or its `prop` (its perch's corner at the frame's middle).
+static func piece(design: Dictionary, what: String, size: int, row := "") -> Image:
+	var art := ""
+	match what:
+		"eyes":
+			art = str(EYES[row]["svg"]) + _cheeks(design)
+		"mouth":
+			art = str(MOUTHS[row]["svg"])
+		"prop":
+			var prop: Dictionary = PROPS[design["prop"]]
+			if prop.has("box"):
+				art = "<g transform=\"translate(%s,%s)\">%s</g>" % [_n(-float(prop["box"][0])), _n(-float(prop["box"][3])),
+					str(prop["svg"]).replace("{paint}", "fill=\"{prop}\"")]
+	var half := _n(PIECE_FRAME * 0.5)
+	var doc := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%s\" height=\"%s\" viewBox=\"0 0 %s %s\">" % [_n(PIECE_FRAME),
+		_n(PIECE_FRAME), _n(PIECE_FRAME), _n(PIECE_FRAME)]
+	doc += _defs(design) + "<g transform=\"translate(%s,%s)\">%s</g></svg>" % [half, half, art]
+	var img := Image.new()
+	var err := img.load_svg_from_string(doc.format(_colors(design, false)), float(size) / PIECE_FRAME)
+	if err != OK:
+		push_error("AppIcon: the piece %s did not draw (%s)" % [what, error_string(err)])
+		return Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	return img
+
+
 ## The design as one SVG document.
 static func svg_of(design: Dictionary, layer := "whole") -> String:
 	var how: Dictionary = LAYERS[layer]

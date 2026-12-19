@@ -1,4 +1,4 @@
-# A defaults snapshot (src/core/defaults.gd): what a note naming it holds where it says nothing. Never edited.
+# What a note holds where it says nothing (src/core/defaults.gd). Written from the code by a development launch.
 blocks:
   agents:
     animator:
@@ -92,11 +92,15 @@ facets:
     agx_exposure: 0.0
     agx_saturation: 1.0
     bloom: 0.0
+    contours: 0.0
     dust: 0.0
     filmic_contrast: 1.0
     filmic_exposure: 0.0
     filmic_saturation: 1.0
     fisheye: 0.0
+    flare: 0.0
+    hatching: 0.0
+    ink: "#0f0d0e"
     monochrome: 0.0
     noir: 0.0
     pointillism: 0.0

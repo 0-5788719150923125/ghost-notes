@@ -14,6 +14,13 @@ parts, a glass light), or an episode's own files (`--dir`). The camera frames th
 (`DistributedPart.most_stand_in`), never a ground far wider than the city; a copy draws every part at rest, a see-through one
 solid in its color (`InstancedProps.drawable`).
 
+**Street things.** Everyday things are files of data/props/common/ (`PropMakes.common`: a barrel, a stall, an awning, a flag...),
+copied by a row under their file's name; a row goes on walls or from wall to wall by the layouts `walls` and `across`
+(`WallSpots`), and cloth moves in the one wind (`HungCloth`). Still to judge by eye: how strong a ripple reads at each size.
+
+**Lines.** A net of lines hung between poles, houses and walls is a row of layout `strung` (`LineNet`, its kinds data/draws/lines_*.json,
+none unless named; drawn by `HungLines`), and what hangs on them a row of `on_lines`. Still to judge by eye: how thick a line reads.
+
 **Cost.** A city costs what is drawn, never how many copies: one build per variant, one draw per mesh of each, and the city
 stood again only when what it is built from changes. The first episode (11,283 copies, 43 draws, 830,000 triangles, no shadow
 pass) takes 5.4 ms of the graphics card at 1080x1920, 7.7 ms at the live viewer's settings at 2160 lines, and 0.4 ms of the
@@ -60,6 +67,9 @@ row's `tiles`) is worked from the world's own squares and one seed, so no tile i
 lanes wind out from a green with plots along them (`lanes`). Far things are drawn by tiers of data/tiers/`land.json`: whole,
 plain, a shape, nothing, by how tall they are seen, in squares culled whole (`TieredProps`).
 
+**Clouds.** The Environment card's Billowing clouds, or `seen.clouds` where the card does not say, stand over a flat city or
+over every part of a ribbon, each above its own ground (`CumulusBand`), rain or snow under as many of them as `falls` says.
+
 **A sky.** `seen.sky` names one of data/draws/ `sky_*` or writes one: colors, sun, clouds, haze (`SkyField`, `SkyPart`); the
 sun is the set's light, and the far land fades into the horizon. The Environment card's Sky element turns, dims or changes it.
 
@@ -83,7 +93,7 @@ file's `through`, is seen through (`ThroughPart`: a stage of its own under its o
 seen by a `WindowEye`: held at one place in a street of it, drifting along, turning as the show's camera turns).
 Each camera sort says which ground it is for (`Cameras.over`): the ride along a ribbon takes a turn only over one, the
 district and the street only over level ground. One that circles keeps the loops out of its way (`CirclingPart.fitted`); a strip of
-land's grid is closest at its middle (`Landform` `open`), and a bridge is told how long its water asks (`crossing`'s `span`).
+land's grid is closest at its middle (`Landform` `open`), and a bridge is fitted to its water: the road's level at both ends, bank to bank, its feet on the bed (`Bridging`; a prop says where its deck is, `bridge`).
 
 **The Distributions card** (`DistributionsCard`): the crowd, each row of the open episode's city, the small agents, the color
 sets and palette, an entry each.
@@ -123,9 +133,29 @@ sets and palette, an entry each.
 - The field on the Environment card, each part an element with its Roll and padlock, as a table's sound is.
 - A crowd of figures.
 
+- **Flocks and small creatures** are built and unjudged (small_agents.md); what is left of them is there: a squirrel going up a
+  tree.
+- **A fifth episode, "Substrate"** - one chip floating alone in space as a city, static living on it: drafted in
+  dist/ep5/direction.md, for the note's Direction once "Undercarriage" is made. It asks for wires that arch between two places (a
+  row of arches: `Courses` run on the ground), points of light that run a lane and wait (a Routine), and static (Agents card).
+
+**Left of the ways.** A course's road is graded and bored (`Grades`), ways end somewhere and meet in squares (`Squares`, `WaysDrawn`).
+A grown city's high streets are cut no
+deeper than a cutting, and climb what is steeper. A ribbon's grid
+of streets is graded too, and stops being cut where the land is steeper than a street goes. A road never goes round a hill.
+
 ## The author's to judge
-- "Learned Field": the other world's street through the grate (how bright, how thick the bars, how fast it goes by), the rides along the ribbon, the stars.
-- Arcadia at dawn: how dark it begins, the lamps and windows waking, the traffic, the bells' loudness.
+- The ways: how large the squares are (a `grown` city's `squares`), how deep a road is cut before it has a tunnel (`Grades.CUT`), the
+  portals' look, how low a bridge over shallow water sits.
+- The suns down a ribbon's coil (`world.ribbon.suns`, [AxisSuns]): their size, their color, how far apart, how brightly they light the ground.
+- The inked world and the lens flare (the Look card's Ink contours, Ink hatching, Ink and Lens flare; `WorldLook`): how heavy, how close,
+  how far up the flare's dial; a Miniature's blur lies under the ink, so with much of it the color runs past the lines.
+- What grows close to the ground (`Undergrowth`): how thick, how tall, its flowers, on level land and along a ribbon.
+- The camera going with the story (`StoryPlaces`, `Cameras.story_turns`): which camera a new pair gets, and how quickly it
+  comes to them.
+- Episodes of one, two or three small stories (data/draws/vignettes.json): how often each is drawn, whether they cross.
+- "Learning Fields Hypothesis": the other world's street through the grate (how bright, how thick the bars, how fast it goes by), the rides along the ribbon, the stars.
+- Arcadia Bay at dawn: how dark it begins, the lamps and windows waking, the traffic, the bells' loudness.
 - The routines as they come: how fast carts and boats go, how thick the smoke.
 - The second episode: the village, its colors and stone, the land out to the mountains, the sky; how much the miniature's blur
   hides of the far land.
@@ -139,3 +169,6 @@ sets and palette, an entry each.
   as the distributor chooses them; how much it rolls, and its Most hidden (0.6) from the district and the street.
 - City lights on Rising High: the flicker, the windows' size and glow in the street, the beams' speed and count; the overhead
   camera's ease and descent (Eases in 25 s, Nearer 0.2, Lower 0.35 over 90 s).
+
+**Left for a render.** An export could draw every copy at its nearest tier however far off it stands, paying in time for what live
+play cannot: the tiers' distances (`data/tiers/`, `RaptorCoat.TIERS`) scaled by one number the exporter sets.

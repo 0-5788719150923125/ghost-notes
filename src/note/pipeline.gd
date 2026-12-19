@@ -687,7 +687,7 @@ func grouped() -> Dictionary:
 
 ## The steps [param ep] is made in, in order.
 func steps(ep: Episode) -> Array:
-	var f := Facts.new(self, ep)
+	var f := facts(ep)
 	var out: Array = []
 	for r: String in rows:
 		if String((rows[r] as Dictionary).get("beside", "")).is_empty():
@@ -736,7 +736,7 @@ func edges(ep: Episode, step: String) -> Array:
 	var r := StepPlan.row_of(step, rows)
 	if r.is_empty():
 		return []
-	var f := Facts.new(self, ep, StepPlan.k_of(step) if r != step else null)
+	var f := facts(ep).at(StepPlan.k_of(step) if r != step else null)
 	var out: Array = []
 	for n: Variant in (rows[r] as Dictionary).get("needs", []):
 		if n is Dictionary and (n as Dictionary).has("first"):
@@ -1337,21 +1337,21 @@ static func _compiled(text: String) -> Dictionary:
 	return c
 
 
-## What is so of [param ep] by its names, read as it is asked ([Facts]).
+## What is so of [param ep] by its names, read as it is asked ([Facts]): one for all that is asked in one [Glance].
 func facts(ep: Episode) -> Facts:
-	return Facts.new(self, ep)
+	return Glance.once([self, ep, "facts"], func() -> Facts: return Facts.new(self, ep)) as Facts
 
 
 ## What name [param named] stands for in [param ep], for one [param k] of an `each`.
 func fact(ep: Episode, named: String, k: Variant = null) -> Variant:
-	return Facts.new(self, ep).at(k).value(named)
+	return facts(ep).at(k).value(named)
 
 
 ## What each of [param rows_told] (slot -> a read, or a plain value) is for [param step] of [param ep]: the slots of a line of
 ## rules.
 func told(ep: Episode, step: String, rows_told: Dictionary) -> Dictionary:
 	var r := StepPlan.row_of(step, rows)
-	var f := Facts.new(self, ep).at(StepPlan.k_of(step) if r != step else null)
+	var f := facts(ep).at(StepPlan.k_of(step) if r != step else null)
 	var out := {}
 	for slot: String in rows_told:
 		if slot != "*":
@@ -1379,7 +1379,7 @@ func prompt(ep: Episode, step: String) -> String:
 ## [param system], what [param step]'s agent is told it is, with what every agent of [param ep] is told after it ([member context]
 ## `after`).
 func with_after(ep: Episode, system: String, step := "") -> String:
-	var f := Facts.new(self, ep)
+	var f := facts(ep)
 	var out := system
 	for row: Dictionary in context.get("after", []):
 		if String(row.get("not", "")) == step and not step.is_empty() or row.has("where") and f.number(String(row["where"])) \
@@ -1406,7 +1406,7 @@ func key_of(ep: Episode, step: String) -> String:
 ## nothing.
 func gathered_from(ep: Episode, step: String, list: Array) -> Array:
 	var r := StepPlan.row_of(step, rows)
-	var f := Facts.new(self, ep).at(StepPlan.k_of(step) if r != step else null)
+	var f := facts(ep).at(StepPlan.k_of(step) if r != step else null)
 	var out: Array = []
 	for v: Variant in list:
 		var got: Variant = f.handed_on(v)
@@ -1435,7 +1435,7 @@ func row(ep: Episode, step: String) -> Dictionary:
 	var out: Dictionary = rows.get(r, {})
 	if (out.get("ways", []) as Array).is_empty():
 		return out
-	var f := Facts.new(self, ep).at(StepPlan.k_of(step) if r != step else null)
+	var f := facts(ep).at(StepPlan.k_of(step) if r != step else null)
 	for way: Dictionary in out["ways"]:
 		if f.number(String(way["where"])) > 0.0:
 			return out.merged(way, true)

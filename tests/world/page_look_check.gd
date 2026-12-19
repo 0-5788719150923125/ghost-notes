@@ -17,8 +17,8 @@ extends "res://tests/check_case.gd"
 ## - A LOOK NEEDS A RENDERER: headless, a look is refused, saying so; more than a look's most at once is refused first.
 ## - ITS WORDS ARE ITS RULES FILE'S: every tool has its blurb, the prompt names the cast with their heights and the vocabularies,
 ##   and nothing it read is missing.
-## - THE STEP COMES LAST: a composed night has its look after every painting and check, and the Episode card has its row (CONTROL:
-##   a night of no sets has none).
+## - THE STEP COMES LAST: a composed night has its look after every painting and check, and the Pipeline card has its row
+##   (CONTROL: a night of no sets has none).
 ##
 ##     godot --headless --path . --script tests/world/page_look_check.gd
 
@@ -221,7 +221,7 @@ func _step() -> void:
 		and needs.has("image:angle:1") and needs.has("check:set:2") and needs.has("poses:2") and needs.has("script"),
 		"a composed night has its look after every painting and check: %s" % str(needs))
 	_ok((((load("res://src/note/episode_rows.gd") as GDScript).new(Pipeline.of("table")) as Object).get("step_rows") as Dictionary).has("page_look"),
-		"the Episode card has its row")
+		"the Pipeline card has its row")
 	var plain := Episode.open("page-look", 6)
 	plain.write_json("plan", {"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]},
 		"look": {}})

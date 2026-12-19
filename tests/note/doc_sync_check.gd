@@ -502,7 +502,6 @@ func _check_the_picture_travels() -> void:
 		"the camera did not come back from the Camera card's block (%s)" % str(cam_block))
 	cam.free()
 	Director.set_camera_follow({})
-	var look: SchemaForm = (_ed._block_cards["look"] as FacetCard)._form
 	_doc.allow_autosave_for_test()
 	_doc._saved = _doc._snapshot()
 	_doc._autosave_for_test = false
@@ -514,6 +513,7 @@ func _check_the_picture_travels() -> void:
 	var hand_pick: OptionButton = (pic._forms["handwriting"] as SchemaForm).find_children("*", "OptionButton", true, false)[0]
 	_ok(hand_pick.get_item_text(hand_pick.selected) == "Patrick",
 		"the panel does not show the document's handwriting")
+	var look := (_ed._block_cards["look"] as FacetList).form_of(FacetList.GLOBAL, "static")
 	var dial: HSlider = (look._row_of["static"] as Node).find_children("*", "HSlider", true, false)[0]
 	var box: SpinBox = (look._row_of["static"] as Node).find_children("*", "SpinBox", true, false)[0]
 	_ok(is_equal_approx(dial.value, 0.3), "the dial does not show the document's filter amount (%.2f)" % dial.value)

@@ -194,6 +194,15 @@ var _asked: Array = []                 # what the set standing was stood with: [
 var _rested := {}                      # each node a preview moved -> where its set rested it
 
 
+## Whether it stands anything the show audit can sample ([method audit_things]): a set whose every thing another part draws
+## (`drawn_by`, a city's houses) never does.
+func audits() -> bool:
+	for th: Dictionary in setting("things"):
+		if String(th.get("drawn_by", "")).is_empty():
+			return true
+	return not String(setting("generator")).is_empty()
+
+
 ## The things the show audit samples ([RigSamples], [ShowAudit]): every thing of the set by its name - its node, its role (copies
 ## of one role are one kind), whether a hand holds it now (its rig held, or a part that holds it says so: its `holds(key)`) and
 ## whether it is the ground itself (never sunk in it); {} until the set stands.

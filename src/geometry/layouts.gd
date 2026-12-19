@@ -14,6 +14,8 @@ class_name Layouts
 ## A layout laid over a land's tiles ([Tiles]; a distribution's `tiles`, handed as `rings`) runs from tile to tile with nothing
 ## repeated and no seam: `scatter` and `fields`. Every other lies where its numbers put it, however far that is.
 ##
+## `walls` and `across` are on the walls of what another distribution stood ([WallSpots]).
+##
 ## `on` (points on the things another distribution stood), `along` a distribution's streets or a course ([Courses]), `crossing`
 ## and `rounds` are worked by [Distribution], which has what they are laid on; [method points] makes every other.
 ##
@@ -43,6 +45,8 @@ class Points:
 	## ground each runs (cm).
 	var ways: Array[PackedVector2Array] = []
 	var way_up := PackedFloat32Array()
+	## ...and how wide each is (cm; 0 where nothing says).
+	var way_wide := PackedFloat32Array()
 	## The box the layout fills (cm).
 	var extent := Rect2()
 	## Whether [member streets] wind: a pair beginning where the one before it ends is the same street going on.
@@ -244,6 +248,8 @@ const REGISTRY := {
 			"width": {"type": "centimeters", "min": 0.1, "max": 40.0, "default": 1.2, "blurb": "How wide a lane is (cm)."},
 			"main_width": {"type": "centimeters", "min": 0.1, "max": 60.0, "default": 2.2,
 				"blurb": "How wide a high street is (cm)."},
+			"squares": {"type": "number", "min": 0.0, "max": 3.0, "default": 1.0,
+				"blurb": "How large the open squares are where three or more of its ways meet, beside what the ways that come in ask by their number and width (0: none, the ways crossing as they lie). Nothing is built on one; a row of your own may stand a well, a tree or a stall there."},
 			"plot": {"type": "vec2", "default": [4.0, 5.0],
 				"blurb": "How wide along its street and how deep back from it a plot is (cm)."},
 			"vary": {"type": "fraction", "default": 0.3, "blurb": "How much one plot differs from the next in size."},
@@ -253,16 +259,28 @@ const REGISTRY := {
 			"edge": "How far the plot's middle is from its street's edge (cm).", "main": "1 on a high street, 0 on a lane.",
 			"heart": "How near a heart it is, 1 in one to 0 as far out as it is felt."}},
 	"crossing": {"label": "Crossings",
-		"blurb": "A point wherever two lines meet: a gate where a road goes through the wall, a bridge where one goes over the river. Each faces across the line `of` names, toward its right side.",
+		"blurb": "A point wherever two lines meet: a gate where a road goes through the wall, a bridge where one goes over the river. Each faces across the line `of` names, toward its right side. Over water, a thing about as long as the water is wide is a bridge and is set by itself, whatever its law says of `w`, `d`, `h`, `lift` and `turn`: along its road from the top of one bank to the top of the other - in a gorge, high over the water - its deck level, or at the road's level at both ends (`uneven`), its feet on the bed, as wide as the road; its law says only which are kept and how they are colored. Short crossings and long ones may have bridges of different kinds: several members, and a `pick` in its law that reads `bridge_long`. None stands where no road comes to both banks, or none could go on from the top of one.",
 		"fields": {"of": {"type": "key", "required": true, "blurb": "The course that is crossed."},
 			"with": {"type": "list", "of": {"type": "key"}, "required": true,
 				"blurb": "What crosses it: courses, or rows written before this one whose streets do."},
 			"apart": {"type": "centimeters", "max": 2000.0, "default": 0.0,
-				"blurb": "How far apart two of them are at the least (cm): the first written is kept."}},
+				"blurb": "How far apart two of them are at the least (cm): the first written is kept."},
+			"uneven": {"type": "choice", "options": ["steps", "slope"], "default": "steps",
+				"blurb": "How a bridge goes over where one bank is higher: `steps` lays it level at the higher bank, its legs straight under it, with a flight of steps down to the road on the other side, for a place walked or ridden through; `slope` slants its deck from one to the other, for a road with traffic."}},
 		"names": {"with": "Which of what crosses it, 0 the first to 1 the last.",
 			"wide": "How wide the road that crosses it there is (cm).",
-			"skew": "How far off square the two meet (degrees): a `turn` of as much sets a bridge along its road.",
-			"span": "How long a thing set there along what crosses must be to reach dry ground at both ends (cm; 0 where it is dry, 999 where the water has no near shore): a bridge is `span` and a little over deep, and kept by `step(span, 90)` none is built out into a lake."}},
+			"skew": "How far off square the two meet (degrees): a `turn` of as much sets a thing along its road.",
+			"over": "`span` straight across what is crossed, whatever the road's way.",
+			"span": "How long a thing set there along what crosses must be to reach dry ground at both ends (cm; 0 where it is dry, 999 where the water has no near shore): kept by `step(span, 90)` no bridge is built out over a lake.",
+			"bridged": "1 where a road goes over water there from bank to bank, -1 where it meets water and does not come to both banks, 0 on dry ground.",
+			"road_from": "How high the road is where it comes to the bridge (cm).",
+			"road_to": "...and where it leaves it.", "bridge_long": "How far that is, along the road (cm).",
+			"bridge_x": "Where the bridge's own middle is (cm): the point itself is over the middle of the water, which is elsewhere where one bank is wider.",
+			"bridge_z": "...along z.",
+			"steps_from": "How far its steps run where the road comes to it (cm, part of `bridge_long`; 0 none).",
+			"steps_to": "...and where it leaves it.",
+			"water_wide": "How wide the water is under it, along the road (cm).",
+				"water_bed": "How high the bed under it lies (cm)."}},
 	"rounds": {"label": "Rounds",
 		"blurb": "Points along wandering loops in the air or on the ground, round a place or round each thing another row stood: what birds fly, where a patrol walks. For a row that `moves`.",
 		"fields": {"of": {"type": "key", "default": "",
@@ -306,20 +324,27 @@ const REGISTRY := {
 		"names": {"ring": "Which ring, 0 the innermost to 1 the outermost.",
 			"edge": "How far the point is from the nearer road (cm)."}},
 	"along": {"label": "Along",
-		"blurb": "Points at an even step along lines: the `points` written, or the streets of the distribution `of` names - lamps down a road, trees along a river. Each faces along its line.",
+		"blurb": "Points at an even step along lines: the `points` written, or the streets of the distribution `of` names - lamps down a road, trees along a river. Each faces along its line; on either side a `turn` of 90 faces it toward the line, of -90 away - a stall to its street.",
 		"fields": {"points": {"type": "list", "of": {"type": "vec2"}, "default": [],
 				"blurb": "A line's points, [[x, z], ...] (cm); none where `of` names a distribution whose streets it follows."},
 			"of": {"type": "key", "default": "", "blurb": "What it follows: a distribution written before this one, by its streets - or a course, as far out as its row's `tiles` say (none: from horizon to horizon)."},
 			"spacing": {"type": "centimeters", "min": 0.05, "required": true,
 				"blurb": "How far apart two points stand along a line (cm)."},
-			"side": {"type": "centimeters", "max": 100.0, "default": 0.0,
-				"blurb": "How far to each side of the line the points stand (cm; 0: on it)."},
+			"side": {"type": "centimeters", "min": -100.0, "max": 100.0, "default": 0.0,
+				"blurb": "How far to each side of the line the points stand (cm; 0: on it). With `edge`, below 0 is inside the edge: -0.5 a car parked along the kerb."},
+			"edge": {"type": "toggle", "default": false,
+				"blurb": "Whether `side` is measured from the edge of the street or road, however wide it is, and not from its middle: lamps, trees and walls that never stand in the way."},
 			"at": {"type": "choice", "options": ["steps", "between", "corners"], "default": "steps",
 				"blurb": "`steps` a point at each step and both ends; `between` one in the middle of each step, so pieces as deep as `step` meet end to end all along it - a wall, a fence; `corners` one at each point the line bends at - a wall's towers."},
+			"gaps": {"type": "fraction", "default": 0.0,
+				"blurb": "How many of its points are left out, here and there and each side by itself: 0.6 the lamps of an old street, 0 a runway's."},
+			"stray": {"type": "vec2", "default": [0.0, 0.0],
+				"blurb": "How far a point may stray from its place, [along the line, away from it] (cm): most a little, a few far, nearer the wall beside them."},
 			"closed": {"type": "toggle", "default": false,
 				"blurb": "Whether the line written comes back to its first point: a wall all round."}},
 		"names": {"out": "How far along its line, 0 to 1.", "line": "Which line, 0 to 1.",
-			"step": "How far it is to the next point along the line (cm)."}},
+			"step": "How far it is to the next point along the line (cm).",
+			"wide": "How wide the street or road it is laid on is (cm; 0 where nothing says): `step(2, wide)` in `keep` leaves out the narrow lanes."}},
 	"on": {"label": "On",
 		"blurb": "Points on the things another distribution stood: on their tops, up their sides, at their feet - the lights on a city's roofs and ledges, birds on the trees.",
 		"fields": {"of": {"type": "key", "required": true, "blurb": "The distribution they stand on, written before this one."},
@@ -327,6 +352,8 @@ const REGISTRY := {
 				"blurb": "On top of each, somewhere up its sides, or on the ground at its foot; `round` all round it on the ground, `out` from its sides, a point every `spacing`, each facing along its side - a garden's fence, a hedge; `rim` the same round the edge of its top - battlements."},
 			"count": {"type": "vec2", "default": [1.0, 1.0],
 				"blurb": "The least and most points on each thing, drawn for each (a fraction is a chance of one more); `round` and `rim`: a chance, 0 to 1, that a thing has them at all, drawn between the two."},
+			"room": {"type": "centimeters", "max": 100.0, "default": 0.0,
+				"blurb": "`top`: how wide a level stretch of roof it needs (cm): what stands there, its widest way. It is then set on the roof under it, a terrace or within a parapet, clear of every edge, and left out where there is no such place; 0 sets it at the thing's full height, anywhere over it."},
 			"spacing": {"type": "centimeters", "min": 0.05, "default": 1.0,
 				"blurb": "How far apart two points stand, `round` and `rim` (cm)."},
 			"out": {"type": "centimeters", "min": -20.0, "max": 100.0, "default": 1.0,
@@ -336,6 +363,64 @@ const REGISTRY := {
 		"names": {"on_h": "How tall the thing it stands on is (cm).", "up": "How far up the thing, 0 its foot to 1 its top.",
 			"step": "How far it is to the next point round it (cm): a piece this deep meets the next.",
 			"on_own": "The number of the thing it stands on, 0 to 1: every point on one thing has the same."}},
+	"walls": {"label": "On walls",
+		"blurb": "Places on the walls of the things another distribution stood, each facing out of its wall: at a wall's foot, where `up` is [0, 0] - a bench, barrels, a stall's back to a house - or hung up it - a sign, a banner, an awning over a door, a flower box. A thing is set with its back to the wall by itself, and hangs only where there is wall behind it.",
+		"fields": {"of": {"type": "key", "required": true,
+			"blurb": "The distribution whose walls they are, written before this one."},
+			"side": {"type": "choice", "options": ["front", "any", "back"], "default": "front",
+				"blurb": "`front` the side a thing faces (its street's, where its layout turns it to one), `back` the other, `any` one of its four."},
+			"count": {"type": "vec2", "default": [1.0, 1.0],
+				"blurb": "The least and most on each thing, drawn for each (a fraction is a chance of one more)."},
+			"up": {"type": "vec2", "default": [0.0, 0.0],
+				"blurb": "How high over the thing's foot its own foot hangs, the least and the most (cm); [0, 0] stands it on the ground there."},
+			"along": {"type": "vec2", "default": [-0.8, 0.8],
+				"blurb": "Where along the wall, from and to: -1 its left end as it is faced, 0 its middle, 1 its right."},
+			"room": {"type": "vec2", "default": [0.0, 0.0],
+				"blurb": "How wide and tall a stretch of even wall it needs (cm): its own width and height, so it never bridges a step or hangs past a corner."},
+			"open": {"type": "centimeters", "max": 200.0, "default": 0.0,
+				"blurb": "How far ahead of the wall no other thing of that distribution stands (cm; 0: not asked): a wall on a street or a square, never one against its neighbor."}},
+		"names": {"on_h": "How tall the thing it stands on is (cm).", "up": "How far up the thing, 0 its foot to 1 its top.",
+			"on_own": "The number of the thing it stands on, 0 to 1: every point on one thing has the same."}},
+	"across": {"label": "Across",
+		"blurb": "Lines from the wall of a thing another distribution stood straight across to the wall it looks at, over a street: bunting, a washing line, a cable, lanterns on a wire. Each point is the middle of one; a thing's width is stretched along it from wall to wall by itself.",
+		"fields": {"of": {"type": "key", "required": true,
+			"blurb": "The distribution whose walls they hang between, written before this one."},
+			"side": {"type": "choice", "options": ["front", "any"], "default": "front",
+				"blurb": "`front` from the side a thing faces, `any` from any of its four."},
+			"count": {"type": "vec2", "default": [0.0, 1.0],
+				"blurb": "The least and most from each thing, drawn for each (a fraction is a chance of one more)."},
+			"up": {"type": "vec2", "default": [2.0, 3.0],
+				"blurb": "How high over the thing's foot its own foot hangs, the least and the most (cm): clear of what goes by under it."},
+			"span": {"type": "vec2", "default": [1.0, 12.0], "blurb": "The narrowest and widest it crosses (cm)."},
+			"along": {"type": "vec2", "default": [-0.8, 0.8],
+				"blurb": "Where along the wall, from and to: -1 its left end, 1 its right."},
+			"apart": {"type": "centimeters", "max": 500.0, "default": 0.0,
+				"blurb": "How far apart two of them are at the least (cm)."}},
+		"names": {"on_h": "How tall the thing it stands on is (cm).", "up": "How far up the thing, 0 its foot to 1 its top.",
+			"on_own": "The number of the thing it stands on, 0 to 1.", "span": "How far it is from wall to wall (cm)."}},
+	"strung": {"label": "Strung",
+		"blurb": "A NET OF LINES hung between things: wires from pole to pole and to the houses, cables along the walls, strings over the streets - or none. Its members are the poles it stands itself where no support is near; its law is not worked, and its `colors` may name a set for `line`.",
+		"fields": {"of": {"type": "key", "default": "",
+			"blurb": "The distribution of houses its lines go to, written before it."},
+			"with": {"type": "list", "of": {"type": "key"}, "default": [],
+				"blurb": "The distributions whose things hold its lines: poles, written before it."},
+			"clear": {"type": "list", "of": {"type": "key"}, "default": [],
+				"blurb": "Other distributions its lines keep clear of: trees, towers."},
+			"kind": {"type": "key", "default": "", "blurb": "The kind of net it is; none hangs nothing."},
+			"how": {"type": "data", "blurb": "Any of a net's numbers set over its kind's."}},
+		"names": {}},
+	"on_lines": {"label": "On lines",
+		"blurb": "Places along the lines another distribution of `strung` hung, each turned along its line and hanging from it: little flags, lanterns, lamps, whatever is hung on a line.",
+		"fields": {"of": {"type": "key", "required": true,
+			"blurb": "The distribution whose lines they are, written before this one."},
+			"which": {"type": "choice", "options": ["any", "trunk", "drop", "over", "mess", "wall"], "default": "any",
+				"blurb": "Only lines of one use: `trunk` from support to support, `over` over a crossing or a street, `drop` to a house, `mess` needless ones, `wall` along a wall."},
+			"share": {"type": "fraction", "default": 1.0, "blurb": "The share of those lines that carry any."},
+			"longer": {"type": "centimeters", "max": 400.0, "default": 0.0, "blurb": "Only lines at least so long (cm)."},
+			"spacing": {"type": "centimeters", "min": 0.05, "max": 400.0, "default": 1.0,
+				"blurb": "How far apart they hang along a line (cm)."}},
+		"names": {"line": "The number of the line it hangs on, 0 to 1: every point on one line has the same.",
+			"along": "How far along its line it is, 0 to 1.", "long": "How long its line is (cm)."}},
 }
 
 ## Each layout as the shape a distribution's `layout` is checked by ([Schema] `one_of`, by `use`).
@@ -418,6 +503,8 @@ static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array 
 			for i in out.streets.size():
 				out.streets[i] += by
 			out.extent.position += by
+	if use == "along":
+		out = strayed(out, spec, seed)
 	return without_holes(out, spec.get("holes", []) as Array)
 
 
@@ -450,6 +537,7 @@ static func _only(from: Points, kept: PackedInt32Array) -> Points:
 	out.street_wide = from.street_wide
 	out.ways = from.ways
 	out.way_up = from.way_up
+	out.way_wide = from.way_wide
 	out.winding = from.winding
 	out.extent = from.extent
 	for i in kept:
@@ -460,6 +548,29 @@ static func _only(from: Points, kept: PackedInt32Array) -> Points:
 		if i < from.bulk.size():
 			out.bulk.append(from.bulk[i])
 	return out
+
+
+## Points [param from] along a line, some left out and the rest strayed as [param spec] says (`along`'s `gaps` and `stray`), by
+## [param seed].
+static func strayed(from: Points, spec: Dictionary, seed: int) -> Points:
+	var gaps := float(spec.get("gaps", 0.0))
+	var stray := _v2(spec, "stray", Vector2.ZERO)
+	if gaps <= 0.0 and stray == Vector2.ZERO:
+		return from
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([seed, "strayed"])
+	var kept := PackedInt32Array()
+	for i in from.count():
+		var there := dice.randf() >= gaps
+		var on := dice.randf_range(-1.0, 1.0)
+		var off := dice.randf()
+		if not there:
+			continue
+		var yaw := deg_to_rad(from.yaw[i])
+		var dir := Vector2(sin(yaw), cos(yaw))
+		from.at[i] += dir * on * stray.x + Vector2(-dir.y, dir.x) * off * off * stray.y
+		kept.append(i)
+	return _only(from, kept)
 
 
 ## Whether [param p] is in region [param r] ([constant REGION]).
@@ -502,15 +613,34 @@ static func along(lines: PackedVector2Array, spacing: float, side: float, out: P
 
 ## Points along the streets [param lines] (pairs of ends) that wind ([member Points.winding]): each street followed whole round
 ## its bends ([method along_chain], as [param spec] says).
-static func along_winding(lines: PackedVector2Array, spec: Dictionary, out: Points) -> void:
-	along_ways(chains(lines), spec, out)
+##
+## Each street is as wide as its first pair in [param wide], or [param width] where it has none.
+static func along_winding(lines: PackedVector2Array, spec: Dictionary, out: Points, wide := PackedFloat32Array(), width := 0.0) \
+		-> void:
+	var widths := PackedFloat32Array()
+	var at := 0
+	var ways := chains(lines)
+	for way in ways:
+		widths.append(wide[at] if at < wide.size() else width)
+		at += way.size() - 1
+	along_ways(ways, spec, out, widths)
 
 
-## Points along each of [param ways], as [param spec] (`along`'s numbers) says.
-static func along_ways(ways: Array[PackedVector2Array], spec: Dictionary, out: Points) -> void:
+## Points along each of [param ways], as [param spec] (`along`'s numbers) says, each as wide as [param widths] has it, or [param
+## width] (cm).
+static func along_ways(ways: Array[PackedVector2Array], spec: Dictionary, out: Points, widths := PackedFloat32Array(),
+		width := 0.0) -> void:
 	out.ways = ways
+	out.way_wide = PackedFloat32Array()
+	var edge := bool(spec.get("edge", false))
 	for i in ways.size():
-		along_chain(ways[i], spec, float(i) / float(maxi(ways.size() - 1, 1)), out)
+		var wide := widths[i] if i < widths.size() else width
+		out.way_wide.append(wide)
+		var lay := spec
+		if edge:
+			lay = spec.duplicate()
+			lay["side"] = maxf(float(spec.get("side", 0.0)) + wide * 0.5, 0.01)
+		along_chain(ways[i], lay, float(i) / float(maxi(ways.size() - 1, 1)), out, wide)
 
 
 ## The streets [param lines] (pairs of ends) as whole lines: a pair beginning where the one before it ends goes on with it.
@@ -530,7 +660,7 @@ static func chains(lines: PackedVector2Array) -> Array[PackedVector2Array]:
 
 ## Points along the one line [param pts], round its bends, numbered [param line] (0 to 1), as [param spec] (`along`'s numbers)
 ## says: its `spacing`, `side` and `at`.
-static func along_chain(pts: PackedVector2Array, spec: Dictionary, line: float, out: Points) -> void:
+static func along_chain(pts: PackedVector2Array, spec: Dictionary, line: float, out: Points, wide := 0.0) -> void:
 	var spacing := maxf(float(spec.get("spacing", 1.0)), 0.05)
 	var side := float(spec.get("side", 0.0))
 	var at := String(spec.get("at", "steps"))
@@ -539,7 +669,7 @@ static func along_chain(pts: PackedVector2Array, spec: Dictionary, line: float, 
 		for i in pts.size() - (1 if shut else 0):
 			var next := pts[mini(i + 1, pts.size() - 1)] - pts[mini(i, pts.size() - 2)]
 			_put(pts[i], next.normalized(), side,
-				{"out": float(i) / float(maxi(pts.size() - 1, 1)), "line": line, "step": spacing}, out)
+				{"out": float(i) / float(maxi(pts.size() - 1, 1)), "line": line, "step": spacing, "wide": wide}, out)
 		return
 	if at == "between":
 		# each straight of it in whole pieces, so a piece never cuts a corner
@@ -551,7 +681,7 @@ static func along_chain(pts: PackedVector2Array, spec: Dictionary, line: float, 
 			for k in n:
 				var f := (float(k) + 0.5) / float(n)
 				_put(pts[i].lerp(pts[i + 1], f), (pts[i + 1] - pts[i]) / length, side,
-					{"out": (float(i) + f) / float(pts.size() - 1), "line": line, "step": length / n}, out)
+					{"out": (float(i) + f) / float(pts.size() - 1), "line": line, "step": length / n, "wide": wide}, out)
 		return
 	var total := 0.0
 	for i in pts.size() - 1:
@@ -566,7 +696,7 @@ static func along_chain(pts: PackedVector2Array, spec: Dictionary, line: float, 
 			seg += 1
 		var length := maxf(pts[seg].distance_to(pts[seg + 1]), 0.0001)
 		_put(pts[seg].lerp(pts[seg + 1], clampf((want - gone) / length, 0.0, 1.0)), (pts[seg + 1] - pts[seg]) / length, side,
-			{"out": float(k) / float(steps), "line": line, "step": total / steps}, out)
+			{"out": float(k) / float(steps), "line": line, "step": total / steps, "wide": wide}, out)
 
 
 ## A point at [param p] of a line running [param dir], or one [param side] to each side of it, facing along it.

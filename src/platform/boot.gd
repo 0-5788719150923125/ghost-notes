@@ -10,10 +10,22 @@ extends Node
 ## the export's "viewport" stretch mode is independent of the window size.
 
 func _enter_tree() -> void:
+	# (a fresh Ghost Notes getting ready behind another keeps out of the way until it takes its place: Successor)
+	if OS.get_cmdline_user_args().has("--successor"):
+		get_window().unfocusable = true
+		DisplayServer.window_set_position(Vector2i(-20000, -20000))
+		return
 	if not OS.get_cmdline_user_args().has("--export"):
 		return
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	DisplayServer.window_set_position(Vector2i(-5000, -5000))   # X11 honors this
+
+
+## Whether this process is never heard: one drawn on a display no one sees (`xvfb-run`, which names its [param xauthority] after
+## itself; a process it starts inherits it), whose sound would still come out of the person's speakers. Not a recording ([param
+## movie]), which keeps the sound it mixes, nor one whose [param driver] plays nothing already.
+static func hushed(xauthority: String, driver: String, movie: bool) -> bool:
+	return xauthority.contains("xvfb-run") and driver != "Dummy" and not movie
 
 
 ## The product's name, for everything a person sees: the window title and the home screen. The code keeps
@@ -30,6 +42,16 @@ const TITLE := NAME + ": " + TAGLINE
 static func project_dir() -> String:
 	return ProjectSettings.globalize_path("res://") if OS.has_feature("editor") \
 		else OS.get_executable_path().get_base_dir()
+
+
+## Written in a copy of the checkout (scripts/steady.sh): the folder it is a copy of.
+const COPY_OF := "res://.copy_of"
+
+
+## The author's own checkout, where the code is worked on: this project's folder, or the one it is a copy of.
+static func checkout() -> String:
+	var of := FileAccess.get_file_as_string(COPY_OF).strip_edges() if FileAccess.file_exists(COPY_OF) else ""
+	return of if not of.is_empty() and DirAccess.dir_exists_absolute(of) else project_dir()
 
 
 static func project_args() -> PackedStringArray:
@@ -119,6 +141,8 @@ const TIP_LABEL := &"TooltipLabel"
 
 
 func _ready() -> void:
+	if hushed(OS.get_environment("XAUTHORITY"), AudioServer.get_driver_name(), OS.has_feature("movie")):
+		AudioServer.set_bus_mute(0, true)
 	lend_symbol_fonts()
 	if OS.get_cmdline_user_args().has("--apply-update") \
 			or OS.get_cmdline_user_args().has("--update-smoke-hold"):
@@ -177,7 +201,10 @@ static func lend_symbol_fonts() -> void:
 ## This is the clean-quit half only. If ghost is killed outright no script runs, which is why `Subprocess` also
 ## binds each child to this process at the kernel level (see its class doc).
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
+	# (asked to close, only told so: this is heard before main, whose saving comes first, and waiting here would hold the window)
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		Workers.quitting = true
+	if what == NOTIFICATION_EXIT_TREE:
 		Subprocess.reap_all()
 		Workers.settle()
 	if what == NOTIFICATION_EXIT_TREE:

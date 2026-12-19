@@ -83,6 +83,8 @@ const PAINT := {
 	"steep": [0.0, 3.0, 0.75, "how steep the ground is where rock shows (its rise over its run)"],
 	"high_from": [0.0, 4000.0, 4000.0, "how high the ground is where `high` begins (cm)"],
 	"path_width": [0.0, 60.0, 0.0, "how wide the lanes are worn (cm; 0: as wide as the lanes the layouts cut)"],
+	"streets": [0.0, 2.0, 0.0,
+		"how wide a city's straight streets are worn into the ground too, times how wide its `blocks` cut them (0 not at all: grass between the houses; 1 a street of trodden earth or paving from wall to wall)"],
 	"worn": [0.0, 1.0, 0.4, "how ragged and grassed over the lanes' edges are"],
 	"field_size": [0.0, 400.0, 0.0,
 		"how far across a field is (cm; 0 no fields): as `fields` is laid, for its hedges to stand on the lines between"],
@@ -100,6 +102,14 @@ const RIMS := {
 	"wide": [1.0, 600.0, 40.0, "how far in from the edge it begins to rise (cm)"],
 	"size": [5.0, 1000.0, 60.0, "how far across one of its mountains is (cm)"],
 	"rough": [0.0, 1.0, 0.7, "how broken they are"],
+	"long": [50.0, 20000.0, 1200.0,
+		"how far along the band a range runs before it is another: high country, a pass, high country again (cm)"],
+	"wild": [0.0, 1.0, 0.35,
+		"how far its peaks outgrow each other: 0 all much alike, 1 a few towering up to four times `height`"],
+	"arch": [0.0, 1.0, 0.0,
+		"how far its heights lean in over the land, the tallest most: 0 upright, 0.5 curling over like a wave"],
+	"grows": [0.0, 1.0, 0.75,
+		"how far they grow into a band's wall: 0 they stand apart from it, 0.5 their slopes bank halfway up it, 1 to its top here and there"],
 }
 ## What its water is told (`water`): a lake, a river, a sea - everywhere the land lies lower than it.
 const WATER := {
@@ -158,6 +168,11 @@ var _cell := 1.0
 ## How a strip's lines along open out: how far from its middle they are twice as far apart (cm), how much farther apart each is
 ## than the one before, and which line lies at the middle.
 var open := Vector3(1.0, 1.0, 0.0)
+## The mountains along a strip's edges, and its land without them: its own heights, and how much of the ground there is not a
+## course's (a river through them cuts them).
+var ranges: Ranges = null
+var _plain := PackedFloat32Array()
+var _own := PackedFloat32Array()
 var _lines := PackedFloat32Array()   # where each of its grid's lines lies (cm), across and along
 var _lines_z := PackedFloat32Array()
 
@@ -346,8 +361,11 @@ func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -
 			var k := float(j) - open.z
 			_lines_z.append(clampf(signf(k) * open.x * (exp(absf(k) * open.y) - 1.0), rect.position.y, rect.end.y))
 	var rims: Dictionary = spec.get("rims", {}) if strip else {}
-	var peaks: Field = _shape("ridges", seed + 211, float(rims["rough"]), 4) if not rims.is_empty() else null
 	heights.resize(grid * rows)
+	if not rims.is_empty() and float(rims["height"]) > 0.0:
+		ranges = Ranges.of(rims, rect.size.x, seed)
+		_plain.resize(grid * rows)
+		_own.resize(grid * rows)
 	low = INF
 	high = -INF
 	near_low = INF
@@ -383,10 +401,7 @@ func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -
 				var off := p.distance_to(m["at"]) / (float(m["size"]) * 0.5)
 				if off < 1.0:
 					h += float(m["height"]) * (1.0 - smoothstep(float(m["top"]), 1.0, off))
-			if peaks != null:
-				var up := smoothstep(float(rims["wide"]), 0.0, rect.size.x * 0.5 - absf(p.x))
-				if up > 0.0:
-					h += float(rims["height"]) * up * (0.35 + 1.0 * peaks.at(p / float(rims["size"])))
+			var left := 1.0
 			for c: Array in told:
 				var line: Courses.Line = c[0]
 				var half: float = c[1]
@@ -396,10 +411,15 @@ func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -
 					continue
 				# (how much of its own ground is left there)
 				var own := smoothstep(half, half + ease_out, aside)
+				left = minf(left, own)
 				h += float(c[3]) * (1.0 - own)
 				if float(c[4]) > 0.0:
 					h = lerpf(minf(h, level - float(c[4]) * (1.0 - 0.6 * pow(minf(aside / maxf(half, 0.1), 1.0), 2.0))), h, own)
 			h = maxf(h, least)
+			if ranges != null:
+				_plain[j * grid + i] = h
+				_own[j * grid + i] = left
+				h += ranges.at(p.x, p.y) * left
 			heights[j * grid + i] = h
 			low = minf(low, h)
 			high = maxf(high, h)
@@ -505,6 +525,68 @@ func _open() -> void:
 	rows = ceili(got.x) + ceili(got.y) + 1
 
 
+## How far from a strip's middle its ranges' own mesh begins (cm): a line of its grid at their foot or just within it, 0 with
+## none.
+func ranges_from() -> float:
+	if ranges == null:
+		return 0.0
+	var foot := rect.size.x * 0.5 - float((spec["rims"] as Dictionary)["wide"])
+	var out := 0.0
+	for x in _lines:
+		if x > 0.0 and x <= foot:
+			out = x
+	return out
+
+
+## Where its grid's lines along lie (cm).
+func lines_along() -> PackedFloat32Array:
+	return _lines_z
+
+
+## Point [param k] of its grid brought to [param level] (cm), [param left] of it left as it was (0 to 1): a road cut into it or
+## banked up, before anything stands on it. Its ranges go with it, their own mesh too.
+func graded(k: int, level: float, left: float) -> void:
+	heights[k] = lerpf(level, heights[k], left)
+	if ranges != null:
+		_plain[k] = lerpf(level, _plain[k], left)
+		_own[k] *= left
+
+
+## Its height at a place without its ranges (cm), and how much of the ground there is no course's (0 to 1).
+func plain_at(x: float, z: float) -> float:
+	return _read(_plain, x, z)
+
+
+func own_at(x: float, z: float) -> float:
+	return _read(_own, x, z)
+
+
+## ...both at each of places [param xs] along one line across at [param z]: its height, then how much is its own.
+func beds_at(xs: PackedFloat32Array, z: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var fz := _between_z(z)
+	var j := clampi(int(fz), 0, rows - 2)
+	var v := fz - float(j)
+	for x in xs:
+		var fx := _between(x)
+		var i := clampi(int(fx), 0, grid - 2)
+		var u := fx - float(i)
+		var k := j * grid + i
+		out.append(Vector2(lerpf(lerpf(_plain[k], _plain[k + 1], u), lerpf(_plain[k + grid], _plain[k + grid + 1], u), v),
+			lerpf(lerpf(_own[k], _own[k + 1], u), lerpf(_own[k + grid], _own[k + grid + 1], u), v)))
+	return out
+
+
+func _read(of: PackedFloat32Array, x: float, z: float) -> float:
+	var fx := _between(x)
+	var fz := _between_z(z)
+	var i := clampi(int(fx), 0, grid - 2)
+	var j := clampi(int(fz), 0, rows - 2)
+	var u := fx - float(i)
+	var k := j * grid + i
+	return lerpf(lerpf(of[k], of[k + 1], u), lerpf(of[k + grid], of[k + grid + 1], u), fz - float(j))
+
+
 ## The land's height at [param x], [param z] (cm, the middle 0): its edge's past its reach.
 func height_at(x: float, z: float) -> float:
 	if heights.is_empty():
@@ -515,9 +597,31 @@ func height_at(x: float, z: float) -> float:
 	var j := mini(int(fz), rows - 2)
 	var u := fx - float(i)
 	var v := fz - float(j)
-	var a := lerpf(heights[j * grid + i], heights[j * grid + i + 1], u)
-	var b := lerpf(heights[(j + 1) * grid + i], heights[(j + 1) * grid + i + 1], u)
-	return lerpf(a, b, v)
+	# (on the very triangle [method mesh] draws there: what is laid on the land lies on what is seen of it)
+	var across := heights[j * grid + i + 1]
+	var along := heights[(j + 1) * grid + i]
+	if u + v <= 1.0:
+		var near := heights[j * grid + i]
+		return near + (across - near) * u + (along - near) * v
+	var far := heights[(j + 1) * grid + i + 1]
+	return far + (along - far) * (1.0 - u) + (across - far) * (1.0 - v)
+
+
+## How high its ranges reach over each [param piece] cm from [param from] to [param to] along it (cm); none where it has none.
+func sides(from: float, to: float, piece: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if ranges == null:
+		return out
+	var s := from
+	while s < to:
+		var tallest := 0.0
+		for z in 4:
+			for x: float in [0.97, 0.9, 0.82]:
+				for side: float in [-1.0, 1.0]:
+					tallest = maxf(tallest, ranges.at(ranges.half * x * side, s + piece * float(z) * 0.25))
+		out.append(tallest)
+		s += piece
+	return out
 
 
 ## How deep under its water the land is at [param x], [param z] (cm; below 0 dry, [constant DRY] with no water).
@@ -550,6 +654,15 @@ func under(at: Vector2, w: float, d: float, yaw: float) -> float:
 	for s: Vector2 in [b + c, b - c, -b + c, -b - c]:
 		out = minf(out, height_at(at.x + s.x, at.y + s.y))
 	return out
+
+
+## The land at the front of a footprint [param w] by [param d] (cm) at [param at], turned [param yaw] degrees - the side it faces
+## by - where it is highest along it: where a thing stands whose door is neither buried nor hung in the air.
+func before(at: Vector2, w: float, d: float, yaw: float) -> float:
+	var b := Vector2(w * 0.5, 0.0).rotated(deg_to_rad(-yaw))
+	var front := at + Vector2(0.0, d * 0.5 + 0.2).rotated(deg_to_rad(-yaw))
+	return maxf(height_at(front.x, front.y),
+		maxf(height_at(front.x + b.x, front.y + b.y), height_at(front.x - b.x, front.y - b.y)))
 
 
 ## How steep the land is at [param x], [param z]: its rise over its run (0 level, 1 at 45 degrees).
@@ -597,6 +710,7 @@ func mesh(every := 1) -> ArrayMesh:
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var idx := PackedInt32Array()
+	var foot := ranges_from()
 	verts.resize(n * m)
 	normals.resize(n * m)
 	colors.resize(n * m)
@@ -624,10 +738,14 @@ func mesh(every := 1) -> ArrayMesh:
 	var at := 0
 	for j in m - 1:
 		for i in n - 1:
+			# (what its ranges stand on is theirs: [method Ranges.meshes])
+			if foot > 0.0 and minf(absf(_lines[i]), absf(_lines[i + 1])) > foot - 0.01:
+				continue
 			var k := j * n + i
 			for c: int in [k, k + 1, k + n, k + 1, k + n + 1, k + n]:
 				idx[at] = c
 				at += 1
+	idx.resize(at)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -636,4 +754,5 @@ func mesh(every := 1) -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, 0])
 	return out

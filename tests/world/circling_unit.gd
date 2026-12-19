@@ -19,6 +19,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - a turn that dissolves ([method CirclingPart.seen]) is its own shot from the start, the shot before laid over it fading - half
 ##   of it half way, none at its end; one through black shows the shot before going dark to black half way, then its own coming
 ##   out of it, clear at its end (control: a cut lays nothing over it and nothing goes dark).
+## - a story that moves ([method Cameras.story_turns]) takes a turn there over another part of the place, and over the same part
+##   when it comes back; it is come to about as its people speak, however long the camera before takes over a drawn turn, and
+##   never slower than that camera (control: one that stays put is seen by the very turns and shots it was without, to the frame).
 
 const BOX := AABB(Vector3(-1.0, 0.0, -0.8), Vector3(2.0, 0.3, 1.6))
 
@@ -32,6 +35,7 @@ func _init() -> void:
 	_district()
 	_street()
 	_turned()
+	_story()
 	print("circling_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -226,3 +230,80 @@ func _turned() -> void:
 		1, 3, BOX, []).eye) and coming.black > 0.0 and CirclingPart.seen(54.0, dark, 100.0, 3, BOX, dark_takes).black == 0.0,
 		"through black: the shot before going dark, black half way, its own coming out of it, clear at the end")
 
+
+
+func _story() -> void:
+	var list := [{"sort": "circle"}, {"sort": "aerial"}, {"sort": "street"}]
+	var streets := []
+	for z: float in [-0.35, -0.1, 0.12, 0.3]:
+		streets.append(PackedVector3Array([Vector3(-1.0, 0.0, z), Vector3(0.0, 0.0, z), Vector3(1.0, 0.0, z)]))
+		streets.append(PackedVector3Array([Vector3(z, 0.0, -0.8), Vector3(z, 0.0, 0.0), Vector3(z, 0.0, 0.8)]))
+	# (as it is without a story: the list's own turns)
+	var same := true
+	for seed: int in [130507]:
+		var starts := Cameras.turn_starts(list, 170.0, seed)
+		var takes := CirclingPart.taken(list, seed, BOX, streets)
+		for still: PackedVector3Array in [PackedVector3Array(), PackedVector3Array([Vector3.ZERO])]:
+			var turns := Cameras.story_turns(list, 170.0, seed, still, still.size())
+			var now := CirclingPart.taken_at(turns, still.size(), seed, BOX, streets)
+			same = same and turns.starts == starts and is_same(turns.list, list) and turns.length == 170.0
+			for frame in range(0, 170 * 30, 11):
+				var t := frame / 30.0
+				var a := CirclingPart.seen(t, list, 170.0, seed, BOX, takes, 2.6, starts)
+				var b := CirclingPart.seen(t, turns.list, turns.length, seed, BOX, now, 2.6, turns.starts)
+				same = same and a.shot.eye == b.shot.eye and a.shot.at == b.shot.at and a.shot.fov == b.shot.fov \
+					and a.away_alpha == b.away_alpha
+	_ok(same, "control: a story that stays put has the cameras it had, to the frame")
+	var story := PackedVector3Array([Vector3(0, 0, 0), Vector3(40, 1, 41), Vector3(80, 0, 83), Vector3(120, 1, 120.2)])
+	var told := Cameras.story_turns(list, 170.0, 3, story, 2)
+	var seen_at := func(t: float) -> Array:
+		var turn := Cameras.turns_at(told.list, t, told.length, 3, told.starts)
+		return [turn.t0, told.of[turn.index], told.places[turn.index]]
+	var went := true
+	for s in story:
+		went = went and float((seen_at.call(s.x + 0.01) as Array)[0]) == s.x and int((seen_at.call(s.x + 0.01) as Array)[2]) \
+			== int(s.y)
+	_ok(went and (seen_at.call(39.9) as Array)[0] < 40.0, "a turn begins each time it moves, where it moves to")
+	_ok(int((seen_at.call(41.0) as Array)[1]) == int((seen_at.call(121.0) as Array)[1])
+		and int((seen_at.call(41.0) as Array)[1]) != 0, "...by the same camera for the same place, one that sees a part of it")
+	for k in told.starts.size() - 1:
+		went = went and float(told.starts[k + 1][0]) - float(told.starts[k][0]) >= Cameras.STORY_CLEAR
+	_ok(went, "no drawn turn crowds one")
+	_ok(Cameras.story_turns(list, 0.0, 3, story, 2).starts.size() == 4, "while the length is not known it moves all the same")
+	# (what hands over to each: the turn before it)
+	var slow := [{"sort": "circle", "glide": 5.0}, {"sort": "aerial", "glide": 5.0}, {"sort": "street", "glide": 0.5}]
+	var quick := true
+	var drawn_kept := 0
+	var both := Cameras.story_turns(slow, 400.0, 3, story, 2)
+	var takes := CirclingPart.taken_at(both, 2, 3, BOX, streets)
+	for i in range(1, takes.size()):
+		var own := Cameras.value(both.list[i - 1], "glide")
+		var t := float(both.starts[i][0])
+		var k := -1
+		for j in story.size():
+			k = j if story[j].x == t else k
+		if k < 0:
+			drawn_kept += int(takes[i - 1].glide == own)
+			continue
+		var most := maxf(1.5, story[k].z - t + 0.5)
+		quick = quick and is_equal_approx(takes[i - 1].glide, minf(own, most))
+	_ok(quick and is_equal_approx(takes[0].glide, 1.5), "it is come to within 1.5 s, or the quiet and half a second, or sooner")
+	var plain := Cameras.story_turns(slow, 400.0, 3, PackedVector3Array(), 0)
+	_ok(drawn_kept > 0 and CirclingPart.taken_at(plain, 0, 3, BOX, streets)[0].glide == 5.0,
+		"control: a turn drawn from the seed is handed over to as slowly as its camera says")
+	var apart := true
+	for sort: String in ["aerial", "street"]:
+		var looks := PackedVector3Array()
+		for place: int in [0, 1, 0]:
+			var k := CirclingPart.at_place(CirclingPart.taken_of({"sort": sort, "wander": 0.0, "speed": 0.0}, 1, 3, BOX, streets),
+				place, 2, 3, BOX, streets)
+			looks.append(CirclingPart.of_taken(50.0, 50.0, k, BOX).at)
+		apart = apart and looks[0].distance_to(looks[1]) > 0.3 and looks[0] == looks[2]
+	_ok(apart, "over a district or in a street, two places are apart and one come back to is the same")
+	var r := Ribbon.of({"width": 200, "ahead": [{"length": 3000, "bend": 90}], "behind": [{"length": 3000, "bend": 90}]})
+	var along := PackedFloat32Array()
+	for place: int in [0, 1, 2]:
+		along.append(Cameras.value(CirclingPart.at_place(CirclingPart.taken_of({"sort": "ride", "along": 100.0}, 0, 3, BOX, [],
+			2.6, r),
+			place, 3, 3, BOX, []).entry, "along"))
+	_ok(along == PackedFloat32Array([100.0, 900.0, -700.0]), "along a ribbon they lie apart (%s)" % along)

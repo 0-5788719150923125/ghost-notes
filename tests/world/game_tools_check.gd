@@ -511,14 +511,14 @@ func _stickers() -> void:
 	_check(Array(PoseMaker.wanted_of(banked.fact("played"), 1)) == ["stand", "bust", "point", "shrug"],
 		"its starter, then the poses its pages stand it in, each once: %s"
 		% str(PoseMaker.wanted_of(banked.fact("played"), 1)))
-	# ...and every step the producer makes is a row the Episode card shows (control: a step there is none of is no row)
+	# ...and every step the producer makes is a row the Pipeline card shows (control: a step there is none of is no row)
 	var rows: Dictionary = ((load("res://src/note/episode_rows.gd") as GDScript).new(Pipeline.of("table")) as Object).get("step_rows")
 	var rowless: Array = []
 	for st: Variant in Pipeline.of("table").rows:
 		if not rows.has(StepPlan.row_of(String(st), rows)):
 			rowless.append(st)
 	_check(rowless.is_empty() and not rows.has(StepPlan.row_of("nothing:2", rows)),
-		"every step the producer makes has its row on the Episode card: %s" % str(rowless))
+		"every step the producer makes has its row on the Pipeline card: %s" % str(rowless))
 	var ep := Episode.open("game-check", 90)
 	ep.write_json("plan",
 		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})

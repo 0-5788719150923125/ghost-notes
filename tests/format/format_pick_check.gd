@@ -198,37 +198,23 @@ func _run() -> void:
 		print("format_pick_check: a table show takes portrait from its block and keeps it there; landscape writes no frame")
 	Director.set_frame(frame_was)
 	tall.free()
-	# The look filters, and the same three questions: a row per registry entry, each showing the live setting (an off one
-	# unset at 0, with no ↺), and a dial moved that actually reaches the Director.
-	var look: SchemaForm = (ed._block_cards["look"] as FacetCard)._form
-	if not Filters.REGISTRY.keys().all(func(k: Variant) -> bool: return look.rows.has(k)):
-		print("format_pick_check: FAILED - the Look draws %d rows for %d registered filters"
-			% [look.rows.size(), Filters.REGISTRY.size()])
+	# The look: an option for every registered filter, and one put on the list reaching the Director, its ↺ turning it off.
+	var look := ed._block_cards["look"] as FacetList
+	if not Filters.REGISTRY.keys().all(func(k: String) -> bool: return look._option(k) != null):
+		print("format_pick_check: FAILED - the Look offers %d options for %d registered filters"
+			% [look._options.size(), Filters.REGISTRY.size()])
 		fails += 1
 	else:
-		for key: Variant in Filters.REGISTRY:
-			var k := String(key)
-			var live := Director.filter_amount(k)
-			var shown := float(look.value(k))
-			if not is_equal_approx(shown, live):
-				print("format_pick_check: FAILED - '%s' shows %.2f, the Director holds %.2f" % [k, shown, live])
-				fails += 1
-			# An off filter's row has no ↺ and an on one has, or an inert control looks live.
-			var reset := ((look._row_of[k] as Node).get_child(2) as Control).modulate.a > 0.0
-			if reset != (live != 0.0):
-				print("format_pick_check: FAILED - '%s' row %s ↺ while the filter is %s"
-					% [k, "has its" if reset else "has no", "on" if live != 0.0 else "off"])
-				fails += 1
-		# One round trip through the first filter, then put it back: moved, it is on at that amount; its reset turns it off.
 		var first := String(Filters.REGISTRY.keys()[0])
 		var was_amount := Director.filter_amount(first)
-		look.edit(first, 0.3)
+		look.add(first)
+		look.form_of(FacetList.GLOBAL, first).edit(first, 0.3)
 		if not is_equal_approx(Director.filter_amount(first), 0.3):
 			print("format_pick_check: FAILED - moving '%s' to 0.30 applied %.2f" % [first, Director.filter_amount(first)])
 			fails += 1
 		else:
 			print("format_pick_check: moving '%s' set the Director to %.2f" % [first, Director.filter_amount(first)])
-		look.edit(first, null)
+		look.form_of(FacetList.GLOBAL, first).edit(first, null)
 		if Director.filter_amount(first) != 0.0:
 			print("format_pick_check: FAILED - resetting '%s' left it at %.2f" % [first, Director.filter_amount(first)])
 			fails += 1

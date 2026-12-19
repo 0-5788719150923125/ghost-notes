@@ -100,7 +100,7 @@ void vertex() {
 
 void fragment() {
 	vec3 c = pow(own.rgb, vec3(2.2)) * 0.84 * tint;
-	ALBEDO = clouded(c, wp);
+	ALBEDO = climed(clouded(c, wp), wp, 0.0);
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.3;
 	EMISSION = pow(own.rgb, vec3(2.2)) * tint * (own.a * 8.0 + shine) * 1.6;

@@ -3,7 +3,7 @@ class_name SoundCard
 
 ## SoundCard - the note's Sound: what the show is timed by and heard with. ITS SONGS ARE A LIST, never a source picked from a mode
 ## list: each song an entry of its own kind ([constant KINDS]: a song from a file, a song COMPOSED for the note, another note's
-## song), "+ Add a song" offering those kinds, and no song an empty list. WHICH SOUND TIMES THE NOTE IS WORKED OUT FROM WHAT IS
+## song), "+ Add" offering those kinds, and no song an empty list. WHICH SOUND TIMES THE NOTE IS WORKED OUT FROM WHAT IS
 ## ATTACHED: with nothing else to time it (a Voice reading it, [method clock_elsewhere]) the note is timed by its song, and plays
 ## one; beside a reading, every song from a file or another note is laid under the voice, each from its Start at (a moment of its
 ## own, as a link to a video starts it there) and coming in after its Shift by (a moment of the show), once or looped, at its own
@@ -44,10 +44,10 @@ class_name SoundCard
 ##
 ## The block this card keeps under a document's `ghost:` key.
 const KEY := "sound"
-## What a song of the list can be, each an entry of its own kind: what "+ Add a song" offers.
+## What a song of the list can be, each an entry of its own kind: what "+ Add" offers.
 const KINDS := {
-	"file": {"label": "A song from a file",
-		"blurb": "A song from a file: the note's sound, its beat and spectrum driving the scenes - or, beside a voice reading the note, laid under the reading."},
+	"file": {"label": "A sound from a file",
+		"blurb": "A sound from a file: the note's sound, its beat and spectrum driving the scenes - or, beside a voice reading the note, laid under the reading."},
 	"composed": {"label": "A composed song",
 		"blurb": "A song composed for the note from its choices and its seed, every sound synthesized, the note's words sung."},
 	"note": {"label": "Another note's song",
@@ -147,7 +147,7 @@ var _streams_said := ""         # the streams' lines at the last look: their ent
 
 var _songs_box: VBoxContainer  # an entry a song ([EntryCard])
 var _none: Label                # what an empty list says
-var _add_song: MenuButton       # "+ Add a song", offering the kinds
+var _add_song: MenuButton       # "+ Add", offering the kinds
 var _open_songs := {}           # the song entries open, by key
 var _songs_stamp := "-"         # what the entries were drawn from: drawn again only when it changes
 ## Each song's entry and its own controls, in the list's order: `{entry, info, pick, start, loop, level}` (those it has).
@@ -696,9 +696,9 @@ func _draw_songs() -> void:
 		_songs_box.add_child(e)
 	_composed_box.visible = true
 	_none.visible = songs().is_empty()
-	_none.text = ("No song: the note is timed by its %s, and the card holds its sound effects. + Add a song lays one under the "
+	_none.text = ("Nothing added: the note is timed by its %s, and the card holds its sound effects. + Add lays a sound under the "
 		+ "reading.") % _clock_by.to_lower() if not _clock_by.is_empty() \
-		else "No song: + Add a song - a file, one composed for the note, or another note's. The card holds the note's sound effects too."
+		else "Nothing added: + Add takes a file, a song composed for the note, another note's song, or a stream. The card holds the note's sound effects too."
 
 
 ## The composed song's settings put by while no entry shows them, so they stay the card's.
@@ -709,7 +709,7 @@ func _park_composed() -> void:
 		_parked.add_child(_composed_box)
 
 
-## "+ Add a song"'s kinds, each offered where it can be added now and said why not where not.
+## "+ Add"'s kinds, each offered where it can be added now and said why not where not.
 func _offer_songs() -> void:
 	var popup := _add_song.get_popup()
 	popup.clear()
@@ -736,7 +736,7 @@ func _offer_songs() -> void:
 ## A song of kind [param kind] added at the end of the list: a file chosen first, the others opened to be set.
 func _add_kind(kind: String) -> void:
 	if kind == "file":
-		_pick_file("Choose a song for this note", func(p: String) -> void:
+		_pick_file("Choose a sound for this note", func(p: String) -> void:
 			songs().append({"kind": "file", "path": p})
 			_changed()
 			if String(clock_song().get("path", "")) == p:
@@ -765,7 +765,7 @@ func _take_off(i: int) -> void:
 
 ## Song [param i]'s file chosen: a song that times the note opens the note again around it ([signal chosen]).
 func _choose_file(i: int) -> void:
-	_pick_file("Choose a song for this note", func(p: String) -> void:
+	_pick_file("Choose a sound for this note", func(p: String) -> void:
 		if i >= songs().size():
 			return
 		songs()[i]["path"] = p
@@ -1029,11 +1029,11 @@ static func _time_text(t: float) -> String:
 
 
 func _build() -> void:
-	# ...+ Add a song over the songs: the card opens at its top, and its list grows down
+	# ...+ Add over the songs: the card opens at its top, and its list grows down
 	_add_song = MenuButton.new()
-	_add_song.text = "+ Add a song"
+	_add_song.text = "+ Add"
 	_add_song.flat = false
-	_add_song.tooltip_text = "Another song for the note: a file, one composed for the note, or another note's."
+	_add_song.tooltip_text = "Another sound for the note: a file, a song composed for it, another note's song, or a stream."
 	_add_song.get_popup().id_pressed.connect(func(id: int) -> void: _add_kind(String(KINDS.keys()[id])))
 	add_child(_add_song)
 	_none = _small("")

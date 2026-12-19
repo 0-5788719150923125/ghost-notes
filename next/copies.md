@@ -2,9 +2,11 @@
 
 **Status.** Built (68.md has the plan): a note's words are its copies (`NoteCopies`): its own body, then every markdown file in
 the folder beside it, each read as the note's `copies:` block says - the note's own as its script (as its brief where its words
-are a show's); one beside it as a brief, a corpus or notes. The Copies card (component `copies`, once the Body card) lists them
-(`CopiesList`): a click opens a copy in the editor and shows below it Read as, who says a corpus, how often and how loud, a name
-to rename by; × to the trash, + Copy. The Copies
+are a show's); one beside it as a brief, a corpus or notes. The Copies card (component `copies`) lists them (`CopiesList`), the
+note's own words first, then its Direction, and under them a show's episodes (`EpisodesCard`, under no heading: the ⋯ in the card's title bar takes them off the note). One
+entry is selected: a click selects it and shows below it what it is called (`NameRows`: the note's Title and Byline, an episode's
+Title and Hook, a copy's name) and what else it has - a copy's Read as, who says a corpus, how often and how loud; the show's own
+entry its pacing - and the next opens its editor; × to the trash, one + Add for all of them. The Copies
 editor gives each copy opened a tab of its own (`ScriptWriter.open_copy`, `CopyEditor`). A note renamed takes its folder
 (`NoteStore.rename`). Brief copies join the brief every agent of a show is handed, under their titles (`NoteCopies.brief_with`).
 A corpus is drawn on the show's clock in shuffled rounds (`Chorus`), said in its voice beside the episode's take
@@ -22,7 +24,7 @@ go (its `passing` tier: a high Near and Lean), and goes down while the voices re
 (`ChorusBed.DUCK`, followed from the voice it is mixed under).
 
 ## Next
-- An episode's crowd on the Copies card or the Episode card: its lines to read and edit, its crowd to change, and its level
+- An episode's crowd on its entry of the Copies card: its lines to read and edit, its crowd to change, and its level
   (`ChorusBank.UNDER` today).
 - Heard where its crowd stands: a corpus said from a distribution's copies, its level and side from where the camera is, once
   the bed knows the camera's way (it is known before Play).
@@ -38,4 +40,4 @@ go (its `passing` tier: a high Near and Lean), and goes down while the voices re
   and how quickly it comes back (`ChorusBed.DUCK`, `DUCK_OUT`); the lines the writer gives it.
 - A corpus's every and level heard over a whole episode, said by one voice; how far to the sides its lines are said
   (`ChorusBed.SPREAD`).
-- Whether the note's own words read as one entry among its copies, or above them as the card shows them now.
+- The Copies card of a show: its episodes under its copies, one entry of them all selected, each name on its own entry.

@@ -34,6 +34,8 @@ const INDENT := 12.0
 ## step's progress is seen as it moves. At rest they are asked only when told something changed ([method owe]): work began
 ## or ended ([WorkWatch]), or what the note's panel hands it ([method follow]: a setting written among them).
 const EVERY := 0.25
+## The most of a frame a look at the rows takes (ms): the rest of it waits for the next.
+const PIECE_MS := 2.0
 ## How long a change a person makes rests before the rows are asked again: a drag asks once a second at most, as a list of
 ## thirty rows made again is most of a frame of the app's thread.
 const SETTLE := 1.0
@@ -59,6 +61,9 @@ var _moved := {}                 # a section -> whether its last ask started wor
 var _rounds := 0                 # how many times the walk went round again ([constant ROUNDS_MOST])
 var _started := false            # whether this round started anything
 var _t := 0.0
+var _looking := false            # whether a look is under way, over several frames ([method _look_again])
+var _turn := 0                   # ...and which one
+var _owed := INF                 # how soon another was asked for meanwhile
 
 var _bar: HBoxContainer          # the tally and the button: on the card's title bar
 var _tally: Label
@@ -125,6 +130,9 @@ func _ready() -> void:
 
 ## The rows asked again within [param after] seconds: something they show may have changed.
 func owe(after := 0.0) -> void:
+	if _looking:
+		_owed = minf(_owed, after)
+		return
 	_t = minf(_t, after) if is_processing() else after
 	set_process(true)
 
@@ -173,10 +181,49 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_t -= delta
-	if _t > 0.0:
+	if _t > 0.0 or _looking:
 		return
-	refresh()
+	_look_again()
+
+
+## The rows asked again over as many frames as they take, [constant PIECE_MS] of each: the sections ticked and the walk taken on
+## at once, then each section's answers worked out a piece at a time ([method PipelineSection.pieces]), and all shown together. A
+## [method refresh] meanwhile shows them itself, and this one is dropped.
+func _look_again() -> void:
+	_looking = true
+	_turn += 1
+	var turn := _turn
+	for s: Variant in sections():
+		(s as PipelineSection).tick()
+	_walk()
+	var look := Glance.new()
+	var began := Time.get_ticks_usec()
+	for s: PipelineSection in sections():
+		var pieces: Array[Callable] = []
+		if s.alive():
+			look.open()
+			pieces = s.pieces()
+			look.close()
+		for piece in pieces:
+			if Time.get_ticks_usec() - began > PIECE_MS * 1000.0:
+				await get_tree().process_frame
+				if turn != _turn or not is_inside_tree():
+					return
+				began = Time.get_ticks_usec()
+			if not s.alive():
+				break
+			look.open()
+			piece.call()
+			look.close()
+	_looking = false
+	_shown_by(look)
+	look.open()
 	_rest()
+	look.close()
+	if _owed < INF:
+		var after := _owed
+		_owed = INF
+		owe(after)
 
 
 ## A section, under the ones handed before it - the order of the note's cards, so what writes the words
@@ -452,12 +499,25 @@ func group_names() -> Array:
 ## Each refresh: what ended is landed, Generate walks on, and the list says where everything stands -
 ## built again only when what it lists has changed, since a rebuild under a press loses the press.
 func refresh() -> void:
-	var all := sections()
-	for s: Variant in all:
+	_turn += 1
+	_looking = false
+	for s: Variant in sections():
 		(s as PipelineSection).tick()
 	_walk()
+	_shown_by(Glance.new())
 	if not is_processing() and busy():
 		owe(EVERY)
+
+
+# The rows shown as [param look] finds them.
+func _shown_by(look: Glance) -> void:
+	look.open()
+	_show_all()
+	look.close()
+
+
+func _show_all() -> void:
+	var all := sections()
 	var shown := all.filter(func(s: PipelineSection) -> bool: return s.shown())
 	# (what is made by itself joins a list there is, and raises no card of its own)
 	if not shown.any(func(s: PipelineSection) -> bool: return s.walked()):

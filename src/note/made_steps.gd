@@ -94,13 +94,23 @@ func take(named: String, rows: Dictionary, by: Object, card: Object = null) -> v
 func listed() -> Array:
 	if not _alive():
 		return []
-	return maker.call(&"made_steps")
+	return Glance.once([self, "listed"], Callable(maker, &"made_steps")) as Array
+
+
+## A row at a time: its steps listed here, so each is a piece of its own.
+func pieces() -> Array[Callable]:
+	var out: Array[Callable] = [shown]
+	if shown():
+		for step: Variant in listed():
+			out.append(row_of.bind(String(step)))
+	out.append_array([missing, busy, remakes, line] as Array[Callable])
+	return out
 
 
 func shown() -> bool:
 	if not _alive():
 		return false
-	return bool(maker.call(&"made_shown")) if _has["made_shown"] else not listed().is_empty()
+	return bool(Glance.once([self, "shown"], Callable(maker, &"made_shown"))) if _has["made_shown"] else not listed().is_empty()
 
 
 func rows() -> Array:
@@ -112,6 +122,10 @@ func rows() -> Array:
 
 ## [param step]'s row: where it stands as its maker says, and the rest as its step's row says.
 func row_of(step: String) -> PipelineRow:
+	return Glance.once([self, "row", step], _row_of.bind(step)) as PipelineRow
+
+
+func _row_of(step: String) -> PipelineRow:
 	var key := _row_key(step)
 	var row: Dictionary = step_rows.get(key, {})
 	var r := PipelineRow.new(step, String(row.get("label", step)), String(row.get("group", "")))
@@ -198,7 +212,7 @@ func busy() -> bool:
 	if not _alive():
 		return false
 	if _has["made_busy"]:
-		return bool(maker.call(&"made_busy"))
+		return bool(Glance.once([self, "busy"], Callable(maker, &"made_busy")))
 	for r: Variant in rows():
 		if (r as PipelineRow).state == "running" or (r as PipelineRow).state == "queued":
 			return true
@@ -209,7 +223,7 @@ func missing() -> bool:
 	if not _alive():
 		return false
 	if _has["made_missing"]:
-		return bool(maker.call(&"made_missing"))
+		return bool(Glance.once([self, "missing"], Callable(maker, &"made_missing")))
 	for r: Variant in rows():
 		if wants(r as PipelineRow, step_rows.get(_row_key((r as PipelineRow).key), {})):
 			return true
@@ -227,7 +241,7 @@ func tick() -> void:
 
 
 func line() -> String:
-	return String(maker.call(&"made_line")) if _alive() and _has["made_line"] else ""
+	return String(Glance.once([self, "line"], Callable(maker, &"made_line"))) if _alive() and _has["made_line"] else ""
 
 
 func export_blocked() -> String:
@@ -261,7 +275,7 @@ func remake() -> void:
 
 
 func _remade() -> Array:
-	return maker.call(&"made_remakes") if _alive() and _has["made_remakes"] else []
+	return Glance.once([self, "remakes"], Callable(maker, &"made_remakes")) as Array if _alive() and _has["made_remakes"] else []
 
 
 func group_said(group: String) -> String:

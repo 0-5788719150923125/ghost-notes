@@ -9,10 +9,19 @@ class_name RenderAudit
 ##
 ## The run ([method watch], [method finish]) and the app ([method read], [method ranked], [method line_of]) share only the file:
 ## `{audited, frames, from, to, length, done, findings, built}`, `findings` as [method ShowAudit.findings] gives them, `length`
-## the show's whole timeline (0 unknown) and `done` once it ended whole. Gate: tests/export/render_audit_check.gd.
+## the show's whole timeline (0 unknown) and `done` once it ended whole; `marks` where each thing stood every [constant
+## AuditReuse.EVERY] seconds ([method _mark]).
+##
+## A RUN MAY GO ON FROM A KEPT ONE ([method onto]): it plays from [constant LEAD_IN] before a mark, and there finds everything
+## where the kept run had it - the rest is played and written after what was kept - or says `parted` and stops. Gate:
+## tests/export/render_audit_check.gd.
 
 ## The least time between two writes while the run goes on (s of the machine's clock).
 const WRITE_EVERY := 1.0
+## How long before where a run goes on it begins (s): what eases and follows has come to where it would be.
+const LEAD_IN := 25.0
+## How far from its mark a thing may stand and be in the same place: meters, and the same of its own axes' tips.
+const SAME := 0.02
 
 ## The show's whole timeline (s), written as `length`: what `to` is a share of.
 var length := 0.0
@@ -27,6 +36,11 @@ var _to := -INF
 # when the file was last written (ms of the machine's clock): the first frame is written at once
 var _wrote_at := -1000000
 var _sampler: Sampler = null
+var _marks := {}                 # a moment (whole seconds, as text) -> {thing: [its place, two of its axes]}, and the eye's
+var _before := {}                # the audit it goes on from, {} for none
+var _on_from := 0.0              # ...and from when
+## Whether it found things elsewhere than the audit it was to go on from had them: the show is played whole.
+var parted := false
 
 
 ## A run of [param format], its findings kept at [param path], its show time read from [param clock] (a Callable giving
@@ -35,6 +49,14 @@ func _init(format: Node, path: String, clock: Callable) -> void:
 	_format = format
 	_path = path
 	_clock = clock
+
+
+## Go on from the audit kept at [param path] at [param from] (one of its marks).
+func onto(path: String, from: float) -> void:
+	_before = read(path)
+	_on_from = from
+	var there: Dictionary = (_before.get("marks", {}) as Dictionary).get(str(int(from)), {})
+	_audit.goes_on(there.keys().filter(func(k: String) -> bool: return k != "eye"), _before.get("built", []))
 
 
 ## Sample every frame from now on, until [method finish]: under [param host], after everything else has processed it ([Sampler]).
@@ -69,12 +91,61 @@ class Sampler extends Node:
 
 ## Frame [param frame] (a [ShowAudit] frame) audited: for a test, which hands in frames it made.
 func add(frame: Dictionary) -> void:
-	_audit.add(frame)
+	if parted:
+		return
 	var t := float(frame.get("t", 0.0))
+	_mark(t, frame)
+	if parted:
+		_write()
+		return
+	_audit.add(frame)
 	_from = minf(_from, t)
 	_to = maxf(_to, t)
 	if Time.get_ticks_msec() - _wrote_at >= int(WRITE_EVERY * 1000.0):
 		_write()
+
+
+# Where everything shown stands, kept once every EVERY seconds - and held against the audit it goes on from where that begins.
+func _mark(t: float, frame: Dictionary) -> void:
+	var key := str(int(floorf(t / AuditReuse.EVERY) * AuditReuse.EVERY))
+	if key == "0" or _marks.has(key) or t - float(key) > 0.5:
+		return
+	var there := {}
+	var things: Dictionary = frame.get("things", {})
+	for k: Variant in things:
+		if bool((things[k] as Dictionary)["shown"]):
+			there[k] = _stands((things[k] as Dictionary)["xf"])
+	if frame.get("eye") is Dictionary and (frame["eye"] as Dictionary).has("xf"):
+		there["eye"] = _stands((frame["eye"] as Dictionary)["xf"])
+	_marks[key] = there
+	if not _before.is_empty() and int(key) == int(_on_from):
+		var why := differs((_before["marks"] as Dictionary)[key], there)
+		parted = not why.is_empty()
+		print("ghost audit: at %s s %s" % [key, "all stands as it did" if why.is_empty() else "not as it did - " + why])
+
+
+static func _stands(xf: Transform3D) -> Array:
+	var out: Array = []
+	for v: Vector3 in [xf.origin, xf.basis.x, xf.basis.y]:
+		for i in 3:
+			out.append(snappedf(v[i], 0.0001))
+	return out
+
+
+## What stands otherwise in [param now] than in [param was] (two marks), "" for nothing.
+static func differs(was: Dictionary, now: Dictionary) -> String:
+	for k: Variant in was:
+		if not now.has(k):
+			return "%s is gone" % k
+	for k: Variant in now:
+		if not was.has(k):
+			return "%s is there" % k
+		var a: Array = was[k]
+		var b: Array = now[k]
+		for i in b.size():
+			if absf(float(a[i]) - float(b[i])) > SAME:
+				return "%s is elsewhere" % k
+	return ""
 
 
 func _frame() -> void:
@@ -93,9 +164,23 @@ func _write(done := false) -> void:
 	for f: Variant in _audit.findings():
 		var d: Dictionary = (f as Dictionary).duplicate()
 		d["things"] = Array(d.get("things", []))
-		found.append(d)
-	Files.write_json(_path, {"audited": answers, "frames": _audit.frame_count(), "from": _from if _from < INF else 0.0,
-		"to": _to if _to > -INF else 0.0, "length": length, "done": done, "findings": found, "built": _audit.built()})
+		if _before.is_empty() or float(d["t1"]) >= _on_from:
+			found.append(d)
+	var from := _from if _from < INF else 0.0
+	var to := _to if _to > -INF else 0.0
+	var marks := _marks
+	var frames := _audit.frame_count()
+	if not _before.is_empty():
+		found = (_before["findings"] as Array).filter(func(f: Dictionary) -> bool: return float(f["t1"]) < _on_from) + found
+		from = float(_before.get("from", 0.0))
+		to = maxf(to, _on_from)
+		marks = {}
+		for k: String in _before["marks"]:
+			if float(k) <= _on_from:
+				marks[k] = _before["marks"][k]
+		marks.merge(_marks)
+	Files.write_json(_path, {"audited": answers, "frames": frames, "from": from, "to": to, "length": length, "done": done,
+		"findings": found, "built": _audit.built(), "marks": marks, "parted": parted, "on_from": _on_from})
 	_wrote_at = Time.get_ticks_msec()
 
 

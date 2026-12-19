@@ -251,11 +251,11 @@ static func without(block: Dictionary, key: String) -> Dictionary:
 	return out
 
 
-## The path a new copy takes among [param taken]: `copy.md`, then `copy 2.md`, `copy 3.md`...
-static func new_key(taken: PackedStringArray) -> String:
+## The path a new copy takes among [param taken]: `copy.md`, then `copy 2.md`, `copy 3.md`... ([param stem] for `copy`)
+static func new_key(taken: PackedStringArray, stem := "copy") -> String:
 	var n := 1
 	while true:
-		var k := "copy.md" if n == 1 else "copy %d.md" % n
+		var k := stem + ".md" if n == 1 else "%s %d.md" % [stem, n]
 		if not taken.has(k):
 			return k
 		n += 1

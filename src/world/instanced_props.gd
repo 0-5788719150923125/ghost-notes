@@ -64,6 +64,12 @@ class Copies:
 
 
 ## The floats a MultiMesh holds for each copy: a transform's twelve, then the four of its own.
+## The name of the part that is a building's windows ([method is_window]).
+const WINDOWS := {"window": true}
+## ...of one that is a bell ([method is_bell])
+const BELLS := {"bell": true}
+## ...and of those that are a mass of leaves ([method is_leaves]).
+const LEAVES := {"leaves": true, "leaf": true, "foliage": true, "canopy": true, "needles": true}
 const STRIDE := 16
 
 
@@ -122,12 +128,38 @@ static func drawable(materials: Dictionary) -> Dictionary:
 
 ## The meshes of built prop [param built] ([method Props.build]) that a copy draws: each `{mesh, material, xform, name}` where it
 ## stands in the prop at rest, its material its own and the name that goes by - each whose shader draws a copy's own numbers
-## ([method draws_copies]).
+## ([method draws_copies]). A record that holds them already, under `copied`, answers those.
 static func meshes_of(built: Dictionary) -> Array[Dictionary]:
+	if built.has("copied"):
+		return built["copied"]
 	var out: Array[Dictionary] = []
 	var root: Node3D = built["node"]
 	_walk(root, Transform3D.IDENTITY, out)
 	return out
+
+
+## Whether the part named [param part] is a building's windows, each a room lit or dark by itself (shaders/rooms_lit.gdshaderinc).
+static func is_window(part: String) -> bool:
+	return not ColorSets.part_for(part, WINDOWS).is_empty()
+
+
+## Whether the part named [param part] is a bell, which swings as its sound rings ([Tolls]).
+static func is_bell(part: String) -> bool:
+	return not ColorSets.part_for(part, BELLS).is_empty()
+
+
+## Material [param mat] of mesh [param m] ([method meshes_of]) told where it hangs from, the middle of its top, if it is a bell.
+static func hang(mat: ShaderMaterial, m: Dictionary) -> void:
+	if not is_bell(m["name"]):
+		return
+	var box := (m["mesh"] as Mesh).get_aabb()
+	var top := box.get_center() + Vector3.UP * box.size.y * 0.5
+	mat.set_shader_parameter("hung", Vector4(top.x, top.y, top.z, 1.0))
+
+
+## Whether the part named [param part] is a mass of leaves, drawn broken as leaves are far away ([TieredProps]).
+static func is_leaves(part: String) -> bool:
+	return not ColorSets.part_for(part, LEAVES).is_empty()
 
 
 ## Whether [param shader] draws a copy's own numbers: the opaque prop shader, or one made from it ([Ornaments]) - never glass or a
@@ -161,15 +193,24 @@ static func drawn(built: Dictionary, copies: Copies, shadows := true, far := 0.0
 	holder.name = "Instanced"
 	if copies.count() == 0:
 		return holder
+	var buffers := {}
 	for m: Dictionary in meshes_of(built):
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
 		mm.mesh = m["mesh"]
 		mm.instance_count = copies.count()
-		mm.buffer = buffer(copies, m["xform"], ColorSets.part_for(m["name"], copies.parts))
-		var mat := (m["material"] as ShaderMaterial).duplicate() as ShaderMaterial
+		var part := ColorSets.part_for(m["name"], copies.parts)
+		var told: PackedFloat32Array = buffers.get_or_add([m["xform"], part], PackedFloat32Array())
+		if told.is_empty():
+			told = buffer(copies, m["xform"], part)
+			buffers[[m["xform"], part]] = told
+		mm.buffer = told
+		MadeOf.tell(mm, told)
+		var mat := PropBuilds.material_copy(m["material"] as ShaderMaterial) as ShaderMaterial
 		mat.set_shader_parameter("instanced", true)
+		mat.set_shader_parameter("window", is_window(m["name"]))
+		hang(mat, m)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mat
@@ -187,5 +228,5 @@ static func triangles(built: Dictionary, count: int) -> int:
 	for m: Dictionary in meshes_of(built):
 		var mesh: Mesh = m["mesh"]
 		for s in mesh.get_surface_count():
-			each += (mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+			each += (MadeOf.arrays(mesh, s)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	return each * count

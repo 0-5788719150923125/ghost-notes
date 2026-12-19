@@ -71,7 +71,9 @@ static func build() -> void:
 			AudioServer.add_bus(idx)
 			AudioServer.set_bus_name(idx, name)
 			AudioServer.set_bus_send(idx, &"Master")
-		AudioServer.set_bus_mute(idx, bool(row.get("mute", false)))
+		# (a process that is never heard has muted everything before this, and stays so: Boot.hushed)
+		if bool(row.get("mute", false)):
+			AudioServer.set_bus_mute(idx, true)
 		var made := {}
 		for e: Variant in row.get("effects", []):
 			var fx := _effect_of(String(e))

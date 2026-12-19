@@ -62,7 +62,7 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "What every note's panel is built from, and what it asks of the window it is in: a side panel that cannot outgrow "
      "the window and its \"+\", a component's card in its family's color and the chips over the cards, the "
      "cards a note's components bring (built from the registry's rows, attached and detached), the one list of what is "
-     "made for a note (`PipelineCard`), the Script card every "
+     "made for a note (`PipelineCard`), the Copies card every "
      "note has (its editor window and highlighter), rows drawn from a table of fields, two small controls, and `Shell` "
      "- the bottom-right row, room along the bottom edge, the way back to the notes. Above `note/` because it is a "
      "kit for a note's components."),
@@ -236,6 +236,9 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--audio", "<path>",
      "Load this song (`.wav` / `.mp3` / `.ogg` / `.flac`; FLAC is transcoded via ffmpeg) and start straight on it, "
      "past the notes list.", False),
+    ("--successor", "<folder>",
+     "Get ready out of sight and take the running app's place, spoken with by files in this folder (`Successor` starts it).",
+         False),
     ("--scene", "<name|N>", "Pin one scene for authoring (by script-name substring or registry index).", False),
     ("--format", "<name>",
      "What the show is carried on for this run: `full` (one scene filling the frame) or `comic` (a comic page). "
@@ -243,6 +246,9 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--filter", "<k=v,...>",
      "The look over the whole picture for this run - `--filter monochrome=1,static=0.3`, or `--filter none`. Overrides "
      "the remembered set; see [filters.md](filters.md).", False),
+    ("--world-look", "<k=v,...>",
+     "What a 3D world is drawn in for this run - `--world-look contours=0.5,hatching=0.5,ink=#101020,flare=0.4`. Overrides "
+     "the remembered one, as `--filter` does.", False),
     ("--tonemap", "<key[=exposure,contrast,saturation]>",
      "The tonemapper for this run and its adjustments - `--tonemap agx=0.75,0.95,0.9`. Overrides the remembered one, as "
      "`--filter` does the filters: a stretch rendered again in the look it was first made in.", False),
@@ -339,6 +345,11 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--audit-file", "<path>",
      "With `--audit-run`: where the run keeps what the show audit finds, written as it goes and whole at its end "
      "(`src/export/render_audit.gd`). An export audits nothing.", True),
+    ("--audit-onto", "<path>",
+     "With `--audit-run`: the findings of the audit it goes on from, kept up to `--audit-from` (`src/export/audit_reuse.gd`).",
+         True),
+    ("--audit-from", "<seconds>",
+     "With `--audit-onto`: the moment it goes on from, where everything must stand as that audit had it.", True),
     ("--audit-run", "",
      "With `--export`: an audit run - the render headless with nothing recorded, its clock counted from frames as fast as "
      "they come and the player never started, its show audited into `--audit-file` (`src/export/audit_steps.gd`).", True),
@@ -359,13 +370,12 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--showcase", "<work dir>",
      "Marks the README animation's Movie Maker recording (set by `Showcase`): plays the showcase note read-only and "
      "quits.", True),
-    ("--defaults-snapshot", "",
-     "Write the defaults the code falls back on as a new snapshot (`data/defaults/<hash>.yaml`) where none holds them, name "
-     "it the current one (`data/defaults/current.txt`), move every note onto it, take away every other snapshot no note "
-     "names and quit (`src/app/note_defaults.gd`). A development launch runs it by itself (`src/app/auto_docs.gd`).", False),
+    ("--write-defaults", "",
+     "Write what a note holds where it says nothing (`data/defaults.yaml`) from the code's own defaults, where it differs, and "
+     "quit (`src/app/note_defaults.gd`). A development launch runs it by itself (`src/app/auto_docs.gd`).", False),
     ("--rewrite-notes", "[path ...]",
-     "Write the notes named, else every note listed, once as a note keeps them now - each thing one entry, stamped with the "
-     "first defaults, only what differs - what each was kept in its history first, and quit (`src/app/note_rewrite.gd`).",
+     "Write the notes named, else every note listed, once as a note keeps them now - each thing one entry, "
+     "only what differs - what each was kept in its history first, and quit (`src/app/note_rewrite.gd`).",
      False),
     ("--rewrite-props", "",
      "Write every prop file in the library once as a prop is kept now - a folder of its versions - each read back before its "

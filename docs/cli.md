@@ -8,9 +8,11 @@ Ghost's own flags follow the Godot separator: `godot --path . -- <ghost flags>`.
 | Flag | Argument | Description | |
 | --- | --- | --- | --- |
 | `--audio` | `<path>` | Load this song (`.wav` / `.mp3` / `.ogg` / `.flac`; FLAC is transcoded via ffmpeg) and start straight on it, past the notes list. |  |
+| `--successor` | `<folder>` | Get ready out of sight and take the running app's place, spoken with by files in this folder (`Successor` starts it). |  |
 | `--scene` | `<name\|N>` | Pin one scene for authoring (by script-name substring or registry index). |  |
 | `--format` | `<name>` | What the show is carried on for this run: `full` (one scene filling the frame) or `comic` (a comic page). Overrides the remembered setting; see [formats.md](formats.md). |  |
 | `--filter` | `<k=v,...>` | The look over the whole picture for this run - `--filter monochrome=1,static=0.3`, or `--filter none`. Overrides the remembered set; see [filters.md](filters.md). |  |
+| `--world-look` | `<k=v,...>` | What a 3D world is drawn in for this run - `--world-look contours=0.5,hatching=0.5,ink=#101020,flare=0.4`. Overrides the remembered one, as `--filter` does. |  |
 | `--tonemap` | `<key[=exposure,contrast,saturation]>` | The tonemapper for this run and its adjustments - `--tonemap agx=0.75,0.95,0.9`. Overrides the remembered one, as `--filter` does the filters: a stretch rendered again in the look it was first made in. |  |
 | `--show-settings` | `<path>` | The show settings for this run (the format, frame, look, subtitles, tonemapper, camera, bookends, pacing, hand), from a file the exporter writes as Export is pressed (`Director.write_show_settings`), in place of `user://ghost.cfg`'s, which hold whatever note was opened last. |  |
 | `--live-tap` |  | Record what the mixer actually plays - the Master bus, the last two minutes - to user://synth/live_tap.wav when ghost quits. For when what you hear and what a measurement says disagree. |  |
@@ -42,6 +44,8 @@ Ghost's own flags follow the Godot separator: `godot --path . -- <ghost flags>`.
 | `--update-smoke-hold` |  | Keep the exported app running briefly while the updater's replacement path is tested. | _internal_ |
 | `--fault-file` | `<path>` | With `--export`: where the render says why it stopped itself - its frames no longer being drawn (a window hidden or a screen locked, on a desktop), or it came up off its virtual display - for the exporter to show instead of saving stills (`src/export/render_watch.gd`). | _internal_ |
 | `--audit-file` | `<path>` | With `--audit-run`: where the run keeps what the show audit finds, written as it goes and whole at its end (`src/export/render_audit.gd`). An export audits nothing. | _internal_ |
+| `--audit-onto` | `<path>` | With `--audit-run`: the findings of the audit it goes on from, kept up to `--audit-from` (`src/export/audit_reuse.gd`). | _internal_ |
+| `--audit-from` | `<seconds>` | With `--audit-onto`: the moment it goes on from, where everything must stand as that audit had it. | _internal_ |
 | `--audit-run` |  | With `--export`: an audit run - the render headless with nothing recorded, its clock counted from frames as fast as they come and the player never started, its show audited into `--audit-file` (`src/export/audit_steps.gd`). | _internal_ |
 | `--bake-from` | `<path>` | With `--use-bake`: the file whose spectrum cache is read or kept, where the render plays a copy of it (an audit run). | _internal_ |
 | `--virtual-display` |  | With `--export`: the exporter put the render on a display of its own (xvfb-run); a render that came up anywhere but X11 stops itself. | _internal_ |
@@ -50,8 +54,8 @@ Ghost's own flags follow the Godot separator: `godot --path . -- <ghost flags>`.
 | `--bake-file` | `<path>` | Explicit spectrum-bake cache for a render (implies `--use-bake`). | _internal_ |
 | `--showcase-now` |  | Record the README's animation (`docs/showcase.webp`) now, stale or not, and quit; pairs with `--headless`. A development launch records it by itself when what it shows has changed (`src/app/showcase.gd`). |  |
 | `--showcase` | `<work dir>` | Marks the README animation's Movie Maker recording (set by `Showcase`): plays the showcase note read-only and quits. | _internal_ |
-| `--defaults-snapshot` |  | Write the defaults the code falls back on as a new snapshot (`data/defaults/<hash>.yaml`) where none holds them, name it the current one (`data/defaults/current.txt`), move every note onto it, take away every other snapshot no note names and quit (`src/app/note_defaults.gd`). A development launch runs it by itself (`src/app/auto_docs.gd`). |  |
-| `--rewrite-notes` | `[path ...]` | Write the notes named, else every note listed, once as a note keeps them now - each thing one entry, stamped with the first defaults, only what differs - what each was kept in its history first, and quit (`src/app/note_rewrite.gd`). |  |
+| `--write-defaults` |  | Write what a note holds where it says nothing (`data/defaults.yaml`) from the code's own defaults, where it differs, and quit (`src/app/note_defaults.gd`). A development launch runs it by itself (`src/app/auto_docs.gd`). |  |
+| `--rewrite-notes` | `[path ...]` | Write the notes named, else every note listed, once as a note keeps them now - each thing one entry, only what differs - what each was kept in its history first, and quit (`src/app/note_rewrite.gd`). |  |
 | `--rewrite-props` |  | Write every prop file in the library once as a prop is kept now - a folder of its versions - each read back before its file is moved aside to the library's `rewritten/things/`, and quit (`src/app/prop_rewrite.gd`). |  |
 | `--bake-song` | `<path>` | Export subprocess: the song to analyze. | _internal_ |
 | `--bake-out` | `<path>` | Export subprocess: where to write the bake cache. | _internal_ |

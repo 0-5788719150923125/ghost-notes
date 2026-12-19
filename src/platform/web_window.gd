@@ -8,10 +8,13 @@ extends Node
 ##   var err: String = await w.open("https://...")          # "" once the window is up
 ##   var got: Variant = await w.run("document.title")       # null where the page gave nothing
 ##   w.close()
+##   err = await w.by_hand("https://...")                   # the person's alone, till they close it: no program at the other end
 ##
-## It speaks the browser's own DevTools protocol over a socket on 127.0.0.1, at a port the browser picks and writes in its
-## profile (`DevToolsActivePort`). The window is an ordinary one, in sight, its address bar shown: the person signs in, answers
-## what the site asks and presses what only a person should. Nothing hides from a site that a program is at the other end.
+## It speaks the browser's own DevTools protocol over a socket on 127.0.0.1, at a port the browser picks and writes in its profile
+## (`DevToolsActivePort`). The window is an ordinary one, in sight, its address bar shown: the person signs in, answers what the
+## site asks and presses what only a person should. Nothing hides from a site that a program is at the other end, and some refuse
+## a sign-in there (Google's "this browser or app may not be secure"): a sign-in is made [method by_hand], in the same browser on
+## the same profile started with no socket, and is there when it is opened again.
 ##
 ## THE PROFILE IS THE SIGN-IN: its folder is the owner's alone (0700) and its cookies are read for one thing, when they lapse
 ## ([method cookie_until]); no value leaves the browser. They are kept with no system keyring (`--password-store=basic`), or a
@@ -24,6 +27,7 @@ extends Node
 signal gone
 
 const BROWSER := "browser"
+const NO_BROWSER := "this needs Chromium, Chrome, Brave or Edge on this machine (⚙ Setup says how to install one)"
 ## How long the browser may take to start, and an answer to come, in seconds.
 const START_WAIT := 30.0
 const ANSWER_WAIT := 20.0
@@ -40,6 +44,7 @@ var _session := ""
 var _seq := 0
 var _answers := {}              # id -> the reply, for who waits for it
 var _closing := false
+var _hand := 0                   # the browser open [method by_hand], 0 for none
 
 
 ## The browser's program on this machine, "" where there is none.
@@ -60,11 +65,63 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	let_go()
 	_drop()
 
 
 func is_open() -> bool:
 	return _ws != null and not _session.is_empty()
+
+
+## Is a window open that only the person works ([method by_hand])?
+func in_hand() -> bool:
+	return _hand > 0
+
+
+## Open [param url] for the person alone and wait until they close the window: "" then, else why not. Ghost can neither read nor
+## fill it. [method let_go] closes it for them.
+func by_hand(url: String) -> String:
+	await close()
+	var prog := program()
+	if prog.is_empty():
+		return NO_BROWSER
+	_hand = Subprocess.start_logged(prog, _args(_folder(), url, false), "user://logs/browser.log", BROWSER)
+	if _hand <= 0:
+		_hand = 0
+		return "the browser did not start"
+	while _hand > 0 and Subprocess.alive(_hand):
+		await get_tree().process_frame
+	_hand = 0
+	return ""
+
+
+## Close the window open [method by_hand].
+func let_go() -> void:
+	if _hand > 0 and Subprocess.alive(_hand):
+		Subprocess.stop(_hand)
+	_hand = 0
+
+
+## What the browser is started with on the profile at [param dir], at [param url]; [param spoken]: with the socket ghost speaks
+## by.
+static func _args(dir: String, url: String, spoken: bool) -> PackedStringArray:
+	var args := PackedStringArray(["--user-data-dir=" + dir, "--password-store=basic", "--no-first-run",
+		"--no-default-browser-check", "--hide-crash-restore-bubble"])
+	if spoken:
+		args.append("--remote-debugging-port=0")
+	args.append_array(extra_args)
+	args.append(url)
+	return args
+
+
+## The profile's folder, made where there is none and the owner's alone.
+func _folder() -> String:
+	var dir := ProjectSettings.globalize_path(_profile)
+	DirAccess.make_dir_recursive_absolute(dir)
+	if OS.get_name() != "Windows":
+		FileAccess.set_unix_permissions(dir, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
+			| FileAccess.UNIX_EXECUTE_OWNER)
+	return dir
 
 
 ## Open [param url]: "" once the page is ghost's to read, else why not. A window already open goes to it.
@@ -73,20 +130,12 @@ func open(url: String) -> String:
 		return await go(url)
 	var prog := program()
 	if prog.is_empty():
-		return "this needs Chromium, Chrome, Brave or Edge on this machine (⚙ Setup says how to install one)"
-	var dir := ProjectSettings.globalize_path(_profile)
-	DirAccess.make_dir_recursive_absolute(dir)
-	if OS.get_name() != "Windows":
-		FileAccess.set_unix_permissions(dir, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
-			| FileAccess.UNIX_EXECUTE_OWNER)
+		return NO_BROWSER
+	var dir := _folder()
 	var port_file := dir.path_join("DevToolsActivePort")
 	Files.remove(port_file)
 	_closing = false
-	var args := PackedStringArray(["--user-data-dir=" + dir, "--remote-debugging-port=0", "--password-store=basic",
-		"--no-first-run", "--no-default-browser-check", "--hide-crash-restore-bubble"])
-	args.append_array(extra_args)
-	args.append(url)
-	_pid = Subprocess.start_logged(prog, args, "user://logs/browser.log", BROWSER)
+	_pid = Subprocess.start_logged(prog, _args(dir, url, true), "user://logs/browser.log", BROWSER)
 	if _pid <= 0:
 		return "the browser did not start"
 	var t0 := Time.get_ticks_msec()

@@ -346,7 +346,7 @@ func chat_for(name: String) -> TalkedOver:
 		var spec: Dictionary = l.list[j] if j >= 0 else {}
 		return {"what": "the small agent \"%s\"" % String(held["name"]), "title": l.title if l != null else "",
 			"rows": SmallAgent.told_rows(spec), "kinds": SmallAgent.told_routines(spec), "makers": SmallAgent.told_makers(),
-			"parts": [], "marks": [], "has_parts": false, "has_marks": false}
+			"flies": SmallAgent.flies(spec), "parts": [], "marks": [], "has_parts": false, "has_marks": false}
 	return chat
 
 

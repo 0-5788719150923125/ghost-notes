@@ -26,14 +26,16 @@ var _own := {}
 var _kept := {}
 
 
-## Whether [param format] can be sampled: it answers `audit_things()`, or a part of it does (a format made of parts: its `parts`).
+## Whether [param format] can be sampled: it answers `audit_things()`, or a part of it does (a format made of parts: its `parts`)
+## that has something to answer with (its `audits()`, where it says).
 static func answers(format: Object) -> bool:
 	if format == null:
 		return false
 	if format.has_method("audit_things"):
 		return true
 	for p: Variant in _parts(format):
-		if (p as Object).has_method("audit_things"):
+		if (p as Object).has_method("audit_things") \
+			and (not (p as Object).has_method("audits") or bool((p as Object).call("audits"))):
 			return true
 	return false
 

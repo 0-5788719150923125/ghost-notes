@@ -1,0 +1,14 @@
+{"label": "How an overheard episode is told",
+	"blurb": "How many small stories are overheard in one episode, how many people are in each, and whether they follow one another or cross.",
+	"salt": "vignettes",
+	"gives": {
+		"vignettes": {
+			"one_of": [[{"plots": 1, "people": {"one_of": [[2, 5.0], [3, 2.0], [1, 1.0]]}, "crossing": 0, "touch": 0}, 3.0],
+				[
+					{"plots": 2, "people": 2,
+						"crossing": {"one_of": [[0, 1.0], [1, 2.0]]},
+						"touch": {"one_of": [[0, 1.0], [1, 1.0]]}}, 4.0],
+				[
+					{"plots": 3, "people": 2,
+						"crossing": {"one_of": [[0, 2.0], [1, 1.0]]},
+						"touch": {"one_of": [[0, 1.0], [1, 1.0]]}}, 3.0]]}}}

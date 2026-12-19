@@ -11,10 +11,11 @@ class_name ShadersAhead
 ## They are off until a material first needs them, and are then loaded for every shader there is, in that frame. Asked for before
 ## a show's shaders load, each shader's are loaded with it, on the worker that loads it.
 ##
-## And while nothing is going on ([member resting]: the notes list is up, and nobody has touched a key or the mouse for [constant
-## STILL]) it loads the app's shaders, one at a time. A shader kept in the engine's cache is taken out of it on the app's thread,
-## whoever asks, up to most of a second for a large one: spent on a picture that stands still, nobody sees it. After them, every
-## look the shows here have been drawn with ([LooksSeen]), which it takes note of at [constant LOOKS_AT] of each show.
+## And while nobody is at the app ([member resting]: the notes list is up, and its window is not the one in use, or no key or
+## mouse has been touched for [constant STILL]) it loads the app's shaders, one at a time. A shader kept in the engine's cache is
+## taken out of it on the app's thread, whoever asks, up to most of a second for a large one: never as the app has just come up,
+## when whoever opened it is about to press something. A show opened before they are loaded loads its own. After them, every look
+## the shows here have been drawn with ([LooksSeen]), which it takes note of at [constant LOOKS_AT] of each show.
 ##
 ## Use: one, made as the app starts and told the stage once there is one; an export needs none, since nobody waits on its frames.
 
@@ -26,8 +27,10 @@ const ASKING := 4
 const SHADERS := "res://shaders"
 ## Loaded before the others: what most shows are drawn with, and the longest to load.
 const SOONEST := ["prop.gdshader", "table_top.gdshader", "table_textile.gdshader"]
-## No key and no mouse for this long (s) and the app is taken to be looked at, not used.
-const STILL := 0.6
+## No key and no mouse for this long (s) and nobody is taken to be at the app; with its window not the one in use, [constant
+## AWAY].
+const STILL := 30.0
+const AWAY := 4.0
 ## How long after it is first drawn a show is looked at (s): what it is made of comes in over its first minutes.
 const LOOKS_AT: Array[float] = [8.0, 30.0, 90.0, 240.0]
 
@@ -35,6 +38,9 @@ const LOOKS_AT: Array[float] = [8.0, 30.0, 90.0, 240.0]
 var stage: SubViewport = null
 ## Whether it may load shaders now: nothing on the screen is moving.
 var resting := false
+## How long it waits: [constant STILL] and [constant AWAY], or a test's own.
+var still_for := STILL
+var away_for := AWAY
 
 var _asked := 0
 var _still := 0.0
@@ -94,7 +100,7 @@ func _process(delta: float) -> void:
 		render_target_update_mode = mode
 	# (a frame that loaded one is a long one: counted as a short one, or the next would follow it at once)
 	_still += minf(delta, 0.05)
-	if resting and _asked >= ASKING and _still >= STILL:
+	if resting and _asked >= ASKING and _still >= (still_for if get_tree().root.has_focus() else away_for):
 		if not _left.is_empty():
 			var made_of := ShaderMaterial.new()
 			made_of.shader = load(SHADERS.path_join(_left[0])) as Shader

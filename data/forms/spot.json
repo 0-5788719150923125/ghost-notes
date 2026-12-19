@@ -1,6 +1,8 @@
 {"name": {"label": "Name", "blurb": "What it is called.", "type": "text", "line": true, "default": "", "at": ["name"]},
 	"asks": {"label": "Asks", "blurb": "What it asks, or what is done at it.", "type": "text", "line": true, "default": "",
 		"at": ["asks"]},
+	"cast": {"label": "Heard", "blurb": "Who is heard in it, and where they are; whoever the brief has where it says nothing.",
+		"type": "text", "line": true, "default": "", "at": ["cast"]},
 	"comes": {"label": "Comes", "blurb": "How what lies there comes; drawn where it says nothing.", "type": "choice",
 		"options": ["dealt", "swept", "searched"], "at": ["comes"]},
 	"lies": {"label": "Lies", "blurb": "How it lies; upright where it says nothing.", "type": "choice", "options": ["sideways"],

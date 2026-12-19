@@ -1,0 +1,7 @@
+{"line": "A flag on a tall pole, which streams downwind. Parts: cloth, pole.",
+	"materials": {"cloth": {"color": "#ffffff", "kind": "fabric"}, "pole": {"color": "#d8d2c4", "kind": "wood"}},
+	"name": "a flag on a tall pole",
+	"thing": {"name": "flag",
+		"parts": [{"material": "pole", "profile": [[0, 0], [4, 0], [2.8, 294], [0, 294]], "shape": "lathe", "sides": 6},
+			{"at": [0, 292, 0], "material": "pole", "profile": [[0, 0], [4, 4], [0, 8]], "shape": "lathe", "sides": 5},
+			{"at": [0, 288, 0], "cloth": {"held": "side"}, "material": "cloth", "shape": "cloth", "size": [112, 70]}]}}

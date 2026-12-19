@@ -172,6 +172,20 @@ func _along() -> void:
 		else -1.0))
 	var both := Layouts.points({"use": "along", "points": [[0.0, 0.0], [20.0, 0.0]], "spacing": 2.0, "side": 1.0}, 1)
 	_ok(both.count() == 22, "with a side, two rows")
+	var line := {"use": "along", "points": [[0.0, 0.0], [400.0, 0.0]], "spacing": 2.0, "side": 1.0}
+	var whole := Layouts.points(line, 1)
+	line.merge({"gaps": 0.6, "stray": [0.5, 3.0]})
+	var loose := Layouts.points(line, 1)
+	var share := float(loose.count()) / float(whole.count())
+	_ok(share > 0.28 and share < 0.52, "a line's gaps leave some of it out (%.2f left)" % share)
+	var least := INF
+	var most := 0.0
+	for q in loose.at:
+		least = minf(least, absf(q.y))
+		most = maxf(most, absf(q.y))
+	_ok(least > 0.99 and most > 2.5 and most < 4.01, "what strays stands away from the line, never on it (%.2f to %.2f)"
+		% [least, most])
+	_ok(whole.at.size() > 0 and absf(absf(whole.at[0].y) - 1.0) < 0.001, "CONTROL: without them each stands in its place")
 
 
 func _same() -> void:

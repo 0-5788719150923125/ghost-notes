@@ -16,6 +16,7 @@ class_name KeysWindow
 const SECTIONS := [
 	["Anywhere", [
 		["F1", "These shortcuts"],
+		["F5", "A fresh Ghost Notes, with the code as it is now: it gets ready out of sight, then takes this one's place"],
 		["F11", "Full screen"],
 		["Ctrl + =  /  −", "Interface larger / smaller"],
 		["Ctrl + 0", "Interface at this screen's size"],

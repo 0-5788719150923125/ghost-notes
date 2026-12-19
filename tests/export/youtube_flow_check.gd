@@ -843,7 +843,7 @@ func _card_sign_in() -> bool:
 	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
 	card.set("exporter", ex)
 	holder.add_child(card)
-	# bound to a Script card, as every panel binds its own (YouTubeCard.name_from), kept in no file
+	# bound to a Copies card, as every panel binds its own (YouTubeCard.name_from), kept in no file
 	var names: VBoxContainer = (load("res://src/ui/script_writer.gd") as GDScript).new()
 	names.call("setup", "youtube_flow_check", PackedStringArray(), "note")
 	(names.get("doc") as VBoxContainer).set("_sync", false)

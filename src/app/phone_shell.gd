@@ -9,7 +9,10 @@ class_name PhoneShell
 ## A file comes in or goes out through the system's picker: Import… copies a note from anywhere the phone
 ## can reach into `user://notes/`, and Export… writes one back out (on Android the picker hands back a
 ## `content://` address, which [FileAccess] reads and writes since Godot 4.6). No permission is asked for.
-## On the desktop (`--handheld`) the picker is the in-window dialog.
+## On the desktop (`--handheld`) the picker is the in-window dialog, and what a phone cannot do is answered as on one
+## ([member Deps.platform_override]).
+##
+## Every note is listed, whatever it is made of: one with parts a phone cannot run is gray and opens for its words.
 ##
 ## The list is the desktop's: the same [NoteGrid] of square notes at [constant SCALE] - two columns on a
 ## phone's width, the search above them, and icons for New and Import…. A tap opens a note; a drag scrolls.
@@ -35,9 +38,22 @@ var _body: TextEdit
 var _note: String:
 	get:
 		return _editor.path if _editor != null else ""
+var _posing := false            # a desktop answering as a phone
 var _picker_mode := ""          # "import" or "export" while a picker is up
 ## What back does on the list ([method leave]); a test's seam, so a back there does not end the test.
 var leave_for_test := Callable()
+
+
+func _enter_tree() -> void:
+	if Capabilities.desktop() and Deps.platform_override.is_empty():
+		Deps.platform_override = "android"
+		_posing = true
+
+
+func _exit_tree() -> void:
+	if _posing:
+		Deps.platform_override = ""
+		_posing = false
 
 
 func _ready() -> void:

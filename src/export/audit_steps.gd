@@ -16,9 +16,11 @@ class_name AuditSteps
 ## spectrum is the take's, baked once and kept for the next run (`--bake-from`). It runs beside the app at the lowest priority.
 ##
 ## What it found is the episode's: `audit.json` in its folder ([constant FILE], as [RenderAudit] writes it) and what it was made
-## from beside it ([constant OF]: each file it read, by what it held) - STALE once one of them holds something else (a file
-## written again as it was is not a change). What is running is kept by the episode's folder ([member _runs]), so a panel built
-## anew over the note takes up a run under way. Stop ends it; what it found so far is kept, said as stopped.
+## from beside it ([constant OF], [AuditReuse]) - STALE once something that moves a thing is other than it was. IT BRINGS ITSELF
+## UP TO DATE: missing, stale or ended short, it is played by itself once what it is made from has settled and nothing else is
+## running (never in a test), from the moment that changed, or where it stopped, all before it kept ([method RenderAudit.onto]).
+## What is running is kept by the episode's folder ([member _runs]), so a panel built anew over the note takes up a run under way.
+## Stop ends it; what it found so far is kept, said as stopped.
 ##
 ## Test: tests/export/audit_steps_check.gd.
 
@@ -34,28 +36,36 @@ const STEPS := {
 const FILE := "audit.json"
 const OF := "audit_of.json"
 ## The episode's files an audit is made from, besides its note and the take's sidecar.
-const READS := ["own.json", "plan.json", "script.md"]
+const READS := ["own.json", "plan.json", "table.json", "game.json", "acting.json"]
 ## Where a run's scratch is kept (the take's copy, the show's settings, the storyboard), a folder for each episode.
 const SCRATCH := "user://audit"
+## What is made from goes unchanged this long before a run begins by itself (ms).
+const SETTLED_MS := 15000
 ## How far before what it found the ▶ takes the stage (s).
 const LEAD := 1.0
 
 ## The section it hands the Pipeline card.
 var section: MadeSteps
 ## What it asks of the panel: `feed` () -> EpisodeFeed, `note` () -> String (the note's path), `blocked` () -> String (why an
-## export may not be made yet), `take` () -> Dictionary (the take an export plays now: `{take, side}`, or `{error}`), `plan` ()
-## -> Dictionary (the show's plan, [method Exporter.board_arg]).
+## export may not be made yet), `quiet` () -> bool (nothing else is running), `take` () -> Dictionary (the take an export plays
+## now: `{take, side}`, or `{error}`), `plan` () -> Dictionary (the show's plan, [method Exporter.board_arg]).
 var host := {}
 
 ## Each episode folder's run under way: `{pid, scratch}`, or `{preparing: true}` while its take is copied.
 static var _runs := {}
 ## Why each episode folder's last run could not start or ended short, until another starts.
 static var _why := {}
+## What each episode folder's last run was of, where it was stopped, failed or could not start: none begins by itself until that
+## changes.
+static var _left := {}
 
 var _read_at := {}               # a file -> the time it changed when last read ([method _json])
 var _read := {}                  # ...and what it held
-var _sum_at := {}                # a file -> the time it changed when its digest was worked out ([method _digest])
-var _sum := {}                   # ...and its digest
+var _from := {}                  # what an audit is made from as it stands ([method made_from])
+var _from_files := PackedStringArray()   # ...the files it was read from
+var _from_at := PackedInt64Array()       # ...and the time each changed
+var _owed := {}                  # what was owed an audit when last looked at ([method _look])
+var _owed_at := 0                # ...and since when (ms)
 
 
 ## Asking [param asks] of the panel ([member host]).
@@ -108,47 +118,39 @@ func running() -> bool:
 	return Subprocess.alive(int(run["pid"]))
 
 
-## The files an audit of the episode reads, each by what it holds (a digest, "" for none): its note, its take's sidecar and
-## [constant READS].
-func inputs() -> Dictionary:
+## What an audit of the episode is made from as it stands ([method AuditReuse.made_of]), worked out again only when a file of it
+## changed: its note, [constant READS] and its take's sidecar.
+func made_from() -> Dictionary:
 	var d := folder()
-	var out := {}
-	var files := PackedStringArray()
 	var note: Callable = host.get("note", Callable())
-	if note.is_valid():
-		files.append(String(note.call()))
 	var take := _take()
-	if not take.is_empty():
-		files.append(take.get_basename() + ".json")
+	var files := PackedStringArray([String(note.call()) if note.is_valid() else "",
+		"" if take.is_empty() else take.get_basename() + ".json"])
 	for f: String in READS:
 		files.append(d.path_join(f))
+	var at := PackedInt64Array()
 	for f: String in files:
-		if not f.is_empty():
-			out[f] = _digest(f)
-	return out
+		at.append(FileAccess.get_modified_time(f) if not f.is_empty() and FileAccess.file_exists(f) else 0)
+	if _from_files != files or _from_at != at:
+		_from_files = files
+		_from_at = at
+		var whole: Array = [AuditReuse.told(FrontMatter.read_block(FileAccess.get_file_as_string(files[0])).get("data", {})
+			as Dictionary, AuditReuse.IDLE) if at[0] > 0 else {}]
+		for i in READS.size():
+			var got := _json(files[i + 2])
+			whole.append(AuditReuse.told(got, AuditReuse.UNSEEN) if READS[i] == "plan.json" else got)
+		_from = AuditReuse.made_of(whole, _json(files[1]))
+	return _from
 
 
-## What [param path] holds, as a digest worked out again only when the file changed: "" for none.
-func _digest(path: String) -> String:
-	var at := FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0
-	if at == 0:
-		return ""
-	if int(_sum_at.get(path, -1)) != at:
-		_sum[path] = FileAccess.get_md5(path)
-		_sum_at[path] = at
-	return _sum[path]
+## The moment up to which the last audit holds: INF all of it.
+func holds_to() -> float:
+	return AuditReuse.holds_to(_json(folder().path_join(OF)), made_from())
 
 
 ## Whether what the last audit was made from has changed since.
 func stale() -> bool:
-	var d := folder()
-	var of := _json(d.path_join(OF))
-	var was: Dictionary = of.get("inputs", {}) if of.get("inputs") is Dictionary else {}
-	var now := inputs()
-	for f: String in now:
-		if String(was.get(f, "-")) != String(now[f]):
-			return true
-	return false
+	return holds_to() < INF
 
 
 ## What it found, worst first ([method RenderAudit.ranked]).
@@ -223,7 +225,7 @@ func _audit_row(r: PipelineRow) -> void:
 		elif not _blocked().is_empty():
 			r.said = "Waits for: " + _blocked()
 		else:
-			r.said = "Not run yet: it plays the episode as its export will and says what is wrong, before the export."
+			r.said = "Not run yet: it plays the episode as its export will and says what is wrong - " + _waits()
 		return
 	r.state = "stale" if stale() else "made"
 	var counts := {}
@@ -238,10 +240,18 @@ func _audit_row(r: PipelineRow) -> void:
 	if not bool(got.get("done", false)):
 		r.said += " - stopped at %s" % Clock.text(float(got.get("to", 0.0)))
 	if r.state == "stale":
-		r.said += " - the show has changed since"
+		var to := holds_to()
+		r.said += " - the show has changed since%s: %s" % [(" from " + Clock.text(to)) if to > 0.0 else "", _waits()]
+	elif not bool(got.get("done", false)):
+		r.said += ": " + _waits()
 	var cut := Episode.cut_said(int(_json(_take().get_basename() + ".json").get("cut", 0)))
 	if not cut.is_empty():
 		r.said = "⚠  %s  %s" % [cut, r.said]
+
+
+# What an audit owed waits for, in words.
+func _waits() -> String:
+	return "Generate plays it" if _left.get(folder(), {}) == made_from() else "played on its own once nothing else is running"
 
 
 func made_missing() -> bool:
@@ -275,6 +285,7 @@ func made_stop() -> void:
 	var run: Dictionary = _runs.get(d, {})
 	if run.has("pid"):
 		Subprocess.stop(int(run["pid"]))
+		_left[d] = made_from()
 		_end(d)
 
 
@@ -284,6 +295,31 @@ func made_tick() -> void:
 		var run: Dictionary = _runs[d]
 		if run.has("pid") and not Subprocess.alive(int(run["pid"])):
 			_end(d)
+	_look()
+
+
+## An audit owed begun by itself, where it may be: one at a time.
+func _look() -> void:
+	# (what runs on its own is the author's app's, never a test's)
+	if Settings.is_read_only() or Settings.is_probe_launch(OS.get_cmdline_args()) or not _runs.is_empty() or not made_shown():
+		return
+	var quiet: Callable = host.get("quiet", Callable())
+	if not quiet.is_valid() or not bool(quiet.call()) or not made_missing():
+		_owed = {}
+		return
+	var now := made_from()
+	if _left.get(folder(), {}) == now:
+		return
+	if _owed != now:
+		_owed = now
+		_owed_at = Time.get_ticks_msec()
+	elif Time.get_ticks_msec() - _owed_at >= SETTLED_MS:
+		_owed = {}
+		step_redo("audit")
+		# (not started: the take is not of the words yet, and is said again by itself, which changes what is owed)
+		if not running():
+			_left[folder()] = now
+			_why.erase(folder())
 
 
 func step_redo(step: String) -> void:
@@ -293,6 +329,7 @@ func step_redo(step: String) -> void:
 	if d.is_empty() or running():
 		return
 	_why.erase(d)
+	_left.erase(d)
 	var blocked := _blocked()
 	if not blocked.is_empty():
 		_why[d] = "Not yet - " + blocked
@@ -333,9 +370,17 @@ func _start(d: String, take: String, side: Dictionary) -> void:
 	var board := Exporter.board_arg(plan.call() if plan.is_valid() else {}, scratch.path_join("storyboard.yaml"))
 	var cache := SpectrumBake.cache_path(take)
 	var out := d.path_join(FILE)
+	# what still holds of the last audit is kept, and the run goes on from there - but where one that went on found things
+	# elsewhere
+	var was := found()
+	var before := scratch.path_join("before.json")
+	var at := 0.0 if bool(was.get("parted", false)) or not bool(was.get("audited", false)) \
+		else AuditReuse.begin_at(was, holds_to())
+	if at > 0.0 and not Files.copy(out, before).is_empty():
+		at = 0.0
 	Files.remove(out)
-	Files.write_json(d.path_join(OF), {"inputs": inputs()})
-	var args := args_of(copy, cache if FileAccess.file_exists(cache) else "", take, show, board, out)
+	Files.write_json(d.path_join(OF), made_from())
+	var args := args_of(copy, cache if FileAccess.file_exists(cache) else "", take, show, board, out, before, at)
 	var exe := OS.get_executable_path()
 	var nice := "/usr/bin/nice"
 	var pid := Subprocess.start(nice, PackedStringArray(["-n", "19", exe]) + args, "audit") \
@@ -358,14 +403,19 @@ static func fps() -> int:
 
 ## The words an audit run is launched with: the export's render of the take's copy [param copy] ([method Exporter.show_args]),
 ## its spectrum [param cache] ("" baked by the run from [param take] and kept), the show's settings at [param show], the
-## storyboard [param board], headless, as fast as its frames come, its findings written at [param out].
-static func args_of(copy: String, cache: String, take: String, show: String, board: String, out: String) -> PackedStringArray:
+## storyboard [param board], headless, as fast as its frames come, its findings written at [param out] - on from the audit kept at
+## [param before] at [param at], where that is past the start.
+static func args_of(copy: String, cache: String, take: String, show: String, board: String, out: String,
+		before := "", at := 0.0) -> PackedStringArray:
 	var args := Subprocess.own_log("audit") + PackedStringArray(["--headless"]) + Boot.project_args() \
 		+ PackedStringArray(["--fixed-fps", str(fps()), "--"])
 	args.append_array(Exporter.show_args(copy, cache, show, board))
 	if cache.is_empty():
 		args.append_array(PackedStringArray(["--use-bake", "--bake-from", take]))
 	args.append_array(PackedStringArray(["--audit-run", "--audit-file", out]))
+	if at > 0.0:
+		args.append_array(PackedStringArray(["--audit-onto", before, "--audit-from", "%.3f" % at,
+			"--from", "%.3f" % maxf(at - RenderAudit.LEAD_IN, 0.0)]))
 	return args
 
 
@@ -377,11 +427,15 @@ func _end(d: String) -> void:
 	_read_at.erase(d.path_join(FILE))
 	var scratch := String(run.get("scratch", ""))
 	if not scratch.is_empty():
-		for f: String in ["take.wav", "take.json", "show.cfg", "storyboard.yaml"]:
+		for f: String in ["take.wav", "take.json", "show.cfg", "storyboard.yaml", "before.json"]:
 			if FileAccess.file_exists(scratch.path_join(f)):
 				Files.remove(scratch.path_join(f))
 	var got := found()
-	if got.is_empty():
+	if bool(got.get("parted", false)) and d == folder():
+		print("ghost: the audit of %s plays the whole show: what came before is not as it was" % d.get_file())
+		step_redo.call_deferred("audit")
+	elif got.is_empty():
+		_left[d] = _json(d.path_join(OF))
 		_why[d] = "⚠  The audit ended before it wrote anything: its log is user://logs/audit.log."
 	elif not bool(got.get("done", false)):
 		print("ghost: the audit of %s ended at %s, short of the end" % [d.get_file(), Clock.text(float(got.get("to", 0.0)))])
@@ -392,7 +446,7 @@ func _end(d: String) -> void:
 ## second reads as unchanged).
 func forget() -> void:
 	_read_at.clear()
-	_sum_at.clear()
+	_from_at.clear()
 
 
 ## The JSON at [param path], read again only when it changed: {} for none.

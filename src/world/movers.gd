@@ -28,7 +28,11 @@ const SHAPES := {
 		"speed": {"type": "vec2", "label": "Speed", "default": [0.8, 1.4],
 			"blurb": "The least and most it goes in a second (cm): a person 0.8, a cart 1.5, a boat 3, a bird 12."},
 		"side": {"type": "vec2", "label": "To its right", "default": [0.0, 0.0],
-			"blurb": "How far to its right of the middle of its way it keeps, the least and the most (cm)."},
+			"blurb": "How far to its right of the middle of its way it keeps, the least and the most (cm): never past the edge of the street it goes down."},
+		"lane": {"type": "centimeters", "label": "Lanes", "max": 20.0, "default": 0.0,
+			"blurb": "How wide a lane is (cm): each keeps to the middle of a lane of its own, as many as its road has room for (0: it keeps `side` instead)."},
+		"park": {"type": "centimeters", "label": "Left to park in", "max": 20.0, "default": 0.0,
+			"blurb": "How much is left clear along each side of the road for what stands there (cm)."},
 		"both": {"type": "toggle", "label": "Both ways", "default": true, "blurb": "Whether half of them go the other way."},
 		"bob": {"type": "centimeters", "label": "Bobs", "max": 20.0, "default": 0.0,
 			"blurb": "How far it rises and falls as it goes (cm): a boat, a bird."},
@@ -49,6 +53,10 @@ const SHAPES := {
 const PACE := 0.03
 const ROW := 2048
 const PLACES_MOST := ROW * 1024
+## How many triangles a row that goes about may draw altogether, and one copy of it at the most: a few carts are drawn whole, a
+## thousand birds plainly.
+const FACES_ALL := 400000
+const FACES_MOST := 8000
 
 
 ## What is wrong with a row laid as [param lay] going as [param how] says (a key of [constant HOWS]), a line each.
@@ -63,7 +71,11 @@ static func problems(how: String, lay: Dictionary, at: String) -> PackedStringAr
 ## Ways [param ways] (cm; each [param up] cm over the ground) as their places one after another, [constant PACE] apart, on [param
 ## land] - over its water - or level where there is none: `{places, first, count, length, round}`, what each way's are from, how
 ## many, how long it is (m) and whether it comes back to where it began.
-static func laid(ways: Array[PackedVector2Array], up: PackedFloat32Array, land: Landform) -> Dictionary:
+##
+## A way on the ground is as high as the road there ([method Grades.bench]), each [param wide] cm wide, and goes over bridges and
+## under hills as [param carried] says.
+static func laid(ways: Array[PackedVector2Array], up: PackedFloat32Array, land: Landform, wide := PackedFloat32Array(),
+		carried: Grades.Carried = null) -> Dictionary:
 	var places := PackedVector3Array()
 	var first := PackedInt32Array()
 	var count := PackedInt32Array()
@@ -94,7 +106,11 @@ static func laid(ways: Array[PackedVector2Array], up: PackedFloat32Array, land: 
 				seg += 1
 			var p := way[seg].lerp(way[seg + 1],
 				clampf((want - gone) / maxf(way[seg].distance_to(way[seg + 1]), 0.0001), 0.0, 1.0))
-			var y := up[k] if air else (maxf(land.height_at(p.x, p.y), water) if land != null else 0.0)
+			var y := up[k] if air else (maxf(Grades.bench(land, p, wide[k] * 0.5 if k < wide.size() else 0.0), water)
+				if land != null else 0.0)
+			if not air:
+				var on := carried.level(p, (way[seg + 1] - way[seg]).normalized()) if carried != null else NAN
+				y = on if not is_nan(on) else y
 			places.append(Vector3(p.x, y, p.y) * 0.01)
 	return {"places": places, "first": first, "count": count, "length": length, "round": round}
 
@@ -160,6 +176,7 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 		var count: PackedInt32Array = ways["count"]
 		var length: PackedFloat32Array = ways["length"]
 		var round: PackedByteArray = ways["round"]
+		var wide: PackedFloat32Array = ways.get("wide", PackedFloat32Array())
 		var speed: Vector2 = Layouts._v2(told, "speed", Vector2.ONE)
 		var side: Vector2 = Layouts._v2(told, "side", Vector2.ZERO)
 		for i in copies.count():
@@ -168,9 +185,18 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 			var size := Vector3(b.x.length(), b.y.length(), b.z.length())
 			var dice := absi(hash([seed, copies.own[i], i]))
 			var back := bool(told["both"]) and dice % 2 == 1
+			# (all that go one way down one lane go at one pace, one behind another: none is run through)
+			var right := lerpf(side.x, side.y, float(dice / 2 % 997) / 997.0)
+			var lane := _num(told, "lane")
+			var which := 0
+			if lane > 0.0 and w < wide.size():
+				which = dice / 2 % RoadStrips.lanes_in(wide[w], lane, _num(told, "park"))
+				right = (float(which) + 0.5) * lane
+			var pace := float(absi(hash([seed, w, back, which])) % 991) / 991.0
+			if w < wide.size() and wide[w] > 0.0:
+				right = minf(right, maxf(wide[w] * 0.5 - box.size.x * size.x * 50.0, 0.0))
 			here.xforms.append(travelling(size if count[w] >= 2 else Vector3.ZERO,
-				lerpf(side.x, side.y, float(dice / 2 % 997) / 997.0) * 0.01,
-				lerpf(speed.x, speed.y, float(dice / 2048 % 991) / 991.0) * 0.01 * (-1.0 if back else 1.0), round[w] != 0,
+				right * 0.01, lerpf(speed.x, speed.y, pace) * 0.01 * (-1.0 if back else 1.0), round[w] != 0,
 				copies.lift[i] * 0.01, length[w], count[w], first[w], copies.on[i].y * length[w]))
 		var places: PackedVector3Array = ways["places"]
 		for i in range(0, places.size(), 7):
@@ -206,7 +232,8 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.use_colors = not asked.is_empty()
-	mm.mesh = TieredProps.reduced(TieredProps.joined(shifted))
+	mm.mesh = TieredProps.reduced(TieredProps.joined(shifted), clampi(FACES_ALL / copies.count(), TieredProps.PLAIN_MOST,
+		FACES_MOST))
 	mm.instance_count = here.count()
 	mm.buffer = TieredProps.buffer(here, asked)
 	var mmi := MultiMeshInstance3D.new()

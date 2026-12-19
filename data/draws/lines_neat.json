@@ -1,0 +1,7 @@
+{"label": "Neat",
+	"blurb": "Even runs from pole to pole down the streets, a few lines side by side with one sag, and a drop to each house.",
+	"salt": "lines neat",
+	"gives": {"//": "`lines` gives a net's numbers (LineNet.FIELDS), any of them a roll.",
+		"lines": {"through": "air",
+			"served": {"roll": [0.85, 1.0]}, "trunks": 1.0, "cross": 1.0, "side": [3, 3], "slack": [0.006, 0.009], "uneven": 0.05,
+			"room": 8}}}

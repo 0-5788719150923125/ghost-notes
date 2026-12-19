@@ -7,6 +7,9 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## Every format whose definition needs an episode has the part, and says which is playing. Controls: a document with no episode in
 ## it, one in a block the part does not read, and a format that needs none say nothing.
+##
+## Where its beats are other people's it tells the feed when the story moves, as the words are heard (control: a plan whose beats
+## say nobody tells none, and takes back what was told).
 
 func _init() -> void:
 	for key: String in Format.REGISTRY:
@@ -27,5 +30,30 @@ func _init() -> void:
 	other.free()
 	_ok(EpisodePlan.told_of("table").keys().size() == 5 and EpisodePlan.told_of("table")["block"] == "table",
 		"what a set's episodes are planned by, filled where the definition is silent (%s)" % str(EpisodePlan.told_of("table")))
+	_story()
 	print("episode_part_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILURE(S)" % _fails))
 	quit(1 if _fails > 0 else 0)
+
+
+func _story() -> void:
+	var f := Format.make("city")
+	var feed := ShowFeed.new()
+	f.feed = feed
+	var part := f.part_by("episode") as EpisodePart
+	var doc := {"source": "<!-- table: begin -->\n\nup\n\n<!-- table: work 1 -->\n\none two\n\n<!-- table: work 2 -->\n\nthree four",
+		"table": {"dir": "/tmp/a",
+			"plan": {"spread": {"positions": [{"name": "a", "cast": "Ada"}, {"name": "b", "cast": "Bo"}]}}}}
+	var words: Array = []
+	for w: String in ["up", "one", "two", "three", "four"]:
+		words.append({"text": w, "t0": float(words.size()) * 2.0, "t1": float(words.size()) * 2.0 + 0.5})
+	part.take_words(words.slice(0, 3), false)
+	part.took_document(doc, PackedStringArray(["source", "table"]))
+	_ok(feed.story == PackedVector3Array([Vector3.ZERO]) and feed.story_places == 2, "what is heard so far is told")
+	part.take_words(words, false)
+	_ok(feed.story == PackedVector3Array([Vector3.ZERO, Vector3(4.5, 1.0, 6.0)]), "...and the move once it is heard (%s)"
+		% feed.story)
+	((doc["table"] as Dictionary)["plan"] as Dictionary)["spread"] = {"positions": [{"name": "a"}, {"name": "b"}]}
+	part.took_document(doc, PackedStringArray(["table"]))
+	_ok(feed.story.is_empty() and feed.story_places == 0, "control: beats that say nobody tell nothing")
+	f.free()
+	feed.free()

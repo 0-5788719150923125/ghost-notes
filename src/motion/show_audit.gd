@@ -140,6 +140,18 @@ func built() -> Array:
 	return out
 
 
+## Going on from an audit that ended here: the pairs of [param met] (the things it had shown) were as deep in each other the first
+## time as its [param was] says ([method built]'s), and the rest of them apart - so what is inside each other now is found.
+func goes_on(met: Array, was: Array) -> void:
+	for i in met.size():
+		for j in range(i + 1, met.size()):
+			var pair := [String(met[i]), String(met[j])]
+			pair.sort()
+			_built["|".join(PackedStringArray(pair))] = 0.0
+	for b: Variant in was:
+		_built["|".join(PackedStringArray((b as Dictionary)["things"] as Array))] = float((b as Dictionary)["depth"]) * 0.01
+
+
 ## What was found, a line each, then what was as built and how many of each kind - as Table's audit says it.
 func report() -> String:
 	var lines := PackedStringArray()

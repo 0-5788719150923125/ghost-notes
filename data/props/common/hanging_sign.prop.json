@@ -1,0 +1,13 @@
+{"line": "A shop sign that swings from an iron arm out of a wall, read along the street. Parts: board, mark, iron.",
+	"materials": {"board": {"color": "#ffffff", "kind": "wood"},
+		"iron": {"color": "#3c3a3a", "kind": "metal"},
+		"mark": {"color": "#f4e6c0", "kind": "painted"}}, "name": "a shop sign that swings from an iron arm out of a wall",
+	"thing": {"name": "hanging sign",
+		"parts": [{"at": [0, 66, 0], "material": "iron", "round": 0, "shape": "box", "size": [3, 3, 84]},
+			{"at": [0, 54, -42], "material": "iron", "round": 0, "shape": "box", "size": [8, 24, 2]},
+			{"at": [0, 44, -24], "material": "iron", "round": 0, "shape": "box", "size": [2, 2, 46], "turn": [-42, 0, 0]},
+			{"at": [0, 16, 8],
+				"cloth": {"held": "top", "stiff": 1}, "material": "board", "round": 0, "shape": "box", "size": [3.5, 46, 58]},
+			{"at": [0, 39, 8],
+				"cloth": {"held": "top", "stiff": 1}, "material": "mark",
+				"profile": [[0, -2.6], [13, -2.6], [13, 2.6], [0, 2.6]], "shape": "lathe", "sides": 8, "turn": [0, 0, 90]}]}}

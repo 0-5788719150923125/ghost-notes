@@ -44,10 +44,23 @@ var _fill := Callable()      # fills [member options] the first time it is open
 var _head: HBoxContainer
 var _words: VBoxContainer
 var _x: Button
+var _tag: Label = null
 var _act := Callable()
 var _word := "Remove?"
 var _hover := false
 var _color := Color(0.72, 0.74, 0.78)
+## A color of its own, for an entry of another kind than the rest of its list: its frame is drawn in it, and stronger.
+## Transparent, its card's.
+var tint := Color.TRANSPARENT:
+	set(v):
+		tint = v
+		_style()
+## What a drag of it carries, for a list its entries are dragged out of; null for one that stays. Its click is then taken as the
+## button comes up, so a drag never opens it.
+var drags: Variant = null:
+	set(v):
+		drags = v
+		_head.set_drag_forwarding(_dragged if v != null else Callable(), Callable(), Callable())
 var _lines := 0          # how many lines its line is held to, 0 for none
 ## Opens what it is edited in, a window of its own: called by a click on it once it is selected.
 var on_open := Callable():
@@ -162,6 +175,31 @@ static func _snug(top: float) -> Button:
 	return b
 
 
+## What kind of entry it is, in a list of several: [param kind] in small words at the end of its head, they and its frame in
+## [param color].
+func set_tag(kind: String, color: Color) -> void:
+	if _tag == null:
+		_tag = Controls.label("", 10)
+		_tag.mouse_filter = Control.MOUSE_FILTER_PASS
+		# (on the name's line, and clear of the frame where no × follows)
+		_tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_tag.custom_minimum_size.y = name_label.get_combined_minimum_size().y
+		var room := StyleBoxEmpty.new()
+		room.content_margin_right = 4
+		_tag.add_theme_stylebox_override("normal", room)
+		_head.add_child(_tag)
+		_head.move_child(_tag, _words.get_index() + 1)
+	_tag.text = kind
+	_tag.add_theme_color_override("font_color", color.lightened(0.2))
+	tint = color
+
+
+## Its kind as [method set_tag] wrote it, "" for none.
+func tag() -> String:
+	return _tag.text if _tag != null else ""
+
+
 func _ready() -> void:
 	# framed in the color of the card it is on
 	var card := Card.holding(self)
@@ -227,7 +265,9 @@ func _pressed(e: InputEvent) -> void:
 		if selected or not b.double_click:
 			_clicked()              # (a double click's second press on another: the list moved under the pointer)
 		return
-	if b == null or not b.pressed or b.button_index != MOUSE_BUTTON_LEFT or not opens():
+	if b == null or b.pressed == (drags != null) or b.button_index != MOUSE_BUTTON_LEFT or not opens():
+		return
+	if drags != null and not Rect2(Vector2.ZERO, _head.size).has_point(b.position):
 		return
 	_head.accept_event()
 	open = not open
@@ -235,6 +275,16 @@ func _pressed(e: InputEvent) -> void:
 	var card := Card.holding(self)
 	if open and card != null:
 		card.reveal_part(self)
+
+
+## A drag of it begun: its name under the pointer, and what it carries.
+func _dragged(_at: Vector2) -> Variant:
+	var held := Controls.label(name_label.text)
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", Controls.box(Color(0.12, 0.12, 0.14, 0.95), 4, Color(_color, 0.8), 1))
+	box.add_child(held)
+	_head.set_drag_preview(box)
+	return drags
 
 
 func _clicked() -> void:
@@ -295,7 +345,9 @@ func _style() -> void:
 	if options == null:
 		return
 	var lit := 0.1 if selected else 0.07 if _hover and (opens() or on_open.is_valid()) else 0.05 if open else 0.03
-	var s := Controls.box(Color(1, 1, 1, lit), 4, Color(_color, 0.85 if selected else 0.45 if open or _hover else 0.28), 1)
+	var own := tint.a > 0.0
+	var edge := 0.85 if selected else 0.45 if open or _hover else 0.28
+	var s := Controls.box(Color(1, 1, 1, lit), 4, Color(tint if own else _color, minf(edge + 0.3, 1.0) if own else edge), 1)
 	s.content_margin_left = 6
 	s.content_margin_right = 2
 	s.content_margin_top = 4

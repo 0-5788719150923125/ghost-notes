@@ -44,6 +44,12 @@ func rows() -> Array:
 	return []
 
 
+## What a look at it works out, in pieces, each a moment's work (`() -> Variant`): asked one after another over several frames
+## with the same [Glance] open, so that its rows and all else the card asks of it are there at once.
+func pieces() -> Array[Callable]:
+	return [shown, rows, missing, busy, remakes, line]
+
+
 ## What the group [param group] says of itself, beside its name ("The Tower, reversed"); "" for nothing.
 func group_said(_group: String) -> String:
 	return ""

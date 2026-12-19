@@ -9,12 +9,12 @@ class_name PropMakes
 ##
 ## A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), the scene's own
 ## (neither: the desk, its top drawn from its properties, data/forms/desk.json), or none (`designed`: an agent designs each make,
-## [RoleDesign]); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is
-## `{}` (the role's own), `{kept}` (a prop kept in the library by that name, [ThingLibrary]) or `{aside: true}` (taken off: a
-## scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works
-## (`faces`, `needs`: [method missing]) cannot play the role: the role's own plays it. The Dex offers makes ([MakeShelf]); the
-## scene keeps the choice in its note. A prop refined is chosen again through [method choose_kept], the one operation every
-## scene's Props card uses: the version used checked against the role, read once.
+## [RoleDesign]); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is `{}` (the role's own), `{shipped}` (one
+## of the everyday things shipped for any scene, [method common]), `{kept}` (a prop kept in the library by that name,
+## [ThingLibrary]) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its
+## own make's). A make missing what the scene works (`faces`, `needs`: [method missing]) cannot play the role: the role's own
+## plays it. The Dex offers makes ([MakeShelf]); the scene keeps the choice in its note. A prop refined is chosen again through
+## [method choose_kept], the one operation every scene's Props card uses: the version used checked against the role, read once.
 
 ## What a book's make has, written lying open ([constant BOOK_FOLDS]): its boards and blocks boxes, its cover's faces on its front
 ## board. A `spine` part (a strip between the boards' edges, hidden while it lies open) is stood across its back when it lies
@@ -277,7 +277,7 @@ static func fitted(b: Dictionary, own: float, tall: Array) -> Dictionary:
 static func spec(role: String, choice: Dictionary, seed: int, told := {}) -> Dictionary:
 	var row: Dictionary = ROLES.get(role, {})
 	# (asked at every refresh of a row: only what plays is copied, never its versions)
-	var e := _kept_of(choice)
+	var e := _kept_of(choice) if not choice.has("shipped") else shipped(COMMON.path_join(String(choice["shipped"]) + PROP_FILE))
 	if not e.is_empty() and fits(role, e["thing"]):
 		return {"thing": lettered(role, e["thing"]), "materials": (e["materials"] as Dictionary).duplicate(true)}
 	if row.has("own"):
@@ -350,6 +350,27 @@ static func written(sp: Dictionary) -> Array:
 static func own_of(role: String, told := {}) -> Dictionary:
 	var path := String((ROLES.get(role, {}) as Dictionary).get("own", ""))
 	return shipped(path, told) if not path.is_empty() else {}
+
+
+## THE EVERYDAY THINGS shipped for any scene to stand (data/props/common/: a barrel, a stall, a flag on its pole), each a prop
+## file of its own, life size and of few triangles: its key (its file's name) -> its `line`, what it is in a few words. A
+## distribution copies one by its key ([method DistributedPart.make_for]); any choice may name one (`{shipped}`).
+static func common() -> Dictionary:
+	_owns_lock.lock()
+	if _common.is_empty():
+		for f in DirAccess.get_files_at(COMMON):
+			if f.ends_with(PROP_FILE):
+				var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(COMMON.path_join(f)))
+				if d is Dictionary:
+					_common[f.trim_suffix(PROP_FILE)] = String((d as Dictionary).get("line", ""))
+	var out := _common
+	_owns_lock.unlock()
+	return out
+
+
+const COMMON := "res://data/props/common"
+const PROP_FILE := ".prop.json"
+static var _common := {}
 
 
 ## The prop in file [param path] (a `.prop.json` of data/props/), as [method own_of] hands a role's.
@@ -590,6 +611,8 @@ static func valid(choice: Variant) -> bool:
 		return true
 	if c.has("aside"):
 		return c.size() == 1 and c["aside"] == true
+	if c.has("shipped"):
+		return common().has(String(c["shipped"]))
 	if c.has("kept"):
 		return c["kept"] is String and not String(c["kept"]).strip_edges().is_empty()
 	return false

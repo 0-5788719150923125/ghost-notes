@@ -11,6 +11,7 @@ uniform bool rest_space = false;
 // ...and one that hangs from it (a skirt) is pushed out over the limbs moving into it, as the figure's own shader does it
 #include "res://shaders/figure_drape.gdshaderinc"
 #include "res://shaders/whole_hash.gdshaderinc"
+#include "res://shaders/handed_over.gdshaderinc"
 uniform int orn = 0;
 uniform float orn_count = 8.0;
 uniform float orn_depth = 0.5;
@@ -51,6 +52,17 @@ uniform float copy_glow = 1.0;
 uniform vec4 copy_flicker = vec4(0.0);
 uniform vec4 copy_windows = vec4(0.0);
 uniform float copy_window_glow = 2.0;
+
+// Cloth ([HungCloth]), in a shader that is told of the show's moment (`CLOTH`, show_state.gdshaderinc before this): its numbers, the
+// way it faces, and whether its ground is bent through space (cloth_wind.gdshaderinc). It is held at its copy's CUSTOM0
+#ifdef CLOTH
+#include "res://shaders/cloth_wind.gdshaderinc"
+// A bell ([method InstancedProps.hang]): where it hangs from, and whether it is one.
+uniform vec4 hung = vec4(0.0);
+uniform vec4 cloth = vec4(0.0);
+uniform vec4 cloth_face = vec4(0.0, 0.0, 1.0, 0.0);
+uniform bool cloth_turned = false;
+#endif
 
 varying vec3 opos;          // the thing's own space, in pattern units
 varying vec3 cpos;          // ...in centimeters
@@ -228,14 +240,27 @@ void vertex() {
 		float shine = copy_glow * copy_flickered(own_n);
 		inst_glow *= shine;
 		inst_lit *= shine;
+#ifdef CLOTH
+		vec3 hung_v = VERTEX;
+		vec3 hung_n = NORMAL;
+		swing_by(hung, own_n, hung_v, hung_n);
+		VERTEX = hung_v;
+		NORMAL = hung_n;
+#endif
 		inst_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		inst_wnrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 		// (its floors run level as it stands, wherever its up is)
 		vec3 its_up = normalize(MODEL_MATRIX[1].xyz);
-		vec3 over = cross(its_up, vec3(0.0, 1.0, 0.0));
-		float tip = 1.0 / max(1.0 + its_up.y, 0.01);
-		inst_wpos += cross(over, inst_wpos) + cross(over, cross(over, inst_wpos)) * tip;
-		inst_wnrm += cross(over, inst_wnrm) + cross(over, cross(over, inst_wnrm)) * tip;
+		if (its_up.y > -0.9999) {
+			vec3 over = cross(its_up, vec3(0.0, 1.0, 0.0));
+			float tip = 1.0 / (1.0 + its_up.y);
+			inst_wpos += cross(over, inst_wpos) + cross(over, cross(over, inst_wpos)) * tip;
+			inst_wnrm += cross(over, inst_wnrm) + cross(over, cross(over, inst_wnrm)) * tip;
+		} else {
+			// (right upside down: turned over about x)
+			inst_wpos.yz = -inst_wpos.yz;
+			inst_wnrm.yz = -inst_wnrm.yz;
+		}
 	}
 	cpos = (rest_space ? CUSTOM0.xyz : VERTEX) * 100.0;
 	onrm = NORMAL;
@@ -370,6 +395,18 @@ void vertex() {
 			vec3 out_way = rel - fn * dot(rel, fn);
 			VERTEX += fn * lifted + out_way * lifted * flat_by.z / max(length(out_way), FLAT_CORE);
 		}
+	}
+#ifdef CLOTH
+	if (cloth.x > 0.5 && cloth_told()) {
+		vec3 by = instanced ? vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) : vec3(1.0);
+		cloth_moved(VERTEX, NORMAL, CUSTOM0.xyz, cloth, cloth_face, cloth_blow(MODEL_MATRIX, own_n, cloth_turned), by, own_n);
+	}
+#endif
+	// ...and how much of this copy is drawn another way (TieredProps)
+	shown_of = vec2(0.0, 1.0);
+	if (instanced) {
+		shown_of = handed_over(MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, INSTANCE_CUSTOM.z);
+		VERTEX *= shown_at_all(shown_of) ? 1.0 : 0.0;
 	}
 }
 

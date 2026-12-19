@@ -12,6 +12,11 @@ class_name CumulusPart
 ## flies among them. Where the format's wind blows (`weather_plan`, an Environment Wind) they go with it, as much farther than the
 ## air at the ground as their kind's `aloft` says; with none they drift on their own `drift`.
 ##
+## Over a world bent onto a ribbon (`ribbon_under`) they stand along the band instead, each over its own ground ([CumulusBand]). A
+## stretch of it that says it has clouds ([Climes]) brings its own, with no element too: then those alone stand ([method
+## brought]). Under some of them rain or snow falls, as many as the element's `falls` says. An episode may say how its clouds are
+## (its `distributions.json`'s `seen.clouds`, handed by `what_stands`): what the card's element does not set is as that says.
+##
 ## A frame moves each cloud and sets its fade and the clock: nothing is built after the clouds are laid out.
 ##
 ## Test: tests/world/cumulus_unit.gd.
@@ -42,6 +47,20 @@ var _stood := Callable()
 var _glow_image := Callable()
 var _glow_rect := Callable()
 var _weather := Callable()
+var _under := Callable()
+var _land := Callable()
+var _stands := Callable()
+var _climes := Callable()
+var _over: CumulusBand = null
+var _falling: ShaderMaterial = null
+var _falls: Array[MeshInstance3D] = []
+var _raining: Array[bool] = []
+var _share := 0.0
+# the light of the suns down a ribbon's coil (linear), black with none; a kind's grain, sharpness and billows
+var _hung := Vector3.ZERO
+var _look := Vector3.ZERO
+var _said := {}
+var _block := {}
 var _seed := 0
 var _read := false
 var _values := {}
@@ -65,14 +84,25 @@ var _glow_looks := 0
 
 
 ## The values of block [param spec]'s Billowing clouds in use (made safe, [method Surroundings.sanitize]) with the element's
-## number as `seed`; {} where it has none.
-static func cumulus_of(spec: Dictionary) -> Dictionary:
+## number as `seed`, what it does not set as the episode's own [param said] (`seen.clouds`) says; {} where there are none.
+static func cumulus_of(spec: Dictionary, said := {}) -> Dictionary:
 	for el: Variant in Surroundings.in_use(spec):
 		if String((el as Dictionary)["kind"]) == KIND:
-			var v := Surroundings.values_of(el)
+			var v := Surroundings.values_of((el as Dictionary).merged(said))
 			v["seed"] = int((el as Dictionary)["seed"])
 			return v
 	return {}
+
+
+## The clouds the stretches [param climes] of a world bring with no Billowing clouds on the card, as the episode's own [param
+## said] says they are: {} where none brings any.
+static func brought(climes: Climes.Stood, said: Dictionary, seed: int) -> Dictionary:
+	if climes == null or not climes.list.any(func(c: Climes.Clime) -> bool: return c.clouds > 0.0):
+		return {}
+	var v := Surroundings.values_of({"kind": KIND, "seed": seed}.merged(said))
+	v["seed"] = seed
+	v["brought"] = true
+	return v
 
 
 ## The band the clouds fill (m), empty with none.
@@ -88,6 +118,14 @@ func took_parts() -> void:
 	_glow_rect = Callable(glows, "glow_rect") if glows != null else Callable()
 	var winds: Object = format.answerer("weather_plan")
 	_weather = Callable(winds, "weather_plan") if winds != null else Callable()
+	var bands: Object = format.answerer("ribbon_under")
+	_under = Callable(bands, "ribbon_under") if bands != null else Callable()
+	var lands: Object = format.answerer("land_under")
+	_land = Callable(lands, "land_under") if lands != null else Callable()
+	var stands: Object = format.answerer("what_stands")
+	_stands = Callable(stands, "what_stands") if stands != null else Callable()
+	var skies: Object = format.answerer("climes_over")
+	_climes = Callable(skies, "climes_over") if skies != null else Callable()
 
 
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
@@ -96,9 +134,33 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 		_seed = int(told["seed"])
 	if changed.has("environment") or not _read:
 		_read = true
-		_values = cumulus_of(Surroundings.sanitize(doc.get("environment", {})))
-		_take()
-		_paint()
+		_block = Surroundings.sanitize(doc.get("environment", {}))
+		_say()
+
+
+func _say() -> void:
+	_values = cumulus_of(_block, _said)
+	if _values.is_empty():
+		_values = brought(_climes.call() as Climes.Stood if _climes.is_valid() else null, _said, _seed)
+	_take()
+	_paint()
+
+
+## What the episode standing says of its clouds, taken as the world is dressed ([EnvironmentPart], each time another stands), with
+## the light of the suns down its ribbon's coil.
+func dressed(_rig: EnvironmentRig) -> void:
+	var ribbon: Ribbon = _under.call() if _under.is_valid() else null
+	_hung = Vector3.ZERO
+	if ribbon != null and not ribbon.hung_suns.is_empty():
+		var suns: Dictionary = ribbon.spec["suns"]
+		var c := Color.html(String(suns["color"])).srgb_to_linear()
+		_hung = Vector3(c.r, c.g, c.b) * float(suns["light"])
+	var stood: Dictionary = _stands.call() if _stands.is_valid() else {}
+	var said: Dictionary = stood.get("clouds", {})
+	if said == _said and not _values.is_empty() and not _values.has("brought"):
+		return
+	_said = said
+	_say()
 
 
 ## What the element and its kind say that a frame reads, into fields.
@@ -113,6 +175,9 @@ func _take() -> void:
 	_aloft = float((kind["deck"] as Dictionary)["aloft"])
 	_spread = float(shade["spread"])
 	_core = float(shade["core"])
+	_share = float(_values.get("falls", 0.0))
+	var look: Dictionary = kind["look"]
+	_look = Vector3(float(look["grain"]), float(look["sharp"]), float(_values.get("billow", 0.35)))
 
 
 func mount(_st: SubViewport) -> void:
@@ -166,7 +231,36 @@ func _lay(box: AABB) -> void:
 	_boxes.clear()
 	_casters.clear()
 	_shades.clear()
+	_falls.clear()
+	_raining.clear()
+	_clouds.clear()
+	_over = null
 	_blot = blot_of(_core)
+	# (a band's clouds have finer ones: [CumulusBand])
+	_mat.set_shader_parameter("grain", _look.x)
+	_mat.set_shader_parameter("sharp", _look.y)
+	_mat.set_shader_parameter("billow", _look.z)
+	_light()
+	var ribbon: Ribbon = _under.call() if _under.is_valid() else null
+	var land: Landform = _land.call() if _land.is_valid() else null
+	_mat.set_shader_parameter("band", ribbon != null)
+	_falling = null
+	var over: Climes.Stood = _climes.call() if _climes.is_valid() else null
+	if over == null:
+		over = Climes.Stood.new()
+	if _share > 0.0 or ribbon != null and over.falls:
+		_falling = CumulusBand.fall_material(_falls_lit, _fog, ribbon != null)
+	for m: ShaderMaterial in [_mat, _falling, CumulusBand.flakes_of(_falling) if _falling != null else null]:
+		if m != null:
+			Climes.tell(m, over.seen)
+	if ribbon != null:
+		var seed := hash([_seed, _own_seed])
+		_wind = Cumulus.wind_of(seed, _values)
+		_deck = AABB()
+		_over = CumulusBand.stood(_root, CumulusBand.places(seed, _values, ribbon, land, over.list), ribbon, _values, seed, _mat,
+			_falling,
+			_blot, _dark)
+		return
 	var spread := _spread
 	_half = Cumulus.half_of(box, _values)
 	_clouds = Cumulus.clouds(hash([_seed, _own_seed]), _values, box)
@@ -181,6 +275,7 @@ func _lay(box: AABB) -> void:
 	for i in _clouds.size():
 		var c := _clouds[i]
 		var mid := c.bounds.get_center()
+		var whole := c.whole()
 		for j in mini(c.puffs.size(), Cumulus.PUFFS):
 			var p := c.puffs[j]
 			puffs[i * Cumulus.PUFFS + j] = Vector4(p.x - mid.x, p.y - mid.y, p.z - mid.z, p.w)
@@ -190,6 +285,7 @@ func _lay(box: AABB) -> void:
 		cube.size = c.bounds.size
 		shown.mesh = cube
 		shown.material_override = _mat
+		shown.basis = c.lies()
 		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		shown.layers = LAYER
 		_root.add_child(shown)
@@ -209,6 +305,7 @@ func _lay(box: AABB) -> void:
 		shade.multimesh = mm
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		shade.visible = casts
+		shade.basis = c.lies()
 		_root.add_child(shade)
 		_casters.append(shade)
 		var dark := Decal.new()
@@ -216,19 +313,38 @@ func _lay(box: AABB) -> void:
 		dark.texture_albedo = _blot
 		dark.albedo_mix = 1.0
 		var depth := (box.size.y if box.size.y > 0.0 else SHADE_DEPTH) + SHADE_MARGIN + SHADE_BELOW
-		dark.size = Vector3(c.bounds.size.x * spread, depth, c.bounds.size.z * spread)
-		dark.upper_fade = 0.0
-		dark.lower_fade = 0.0
+		dark.size = Vector3(whole.size.x * spread, depth, whole.size.z * spread)
+		# (never 0: the engine raises 0 to it where the box ends, a pixel that is no number and burns under the glow)
+		dark.upper_fade = 0.001
+		dark.lower_fade = 0.001
 		dark.normal_fade = 0.0
 		dark.cull_mask = 0xFFFFF & ~(SHEETS | LAYER)
 		dark.visible = false
 		_root.add_child(dark)
 		_shades.append(dark)
+		if _falling != null:
+			var own := RandomNumberGenerator.new()
+			own.seed = hash([_seed, _own_seed, "falls", i])
+			var falls := own.randf() < _share
+			var fall := CumulusBand.fall_of(_falling, whole.size.x * CumulusBand.FALL_WIDE,
+				whole.size.z * CumulusBand.FALL_WIDE,
+				maxf(c.at.y - Cumulus.middle_of(box).y, 0.01) + whole.size.y * 0.3, own.randf(),
+				CumulusBand.snows(_values, land, c.at, c.size * 0.5))
+			_raining.append(falls)
+			fall.visible = falls
+			_root.add_child(fall)
+			_falls.append(fall)
 	_mat.set_shader_parameter("puffs", puffs)
 
 
-## The world's moon (its brightest directional light: toward it, and its light), its sky and its fog, into the material.
+var _falls_lit := Vector3.ONE
+var _fog := Vector4.ZERO
+
+
+## The world's moon (its brightest directional light: toward it, and its light), its sky and its fog, into the material; over a
+## ribbon with suns down its coil, theirs too, from straight over each place.
 func _light() -> void:
+	_falls_lit = Vector3.ZERO
 	var best: DirectionalLight3D = null
 	if format.world_root != null:
 		for n in format.world_root.find_children("*", "DirectionalLight3D", true, false):
@@ -239,13 +355,21 @@ func _light() -> void:
 		var c := best.light_color.srgb_to_linear()
 		_toward = best.global_transform.basis.z.normalized()
 		_mat.set_shader_parameter("light_dir", _toward)
-		_mat.set_shader_parameter("light_color", Vector3(c.r, c.g, c.b) * best.light_energy)
+		_falls_lit = Vector3(c.r, c.g, c.b) * best.light_energy
+	var hung := _hung != Vector3.ZERO
+	_falls_lit += _hung
+	_mat.set_shader_parameter("overhead", 0.8 if hung else 0.0)
+	if best != null or hung:
+		_mat.set_shader_parameter("light_color", _falls_lit)
 	var env := format.world_env
 	if env != null:
 		var a := env.ambient_light_color.srgb_to_linear()
 		_mat.set_shader_parameter("sky", Vector3(a.r, a.g, a.b) * env.ambient_light_energy)
+		_falls_lit += Vector3(a.r, a.g, a.b) * env.ambient_light_energy
 		var f := env.fog_light_color.srgb_to_linear()
-		_mat.set_shader_parameter("fog", Vector4(f.r, f.g, f.b, SkyField.thickness(env)))
+		_fog = Vector4(f.r, f.g, f.b, SkyField.thickness(env))
+		_mat.set_shader_parameter("fog", _fog)
+	_falls_lit = (_falls_lit * 0.6).min(Vector3.ONE * 0.9)
 
 
 ## What glows in the city under the clouds, once what stands hands it ([method DistributedPart.glow_below]): looked for every
@@ -277,28 +401,42 @@ func after_advance(_delta: float) -> void:
 		return
 	_root.visible = true
 	var box: AABB = _stood.call() if _stood.is_valid() else AABB()
-	var of := [box, _seed, _values]
+	var under: Ribbon = _under.call() if _under.is_valid() else null
+	var of := [box, _seed, _values, under, _hung]
 	if of != _laid_of:
 		_laid_of = of
 		_box = box
 		_lay(box)
-		_light()
 		_glow_found = false
 		_glow_looks = 0
 	_look_for_glow()
-	var t := format.now()
+	var t := format.whole_now()
 	_mat.set_shader_parameter("clock", t)
 	var dark := _dark
 	var toward := _toward
 	var floor_y := Cumulus.middle_of(_box).y
 	var run := _wind * t
 	var plan: Weather.Plan = _weather.call() if _weather.is_valid() else null
+	if _falling != null:
+		_falling.set_shader_parameter("clock", t)
+		CumulusBand.flakes_of(_falling).set_shader_parameter("clock", t)
+		if plan != null:
+			CumulusBand.flakes_of(_falling).set_shader_parameter("blow", ShowState.blow_at(plan, t))
+	if _over != null:
+		_plan = plan
+		var gone := gone_by(t)
+		_mat.set_shader_parameter("run", gone)
+		if _falling != null:
+			_falling.set_shader_parameter("run", gone)
+			CumulusBand.flakes_of(_falling).set_shader_parameter("run", gone)
+		_over.tick(t, gone_by)
+		return
 	if plan != null:
 		run = Weather.carried(plan, t) * _aloft
 	for i in _clouds.size():
 		var c := _clouds[i]
 		var at := Cumulus.carried(c, run, _box, _half)
-		var mid := at + c.bounds.get_center()
+		var mid := at + c.lies() * c.bounds.get_center()
 		var fade := Cumulus.fade_at(at, _box, _half, c.size * FADE)
 		var shadow := _shades[i]
 		shadow.visible = dark > 0.0 and fade > 0.001
@@ -311,10 +449,25 @@ func after_advance(_delta: float) -> void:
 		shown.position = mid
 		shown.set_instance_shader_parameter("fade", fade)
 		shown.set_instance_shader_parameter("base_y", at.y)
-		shown.set_instance_shader_parameter("top_y", at.y + c.bounds.end.y / Cumulus.SOFT)
+		shown.set_instance_shader_parameter("top_y", at.y + c.bounds.end.y * c.drawn.y / Cumulus.SOFT)
 		shown.visible = fade > 0.001
+		if i < _falls.size() and _raining[i]:
+			_falls[i].position = Vector3(mid.x, floor_y + _falls[i].scale.y * 0.5, mid.z)
+			_falls[i].visible = fade > 0.001
+			_falls[i].set_instance_shader_parameter("fade", fade)
+			if _falls[i].get_child_count() > 0:
+				(_falls[i].get_child(0) as GeometryInstance3D).set_instance_shader_parameter("fade", fade)
 		_casters[i].position = mid
 		_casters[i].visible = fade > 0.5 and _casts
+
+
+var _plan: Weather.Plan = null
+
+
+## How far along a band the air has carried its clouds by show time [param t] (m): the weather's way as it goes on the whole, or
+## the element's own `drift`.
+func gone_by(t: float) -> float:
+	return Weather.carried(_plan, t).dot(_plan.way) * _aloft if _plan != null else _wind.length() * t
 
 
 func release() -> void:
@@ -324,6 +477,8 @@ func release() -> void:
 	_boxes.clear()
 	_casters.clear()
 	_shades.clear()
+	_falls.clear()
 	_clouds.clear()
+	_over = null
 	_laid_of = []
 	_deck = AABB()

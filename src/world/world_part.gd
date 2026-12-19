@@ -30,6 +30,12 @@ const FIELDS := {
 		"blurb": "A glow round what is brightest, `{intensity, bloom, threshold, strength, hdr_scale, blend, levels}` - `blend` \"additive\", \"screen\", \"softlight\", \"replace\" or \"mix\", `levels` each level's share from the finest, `burning` whether it is there only while something burns on the set (none: no glow)."},
 	"fog": {"label": "Fog", "type": "map", "fields": {"color": {"type": "color"}, "density": {"type": "number"}}, "default": {},
 		"blurb": "A fog through the world, `{color, density}` (none: no fog; the environment part's own fog is its)."},
+	"mirrored": {"label": "Mirrored", "type": "map", "default": {},
+		"fields": {"shape": {"type": "choice", "options": ["room", "sky"]}, "least": {"type": "number"}},
+		"blurb": "What polished things reflect where nothing stands, `{shape, least}` - `shape` a \"room\" with a soft window or the open \"sky\", as bright as the ambient light and never darker than `least`, a level from 0 to 1 ([MirroredRoom]; none: they reflect black)."},
+	"contact": {"label": "Contact shade", "type": "map", "default": {},
+		"fields": {"reach": {"type": "meters"}, "depth": {"type": "number"}},
+		"blurb": "The soft shade in the ambient light where things meet, `{reach, depth}` ([ContactShade]; none: no shade)."},
 	"eye": {"label": "Eye", "type": "vec3", "default": [0.0, 1.3, 0.0], "blurb": "Where the eye stands (meters, the world's)."},
 	"look": {"label": "Looks at", "type": "vec3", "default": [0.0, 1.27, -0.95], "blurb": "What the eye looks at."},
 	"fov": {"label": "Lens", "type": "degrees", "default": 28.0, "blurb": "The eye's lens: degrees, the frame's short side."},
@@ -52,6 +58,7 @@ const GLOW_BLENDS := {"additive": Environment.GLOW_BLEND_MODE_ADDITIVE, "screen"
 var _stage: SubViewport = null
 var _placeholder: GhostScene = null
 var _stage_was := {}
+var _mirrored: MirroredRoom = null     # what its polished things reflect
 
 
 func mount(st: SubViewport) -> void:
@@ -93,6 +100,11 @@ func mount(st: SubViewport) -> void:
 		env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	Graphics.dress(env)
+	var mirrored: Dictionary = setting("mirrored") if setting("mirrored") is Dictionary else {}
+	_mirrored = MirroredRoom.hang(env, String(mirrored.get("shape", "")), float(mirrored.get("least", 0.0)))
+	var contact: Dictionary = setting("contact") if setting("contact") is Dictionary else {}
+	if not contact.is_empty():
+		ContactShade.dress(env, float(contact.get("reach", 0.0)), float(contact.get("depth", 0.0)))
 	var cam := Camera3D.new()
 	cam.fov = float(setting("fov"))
 	cam.near = float(setting("near"))
@@ -104,6 +116,7 @@ func mount(st: SubViewport) -> void:
 	root.add_child(cam)
 	cam.transform = Transform3D(Basis.looking_at(vec3("look") - vec3("eye"), Vector3.UP), vec3("eye"))
 	cam.current = true
+	WorldLook.hang(root, env)
 	format.world_root = root
 	format.world_env = env
 	format.world_camera = cam
@@ -149,6 +162,8 @@ func take_over(_outgoing: GhostScene) -> GhostScene:
 ## The room seen into from outside: while the eye stands outside its inside (a paused show looked over from far off), what stands
 ## between the eye and the inside is left out of every part of it (prop.gdshader's cutaway) - from inside, nothing is.
 func after_advance(_delta: float) -> void:
+	if _mirrored != null:
+		_mirrored.follow()
 	if not _settings_taken:
 		_take_settings()
 	var role := _room_role

@@ -28,7 +28,7 @@ class_name ThingLibrary
 
 const SHELF := "things"
 ## What a thing keeps when it is kept: what it is, never where it stood or why.
-const OWN := ["name", "parts", "scale"]
+const OWN := ["name", "parts", "scale", "holds", "bridge"]
 ## The most props a search answers with ([method search]).
 const FOUND := 6
 ## The longest line saying what a prop is.

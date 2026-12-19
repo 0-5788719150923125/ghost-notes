@@ -158,6 +158,10 @@ func take_off(role: String) -> String:
 
 ## Whether thing [param role] has a make that can play it now.
 func designed(role: String) -> bool:
+	return bool(Glance.once([self, "designed", role], _designed.bind(role)))
+
+
+func _designed(role: String) -> bool:
 	var c := make_of(role)
 	return not PropMakes.spec(PropMakes.role_of_key(role), c, 1).is_empty()
 
@@ -165,6 +169,10 @@ func designed(role: String) -> bool:
 ## The set's things, by key: one on the set only once someone describes it (its set row's `asked`) only once a make plays it or
 ## the plan adds it ([member adds]) - Generate never designs one nobody asked for.
 func set_roles() -> Array:
+	return (Glance.once([self, "roles"], _set_roles) as Array).duplicate()
+
+
+func _set_roles() -> Array:
 	var out: Array = SetPart.keys_of(key, make_of_all()).filter(func(r: Variant) -> bool:
 		return not SetPart.asked(key, PropMakes.role_of_key(String(r))) or designed(String(r)))
 	for k: Variant in adds:

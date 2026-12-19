@@ -12,11 +12,21 @@ each a chain of named tracks (arrive, hover, glance, turn, sweep, spiral, curve,
 with the first and where they begin, plus a seeded wander off the track, all pure functions of show time. The Environment's
 `dragons` kind is gone; a note that kept one has it moved onto its small agents once as it is read (`SmallAgent.moved`).
 
+Two sorts are many at once, placed by the card. A flock (`FlockBody`, `shaders/flock.gdshader`) flies as one agent along one track,
+each bird holding a place that rolls, swells and now and then parts in two; gnats, moths and fireflies are its values. What lives
+on the ground (`GroundLife`, `shaders/ground_ways.gdshaderinc`: the squirrel and the beetle of `CritterBody`, static of `SparkBody`)
+is a home or none to a cell of the land round the camera, darting and stopping; its `keeps` says off the lanes, along them or
+anywhere. It is on a painted land, level or bent onto a ribbon (`GroundEyes`), or on the top of the slab a city with no land stands
+on (`SlabGround`, taken for the box it fills).
+
 **Next.**
+- On a slab that is round or has holes: its true outline, from the prop's own mesh.
+- A squirrel going up a tree or a wall: the card knows how thickly the ground is covered, never where a trunk stands, so it needs a
+  picture of the nearest trunk and its height.
 - Walking and perching: tracks along what stands (the city's roofs, a desk's top), a kind a row of them.
-- A second maker (a bird, a fish, a moth) with its own numbers, chosen on the form.
 - A Props-card style look: Refine seen through the show's own camera, and a turning picture on the entry.
 - Per-episode keeping (a padlock that carries an agent from episode to episode, as props do).
 
-**For the author to judge.** How the three dragons look and fly beside the old ones; whether Refine's words reach what is
+**For the author to judge.** How the flock turns and parts, and how many birds; how large and how many the squirrels and
+beetles are from a street; how bright static is and how often two meet. How the three dragons look and fly beside the old ones; whether Refine's words reach what is
 asked; which routines come next.

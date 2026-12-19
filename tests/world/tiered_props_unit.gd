@@ -3,8 +3,10 @@ extends "res://tests/unit_ok_case.gd"
 ## Copies drawn over a world of tiles (src/world/tiered_props.gd, world_tiers.gd, data/tiers/): a unit of
 ## tests/world/world_units_check.gd (`-- --only=tiered_props_unit`)
 ##
-## - every copy is in one square, and each square is drawn each way over distances that meet: no gap between two ways and none
-##   over another (control: a tier's number changed alone moves where one hands over).
+## - every copy is in one square, and wherever a copy may be handed over both ways are there: a way begins no later than the first
+##   of its copies is (control: a tier's number changed alone moves where one hands over).
+## - each way's material begins where the one before it ends, so a copy is always in one of them; with no band they meet at a
+##   line.
 ## - the far shape has fewer faces and the prop's own outline, and a part colored apart is still told apart in it.
 ## - a thing is handed over by how tall it is seen: twice as large, twice as far.
 ## - every tiers file reads, its ways in order.
@@ -71,8 +73,14 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 	var gaps := 0
 	for box: AABB in ways:
 		for i in range(1, (ways[box] as Array).size()):
-			gaps += 0 if is_equal_approx(float(ways[box][i][1]), float(ways[box][i - 1][2])) else 1
-	_ok(ways.size() > 8 and gaps == 0, "each way begins where the one before it ends (%d squares, %d gaps)" % [ways.size(), gaps])
+			gaps += 0 if float(ways[box][i][1]) < float(ways[box][i - 1][2]) else 1
+	_ok(ways.size() > 8 and gaps == 0, "each way is there before the one before it ends (%d squares, %d gaps)"
+		% [ways.size(), gaps])
+	var whole := _handed(drawn, "whole")
+	var plain := _handed(drawn, "plain")
+	_ok(whole.y > 0.0 and is_equal_approx(whole.y, plain.x) and is_equal_approx(whole.z, plain.z) and whole.z > 0.0
+		and is_equal_approx(whole.w, plain.w), "a copy is handed from one way to the next at one distance (%s, %s)"
+			% [whole, plain])
 	var sooner := tiers.duplicate(true)
 	sooner["draws"][0]["until"] = 0.07
 	var other := TieredProps.drawn(built, faces, copies, sooner)
@@ -85,6 +93,14 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 	_ok(float(first.call(_ways(other))) < float(first.call(ways)), "control: a tier's number alone hands over sooner")
 	drawn.free()
 	other.free()
+
+
+# Where the first drawing of way [param way] begins and ends for a copy, as its shader is told.
+func _handed(holder: Node3D, way: String) -> Vector4:
+	for m: MultiMeshInstance3D in holder.get_children():
+		if not m.has_meta("casts") and String(m.get_meta("way")) == way:
+			return (m.material_override as ShaderMaterial).get_shader_parameter("handed")
+	return Vector4.ZERO
 
 
 func _far_shape(built: Dictionary) -> void:

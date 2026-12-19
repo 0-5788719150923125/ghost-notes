@@ -193,7 +193,50 @@ func _as_written() -> void:
 		far += 1 if Tiles.ring(p) == 2 else 0
 	_ok(farms.count() > 40 and is_equal_approx(farms.size[0].y, 2.0) and barns.count() >= farms.count() and far > 0,
 		"...and stand: %d farms, %d barns with them, %d two tiles out" % [farms.count(), barns.count(), far])
+	_round_a_tower()
 	_ok(farms.afield and barns.afield and not Distribution.work(Distribution.rows_of(file), {Distribution.variant_key("member", 0,
 		"farms"): box}, 7)[0].afield, "...both are round the place, never part of it; a row of a world of one tile is the place")
 	(file["distributions"][0] as Dictionary)["tiles"] = [2, 0]
 	_ok(not Distribution.problems(file).is_empty(), "control: tiles that do not read are said")
+	_own_terms()
+
+
+# A law's own term named as what only another layout hands its points (`long`, of `on_lines`) reads as written.
+func _own_terms() -> void:
+	var file := {"distributions": [{"key": "posts", "members": [{"thing": "member"}], "most": 9,
+		"layout": {"use": "along", "points": [[0, 0], [40, 0]], "spacing": 10},
+		"law": [{"name": "long", "formula": "3 + 1"}, {"name": "size", "formula": "long * 0.5"}]}]}
+	var placed := _worked(file)
+	_ok(Distribution.problems(file).is_empty() and placed[0].count() > 3
+		and is_equal_approx(placed[0].size[0].y, TOWER_BOX.size.y * 200.0),
+		"a term named as another layout's name is the law's own (%s)" % "; ".join(Distribution.problems(file)))
+	var law: Array = ((file["distributions"] as Array)[0] as Dictionary)["law"]
+	law[0] = {"name": "wide", "formula": "3 + 1"}
+	law[1] = {"name": "size", "formula": "wide * 0.5"}
+	_ok(not Distribution.problems(file).is_empty(), "control: named as one its own layout says, it is refused")
+
+
+# A grid's streets go round a tower set before them, in a world of tiles as in one; none does where it is set after.
+func _round_a_tower() -> void:
+	var box := AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.3, 0.08))
+	var tower := {"key": "tower", "members": [{"thing": "member"}], "layout": {"use": "scatter", "size": [60, 60], "spacing": 22}}
+	var town := {"key": "town", "members": [{"thing": "member"}],
+		"layout": {"use": "blocks", "size": [160, 160], "block": [14, 20],
+		"street": 1.6, "lots": [2, 3], "avenues": 1}, "law": [{"name": "keep", "formula": "0"}]}
+	var boxes := {Distribution.variant_key("member", 0, "tower"): box, Distribution.variant_key("member", 0, "town"): box}
+	for tiles: int in [0, 1]:
+		var through: Array[int] = []
+		for rows: Array in [[tower, town], [town, tower]]:
+			var placed := Distribution.work(rows, boxes, 7, null, tiles)
+			var stands := placed[rows.find(tower)]
+			var streets := placed[rows.find(town)].streets
+			var n := 0
+			for at in stands.at:
+				for k in streets.size() / 2:
+					if Geometry2D.get_closest_point_to_segment(at, streets[k * 2], streets[k * 2 + 1]).distance_to(at) < 3.0:
+						n += 1
+						break
+			through.append(n)
+		_ok(through[0] == 0 and through[1] > 0,
+			"no street runs through a tower set before it, %d tiles out (%d; control: set after, %d)"
+			% [tiles, through[0], through[1]])

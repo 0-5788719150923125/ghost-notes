@@ -1,0 +1,10 @@
+{"line": "A barrel of staves in iron hoops, standing on its end. Parts: wood, iron.",
+	"materials": {"iron": {"color": "#4a4a4c", "kind": "metal"}, "wood": {"color": "#8a6a48", "kind": "wood"}},
+	"name": "a barrel of staves in iron hoops",
+	"thing": {"name": "barrel",
+		"parts": [
+			{"material": "wood",
+				"profile": [[0, 0], [27, 0], [34, 28], [35, 45], [34, 62], [27, 90], [25, 90], [25, 86], [0, 86]],
+				"shape": "lathe", "sides": 10},
+			{"material": "iron", "profile": [[33.4, 19], [34.6, 24]], "shape": "lathe", "sides": 10},
+			{"material": "iron", "profile": [[34.6, 66], [33.4, 71]], "shape": "lathe", "sides": 10}]}}

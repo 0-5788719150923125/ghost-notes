@@ -2552,7 +2552,7 @@ class Rig:
 			room.set_shader_parameter("shade", 1.0)
 		var env: Environment = stage.get("env")
 		if occludes and env != null:
-			env.ssao_enabled = false
+			ContactShade.give_back(env)
 		if root != null and is_instance_valid(root):
 			root.queue_free()
 		root = null

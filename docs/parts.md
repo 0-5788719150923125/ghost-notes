@@ -391,11 +391,14 @@ _A show that is an episode: which one the document hands it, and what is said of
 
 EpisodePart - a show that is an episode: the block of the document that says which (`block`: its folder, its show's name, its number), and what is said of it as it plays (`episode_report`: a report from the feedback console may be of the episode's data, not of the code). How it is shown is the parts' beside it, which read the same block.
 
+Where its plan's beats say who is heard in them (`cast`) it tells the feed when the story moves to other people (`ShowFeed.tell_story`, `StoryPlaces`), from the words as they are heard.
+
 Test: tests/world/episode_part_unit.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `block` Block | `table` | The block of the document the episode is handed in. |
+| `moves` Moves | `table` | Its script's moves (data/moves/), whose beats the story is followed by. |
 
 Named by: `table`, `desk`, `studio`, `study`, `city`.
 
@@ -518,6 +521,8 @@ CirclingPart - the world's eye over what stands, its cameras taking turns over t
 
 WHERE THE WORLD GOES ON PAST WHAT STANDS (`DistributedPart.world_reach`, a land of many tiles) a camera over it looks out as well as down, as far as its Looks out says (`outward`): the roofs under it, the land beyond, the sky; and it never flies into a hill (`clear_of`). A lane that winds is gone down looking at the lane ahead, round each bend.
 
+WHERE THE STORY MOVES to other people (`ShowFeed.story`) the eye takes a turn over their part of the place (`Cameras.story_turns`, `at_place`); a story that stays put is seen by the cameras' own turns alone.
+
 A camera takes over from the one before it by its Transition over its Transition over (`seen`): dissolving, the shot before drawn by a camera of its own in the same world and laid over the stage, fading (`OVER_LAYER`; drawn only while it shows); flown there; or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
 
 A pure function of show time (`seen`): a render, a scrub and the live show see one shot at one moment. Which district and which street, and how far either way a turn is drawn, are the episode's number's - each entry taken once as the list, the show's length, the number or the streets change (`taken`), never by name in a frame.
@@ -540,9 +545,11 @@ _The note's small agents flying over what stands now and then, as its Agents car
 
 SmallAgentsPart - the note's small agents flying over what stands now and then, as its Agents card lists them (`SmallAgent`, the document's `agents` / `small`; none while it lists none): their flights a pure function of show time drawn from the episode's number and theirs (`Flights`), so a render, a scrub and the live show see the same. Each is one low-poly mesh its kind's maker built from its numbers and its kind's proportions (`SmallAgent.MAKERS`, data/small_agents/), bent along its spine by its shader and rippling as its kind says: a frame sets a spine of `Flights.POINTS` points and a few numbers each, and builds nothing. They cast shadows on the city.
 
-Over the box what stands fills (`stood_box`, `DistributedPart`); before anything stands, over a city `Flights.WIDTH` wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no clouds): there they play up in it. An appearance that would not be gone before the show ends is never flown.
+Those that live on the ground (`SmallAgent.flies`) are put about the ground what stands is on (`GroundLife`, none where a part answers `what_stands` with nothing): told the clock each frame, and no part of any flight's plan.
 
-Test: tests/world/small_agent_unit.gd, tests/world/flights_unit.gd.
+Over the box what stands fills (`stood_box`, `DistributedPart`); before anything stands, over a city `Flights.WIDTH` wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no clouds): there they play up in it. Where the show's shots are known ahead (`shown_shots`), now and then one crosses the frame itself (`Flights.before_eye`). An appearance that would not be gone before the show ends is never flown.
+
+Test: tests/world/small_agent_unit.gd, tests/world/flights_unit.gd, tests/world/small_life_check.gd (drawn).
 
 Named by: `city`.
 
@@ -575,7 +582,7 @@ _Another world, seen through the back of the ribbon this one is laid on: stood i
 
 ThroughPart - the world seen through the back of a ribbon (`Ribbon`; answered as `world_through` by `DistributedPart`, the file's `through`): stood in a stage of its own under its own sky and its own sun, and seen each frame by an eye that stands in it (`WindowEye`): held at one place, in a street, turning as the show's camera turns. Its picture is laid behind the bars of the ribbon's outer face where that is on the screen (ribbon_back.gdshader, the node named `Back`), so the back of the band is a window and what is past it goes on past its edges. That world may lie on a ribbon of its own, seen climbing away from inside.
 
-WHILE ONE SHOT DISSOLVES INTO ANOTHER each has its own view of it (`eye_looks`), the second drawn only then; the grate knows which eye is looking by where it is.
+WHILE ONE SHOT DISSOLVES INTO ANOTHER each has its own view of it (`eye_looks`), the second drawn only then; the grate knows which eye is looking by where it is. The shot going keeps the view it had and the one coming takes the other, and keeps it after: a view's first frame may come a frame late, which only a shot not yet seen can afford.
 
 It comes after the part that moves the camera in its format's list, and its stage under the show's, which draws it first: one frame is one eye's. With no such world there is no stage, and the grate is dark behind.
 
@@ -594,6 +601,8 @@ Source: [src/world/through_part.gd](../src/world/through_part.gd)
 _Billowing clouds heaped over what stands, as the Environment's Billowing clouds say: drifting on one wind, moonlit above and lit by the city below, shadowing it, the middle kept clearer._
 
 CumulusPart - billowing clouds heaped over what stands, as the Environment card's Billowing clouds say (`Surroundings.CUMULUS_FIELDS`; none while it has none): `Cumulus` lays them out over the box what stands fills (`stood_box`, `DistributedPart`) and drifts them on the show's clock; each is drawn on the box that holds it by `cumulus.gdshader` (one material for them all, a cloud's puffs in its array, which cloud an instance's own), lit by the world's moon and its sky, and from beneath by what glows in the city (`glow_below`), as its kind's `look` says (data/billows/). Each casts its shadow on the city twice: through the moon's shadows (a few low-poly balls a cloud, seen by the shadows alone), and as a soft dark decal laid along the moon's slant that takes the element's `shade` of the color off what it falls on - the moon's light and the sky's alike, never what glows, so a lit window stays lit in it. It answers `cloud_deck`, the band the clouds fill, for what flies among them. Where the format's wind blows (`weather_plan`, an Environment Wind) they go with it, as much farther than the air at the ground as their kind's `aloft` says; with none they drift on their own `drift`.
+
+Over a world bent onto a ribbon (`ribbon_under`) they stand along the band instead, each over its own ground (`CumulusBand`). A stretch of it that says it has clouds (`Climes`) brings its own, with no element too: then those alone stand (`brought`). Under some of them rain or snow falls, as many as the element's `falls` says. An episode may say how its clouds are (its `distributions.json`'s `seen.clouds`, handed by `what_stands`): what the card's element does not set is as that says.
 
 A frame moves each cloud and sets its fade and the clock: nothing is built after the clouds are laid out.
 
@@ -1294,6 +1303,8 @@ Test: tests/format/format_parts_check.gd (a format made of parts alone stands a 
 | `exposure` Exposure | `1.0` | The tonemapper's exposure (`Tonemaps`); none: the environment part sets it. |
 | `glow` Glow | `{}` | A glow round what is brightest, `{intensity, bloom, threshold, strength, hdr_scale, blend, levels}` - `blend` "additive", "screen", "softlight", "replace" or "mix", `levels` each level's share from the finest, `burning` whether it is there only while something burns on the set (none: no glow). |
 | `fog` Fog | `{}` | A fog through the world, `{color, density}` (none: no fog; the environment part's own fog is its). |
+| `mirrored` Mirrored | `{}` | What polished things reflect where nothing stands, `{shape, least}` - `shape` a "room" with a soft window or the open "sky", as bright as the ambient light and never darker than `least`, a level from 0 to 1 (`MirroredRoom`; none: they reflect black). |
+| `contact` Contact shade | `{}` | The soft shade in the ambient light where things meet, `{reach, depth}` (`ContactShade`; none: no shade). |
 | `eye` Eye | `[0.0, 1.3, 0.0]` | Where the eye stands (meters, the world's). |
 | `look` Looks at | `[0.0, 1.27, -0.95]` | What the eye looks at. |
 | `fov` Lens | `28.0` | The eye's lens: degrees, the frame's short side. |

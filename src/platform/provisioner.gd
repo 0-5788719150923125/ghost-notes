@@ -43,11 +43,18 @@ var _tick := 0.0
 
 
 func _ready() -> void:
+	begin()
+
+
+## What is missing installed in the background, where this process may ([method _may_run]): as it starts, and once a fresh Ghost
+## Notes has taken the place of the one before ([Successor]).
+func begin() -> void:
 	var args := OS.get_cmdline_user_args()
 	_enabled = _may_run(args)
 	if not _enabled:
 		set_process(false)
 		return
+	set_process(true)
 	_prune()
 	if not args.has("--provision"):
 		# A beat after boot, so the first frames of the home screen are not spent starting jobs.

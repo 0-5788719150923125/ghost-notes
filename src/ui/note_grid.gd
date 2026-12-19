@@ -157,6 +157,12 @@ func _build() -> void:
 	_column.add_child(foot)
 
 
+## The rectangle the notes and their header fill (global), whatever is scrolled out of sight.
+func filled() -> Rect2:
+	var r := _column.get_global_rect()
+	return Rect2(r.position.x, global_position.y, r.size.x, size.y)
+
+
 ## Rebuild the tiles when the notes changed ([param force]: whether or not they did).
 func refresh(force := false) -> void:
 	_stale = false

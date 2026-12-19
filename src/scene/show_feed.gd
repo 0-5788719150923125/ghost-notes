@@ -78,6 +78,21 @@ func see_cameras(sorts: PackedStringArray) -> void:
 	cameras_seen = sorts
 	cameras_seen_changed.emit()
 
+# --- where its story goes --------------------------------------------------------------------------
+
+## When the story comes to other people somewhere else, for a camera that goes with it: x the moment (show seconds), y which of
+## its [member story_places] places, counted from 0 as they are first come to, z when they begin to speak; the first at 0. Empty
+## for a story that stays with the same people. Told by the part that knows the episode ([EpisodePart]), and added to as more of a
+## live reading is heard.
+var story := PackedVector3Array()
+var story_places := 0
+
+
+func tell_story(turns: PackedVector3Array, places: int) -> void:
+	story = turns
+	story_places = places
+
+
 # --- the holds at each end ------------------------------------------------------------------------
 
 ## A note that names no holds gets these ([method Director.reset_show]).
@@ -92,7 +107,15 @@ var focus_in := 0.0
 ## Whether the show up began part way through (a scrub, a play from a sentence): its opening is behind it, and nothing of an
 ## opening is drawn over it. Said by what starts a show, at each start: a stream begun again where it was sought to says so
 ## ([ReadingStream], [SongStream]); a file sought within plays its own clock and never is.
-var part_way := false
+var part_way := false:
+	set(v):
+		part_way = v
+		part_from = 0.0
+		whole_about = 0.0
+## ...how far into the whole show its clock's 0 is then (s), and about how long the whole show is while it is still being made
+## ([method whole_time], [method whole_length]): both 0 again as [member part_way] is set.
+var part_from := 0.0
+var whole_about := 0.0
 ## What the picture does through the intro, for a format that draws an opening: a key of [constant Openings.ROWS]
 ## (none, the picture out of focus, or the show's name over it). Set through [method Director.set_opening];
 ## persisted as `[director] opening`.
@@ -130,6 +153,17 @@ func show_time() -> float:
 ## made, a live show).
 func show_length() -> float:
 	return 0.0
+
+
+## Where the show is in the whole of it, wherever it was begun: what is timed across a show (its cameras' turns, its sky, what
+## flies by) reads this, never [method show_time], whose 0 is wherever a reading said live was sought to.
+func whole_time() -> float:
+	return show_time() + part_from
+
+
+## ...and how long the whole of it is: about, and held at that, while it is being made.
+func whole_length() -> float:
+	return whole_about if whole_about > 0.0 else show_length()
 
 
 ## The seconds held before the first word, on the clock the show is timed by: the take's own lead-in

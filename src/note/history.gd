@@ -56,6 +56,7 @@ static var _waiting := {}        # absolute path -> whether another program wrot
 static var _since := 0
 static var _last := 0
 static var _lock := Mutex.new()
+static var _hash := Git.HASH     # what the repository names its texts by
 static var _tip := {}            # place -> the name git has its newest text under
 static var _stamps := {}         # a note's or a brief's path -> its time and size as last kept
 static var _turns := {}          # home -> {by, seen}: the agent at work there
@@ -85,7 +86,7 @@ static func begin() -> void:
 	_on = true
 	if base.is_empty():
 		base = OS.get_user_data_dir()
-		checkout = ProjectSettings.globalize_path("res://").trim_suffix("/") if OS.has_feature("editor") else ""
+		checkout = Boot.checkout().trim_suffix("/") if OS.has_feature("editor") else ""
 	Files.landed = _landed
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.process_frame.connect(_tick)
@@ -176,11 +177,18 @@ static func _start() -> void:
 		_next_try = Time.get_ticks_msec() + 2000
 		return
 	_busy = true
-	var why := ""
-	if not FileAccess.file_exists(repo().path_join("HEAD")):
+	var kept_old := await Git.rehash(repo())
+	if not kept_old.is_empty():
+		push_warning("ghost history: it goes on with the hash it has - " + kept_old)
+	# (one put aside and not put back is no reason to begin another)
+	var why := kept_old if DirAccess.dir_exists_absolute(Git.before_of(repo())) else ""
+	if FileAccess.file_exists(repo().path_join("HEAD")):
+		why = ""
+	elif why.is_empty():
 		why = await HistoryImport.run(repo(), _world())
 	if why.is_empty():
 		_unlock()
+		_hash = await Git.hash_of(repo())
 		_moves = _read_json(MOVED)
 		why = await _read_tip()
 	_open = why.is_empty()
@@ -193,6 +201,8 @@ static func _start() -> void:
 		if why.is_empty():
 			why = await _keep(await _changed(true))
 		_next_look = Time.get_ticks_msec() + LOOK_MS
+	else:
+		_next_try = Time.get_ticks_msec() + AGAIN_MS
 	_busy = false
 	_said(why)
 
@@ -432,7 +442,7 @@ static func _read(files: PackedStringArray, world: Dictionary, tip: Dictionary, 
 
 
 static func _add(states: Array, tip: Dictionary, place: String, bytes: PackedByteArray, at: float) -> void:
-	var name := Git.name_of(bytes)
+	var name := Git.name_of(bytes, _hash)
 	if String(tip.get(place, "")) != name:
 		states.append({"place": place, "bytes": bytes, "name": name, "at": at})
 

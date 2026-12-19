@@ -10,6 +10,8 @@ class_name StreetGrowth
 ## High streets first, far apart, through the hearts and where the courses named as its `roads` run; then the lanes between them,
 ## close about the hearts, farther apart the farther out ([method Site.heart]).
 ##
+## No street stops short of another, and where they meet there are squares nothing is built on ([Squares]).
+##
 ## Every nearness is asked of pictures of the ground ([member _ways], [member _built]), never of a list of what is there, so a
 ## city of thirty thousand plots is worked in a few seconds.
 ##
@@ -26,6 +28,8 @@ const SHORTEST := 12.0
 ## How far a course's own way is felt beside it (cm), and how much the noise turns streets at the most (radians).
 const FELT := 110.0
 const STRAY := 0.55
+## How near its edge a street's end is at the city's (cm).
+const EDGE := 9.0
 
 
 ## What the ground it grows on is like: where a street may run at all ([member open], a byte a cell, over [member box]), the
@@ -67,6 +71,7 @@ var _field := PackedFloat32Array()
 var _field_across := 0
 var _lines: Array[PackedVector2Array] = []
 var _wide := PackedFloat32Array()
+var _squares: Array[Squares.Place] = []
 
 
 ## The plots of layout `grown` as [param spec] says, drawn with [param seed] on [param site], into [param out]: its streets too,
@@ -74,6 +79,7 @@ var _wide := PackedFloat32Array()
 static func lay(spec: Dictionary, seed: int, site: Site, out: Layouts.Points) -> void:
 	var g := StreetGrowth.new()
 	g._grow(spec, seed, site if site != null else Site.new())
+	g._put_right(spec)
 	for i in g._lines.size():
 		var way := g._lines[i]
 		for k in way.size() - 1:
@@ -332,6 +338,18 @@ func _angle_at(p: Vector2) -> float:
 	return atan2(pull.y, pull.x) * 0.5 + _noise.get_noise_2d(p.x, p.y) * 2.0 * STRAY * _wander
 
 
+## Its streets drawn on to the next or taken back to the last they met, and the squares where they meet.
+func _put_right(spec: Dictionary) -> void:
+	var block := Layouts._v2(spec, "block", Vector2(13.0, 34.0))
+	var may := func(p: Vector2) -> bool: return _box.has_point(p) and _site.may(p)
+	var edge := func(end: Vector2, dir: Vector2) -> bool: return not bool(may.call(end + dir * EDGE)) \
+		or not bool(may.call(end + dir * EDGE * 0.5))
+	var got := Squares.mended(Squares.Net.new(_lines, _wide), minf(block.x * 1.6, block.y), may, edge)
+	_lines = got["ways"]
+	_wide = got["wide"]
+	_squares = Squares.of(Squares.Net.new(_lines, _wide), float(spec.get("squares", 1.0)))
+
+
 ## Plots along both sides of every street, none on a street or on another plot: each as wide as it is drawn, its point the
 ## middle of it, facing its street.
 func _plots(spec: Dictionary, seed: int, out: Layouts.Points) -> void:
@@ -346,6 +364,10 @@ func _plots(spec: Dictionary, seed: int, out: Layouts.Points) -> void:
 		for k in way.size() - 1:
 			var d := (way[k + 1] - way[k])
 			_mark((way[k] + way[k + 1]) * 0.5, d.normalized(), Vector2(d.length() + FINE, _wide[i]), true)
+	for q in _squares:
+		# (a round place, in boxes turned three ways)
+		for k in 3:
+			_mark(q.at, Vector2.RIGHT.rotated(float(k) * PI / 6.0), Vector2.ONE * q.size * 1.5, true)
 	var widest := _wide[0] if not _wide.is_empty() else 1.0
 	for w in _wide:
 		widest = minf(widest, w)

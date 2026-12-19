@@ -7,6 +7,9 @@ class_name Skyline
 ## between what stands, it is the ground. Built once with what stands, on its worker ([method DistributedPart.built]); read by
 ## [method steer], a pure function of a place.
 ##
+## A world bent onto a ribbon has no one height over a place: there it is the band itself, its walls and its suns ([method
+## along]), which a way through the air meets or does not ([method meets]).
+##
 ## Test: tests/world/skyline_unit.gd.
 
 ## How many cells it is across, and how far each box is widened before blurring (m).
@@ -34,6 +37,43 @@ var slope_x := PackedFloat32Array()
 var slope_z := PackedFloat32Array()
 ## The highest either skyline reaches round each cell (m): a flier well over it there is left be with one look.
 var ceiling := PackedFloat32Array()
+## The band what stands is on, as boards (its frame, and the box over each that is filled, in it), and its suns ([center,
+## radius]).
+var _boards: Array = []
+var _suns: Array = []
+
+
+## What a flier over [param ribbon] keeps clear of: the band, what stands on it as high as [param stands] (m), its sides and suns.
+static func along(ribbon: Ribbon, stands: float) -> Skyline:
+	var s := Skyline.of(PackedVector3Array(), PackedVector3Array(), AABB(), -1e6)
+	var half := ribbon.width * 0.005
+	var thick := float(ribbon.spec["thick"]) * 0.01
+	for b: Array in ribbon.boards(Vector3.ZERO, INF):
+		var long: float = b[1]
+		# (a board is as flat as the band is not: its sides and what stands on it reach as high all over it)
+		var high := maxf(stands, float(b[2]))
+		s._boards.append([(b[0] as Transform3D).affine_inverse(), AABB(Vector3(-half, -thick, -long),
+			Vector3(half * 2.0, thick + high, long * 2.0))])
+	for sun: Array in ribbon.hung_suns:
+		s._suns.append([sun[0], float(sun[1])])
+	return s
+
+
+## Whether the way straight from [param a] to [param b] comes within [param clear] (m) of a band or a sun. Nothing for level
+## ground, whose tops are asked by place.
+func meets(a: Vector3, b: Vector3, clear: float) -> bool:
+	for sun: Array in _suns:
+		var at: Vector3 = sun[0]
+		if Geometry3D.get_closest_point_to_segment(at, a, b).distance_to(at) < float(sun[1]) + clear:
+			return true
+	for board: Array in _boards:
+		var into: Transform3D = board[0]
+		var box := (board[1] as AABB).grow(clear)
+		var p := into * a
+		var q := into * b
+		if box.has_point(p) or box.has_point(q) or box.intersects_segment(p, q) != null:
+			return true
+	return false
 
 
 ## The skyline of boxes from [param lows] to [param highs] (m) on ground at [param ground_y], over [param framed] grown by a

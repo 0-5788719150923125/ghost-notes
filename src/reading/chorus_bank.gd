@@ -56,6 +56,8 @@ var _failed := ""
 var _stopped := ""
 var _done := 0                   # lines said of the chorus being said, and how many it has
 var _total := 0
+var _sig_of: Array = []          # what the last signature was worked out from, and it ([method sig])
+var _sig_was := ""
 
 
 func _init(panel: ReadingPanel, opened: Callable, works: Callable) -> void:
@@ -210,10 +212,20 @@ static func member_cfg(m: Crowd.Member, base: Dictionary, readers: Array, blends
 
 ## What the chorus as it stands is said from: its corpora, who says each in the open episode and how; "" for none.
 func sig() -> String:
+	return Glance.once([self, "sig"], _sig) as String
+
+
+func _sig() -> String:
 	var all := corpora()
 	var ep := _open()
 	if all.is_empty() or ep == null:
 		return ""
+	var of := [ep.seed, reading.crowd_mix().get("roll", 0), all, Crowd.files()]
+	for c: Dictionary in all:
+		var cfg: Dictionary = reading._cast.cfg_of(String(c["voice"]))
+		of.append([cfg, VoiceReaders.all(reading._cast.voice_id_of(cfg)).size()])
+	if of == _sig_of:
+		return _sig_was
 	var parts: Array = []
 	for c: Dictionary in all:
 		var who: Array = []
@@ -222,7 +234,9 @@ func sig() -> String:
 			who.append([m["who"], m["cfg"], m["lines"], m["speaks"], m["spread"],
 				m["level"] if not String(m["tier"]).is_empty() or not String(c["crowd"]).is_empty() else 0.0])
 		parts.append([c["key"], c["lines"], who])
-	return str(parts).sha256_text().substr(0, 16)
+	_sig_of = of.duplicate(true)
+	_sig_was = str(parts).sha256_text().substr(0, 16)
+	return _sig_was
 
 
 ## What episode folder [param dir] keeps of its chorus, {} for none.

@@ -23,7 +23,7 @@ under "Left". Git history holds the full audit and the plan as it was written.
 2. **The store and the first facets.** `Things` holds one entry per thing in a note's `things:` block, each value checked
    against its facet (`data/facets/`) and announced. `light`, `heard`, `picture`, `placed` and `moved` are facets; the share
    rows and parallel maps are gone. Undo and redo walk everything a note keeps, `ghost.cfg` included. Every note was
-   rewritten once to one entry per thing, keeping only what differs from the defaults snapshot it names (`data/defaults/`,
+   rewritten once to one entry per thing, keeping only what differs from the defaults (`data/defaults.yaml`,
    `Defaults`).
 3. **Cards as views.** Copy code and Paste code on every card; a typed `Entry` and one list builder (`EntryCard.of`); Intro &
    outro, Look and Camera declared in `data/cards/` (`FacetCard`); Pipeline on `StepPlan` (each show lists its steps in code); the Format card's rows as parts'
@@ -97,8 +97,8 @@ playing show and agents all go through it. History and undo belong to the store.
 2. A reference by name and content hash for whatever is big or shared (a kept voice, an upload profile, a picture style).
 3. A code for copying, never for storing: the note stays readable.
 4. A seed for what is drawn, plus what was set by hand.
-5. Defaults pinned by version (`defaults: <hash>`). A changed default never changes a note made before it. What changes the
-   show is pinned; what changes only the control (step, label, suffix) follows the current data.
+5. One file of defaults (`data/defaults.yaml`), no versions: a note follows a default as it changes, and one that should not
+   writes its own value.
 
 ### Agent tools: the card's operations
 

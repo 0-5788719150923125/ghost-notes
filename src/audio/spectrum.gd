@@ -629,6 +629,11 @@ func being_built() -> bool:
 	return _waits.size() > (1 if _waits.has(DRAWN) else 0)
 
 
+## Who holds it ([method set_waiting]).
+func held_for() -> PackedStringArray:
+	return PackedStringArray(_waits.keys())
+
+
 ## How far ahead [param who] is ready to draw (seconds past now - [method ShowFeed.ready_ahead]), said
 ## every frame by what makes its picture ahead; a negative figure takes it off.
 func set_ready(who: String, seconds: float) -> void:

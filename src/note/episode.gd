@@ -68,7 +68,7 @@ static func _pipeline(made_by: String) -> Pipeline:
 
 
 ## Every seed of [param show_key] with the step episodes are listed by ([member Pipeline.listed]), newest first: `[{seed, plan,
-## at}]`, `plan` what that step made.
+## at}]`, `plan` what that step made - {} for one not made yet that has a [Direction] of its own (`direction`, its words).
 static func history(show_key: String, made_by := "") -> Array:
 	var base := ProjectSettings.globalize_path(root.path_join(show_key))
 	var by := _pipeline(made_by)
@@ -82,6 +82,12 @@ static func history(show_key: String, made_by := "") -> Array:
 		var got: Variant = json_at(p) if FileAccess.file_exists(p) else null
 		if got is Dictionary:
 			out.append({"seed": int(d), "plan": got, "at": FileAccess.get_modified_time(p)})
+			continue
+		var told := base.path_join(d).path_join(by.file_named(Direction.KEY)) if not by.file_named(Direction.KEY).is_empty() \
+			else ""
+		if not told.is_empty() and FileAccess.file_exists(told):
+			out.append({"seed": int(d), "plan": {}, "at": FileAccess.get_modified_time(told),
+				"direction": FileAccess.get_file_as_string(told)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["at"]) > int(b["at"]))
 	return out
 
@@ -183,11 +189,11 @@ func write_json(step: String, value: Variant) -> String:
 # --- its steps, by its pipeline -------------------------------------------------------------
 
 func steps() -> Array:
-	return pipeline.steps(self) if pipeline != null else []
+	return Glance.once([self, "steps"], func() -> Array: return pipeline.steps(self)) as Array if pipeline != null else []
 
 
 func needs(step: String) -> Array:
-	return pipeline.needs(self, step) if pipeline != null else []
+	return Glance.once([self, "needs", step], func() -> Array: return pipeline.needs(self, step)) as Array if pipeline != null else []
 
 
 ## What [member pipeline] is handed by name that no step's file says: the episode's own folder, show and seed, what its show
@@ -491,12 +497,16 @@ func made_from(step: String) -> Dictionary:
 # The fingerprint of the rules [param step] is made under now, "" where its row names none.
 func _under(step: String) -> String:
 	var under: Variant = pipeline.said(step, "under")
-	return DataPath.text(Pipeline.Facts.new(pipeline, self).read(under)) if under is Dictionary else ""
+	return DataPath.text(pipeline.facts(self).read(under)) if under is Dictionary else ""
 
 
 ## Whether [param step] is made from something that has changed since ([method KeptSteps.stale]): by what it was recorded as made
 ## from, or by the rules it was made under.
 func stale(step: String) -> bool:
+	return bool(Glance.once([self, "stale", step], _stale.bind(step)))
+
+
+func _stale(step: String) -> bool:
 	var from: Variant = record(step).get("from")
 	var rules := _under(step) if pipeline != null and from is Dictionary and has(step) else ""
 	if not rules.is_empty():
@@ -507,7 +517,7 @@ func stale(step: String) -> bool:
 		var by_key := pipeline.key_of(self, step)
 		if not by_key.is_empty():
 			return String((from as Dictionary)["page"]) != by_key
-	return super(step)
+	return super.stale(step)
 
 
 ## Every step whose row says what it is painted from alone, recorded as made from the steps it needs and fresh by them, recorded

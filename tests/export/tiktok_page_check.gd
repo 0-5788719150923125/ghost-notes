@@ -6,6 +6,8 @@ extends "res://tests/check_case.gd"
 ##   godot --headless --path . --script res://tests/export/tiktok_page_check.gd
 ##
 ## - pieces: a caption's hashtags are typed one by one, a # inside a word left in it.
+## - by hand: the author signs in in a browser started with no socket (control: the one that fills has it), and ghost waits for
+##   them to close it; closed with nobody signed in, that is said, and nothing is kept.
 ## - the sign-in: kept once the stand-in has given its cookie, its end noted and no value with it, its folder the owner's alone; A
 ##   SECOND BROWSER ON THE SAME PROFILE IS SIGNED IN ALREADY; signed out, the profile is gone (control: the page asks again).
 ## - the fill: the page holds the file, the caption in place of the name it wrote there itself, its lines and hashtags whole, and
@@ -65,7 +67,17 @@ func _pages(video: String) -> void:
 	var tt: TikTok = TikTok.new()
 	root.add_child(tt)
 	_ok(TikTok.page_until() == 0.0, "nobody is signed in at first")
+	_site.lets_in = false
+	_leaves(tt)
 	var err := await tt.page_sign_in()
+	_ok(err.contains("nobody signed in") and TikTok.page_until() == 0.0, "a window closed with nobody signed in is said (%s)"
+		% err)
+	_site.lets_in = true
+	var spoken := func(a: String) -> bool: return a.begins_with("--remote-debugging")
+	_ok(not Array(WebWindow._args("d", "u", false)).any(spoken) and Array(WebWindow._args("d", "u", true)).any(spoken),
+		"signed in by hand, no program speaks to the browser (control: the one that fills is spoken to)")
+	_leaves(tt)
+	err = await tt.page_sign_in()
 	_ok(err.is_empty() and TikTok.page_until() > Time.get_unix_time_from_system() + 86400.0 and _site.logins == 1,
 		"signed in, its end is kept (%s, %d logins)" % [err, _site.logins])
 	_ok(not FileAccess.get_file_as_string(ROOT + "/page.json").contains("s3cret"), "the cookie's value is not")
@@ -111,9 +123,23 @@ func _pages(video: String) -> void:
 	await tt.page_sign_out()
 	_ok(not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(ROOT + "/browser")) and TikTok.page_until() == 0.0,
 		"signed out, the profile is gone")
+	_leaves(tt)
 	err = await tt.page_sign_in()
 	_ok(err.is_empty() and _site.logins == 2, "control: the page asks again then (%s, %d logins)" % [err, _site.logins])
 	tt.free()
+
+
+## The author closing the window they sign in by: once they are in, or after a moment where nobody is let in.
+func _leaves(tt: TikTok) -> void:
+	var was := _site.logins
+	while not tt.page_signing():
+		await process_frame
+	var t0 := Time.get_ticks_msec()
+	while _site.logins == was and (_site.lets_in or Time.get_ticks_msec() - t0 < 2500):
+		await process_frame
+	await create_timer(1.0).timeout
+	# (INT: the browser writes its cookies as it goes, as it does when its window is closed; TERM would lose them)
+	OS.execute("kill", ["-INT", str(_window(tt).get("_hand"))])
 
 
 func _window(tt: TikTok) -> Node:
@@ -151,6 +177,7 @@ class Site extends Node:
 	const LOGIN := """<!doctype html><title>Log in</title><script>setTimeout(() => { location.href = '/in'; }, 500);</script>"""
 	var logins := 0
 	var labeled := true
+	var lets_in := true
 	var _server := TCPServer.new()
 	var _conns: Array[Dictionary] = []
 
@@ -187,6 +214,6 @@ class Site extends Node:
 				status = 302
 				headers = {"Location": "/tiktokstudio/upload"}
 			elif str(req["path"]).begins_with("/tiktokstudio/upload"):
-				body = PAGE.replace("LABELED", str(labeled)) if signed else LOGIN
+				body = PAGE.replace("LABELED", str(labeled)) if signed else LOGIN if lets_in else "<title>Log in</title>"
 			peer.put_data(HttpWire.http_response(status, body, headers))
 			peer.disconnect_from_host()

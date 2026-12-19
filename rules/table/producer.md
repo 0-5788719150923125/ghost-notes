@@ -165,6 +165,10 @@ hangs. List only what is asked for, and nothing when nothing is:
 {{/has_offers}}
 {{> problem}}
 
+{{#overheard}}
+{{> vignettes}}
+
+{{/overheard}}
 {{> agents/episode.title}}
 
 {{> agents/episode.hook}}
@@ -251,7 +255,7 @@ the first that comes; `habits` first of all when there are earlier episodes }}
   "reader_mood": "how the host is today",
   "running_bit": "any running bit for this episode - a bit the host SAYS, never a thing done or an object shown (the viewer sees the table, never the host), and never a way of speaking (the show's voice is fixed: no whispering, accents or singing)",
   "beat_word": "what one beat is called, one word, as the show's own crew would say it (Step, Coat, Layer)",
-  "beats": [{"name": "the beat's name", "asks": "what it does, in a short phrase", "work": "what is done at the table during it - optional"}],
+  "beats": [{"name": "the beat's name", "asks": "what it does, in a short phrase",{{#overheard}} "cast": "who is heard in it - each voice by its name above, and the person it plays - and where in the place they are",{{/overheard}} "work": "what is done at the table during it - optional"}],
   "work_intro": "what is done at the table while the intro is said - optional",
   "work_close": "what is done at the table during the close - optional",
 {{#has_offers}}
@@ -278,6 +282,39 @@ the first that comes; `habits` first of all when there are earlier episodes }}
   }
 }
 ```
+
+{{! HOW MANY SMALL STORIES AN OVERHEARD EPISODE HOLDS: drawn for each from its seed (data/draws/vignettes.json) - {{plots}} of
+them, {{people}} in each, whether they cross (`crossing`) and whether something passes between them (`touch`); {{cast_names}} the
+show's voices. The brief or the direction, where it says who is in the episode, wins }}
+# vignettes
+
+WHO IS OVERHEARD. People talking in different parts of one place, and the episode listens in. Drawn for this episode,
+and to be followed unless the brief or the direction says who is in it:
+{{^several}}
+- ONE STORY, {{people}} in it, heard from beginning to end. Every beat is theirs.
+{{/several}}
+{{#several}}
+- {{plots}} SMALL STORIES, {{people}} people in each, in {{plots}} different parts of the place. Each has its own people, its own
+  trouble and its own turn, small enough to be whole in the few beats it gets. They are different in kind and in
+  temper: where one aches, another is funny, or is over in a moment.
+{{#crossing}}
+- THEY CROSS: leave one at its most open and go to another, and come back. Every story is come back to at least once, and
+  each ends.
+{{/crossing}}
+{{^crossing}}
+- THEY FOLLOW ONE ANOTHER: each plays out whole, then is left for good, and the next is somewhere else.
+{{/crossing}}
+{{#touch}}
+- ONE THING PASSES BETWEEN THEM, and nobody in them remarks on it: a sound both hear, something lost in one and found in
+  another, a name said about somebody we have heard. Say which in the beats' `asks`.
+{{/touch}}
+{{^touch}}
+- NOTHING JOINS THEM but the place and the hour.
+{{/touch}}
+{{/several}}
+The show's voices are {{cast_names}}; the brief says which of them play people. A voice plays ONE person in an episode, and
+no voice is in two stories. Choose a pair by how they sound together, and not the pair the last episode had. Each beat
+says in `cast` who is heard in it and where they are.
 
 {{! A PROBLEM A COMPUTER CHECKS (Proof's framer, at the table since 2026-11-11 - next/desk.md): where the brief's episodes work a
 problem, the producer fixes it in the plan before anyone works on it, so the statement the solver proves and the one the reader
@@ -570,7 +607,7 @@ what a step stopped part way does: its ▶ continues it (`resume`), and its ⟳ 
 it {{asks}}. }}
 # job.direction
 
-Take up the Direction card's words again: what was made from the old ones goes stale
+Take up the Direction's words again: what was made from the old ones goes stale
 
 # job.plan
 
@@ -710,7 +747,7 @@ Rewrite the close
 
 # job.dealt_from
 
-{{#n}}Deck: {{n}} cards, from the brief's Cards.{{/n}}{{^n}}Deck: the producer's choice, each episode (the brief lists no cards).{{/n}}
+{{#n}}{{n}} cards{{/n}}
 
 # job.dealt_tip
 

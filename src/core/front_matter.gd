@@ -86,17 +86,14 @@ static func split(raw: String) -> Dictionary:
 ## are cut out and parsed, so nothing elsewhere in the frontmatter can reach this. A malformed block of our own
 ## is reported rather than raised, so the panel can say why no voice was restored.
 ##
-## Our own key is read whole: the note's defaults laid under what it writes ([method Defaults.fill]); one naming defaults this
-## build lacks is reported, never read with today's.
+## Our own key is read whole: the defaults laid under what it writes ([method Defaults.fill]).
 ##
 ## Returns [code]{ok, data, error}[/code].
 static func read_block(raw: String, key := KEY) -> Dictionary:
 	var res := _block_as_written(raw, key)
 	if key != KEY or not bool(res.ok):
 		return res
-	var why := Defaults_.fill(res.data as Dictionary)
-	if not why.is_empty():
-		return {"ok": false, "data": {}, "error": why}
+	Defaults_.fill(res.data as Dictionary)
 	return res
 
 
@@ -133,7 +130,7 @@ static func _block_as_written(raw: String, key: String) -> Dictionary:
 ## Our own key is written as a note keeps it ([method kept_value]): only what differs from its defaults.
 static func put_block(raw: String, value: Variant, key := KEY) -> String:
 	if key == KEY:
-		value = kept_value(raw, value)
+		value = kept_value(value)
 	var parts := split(raw)
 	var nl := String(parts.nl)
 	if value == null:
@@ -179,25 +176,12 @@ static func put_block(raw: String, value: Variant, key := KEY) -> String:
 	return prefix + nl.join(out)
 
 
-## [param value], our own key's block for document [param raw], as a note keeps it ([method Defaults.trimmed]): onto the current
-## defaults, read whole first by those it names (the value's, else the block the document has); a note that names none is
-## written as it is. A block with nothing but its defaults line is none (null).
-static func kept_value(raw: String, value: Variant) -> Variant:
+## [param value], our own key's block, as a note keeps it ([method Defaults.trimmed]); one with nothing in it is none (null).
+static func kept_value(value: Variant) -> Variant:
 	if not (value is Dictionary):
 		return value
-	var v := value as Dictionary
-	var hash := String(v.get(Defaults_.KEY, ""))
-	if hash.is_empty():
-		var had := _block_as_written(raw, KEY)
-		if bool(had.ok):
-			var was := had.data as Dictionary
-			hash = String(was.get(Defaults_.KEY, "")) if not was.is_empty() else Defaults_.current()
-	if hash.is_empty():
-		return value
-	var whole := v.duplicate(true)
-	whole[Defaults_.KEY] = hash
-	var out := Defaults_.trimmed(Defaults_.filled(whole), Defaults_.current())
-	return out if out.size() > 1 else null
+	var out := Defaults_.trimmed(value as Dictionary)
+	return null if out.is_empty() else out
 
 
 ## Store [param value] in the frontmatter of the file at [param path], on disk, by the four rules at the top.
@@ -213,14 +197,6 @@ static func write_block(path: String, value: Variant, key := KEY) -> String:
 		return "could not read %s (error %d)" % [path, FileAccess.get_open_error()]
 	var before := fh.get_as_text()
 	fh.close()
-	# A note naming defaults this build lacks is never written: what it leaves out could not be read back.
-	if key == KEY:
-		var had := _block_as_written(before, KEY)
-		var why := Defaults_.missing(had.data as Dictionary) if bool(had.ok) else ""
-		if why.is_empty() and value is Dictionary:
-			why = Defaults_.missing(value as Dictionary)
-		if not why.is_empty():
-			return why
 	# Rules 2 and 3: line surgery on one key, then prove nothing else moved.
 	var after := put_block(before, value, key)
 	if after == before:

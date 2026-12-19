@@ -39,7 +39,8 @@ static var _window: WeakRef = null
 ## class doc). True when it is watched.
 static func watch(win: Window) -> bool:
 	var st := Files.settings()
-	if win == null or DisplayServer.get_name() == "headless" or st == null or bool(st.call("is_read_only")):
+	if win == null or DisplayServer.get_name() == "headless" or st == null \
+		or (bool(st.call("is_read_only")) and String(st.get("successor")).is_empty()):
 		return false
 	_window = weakref(win)
 	if not win.size_changed.is_connected(refit):

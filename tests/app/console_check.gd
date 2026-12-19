@@ -4,6 +4,7 @@ extends Node
 ## Holds, each against a control:
 ##
 ## - The whole log is shown, its first line too, however long (control: a log far past what a tail of it would hold).
+## - A log of ordinary length is read where it is asked for, behind no worker.
 ## - An error is red and a warning amber, a line indented under an error red too (control: a plain line is as the text is).
 ## - Ctrl+F opens a find-only bar while the keys are in the console, and it finds in the log (control: with the keys elsewhere
 ##   it does not open).
@@ -78,6 +79,10 @@ func _run() -> void:
 	_ok(_con._text.text.begins_with("line 0 of") and _con._text.get_line_count() > TALL,
 		"the whole log is shown, its first line too (%d lines, %d KB)" % [_con._text.get_line_count(),
 			_con._text.text.length() / 1024])
+	_con._offset = -1
+	var read := _con._read_new()
+	_ok(bool(read["whole"]) and not read.has("away") and String(read["text"]).begins_with("line 0 of"),
+		"a log under ConsoleView.AT_ONCE is there as the console opens, no worker waited for")
 	var hl := _con._text.syntax_highlighter
 	var line_of := func(start: String) -> int:
 		for i in _con._text.get_line_count():

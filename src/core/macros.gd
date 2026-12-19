@@ -21,11 +21,12 @@ extends RefCounted
 ## whoever fills the line hands it ([method unfilled]). A date `takes` what follows its name ([method pattern]): a `form` to write
 ## it in, or the date a count runs `since`; a `night` one counts to tonight.
 const ROWS := {
-	"title": {"label": "%title%", "field": true, "blurb": "the note's Title, on its Copies card (a show's name)"},
+	"title": {"label": "%title%", "field": true,
+		"blurb": "the note's Title, on its own entry of the Copies card (a show's name)"},
 	"episode": {"label": "%episode%", "field": true,
-		"blurb": "what this video is called: the Episode on the Copies card (a show's, its episode's title)"},
+		"blurb": "what this video is called: the Episode on the Copies card (a show's, the Title on its episode's entry)"},
 	"hook": {"label": "%hook%", "field": true, "else": "episode",
-		"blurb": "what this video says of itself on a short-video feed: the Hook on the Copies card (a show's, its episode's; the Episode where there is none)"},
+		"blurb": "what this video says of itself on a short-video feed: the Hook on the Copies card (a show's, on its episode's entry; what the video is called where there is none)"},
 	"author": {"label": "%author%", "field": true, "blurb": "who wrote it: the Author on the Copies card"},
 	"book": {"label": "%book%", "field": true, "blurb": "the book it belongs to: the Book on the Copies card"},
 	"seed": {"label": "%seed%", "blurb": "the episode's seed - a show's episode's number"},

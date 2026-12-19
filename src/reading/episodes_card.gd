@@ -6,11 +6,13 @@ class_name EpisodesCard
 ## the pipeline's to say; this names no kind of show.
 ##
 ## The note's title is the show's, its body the brief, and its block (`ghost:`, by the same key) holds the knobs: which folder the
-## episodes are kept in and which is open. An episode is one seed ([Episode]), made by [ShowProducer] and kept on disk. THE CARD
-## LISTS ITS EPISODES AS THE COPIES CARD LISTS COPIES: an entry each, newest first ([constant LISTED] of them, the rest a press
-## away), named by its title with its seed and how many words its script has under it, the open one selected; a click opens
-## that episode, the next its script in the editor ([MadeText]), its × (pressed twice) puts it in the trash, and + Episode begins
-## another.
+## episodes are kept in and which is open. An episode is one seed ([Episode]), made by [ShowProducer] and kept on disk. ITS
+## EPISODES ARE LISTED ON THE NOTE'S COPIES CARD, under its copies and as they are ([CopiesList]; its row in [Components] says
+## `card: copies`): an entry each, newest first ([constant LISTED] of them, the rest a press away), named by its title with its
+## seed and how many words its script has under it. One entry of the card is selected, a copy or the episode open: a click on an
+## episode opens it and shows its Title and its Hook to edit ([NameRows]; one with no plan yet has neither), the next its script
+## in the editor ([MadeText]), its × (pressed twice) puts it in the trash, and the card's + Add begins another. What is the show's
+## own - how its hands are paced, what its brief counts - is on the show's own entry.
 ##
 ## A CARD ON THE READING, NOT A MODE OF IT: it hands the [ReadingPanel] what is read ([EpisodeWalk]: the episode's script, never
 ## the brief), where it is heard ([Bed]), how it goes out ([ShowPublish]), and pins the format it is shown in. What else its
@@ -63,9 +65,9 @@ var _more: Button                # the rest of them listed, or not
 var _all := false
 var _listed_as := []             # what the open episode's entry was drawn from
 var _exported_as := ""           # the folder of the episode being exported as the list was drawn
-var _note: Label                 # what the pipeline says of the brief
-var _note_seen := -1
-var _pacing: OfferedForm
+var _copies: CopiesList          # the entries over them: the show's own words and the copies beside it
+var _folding := 0                # the episode just left, its entry open until a double click would be over; 0 for none
+var _pacing: OfferedForm         # on the show's own entry
 var _paced_of := "-"             # the episode and the step its pacing rows were read from
 var _paced := {}
 var _script_window: MadeText = null
@@ -94,12 +96,13 @@ func _init(key: String) -> void:
 
 ## Serves [param panel]. The episode opens once the panel has read its document.
 func serve(panel: ReadingPanel) -> void:
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", 6)
 	reading = panel
 	if reading == null:
 		return
 	_doc = reading.doc_source()
 	_text = reading.source_box()
+	_copies = reading.writer().copies
 	hand = EpisodeHand.new(open_episode, func() -> ShowProducer: return _producer, _run, self)
 	hand.brief = func() -> String: return brief_written(_text.text if _text != null else "")
 	hand.live = func(what: Dictionary) -> void:
@@ -506,27 +509,29 @@ func _build() -> void:
 		_fill_list())
 	_more.visible = false
 	add_child(_more)
-	var add := Button.new()
-	add.text = "+ Episode"
-	add.tooltip_text = ("A new episode: a fresh seed and a new plan, made when you press Generate, or a part at a time with ⟳ on "
-		+ "the Pipeline card.")
-	add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	add.pressed.connect(_new_episode)
-	add_child(add)
+	_copies.offer("Episode",
+		("A new episode: a fresh seed and a new plan, made when you press Generate, or a part at a time with ⟳ "
+		+ "on the Pipeline card."), _new_episode)
 	if made_by.card.has("paced"):
 		_pacing = OfferedForm.new(made_by.card["paced"]["head"], pacing_rows, func() -> Dictionary: return tune.duplicate(), set_tune)
-		add_child(_pacing)
+		_copies.own.options.add_child(_pacing)
 	if made_by.card.has("says"):
-		_note = Controls.words("", 11)
-		_note.modulate = Color(1, 1, 1, 0.7)
-		_note.tooltip_text = Rules.say(String(made_by.card["tip"]))
-		_note.mouse_filter = Control.MOUSE_FILTER_STOP
-		add_child(_note)
+		reading.writer().counted = _counted
+	_copies.chose.connect(_mark_open)
+	_copies.leave()
+	_copies.own.open = false
 	tree_entered.connect(func() -> void: Transport.offer_timeline(self, 3, _toggle_dock, _docked,
 		"The episode's timeline: its beats, each act in the lane of the thing it works, each cue where it is said - and one inspector for what is picked."))
 	tree_exiting.connect(func() -> void: Transport.withdraw_timeline(self))
-	_section = MadeSteps.of(String(Registry.field(Components.REGISTRY, block_key, "heading", "Episode")), rows.step_rows, rows,
-		self)
+	_section = MadeSteps.of("Episode", rows.step_rows, rows, self)
+
+
+# What the pipeline counts in the brief, for the line of the show's own entry, "" for nothing.
+func _counted() -> String:
+	var said := String(_episode.read_with({"said": made_by.card["says"]},
+		{"brief_written": brief_written(_text.text)})["said"]).strip_edges() if _episode != null else ""
+	_copies.own.line_label.tooltip_text = Rules.say(String(made_by.card["tip"])) if not said.is_empty() else ""
+	return said
 
 
 # The folder its episodes are kept in: the title's, until the first is made, then fixed in the document - renaming the show must
@@ -537,6 +542,7 @@ func _show_key() -> String:
 
 
 func _go_to(seed: int) -> void:
+	_copies.leave()
 	_knobs["seed"] = seed
 	_touch()
 	_open_episode()
@@ -621,13 +627,15 @@ func _follow_live(step: String) -> void:
 # The list drawn again: its episodes newest first (a seed says nothing of when its episode was made), the open one first where it
 # is not made yet, [constant LISTED] of them unless all are asked for - the open one always among them.
 func _fill_list() -> void:
+	NameRows.settle(_list)
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
 	var now := int(_knobs["seed"])
 	var listed: Array = []
 	for h: Dictionary in Episode.history(_show_key(), block_key):
-		listed.append([int(h["seed"]), String((h["plan"] as Dictionary).get("episode_title", ""))])
+		listed.append([int(h["seed"]), String((h["plan"] as Dictionary).get("episode_title",
+			Direction.opening(String(h.get("direction", "")))))])
 	if not listed.any(func(e: Array) -> bool: return int(e[0]) == now):
 		listed.push_front([now, ""])
 	var shown := 0
@@ -659,7 +667,10 @@ func _redraw_open() -> void:
 	_listed_as = _drawn_from()
 	for c in _list.get_children():
 		if int(c.get_meta("seed", -1)) == _episode.seed:
-			var e := _episode_entry(_episode.seed, "")
+			if NameRows.typed_in(_list) != null:
+				_label(c as EntryCard)          # (never drawn again under the hand typing)
+				return
+			var e := _episode_entry(_episode.seed, "" if _episode.has(made_by.listed) else String(c.get_meta("title")))
 			_list.add_child(e)
 			_list.move_child(e, c.get_index())
 			_list.remove_child(c)
@@ -668,35 +679,88 @@ func _redraw_open() -> void:
 	_fill_list()
 
 
-# Episode [param seed]'s entry, called [param title] (its plan's; the open one's as it stands): its seed and how many words its
-# script has, the open one selected. A click on another opens that episode, one on the open one its script; its × puts it in the
-# trash.
+# Episode [param seed]'s entry, called [param title] (its plan's; the open one's as it stands), the open one selected unless a
+# copy is. A click on another opens that episode, one on the one selected its script; its × puts it in the trash.
 func _episode_entry(seed: int, title: String) -> EntryCard:
-	var here := _episode != null and seed == _episode.seed
+	var here := _is_open(seed)
 	var dir := Episode.folder(_show_key(), seed)
-	var script := dir.path_join(made_by.file_named("script"))
-	if here:
-		title = String(_episode.fact("titled"))
-	var said := ""
-	if FileAccess.file_exists(script):
-		var n := Manuscript.word_count(FileAccess.get_file_as_string(script))
-		said = "%d word%s" % [n, "" if n == 1 else "s"]
-	else:
-		said = "no script yet" if DirAccess.dir_exists_absolute(dir) else "nothing made yet"
-	var e := EntryCard.new(title if not title.is_empty() else "Not made yet", "#%d · %s" % [seed, said],
-		("The episode open now. " if here else "")
-		+ ("Click" if here else "Double-click")
-		+ " for its script: every word, and each mark saying what it is, to edit or talk over with a writer.")
+	var e := EntryCard.new(title, "#%d" % seed, ("The episode open now. " if here else "")
+		+ "Click to select it, again for its script: every word, and each mark saying what it is, to edit or talk over with a writer.")
 	e.name = "Episode%d" % seed
 	e.set_meta("seed", seed)
-	e.selected = here
+	e.set_meta("title", title)
+	CopiesList.mark(e, "episode")
+	e.selected = here and not _copies.chosen()
+	_label(e)
 	if DirAccess.dir_exists_absolute(dir):
 		var off := "It is being exported - delete it once the export is done." if _exported_dir() == dir else ""
 		e.set_remove(_delete_seed.bind(seed), ("Delete this episode: everything made of it goes to the system trash (restore it "
 			+ "from there). Exported videos and the show's other episodes are not touched."), off, "Delete?")
-	e.on_select = _go_to.bind(seed)
+	if here or seed == _folding:
+		var ep := _episode if here else Episode.open(_show_key(), seed, block_key)
+		if ep.has(made_by.listed):
+			e.fill_on_open(_fill_entry.bind(e, ep))
+			e.open = e.selected or seed == _folding
+	e.on_select = _select.bind(seed)
 	e.on_open = open_script
 	return e
+
+
+func _is_open(seed: int) -> bool:
+	return _episode != null and seed == _episode.seed
+
+
+# Entry [param e] said as its episode stands: its title, its seed and how many words its script has, and that it is the one open
+# where a copy is selected.
+func _label(e: EntryCard) -> void:
+	var seed := int(e.get_meta("seed"))
+	var here := _is_open(seed)
+	var titled := String(_episode.fact("titled")) if here else ""
+	var title := titled if not titled.is_empty() else String(e.get_meta("title"))
+	var dir := Episode.folder(_show_key(), seed)
+	var script := dir.path_join(made_by.file_named("script"))
+	var said := "no script yet" if DirAccess.dir_exists_absolute(dir) else "nothing made yet"
+	if FileAccess.file_exists(script):
+		var n := Manuscript.word_count(FileAccess.get_file_as_string(script))
+		said = "%d word%s" % [n, "" if n == 1 else "s"]
+	e.name_label.text = title if not title.is_empty() else "Not made yet"
+	e.line_label.text = "#%d · %s%s" % [seed, said, " · open now" if here and not e.selected else ""]
+
+
+# What the entry of episode [param ep] shows once open: its title and its hook, each written into its plan.
+func _fill_entry(e: EntryCard, ep: Episode) -> void:
+	var names := NameRows.new({"episode": {"label": "Title", "tip": ScriptWriter.tip_of("episode")},
+		"hook": {"label": "Hook", "tip": ScriptWriter.tip_of("hook")}},
+		func(key: String) -> String: return String(ep.fact("titled" if key == "episode" else "hooked")),
+		func(key: String, text: String) -> String:
+			_owe()
+			return publish.name_episode(ep, text) if key == "episode" else publish.hook_episode(ep, text))
+	names.refused.connect(func(why: String) -> void: _doc.tell("⚠  " + why))
+	e.options.add_child(names)
+
+
+# Episode [param seed] selected, opened where another is.
+func _select(seed: int) -> void:
+	NameRows.settle(_list)
+	if _is_open(seed):
+		_copies.leave()
+		_mark_open()
+		return
+	_folding = _episode.seed
+	_go_to(seed)
+	await CopiesList.fold(_list)
+	_folding = 0
+
+
+# The open episode's entry selected, or not while a copy is.
+func _mark_open() -> void:
+	NameRows.settle(_list)
+	for c in _list.get_children():
+		var e := c as EntryCard
+		e.selected = _is_open(int(e.get_meta("seed"))) and not _copies.chosen()
+		e.open = e.open or (e.selected and e.opens())
+		_label(e)
+	CopiesList.fold(_list)
 
 
 # Episode [param seed] to the trash: the open one, or another of the show's.
@@ -756,10 +820,6 @@ func _refresh() -> void:
 		_fill_list()
 	elif _drawn_from() != _listed_as:
 		_redraw_open()
-	if _note != null and _text != null and _text.get_version() != _note_seen:
-		_note_seen = _text.get_version()
-		_note.text = String(_episode.read_with({"said": made_by.card["says"]},
-			{"brief_written": brief_written(_text.text)})["said"])
 	publish.fill()
 
 

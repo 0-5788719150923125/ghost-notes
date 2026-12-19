@@ -23,11 +23,13 @@ uniform vec4 strip = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 open = vec3(1.0, 1.0, 0.0);
 
 varying vec3 wp;
+varying vec3 at_w;
 varying vec3 lies_x;
 varying vec3 lies_y;
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	at_w = wp;
 	lies_x = vec3(1.0, 0.0, 0.0);
 	lies_y = vec3(0.0, 1.0, 0.0);
 	if (bent) {
@@ -71,8 +73,20 @@ void fragment() {
 	float foam = (1.0 - smoothstep(0.05, 0.5, down + h * 1.2)) * 0.28 * (1.0 - smoothstep(0.15, 0.7, px));
 	c = mix(c, vec3(0.75, 0.78, 0.76), foam);
 	float look = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	ALBEDO = clouded(c * (1.0 - look * 0.6), wp);
-	EMISSION = sky * look * 0.5 * (1.0 - 0.4 * cloud_over(wp));
-	ROUGHNESS = mix(0.08, 0.3, waves);
+	// (where snow lies it is frozen from its edges in: dark ice, the snow blown over it in rough patches)
+	vec2 here = clime_now(at_w);
+	float ice = here.y > 0.0 ? smoothstep(0.0, 0.3, here.y * 1.15 - 0.25 * in_it - 0.55 * lnoise(p / 26.0, 141u)) : 0.0;
+	if (ice > 0.0) {
+		float rough = snow_rough(p, px);
+		// (longer the way the wind blew it)
+		float lies = lnoise(p / vec2(34.0, 15.0), 147u) * 0.5 + lnoise(p / vec2(11.0, 5.0), 149u) * 0.3 + 0.1 + rough * 0.3;
+		float blown = smoothstep(0.4, 0.56, lies + (here.y - 0.6) * 0.35);
+		vec3 bare = vec3(0.3, 0.42, 0.54) * (1.0 + 0.25 * rough);
+		c = mix(c, mix(bare, vec3(0.74, 0.8, 0.9) * (0.95 + 0.22 * rough), blown * 0.92), ice * 0.94);
+		NORMAL = normalize(mix(NORMAL, mat3(VIEW_MATRIX) * y, ice * 0.95));
+	}
+	ALBEDO = clouded(c * (1.0 - look * 0.6), wp) * night_of(here.x);
+	EMISSION = sky * look * 0.5 * (1.0 - 0.4 * cloud_over(wp)) * night_of(here.x);
+	ROUGHNESS = mix(mix(0.08, 0.3, waves), 0.4, ice);
 	SPECULAR = 0.5;
 }

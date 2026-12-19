@@ -20,6 +20,9 @@ class_name ConsoleView
 ## while the keys or the pointer are in the console.
 
 const _REFRESH_EVERY := 0.5
+## A log this short (bytes) is read where it is asked for, so it is there as the console opens: a worker may have to wait behind
+## a world being built.
+const AT_ONCE := 512 * 1024
 
 var _toggle: Button
 var _panel: PanelContainer
@@ -185,7 +188,11 @@ func _read_new() -> Dictionary:
 	if _offset < 0 or sz < _offset:
 		var box := {}
 		var path := _log_path
-		_reading = {"box": box, "task": WorkerThreadPool.add_task(func() -> void: _read_whole(path, box), false,
+		if sz <= AT_ONCE:
+			_read_whole(path, box)
+			_offset = int(box["offset"])
+			return {"text": box["text"], "whole": true}
+		_reading = {"box": box, "task": WorkerThreadPool.add_task(func() -> void: _read_whole(path, box), true,
 			"the console's log read whole")}
 		return {"text": "", "whole": false, "away": true}
 	if _offset >= sz:

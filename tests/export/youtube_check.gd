@@ -29,7 +29,7 @@ extends "res://tests/check_case.gd"
 ##   kept whole). The reader's chapters: a passage opening on `<!-- chapter: name -->` names its own chapter, a mark inside a
 ##   passage starts one at its word's time, one under ten seconds gives way to the next.
 ## - the export menu says nothing of YouTube; an upload whose title cannot be made is refused at the click, saying why.
-## - the note's names are its Script card's: a card no panel bound fills nothing and nothing goes up (control); bound, it shows
+## - the note's names are its Copies card's: a card no panel bound fills nothing and nothing goes up (control); bound, it shows
 ##   Title, Episode, Author and Book and reads them; an empty Episode leaves the Title alone; an export's values are laid over the
 ##   note's. The tooltip names only the macros the note fills, `%seed%` on a note with no episodes is refused (control: a panel
 ##   that adds the seed fills it), and the tooltip stays wrapped across the card's refresh (control: changed values re-make it).
@@ -670,7 +670,7 @@ func _card() -> bool:
 	_ok(not names.call("shows_field", "title") and not names.call("shows_field", "episode")
 		and not names.call("shows_field", "author")
 		and not names.call("shows_field", "book"),
-			"a Script card in a mode no field stands in shows no Title, Episode, Author or Book of its own")
+			"a Copies card in a mode no field stands in shows no Title, Episode, Author or Book of its own")
 	card.call("name_from", names)
 	_ok(names.call("shows_field", "title") and names.call("shows_field", "episode") and names.call("shows_field", "author")
 		and names.call("shows_field", "hook")
@@ -732,7 +732,7 @@ func _card() -> bool:
 	_ok((card.call("why_not") as String).is_empty() and card.call("title_now") == "Major Arcana The Tower by Pen"
 		and (card.get("_title") as LineEdit).tooltip_text.contains("%author%")
 			and (card.get("_title") as LineEdit).tooltip_text.contains("%book%"),
-		"%%author%% and %%book%% are the Script card's Author and Book, and the tooltip names them (%s)" % card.call("title_now"))
+		"%%author%% and %%book%% are the Copies card's Author and Book, and the tooltip names them (%s)" % card.call("title_now"))
 	_ok((card.call("meta",
 		{"tags": [], "values": {"title": "Show", "episode": "Rendered One", "seed": "7"}}) as Dictionary).get("title")
 		== "Major Arcana Rendered One by Pen",
@@ -1042,7 +1042,7 @@ func _note_steps() -> bool:
 	ed.call("_attach", "youtube")
 	_ok(hid and (ed.get("_writer") as VBoxContainer).call("shows_field", "episode")
 		and (ed.get("_writer") as VBoxContainer).call("shows_field", "title"),
-		"its Script card shows the Episode once it has a YouTube card (the control: not before)")
+		"its Copies card shows the Episode once it has a YouTube card (the control: not before)")
 	var up: VBoxContainer = ed.get("_note_upload")
 	_ok(up != null and ((ed.get("_youtube") as VBoxContainer).get("_desc") as VBoxContainer).visible
 		and _tag_fields(ed.get("_youtube")) == 1,
@@ -1059,7 +1059,7 @@ func _note_steps() -> bool:
 		% ed.call("export_name"))
 	(ed.get("_doc") as VBoxContainer).get("_fields")["episode"] = "Part One"
 	_ok((ed.call("upload_meta", "") as Dictionary).get("title") == "A Reading: Part One",
-		"its Episode, on the Script card, is the %episode% it goes up with")
+		"its Episode, on the Copies card, is the %episode% it goes up with")
 	_ok(ed.call("export_name") == "Part One", "...and names the export, as a show's episode does (%s)" % ed.call("export_name"))
 	((ed.get("_doc") as VBoxContainer).get("_fields") as Dictionary).erase("episode")
 	((ed.get("_doc") as VBoxContainer).get("_fields") as Dictionary).erase("title")
@@ -1196,7 +1196,7 @@ func _own_publish() -> Object:
 	return g.new()
 
 
-## A Script card of the test's own, in a mode no field stands in (no Title or Episode of its own) and kept in no
+## A Copies card of the test's own, in a mode no field stands in (no Title or Episode of its own) and kept in no
 ## file: the note's names are [param fields].
 func _names(fields: Dictionary) -> VBoxContainer:
 	var w: VBoxContainer = (load("res://src/ui/script_writer.gd") as GDScript).new()
@@ -1206,7 +1206,22 @@ func _names(fields: Dictionary) -> VBoxContainer:
 	return w
 
 
-## The Episode card's row of the step another card added, {} for none.
+## Episode [param seed]'s entry in the list of [param show], null for none.
+func _entry(show: VBoxContainer, seed: int) -> PanelContainer:
+	for e: Node in (show.get("_list") as VBoxContainer).get_children():
+		if int(e.get_meta("seed", -1)) == seed:
+			return e as PanelContainer
+	return null
+
+
+## ...and what it is called, as its lines to edit, null where it has none.
+func _entry_names(show: VBoxContainer, seed: int) -> GridContainer:
+	for c: Node in (_entry(show, seed).get("options") as VBoxContainer).get_children():
+		if c is GridContainer:
+			return c as GridContainer
+	return null
+
+
 ## How many lists of tags [param node] shows, itself and all under it.
 func _tag_fields(node: Node) -> int:
 	var n := 1 if node.get_script() == load("res://src/ui/tag_field.gd") else 0
@@ -1284,8 +1299,8 @@ func _panel_fields() -> bool:
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			lit.append(key)
 	lit.sort()
-	_ok(at >= 0 and lit == ["direction", "distributions", "reference", "routines", "voice_training", "youtube"],
-		"its \"+\" offers YouTube, Distributions, Routines, Voice training, a Direction and a Reference, and nothing that takes the show's clock or"
+	_ok(at >= 0 and lit == ["distributions", "reference", "routines", "voice_training", "youtube"],
+		"its \"+\" offers YouTube, Distributions, Routines, Voice training and a Reference, and nothing that takes the show's clock or"
 			+ " presentation (%s)" % str(lit))
 	_ok((ed.get("_block_cards") as Dictionary).has("environment"), "the Environment is on the show already, brought by Table")
 	if at >= 0:
@@ -1303,8 +1318,8 @@ func _panel_fields() -> bool:
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			left.append(key)
 	left.sort()
-	_ok(not twice and left == ["direction", "distributions", "reference", "routines", "voice_training"],
-		"and \"+\" does not offer it twice - Routines, Voice training, a Direction and a Reference are all it can be given now (%s)"
+	_ok(not twice and left == ["distributions", "reference", "routines", "voice_training"],
+		"and \"+\" does not offer it twice - Routines, Voice training and a Reference are all it can be given now (%s)"
 			% str(left))
 	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)
 	# not the author's show: a panel comes up synced to whatever document the person running this has open, and
@@ -1317,11 +1332,10 @@ func _panel_fields() -> bool:
 	show.get("_knobs")["show"] = "panel-check"
 	show.get("_knobs")["seed"] = 21
 	show.call("_open_episode")
-	var episode: LineEdit = (ed.get("_writer") as VBoxContainer).get("_field_edits")["episode"]
-	(ed.get("_writer") as VBoxContainer).call("_refresh_handed")
-	_ok((ed.get("_writer") as VBoxContainer).call("shows_field", "episode") and episode.text == "The Producer's Title"
-		and episode.editable,
-		"the Script card's Episode is the picked episode's title")
+	var names := _entry_names(show, 21)
+	var episode: LineEdit = names.get("boxes")["episode"]
+	_ok(not (ed.get("_writer") as VBoxContainer).call("shows_field", "episode") and episode.text == "The Producer's Title",
+		"the open episode's entry has its Title, and the show's own entry no Episode though its Upload card names one")
 	_ok((((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") as String).is_empty()
 		and ((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags") as PackedStringArray).is_empty(),
 		"a show with no description or tags shows none yet")
@@ -1335,7 +1349,7 @@ func _panel_fields() -> bool:
 	(show.get("publish") as Object).call("keep_description")
 	_ok(ep.read_text("plan") == before, "nothing is written without an edit")
 	episode.text = "  My Own Title  "
-	(ed.get("_writer") as VBoxContainer).call("_commit_field", "episode")
+	names.call("commit", "episode")
 	var plan: Dictionary = ep.read_json("plan")
 	_ok(plan["episode_title"] == "My Own Title" and plan["premise"] == "p" and (plan["spread"] as Dictionary).has("positions")
 		and episode.text == "My Own Title", "an edited Episode is written into the episode's plan, the rest of it kept")
@@ -1348,7 +1362,7 @@ func _panel_fields() -> bool:
 		"the block holds the show's description - no episode's title, no record per episode")
 	_ok(ed.call("export_name") == "My Own Title", "and the title names the export")
 	episode.text = "   "
-	(ed.get("_writer") as VBoxContainer).call("_commit_field", "episode")
+	names.call("commit", "episode")
 	_ok(String((ep.read_json("plan") as Dictionary)["episode_title"]) == "My Own Title" and episode.text == "My Own Title"
 		and ((ed.get("_writer") as VBoxContainer).get("_note") as Label).text.contains("needs a title"),
 			"an emptied Episode is not written, and the card says why")
@@ -1406,7 +1420,8 @@ func _panel_fields() -> bool:
 	# the byline, on the document card right under Title: shown, with the brief's marks and its name; the card is in the table's
 	# mode, never its settings section
 	var card: VBoxContainer = ed.get("_writer")
-	var edits: Array = (card.get("_field_edits") as Dictionary).keys()
+	var lines: GridContainer = card.get("_names")
+	var edits: Array = (lines.get("boxes") as Dictionary).keys()
 	_ok(edits.find("byline") == edits.find("title") + 1, "the byline is the card's field right under Title (%s)" % str(edits))
 	var marks: GDScript = load("res://src/note/script_marks.gd")
 	var hesitations := false
@@ -1417,18 +1432,18 @@ func _panel_fields() -> bool:
 		and (marks.call("for_mode", card.get("_mode")) as PackedStringArray).has("speaker")
 		and card.call("_wording", "window", "") == "Brief"
 			and hesitations,
-		"it is shown on a table's Script card, which offers a brief's marks and calls it a Brief - and each voice its Hesitations row")
+		"it is shown on a table's Copies card, which offers a brief's marks and calls it a Brief - and each voice its Hesitations row")
 	_ok(ed.call("section") == "cards" and (marks.call("for_mode", ed.call("section")) as PackedStringArray).is_empty()
 		and String(((card.get("WORDING") as Dictionary).get(ed.call("section"), {}) as Dictionary).get("window", "")).is_empty()
 		and not (card.get("FIELDS")["byline"]["modes"] as Array).has(ed.call("section")),
 		"the control: the table's settings section names no marks, no wording and no Byline - a card set up in it shows none of them")
-	(card.get("_field_edits")["byline"] as LineEdit).text = "with Pen & Ink"
-	card.call("_commit_field", "byline")
+	(lines.get("boxes")["byline"] as LineEdit).text = "with Pen & Ink"
+	lines.call("commit", "byline")
 	_ok((ed.get("_doc") as VBoxContainer).call("field", "byline") == "with Pen & Ink" and ed.call("book_document")["byline"]
 		== "with Pen & Ink",
 		"it is the show's `byline:`, handed to the title screen")
-	(card.get("_field_edits")["byline"] as LineEdit).text = "with Pen & Ink - %episode%"
-	card.call("_commit_field", "byline")
+	(lines.get("boxes")["byline"] as LineEdit).text = "with Pen & Ink - %episode%"
+	lines.call("commit", "byline")
 	_ok((ed.get("_doc") as VBoxContainer).call("field", "byline") == "with Pen & Ink - %episode%"
 		and ed.call("book_document")["byline"]
 		== "with Pen & Ink - My Own Title"
@@ -1443,33 +1458,32 @@ func _panel_fields() -> bool:
 		% ed.call("book_document")["byline"])
 	show.get("_knobs")["seed"] = 21
 	show.call("_open_episode")
-	(card.get("_field_edits")["byline"] as LineEdit).text = "with Pen & Ink"
-	card.call("_commit_field", "byline")
+	(lines.get("boxes")["byline"] as LineEdit).text = "with Pen & Ink"
+	lines.call("commit", "byline")
 	# a new episode: the show's values at once
 	show.get("_knobs")["seed"] = 22
 	show.call("_open_episode")
-	(ed.get("_writer") as VBoxContainer).call("_refresh_handed")
 	_ok(((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") == "Mine."
 		and Array((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags"))
 			== ["tarot", "satire"],
 		"a new episode shows the show's description and tags at once")
-	_ok(episode.text.is_empty() and not episode.editable and episode.placeholder_text == "named with the episode",
-		"its Episode waits for its plan, saying so - never the last episode's")
+	_ok(_entry_names(show, 22) == null and (_entry(show, 22).get("name_label") as Label).text == "Not made yet",
+		"its entry says it is not made yet and has no Title to edit - never the last episode's")
 	var other := Episode.open("panel-check", 23)
 	other.write_json("plan", {"episode_title": "Another Episode"})
 	var take := ProjectSettings.globalize_path(ROOT + "_files/take_9.wav")
 	(show.get("publish") as Object).set("_taken", {"take": take, "episode": ep})
 	show.get("_knobs")["seed"] = 23
 	show.call("_open_episode")
-	(ed.get("_writer") as VBoxContainer).call("_refresh_handed")
-	_ok(episode.text == "Another Episode" and not (ed.call("_doc_capture")["table"] as Dictionary).has("episode_title")
+	_ok((_entry_names(show, 23).get("boxes")["episode"] as LineEdit).text == "Another Episode"
+		and not (ed.call("_doc_capture")["table"] as Dictionary).has("episode_title")
 		and ((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") == "Mine.",
 			"an episode with a plan shows its own title; the description stays the show's")
 	_ok((ed.call("upload_meta", take) as Dictionary).get("title") == "My Own Title"
 		and (ed.call("upload_meta", "") as Dictionary).get("title") == "Another Episode",
 		"an export's upload describes the episode it rendered, not the one picked since")
 	_ok(not DirAccess.dir_exists_absolute(Episode.open("panel-check", 22).dir), "nothing was written for the new episode")
-	# the steps the note's other cards add: the YouTube card's tags, on the Episode card, neither naming the other
+	# the steps the note's other cards add: the YouTube card's tags, on the Pipeline card, neither naming the other
 	var tags_step: EpisodeStep = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[0]
 	var pipe: VBoxContainer = ed.call("pipeline")
 	var youtube_rows: RefCounted = (ed.get("_youtube") as VBoxContainer).call("pipeline")
@@ -2240,11 +2254,12 @@ func _doc_file() -> bool:
 	var path := _file("show.md", "---\ntitle: Doc Check Show\nghost:\n  table:\n    show: doc-check\n    seed: 31\n---\n" + body)
 	(ed.get("_doc") as VBoxContainer).call("_on_picked", path)
 	_ok((ed.get("_doc") as VBoxContainer).call("is_sync") and int(epi.get("_knobs")["seed"]) == 31
-		and (ed.get("_writer") as VBoxContainer).call("field_value", "episode") == "Episode Thirty-One",
+		and (_entry_names(epi, 31).get("boxes")["episode"] as LineEdit).text == "Episode Thirty-One",
 		"the show file opens on its episode")
 	(epi.get("publish") as Object).call("seed_from_plan")
-	((ed.get("_writer") as VBoxContainer).get("_field_edits")["byline"] as LineEdit).text = "with Pen & Ink"
-	(ed.get("_writer") as VBoxContainer).call("_commit_field", "byline")
+	var lines: GridContainer = (ed.get("_writer") as VBoxContainer).get("_names")
+	(lines.get("boxes")["byline"] as LineEdit).text = "with Pen & Ink"
+	lines.call("commit", "byline")
 	_ok((ed.get("_doc") as VBoxContainer).call("save"), "the panel's block is written into the show file")
 	var raw := FileAccess.get_file_as_string(path)
 	var head := raw.substr(0, raw.find("\n---\n", 4))
@@ -2270,11 +2285,11 @@ func _doc_file() -> bool:
 	(again.get("_doc") as VBoxContainer).call("_on_picked", path)
 	again_show.get("_knobs")["seed"] = 99
 	again_show.call("_open_episode")
-	_ok(((again.get("_writer") as VBoxContainer).call("field_value", "episode") as String).is_empty()
+	_ok(_entry_names(again_show, 99) == null
 		and ((again_show.get("publish") as Object).get("_desc") as VBoxContainer).get("text")
 		== "First paragraph.\n\nSecond: with a colon."
 		and Array((((again_show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags")) == ["tarot", "pick a card"]
-			and (again.get("_writer") as VBoxContainer).get("_field_edits")["byline"].text
+			and ((again.get("_writer") as VBoxContainer).get("_names") as GridContainer).get("boxes")["byline"].text
 			== "with Pen & Ink",
 		"a new episode is filled from the file at once: description, tags, byline - its Episode its own plan's")
 	again.free()

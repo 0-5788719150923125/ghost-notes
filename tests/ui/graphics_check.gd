@@ -78,6 +78,7 @@ func _defaults() -> void:
 		"fog": ps.call("environment/volumetric_fog/volume_size"),
 		"anisotropy": ps.call("textures/default_filters/anisotropic_filtering_level"),
 		"supersample": 1.0,
+		"nudge": false,
 	}
 	_ok(int(ps.call("environment/ssil/quality")) == int(was["occlusion"]),
 		"the project's SSIL quality is its SSAO's, so one row holds both")
@@ -102,16 +103,20 @@ func _defaults() -> void:
 		_ok(values.find(row["export"]) >= values.find(row["live"]), "'%s' export default is never coarser than live" % key)
 		if key == "supersample":
 			_ok(row["export"] == 1.5, "'supersample' export default is 1.5x, for its cost")
+		elif key == "nudge":
+			_ok(row["export"] == false, "'nudge' is off until chosen: it softens what moves")
 		else:
 			_ok(row["export"] == values.back(), "'%s' export default is its finest (%s)" % [key, str(row["export"])])
 
 
 func _tiers() -> void:
 	print("-- the tier reaches the stage")
-	# From the live column's defaults, whatever the author chose: set here in memory, as a probe's Settings never reach the disk,
+	# From both columns' defaults, whatever the author chose: set here in memory, as a probe's Settings never reach the disk,
 	# and theirs put back at the end ([method _restore])
 	for key: Variant in Graphics.SETTINGS:
-		Settings.write(Graphics.SECTION, Graphics.key_of(String(key), "live"), Graphics.default_of(String(key), "live"))
+		for t: String in Graphics.TIERS:
+			if Graphics.has_tier(String(key), t):
+				Settings.write(Graphics.SECTION, Graphics.key_of(String(key), t), Graphics.default_of(String(key), t))
 	var st := SubViewport.new()
 	st.size = Vector2i(2880, 1620)
 	add_child(st)
@@ -128,12 +133,18 @@ func _tiers() -> void:
 	await _frames(1)
 	_ok(is_equal_approx(st.scaling_3d_scale, 1.5), "a 4K stage, resized, is held to 1.5x under the cap (%.2f)"
 		% st.scaling_3d_scale)
+	_ok(not Graphics.blends(), "2x keeps nothing of the last frame")
+	for ss: float in Graphics.BLENDED:
+		Graphics.overrides = {"supersample": ss}
+		Graphics.apply()
+		_ok(Graphics.values_of("supersample").has(ss) and Graphics.blends(), "%sx is a choice, and blends frames" % ss)
 	Graphics.overrides = {}
 	_ok(is_equal_approx(Graphics.supersample_for(Vector2i(640, 360), 1.0), 1.0)
 		and is_equal_approx(Graphics.supersample_for(Vector2i(8000, 8000), 2.0), 1.0),
 		"supersampling is never under 1 (off stays off; past the cap it is off)")
 	Graphics.tier_override = "live"
 	Graphics.apply()
+	_ok(not Graphics.blends(), "...and, off again, blends none")
 	_ok(is_equal_approx(st.scaling_3d_scale, 1.0) and st.anisotropic_filtering_level == Viewport.ANISOTROPY_4X
 		and int(ProjectSettings.get_setting(ShadowFilter.QUALITY_SETTING)) == 4,
 		"the live viewer draws as it did: no supersampling, 4x filtering, high shadows")
@@ -305,8 +316,9 @@ func _panel() -> void:
 	_ok(Settings.read(Graphics.SECTION, "export_supersample", -1.0) == 1.0 and is_equal_approx(st.scaling_3d_scale, 1.0),
 		"an export choice is kept and leaves the live stage as it is")
 	var lv := p.choice("supersample", "live")
-	lv.select(2)
-	lv.item_selected.emit(2)
+	var twice := Graphics.values_of("supersample").find(2.0)
+	lv.select(twice)
+	lv.item_selected.emit(twice)
 	await _frames(1)
 	_ok(Settings.read(Graphics.SECTION, "live_supersample", -1.0) == 2.0
 		and is_equal_approx(st.scaling_3d_scale, Graphics.supersample_for(st.size, 2.0)) and st.scaling_3d_scale > 1.0,
@@ -316,7 +328,8 @@ func _panel() -> void:
 	await _frames(1)
 	_ok(Settings.read(Graphics.SECTION, "live_supersample", -1.0) == 1.0
 		and Settings.read(Graphics.SECTION, "export_supersample", -1.0) == 1.5
-		and is_equal_approx(st.scaling_3d_scale, 1.0) and p.choice("supersample", "export").selected == 1
+		and is_equal_approx(st.scaling_3d_scale, 1.0) and p.choice("supersample", "export").selected
+			== Graphics.values_of("supersample").find(1.5)
 		and Settings.read(Graphics.SECTION, "live_resolution", -1) == Graphics.LINES_AS_DRAWN and res.selected == 1,
 		"defaults puts every row back, kept, shown and applied")
 	# Who asks for the stage's time: measured while anyone does, the panel closing never ending the governor's asking

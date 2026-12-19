@@ -9,10 +9,13 @@ class_name AutoDocs
 ## ...and long lines wrapped first (`--wrap-settled`, scripts/autodoc/wrap.py), in the files edited since the last launch that
 ## nobody has touched for ten minutes.
 ##
-## ...and what is wrong with any file under data/ ([method Data.problems]), each said as an error.
+## ...and `data/defaults.yaml` the same way ([NoteDefaults]): a second ghost, headless, with `--write-defaults`, which writes it
+## again where the code's defaults changed, and says what is wrong with any file under data/ ([method Data.problems]), each as
+## an error. Another process, as what it reads names every card.
 ##
-## ...and the defaults' snapshot the same way ([NoteDefaults]): a second ghost, headless, with `--defaults-snapshot`, which adds a
-## snapshot and names it the current one once the code's defaults change (a second process, as what it reads names every card).
+## Main adds it once the launch has settled (`main._upkeep`), never before the home screen.
+##
+## An app run from a copy of the checkout (scripts/steady.sh) does all of it in the checkout ([method Boot.checkout]).
 ##
 ## Only in development: where Godot's `editor` feature is (an exported build has no docs.py), in a window (a
 ## headless run is automation), and never in a read-only process (a render, an export, a probe), so a test
@@ -22,8 +25,8 @@ class_name AutoDocs
 const SCRIPT := "res://docs.py"
 ## The flag that wraps long lines before the docs are written (docs.py).
 const WRAP := "--wrap-settled"
-## The flag that writes the defaults' snapshot (main.gd).
-const SNAPSHOT := "--defaults-snapshot"
+## The flag that writes the defaults' file (main.gd).
+const DEFAULTS := "--write-defaults"
 
 
 func _ready() -> void:
@@ -32,15 +35,14 @@ func _ready() -> void:
 		var py := python()
 		if py.is_empty():
 			print("ghost docs: not regenerated - no Python yet")
-		elif Subprocess.start(py, PackedStringArray(["-I", ProjectSettings.globalize_path(SCRIPT), WRAP]), "docs.py") <= 0:
+		elif Subprocess.start(py, PackedStringArray(["-I", Boot.checkout().path_join(SCRIPT.trim_prefix("res://")), WRAP]),
+			"docs.py") <= 0:
 			print("ghost docs: could not start docs.py")
-		for problem: String in Data.problems():
-			push_error("Data: " + problem)
-		var args := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://")])
+		var args := PackedStringArray(["--headless", "--path", Boot.checkout()])
 		args.append_array(Subprocess.own_log("defaults"))
-		args.append_array(PackedStringArray(["--", SNAPSHOT]))
+		args.append_array(PackedStringArray(["--", DEFAULTS]))
 		if Subprocess.start(OS.get_executable_path(), args, "defaults") <= 0:
-			print("ghost defaults: could not start the snapshot")
+			print("ghost defaults: could not start their writing")
 	queue_free()
 
 

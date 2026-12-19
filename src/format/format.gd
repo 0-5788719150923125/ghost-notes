@@ -1038,10 +1038,16 @@ const QUESTIONS := {
 		"blurb": "The sky over the world at this moment, as the Environment card tunes it ([SkyLook], another each moment where it becomes another), null for none: what the clouds' shadows are drawn from."},
 	"ribbon_under": {"label": "Ribbon under it", "args": 0, "optional": true,
 		"blurb": "The ribbon the world is bent onto ([Ribbon]), null where its ground is level: what a camera flies along."},
+	"climes_over": {"label": "Stretches of weather", "args": 0, "optional": true,
+		"blurb": "The stretches of the world with an hour and a weather of their own (Climes.Stood), null for none."},
+	"what_stands": {"label": "All that stands", "args": 0, "optional": true,
+		"blurb": "All of what stands as it was built ([DistributedPart]), the same one as long as it stands, {} before anything does: the ground small creatures live on."},
 	"world_through": {"label": "World seen through", "args": 0, "optional": true,
 		"blurb": "The world seen through a ribbon's back as it was built ([DistributedPart]), {} for none."},
 	"eye_looks": {"label": "Eye's turning", "args": 0, "optional": true,
 		"blurb": "How far the eye has turned since its shot began, and the shot a dissolve still shows ([WindowEye], its Looks: one record, written each frame): what a world seen through a ribbon's back is looked round by."},
+	"shown_shots": {"label": "Shots ahead", "args": 0, "optional": true,
+		"blurb": "The shots the eye sees through the show, known ahead ([ShownShots]: the same record as long as they stand), null while the show's length or what stands is not known: what flies by itself comes before them."},
 	"world_reach": {"label": "World's reach", "args": 0, "optional": true,
 		"blurb": "How far off an eye has something to see past what stands (m), 0 where nothing is: how far a camera sees and whether it looks out."},
 	"land_under": {"label": "Land under it", "args": 0, "optional": true,
@@ -1141,6 +1147,11 @@ func grid_rising(t: float) -> bool:
 func now() -> float:
 	var t := held_plan().now
 	return t if not is_nan(t) else (feed.show_time() if feed != null else 0.0)
+
+
+## ...and where that is in the whole show, wherever it was begun ([method ShowFeed.whole_time]).
+func whole_now() -> float:
+	return now() + (feed.part_from if feed != null else 0.0)
 
 
 ## WHAT THE PARTS HAVE A HAND CARRY, GATHERED ONCE: each part's `work_acts(thing_of)` (`[{name, tracks, t0, t1}]` - acts of the

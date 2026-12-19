@@ -26,12 +26,14 @@ const KEYS := ["table", "cartoon", "direction", "agents", "reference", "voice", 
 	"environment", "illustrations", "actor", "look", "bookends", "youtube"]
 
 
-## A card for each of [param attached] that is one of [constant KEYS] (and of [param ctx]'s
-## `only`, when a panel builds some of them itself), added to [param panel]. Returns them by block
-## key, in order. [param ctx]: `reading` (the note has a voice, so every format of the Format is offered),
-## `blocks` (the note's, as it opened), `reshape` (write what the cards hold and open the note again), `intro_tip` /
-## `outro_tip` (what the bookends hold in this workspace's words), `only`, `brought` (the components the note's marks bring,
-## [method Components.brought_by]: their cards have no ×), `things` (the panel's store, [Things]).
+## A card for each of [param attached] that is one of [constant KEYS] (and of [param ctx]'s `only`, when a panel builds some of
+## them itself), added to [param panel]. Returns them by block key, in order. [param ctx]: `reading` (the note has a voice, so
+## every format of the Format is offered), `blocks` (the note's, as it opened), `reshape` (write what the cards hold and open the
+## note again), `intro_tip` / `outro_tip` (what the bookends hold in this workspace's words), `only`, `brought` (the components
+## the note's marks bring, [method Components.brought_by]: their cards have no ×), `things` (the panel's store, [Things]),
+## `copies` (the Copies card's rows: a component whose row says `card: copies` is listed there, what can be done with it in that
+## card's title bar, [method _on_shared_bar], or as an entry of the copies' list where its card says how, `listed_in(list,
+## remove)`; and "+ Add" there offers those its row says are `added_on` it).
 static func build(panel: SidePanel, attached: Array, ctx := {}) -> Dictionary:
 	var out := {}
 	var only: Array = ctx.get("only", KEYS)
@@ -40,29 +42,53 @@ static func build(panel: SidePanel, attached: Array, ctx := {}) -> Dictionary:
 			continue
 		var card := make(key, ctx)
 		var row: Dictionary = Components.REGISTRY[key]
+		var writer := ctx.get("copies") as ScriptWriter
+		if String(row["card"]) == "copies" and writer != null and card.has_method(&"listed_in"):
+			card.call(&"listed_in", writer.copies, panel.detach.bind(key) if panel.detach.is_valid() else Callable())
+			out[String(key_of(card))] = card
+			continue
 		# the card's id is its row's `card`, its title what the component is called ([method Components.title_of]); a part that
 		# only comes with another, or stands beside one ([method Components.stands_with]), has no × of its own
 		var own := not Components.attach_blocks(key).is_empty() and not (ctx.get("brought", []) as Array).has(key) \
 			and not Components.stands_with(key, attached)
-		var body := panel.add_card(String(row.get("card", key_of(card))), Components.title_of(key),
-			row["family"], key if own else "")
+		var menu := _code_menu(card)
+		var body: VBoxContainer = ctx.get("copies") if String(row["card"]) == "copies" else null
+		if body != null:
+			_on_shared_bar(body, panel, key, menu, own)
+		else:
+			body = panel.add_card(String(row.get("card", key_of(card))), Components.title_of(key), row["family"], key if own
+				else "")
+			if menu != null:
+				Card.holding(body).add_title_bar_control(menu, true)
 		var why := Components.needs_note(key, attached)
 		if not why.is_empty():
 			body.add_child(_waiting(why))
 		body.add_child(card)
-		_code_menu(body, card)
 		out[String(key_of(card))] = card
+	if ctx.get("copies") is ScriptWriter:
+		_offer(panel, ctx["copies"] as ScriptWriter, attached)
 	return out
 
 
-## Copy code and Paste code on the title bar of [param card]'s box: its block as one line of letters and digits ([BlockCode],
+## "+ Add" on the Copies card [param writer] offers each component added there (its row's `added_on`) that can be on this
+## platform: attached as the panel's "+" would, or grayed with the reason.
+static func _offer(panel: SidePanel, writer: ScriptWriter, attached: Array) -> void:
+	for key: String in Components.REGISTRY:
+		var row: Dictionary = Components.REGISTRY[key]
+		if String(row.get("added_on", "")) == "copies" and panel.attach.is_valid() and Components.impossible(key).is_empty():
+			writer.copies.offer(Components.title_of(key), String(row["blurb"]), panel.attach.bind(key), func() -> String:
+				return "The note has one already, listed here." if attached.has(key) else Components.cannot_attach(key, attached))
+	writer.add_last()
+
+
+## The menu of [param card] (null for one that keeps no block), for a title bar - Copy code and Paste code: its
+## block as one line of letters and digits ([BlockCode],
 ## keyed by the card) copied to the clipboard, and a code copied from another note's card taken in place of what it holds
 ## ([method pasted]), written to the note as any change on the card is ([DocSource]).
-static func _code_menu(body: Control, card: Control) -> void:
-	var box := Card.holding(body)
+static func _code_menu(card: Control) -> MenuButton:
 	var key := key_of(card)
-	if box == null or key.is_empty() or not card.has_method(&"capture") or not card.has_method(&"apply"):
-		return
+	if key.is_empty() or not card.has_method(&"capture") or not card.has_method(&"apply"):
+		return null
 	var menu := MenuButton.new()
 	menu.text = "⋯"
 	menu.flat = true
@@ -80,11 +106,36 @@ static func _code_menu(body: Control, card: Control) -> void:
 		if id == 0:
 			var block: Variant = card.call(&"capture")
 			DisplayServer.clipboard_set(code_of(key, block if block is Dictionary else {}))
-		else:
+		elif id == 1:
 			var block := pasted(key, DisplayServer.clipboard_get())
 			if not block.is_empty():
 				card.call(&"apply", block))
-	(box as Card).add_title_bar_control(menu, true)
+	return menu
+
+
+## What can be done with component [param key], listed on another's card (the one [param body] is on), in that card's title bar:
+## its [param menu], each line naming the component, and where [param own] one that takes it off the note, grayed with the reason
+## while it cannot be.
+static func _on_shared_bar(body: VBoxContainer, panel: SidePanel, key: String, menu: MenuButton, own: bool) -> void:
+	var card := Card.holding(body)
+	if menu == null or card == null:
+		return
+	var label := Components.title_of(key)
+	var pop := menu.get_popup()
+	menu.name = "Menu_" + key
+	menu.tooltip_text = "%s: copy the settings as a code, paste a code from another note, or take them off this one." % label
+	for i in pop.item_count:
+		pop.set_item_text(i, "%s (%s)" % [pop.get_item_text(i), label])
+	if own and panel.detach.is_valid():
+		pop.add_item("Detach %s..." % label, 2)
+		pop.about_to_popup.connect(func() -> void:
+			var why := String(panel.detach_blocker.call(key)) if panel.detach_blocker.is_valid() else ""
+			pop.set_item_disabled(pop.get_item_index(2), not why.is_empty())
+			pop.set_item_tooltip(pop.get_item_index(2), why))
+		pop.id_pressed.connect(func(id: int) -> void:
+			if id == 2:
+				panel.ask_detach(key, label))
+	card.add_title_bar_control(menu, true)
 
 
 ## The code Copy code puts on the clipboard for the card keyed [param key] holding [param block].

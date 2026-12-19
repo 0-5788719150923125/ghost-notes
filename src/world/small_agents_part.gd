@@ -8,22 +8,45 @@ class_name SmallAgentsPart
 ## its spine by its shader and rippling as its kind says: a frame sets a spine of [constant Flights.POINTS] points and a few
 ## numbers each, and builds nothing. They cast shadows on the city.
 ##
-## Over the box what stands fills (`stood_box`, [DistributedPart]); before anything stands, over a city [constant
-## Flights.WIDTH] wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB,
-## empty for no clouds): there they play up in it. An appearance that would not be gone before the show ends is never flown.
+## Those that live on the ground ([method SmallAgent.flies]) are put about the ground what stands is on ([GroundLife], none where
+## a part answers `what_stands` with nothing): told the clock each frame, and no part of any flight's plan.
 ##
-## Test: tests/world/small_agent_unit.gd, tests/world/flights_unit.gd.
+## Over the box what stands fills (`stood_box`, [DistributedPart]); before anything stands, over a city [constant Flights.WIDTH]
+## wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no
+## clouds): there they play up in it. Where the show's shots are known ahead (`shown_shots`), now and then one crosses the frame
+## itself ([method Flights.before_eye]). An appearance that would not be gone before the show ends is never flown.
+##
+## Test: tests/world/small_agent_unit.gd, tests/world/flights_unit.gd, tests/world/small_life_check.gd (drawn).
 
 ## How far ahead the schedule is drawn while the show's length is not known, or shorter (s).
 const HORIZON := 900.0
 
+
+## A kind of creature of the ground as it is put about: its maker, its values with its number, its proportions.
+class Grounded:
+	var name := ""
+	var body: GDScript = null
+	var values := {}
+	var proportions := {}
+
+	func _init(spec: Dictionary, with: Dictionary) -> void:
+		name = String(spec.get("name", "Creatures"))
+		body = SmallAgent.maker_of(with)
+		values = with.merged({"seed": int(spec.get("seed", 0))})
+		proportions = SmallAgent.kind_of(with)["proportions"]
+
+
 var _root: Node3D = null
 var _bodies: Array[MeshInstance3D] = []
+## What is drawn over each of them, in the order of [member _bodies] (none: a body is all of it).
+var _coats: Array[Array] = []
 var _stood := Callable()
 var _sky := Callable()            # () -> Skyline: what stands, its tops smoothed (null before it stands)
 var _deck := Callable()
+var _shots := Callable()
 var _seed := 0
 var _read := false
+var _of_episode := 0           # the episode its agents were read for
 ## The agents that fly: each `[spec, values]`, in the card's order.
 var _agents: Array = []
 var _fliers: Array[Flights.Flier] = []
@@ -37,8 +60,18 @@ var _motes: Array[MultiMeshInstance3D] = []
 var _lags := PackedFloat32Array()
 var _numbers := PackedInt32Array()
 const AURA_SHADER := preload("res://shaders/aura.gdshader")
+# those that live on the ground, what is drawn of them, and the ground and the stood world they were put about
+var _grounded_of: Array = []
+var _grounded: Array[Grounded] = []
+var _put: Array[MultiMeshInstance3D] = []
+var _ground: GroundLife.Ground = null
+var _ground_on := NOTHING
+var _stands := Callable()
+const NOTHING := {}
 var _plan: Array[Flights.Appearance] = []
 var _plan_of: Array = []
+var _task := -1                 # the plan being made on a worker, and what it is made into
+var _planning: Array[Flights.Appearance] = []
 
 
 func took_parts() -> void:
@@ -48,20 +81,34 @@ func took_parts() -> void:
 	_sky = Callable(skies, "skyline") if skies != null else Callable()
 	var clouds: Object = format.answerer("cloud_deck")
 	_deck = Callable(clouds, "cloud_deck") if clouds != null else Callable()
+	var shots: Object = format.answerer("shown_shots")
+	_shots = Callable(shots, "shown_shots") if shots != null else Callable()
+	var stands: Object = format.answerer("what_stands")
+	_stands = Callable(stands, "what_stands") if stands != null else Callable()
 
 
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	var told := EpisodePlan.handed(doc, "table")
 	if told.has("seed"):
 		_seed = int(told["seed"])
+	if told.has("seed") and int(told["seed"]) != _of_episode:
+		_of_episode = int(told["seed"])
+		_read = false
 	if changed.has(SmallAgent.BLOCK) or changed.has("distributions") or not _read:
 		_read = true
 		# how many of each: the Distributions card's
 		var many := int(DataPath.at(doc, ["distributions", "agents", "many"], 1))
-		var listed := SmallAgent.flock(SmallAgent.in_use(SmallAgent.list_of(doc)), many)
+		var listed := SmallAgent.flock(SmallAgent.in_use(SmallAgent.list_of(doc), _seed), many)
 		var now: Array = []
+		var grounded: Array = []
 		for spec: Dictionary in listed:
-			now.append([spec, SmallAgent.values_of(spec)])
+			(now if SmallAgent.flies(spec) else grounded).append([spec, SmallAgent.values_of(spec)])
+		if grounded != _grounded_of:
+			_grounded_of = grounded
+			_grounded.clear()
+			for a: Array in grounded:
+				_grounded.append(Grounded.new(a[0], a[1]))
+			_unground()
 		if now != _agents:
 			_agents = now
 			_fliers.clear()
@@ -99,6 +146,7 @@ func _build() -> void:
 	for body in _bodies:
 		body.queue_free()
 	_bodies.clear()
+	_coats.clear()
 	for m in _motes:
 		if m != null:
 			m.queue_free()
@@ -140,7 +188,19 @@ func _build() -> void:
 		body.set_meta(&"agent", k)
 		_root.add_child(body)
 		_bodies.append(body)
+		# what its maker draws over it (a bird's feathers), told each frame what the body is
+		var over: Array[GeometryInstance3D] = []
+		if script.has_method(&"coat"):
+			over = script.call(&"coat", values.merged({"seed": _numbers[k]}), kind["proportions"], _fliers[k].length)
+		for g in over:
+			body.add_child(g)
+		_coats.append(over)
 	_plan_of = []
+
+
+## When each comes and goes as planned now: `[routine, from, to]` (s).
+func comings() -> Array:
+	return _plan.map(func(a: Flights.Appearance) -> Array: return [a.routine, snappedf(a.start, 0.1), snappedf(a.end, 0.1)])
 
 
 func after_advance(_delta: float) -> void:
@@ -151,19 +211,36 @@ func after_advance(_delta: float) -> void:
 		mount(format.stage)
 	if _root.get_parent() == null and format.world_root != null:
 		format.world_root.add_child(_root)
+	_on_ground()
 	if _bodies.is_empty():
 		return
 	var box: AABB = _stood.call() if _stood.is_valid() else AABB()
 	var deck: AABB = _deck.call() if _deck.is_valid() else AABB()
-	var length := format.feed.show_length() if format.feed != null else 0.0
+	var length := format.feed.whole_length() if format.feed != null else 0.0
 	var until := maxf(length, HORIZON)
-	var of := [box, deck, _seed, _agents, until]
-	if of != _plan_of:
+	var shots := _shots.call() as ShownShots if _shots.is_valid() else null
+	var of := [box, deck, _seed, _agents, until, shots]
+	# (one plan made at a time: what moves meanwhile is planned for once it is in)
+	if _task < 0 and of != _plan_of:
 		_plan_of = of
-		_plan = Flights.plan(SmallAgent.plan_seed(_seed, _specs), _fliers, box, until, deck)
-		Flights.kept_clear(_plan, _fliers, _sky.call() as Skyline if _sky.is_valid() else null)
-	var t := format.now()
-	for body in _bodies:
+		var sky := _sky.call() as Skyline if _sky.is_valid() else null
+		var drawn := SmallAgent.plan_seed(_seed, _specs)
+		var fliers := _fliers.duplicate()
+		if ShowFeed.render_waits() or not format.is_inside_tree():
+			_plan = flights_of(drawn, fliers, box, until, deck, sky, shots, length)
+		else:
+			var left := _planning
+			_task = WorkerThreadPool.add_task(func() -> void:
+				left.append_array(flights_of(drawn, fliers, box, until, deck, sky, shots,
+					length)), true, "the small agents' flights")
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_plan = _planning
+		_planning = []
+	var t := format.whole_now()
+	for at in _bodies.size():
+		var body := _bodies[at]
 		var k := int(body.get_meta(&"agent"))
 		var f := Flights.flying(_plan, k, t, length)
 		var motes: MultiMeshInstance3D = _motes[k] if k < _motes.size() else null
@@ -177,13 +254,77 @@ func after_advance(_delta: float) -> void:
 		var ripple := _ripples[k]
 		var size := _fliers[k].length
 		var spine := Flights.spine(f, t, size)
-		var mat := body.material_override as ShaderMaterial
-		mat.set_shader_parameter("spine", spine)
-		mat.set_shader_parameter("size", size)
-		mat.set_shader_parameter("wave", Vector4(t * ripple.x + float(k) * 2.1, size * ripple.y, ripple.z, ripple.w))
-		mat.set_shader_parameter("clock", t)
-		body.custom_aabb = Flights.bounds(spine, size)
+		var wave := Vector4(t * ripple.x + float(k) * 2.1, size * ripple.y, ripple.z, ripple.w)
+		var effort := Flights.effort(f, t, size, float(_numbers[k] % 97))
+		var bounds := Flights.bounds(spine, size)
+		_told(body.material_override as ShaderMaterial, spine, size, wave, t, effort)
+		body.custom_aabb = bounds
+		var over: Array[GeometryInstance3D] = _coats[at]
+		for g in over:
+			g.custom_aabb = bounds
+		if not over.is_empty():
+			_told(over[0].material_override as ShaderMaterial, spine, size, wave, t, effort)
 		body.visible = true
+
+
+## The flights of [param fliers] over a whole show of [param length] seconds ([Flights]), drawn by [param seed]: clear of what
+## stands ([param sky]), some of them before the eye ([param shots], null for a show whose shots are not known). Pure: a worker's
+## while a show plays, seconds of a wide world's being too long for a frame.
+static func flights_of(seed: int, fliers: Array[Flights.Flier], box: AABB, until: float, deck: AABB, sky: Skyline,
+		shots: ShownShots, length: float) -> Array[Flights.Appearance]:
+	var out := Flights.plan(seed, fliers, box, until, deck)
+	Flights.kept_clear(out, fliers, sky)
+	return out if shots == null else Flights.before_eye(out, fliers, shots, seed, length, sky)
+
+
+## Flights still being planned let go, never waited for.
+func _let_go() -> void:
+	Workers.release(_task)
+	_task = -1
+	_planning = []
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		Workers.release(_task)
+
+
+## Those that live on the ground, put about what stands as a world comes to stand, and told the clock.
+func _on_ground() -> void:
+	if _grounded.is_empty():
+		return
+	var stands: Dictionary = _stands.call() if _stands.is_valid() else NOTHING
+	if not is_same(stands, _ground_on):
+		_unground()
+		_ground_on = stands
+		_ground = GroundLife.ground_of(stands) if not stands.is_empty() else null
+		if _ground != null:
+			_root.add_child(_ground.holds)
+			for a in _grounded:
+				for node in GroundLife.put(_ground, a.body, a.values, a.proportions):
+					node.name = a.name
+					_put.append(node)
+	var t := format.whole_now()
+	for node in _put:
+		(node.material_override as ShaderMaterial).set_shader_parameter(&"clock", t)
+
+
+## What is drawn of them let go, to be put about again.
+func _unground() -> void:
+	if _ground != null and is_instance_valid(_ground.holds):
+		_ground.holds.queue_free()
+	_put.clear()
+	_ground = null
+	_ground_on = NOTHING
+
+
+## An agent's material [param mat] told where it is and how it goes this frame.
+static func _told(mat: ShaderMaterial, spine: PackedVector4Array, size: float, wave: Vector4, t: float, effort: float) -> void:
+	mat.set_shader_parameter("spine", spine)
+	mat.set_shader_parameter("size", size)
+	mat.set_shader_parameter("wave", wave)
+	mat.set_shader_parameter("clock", t)
+	mat.set_shader_parameter("effort", effort)
 
 
 ## Aura [param l]'s motes off agent [param k] flying [param f] at show time [param t] ([method Aura.mote]), into [param motes].
@@ -200,10 +341,12 @@ func _shed(motes: MultiMeshInstance3D, l: Aura.Look, f: Flights.Flight, t: float
 
 
 func release() -> void:
+	_unground()
 	if _root != null and is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
 	_bodies.clear()
 	_motes.clear()
-	_plan.clear()
+	_let_go()
+	_plan = []
 	_plan_of = []

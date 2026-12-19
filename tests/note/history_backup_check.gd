@@ -11,6 +11,10 @@ extends "res://tests/probe_case.gd"
 ## machine has none of them. A file that is there is never written over. Two machines that both wrote are told apart, not forced:
 ## joined, the folder has the saves of both. An address with a token in it, a folder that is not there and a bare word are
 ## refused.
+##
+## A history and a backup made with git's old hash are made again with the new one as they are opened ([method Git.rehash]), every
+## save in them, and still meet: what is kept next is sent there unforced. THE CONTROL: the old repository put aside does not take
+## it.
 
 const SEAM := "res://dist/history_backup_check"
 var _at := ""
@@ -131,10 +135,52 @@ func _run() -> void:
 		PackedStringArray(["rev-list", "--count", "main"]))
 	_ok(_number(all) > _number(count), "the folder has the saves of both (%d, %d of them this machine's)"
 		% [_number(all), _number(count)])
+	await _old_hash()
 	await History.end()
 	Files.remove_tree(_at)
 	print("history_backup_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _old_hash() -> void:
+	print("-- a history and a backup with git's old hash")
+	var repo := _at.path_join("old/history/saves.git")
+	var shelf := _at.path_join("old shelf")
+	var inside := shelf.path_join(HistoryBackup.FOLDER_REPO)
+	var stream := _at.path_join("old.in")
+	var text := ""
+	for i in 3:
+		text += "commit refs/heads/main\ncommitter A <a@b> %d +0000\ndata 6\nsave %d\n" % [1000 + i, i]
+		text += "M 100644 inline library/old/a.json\ndata 2\n%d\n\n\n" % i
+	Files.write_text(stream, text + "done\n")
+	for r: String in [repo, inside]:
+		DirAccess.make_dir_recursive_absolute(r.get_base_dir())
+		await Git.run("", PackedStringArray(["init", "--quiet", "--bare", "--initial-branch=main", "--object-format=sha1", r]))
+		await Git.run(r, PackedStringArray(["fast-import", "--quiet"]), stream)
+	_ok(await Git.hash_of(repo) == Git.OLD_HASH and await Git.hash_of(inside) == Git.OLD_HASH, "both have the old hash")
+	await _machine("old")
+	_ok(History.fault.is_empty() and await Git.hash_of(repo) == Git.HASH, "opened, the history has the new one")
+	var saves: Array = await History.saves(PackedStringArray(["library/old/a.json"]))
+	_ok(saves.size() == 3 and String((saves[0] as Dictionary)["said"]) == "save 2", "...and every save (%d)" % saves.size())
+	_ok(await Git.hash_of(Git.before_of(repo)) == Git.OLD_HASH, "the old one is kept beside it")
+	Files.write_text(NoteStore.folder().path_join("New.md"), "New.\n")
+	History.look_again()
+	await History.settle()
+	var none: Dictionary = await Git.run(repo, PackedStringArray(["push", "--quiet", "--receive-pack=git receive-pack",
+		Git.before_of(repo), "main"]))
+	_ok(int(none["code"]) != 0 and Git.why(none).contains("another hash"), "THE CONTROL: the old one does not take it (%s)"
+		% Git.why(none))
+	await HistoryBackup.send_to(shelf)
+	var sent: String = await HistoryBackup.send()
+	var count: Dictionary = await Git.run(inside, PackedStringArray(["rev-list", "--count", "main"]))
+	_ok(sent.is_empty() and await Git.hash_of(inside) == Git.HASH and _number(count) > 3,
+		"the backup is converted and goes on from where it was (%s, %d saves)" % [sent, _number(count)])
+	await History.end()
+	var aside := Git.before_of(repo)
+	Files.remove_tree(aside)
+	DirAccess.rename_absolute(repo, aside)
+	var again: String = await Git.rehash(repo)
+	_ok(again.is_empty() and FileAccess.file_exists(repo.path_join("HEAD")), "one ended between the two moves is put back")
 
 
 ## The machine called [param name] from here on, its history opened.

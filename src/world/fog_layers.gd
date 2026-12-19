@@ -46,14 +46,14 @@ const WIND := 0.08
 ## irregular, its wind (a share of [constant WIND]), which way (degrees round from left to right) and its gusts, how far its
 ## swirls are drawn out along the wind and how much they fall as streaks, how far it rides the land, how much the light beneath
 ## lights it, its own glow, how far from the middle it reaches (m; 0 the land's or its region's), how much its swirls roll, and
-## the most it may hide along a line of sight.
+## the most it may hide along a line of sight, and how far from the eye it begins (m; 0 everywhere).
 const FIELDS := {"lift": Vector3(0.0, 0.0, 10.0), "height": Vector3(8.0, 0.5, 400.0), "density": Vector3(0.6, 0.0, 1.0),
 	"settle": Vector3(0.7, 0.0, 1.0), "patches": Vector3(0.3, 0.0, 1.0), "patch": Vector3(1.0, 0.05, 20.0),
 	"grain": Vector3(12.0, 1.0, 300.0), "chaos": Vector3(0.25, 0.0, 1.0), "wind": Vector3(0.15, 0.0, 1.0),
 	"turn": Vector3(0.0, -180.0, 180.0), "gusts": Vector3(0.3, 0.0, 1.0), "stretch": Vector3(0.3, 0.0, 1.0),
 	"fall": Vector3(0.0, 0.0, 1.0), "follows": Vector3(0.5, 0.0, 1.0), "lit": Vector3(0.6, 0.0, 3.0),
 	"glow": Vector3(0.1, 0.0, 1.0), "reach": Vector3(0.0, 0.0, 200.0), "rolls": Vector3(0.4, 0.0, 1.0),
-	"most": Vector3(0.6, 0.2, 1.0)}
+	"most": Vector3(0.6, 0.2, 1.0), "from": Vector3(0.0, 0.0, 60.0)}
 
 
 ## A layer as written ([param d]), made sure of: every number of [constant FIELDS] in its range, its shape one of [constant
@@ -95,6 +95,8 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 	var tint := PackedVector4Array()
 	var span := PackedVector4Array()
 	var more := PackedVector4Array()
+	var past := PackedFloat32Array()
+	past.resize(MOST)
 	var most := 0.0                 # the most any layer may hide along a line of sight
 	var carry := PackedVector4Array()
 	var runs: Array = []
@@ -135,6 +137,7 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 		span.append(Vector4(lo, floor_y + follows * maxf(high, 0.0) + height, mid.x, mid.y))
 		more.append(Vector4(float(fx["lit"]), float(fx["fall"]), base, float(fx["rolls"])))
 		most = maxf(most, float(fx["most"]))
+		past[i] = float(fx["from"])
 		carry.append(Vector4(0.0, 0.0, follows, reach))
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([seed, i, "layer gusts"])
@@ -156,6 +159,7 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 	mat.set_shader_parameter("tint", tint)
 	mat.set_shader_parameter("span", span)
 	mat.set_shader_parameter("more", more)
+	mat.set_shader_parameter("past", past)
 	mat.set_shader_parameter("hide_most", most if n > 0 else 1.0)
 	mat.set_shader_parameter("carry", carry)
 	if land.get("image") is Image:

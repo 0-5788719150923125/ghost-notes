@@ -38,6 +38,9 @@ func _init() -> void:
 	lights.laid(root, [street], 5)
 	lights.lit({}, {})
 	_ok(float(orb.get_shader_parameter("copy_glow")) == 1.0, "THE CONTROL: told nothing, a member's light is as made")
+	var rooms: Vector2 = tower.get_shader_parameter("copy_rooms")
+	_ok(rooms.x > 0.0 and rooms.x < 0.5 and InstancedProps.is_window("Windows") and not InstancedProps.is_window("wall"),
+		"with no card most rooms of a building's own windows are dark, and only a window is one")
 	lights.lit(CITY, {"member_4": 0.0, "slab tower": 2.0})
 	_ok(float(orb.get_shader_parameter("copy_glow")) == 0.0 and float(tower.get_shader_parameter("copy_glow")) == 2.0,
 		"a member's light is as the Environment says, by its key or its make's name")

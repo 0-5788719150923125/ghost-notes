@@ -24,6 +24,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - Every kind's chain names tracks there are, a keep and a start there are (control: an unknown track lays nothing and says so).
 ## - An agent that flies no routine never comes (control: the same agent flying them comes).
 ## - Each agent wanders off its track, smoothly, no further than its wander says (control: with no wander, none).
+## - Where the shots are known ahead, one crosses the frame in a shot of its own at least once: in at one side and out at the
+##   other, the sky its own meanwhile (control: the plan alone is never in a frame that looks elsewhere, and where what stands is
+##   in the way there is no crossing).
 ##
 ## ## script errors: 1
 
@@ -82,6 +85,7 @@ func _init() -> void:
 	_idle(fliers)
 	_wander(plan, fliers)
 	_bend(plan)
+	_before_eye()
 	quit(1 if _fails > 0 else 0)
 
 
@@ -551,3 +555,103 @@ func _snap(f: Flights.Flight) -> float:
 		var after := 6.0 * (f.points[j + 1] - f.points[j]) / (h1 * h1) - (4.0 * f.vels[j] + 2.0 * f.vels[j + 1]) / h1
 		most = maxf(most, before.distance_to(after))
 	return most
+
+
+# An eye far from the city, turning slowly: what a world too wide to meet anything in by chance is seen by.
+func _before_eye() -> void:
+	var eye := func(t: float) -> EyeShot:
+		return EyeShot.of(Vector3(60.0, 3.0, 0.0), Vector3(60.0 + sin(t * 0.02), 2.6, cos(t * 0.02)), 38.0)
+	var shots := ShownShots.new(PackedVector2Array([Vector2(0.0, 40.0), Vector2(40.0, 43.0), Vector2(43.0, 170.0)]), eye, 9.0
+		/ 16.0)
+	var f := Flights.Flier.new()
+	f.often = 45.0
+	f.weights = {"visit": 1.0, "pass": 1.0}
+	var fliers: Array[Flights.Flier] = [f]
+	var alone := Flights.plan(SEED, fliers, BOX, 170.0)
+	var shown := Flights.before_eye(alone, fliers, shots, SEED, 170.0)
+	var crossings := shown.filter(func(a: Flights.Appearance) -> bool: return a.routine == "cross")
+	_ok(crossings.size() == 2 and _seen_for(alone, eye) == 0.0 and _seen_for(shown, eye) > 5.0,
+		"it crosses the frame twice, seen %.1f s (control: the plan alone, %.1f s)"
+			% [_seen_for(shown, eye), _seen_for(alone, eye)])
+	var apart := true
+	for i in range(1, shown.size()):
+		apart = apart and shown[i].start >= shown[i - 1].end
+	for a: Flights.Appearance in crossings:
+		var fl: Flights.Flight = a.flights[0]
+		var x0 := _in_frame(fl.at(fl.begins()), eye.call(fl.begins()) as EyeShot)
+		var x1 := _in_frame(fl.at(fl.ends()), eye.call(fl.ends()) as EyeShot)
+		apart = apart and x0.x * x1.x < 0.0 and absf(x0.x) > 1.0 and absf(x1.x) > 1.0
+	_ok(apart, "in at one side and out at the other, the sky its own meanwhile")
+	var walls := Skyline.of(PackedVector3Array([Vector3(40, 0, -20)]), PackedVector3Array([Vector3(80, 30, 20)]),
+		AABB(Vector3(40, 0, -20), Vector3(40, 30, 40)), 0.0)
+	_ok(Flights.before_eye(alone, fliers, shots, SEED, 170.0, walls).size() == alone.size(), "never through what stands")
+	# a world bent onto a band: the same crossings, none of them through it
+	var band := Ribbon.of({"width": 440.0, "thick": 14.0, "wall": 54.0,
+		"ahead": [{"length": 2600.0, "bend": 330.0, "aside": 500.0}],
+		"behind": [{"length": 2600.0, "bend": 330.0, "aside": -500.0}]})
+	var along := Skyline.along(band, 0.3)
+	var over := func(t: float) -> EyeShot:
+		return EyeShot.of(Vector3(sin(t * 0.02), 1.6, 3.0), Vector3(0.0, 2.6, 0.0), 60.0)
+	var there := ShownShots.new(PackedVector2Array([Vector2(0.0, 170.0)]), over, 9.0 / 16.0)
+	var met := func(plan: Array[Flights.Appearance]) -> int:
+		return plan.filter(func(a: Flights.Appearance) -> bool: return Flights._through(a, fliers, along)).size()
+	f.seen = 0.14
+	var was := f.length
+	f.length = 0.8
+	var none: Array[Flights.Appearance] = []
+	var blind := 0
+	var lost := 0
+	var flown := 0
+	for s in 6:
+		blind += int(met.call(Flights.before_eye(none, fliers, there, SEED + s, 170.0)))
+		var kept_out := Flights.before_eye(none, fliers, there, SEED + s, 170.0, along)
+		lost += int(met.call(kept_out))
+		flown += kept_out.size()
+	f.seen = 0.0
+	f.length = was
+	_ok(lost == 0 and flown >= 6 and blind > 0,
+		"over a band none goes through it (%d of %d; control: %d with nothing told)" % [lost, flown, blind])
+
+
+	f.seen = 0.14
+	var far := Flights.before_eye(alone, fliers, shots, SEED, 170.0)
+	_ok(_largest(far, eye) <= 0.14 and _largest(far, eye) > 0.08 and _seen_for(far, eye) > 10.0 and _largest(shown, eye) > 0.4,
+		"one kept far off is never larger than its %.2f, and seen %.1f s (control: %.2f without)"
+			% [_largest(far, eye), _seen_for(far, eye), _largest(shown, eye)])
+	var close := func(t: float) -> EyeShot:
+		return EyeShot.of(Vector3(0.0, 0.5, 3.0), Vector3(sin(t * 0.02), 0.5, 0.0), 60.0)
+	var by := ShownShots.new(PackedVector2Array([Vector2(0.0, 170.0)]), close, 9.0 / 16.0)
+	var kept := Flights.before_eye(alone, fliers, by, SEED, 170.0)
+	_ok(_largest(kept, close) <= 0.14 and _largest(alone, close) > 0.14, "...nor by its own routines, before an eye they pass")
+
+
+func _largest(plan: Array[Flights.Appearance], eye: Callable) -> float:
+	var out := 0.0
+	for a in plan:
+		var fl: Flights.Flight = a.flights[0]
+		var t := fl.begins()
+		while t <= fl.ends():
+			out = maxf(out, Flights.size_seen(fl.at(t), 0.32, eye.call(t) as EyeShot, 9.0 / 16.0))
+			t += 0.5
+	return out
+
+
+# Where [param p] is in the frame of [param s], its sides at -1 and 1 (x) and its top and bottom (y); far outside behind it.
+func _in_frame(p: Vector3, s: EyeShot) -> Vector2:
+	var q := s.transform().affine_inverse() * p
+	if q.z >= 0.0:
+		return Vector2(99.0, 99.0)
+	var wide := tan(deg_to_rad(s.fov * 0.5))
+	return Vector2(q.x / -q.z / wide, q.y / -q.z / (wide * 16.0 / 9.0))
+
+
+func _seen_for(plan: Array[Flights.Appearance], eye: Callable) -> float:
+	var out := 0.0
+	var t := 0.0
+	while t < 170.0:
+		var f := Flights.flying(plan, 0, t, 170.0)
+		if f != null:
+			var q := _in_frame(f.at(t), eye.call(t) as EyeShot)
+			out += 0.25 if absf(q.x) < 1.0 and absf(q.y) < 1.0 else 0.0
+		t += 0.25
+	return out

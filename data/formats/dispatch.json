@@ -6,7 +6,9 @@
 	"outro_tip": "Seconds held after the last word, the desk in the dark, fading picture and sound out together.",
 	"parts": [
 		{"part": "world",
-			"settings": {"background": "#020202", "ambient": "#2e333d", "ambient_energy": 0.22, "exposure": null,
+			"settings": {"mirrored": {"shape": "room", "least": 0.08},
+				"contact": {"reach": 0.12, "depth": 3.0}, "background": "#020202", "ambient": "#2e333d", "ambient_energy": 0.22,
+				"exposure": null,
 				"glow": {"intensity": 0.55, "bloom": 0.04, "threshold": 1.0},
 				"fog": {"color": "#1c1f22", "density": 0.2}, "fov": 50.0, "near": 0.03, "far": 30.0}},
 		{"part": "set", "settings": {"generator": "laid_top", "generated": {"recipe": "dispatch"}}},

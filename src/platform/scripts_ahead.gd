@@ -48,6 +48,11 @@ static func are_done(paths: Array[String]) -> bool:
 	return true
 
 
+## Whether every script asked for is compiled.
+static func idle() -> bool:
+	return not _going
+
+
 static func _go() -> void:
 	_going = true
 	var tree := Engine.get_main_loop() as SceneTree

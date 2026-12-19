@@ -1,0 +1,7 @@
+{"label": "Over the streets",
+	"blurb": "Lines from a wall straight over to the wall it faces, for little flags or lanterns to hang on; nothing is served.",
+	"salt": "lines festive",
+	"gives": {"//": "`lines` gives a net's numbers (LineNet.FIELDS), any of them a roll.",
+		"lines": {"through": "air", "served": 0.0, "trunks": 0.0, "cross": 0.0,
+			"across": {"roll": [0.08, 0.16]}, "across_span": [3, 16],
+			"apart": {"roll": [9, 14]}, "slack": [0.02, 0.04], "over": 3.0, "thick": 0.03}}}

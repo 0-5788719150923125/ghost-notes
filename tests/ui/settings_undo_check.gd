@@ -68,7 +68,7 @@ func _undo() -> void:
 	_pick(aniso, 3)
 	await _frames(2)
 	Settings.settle()
-	_pick(ss, 1)
+	_pick(ss, Graphics.values_of("supersample").find(1.5))
 	await _frames(2)
 	_ok(Settings.steps().size() == base + 2, "two rows chosen are two steps (%d)" % (Settings.steps().size() - base))
 	_ok(_applied_aniso(stage) == 4 and is_equal_approx(stage.scaling_3d_scale, Graphics.supersample_for(stage.size, 1.5)),
@@ -92,7 +92,8 @@ func _undo() -> void:
 	_ok(aniso.selected == 3 and _applied_aniso(stage) == 4 and _said().begins_with("Redid: graphics.live_anisotropy"),
 		"Ctrl+Y redoes the first, shown and applied: %s" % _said())
 	await _key(KEY_Z, true)
-	_ok(ss.selected == 1 and is_equal_approx(stage.scaling_3d_scale, Graphics.supersample_for(stage.size, 1.5)),
+	_ok(ss.selected == Graphics.values_of("supersample").find(1.5)
+		and is_equal_approx(stage.scaling_3d_scale, Graphics.supersample_for(stage.size, 1.5)),
 		"Ctrl+Shift+Z the second (%d, %.2f)" % [ss.selected, stage.scaling_3d_scale])
 
 	print("-- one step a drag, none for what the app keeps")
@@ -105,7 +106,7 @@ func _undo() -> void:
 	Settings.write(BOOKKEEPING, "kept", 7)
 	_ok(Settings.steps().size() == n + 1, "what the app writes for itself records nothing")
 	await _key(KEY_Z)
-	_ok(ss.selected == 1 and Settings.read(BOOKKEEPING, "kept", 0) == 7,
+	_ok(ss.selected == Graphics.values_of("supersample").find(1.5) and Settings.read(BOOKKEEPING, "kept", 0) == 7,
 		"Ctrl+Z passes it by: the drag is put back whole, to where it began (%d), and the app's own value stays" % ss.selected)
 	await _key(KEY_Y)
 	p.reset_all()

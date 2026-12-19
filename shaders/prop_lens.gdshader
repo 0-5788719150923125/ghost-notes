@@ -25,6 +25,9 @@ const float THROUGH_FULL = 0.03;
 #include "res://shaders/prop_common.gdshaderinc"
 
 void fragment() {
+	if (handed_off(shown_of, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec2 o = ornament(UV, UV2);
 	// an ornament that is its shape (flutes, hammering) bends the view as the rest of it does
 	float shape = glass_shape(o, UV, UV2, max(length(dFdx(VERTEX)), length(dFdy(VERTEX))));

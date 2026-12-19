@@ -59,16 +59,61 @@ class Placed:
 	var streets := PackedVector2Array()
 	## Whether those streets wind ([member Layouts.Points.winding]), and how wide their layout cut them (cm; 0 none).
 	var winding := false
+	## Whether some of them bend round what stood there first ([Detours]).
+	var bent := false
 	var street_width := 0.0
+	## How large the squares where they meet are, beside what they ask ([method Squares.of]).
+	var squares := 1.0
 	var street_wide := PackedFloat32Array()
 	## The lines a copy that moves follows ([member Layouts.Points.ways], [Movers]), and how high over the ground each runs (cm).
 	var ways: Array[PackedVector2Array] = []
 	var way_up := PackedFloat32Array()
+	var way_wide := PackedFloat32Array()
+	## What each copy that stands on a footing has under it: a box as wide, from the lowest land under it to its own foot
+	## ([constant ROW] `footing`).
+	var footing: InstancedProps.Copies = null
 	## Whether its copies move: they are no part of what stands.
 	var moving := false
 	## Whether it is laid over the world's tiles, or stands on or along what is: round the place, never part of it.
 	var afield := false
 	var problems := PackedStringArray()
+	## The road's two places at the ends of each bridge among them (cm, y the road's level), and how wide each is ([Bridging]).
+	var spans := PackedVector3Array()
+	var span_wide := PackedFloat32Array()
+	## How long the steps at each of those ends are (cm; 0 none).
+	var span_steps := PackedFloat32Array()
+	## Bridge [param k] among them.
+	func span(k: int) -> Bridging.Span:
+		var out := Bridging.Span.new()
+		out.from = spans[k * 2]
+		out.to = spans[k * 2 + 1]
+		out.wide = span_wide[k]
+		if span_steps.size() > k * 2 + 1:
+			out.steps = Vector2(span_steps[k * 2], span_steps[k * 2 + 1])
+		return out
+
+	## Where the walls of what it stood are, for a row hung on them ([method WallSpots.fronts]): each variant's, and which is each
+	## copy's. Empty where no row hangs on it.
+	var fronts: Array[PackedFloat32Array] = []
+	var front := PackedInt32Array()
+
+	## The points a line may hold to on what it stood ([method LineNet.holds_of]), likewise; and the lines it hung itself
+	## ([LineNet]), with each as a copy ([method HungLines.copies_of]).
+	var holds: Array[PackedVector3Array] = []
+	var hold := PackedInt32Array()
+	var net: LineNet.Net = null
+	var lines: InstancedProps.Copies = null
+
+	## What it stood as [WallSpots] reads it.
+	func walls() -> WallSpots.Stood:
+		var out := WallSpots.Stood.new()
+		out.at = at
+		out.bottom = bottom
+		out.size = size
+		out.yaw = yaw
+		out.fronts = fronts
+		out.front = front
+		return out
 
 	func count() -> int:
 		return at.size()
@@ -122,6 +167,8 @@ const MOST_ALL_TILED := 240000
 const VARIANTS_MOST := 12
 
 const MEMBER := {"type": "record", "fields": {
+	"massing": {"type": "data", "default": null,
+		"blurb": "Each variant put together anew out of blocks, in the thing's own materials ([Massing])."},
 	"thing": {"type": "key", "required": true, "blurb": "The thing of the set it copies (its key)."},
 	"share": {"type": "number", "min": 0.0, "max": 100.0, "default": 1.0,
 		"blurb": "How much of the row it takes beside the others."},
@@ -140,6 +187,14 @@ const ROW := {"type": "record", "fields": {
 	"palette": {"type": "list", "default": [], "of": {"type": "color"}, "blurb": "The colors a copy may be tinted."},
 	"colors": {"type": "map", "default": {}, "of": {"type": "key"},
 		"blurb": "Its parts colored apart: a part's name -> the set of colors it is drawn from ([ColorSets])."},
+	"footing": {"type": "record", "blurb": "For what is built on uneven ground: each copy stands level with the land at its front, so its door opens on the ground, and the gap under its other sides is walled down to the land below them. Left out, a copy stands at the lowest land under it, and a slope buries its uphill side.", "fields": {
+		"texture": {"type": "choice", "options": ["rubble", "ashlar", "bricks", "planks"], "default": "rubble",
+			"blurb": "What it is built of."},
+		"size": {"type": "centimeters", "min": 0.05, "max": 5.0, "default": 0.5,
+			"blurb": "How long one stone, brick or board of it is (cm), the same under every copy however deep it goes."},
+		"color": {"type": "key", "default": "",
+			"blurb": "The set of colors it is drawn from ([ColorSets]); none: plain gray stone."},
+		"wider": {"type": "centimeters", "max": 5.0, "default": 0.12, "blurb": "How far it stands out past the walls (cm)."}}},
 	"shadows": {"type": "toggle", "default": true, "blurb": "Whether its copies cast shadows."},
 	"windows": {"type": "toggle",
 		"blurb": "Whether the Environment's City lights light windows up its walls: towers with none of their own (left out: in a world of one tile, where it is made many times over)."},
@@ -156,6 +211,7 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "What its rows and the place do over and over ([Routines])."},
 	"colors": ColorSets.BLOCK,
 	"courses": Courses.SCHEMA,
+	"roads": RoadStrips.SCHEMA,
 	"world": {"type": "record", "blurb": "How far the world goes ([Tiles]).", "fields": {
 		"tiles": {"type": "whole", "min": 0, "max": Tiles.MOST, "default": 0,
 			"blurb": "How many tiles go out from the middle one to each side (0: the middle one alone)."},
@@ -164,6 +220,7 @@ const SCHEMA := {"type": "record", "fields": {
 			"size": {"type": "centimeters", "min": 20.0, "max": 3000.0, "default": 250.0,
 				"blurb": "How far across it is (cm)."}}},
 		"ribbon": Ribbon.SCHEMA,
+		"climes": Climes.SCHEMA,
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}},
 	"through": {"type": "data",
 		"blurb": "Another world, seen through the back of this one's ribbon: a file of distributions of its own (its rows, colors, courses, world and what it is seen under), level or on a ribbon of its own, and the `eye` that stands in it."},
@@ -174,6 +231,7 @@ const SCHEMA := {"type": "record", "fields": {
 	"seen": {"type": "record", "blurb": "What the episode is seen through and stands on ([AirField], [Landform]).", "fields": {
 		"air": {"type": "data", "blurb": "A field of air's key, or tiers of the elements it gives written for it."},
 		"land": {"type": "data", "blurb": "A land field's key, or a land written for it ({shape, height, size, ...})."},
+		"clouds": {"type": "data", "blurb": "How its billowing clouds are, where the Environment card does not say ([constant Surroundings.CUMULUS_FIELDS])."},
 		"sky": {"type": "data", "blurb": "A sky's key, or one written for it ([SkyField]); none: the dark."},
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}}}}
 
@@ -228,6 +286,9 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 		elif not of.is_empty() and not seen.has(of) and not (use in ["along", "crossing"] and lines.has(of)):
 			out.append("%s: its layout stands on \"%s\", which is not a row written before it%s" % [at, of,
 				" or a course" if use == "along" else ""])
+		for w: Variant in lay.get("clear", []) if lay.get("clear") is Array else []:
+			if not seen.has(String(w)):
+				out.append("%s.layout.clear: \"%s\" is no row written before it" % [at, w])
 		for k: String in ["with", "roads", "follow"]:
 			for w: Variant in lay.get(k, []) if lay.get(k) is Array else []:
 				if not lines.has(String(w)) and not (k == "with" and seen.has(String(w))):
@@ -261,7 +322,12 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 		for m: Dictionary in row["members"]:
 			if not members.is_empty() and not members.has(String(m["thing"])):
 				out.append("%s: \"%s\" is not a thing of the city (%s)" % [at, String(m["thing"]), ", ".join(members)])
+			if m.get("massing") != null:
+				out.append_array(Schema.problems(m["massing"], Massing.SCHEMA, "%s.%s.massing" % [at, m["thing"]]))
 			out.append_array(Deforms.problems(_drawn_warps(m.get("warps", []) as Array, 0.5)).duplicate())
+		if use == "strung":
+			for msg in LineNet.problems(String(lay.get("kind", "")), lay.get("how")):
+				out.append("%s.layout.%s" % [at, msg])
 		seen[String(row["key"])] = true
 	out.append_array(Routines.problems(file))
 	out.append_array(SoundField.problems((file as Dictionary).get("heard")))
@@ -270,6 +336,7 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 		out.append_array(AirField.problems((looks as Dictionary).get("air")))
 		out.append_array(AirField.land_problems((looks as Dictionary).get("land")))
 		out.append_array(SkyField.problems((looks as Dictionary).get("sky")))
+		out.append_array(Cumulus.problems((looks as Dictionary).get("clouds")))
 	return out
 
 
@@ -348,16 +415,29 @@ static func fitted(lay: Dictionary, rings: Vector2i, thin: Array, most: int, str
 
 
 ## The variants of every member of [param rows], each `{thing, variant, warps}`: the warps added to the thing's own for it
-## ([Deforms] steps, every roll drawn for the variant), keyed `thing#variant` as [method work] reads their boxes.
+## ([Deforms] steps, every roll drawn for the variant), `crosses` where it may be a bridge, `hung_on` where a row hangs on
+## its walls, keyed `thing#variant` as [method work] reads their boxes.
 static func variants_of(rows: Array) -> Dictionary:
 	var out := {}
+	var hung_on := {}
+	for row: Dictionary in rows:
+		var lay: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
+		if String(lay.get("use", "")) in ["walls", "across", "strung"] \
+				or String(lay.get("use", "")) == "on" and lay.has("room"):
+			hung_on[String(lay.get("of", ""))] = true
 	for row: Dictionary in rows:
 		for m: Dictionary in row["members"]:
 			var n := clampi(int(m.get("variants", 1)), 1, VARIANTS_MOST)
 			for v in n:
 				var key := variant_key(String(m["thing"]), v, String(row["key"]))
 				out[key] = {"thing": String(m["thing"]), "variant": v,
-					"warps": _drawn_warps(m.get("warps", []) as Array, (v + 0.5) / n)}
+					"warps": _drawn_warps(m.get("warps", []) as Array, (v + 0.5) / n), "f": float(v) / float(maxi(n - 1, 1))}
+				if row["layout"] is Dictionary and String((row["layout"] as Dictionary).get("use", "")) == "crossing":
+					out[key]["crosses"] = true
+				if m.get("massing") is Dictionary:
+					out[key]["massing"] = m["massing"]
+				if hung_on.has(String(row["key"])):
+					out[key]["hung_on"] = true
 	return out
 
 
@@ -374,183 +454,427 @@ static func variant_key(thing: String, v: int, row: String) -> String:
 ## [param courses] are the lines across the world ([method Courses.of]): what rows follow, cross and are told by. On a ribbon
 ## nothing stands off [param strip] (cm, x then z).
 static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = null, tiles := 0, thin: Array = [],
-		sets: Dictionary = {}, courses: Array[Courses.Line] = [], strip := Rect2()) -> Array[Placed]:
-	var out: Array[Placed] = []
+		sets: Dictionary = {}, courses: Array[Courses.Line] = [], strip := Rect2(), grown := {},
+			bores: Array[PackedVector3Array] = []) -> Array[Placed]:
+	var before := Before.new(tiles, courses)
+	before.bores = bores
+	before.grown = grown
+	for row: Dictionary in rows:
+		before.take(placed_of(row, before, boxes, seed, land, tiles, thin, sets, courses, strip))
+	return before.rows
+
+
+## What a row may read of the rows before it: those it is laid on or along ([member by_key]), what lanes and things are near
+## ([constant HANDED] `lane`, `clear`), and how many copies there is still room for.
+class Before:
+	extends RefCounted
+	var rows: Array[Placed] = []
 	var by_key := {}
 	var total := 0
-	var lines := PackedStringArray()
-	for c in courses:
-		lines.append(c.key)
-	var names := _names(lines)
-	var first_course := names.size() - courses.size() * 2
-	var own_seed := float(_mix(seed, 0) % 1000)
-	var all := MOST_ALL_TILED if tiles > 0 else MOST_ALL
+	var all := MOST_ALL
+	var names := PackedStringArray()
 	var lanes: Layouts.Buckets = null      # the streets and what stands so far, filled where a law asks how near they are
 	var things: Layouts.Buckets = null
 	var sides: Array[Vector3] = []         # ...each thing's half width, half depth and turn, as `things` numbers them
 	var widths: Array[float] = []
-	for row: Dictionary in rows:
-		var placed := Placed.new()
-		placed.key = String(row["key"])
-		var salt := placed.key.hash()
-		var rings := rings_of(row, tiles, courses)
-		var host: Placed = by_key.get(String((row["layout"] as Dictionary).get("of", ""))) if row["layout"] is Dictionary \
-			else null
-		placed.afield = rings != Layouts.NOT_TILED or host != null and host.afield
-		var most := mini(int(row.get("most", MOST)), all - total)
-		var lay_of: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
-		var share := fitted(lay_of, rings, thin, maxi(most, 1), strip)
-		# (a patchwork of fields is the episode's, the same for every row and for the ground's paint)
-		var pts := _points(row, by_key, seed if String(lay_of.get("use", "")) == "fields" else _mix(seed, salt), rings, thin,
-			share, courses, land, own_seed, strip)
-		if strip.has_area():
-			pts = Layouts.within(pts, strip)
-		placed.streets = pts.streets
-		placed.winding = pts.winding
-		placed.street_wide = pts.street_wide
-		placed.moving = row.get("moves") is Dictionary
-		if placed.moving:
-			placed.ways = pts.ways
-			placed.way_up = pts.way_up
-		placed.street_width = float(lay_of.get("width", lay_of.get("street", lay_of.get("road", 0.0)))) \
-			if not pts.streets.is_empty() else 0.0
-		var around := String(lay_of.get("use", "")) == "on" and String(lay_of.get("where", "")) == "round"
-		var grounded := land != null and (String(lay_of.get("use", "")) != "on" or around)
-		var made := Terms.compile(_terms_of(row), names)
-		if not bool(made["ok"]):
-			placed.problems.append(String(made["error"]))
-			out.append(placed)
-			by_key[placed.key] = placed
-			continue
-		var slots := names.duplicate()
-		for t: Variant in made["code"]:
-			slots.append(String((t as Array)[0]))
-		# (what `keep` is worked from first: the rest is worked for the points it keeps alone)
-		var parted := _parted(made["code"])
-		var reads := {}
-		for r: String in READS:
-			reads[r] = slots.find(r) if _named(made["code"], r) else -1
-		var members := _members(row, boxes, placed)
-		if members.is_empty():
-			out.append(placed)
-			by_key[placed.key] = placed
-			continue
-		var tune: Dictionary = row.get("tuned", {})
-		var many := float(tune.get("many", 1.0)) if bool(tune.get("shown", true)) else 0.0
-		var larger := float(tune.get("size", 1.0))
-		var brighter := float(tune.get("glow", 1.0))
-		var palette: Array = row.get("palette", [])
-		var apart: Array[Array] = []           # each part colored apart: its name, its set, its term, its draws' salt
-		for part: Variant in row.get("colors", {}):
-			var cs: ColorSets.ColorSet = sets.get(String((row["colors"] as Dictionary)[part]))
-			if cs != null:
-				var term := "paint_" + String(part).to_snake_case()
-				apart.append([String(part), cs, slots.find(term), String(part).hash()])
-		var asks_lane := _asks(row, "lane")
-		var asks_clear := _asks(row, "clear")
-		if asks_lane and lanes == null:
-			lanes = Layouts.Buckets.new(NEAR_CELL)
-			for c in courses:
-				if float(c.spec.get("road", 0.0)) > 0.0:
-					_road_in(c, lanes, widths, Tiles.reach(mini(tiles, ROADS_MOST)))
-			for p in out:
-				_lanes_in(p, lanes, widths)
-		if asks_clear and things == null:
-			things = Layouts.Buckets.new(NEAR_CELL)
-			for p in out:
-				_things_in(p, things, sides)
-		var ext := pts.extent
-		var half := ext.size * 0.5
-		var mid := ext.get_center()
-		var reach := maxf(half.length(), 0.001)
-		var lay_names: Array = []
-		for k: Variant in pts.names:
-			lay_names.append([slots.find(String(k)), pts.names[k]])
-		var n := pts.count()
-		var stepped := pts.names.has("step")
-		var points := Points.new()
-		points.take(made["code"], slots, parted, reads, seed, salt, own_seed, many)
-		points.pts = pts
-		points.mid = mid
-		points.half = half
-		points.reach = reach
-		points.lay_names = lay_names
-		points.land = land
-		points.courses = courses
-		points.first_course = first_course
-		points.lanes = lanes if asks_lane else null
-		points.widths = widths
-		points.things = things if asks_clear else null
-		points.sides = sides
-		var kept := points.worked()
-		for who in kept.size() / 2:
-			if placed.count() >= most:
-				placed.problems.append("past the most copies (%d): the rest left out" % most)
-				break
-			var i: int = kept[who * 2]
-			var p := pts.at[i]
-			var row_v: PackedFloat64Array = kept[who * 2 + 1]
-			var mem: Dictionary = _pick(members, _read(row_v, reads, "pick", _draw(seed, salt, i, 5)))
-			var variants: Array = mem["variants"]
-			var vi := clampi(int(floor(_read(row_v, reads, "variant", _draw(seed, salt, i, 6)) * variants.size())), 0,
-				variants.size() - 1)
-			var vk := String(variants[vi])
-			var box: AABB = boxes[vk]
-			var own := box.size * 100.0
-			var sz := _read(row_v, reads, "size", 1.0) * larger
-			# far off it stands for the ones left out round it: as much wider as covers their ground, a little taller
-			var bulk := pts.bulk[i] if i < pts.bulk.size() else 1.0
-			var w := maxf(_read(row_v, reads, "w", own.x), 0.001) * sz * bulk
-			var h := maxf(_read(row_v, reads, "h", own.y), 0.001) * sz * pow(bulk, BULK_TALL)
-			var d := maxf(_read(row_v, reads, "d", own.z), 0.001) * sz * (bulk if not stepped else 1.0)
-			var yaw := pts.yaw[i] + _read(row_v, reads, "turn", 0.0)
-			var at := p + Vector2(_read(row_v, reads, "dx", 0.0), _read(row_v, reads, "dz", 0.0))
-			var bottom := (pts.base[i] if not (around and grounded) else 0.0) + _read(row_v, reads, "lift", 0.0) \
-				+ (land.under(at, w, d, yaw) if grounded else 0.0)
-			var scale := Vector3(w / maxf(own.x, 0.001), h / maxf(own.y, 0.001), d / maxf(own.z, 0.001))
-			var basis := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_scale(scale)
-			var centre := box.get_center()
-			var foot := basis * Vector3(centre.x, box.position.y, centre.z)
-			var origin := Vector3(at.x * 0.01, bottom * 0.01, at.y * 0.01) - foot
-			var tint := Color.WHITE
-			if not palette.is_empty():
-				var pi := clampi(int(floor(_read(row_v, reads, "paint", _draw(seed, salt, i, 7)) * palette.size())), 0,
-					palette.size() - 1)
-				tint = Color.html(String(palette[pi]))
-			var shade := _read(row_v, reads, "shade", 1.0)
-			if shade != 1.0:
-				tint = Color(clampf(tint.r * shade, 0.0, 1.0), clampf(tint.g * shade, 0.0, 1.0), clampf(tint.b * shade, 0.0, 1.0))
-			if not placed.copies.has(vk):
-				placed.copies[vk] = InstancedProps.Copies.new()
-			var glow := maxf(_read(row_v, reads, "glow", 0.0), 0.0) * brighter
-			(placed.copies[vk] as InstancedProps.Copies).add(Transform3D(basis, origin), tint, glow, _draw(seed, salt, i, 8),
-				maxf(_read(row_v, reads, "lit", 1.0), 0.0) * brighter)
-			if placed.moving:
-				(placed.copies[vk] as InstancedProps.Copies).on.append(Vector2(_named_at(pts, "line", i) * float(maxi(
-					pts.ways.size() - 1, 1)), _named_at(pts, "out", i)))
-				(placed.copies[vk] as InstancedProps.Copies).lift.append(_read(row_v, reads, "lift", 0.0))
-			for a in apart:
-				var ps := _mix(salt, int(a[3]))
-				var at_of := row_v[int(a[2])] if int(a[2]) >= 0 else _draw(seed, ps, i, 0)
-				var c: Color = (a[1] as ColorSets.ColorSet).drawn(at_of, _draw(seed, ps, i, 1), _draw(seed, ps, i, 2),
-					_draw(seed, ps, i, 3))
-				if shade != 1.0:
-					c = Color(clampf(c.r * shade, 0.0, 1.0), clampf(c.g * shade, 0.0, 1.0), clampf(c.b * shade, 0.0, 1.0))
-				(placed.copies[vk] as InstancedProps.Copies).paint(String(a[0]), c)
-			placed.glow.append(glow)
-			placed.tint.append(tint)
-			placed.at.append(at)
-			placed.bottom.append(bottom)
-			placed.size.append(Vector3(w, h, d))
-			placed.yaw.append(yaw)
-		total += placed.count()
-		out.append(placed)
-		by_key[placed.key] = placed
+	# what a row's city grew before the land was cut to its streets ([Layouts.Points], by key)
+	var grown := {}
+	var bores: Array[PackedVector3Array] = []      # the roads' own ways under the hills ([member Grades.bores])
+	var _tiles := 0
+	var _courses: Array[Courses.Line] = []
+
+	func _init(tiles := 0, courses: Array[Courses.Line] = []) -> void:
+		_tiles = tiles
+		_courses = courses
+		all = MOST_ALL_TILED if tiles > 0 else MOST_ALL
+		var lines := PackedStringArray()
+		for c in courses:
+			lines.append(c.key)
+		names = Distribution._names(lines)
+
+	func take(p: Placed) -> void:
+		total += p.count()
+		rows.append(p)
+		by_key[p.key] = p
 		if lanes != null:
-			_lanes_in(placed, lanes, widths)
+			Distribution._lanes_in(p, lanes, widths)
 		if things != null:
-			_things_in(placed, things, sides)
+			Distribution._things_in(p, things, sides)
+
+	func lay_lanes() -> void:
+		if lanes != null:
+			return
+		lanes = Layouts.Buckets.new(NEAR_CELL)
+		for c in _courses:
+			if float(c.spec.get("road", 0.0)) > 0.0:
+				Distribution._road_in(c, lanes, widths, Tiles.reach(mini(_tiles, ROADS_MOST)))
+		for p in rows:
+			Distribution._lanes_in(p, lanes, widths)
+
+	func lay_things() -> void:
+		if things != null:
+			return
+		things = Layouts.Buckets.new(NEAR_CELL)
+		for p in rows:
+			Distribution._things_in(p, things, sides)
+
+
+## The keys of the rows [param row] reads of [param before] (the keys of those before it, in order): all of them where its law
+## asks how near a lane or a thing is, else those its layout is laid on, round or across.
+##
+## A crossing reads the crossings of [param rows] too: one water met by two courses is bridged once.
+static func reads_of(row: Dictionary, before: PackedStringArray, rows: Array = []) -> PackedStringArray:
+	if _asks(row, "lane") or _asks(row, "clear") or _leads_round(row):
+		return before.duplicate()      # (a list handed on is the same list: the caller's goes on growing)
+	var lay: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
+	var said: Array = [String(lay.get("of", ""))]
+	for list: String in ["with", "clear"]:
+		for w: Variant in lay.get(list, []) if lay.get(list) is Array else []:
+			said.append(String(w))
+	if String(lay.get("use", "")) == "crossing":
+		for r: Dictionary in rows:
+			if r["layout"] is Dictionary and String((r["layout"] as Dictionary).get("use", "")) == "crossing":
+				said.append(String(r["key"]))
+	var out := PackedStringArray()
+	for k in before:
+		if said.has(k):
+			out.append(k)
 	return out
+
+
+## What row [param row]'s `grown` city grows on [param land] as it is now.
+static func grown_of(row: Dictionary, seed: int, courses: Array[Courses.Line], land: Landform) -> Layouts.Points:
+	return _points(row, {}, _mix(seed, String(row["key"]).hash()), Layouts.NOT_TILED, [], 1.0, courses, land,
+		float(_mix(seed, 0) % 1000))
+
+
+## One row [param row] worked, the rest as [method work] has it: it reads of [param before] only what [method reads_of] says,
+## and how many copies they have together.
+static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: int, land: Landform = null, tiles := 0,
+		thin: Array = [], sets: Dictionary = {}, courses: Array[Courses.Line] = [], strip := Rect2()) -> Placed:
+	var own_seed := float(_mix(seed, 0) % 1000)
+	var placed := Placed.new()
+	placed.key = String(row["key"])
+	var salt := placed.key.hash()
+	if row["layout"] is Dictionary and String((row["layout"] as Dictionary).get("use", "")) == "strung":
+		LineNet.place(row, before.by_key, boxes, _mix(seed, salt), land, sets, placed)
+		return placed
+	var rings := rings_of(row, tiles, courses)
+	var host: Placed = before.by_key.get(String((row["layout"] as Dictionary).get("of", ""))) if row["layout"] is Dictionary \
+		else null
+	placed.afield = rings != Layouts.NOT_TILED or host != null and host.afield
+	var most := mini(int(row.get("most", MOST)), before.all - before.total)
+	var lay_of: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
+	var share := fitted(lay_of, rings, thin, maxi(most, 1), strip)
+	# (a patchwork of fields is the episode's, the same for every row and for the ground's paint)
+	var first: Layouts.Points = before.grown.get(placed.key)
+	var pts := first if first != null \
+		else _points(row, before.by_key, seed if String(lay_of.get("use", "")) == "fields" else _mix(seed, salt), rings, thin,
+		share, courses, land, own_seed, strip, before.bores)
+	if strip.has_area():
+		pts = Layouts.within(pts, strip)
+	var round_them: Detours = null
+	if _leads_round(row) and not pts.streets.is_empty():
+		var lay_wide := float(lay_of.get("street", 1.5))
+		round_them = Detours.of(pts.streets, lay_wide, _in_the_way(before.rows, lay_wide))
+		pts.streets = round_them.streets
+		placed.bent = not round_them.bends.is_empty()
+	placed.streets = pts.streets
+	placed.winding = pts.winding
+	placed.street_wide = pts.street_wide
+	placed.squares = float(lay_of.get("squares", 1.0))
+	placed.moving = row.get("moves") is Dictionary
+	if placed.moving:
+		placed.ways = pts.ways
+		placed.way_up = pts.way_up
+		placed.way_wide = pts.way_wide
+	placed.street_width = float(lay_of.get("width", lay_of.get("street", lay_of.get("road", 0.0)))) \
+		if not pts.streets.is_empty() else 0.0
+	var use := String(lay_of.get("use", ""))
+	var at_foot := use == "walls" and Layouts._v2(lay_of, "up", Vector2.ZERO) == Vector2.ZERO
+	var around := use == "on" and String(lay_of.get("where", "")) == "round" or at_foot
+	var grounded := land != null and (not use in ["on", "walls", "across", "on_lines"] or around)
+	var fronts_at := {}
+	var holds_at := {}
+	var made := Terms.compile(_terms_of(row), before.names)
+	if not bool(made["ok"]):
+		placed.problems.append(String(made["error"]))
+		return placed
+	var slots := before.names.duplicate()
+	for t: Variant in made["code"]:
+		slots.append(String((t as Array)[0]))
+	# (what `keep` is worked from first: the rest is worked for the points it keeps alone)
+	var parted := _parted(made["code"])
+	var reads := {}
+	for r: String in READS:
+		reads[r] = slots.find(r) if _named(made["code"], r) else -1
+	var members := _members(row, boxes, placed)
+	if members.is_empty():
+		return placed
+	var tune: Dictionary = row.get("tuned", {})
+	var many := float(tune.get("many", 1.0)) if bool(tune.get("shown", true)) else 0.0
+	var larger := float(tune.get("size", 1.0))
+	var brighter := float(tune.get("glow", 1.0))
+	var palette: Array = row.get("palette", [])
+	var apart: Array[Array] = []           # each part colored apart: its name, its set, its term, its draws' salt
+	for part: Variant in row.get("colors", {}):
+		var cs: ColorSets.ColorSet = sets.get(String((row["colors"] as Dictionary)[part]))
+		if cs != null:
+			var term := "paint_" + String(part).to_snake_case()
+			apart.append([String(part), cs, slots.find(term), String(part).hash()])
+	var stood_on: Footing = Footing.new(row["footing"], sets) if grounded and row.get("footing") is Dictionary \
+		and not placed.moving else null
+	var asks_lane := _asks(row, "lane")
+	var asks_clear := _asks(row, "clear")
+	if asks_lane:
+		before.lay_lanes()
+	if asks_clear:
+		before.lay_things()
+	var ext := pts.extent
+	var half := ext.size * 0.5
+	var mid := ext.get_center()
+	var reach := maxf(half.length(), 0.001)
+	var lay_names: Array = []
+	for k: Variant in pts.names:
+		lay_names.append([slots.find(String(k)), pts.names[k]])
+	var n := pts.count()
+	var stepped := pts.names.has("step")
+	var points := Points.new()
+	points.take(made["code"], slots, parted, reads, seed, salt, own_seed, many)
+	points.pts = pts
+	points.mid = mid
+	points.half = half
+	points.reach = reach
+	points.lay_names = lay_names
+	points.land = land
+	points.courses = courses
+	points.first_course = before.names.size() - courses.size() * 2
+	points.lanes = before.lanes if asks_lane else null
+	points.widths = before.widths
+	points.things = before.things if asks_clear else null
+	points.sides = before.sides
+	var bridged := pts.named("bridged")
+	var open := _squares_of(before.by_key.get(String(lay_of.get("of", "")))) if use == "along" and not placed.moving else null
+	var open_by := 1.0 if float(lay_of.get("side", 0.0)) < 0.0 else 0.7
+	var kept := points.worked()
+	for who in kept.size() / 2:
+		if placed.count() >= most:
+			placed.problems.append("past the most copies (%d): the rest left out" % most)
+			break
+		var i: int = kept[who * 2]
+		var p := pts.at[i]
+		var row_v: PackedFloat64Array = kept[who * 2 + 1]
+		var mem: Dictionary = _pick(members, _read(row_v, reads, "pick", _draw(seed, salt, i, 5)))
+		var variants: Array = mem["variants"]
+		var vi := clampi(int(floor(_read(row_v, reads, "variant", _draw(seed, salt, i, 6)) * variants.size())), 0,
+			variants.size() - 1)
+		var vk := String(variants[vi])
+		var box: AABB = boxes[vk]
+		var own := box.size * 100.0
+		var sz := _read(row_v, reads, "size", 1.0) * larger
+		# far off it stands for the ones left out round it: as much wider as covers their ground, a little taller
+		var bulk := pts.bulk[i] if i < pts.bulk.size() else 1.0
+		var w := maxf(_read(row_v, reads, "w", own.x), 0.001) * sz * bulk
+		if use == "across":
+			# (from wall to wall, unless its law says how long it is)
+			w = maxf(_read(row_v, reads, "w", pts.lot[i].x), 0.001)
+		var h := maxf(_read(row_v, reads, "h", own.y), 0.001) * sz * pow(bulk, BULK_TALL)
+		var d := maxf(_read(row_v, reads, "d", own.z), 0.001) * sz * (bulk if not stepped else 1.0)
+		var yaw := pts.yaw[i] + _read(row_v, reads, "turn", 0.0)
+		var at := p + Vector2(_read(row_v, reads, "dx", 0.0), _read(row_v, reads, "dz", 0.0))
+		if open != null and open.holds(at, open_by):
+			continue           # (what lines a street leaves the squares clear; what stands beside it may stand at their edge)
+		if use == "walls":
+			# (its back to the wall, however it is turned there)
+			var out_by := deg_to_rad(pts.yaw[i])
+			var turned := deg_to_rad(yaw) - out_by
+			at += Vector2(sin(out_by), cos(out_by)) * (absf(cos(turned)) * d + absf(sin(turned)) * w) * 0.5
+		if round_them != null and round_them.meets(at, Vector2(w, d), deg_to_rad(yaw)):
+			continue           # (a street bends over this ground)
+		var span: Bridging.Span = null
+		var spanned := Transform3D.IDENTITY
+		if bridged[i] != 0.0 and grounded:
+			var told: Vector3 = boxes.get(Bridging.TOLD + vk, Vector3(1.0, 1.0, 0.0))
+			if Bridging.is_one(w, d, _named_at(pts, "over", i), told):
+				if bridged[i] < 0.0:
+					continue       # (no road comes to both banks there, or one is there already)
+				span = _span_at(pts, i)
+				var long_x := own.x > own.z if told.z > 0.0 else w > d
+				var lies := Bridging.stood(span, box, told, long_x)
+				var made_as := Bridging.size_of(span, told)
+				placed.spans.append(span.from)
+				placed.spans.append(span.to)
+				placed.span_wide.append(span.wide)
+				placed.span_steps.append(span.steps.x)
+				placed.span_steps.append(span.steps.y)
+				_steps(placed, span, made_as.x, land, Footing.new(Footing.said(row), sets), _draw(seed, salt, i, 9))
+				var ends := span.deck()
+				at = Vector2(ends[0].x + ends[1].x, ends[0].z + ends[1].z) * 0.5
+				w = made_as.z if long_x else made_as.x
+				h = made_as.y
+				d = made_as.x if long_x else made_as.z
+				yaw = rad_to_deg(atan2(span.way().x, span.way().y)) + (90.0 if long_x else 0.0)
+				spanned = lies
+		var low := land.under(at, w, d, yaw) if grounded else 0.0
+		var bottom := (pts.base[i] if not (around and grounded) else 0.0) + _read(row_v, reads, "lift", 0.0) \
+			+ (maxf(land.before(at, w, d, yaw), low) if stood_on != null else low)
+		if span == null and stood_on != null and bottom - low > FOOTING_LEAST:
+			stood_on.dug(placed, at, Vector3(w, bottom - low, d), yaw, low, _draw(seed, salt, i, 9))
+		if use == "on_lines":
+			bottom -= h        # (it hangs: its top is at the line)
+		var scale := Vector3(w / maxf(own.x, 0.001), h / maxf(own.y, 0.001), d / maxf(own.z, 0.001))
+		var basis := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_scale(scale)
+		var centre := box.get_center()
+		var foot := basis * Vector3(centre.x, box.position.y, centre.z)
+		var origin := Vector3(at.x * 0.01, bottom * 0.01, at.y * 0.01) - foot
+		if span != null:
+			bottom = (spanned * Vector3(centre.x, box.position.y, centre.z)).y * 100.0
+			basis = spanned.basis
+			origin = spanned.origin
+		var tint := Color.WHITE
+		if not palette.is_empty():
+			var pi := clampi(int(floor(_read(row_v, reads, "paint", _draw(seed, salt, i, 7)) * palette.size())), 0,
+				palette.size() - 1)
+			tint = Color.html(String(palette[pi]))
+		var shade := _read(row_v, reads, "shade", 1.0)
+		if shade != 1.0:
+			tint = Color(clampf(tint.r * shade, 0.0, 1.0), clampf(tint.g * shade, 0.0, 1.0), clampf(tint.b * shade, 0.0, 1.0))
+		if not placed.copies.has(vk):
+			placed.copies[vk] = InstancedProps.Copies.new()
+		var glow := maxf(_read(row_v, reads, "glow", 0.0), 0.0) * brighter
+		(placed.copies[vk] as InstancedProps.Copies).add(Transform3D(basis, origin), tint, glow, _draw(seed, salt, i, 8),
+			maxf(_read(row_v, reads, "lit", 1.0), 0.0) * brighter)
+		if placed.moving:
+			(placed.copies[vk] as InstancedProps.Copies).on.append(Vector2(_named_at(pts, "line", i) * float(maxi(
+				pts.ways.size() - 1, 1)), _named_at(pts, "out", i)))
+			(placed.copies[vk] as InstancedProps.Copies).lift.append(_read(row_v, reads, "lift", 0.0))
+		for a in apart:
+			var ps := _mix(salt, int(a[3]))
+			var at_of := row_v[int(a[2])] if int(a[2]) >= 0 else _draw(seed, ps, i, 0)
+			var c: Color = (a[1] as ColorSets.ColorSet).drawn(at_of, _draw(seed, ps, i, 1), _draw(seed, ps, i, 2),
+				_draw(seed, ps, i, 3))
+			if shade != 1.0:
+				c = Color(clampf(c.r * shade, 0.0, 1.0), clampf(c.g * shade, 0.0, 1.0), clampf(c.b * shade, 0.0, 1.0))
+			(placed.copies[vk] as InstancedProps.Copies).paint(String(a[0]), c)
+		placed.glow.append(glow)
+		placed.tint.append(tint)
+		placed.at.append(at)
+		placed.bottom.append(bottom)
+		placed.size.append(Vector3(w, h, d))
+		placed.yaw.append(yaw)
+		if boxes.has(WallSpots.TOLD + vk):
+			if not fronts_at.has(vk):
+				fronts_at[vk] = placed.fronts.size()
+				placed.fronts.append(boxes[WallSpots.TOLD + vk])
+			placed.front.append(int(fronts_at[vk]))
+		if boxes.has(LineNet.HOLDS + vk):
+			if not holds_at.has(vk):
+				holds_at[vk] = placed.holds.size()
+				placed.holds.append(boxes[LineNet.HOLDS + vk])
+			placed.hold.append(int(holds_at[vk]))
+	return placed
+
+
+# Whether the streets of row [param row] are a grid's, laid with no thought of what stands: they are led round it ([Detours]).
+static func _leads_round(row: Dictionary) -> bool:
+	return row["layout"] is Dictionary and String((row["layout"] as Dictionary).get("use", "")) == "blocks"
+
+
+# What of [param rows] a street [param wide] wide goes round: each thing standing on the ground wider than it.
+static func _in_the_way(rows: Array, wide: float) -> Array[Detours.Thing]:
+	var out: Array[Detours.Thing] = []
+	for p: Placed in rows:
+		if p.moving or not p.spans.is_empty():
+			continue
+		for j in p.count():
+			var sz := p.size[j]
+			if minf(sz.x, sz.z) > wide and maxf(sz.x, sz.z) <= THING_WIDEST:
+				out.append(Detours.Thing.of(p.at[j], Vector2(sz.x, sz.z), deg_to_rad(p.yaw[j])))
+	return out
+
+
+# The crossing point [param i] of [param pts] is, as [method _crossed] told it.
+static func _span_at(pts: Layouts.Points, i: int) -> Bridging.Span:
+	var out := Bridging.Span.new()
+	var yaw := deg_to_rad(pts.yaw[i] + _named_at(pts, "skew", i))
+	var half := Vector2(sin(yaw), cos(yaw)) * _named_at(pts, "bridge_long", i) * 0.5
+	var middle := Vector2(_named_at(pts, "bridge_x", i), _named_at(pts, "bridge_z", i))
+	out.from = Vector3(middle.x - half.x, _named_at(pts, "road_from", i), middle.y - half.y)
+	out.to = Vector3(middle.x + half.x, _named_at(pts, "road_to", i), middle.y + half.y)
+	out.wide = _named_at(pts, "wide", i)
+	out.water = _named_at(pts, "water_wide", i)
+	out.bed = _named_at(pts, "water_bed", i)
+	out.steps = Vector2(_named_at(pts, "steps_from", i), _named_at(pts, "steps_to", i))
+	return out
+
+
+# The steps of bridge [param span], [param wide] cm wide, each a block from the ground up.
+static func _steps(placed: Placed, span: Bridging.Span, wide: float, land: Landform, by: Footing, own: float) -> void:
+	by.wider = 0.0
+	var yaw := rad_to_deg(atan2(span.way().x, span.way().y))
+	var long := Bridging.tread(span)
+	for top in Bridging.flight(span):
+		var low := land.under(Vector2(top.x, top.z), wide, long, yaw)
+		if top.y > low:
+			by.dug(placed, Vector2(top.x, top.z), Vector3(wide, top.y - low, long), yaw, low, own)
+
+
+## Every stretch the bridges among [param placed] carry a road over, its two ends each ([member Placed.spans]): a deck, and the
+## steps to it.
+static func spans_of(placed: Array[Placed]) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for p in placed:
+		for k in p.span_wide.size():
+			var span := p.span(k)
+			var ends := span.deck()
+			if span.steps.x > 0.0:
+				out.append_array(PackedVector3Array([span.from, ends[0]]))
+			out.append_array(ends)
+			if span.steps.y > 0.0:
+				out.append_array(PackedVector3Array([ends[1], span.to]))
+	return out
+
+
+## The least gap under a copy that is walled (cm), and how far a footing goes on into the ground.
+const FOOTING_LEAST := 0.05
+const FOOTING_IN := 0.6
+
+
+## The footings of a row ([constant ROW] `footing`): a box under each copy that needs one, [method prop] scaled to it.
+class Footing:
+	extends RefCounted
+	var wider := 0.12
+	var colors: ColorSets.ColorSet = null
+
+	func _init(said: Dictionary, sets: Dictionary) -> void:
+		wider = float(said.get("wider", 0.12))
+		colors = sets.get(String(said.get("color", "")))
+
+	## What row [param row] says of its footings; for one that says nothing, dressed stone in the first of its own colors (the
+	## steps of its bridges are built so).
+	static func said(row: Dictionary) -> Dictionary:
+		if row.get("footing") is Dictionary:
+			return row["footing"]
+		var own: Dictionary = row.get("colors", {})
+		return {"texture": "ashlar", "color": String(own.values()[0]) if not own.is_empty() else ""}
+
+	## The box as a prop, a decimeter each way: its stones stay the size written however it is stretched.
+	static func prop(said: Dictionary) -> Dictionary:
+		var texture := String(said.get("texture", "rubble"))
+		return {"things": [{"name": "footing", "parts": [{"name": "footing", "shape": "box", "size": [10.0, 10.0, 10.0],
+			"round": 0.0, "material": "footing"}]}], "materials": {"footing": {"kind": "wood" if texture == "planks" else "stone",
+			"color": "#efede8" if not String(said.get("color", "")).is_empty() else "#8d8880", "color2": "#77726a"
+				if not String(said.get("color", "")).is_empty() else "#4d4943",
+			"polish": 0.05, "texture": texture, "bumps": 0.6, "texture_size": float(said.get("size", 0.5)), "weather": 0.4}}}
+
+	func dug(placed: Placed, at: Vector2, size: Vector3, yaw: float, low: float, own: float) -> void:
+		if placed.footing == null:
+			placed.footing = InstancedProps.Copies.new()
+		var basis := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_scale(Vector3(size.x + wider * 2.0, size.y + FOOTING_IN,
+			size.z + wider * 2.0) * 0.1)
+		placed.footing.add(Transform3D(basis, Vector3(at.x, low - FOOTING_IN, at.y) * 0.01),
+			colors.drawn(own, fposmod(own * 7.31, 1.0), fposmod(own * 13.7, 1.0), fposmod(own * 29.3, 1.0)) if colors != null
+				else Color.WHITE, 0.0, own)
 
 
 ## A row's law worked at each of its points, for those it keeps ([method worked]): what [method work] asks of a point before it
@@ -802,14 +1126,20 @@ static func _names(lines: PackedStringArray = PackedStringArray()) -> PackedStri
 
 
 ## Row [param row]'s law as [Terms] takes it: `[name, formula]` each. A term its author named as a constant is named (`e`, how far
-## out on an ellipse) is that term in every formula of the law, never the constant.
+## out on an ellipse) is that term in every formula of the law, never the constant; and so is one named as what only another
+## layout says of its points, so that a layout may say more without a law written before it being refused.
 static func _terms_of(row: Dictionary) -> Array:
+	var lay: Dictionary = row["layout"] if row.get("layout") is Dictionary else {}
+	var said: Dictionary = (Layouts.REGISTRY.get(String(lay.get("use", "")), {}) as Dictionary).get("names", {})
+	var others := {}
+	for k: Variant in Layouts.REGISTRY:
+		others.merge((Layouts.REGISTRY[k] as Dictionary).get("names", {}) as Dictionary)
 	var out: Array = []
 	var own := {}
 	for t: Variant in row.get("law", []):
 		if t is Dictionary:
 			var nm := String((t as Dictionary).get("name", ""))
-			if Formula.CONSTANTS.has(nm):
+			if Formula.CONSTANTS.has(nm) or others.has(nm) and not (said.has(nm) or HANDED.has(nm) or READS.has(nm)):
 				own[nm] = RegEx.create_from_string("\\b%s\\b" % nm)
 			out.append([nm, String((t as Dictionary).get("formula", ""))])
 	for nm: String in own:
@@ -866,7 +1196,7 @@ static func _pick(members: Array, f: float) -> Dictionary:
 ## before it stood, or along the streets it cut ([param by_key]).
 static func _points(row: Dictionary, by_key: Dictionary, seed: int, rings := Layouts.NOT_TILED, thin: Array = [],
 		share := 1.0, courses: Array[Courses.Line] = [], land: Landform = null, own_seed := 0.0,
-			strip := Rect2()) -> Layouts.Points:
+			strip := Rect2(), bores: Array[PackedVector3Array] = []) -> Layouts.Points:
 	var lay: Dictionary = Schema.filled(row["layout"], (Layouts.SHAPES["shapes"] as Dictionary).get(
 		String((row["layout"] as Dictionary).get("use", "")), {}) as Dictionary) if row["layout"] is Dictionary else {}
 	var use := String(lay.get("use", ""))
@@ -875,6 +1205,13 @@ static func _points(row: Dictionary, by_key: Dictionary, seed: int, rings := Lay
 	var course := Courses.named(courses, String(lay.get("of", "")))
 	if use == "on":
 		pts = _on(lay, of, seed)
+	elif use == "on_lines":
+		pts = Layouts.without_holes(LineNet.points(lay, of.net if of != null else null, seed), lay.get("holes", []) as Array)
+	elif use in ["walls", "across"]:
+		pts = Layouts.Points.new()
+		if of != null:
+			pts = WallSpots.on_walls(lay, of.walls(), seed) if use == "walls" else WallSpots.across(lay, of.walls(), seed)
+		pts = Layouts.without_holes(pts, lay.get("holes", []) as Array)
 	elif use == "scatter" and strip.has_area() and rings != Layouts.NOT_TILED:
 		pts = Layouts.Points.new()
 		Tiles.scattered(rings.x, rings.y, float(lay.get("spacing", 1.0)), seed, thin, share, pts, strip)
@@ -882,22 +1219,37 @@ static func _points(row: Dictionary, by_key: Dictionary, seed: int, rings := Lay
 	elif use == "along" and course != null:
 		pts = Layouts.Points.new()
 		Layouts.along_ways(course.within(Tiles.reach(rings.x - 1) if rings.x > 0 else -1.0, Tiles.reach(rings.y),
-			float(lay.get("spacing", 1.0)) if String(lay.get("at", "steps")) == "between" else Courses.STEP), lay, pts)
-		pts = Layouts.without_holes(pts, lay.get("holes", []) as Array)
+			float(lay.get("spacing", 1.0)) if String(lay.get("at", "steps")) == "between" else Courses.STEP), lay, pts,
+				PackedFloat32Array(), float(course.spec.get("road", 0.0)))
+		pts = Layouts.without_holes(Layouts.strayed(pts, lay, seed), lay.get("holes", []) as Array)
 	elif use == "crossing":
-		pts = Layouts.without_holes(_crossed(lay, course, courses, by_key, rings, land), lay.get("holes", []) as Array)
+		pts = Layouts.without_holes(_crossed(lay, course, courses, by_key, rings, land, strip, bores),
+			lay.get("holes", []) as Array)
 	elif use == "rounds":
 		pts = Layouts.rounds(lay, _round_what(lay, of, land), seed)
 	elif use == "along" and of != null:
 		pts = Layouts.Points.new()
-		if of.winding or String(lay.get("at", "steps")) != "steps":
-			Layouts.along_winding(of.streets, lay, pts)
+		if of.winding or of.bent or String(lay.get("at", "steps")) != "steps":
+			Layouts.along_winding(of.streets, lay, pts, of.street_wide, of.street_width)
 		else:
 			Layouts.along(of.streets, float(lay.get("spacing", 1.0)), float(lay.get("side", 0.0)), pts)
-		pts = Layouts.without_holes(pts, lay.get("holes", []) as Array)
+		pts = Layouts.without_holes(Layouts.strayed(pts, lay, seed), lay.get("holes", []) as Array)
 	else:
 		pts = Layouts.points(lay, seed, rings, thin, share, _site(lay, courses, land, own_seed) if use == "grown" else null)
 	return pts
+
+
+## The squares where the streets of row [param of] meet; null with no streets.
+static func _squares_of(of: Placed) -> Squares.Open:
+	if of == null or of.streets.is_empty():
+		return null
+	var ways := Layouts.chains(of.streets)
+	var wide := PackedFloat32Array()
+	var k := 0
+	for way in ways:
+		wide.append(maxf(of.street_wide[k] if k < of.street_wide.size() else of.street_width, 0.5))
+		k += way.size() - 1
+	return Squares.Open.new(Squares.of(Squares.Net.new(ways, wide), of.squares))
 
 
 ## The places a `rounds` goes round: each thing row [param of] stood, or its `at` (x, z and how high the ground is there, cm).
@@ -914,7 +1266,7 @@ static func _round_what(lay: Dictionary, of: Placed, land: Landform) -> PackedVe
 
 ## The points where [param course] is crossed as layout `crossing` [param lay] says, as far out as [param rings] goes.
 static func _crossed(lay: Dictionary, course: Courses.Line, courses: Array[Courses.Line], by_key: Dictionary, rings: Vector2i,
-		land: Landform = null) -> Layouts.Points:
+		land: Landform = null, strip := Rect2(), bores: Array[PackedVector3Array] = []) -> Layouts.Points:
 	var out := Layouts.Points.new()
 	if course == null:
 		return out
@@ -923,6 +1275,12 @@ static func _crossed(lay: Dictionary, course: Courses.Line, courses: Array[Cours
 	out.extent = Rect2(-outer, -outer, outer * 2.0, outer * 2.0)
 	var with: Array = lay.get("with", [])
 	var apart := float(lay.get("apart", 0.0))
+	# (what a row before it bridged already, where two waters are one)
+	var spans: Array[Bridging.Span] = []
+	for k: String in by_key:
+		var was: Placed = by_key[k]
+		for j in was.span_wide.size():
+			spans.append(was.span(j))
 	for w in with.size():
 		var other := Courses.named(courses, String(with[w]))
 		var row: Placed = by_key.get(String(with[w]))
@@ -942,21 +1300,59 @@ static func _crossed(lay: Dictionary, course: Courses.Line, courses: Array[Cours
 			for m: Array in Courses.crossings(course, ways[i]):
 				var p: Vector2 = m[0]
 				var way: Vector2 = m[1]
+				# (a road over water is set where its bridge is: bank to bank along the road itself)
+				var over: Bridging.Span = null
+				var bridged := 0.0
+				if land != null and wide[i] > 0.0 and float(course.spec.get("cut", 0.0)) > 0.0 and land.wet_at(p.x, p.y) > 0.0:
+					over = Bridging.across(ways[i], p, wide[i], land, strip, bores)
+					if over != null and String(lay.get("uneven", "steps")) != "slope":
+						Bridging.levelled(over, ways[i], land, strip, bores)
+					for was in spans:
+						over = null if over != null and over.beside(was) else over
+					bridged = 1.0 if over != null else -1.0
+				if over != null:
+					# (its law is asked over the water, which the bridge's own middle may be off)
+					p = over.over
+					way = over.way()
 				var far := maxf(absf(p.x), absf(p.y))
 				var near := false
-				for q in out.at:
-					near = near or q.distance_to(p) < apart
+				for q in out.count():
+					near = near or out.at[q].distance_to(p) < apart and (out.names["bridged"] as PackedFloat32Array)[q] >= 0.0
 				if near or far <= inner or far > outer:
 					continue
+				if over != null:
+					spans.append(over)
 				var h := course.heading(course.along(p))
 				var right := Vector2(-h.y, h.x)
+				var along := way
 				if way.dot(right) < 0.0:
 					way = -way
 				var yaw := rad_to_deg(atan2(right.x, right.y))
 				out.add(p, Vector2.ZERO, yaw, {"with": float(w) / float(maxi(with.size() - 1, 1)), "wide": wide[i],
 					"span": land.span_at(p, way) if land != null else 0.0,
-					"skew": wrapf(rad_to_deg(atan2(way.x, way.y)) - yaw, -180.0, 180.0)})
+					"over": land.span_at(p, right) if land != null else 0.0,
+					"skew": wrapf(rad_to_deg(atan2(way.x, way.y)) - yaw, -180.0, 180.0), "bridged": bridged,
+					"road_from": _road_end(over, along, way, false), "road_to": _road_end(over, along, way, true),
+					"water_wide": over.water if over != null else 0.0, "water_bed": over.bed if over != null else 0.0,
+					"bridge_long": over.long() if over != null else 0.0,
+					"steps_from": _steps_at(over, along, way, false), "steps_to": _steps_at(over, along, way, true),
+					"bridge_x": over.middle().x if over != null else 0.0, "bridge_z": over.middle().y if over != null else 0.0})
 	return out
+
+
+# How high the road is (cm) at the end of crossing [param over] a thing turned to run [param way] has before it ([param last]) or
+# behind it, [param along] the way the crossing itself runs.
+static func _road_end(over: Bridging.Span, along: Vector2, way: Vector2, last: bool) -> float:
+	if over == null:
+		return 0.0
+	return over.to.y if last == (along.dot(way) >= 0.0) else over.from.y
+
+
+# How far its steps run there, likewise.
+static func _steps_at(over: Bridging.Span, along: Vector2, way: Vector2, last: bool) -> float:
+	if over == null:
+		return 0.0
+	return over.steps.y if last == (along.dot(way) >= 0.0) else over.steps.x
 
 
 ## The ground a `grown` city ([param lay]) grows on: where its `where` lets a street run, the land and the courses.
@@ -1014,6 +1410,8 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 		return Layouts.without_holes(_round(lay, of, seed), lay.get("holes", []) as Array)
 	var count := Layouts._v2(lay, "count", Vector2.ONE)
 	var dice := Roll.rng(seed, "on")
+	var room := float(lay.get("room", 0.0)) if where == "top" else 0.0
+	var stood := of.walls() if room > 0.0 else null
 	var lo := Vector2(INF, INF)
 	var hi := -lo
 	for j in of.count():
@@ -1032,6 +1430,16 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 				"top":
 					local = Vector2((dice.randf() - 0.5) * sz.x * 0.8, (dice.randf() - 0.5) * sz.z * 0.8)
 					base += sz.y
+					if stood != null:
+						var roof := NAN
+						for _t in WallSpots.TRIES:
+							roof = WallSpots.roof_at(stood, j, local, room)
+							if not is_nan(roof):
+								break
+							local = Vector2((dice.randf() - 0.5) * sz.x, (dice.randf() - 0.5) * sz.z)
+						if is_nan(roof):
+							continue
+						base = of.bottom[j] + roof
 				"side":
 					var s := dice.randi_range(0, 3)
 					var along := (dice.randf() - 0.5) * 0.9

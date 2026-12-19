@@ -37,7 +37,7 @@ func upload_base(_take: String) -> Dictionary:
 
 
 ## What the component adds to the YouTube title's macros ([constant Macros.ROWS]), laid over the
-## note's Title and Episode, which the YouTube card reads from the Script card itself ([method
+## note's Title and Episode, which the YouTube card reads from the Copies card itself ([method
 ## YouTubeCard.name_from]): a show's own name (never the note's file name) and its episode's title and
 ## seed. {} adds nothing.
 func upload_values() -> Dictionary:
@@ -48,28 +48,6 @@ func upload_values() -> Dictionary:
 ## the note, which is then its own episode ([method ReadingPanel.episode_feed]).
 func feed() -> EpisodeFeed:
 	return null
-
-
-## What the picked episode is called, for a component that names its episodes: what the Script card's Episode
-## shows and edits ([method ScriptWriter.hand_field]), null while it has none to edit. A note that is its own
-## episode ([method note_is_episode]) keeps its own Episode (its `episode:` line), and this is never asked.
-func episode_title() -> Variant:
-	return null
-
-
-## ...and [param title] names it from now on: "" once written, else why not.
-func name_episode(_title: String) -> String:
-	return "nothing here names an episode"
-
-
-## Its hook, as the Copies card's Hook shows and edits it ([method episode_title]'s way), null while it has none to edit.
-func episode_hook() -> Variant:
-	return null
-
-
-## ...and [param hook] is it from now on: "" once written, else why not.
-func hook_episode(_hook: String) -> String:
-	return "nothing here hooks an episode"
 
 
 ## The document a book or a table is drawn from ([method ReadingPanel.book_document]), given the
