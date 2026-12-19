@@ -4,12 +4,12 @@ class_name ScriptWriter
 ## ScriptWriter - where a note's words are written: the Copies card on its panel, and an editor window it
 ## opens. A show's Brief keeps its own words ([constant WORDING]).
 ##
-## The panel holds a card - a row of buttons, then an entry for each of the note's copies ([CopiesList],
-## [NoteCopies]), its own words first: the file they are in, how many there are, how many voices and pictures they ask for, their first lines and what
+## The panel holds a card - a row of buttons, then an entry for each of the note's copies ([CopiesList], [NoteCopies]), its own
+## words first: the file they are in, how many there are, how many voices and pictures they ask for, their first lines and what
 ## the note is called ([constant FIELDS], a line each on the entry; a Title edited there renames a file named after its title,
-## [method NoteStore.follows]) - and the writing happens in a centered window: the text on the left, highlighted by what
-## the panel will make of it ([ScriptHighlighter]), and on the right a palette of every mark this panel
-## honors ([MarkPalette]), each one click from being inserted at the caret.
+## [method NoteStore.follows]) - and the writing happens in a centered window: the text on the left, highlighted by what the panel
+## will make of it ([ScriptHighlighter]), and on the right a palette of every mark this panel honors ([MarkPalette]), each one
+## click from being inserted at the caret.
 ##
 ## The frontmatter is not in the editor. It is metadata the panel owns, each field a control on the
 ## panel already, so the editor shows the body and [DocSource] keeps the frontmatter on disk as it was.

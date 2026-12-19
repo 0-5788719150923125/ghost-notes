@@ -16,8 +16,8 @@ const FILL := 1.7
 const SOFT := 1.0
 const SOFT_LEAST := 0.8
 const SOFT_MOST := 3.0
-## Over a world bent onto a band: how soft its shadows are (a filter's `shadow_blur`) and their biases. What stands between it and the
-## ground may be a loop meters off, and shadows softened by how far that is leave none of a house's.
+## Over a world bent onto a band: how soft its shadows are (a filter's `shadow_blur`) and their biases. What stands between it and
+## the ground may be a loop meters off, and shadows softened by how far that is leave none of a house's.
 const BENT_BLUR := 1.5
 const BENT_BIAS := Vector2(0.02, 0.5)
 ## How much of a thing its haze hides at the most, and how much of its sight is clear before it.

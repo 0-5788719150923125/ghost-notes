@@ -553,7 +553,8 @@ func _check_save_moves_the_note() -> void:
 	_ok(writer._save_btn.visible and writer._save_btn.text == "Save…" and writer._open_btn.visible
 		and writer._open_btn.get_index() < writer._save_btn.get_index() and not writer._clear_btn.visible,
 		"the Copies card has Open… and Save… (and, in a note, no Clear)")
-	_ok(writer.save_mark != null and writer.save_mark.state() == "saved" and writer.copies.own.file().get_file() == old.get_file(),
+	_ok(writer.save_mark != null and writer.save_mark.state() == "saved" and writer.copies.own.file().get_file()
+		== old.get_file(),
 		"...and a mark beside the file's name (%s)" % writer.copies.own.file())
 	var stray := writer._window.find_children("*", "Button", true, false).filter(func(b: Node) -> bool:
 		return (b as Button).text.begins_with("Sync") or (b as Button).text.begins_with("Save"))

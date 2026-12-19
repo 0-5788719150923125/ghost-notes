@@ -2,10 +2,10 @@ extends VBoxContainer
 class_name CopiesList
 
 ## CopiesList - the Copies card's list of a note's copies ([NoteCopies]): an entry each ([EntryCard]), the note's own words first
-## ([member own], always there), then each copy beside the note - its name, how it is read, how many words it has and its file. A click
-## selects an entry and shows below it what it is called ([NameRows]) and how it is read (Read as; a corpus's voice, how often
-## and how loud: [constant NoteCopies.FIELDS]), the next opens the Copies editor on it ([ScriptWriter], a tab each, which fills
-## the note's own entry too). A copy's × throws its file away to the trash, its settings with it.
+## ([member own], always there), then each copy beside the note - its name, how it is read, how many words it has and its file. A
+## click selects an entry and shows below it what it is called ([NameRows]) and how it is read (Read as; a corpus's voice, how
+## often and how loud: [constant NoteCopies.FIELDS]), the next opens the Copies editor on it ([ScriptWriter], a tab each, which
+## fills the note's own entry too). A copy's × throws its file away to the trash, its settings with it.
 ##
 ## EVERY ENTRY SAYS ITS KIND, in small words in its head and the color of its frame ([constant KINDS], [method mark]), the same
 ## for all of a kind: how a copy is read, a corpus said by one voice apart from one said by a crowd ([method kind_of]). What is no
