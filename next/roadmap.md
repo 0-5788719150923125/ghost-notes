@@ -51,6 +51,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   Distributions card sets it (`DistributionsCard`, `CrowdCard`, `CrowdMix`: Level, Spread, Duck, a level per tier, which crowd, Roll), some of it walking by or coming and going
   (`CrowdMoves`), a corpus said by the episode's crowd among its lines; next, the crowd by ear, heard from where it stands,
   chapters.
+- **True size** (true_size.md) - not begun: every length stored as it truly is, shown in the unit that suits it, drawn on a stage by
+  its place's scale; stored in meters; first `Measure` (`core/`) and a scale for each place.
 - **City** (distributions.md) - many of a few props placed by layouts and laws, drawn by instancing, circled from above
   (`data/formats/city.json`, `DistributedPart`, `CirclingPart`), heard in a field of sounds (`SoundField`), seen through its air
   and standing on its land (`AirField`, `Landform`, fog in layers `FogLayers`), seen in turns (overhead, a district, a street:
@@ -118,8 +120,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   backgrounds, a tracked avatar, an AI avatar talking with a chat.
 - **Shipping** (shipping.md) - a desktop build that runs everything; Steam; nothing from upstream until a week old; helpers in a
   sandbox; rendering in the cloud.
-- **A window that stays** (two_processes.md) - a fresh app takes the running one's place (`Successor`, on trial); next a thin
-  front window over clones that send it events, and a built world kept on disk.
+- **A window that never stops** (two_processes.md) - the show, its sound and its building in a process of their own, the panels in
+  the window's, speaking by events and pictures: built (`StageFront`, `StageMain`); next what still holds the window up, then the switch off.
 - **Computing faster** (compute.md) - measure a frame first.
 - **Faster tests** (tests.md) - the long sweeps cut to the least that holds, the impure mid-size tests as units, a lower floor
   for the test cache.

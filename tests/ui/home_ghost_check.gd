@@ -9,6 +9,7 @@ extends "res://tests/check_case.gd"
 ##   of no notes, he is where they would be sooner or later).
 ## - He is not there as the home screen comes up and fades in after a while, and he never appears, goes or jumps at once: what is
 ##   seen of him changes little by little, and he is in another place only while none of him is (control: he does go elsewhere).
+## - What floats beside him follows late, on a leash, and catches up once he is still.
 ## - Everything he can do is done in its turn, and he takes no click.
 
 
@@ -37,6 +38,34 @@ func _run() -> void:
 	quit(0 if _fails == 0 else 1)
 
 
+## What floats beside him, he gone two of his sizes aside in a second and then still.
+func _leashed(g: HomeGhost) -> void:
+	if g._prop == null:
+		g._prop = Node3D.new()
+		g._view.add_child(g._prop)
+		g._perch = Vector3(0.26, 0.26, 0.04)
+	var big := g.tall() / 100.0
+	var from := Vector2(700, 400)
+	var most := 0.0
+	var early := 0.0
+	var near_at := INF
+	g._prop_at = Vector2.INF
+	for i in 400:
+		var t := i * 0.02
+		g._follow(0.02, from + Vector2(200.0 * big * smoothstep(0.0, 1.0, t), 0.0), 0.0, big)
+		var behind := Vector2(g._prop.position.x, g._prop.position.y).distance_to(
+			Vector2((g._figure.basis * g._perch).x, (g._figure.basis * g._perch).y))
+		most = maxf(most, behind)
+		early = behind if i == 15 else early
+		if t > 1.0 and behind < 0.1 and near_at == INF:
+			near_at = t - 1.0
+	_ok(early > 0.3 and most > 0.7 and most <= HomeGhost.STRAY + 0.001,
+		"what floats beside him is slow to set off and lags to its leash's end, no farther (%.2f, %.2f)" % [early, most])
+	_ok(near_at > 0.8 and near_at < 4.0, "...and ambles up to him once he is still (%.1f s)" % near_at)
+	g._prop_at = Vector2.INF
+	g._prop_goes = Vector2.ZERO
+
+
 func _watched(notes: Rect2) -> Dictionary:
 	var hold := Control.new()
 	hold.size = Vector2(1400, 800)
@@ -50,6 +79,8 @@ func _watched(notes: Rect2) -> Dictionary:
 		if g._placed:
 			break
 	g.set_process(false)
+	if notes.has_area():
+		_leashed(g)
 	g._dice.seed = 7
 	var screen := Rect2(Vector2.ZERO, hold.size)
 	var did := {}

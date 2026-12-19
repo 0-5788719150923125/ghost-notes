@@ -44,7 +44,7 @@ static func path_for(from: String, s: Dictionary) -> String:
 
 ## [method placed] begun on a worker, unless it is under way, kept or failed already, or this process is read-only.
 static func begin(from: String, s: Dictionary, to: String) -> void:
-	if _making.has(to) or _failed.has(to) or FileAccess.file_exists(to) or Settings.is_read_only():
+	if _making.has(to) or _failed.has(to) or FileAccess.file_exists(to) or not Settings.keeps_made():
 		return
 	_making[to] = true
 	var why: String = await Workers.away(placed.bind(from, s.duplicate(), to), "a sound placed", "it could not be placed")
@@ -119,7 +119,7 @@ static func placed(from: String, s: Dictionary, to: String) -> String:
 	for c in cuts:
 		held.append(PackedFloat32Array([0.0, 0.0, 0.0, 0.0]))
 	var src := FileAccess.open(from, FileAccess.READ)
-	var part := to + ".part"
+	var part := Files.part_of(to)
 	var out := Files.stream(part)
 	if src == null or out == null:
 		return "the sound could not be read or kept"

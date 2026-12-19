@@ -273,11 +273,16 @@ static func _shoot(b: Dictionary, k: float, h: String, store: bool) -> Dictionar
 		return {}
 	var size := size_text(box)
 	if store:
-		DirAccess.make_dir_recursive_absolute(Library.shelf(SHELF))
-		var path := kept_path(h)
-		Files.save_image(img, path)
-		Files.write_text(path.get_basename() + ".txt", size)
+		keep(img, size, h)
 	return {"image": img, "size": size}
+
+
+## Picture [param img] of the prop whose hash is [param h], [param size] as [method size_text] says it, kept ([method cached]).
+static func keep(img: Image, size: String, h: String) -> void:
+	DirAccess.make_dir_recursive_absolute(Library.shelf(SHELF))
+	var path := kept_path(h)
+	Files.save_image(img, path)
+	Files.write_text(path.get_basename() + ".txt", size)
 
 
 ## Thing [param thing] built of [param materials] (made safe first, [method Props.sanitize]) on a worker, seeded by [param h]:

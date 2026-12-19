@@ -168,6 +168,7 @@ var _save: Button              # the song's ⤓ in the bottom-right row, where a
 var _video := false            # the note exports a video (it has a Format): its ⤓ is the shared one
 var _line: RowStatus = null    # the export's progress line, over the bottom-right row
 var _stream: SongStream = null # the song heard as it is made, in a session a person plays
+var _away := false             # ...whose show plays in another process ([StageFront]): its stream is begun there alone
 var _live := false             # this panel is a session a person plays, not an export's render
 var _begin_stream := Callable()
 var _end_stream := Callable()
@@ -197,6 +198,7 @@ static func for_note(ctx: Dictionary) -> SoundCard:
 	card._brought = not (blocks.get("sound") is Dictionary) and not (blocks.get("song") is Dictionary)
 	card._video = bool(ctx.get("video", false))
 	card._live = bool(ctx.get("live", false))
+	card._away = bool(ctx.get("away", false))
 	card._begin_stream = ctx.get("begin_stream", Callable())
 	card._end_stream = ctx.get("end_stream", Callable())
 	card._show_sounds = ctx.get("show_sounds", Callable())
@@ -309,7 +311,7 @@ func streams() -> bool:
 
 
 func _start_stream() -> void:
-	if not streams() or _stream != null:
+	if not streams() or _stream != null or _away:
 		return
 	_stream = SongStream.new()
 	_stream.begin_stream = _begin_stream

@@ -42,8 +42,22 @@ class Site:
 	var open := PackedByteArray()
 	var land: Landform = null
 	var courses: Array[Courses.Line] = []
+	## Where the land is torn ([TornLand]): which of its levels this city keeps to, all the country round or one crater's shelf or
+	## floor.
+	var level := TornLand.OUT
+
+	func _level_of(p: Vector2) -> int:
+		var t := land.torn_at(p.x, p.y)
+		return t.shelf_at(p.x, p.y) if t != null else TornLand.OUT
+
+	## It grows from [param p]: the level there is its own.
+	func from(p: Vector2) -> void:
+		if land != null and not land.torn.is_empty():
+			level = _level_of(p)
 
 	func may(p: Vector2) -> bool:
+		if land != null and not land.torn.is_empty() and _level_of(p) != level:
+			return false
 		if open.is_empty():
 			return true
 		var q := (p - box.position) / cell
@@ -111,6 +125,7 @@ func _grow(spec: Dictionary, seed: int, site: Site) -> void:
 		_hearts.append(Vector3(float(h[0]), float(h[1]), felt))
 	if _hearts.is_empty():
 		_hearts.append(Vector3(_box.get_center().x, _box.get_center().y, felt))
+	site.from(Vector2(_hearts[0].x, _hearts[0].y))
 	for k: Variant in spec.get("follow", []):
 		var c := Courses.named(site.courses, String(k))
 		if c != null:

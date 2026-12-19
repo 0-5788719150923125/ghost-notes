@@ -1,0 +1,5 @@
+{
+	"line": "ROOM FOR A LIVING FIGURE: the member of a row that has `acts`, whose figure stands in its place. 100 each way as made: `size` 1 is the figure as large as it is made.",
+	"materials": {"room": {"kind": "painted", "color": "#808080"}}, "name": "room for a figure",
+	"thing": {"name": "figure room",
+		"parts": [{"shape": "box", "material": "room", "size": [100, 100, 100], "at": [0, 0, 0], "round": 0}]}}

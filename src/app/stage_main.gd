@@ -1,0 +1,304 @@
+extends "res://src/app/main.gd"
+
+## StageMain - the stage process: a whole Ghost Notes with no window in sight, which plays the note the front has open and sends it
+## the picture ([StageFront] is the other end and lists the words; next/two_processes.md). It opens the note as the front does and
+## hides the panels: what plays, what builds a world and what is heard are the same code as in one process.
+##
+## Started by [StageFront] with [constant StageFront.FLAG]. It reads the author's things and never writes them
+## ([method Settings.is_read_only]). Everything it draws stands in a viewport of its own ([member _picture]), as large as the
+## front shows it, whatever its window is; the window is a few pixels and out of the way.
+##
+## A frame the window may not draw is drawn all the same ([method RenderingServer.force_draw]).
+##
+## Test: tests/app/stage_process_check.gd.
+
+## The most frames a second it draws: the front's own are to have the card as well.
+const MOST_FPS := 60
+## The words that take the note up now away.
+const NOTES: Array[StringName] = [&"open", &"close"]
+
+var _link: ProcessLink = null
+var _picture: SubViewport = null
+var _reader: PictureReader = null
+var _answered := 0            # the last thing asked that was done
+var _opening := ""            # the note asked for whose scripts are not compiled yet ([method _put_up])
+var _values := {}             # ...the show settings it is opened with
+var _wanted: Array[String] = []  # ...those
+var _waiting: Array[Array] = []  # what was said and is not done yet
+var _resume := -1.0             # where the one before this had got to ([method _go_on])
+var _resume_playing := false
+var _told := {}               # what was last said of how it stands
+var _measures := false        # what drawing it costs is asked for
+var _drawn := 0               # the engine's count of frames drawn, as last seen
+
+
+## The stage process begun in [param tree], in place of the app.
+static func begin(tree: SceneTree) -> void:
+	var picture := SubViewport.new()
+	picture.name = "Picture"
+	picture.size = Vector2i(960, 540)
+	picture.size_2d_override = Vector2i(1920, 1080)
+	picture.size_2d_override_stretch = true
+	picture.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var stage: Node = (load("res://src/app/stage_main.gd") as GDScript).new()
+	stage.name = "Ghost"
+	picture.add_child(stage)
+	tree.root.add_child.call_deferred(picture)
+
+
+func _ready() -> void:
+	get_tree().set_auto_accept_quit(false)
+	_picture = get_parent() as SubViewport
+	_link = ProcessLink.joined()
+	if _link == null:
+		printerr("ghost stage: started by nobody")
+		get_tree().quit(1)
+		return
+	AgentsHere.register()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = MOST_FPS
+	_shaders_ahead = ShadersAhead.new()
+	add_child(_shaders_ahead)
+	# a shell with no furniture: what a panel asks of it has an answer, and nothing of it is drawn
+	_chrome = Shell.new()
+	add_child(_chrome)
+	_chrome.row.visible = false
+	Spectrum.song_finished.connect(_on_song_finished)
+	_make_ahead()
+	_reader = PictureReader.new(_picture, _link.send_picture)
+	RenderingServer.frame_post_draw.connect(_reader.ask)
+	StatusLog.heard = func(where: String, text: String) -> void:
+		if where == "status" and _link != null:
+			_link.send(&"status", {"text": text})
+	_link.send(&"ready", {"pid": OS.get_process_id(), "display": DisplayServer.get_name(), "card": RenderingServer.get_video_adapter_name()})
+
+
+func _process(delta: float) -> void:
+	if _link == null:
+		return
+	LinkedProcess.beat(_link)
+	if _link.has_ended():
+		_link.close()
+		_link = null
+		get_tree().quit()
+		return
+	_take()
+	if not _opening.is_empty() and ScriptsAhead.are_done(_wanted):
+		_put_up()
+	# (what is said of a note waits until it is up)
+	while not _waiting.is_empty() and (_opening.is_empty() or _waiting[0][0] in NOTES):
+		var e: Array = _waiting.pop_front()
+		var what: Dictionary = e[1]
+		_do(e[0], what)
+	super._process(delta)
+	_go_on()
+	_tell()
+	# (a window nobody sees is drawn by no system that saves itself the work)
+	var drawn := Engine.get_frames_drawn()
+	if drawn == _drawn:
+		RenderingServer.force_draw(false, delta)
+	_drawn = drawn
+
+
+## What was said since, after what waits. One that opens another note or leaves this one makes the rest said of it before that
+## needless, but for a setting.
+func _take() -> void:
+	for e: Array in _link.take():
+		if e[0] in NOTES:
+			var left: Array[Array] = []
+			for was in _waiting:
+				if was[0] == &"setting":
+					left.append(was)
+			_waiting = left
+		_waiting.append(e)
+
+
+## The note asked for, its scripts compiled meanwhile with the frames going on.
+func _put_up() -> void:
+	var path := _opening
+	_opening = ""
+	for key: String in _values:
+		Director.take_value(key, _values[key])
+	open_note(path)
+	_hide_panels()
+
+
+func _do(word: StringName, what: Dictionary) -> void:
+	_answered = int(what.get("n", _answered))
+	match word:
+		&"open":
+			_leave()
+			_opening = String(what["note"])
+			_values = what["values"]
+			_wanted = _scripts_of(_opening)
+			ScriptsAhead.first(_wanted)
+		&"close":
+			_opening = ""
+			_leave()
+		&"size":
+			var px: Vector2i = what["px"]
+			_picture.size = px.max(Vector2i.ONE * 16)
+			_picture.size_2d_override = Vector2i((what["canvas"] as Vector2).round()).max(Vector2i.ONE * 16)
+			get_window().content_scale_factor = float(what["scale"])
+			_reader.again = true
+			_follow_room()
+		&"written":
+			_reread()
+		&"moved":
+			_note = String(what["note"])
+			for p: Variant in [_generative, _note_panel]:
+				if p != null and is_instance_valid(p):
+					(p as Node).set(&"note_path" if p == _generative else &"path", _note)
+					((p as Node).call(&"doc_source") as DocSource).follow_to(_note)
+		&"live":
+			if _panel_has(&"publish_laid"):
+				_generative.call(&"publish_laid", what["key"], what["part"], what["how"])
+		&"value":
+			Director.take_value(String(what["key"]), what["value"])
+		&"setting":
+			Settings.write(String(what["section"]), String(what["key"]), what["value"])
+			if what["section"] == Graphics.SECTION:
+				Graphics.apply()
+				_sync_stage_size()
+		&"stale":
+			if _panel_has(&"mark_stale"):
+				_generative.call(&"mark_stale")
+		&"play":
+			Spectrum.transport_play()
+		&"pause":
+			Spectrum.transport_pause()
+		&"stop":
+			Spectrum.transport_stop()
+		&"seek":
+			Spectrum.seek(float(what["t"]))
+		&"step":
+			Spectrum.step_frames(int(what["frames"]))
+		&"next":
+			Director.next()
+		&"hold":
+			Director.hold(bool(what["on"]))
+		&"entry":
+			Director.goto_entry(int(what["i"]), float(what["into"]))
+		&"board":
+			_take_board(what["board"])
+		&"look":
+			Director.look_by(float(what["yaw"]), float(what["pitch"]), float(what["reach"]), float(what["rise"]))
+		&"pick":
+			_answer(what, Director.pick(Director.frame_rect.position + (what["at"] as Vector2) * Director.frame_rect.size))
+		&"measure":
+			_measures = bool(what["on"])
+			Graphics.measure(_measures)
+		&"ask":
+			_answer(what, await ShowAsked.answer(String(what["what"]), what["args"]))
+		&"report":
+			_answer(what, _report())
+		&"resume":
+			_resume = float(what["t"])
+			_resume_playing = bool(what["playing"])
+
+
+# Question [param asked] answered.
+func _answer(asked: Dictionary, answer: Dictionary) -> void:
+	_link.send(&"answer", {"n": asked["n"], "answer": _plain(answer)})
+
+
+## What the format showing the note says of itself, for a report of what is on screen ([FeedbackConsole]).
+func _report() -> Dictionary:
+	var out := {}
+	var shown := Director.shown_format()
+	for named: String in ["work", "episode"]:
+		if shown != null and shown.answerer(named + "_report") != null:
+			out["table" if named == "work" else named] = shown.asked(named + "_report")
+	return out
+
+
+## A stage started again in place of one that fell: on to where that one was, once the show stands.
+func _go_on() -> void:
+	if _resume < 0.0 or not Spectrum.timed() or Spectrum.scrub_length() <= 0.0 or Spectrum.being_built():
+		return
+	Spectrum.seek(_resume)
+	_resume = -1.0
+	if _resume_playing:
+		Spectrum.transport_play()
+
+
+## The note open here, let go of; nothing is put up in its place.
+func _leave() -> void:
+	if not _note.is_empty():
+		_end_session(false)
+	_note = ""
+
+
+func _show_list() -> void:
+	_note = ""
+
+
+func _panel_has(method: StringName) -> bool:
+	return _generative != null and is_instance_valid(_generative) and _generative.has_method(method)
+
+
+## The panels are there for what they run, never to be seen.
+func _hide_panels() -> void:
+	for n: Variant in [_generative, _note_panel, _mask_editor]:
+		if n is CanvasLayer and is_instance_valid(n):
+			(n as CanvasLayer).visible = false
+
+
+## The front has written the note: read as the file is now, a playing show handed what its cards say, and words that changed read
+## anew.
+func _reread() -> void:
+	for p: Variant in [_generative, _note_panel]:
+		if p != null and is_instance_valid(p) and (p as Node).has_method(&"taken_up"):
+			(p as Node).call(&"taken_up")
+
+
+## A storyboard edited in the front: walked from here on.
+func _take_board(board: Dictionary) -> void:
+	if board.is_empty():
+		Director.clear_storyboard()
+	else:
+		Director.load_board(Storyboard.from_data(board, Storyboard.IN_NOTE, "storyboard"))
+
+
+## Everything the front shows of the show, said whenever any of it moved.
+func _tell() -> void:
+	var now := {"n": _answered, "note": _note, "timed": Spectrum.timed(), "playing": Spectrum.transport_playing(),
+		"can_play": Spectrum.transport_can_play(), "can_stop": Spectrum.transport_can_stop(),
+		"position": Spectrum.scrub_position(), "length": Spectrum.scrub_length(), "ahead": Spectrum.ready_ahead(),
+		"seekable": Spectrum.seekable(), "stepping": Spectrum.stepping(), "stale": Spectrum.stale(),
+		"held": Spectrum.held_for(), "time": Spectrum.current.time, "shown": _stage_view != null and _stage_view.visible,
+		"attached": Director.is_attached(), "entry": Director.cursor_entry(), "elapsed": Director.cursor_elapsed(),
+		"look": Director.can_look(), "audio": Spectrum.audio_path(), "song": Spectrum.song_length(),
+		"level": Mixer.peak(Mixer.MASTER).max(Vector2.ONE * -80.0).snappedf(0.5), "episode": _episode_shown(),
+		"seed": Director.session_seed(), "scene": _plain(Director.current_descriptor()) if Director.is_attached() else {}}
+	if _measures and Graphics.stage() != null:
+		now["cost"] = {"px": Graphics.stage().size, "ms": snappedf(Graphics.stage_ms(), 0.1)}
+	if now != _told:
+		_told = now
+		_link.send(&"state", now)
+
+
+# The folder of the episode the show is of, "" for none.
+func _episode_shown() -> String:
+	return String(_generative.call(&"episode_shown")) if _panel_has(&"episode_shown") else ""
+
+
+## [param d] with nothing in it but what can be sent: an object is left out.
+static func _plain(d: Dictionary) -> Dictionary:
+	var got: Variant = bytes_to_var(var_to_bytes(d))
+	return got if got is Dictionary else {}
+
+
+## The picture is all there is: the whole of it is the frame.
+func _frame_rect() -> Rect2:
+	return Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+
+
+func _unhandled_input(_event: InputEvent) -> void:
+	pass
+
+
+func _exit_tree() -> void:
+	if _link != null:
+		_link.close()
+	_link = null

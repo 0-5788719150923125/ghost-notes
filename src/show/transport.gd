@@ -219,10 +219,7 @@ func _process(delta: float) -> void:
 	var playing := Spectrum.transport_playing()
 	# The edit dot: a reading whose script changed after it began plays the old words until stopped and
 	# played again.
-	var stale := false
-	var sh: Variant = Spectrum.conductor().get("stale")
-	if sh is Callable and (sh as Callable).is_valid():
-		stale = bool((sh as Callable).call())
+	var stale := Spectrum.stale()
 	_play.text = "❚❚" if playing else ("▶•" if stale else "▶")
 	# Only when it changes.
 	if stale != _stale_tip:

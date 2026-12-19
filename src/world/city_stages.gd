@@ -26,7 +26,7 @@ const FROM := "res://src/world/city_stages.gd"
 const MAKERS := ["DistributedPart", "Distribution", "InstancedProps", "TieredProps", "WorldTiers", "Props", "PropBuilds",
 	"PropMakes", "PropPart", "CutSolid", "FaceWords", "Motions", "MeshFaces", "MadeOf", "ScenePack", "SlabGround", "Movers",
 		"Bridging", "WallSpots", "HungCloth", "LineNet", "HungLines", "Grades", "WaysDrawn", "Squares", "Approaches",
-		"Rides",
+		"Rides", "FormsDrawn", "RowLights", "Wanders", "Passes", "LivingFigures", "Cycled",
 	"RoadStrips", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights", "SkyField", "SkyLook", "AirField", "Routines"]
 const BESIDE := ["Rules", "Library", "ThingLibrary", "OrnamentLibrary", "Files", "FileWatch", "Workers", "Settings", "KeptStages",
 	"CodeStamp", "DistributionsCard", "RoutinesCard", "CrowdCard", "Format", "FormatPart", "ShowFeed", "Episode", "EpisodePlan"]
@@ -53,6 +53,7 @@ class World:
 	var tiles := 0
 	var tiers := {}
 	var thin: Array = []
+	var forms: Array[RoundForm] = []
 	var ribbon: Ribbon = null            # (as written: the land's stage has the one things are hung on)
 	var variants := {}
 	var members := {}                    # a variant's key -> what its stage is made from: {thing, materials, variant, safe}
@@ -150,15 +151,24 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 		if land != null and land.ranges != null:
 			out = land.ranges.meshes(land, v[w.at + "land"]["ribbon"])
 		return out)
+	if not w.forms.is_empty():
+		g.add(w.at + "forms", ["forms", (world as Dictionary)["forms"], w.seed], [],
+			func(_v: Dictionary) -> Dictionary: return {"nodes": FormsDrawn.nodes(w.forms)})
 	_rows(g, w, "row:", w.rows, true)
 	var all: Array = [w.at + "land"]
 	var out: Array = [w.at + "land", w.at + "far", w.at + "ground", w.at + "seen"]
+	if not w.forms.is_empty():
+		out.append(w.at + "forms")
 	for i in w.rows.size():
 		var row: Dictionary = w.rows[i]
 		var key := String(row["key"])
 		all.append(w.at + "row:" + key)
 		out.append(w.at + "drawn:" + key)
-		g.add(w.at + "drawn:" + key, ["drawn", w.tiers, w.tiles, w.seed, row], [w.at + "row:" + key, w.at + "land"]
+		if row.get("acts") is Dictionary or row.get("cycle") is Dictionary:
+			out.append(w.at + "row:" + key)
+		if row.get("cycle") is Dictionary:
+			out.append_array(_members_of(w, row))
+		g.add(w.at + "drawn:" + key, ["drawn", w.tiers, w.tiles, w.seed, row, LivingFigures.digest(String(DataPath.record(row.get("acts")).get("figure", "")))], [w.at + "row:" + key, w.at + "land"]
 			+ _members_of(w, row) + _crossings(w, row).map(func(r: Dictionary) -> String: return w.at + "row:" + String(r["key"])),
 				_drawn.bind(w, row))
 	g.add(w.at + "ground", ["ground", w.sky, paved, w.seed, courses], all, _ground.bind(w, paved))
@@ -272,12 +282,14 @@ static func _world(said: Dictionary, adds: Array, makes: Dictionary, role: Strin
 		var last: Dictionary = (w.tiers["draws"] as Array).back()
 		last["until"] = float(last["until"]) * DistributedPart.RIBBON_FAR
 		w.thin = []
+	var formed: Variant = (world as Dictionary).get("forms") if world is Dictionary else null
+	w.forms = RoundForm.of(formed if w.problems.is_empty() else null, w.seed)
 	w.variants = Distribution.variants_of(w.rows)
 	var plays := {}                # a thing -> what it is built from
 	for vk: String in w.variants:
 		var thing := String(w.variants[vk]["thing"])
 		if not plays.has(thing):
-			var choice := DistributedPart.make_for(thing, makes, adds, role)
+			var choice := PropMakes.make_for(thing, makes, adds, role)
 			var sp := PropMakes.spec(role, choice, w.seed) if not choice.is_empty() else {}
 			# (made safe as it is, the author's own ornaments and textures in it as they are drawn today)
 			plays[thing] = {"thing": sp["thing"], "materials": sp["materials"], "safe": Props.sanitize({"things": [sp["thing"]],
@@ -286,7 +298,7 @@ static func _world(said: Dictionary, adds: Array, makes: Dictionary, role: Strin
 			w.members[vk] = {"play": plays[thing], "variant": w.variants[vk]}
 	w.sky = SkyField.sky_of(file, w.seed, w.notes)
 	w.rows_read = [w.tiles, w.thin, (file as Dictionary).get("colors") if file is Dictionary else null, own_sets,
-		(file as Dictionary).get("courses") if file is Dictionary else null, w.strip()]
+		(file as Dictionary).get("courses") if file is Dictionary else null, w.strip(), formed]
 	return w
 
 
@@ -350,6 +362,7 @@ static func _place(v: Dictionary, w: World, as_named: String, row: Dictionary, r
 	if on_land:
 		before.grown = v[w.at + "land"]["grown"]
 		before.bores = _bores(v, w)
+		before.forms = w.forms
 	for k in reads:
 		before.take(v[w.at + as_named + k])
 	var boxes := {}
@@ -386,6 +399,9 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 	var shadows := bool(row.get("shadows", true))
 	var far := float(row.get("far", 0.0))
 	var ways := {}
+	# (what acts is stood as the place is: it keeps bones, which no stage does)
+	if row.get("acts") is Dictionary and not p.moving:
+		return {"nodes": nodes, "problems": problems, "bare": PackedStringArray()}
 	for vk: String in p.copies:
 		var m: Dictionary = v["%smember:%s" % [w.at, vk]]
 		if p.moving and ribbon != null:
@@ -404,20 +420,25 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 				var lines := Movers.picture(ways["places"])
 				ways["picture"] = ImageTexture.create_from_image(lines)
 				MadeOf.tell(ways["picture"] as Texture2D, lines)
+			var acts := DataPath.record(row.get("acts"))
 			node = Movers.drawn(TieredProps.faces_of(m, asked), m["size"], copies, row["moves"], ways, hash([w.seed, vk]),
-				shadows,
-				far)
+				shadows, far, LivingFigures.gait(String(acts.get("figure", ""))) if not acts.is_empty() else null, float(acts.get("ghost", 0.0)))
 		elif w.tiers.is_empty():
 			node = InstancedProps.drawn(m, copies, shadows, far)
 		else:
 			node = TieredProps.drawn(m, TieredProps.faces_of(m, asked), copies, w.tiers, shadows, far)
 		HungCloth.tell_far(node, m["copied"], ribbon != null)
+		Wanders.tell(node, row.get("wanders"))
+		var lights := RowLights.of(row.get("light"), copies, m["size"]) if not p.moving else null
+		if lights != null:
+			nodes.append(lights)
 		node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]
 		# what its lights are told by: the member it plays, its make's name, its brightest copy, how many ([CityLights])
 		var brightest := 0.0
 		for glow in copies.glow:
 			brightest = maxf(brightest, glow)
 		node.set_meta("member", vk.get_slice("#", 1))
+		node.set_meta("built", vk)
 		node.set_meta("name", m["name"])
 		node.set_meta("glow", brightest)
 		node.set_meta("windows", bool(row.get("windows", w.tiles <= 0)))
@@ -550,13 +571,27 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 		for msg: String in seen["problems"][i]:
 			problems.append("%s: %s" % [key, msg])
 		problems.append_array(drawn["problems"] as PackedStringArray)
+		var cycle: Variant = (w.rows[i] as Dictionary).get("cycle")
 		for n: Node3D in drawn["nodes"]:
 			root.add_child(n)
+			if cycle is Dictionary and n.has_meta("built"):
+				var vk := String(n.get_meta("built"))
+				var going := Cycled.over(n, (got[w.at + "row:" + key] as Distribution.Placed).copies[vk],
+					got[w.at + "member:" + vk]["size"], cycle)
+				if going != null:
+					root.add_child(going)
 		count += int(seen["counts"][i])
+		if (w.rows[i] as Dictionary).get("acts") is Dictionary and not (w.rows[i] as Dictionary).get("moves") is Dictionary:
+			var acting := LivingFigures.of(got[w.at + "row:" + key], w.rows[i], w.seed)
+			if acting != null:
+				root.add_child(acting)
 	for n: Node3D in got[w.at + "ground"]["nodes"]:
 		root.add_child(n)
 		if n.name == &"Land":
 			DistributedPart.ranged(n as MeshInstance3D, got[w.at + "far"] as Array[Mesh])
+	if not w.forms.is_empty():
+		for n: Node3D in got[w.at + "forms"]["nodes"]:
+			root.add_child(n)
 	var out := {"root": root, "box": seen["box"], "framed": seen["framed"], "count": count,
 		"clouds": DistributedPart.clouds_of(w.file), "air": AirField.under(AirField.elements_of(w.file, w.seed), w.sky),
 			"glow": seen["glow"], "skyline": seen["skyline"],
@@ -566,6 +601,7 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 		out["reach"] = maxf((out["box"] as AABB).size.length(), 1.0)
 	if not w.sky.is_empty():
 		out["sky"] = w.sky
+	DistributedPart.shaped(out, w.file, w.forms, land)
 	if ribbon != null and land != null:
 		out["bent"] = land
 	if seen.has("slab"):

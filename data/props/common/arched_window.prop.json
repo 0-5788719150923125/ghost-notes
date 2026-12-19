@@ -1,0 +1,17 @@
+{
+	"line": "A round-topped window to be set in a wall or a trunk, its back to it (z 0) and its front to +z: a frame, a sill, a lit pane. 12 wide and 18 tall as made: set size. Parts, made nearly white: wood; window lights as rooms do.",
+	"materials": {
+		"wood": {"kind": "wood", "color": "#e8e0d4", "color2": "#8f8373", "polish": 0.2, "grain": 3, "bumps": 0.5, "weather": 0.4},
+		"window": {"kind": "painted", "color": "#ffcf86", "polish": 0.6}}, "name": "a round-topped window in a wall",
+	"thing": {"name": "round-topped window in a wall",
+		"parts": [
+			{"shape": "extrude", "material": "wood",
+				"points": [[-6.0, 0], [6.0, 0], [6.0, 11.88], [4.32, 15.84], [0, 18], [-4.32, 15.84], [-6.0, 11.88]], "height": 3,
+				"turn": [-90, 0, 0], "at": [0, 0, 1.2]},
+			{"shape": "extrude", "material": "window",
+				"points": [[-4.3, 0], [4.3, 0], [4.3, 9.24], [3.0959999999999996, 12.32], [0, 14], [-3.0959999999999996, 12.32],
+					[-4.3, 9.24]], "height": 3, "turn": [-90, 0, 0], "at": [0, 1.8, 1.7],
+				"start": {"glow": 1.0}},
+			{"shape": "box", "material": "wood", "size": [0.8, 13, 1], "at": [0, 2, 1.7], "round": 0},
+			{"shape": "box", "material": "wood", "size": [8, 0.8, 1], "at": [0, 8, 1.7], "round": 0},
+			{"shape": "box", "material": "wood", "size": [14, 1.3, 4], "at": [0, -0.6, 1.5], "round": 0}]}}

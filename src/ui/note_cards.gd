@@ -163,9 +163,12 @@ static func key_of(card: Object) -> String:
 static func scripts() -> Array[String]:
 	var out: Array[String] = []
 	for row: Variant in Components.REGISTRY.values():
-		var path := String((row as Dictionary).get("script", ""))
-		if not path.is_empty() and not out.has(path):
-			out.append(path)
+		var paths: Array = [(row as Dictionary).get("script", "")]
+		# (...and what a card makes its parts of what it shows with)
+		paths.append_array(((row as Dictionary).get("shown_by", {}) as Dictionary).values())
+		for path: String in paths:
+			if not path.is_empty() and not out.has(path):
+				out.append(path)
 	return out
 
 

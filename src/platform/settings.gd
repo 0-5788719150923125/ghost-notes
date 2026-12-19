@@ -100,6 +100,9 @@ static func _read_only_why() -> String:
 	# ...and a fresh Ghost Notes while the one before it still has the place (Successor)
 	elif args.has("--successor"):
 		why = "until it takes over"
+	# ...and the stage process ([StageMain]): the front is the one that writes
+	elif args.has("--stage"):
+		why = "the stage"
 	# ...and the bricks' record ([AssemblyBake]), a second ghost with nothing to say to anyone's settings
 	elif OS.get_cmdline_args().has("res://src/world/assembly_bake.gd"):
 		why = "the bricks' record"
@@ -116,6 +119,13 @@ static func is_probe_launch(args: PackedStringArray) -> bool:
 ## probe. Public because [DocSource] also asks it before saving the voice into a document.
 func is_read_only() -> bool:
 	return _read_only
+
+
+## True in a process that may keep what it makes out of the user's things ([method Files.made_writable]): one that may write
+## them, and the stage process - unless a test started it (`--keeps-nothing`).
+func keeps_made() -> bool:
+	var args := OS.get_cmdline_user_args()
+	return not _read_only or (args.has("--stage") and not args.has("--keeps-nothing"))
 
 
 ## The Ghost Notes before this one has saved and gone ([Successor]): the settings read again as it left them, what is bound to one

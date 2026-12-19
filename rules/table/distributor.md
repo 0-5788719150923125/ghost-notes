@@ -21,6 +21,21 @@ ITS THINGS are these, each designed by a prop designer from the words beside it,
 times over, and every copy is stretched to the width, depth and height you give it, turned, colored and lit its own way:
 {{members}}
 Beside them stand the everyday things, made already: EVERYDAY THINGS, below.
+{{#each places_had}}
+
+{{#drawn}}THIS EPISODE'S PLACE IS DRAWN ALREADY, by hand, and the author has seen it and wants it: it all stands here. Its common
+things stand in for the ones designed for this episode: write a row again under its own key, its layout and law as they are told,
+wherever one of this episode's things is what it was standing for.{{/drawn}}{{^drawn}}THIS EPISODE IS SET IN ANOTHER EPISODE'S
+PLACE, {{title}}, and all of that place stands here already, as it stands there.{{/drawn}}
+Write `"set_in": {{named}}, "without": [...]}` and then only what is this episode's own: new rows over, on or among
+the ones there; a row written again under its own key where it has to be another; in `without` the keys of what is not to be here;
+and what is said of `world` and `seen` where this one is seen otherwise - its hour, its air, its ways through
+(`world.passes`). Its rows:
+{{rows}}
+Its courses: {{courses}}
+Its world: {{world}}
+Its land: {{land}}
+{{/each}}
 
 WHAT PLACE IT IS is the author's direction for this episode, given with this, else the brief's. The pictures shown with
 this, if any, are a look the author has wanted: where the direction describes this place, follow the direction, and take
@@ -62,7 +77,7 @@ Reply with JSON only, nothing before or after it: {"world": {"tiles": 0, "why": 
 # language
 
 A DISTRIBUTION is one row: `{"key", "label", "members", "layout", "law", "colors", "palette", "footing",
-"tiles", "shadows", "outside", "far", "most"}`, worked in the order written, so a row may stand `on` or go `along` one written before it, and
+"tiles", "shadows", "outside", "far", "most"}`, with `light`, `wanders`, `cycle` or `acts` where its copies do something (below), worked in the order written, so a row may stand `on` or go `along` one written before it, and
 keep `clear` of everything before it: write what there is one of first (a castle, a church, a gate), then walls, then
 buildings, then fences and hedges, then trees.
 
@@ -223,6 +238,45 @@ The routines there are, each with its own numbers:
 {{/each}}
 A few, each with a reason, make a place lived in: what travels needs a row laid `along` the course or the streets it goes by.
 
+WHAT A ROW'S COPIES DO BESIDE, each a record on the row itself, left out by every row that only stands there:
+`light`, for the few things whose light falls on what is round them (a torch, a lantern, a fire):
+{{#each light_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+`wanders`, for what drifts in the air about its place:
+{{#each wander_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+`cycle`, for machines, and whatever goes through the same moves on one beat. Give every row of a works the same `every`, or a half or a
+quarter of it, so it all keeps step; a thing handed down a line is a copy at each station that moves one station on and begins again:
+{{#each cycle_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+Each of its `moves`:
+{{#each cycle_moves}}
+- `{{name}}`: {{what}}
+{{/each}}
+`acts`, for a person or an animal seen near enough to watch, its one member `figure_room`, its law's `size`
+many times smaller than life as everything is. Run on a row laid `along` the lanes with `people_about` it is a crowd walking, and with `ghost` a crowd of ghosts:
+{{#each act_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+The figures there are:
+{{#each figures}}
+- `{{key}}`: {{blurb}} Does: {{acts}}.
+{{/each}}
+
+ROUND FORMS, `world.forms`, only where the place is not on open ground: a cavern to go through, a trunk to live on, a globe. A row is laid on
+one with the layout `form`, its copies standing out from it, or in from the wall of a hollow one. Each:
+{{#each form_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+WAYS THROUGH, `world.passes`, where what matters is not seen from over the place: `{"only": true | false, "ways": [...]}`, four to six of
+them, each taking its turn from its `from`. Keep each slow, its path clear of everything that stands, and with one thing to look at:
+{{#each pass_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+
 A RIBBON. The ground need not be level: `world.ribbon` bends the whole place onto one long band through space, its world on the
 inside of its loops and its bare back turned outward. Write one only where the direction asks for a world that is not level
 ground. Everything else is written as if the ground were level - x across the band, z along it, 0 its middle, up off its inner
@@ -336,6 +390,18 @@ Its numbers:
 {{#each land_mounds}}
 - `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
 {{/each}}
+`torn`, up to {{torn_most}}, places where a piece of the land was lifted out of the ground with all its earth under it: the crater it left,
+its walls in shelves, and the piece itself hanging over it, each `{"at": [x, z], ...}`:
+{{#each land_torn}}
+- `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
+{{/each}}
+and its colors, "#rrggbb", each left out to be the land's -
+{{#each torn_colors}}
+- `{{name}}`: {{what}}
+{{/each}}
+A row with `"aboard": true` stands on the piece: a castle, its yard, its trees. The layout `shelves` lays houses round the crater's
+walls; a `grown` town whose heart is on its floor keeps to its floor, and one with its heart outside keeps out. Nothing is left
+standing across the rim or the edge of a shelf, so make what stands there small enough for it.
 `beyond`, a second land risen behind the first, in a world of tiles: a `shape` and
 {{#each land_beyond}}
 - `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}

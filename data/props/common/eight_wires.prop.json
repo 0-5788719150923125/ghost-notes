@@ -1,0 +1,18 @@
+{"line": "Eight wires hanging in a ring, 114 across and 100 high as made; `tall` is how far let down. Parts: steel.",
+	"materials": {"steel": {"kind": "metal", "color": "#b9bec4", "color2": "#6f757c", "polish": 0.6, "wear": 0.15}},
+	"name": "eight hanging wires",
+	"thing": {"name": "hanging wires",
+		"parts": [
+			{"shape": "tube", "material": "steel", "path": [[0.0, 0, 57.0], [0.0, 100, 57.0]], "radii": [0.6, 0.6], "sides": 5},
+			{"shape": "tube", "material": "steel",
+				"path": [[40.31, 0, 40.31], [40.31, 100, 40.31]], "radii": [0.6, 0.6], "sides": 5},
+			{"shape": "tube", "material": "steel", "path": [[57.0, 0, 0.0], [57.0, 100, 0.0]], "radii": [0.6, 0.6], "sides": 5},
+			{"shape": "tube", "material": "steel",
+				"path": [[40.31, 0, -40.31], [40.31, 100, -40.31]], "radii": [0.6, 0.6], "sides": 5},
+			{"shape": "tube", "material": "steel", "path": [[0.0, 0, -57.0], [0.0, 100, -57.0]], "radii": [0.6, 0.6], "sides": 5},
+			{"shape": "tube", "material": "steel",
+				"path": [[-40.31, 0, -40.31], [-40.31, 100, -40.31]], "radii": [0.6, 0.6], "sides": 5},
+			{"shape": "tube", "material": "steel",
+				"path": [[-57.0, 0, -0.0], [-57.0, 100, -0.0]], "radii": [0.6, 0.6], "sides": 5},
+			{"shape": "tube", "material": "steel",
+				"path": [[-40.31, 0, 40.31], [-40.31, 100, 40.31]], "radii": [0.6, 0.6], "sides": 5}]}}

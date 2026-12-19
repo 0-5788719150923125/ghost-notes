@@ -39,7 +39,7 @@ var _sound := {}
 var _wind := {}
 var _set := {}                    # the sound set ([constant SET])
 var _state := {}                  # each part's recipe (its row laid over it) and its own state, by part
-var _bubbled := false             # a part that sounds by bubbles alone (crickets)
+var _bubbled := false             # a part that sounds by bubbles alone (crickets, drips, creaks, works)
 var kit: BlockVoices              # the voices sounding, the space round them, the generator
 var _bl: PackedFloat32Array       # this block (the voices')
 var _br: PackedFloat32Array
@@ -270,6 +270,12 @@ func _setup() -> void:
 					_make_fire(st, r, x)
 				"babble":
 					_make_stream(st, r, x)
+				"drips":
+					_make_drips(st, r, x)
+				"creaks":
+					_make_creaks(st, x)
+				"works":
+					_make_works(st, r, x)
 				"ride":
 					_make_ride(st, r, x)
 				"chirps", "chorus":
@@ -314,6 +320,12 @@ func _block() -> void:
 				_fire(st, r, t, dt)
 			"babble":
 				_stream(st, r, dt)
+			"drips":
+				_drips(st, r, t, dt)
+			"creaks":
+				_creaks(st, r, t, dt)
+			"works":
+				_works(st, r, t, dt)
 			"chirps":
 				_chirps(st, r, t)
 			"chorus":
@@ -1013,6 +1025,115 @@ func _stream(st: Dictionary, r: Dictionary, dt: float) -> void:
 			* (float(r["hz_size"][0]) - float(r["hz_size"][1]) * size)
 		_bubble(f, _drawn(r["decay"]), _drawn(r["rise"]), float(r["bubble"]) * near * _hard(float(r["hard"])),
 			_scatter(float(st["side"]), float(r["wander"]), float(st["spread"])))
+
+
+# --- what drips and what gives ---------------------------------------------------------------------
+
+
+func _make_drips(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
+	_place(st, x, [])
+	_bubbled = true
+	var size := float(x["size"])
+	var slow := lerpf(float(r["every"][1]), float(r["every"][0]), float(x["often"]))
+	var spots: Array = []
+	for k in maxi(1, roundi(lerpf(float(r["spots"][0]), float(r["spots"][1]), size))):
+		var every := slow * _range(0.6, 1.7)
+		spots.append({"every": every, "next": _t0 + _rand() * every, "hz": exp(_range(log(float(r["hz"][0])), log(float(r["hz"][1]))))
+			* lerpf(1.25, 0.8, size), "loud": _range(0.45, 1.0), "ears": _scatter(float(st["side"]), float(r["wander"]),
+			float(st["spread"]))})
+	st.merge({"spots": spots, "far": float(x["distance"])})
+
+
+## Water dripping: each place at its own beat, a drop now and then late or early, each the tick it lands with and the bubble it
+## shuts under it, rising as it closes.
+func _drips(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
+	var near := float(r["level"]) * lerpf(float(r["near"][0]), float(r["near"][1]), float(st["far"]))
+	for spot: Dictionary in st["spots"]:
+		if t + dt <= float(spot["next"]):
+			continue
+		spot["next"] = t + float(spot["every"]) * _range(0.82, 1.2)
+		var g := near * float(spot["loud"]) * _hard(0.4)
+		var hz := float(spot["hz"]) * _range(0.94, 1.07)
+		var ears: Vector2 = spot["ears"]
+		_bubble(hz * float(r["tick_hz"]), float(r["tick_ring"]), 0.0, g * float(r["tick"]), ears, 0.0001)
+		_bubble(hz, _drawn(r["ring"]), _drawn(r["rise"]), g, ears, 0.002)
+		_bubble(hz * float(r["under_hz"]), _drawn(r["ring"]) * 1.6, 0.0, g * float(r["under"]), ears, 0.004)
+
+
+func _make_creaks(st: Dictionary, x: Dictionary) -> void:
+	_place(st, x, [])
+	_bubbled = true
+	st.merge({"size": float(x["size"]), "often": float(x["often"]), "far": float(x["distance"]), "next": _t0 + _range(0.5, 5.0),
+		"upto": -1.0})
+
+
+## Something giving under a weight: it sticks and slips, each slip ringing the body it is in, and the slips come slower as it
+## comes to rest. A large thing groans low and long, a small one squeaks.
+func _creaks(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
+	var size := float(st["size"])
+	if t >= float(st["next"]):
+		var long := lerpf(float(r["long"][0]), float(r["long"][1]), size) * _range(0.5, 1.6)
+		st["begun"] = t
+		st["upto"] = t + long
+		st["slip"] = 0.0
+		st["fast"] = _drawn(r["slips"]) * lerpf(1.6, 0.7, size)
+		st["slows"] = _drawn(r["slows"])
+		st["loud"] = _range(0.35, 1.0)
+		st["body"] = pow(2.0, lerpf(float(r["octaves"][0]), float(r["octaves"][1]), size) + _range(-0.25, 0.25))
+		st["at"] = _scatter(float(st["side"]), float(r["wander"]), float(st["spread"]))
+		st["next"] = t + long + lerpf(float(r["every"][1]), float(r["every"][0]), float(st["often"])) * _range(0.35, 1.8)
+	if t >= float(st["upto"]):
+		return
+	var u := (t - float(st["begun"])) / (float(st["upto"]) - float(st["begun"]))
+	var slip := float(st["slip"]) + dt * float(st["fast"]) * lerpf(1.0, float(st["slows"]), u) * _range(0.7, 1.3)
+	if slip >= 1.0:
+		slip = fmod(slip, 1.0)
+		var g := float(r["level"]) * lerpf(float(r["near"][0]), float(r["near"][1]), float(st["far"])) * float(st["loud"]) \
+			* pow(sin(PI * clampf(u * 0.94 + 0.05, 0.0, 1.0)), 0.7) * _hard(0.35)
+		var bend := lerpf(1.06, 0.94, u)
+		for m: Array in r["modes"]:
+			_bubble(float(m[0]) * float(st["body"]) * bend, float(m[2]), 0.0, g * float(m[1]), st["at"], 0.0006)
+	st["slip"] = slip
+
+
+func _make_works(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
+	_place(st, x, [])
+	_bubbled = true
+	var kinds: Array = r["kinds"]
+	var weights := PackedFloat32Array()
+	var sum := 0.0
+	for k: Dictionary in kinds:
+		sum += float(k["weight"])
+		weights.append(sum)
+	var parts: Array = r["parts"]
+	var beat := float(x["beat"])
+	var voices: Array = []
+	for i in maxi(1, roundi(lerpf(float(r["voices"][0]), float(r["voices"][1]), float(x["size"])))):
+		var which := mini(weights.bsearch(_rand() * sum), kinds.size() - 1)
+		var every := beat * float(parts[mini(int(_rand() * parts.size()), parts.size() - 1)])
+		voices.append({"kind": kinds[which], "every": every, "at": floorf(_rand() * float(r["steps"])) / float(r["steps"]) * beat,
+			"tune": pow(2.0, _range(-0.35, 0.35)), "loud": _range(0.35, 1.0), "upto": -1.0,
+			"ears": _scatter(float(st["side"]), float(r["wander"]), float(st["spread"]))})
+	st.merge({"voices": voices, "far": float(x["distance"])})
+
+
+## Machines keeping time: each struck when its own part of the show's beat comes round, so what is seen to the same beat is heard
+## with it. One that lets go steam goes on breathing a moment after.
+func _works(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
+	var near := float(r["level"]) * lerpf(float(r["near"][0]), float(r["near"][1]), float(st["far"]))
+	for v: Dictionary in st["voices"]:
+		var kind: Dictionary = v["kind"]
+		var ears: Vector2 = v["ears"]
+		var g := near * float(v["loud"])
+		if floorf((t + dt - float(v["at"])) / float(v["every"])) > floorf((t - float(v["at"])) / float(v["every"])):
+			var hard := _hard(0.2)
+			for m: Array in kind["modes"]:
+				_bubble(float(m[0]) * float(v["tune"]), float(m[2]), 0.0, g * float(m[1]) * hard, ears, 0.0004 + _rand() * float(r["loose"]))
+			v["upto"] = t + float(kind["puff"])
+		if t < float(v["upto"]):
+			var left := (float(v["upto"]) - t) / float(kind["puff"])
+			for i in 3:
+				_bubble(_range(2200.0, 7600.0), 0.0016, 0.0, g * 0.16 * left, ears, _rand() * 0.002)
 
 
 # --- the ride ---------------------------------------------------------------------------------------

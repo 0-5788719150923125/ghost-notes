@@ -1,0 +1,9 @@
+{
+	"line": "A single six-sided crystal, standing on its root, its point cut askew. 20 wide and 100 tall as made: set size. Parts, made white: gem.",
+	"materials": {
+		"gem": {"kind": "gem", "color": "#ffffff", "color2": "#ffffff", "polish": 1.0, "clarity": 0.75, "pattern": 0.6,
+			"grain": 9.0}}, "name": "a single tall crystal",
+	"thing": {"name": "single tall crystal",
+		"parts": [
+			{"shape": "lathe", "material": "gem", "sides": 6,
+				"profile": [[0, -8], [8.6, -8], [10, 4], [9.4, 70], [8.8, 78], [2.2, 97], [0, 100]]}]}}

@@ -1,0 +1,25 @@
+{"label": "Works",
+	"blurb": "Inside a great machine: ticks, clacks, thuds and breaths of steam near and far, all on one beat of two seconds, a low steady turning under them, now and then a struck bar. Another number is another machine.",
+	"salt": "sounds works",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
+		"turning": {
+			"hum": {"size": {"roll": [0.35, 0.6]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.6, 0.85]},
+				"width": {"roll": [0.7, 1.0]},
+				"volume": {"roll": [-8, -3]}}},
+		"machines": {
+			"works": {"many": [3, 3],
+				"of": {"size": {"roll": [0.45, 0.8]}, "beat": 2.0,
+					"from": {"roll": [0, 360]},
+					"distance": {"roll": [0.15, 0.8]},
+					"width": {"roll": [0.5, 1.0]},
+					"volume": {"roll": [-2, 3]}}}},
+		"frame": {
+			"creaks": {"size": {"roll": [0.6, 0.9]},
+				"often": {"roll": [0.05, 0.2]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.5, 0.9]},
+				"width": {"roll": [0.4, 0.9]},
+				"volume": {"roll": [-8, -3]}}}}}

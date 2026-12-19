@@ -18,6 +18,7 @@ const NOTES_LIST := "res://src/app/notes_list.gd"
 const FEEDBACK := "res://src/app/feedback.gd"
 const SHOWCASE := "res://src/app/showcase.gd"
 const AUTO_DOCS := "res://src/app/auto_docs.gd"
+const STAGE_MAIN := "res://src/app/stage_main.gd"
 const SUCCESSOR := "res://src/app/successor.gd"
 const SHOWCASE_RECORDER := "res://src/app/showcase_recorder.gd"
 const NOTE_PANEL := "res://src/app/note_panel.gd"
@@ -53,6 +54,7 @@ var _status_t := 0.0     # throttle for writing render progress (export mode)
 var _stage: SubViewport = null
 var _shaders_ahead: ShadersAhead = null   # what a show is drawn with, made ready as it is built (null in a render)
 var _stage_view: TextureRect = null
+var _front: StageFront = null        # the stage in a process of its own, null where the show plays in this one
 ## The stage is shown once the show put up on it has been advanced a frame ([method Director.has_advanced]).
 var _stage_due := false
 # What the show is carried on (format.gd). Mounted inside the stage, so the governor stops the format
@@ -96,6 +98,11 @@ var _fault_file := ""
 var _render_audit: RenderAudit = null
 
 func _ready() -> void:
+	# the stage process of another Ghost Notes: what plays the note, and none of the window ([StageMain], named by path)
+	if StageFront.is_stage():
+		(load(STAGE_MAIN) as GDScript).call(&"begin", get_tree())
+		queue_free()
+		return
 	#window-close runs _shutdown (see _notification): the WM close button must run our teardown
 	get_tree().set_auto_accept_quit(false)
 	#F11 from whichever window has the keyboard: an in-app window's keys never reach _unhandled_input
@@ -304,6 +311,7 @@ func _ready() -> void:
 		add_child(_made(SHOWCASE_RECORDER, {"main": self, "work": _arg_value(args, "--showcase")}))
 		return
 	add_child(_made(SUCCESSOR, {"main": self, "taken": _begin_writing}))
+	_begin_front()
 	Spectrum.song_finished.connect(_on_song_finished)
 	#every save kept from here on ([History]), what was kept before moved in the first time
 	if Settings.successor.is_empty():
@@ -330,6 +338,53 @@ func _ready() -> void:
 		_begin_session()                 # CLI flags: straight into a song session
 	else:
 		_show_list()
+
+
+# The show in a process of its own ([StageFront]), where it is wanted and can be: started now, so a note opened finds it up.
+func _begin_front() -> void:
+	if not StageFront.wanted() or _wants_direct_boot():
+		return
+	_front = StageFront.new()
+	add_child(_front)
+	move_child(_front, 0)
+	_front.said.connect(_front_said)
+	_front.gave_up.connect(_front_gone)
+	get_viewport().size_changed.connect(_follow_room)
+	Director.frame_changed.connect(_follow_room)
+	_look_over()
+	var why := _front.warm()
+	if not why.is_empty():
+		_front_gone(why)
+
+
+func _front_said(text: String) -> void:
+	if _generative != null and is_instance_valid(_generative):
+		_generative.call(&"status", text)
+	elif _note_panel != null and is_instance_valid(_note_panel):
+		_note_panel.call(&"status", text)
+
+
+# No stage process here, or none that stays: the note open is shown in this one, as any is from now on.
+func _front_gone(why: String) -> void:
+	push_warning("ghost: the show runs in this process: " + why)
+	if _front != null:
+		_front.queue_free()
+	_front = null
+	if not _note.is_empty() and _mask_editor == null:
+		reopen_note.call_deferred(_note)
+
+
+# The note open, its panel up, played by the stage process. (Its storyboard is known here too: an export is handed it.)
+func _play_apart() -> void:
+	var panel: Node = _generative if _generative != null else _note_panel
+	if not await _stands(panel) or _front == null:
+		return
+	var board: Dictionary = (panel.call(&"show_plan") as Dictionary).get("board", {})
+	if not board.is_empty():
+		Director.load_board(board)
+	_front.document = panel.call(&"doc_source")
+	_front.conduct()
+	_follow_room()
 
 
 ## What only a session that may write begins: the docs after the code, the history, what ghost installs (which began by itself,
@@ -391,18 +446,22 @@ func _show_list() -> void:
 	_list = list
 	_note = ""
 	add_child(list)
-	#What a note opened later is made of, compiled behind the list: its panel and cards, then every format's parts.
-	var ahead := _panel_scripts()
-	ahead.append_array(FormatPart.scripts())
-	ScriptsAhead.ask(ahead)
-	# ...and the props kept, which every card that offers them asks for: read and held
-	Workers.release(WorkerThreadPool.add_task(func() -> void:
-		((load(THING_LIBRARY) as GDScript).get(&"shelf") as Library).entries(), false, "the props kept"))
+	_make_ahead()
 	if _shaders_ahead != null:
 		_shaders_ahead.resting = true
 	if _chrome != null and is_instance_valid(_chrome):
 		_chrome.set_home(Callable())
 		_chrome.set_note("")
+
+
+## What a note opened later is made of, compiled while none is: its panel and cards, then every format's parts; and the props kept,
+## which every card that offers them asks for, read and held.
+func _make_ahead() -> void:
+	var ahead := _panel_scripts()
+	ahead.append_array(FormatPart.scripts())
+	ScriptsAhead.ask(ahead)
+	Workers.release(WorkerThreadPool.add_task(func() -> void:
+		((load(THING_LIBRARY) as GDScript).get(&"shelf") as Library).entries(), false, "the props kept"))
 
 
 ## What any note's panel is made of, by path: the workspaces, every card and what a card holds by name.
@@ -532,17 +591,27 @@ func open_note(path: String) -> void:
 	var agents: GDScript = load(NOTE_AGENTS)
 	agents.call("take", blocks.get(String(agents.get("KEY"))))
 	Settings.write("films", "frequency", null)     # the films' frequency as made
+	# (the stage at work on it while its panel is put up here)
+	if _front != null and ws != "clip":
+		var why := _front.open(path)
+		if not why.is_empty():
+			_front_gone(why)
+			return
 	match ws:
 		"reading", "table":
 			var section := String((Components.WORKSPACES[ws] as Dictionary)["section"])
 			Settings.write(section, "doc_path", path)
 			Settings.write(section, "sync", true)
 			start_workspace(ws, "", path)
+			if _front != null:
+				_play_apart()
 		"clip":
 			var clip: Variant = blocks.get("clip", {})
 			start_workspace(ws, String((clip as Dictionary).get("path", "")) if clip is Dictionary else "", path)
 		_:
 			start_workspace(ws, "", path)
+			if _front != null:
+				_play_apart()
 
 
 func reopen_note(path: String) -> void:
@@ -578,6 +647,8 @@ func note_moved(from: String, to: String) -> String:
 		return ""
 	_note = to
 	NoteStore.add(to)
+	if _front != null:
+		_front.moved(to)
 	if _chrome != null and is_instance_valid(_chrome):
 		_chrome.set_note(_note, open_file)
 	var kept := ""
@@ -623,8 +694,9 @@ func start_workspace(key: String, source := "", note := "") -> void:
 
 
 func _open_note_panel(path: String) -> void:
-	var panel := _made(NOTE_PANEL, {"path": path, "reopen": reopen_note, "note_moved": note_moved, "begin_song": _begin_song,
-		"restage": _restage, "begin_stream": _begin_note_stream, "end_stream": _end_note_stream, "live": not _export_mode})
+	var here := _front == null
+	var panel := _made(NOTE_PANEL, {"path": path, "reopen": reopen_note, "note_moved": note_moved, "away": not here,
+		"begin_song": _begin_song if here else Callable(), "restage": _restage if here else Callable(), "begin_stream": _begin_note_stream, "end_stream": _end_note_stream, "live": not _export_mode})
 	_note_panel = panel
 	add_child(panel)
 	# a song note's export goes up as its YouTube card says (nothing without one); a Sound's song is made for the export
@@ -801,6 +873,8 @@ func _end_session(home := true) -> void:
 	Director.detach()
 	Spectrum.stop()
 	_clear_stage()
+	if _front != null:
+		_front.close()
 	(load(NOTE_AGENTS) as GDScript).call("take", null)
 	if home:
 		_show_list()
@@ -844,10 +918,8 @@ func _stage_host() -> Node:
 	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_stage)
 	# a paused show looked over: a drag turns its eye, the wheel draws it in or out ([StageLook]); never in a render
-	if Engine.get_write_movie_path().is_empty() and get_node_or_null("StageLook") == null:
-		var look := StageLook.new()
-		look.name = "StageLook"
-		add_child(look)
+	if Engine.get_write_movie_path().is_empty():
+		_look_over()
 	if _shaders_ahead != null:
 		_shaders_ahead.stage = _stage
 	#How finely it is drawn (see graphics.gd), the live viewer's choice or an export's - set before a
@@ -888,6 +960,14 @@ func _stage_host() -> Node:
 	RenderingServer.frame_pre_draw.connect(_frame_handed)
 	_sync_stage_size()
 	return _stage
+
+
+# A paused show can be looked over ([StageLook]), in whichever process it plays.
+func _look_over() -> void:
+	if get_node_or_null("StageLook") == null:
+		var look := StageLook.new()
+		look.name = "StageLook"
+		add_child(look)
 
 
 func _frame_begins() -> void:
@@ -980,6 +1060,10 @@ func _sync_stage_size() -> void:
 ## picture is scaled to the room at once, and the stage drawn at the room's size once it is still ([StageFit]). A render's
 ## frames are all the film's: it is sized at once.
 func _follow_room() -> void:
+	if _front != null and not _note.is_empty():
+		var r := _frame_rect()
+		Director.frame_rect = r
+		_front.place(r)
 	if _stage == null:
 		return
 	if _export_mode or not Engine.get_write_movie_path().is_empty():
@@ -1235,15 +1319,25 @@ func _arg_value(args: PackedStringArray, flag: String) -> String:
 func _open_reading(workspace := "reading") -> void:
 	var editor := _made(READING_PANEL, {"workspace": workspace, "note_path": _note, "note_moved": note_moved,
 		"reopen": reopen_note, "begin_stream": _begin_generative_stream, "end_stream": _end_generative_stream,
-		"begin_take": _begin_generative_take})
+		"begin_take": _begin_generative_take,
+		"away": _front.send if _front != null and not _note.is_empty() else Callable()})
 	_generative = editor
 	add_child(editor)
-	_hand_exporter({"take_provider": Callable(editor, &"export_take"), "take_first": true,
-		"take_ready": Callable(editor, &"can_export_take"), "name_provider": Callable(editor, &"export_name"),
-		"upload_provider": Callable(editor, &"upload_meta"), "show_provider": Callable(editor, &"show_plan"),
-		"blocked_provider": Callable(editor, &"export_blocked")})
 	_feedback = _chrome.attach_feedback()
 	_entered_mode()
+	if await _stands(editor):
+		_hand_exporter({"take_provider": Callable(editor, &"export_take"), "take_first": true,
+			"take_ready": Callable(editor, &"can_export_take"), "name_provider": Callable(editor, &"export_name"),
+			"upload_provider": Callable(editor, &"upload_meta"), "show_provider": Callable(editor, &"show_plan"),
+			"blocked_provider": Callable(editor, &"export_blocked")})
+
+
+# Whether [param panel], a note's, is still the one open once it stands whole ([member ReadingPanel.up]): at once where it is
+# built at once.
+func _stands(panel: Node) -> bool:
+	if panel.get(&"up") == false:
+		await Signal(panel, &"came_up")
+	return panel == _generative or panel == _note_panel
 
 
 ## One session for the whole chapter: a generator playback lets the editor push each chunk's PCM into a

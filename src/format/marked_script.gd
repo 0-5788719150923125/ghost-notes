@@ -238,6 +238,8 @@ static func on_passage(st: _Reading, blk: Dictionary, _bi: int) -> void:
 			var cued := Manuscript.speaker_of_line(String(line))
 			if not cued.is_empty():
 				st.said_as = cued
+	elif tail_quiet > 0.0 or lead_quiet > 0.0:
+		st.speak.append(Manuscript.action_hold(maxf(tail_quiet, lead_quiet)))
 
 
 ## [param src] opening on talk: whatever was written, a silence before the first [member Moves.opening_words] words comes out,
@@ -264,7 +266,8 @@ func opens_talking(src: String) -> String:
 		if words >= moves.opening_words:
 			at_end = m.get_end()
 			break
-	if cuts.is_empty():
+	# (nobody speaks in it: its silences are the show)
+	if cuts.is_empty() or words == 0:
 		return src
 	if at_end < 0:
 		at_end = src.length()

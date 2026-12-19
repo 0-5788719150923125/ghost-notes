@@ -690,9 +690,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT or _source_on or _root == null \
 		or not _root.is_visible_in_tree():
 		return
-	var hit := Director.pick(mb.position)
-	if hit.has("actor") and pick_actor(String(hit["actor"])):
-		get_viewport().set_input_as_handled()
+	Director.pick_then(mb.position, func(hit: Dictionary) -> void:
+		if hit.has("actor") and is_inside_tree() and pick_actor(String(hit["actor"])):
+			get_viewport().set_input_as_handled())
 
 
 ## The actor [param id] picked on the stage: the entry showing it picked (the one playing, else the one picked) and the actor

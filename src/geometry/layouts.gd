@@ -53,6 +53,10 @@ class Points:
 	var winding := false
 	## How much wider each point's thing is made, for those left out round it far off ([method Tiles.scattered]); none: as it is.
 	var bulk := PackedFloat32Array()
+	## How each stands in space (cm), where the layout is on a form and not over the ground ([RoundForm]): one a point, or none.
+	var frames: Array[Transform3D] = []
+	## Whether those of [member frames] stand with their backs to what they are on, and so come forward by half their depth.
+	var backed := false
 
 	func count() -> int:
 		return at.size()
@@ -323,6 +327,25 @@ const REGISTRY := {
 				"blurb": "How far apart two lots of a ring stand along it (cm)."}},
 		"names": {"ring": "Which ring, 0 the innermost to 1 the outermost.",
 			"edge": "How far the point is from the nearer road (cm)."}},
+	"form": RoundForm.LAYOUT,
+	"shelves": {"label": "Shelves of a crater",
+		"blurb": "Places along the shelves of a crater's walls (the land's `torn`), each facing the crater's middle: houses with their backs to the rock, a rail or lamps along the edge. Each shelf has a lane along its edge that `along` follows.",
+		"fields": {"which": {"type": "whole", "min": 0, "max": TornLand.MOST - 1, "default": 0,
+				"blurb": "Which crater, 0 the first the land tells."},
+			"shelf": {"type": "vec2", "default": [0.0, 13.0],
+				"blurb": "The first and the last shelf, 0 the highest; the last one there is runs round the floor."},
+			"spacing": {"type": "centimeters", "min": 0.05, "required": true,
+				"blurb": "How far apart two places are along a shelf (cm)."},
+			"gap": {"type": "centimeters", "max": 60.0, "default": 0.1,
+				"blurb": "How far apart two plots stand (cm): what is left is the lot's width."},
+			"lane": {"type": "centimeters", "max": 60.0, "default": 2.0,
+				"blurb": "How wide the lane along the edge is (cm): a plot is as deep as the shelf is wide, less this."},
+			"deep": {"type": "centimeters", "max": 200.0, "default": 0.0,
+				"blurb": "How deep a plot is at the most (cm; 0: all the shelf has room for)."},
+			"side": {"type": "choice", "options": ["back", "front"], "default": "back",
+				"blurb": "`back` against the wall behind the shelf, `front` along its edge, over the drop."}},
+		"names": {"shelf": "Which shelf, 0 the highest to 1 the lowest.", "out": "How far round the crater, 0 to 1.",
+			"room": "How wide the shelf is there (cm)."}},
 	"along": {"label": "Along",
 		"blurb": "Points at an even step along lines: the `points` written, or the streets of the distribution `of` names - lamps down a road, trees along a river. Each faces along its line; on either side a `turn` of 90 faces it toward the line, of -90 away - a stall to its street.",
 		"fields": {"points": {"type": "list", "of": {"type": "vec2"}, "default": [],
@@ -485,7 +508,7 @@ static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array 
 				pts.append(pts[0])
 			if pts.size() >= 2:
 				out.ways.append(pts)
-			if pts.size() >= 2 and String(spec.get("at", "steps")) != "steps":
+			if pts.size() > 2 or pts.size() == 2 and String(spec.get("at", "steps")) != "steps":
 				along_chain(pts, spec, 0.0, out)
 			elif pts.size() >= 2:
 				var lines := PackedVector2Array()
@@ -547,6 +570,9 @@ static func _only(from: Points, kept: PackedInt32Array) -> Points:
 		out.add(from.at[i], from.lot[i], from.yaw[i], said, from.base[i] if i < from.base.size() else 0.0)
 		if i < from.bulk.size():
 			out.bulk.append(from.bulk[i])
+		if i < from.frames.size():
+			out.frames.append(from.frames[i])
+	out.backed = from.backed
 	return out
 
 
@@ -1124,6 +1150,49 @@ static func _rings(spec: Dictionary, seed: int, out: Points) -> void:
 			streets.append(Vector2(cos(TAU * s / segs), sin(TAU * s / segs)) * rr)
 			streets.append(Vector2(cos(TAU * (s + 1) / segs), sin(TAU * (s + 1) / segs)) * rr)
 	out.streets = streets
+
+
+## The places along the shelves of crater [param torn] as layout `shelves` [param spec] says, and the lane of each.
+static func shelves(spec: Dictionary, torn: TornLand) -> Points:
+	const IN := 0.3
+	var out := Points.new()
+	if torn == null:
+		return out
+	var some := _v2(spec, "shelf", Vector2(0.0, 13.0))
+	var last := torn.shelves() - 1
+	var spacing := maxf(float(spec.get("spacing", 4.0)), 0.05)
+	var lane := float(spec.get("lane", 2.0))
+	var most := float(spec.get("deep", 0.0))
+	var front := String(spec.get("side", "back")) == "front"
+	var half := float(torn.spec["size"]) * 0.5 * (1.0 + TornLand.STRAYS)
+	out.extent = Rect2(torn.middle - Vector2.ONE * half, Vector2.ONE * half * 2.0)
+	out.winding = true
+	for k in range(clampi(roundi(some.x), 0, last), clampi(roundi(some.y), 0, last) + 1):
+		var round := 0.0
+		var way := PackedVector2Array()
+		const CUT := 360
+		for i in CUT + 1:
+			var a := TAU * float(i % CUT) / float(CUT)
+			way.append(torn.middle + Vector2(cos(a), sin(a)) * (torn.shelf(k, a).x + IN + lane * 0.5))
+			round += way[i].distance_to(way[i - 1]) if i > 0 else 0.0
+		for i in CUT:
+			out.streets.append(way[i])
+			out.streets.append(way[i + 1])
+			out.street_wide.append(lane)
+		var n := maxi(roundi(round / spacing), 1)
+		for i in n:
+			if out.count() >= MOST:
+				return out
+			var a := TAU * (float(i) + 0.5 * float(k % 2)) / float(n)
+			var lies := torn.shelf(k, a)
+			var room := lies.y - lies.x
+			var deep := maxf(room - lane - IN * 2.0, 0.1)
+			deep = minf(deep, most) if most > 0.0 else deep
+			var d := Vector2(cos(a), sin(a))
+			var at := d * (lies.x + IN if front else lies.y - IN - deep * 0.5)
+			out.add(torn.middle + at, Vector2(maxf(spacing - float(spec.get("gap", 0.1)), 0.05), deep),
+				rad_to_deg(atan2(-d.x, -d.y)), {"shelf": float(k) / float(maxi(last, 1)), "out": float(i) / float(n), "room": room})
+	return out
 
 
 # --- helpers ----------------------------------------------------------------------------------

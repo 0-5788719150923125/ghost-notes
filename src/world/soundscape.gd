@@ -100,7 +100,7 @@ const PLACED_APART := 10.0
 ## shore across the whole view.
 const SPREAD := 0.7
 ## The parts there may be more than one of, each a layer where it is and as wide as it is (written as a list), and how many.
-const LAYERED := ["water", "fire", "stream", "static", "hum", "bells"]
+const LAYERED := ["water", "fire", "stream", "static", "hum", "drips", "creaks", "works", "bells"]
 const LAYERS_MOST := 3
 ## Each layered part when it says nothing: its size, where it is (degrees, [method Lights._from]), how far off and how wide; and
 ## how far a breaker runs along the shore ([constant TRAVEL]).
@@ -109,10 +109,17 @@ const PLACED := {"water": {"size": 0.4, "from": 180.0, "distance": 0.3, "width":
 	"stream": {"size": 0.4, "from": 90.0, "distance": 0.4, "width": 0.4},
 	"static": {"size": 0.4, "from": 60.0, "distance": 0.5, "width": 0.15},
 	"hum": {"size": 0.5, "from": 0.0, "distance": 0.8, "width": 1.0},
+	"drips": {"size": 0.4, "from": 120.0, "distance": 0.4, "width": 0.6},
+	"creaks": {"size": 0.5, "from": 250.0, "distance": 0.4, "width": 0.5},
+	"works": {"size": 0.5, "from": 0.0, "distance": 0.4, "width": 0.8},
 	"bells": {"size": 0.8, "from": 300.0, "distance": 0.7, "width": 0.0}}
 ## How a bell is rung when it says nothing: when first (s), how long from one ringing to the next and how many strokes each has
 ## (the least and the most), how long between strokes (s), how unevenly, and how much of its strike is heard.
 const RUNG := {"first": 8.0, "every": [35.0, 60.0], "strokes": [3.0, 6.0], "gap": 2.6, "uneven": 0.25, "clang": 0.5}
+## The beat machines keep when they say none (s; its `beat`).
+const BEAT := 2.0
+## How often a part that comes now and then does when it says nothing (its `often`): the drips, the creaks.
+const OFTEN := 0.4
 const TRAVEL := 0.5
 ## How much later one ear may hear a placed sound than the other (milliseconds, its `lag`): under a millisecond is how far apart a
 ## head's ears are; a few more is the room's first reflection (the ear that hears first is the side it seems to come from).
@@ -149,6 +156,9 @@ const LAYERS := {
 	"stream": "running water - a brook, a fountain, a gutter after rain",
 	"static": "static - a set left between stations, a loose wire, a speaker somewhere off: a hiss that swells and fades, and crackles in fits",
 	"hum": "a city's hum - traffic and machines far off, run together: a low rumble with the hiss of tires over it, swelling and easing slowly",
+	"drips": "water dripping - a few places each at its own slow beat, each drop a tick and the round plunk after it",
+	"works": "machines keeping time - ticks, clacks, thuds, a breath of steam, each on its own part of one beat",
+	"creaks": "something that bears a weight, giving - wood, rope, ice, a rind: it sticks and slips, a creak now and then that slows and drops",
 	"insects": "insects of a warm evening or a summer day",
 	"ride": "the ride, heard - the table's own `ride`: a rumble through the floor and the roll of the wheels, every knock and jolt heard as it shakes the table",
 	"bells": "a bell in a tower somewhere off - a few strokes and their long hum, then quiet a while",
@@ -197,6 +207,7 @@ const CALLS := {
 	"squeak": {"about": "a tiny high note, over almost as soon as it starts", "awake": 0.9},
 	"coo": {"about": "a low round note that swells and falls", "awake": 0.4},
 	"croak": {"about": "a rough low buzz, a rattle in the throat", "awake": 0.55},
+	"roar": {"about": "a long deep open-throated call that swells and falls, a great beast's", "awake": 0.95},
 }
 ## The most creatures one place has, the most bodies one creature is (`count`), and the most calls sounding
 ## at once (a new one waits for room, as a crowded voice would).
@@ -258,6 +269,9 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	_layers(d, out, "stream", notes)
 	_layers(d, out, "static", notes)
 	_layers(d, out, "hum", notes)
+	_layers(d, out, "drips", notes)
+	_layers(d, out, "creaks", notes)
+	_layers(d, out, "works", notes)
 	_layers(d, out, "bells", notes)
 	var rd: Variant = d.get("ride")
 	if rd is Dictionary:
@@ -347,6 +361,10 @@ static func _placed(key: String, x: Dictionary, notes: PackedStringArray) -> Dic
 		out["gap"] = Props._num(x.get("gap"), float(RUNG["gap"]), 0.4, 12.0)
 		out["uneven"] = Props._num(x.get("uneven"), float(RUNG["uneven"]), 0.0, 1.0)
 		out["clang"] = Props._num(x.get("clang"), float(RUNG["clang"]), 0.0, 1.0)
+	if key in ["drips", "creaks"]:
+		out["often"] = Props._num(x.get("often"), OFTEN, 0.0, 1.0)
+	if key == "works":
+		out["beat"] = Props._num(x.get("beat"), BEAT, 0.25, 16.0)
 	if key == "water":
 		out["travel"] = Props._num(x.get("travel"), TRAVEL, 0.0, 1.0)
 	if typeof(x.get("volume")) in [TYPE_INT, TYPE_FLOAT]:
@@ -420,6 +438,12 @@ static func summary(sound: Dictionary) -> String:
 		parts.append("a fire from the " + Lights.from_name(float(x["from"])))
 	for x: Dictionary in layers_of(sound, "stream"):
 		parts.append("a stream from the " + Lights.from_name(float(x["from"])))
+	for x: Dictionary in layers_of(sound, "drips"):
+		parts.append("dripping from the " + Lights.from_name(float(x["from"])))
+	for x: Dictionary in layers_of(sound, "creaks"):
+		parts.append("creaking from the " + Lights.from_name(float(x["from"])))
+	for x: Dictionary in layers_of(sound, "works"):
+		parts.append("machines from the " + Lights.from_name(float(x["from"])))
 	if sound.get("insects") is Dictionary:
 		parts.append(String((sound["insects"] as Dictionary)["kind"]))
 	if sound.get("ride") is Dictionary:
@@ -632,6 +656,8 @@ static func _drawn_in(c: Dictionary, ci: int, k: int, seed: int) -> Array:
 					dur = r.randf_range(0.35, 0.8) * df
 				"croak":
 					dur = r.randf_range(0.2, 0.5) * df
+				"roar":
+					dur = r.randf_range(1.4, 2.6) * df
 				_:
 					dur = r.randf_range(0.25, 0.6) * df
 			for x in parts:

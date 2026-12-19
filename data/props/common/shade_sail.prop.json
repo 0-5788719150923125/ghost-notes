@@ -1,0 +1,23 @@
+{
+	"line": "A canvas sail stretched between four posts, hollowed in the middle. 94 wide, 70 deep and 50 tall: set size. Parts, made nearly white: cloth, wood, rope.",
+	"materials": {"cloth": {"kind": "painted", "color": "#f4efe4", "color2": "#b9ae98", "polish": 0.05},
+		"wood": {"kind": "wood", "color": "#e9e0d2", "color2": "#8d7a60", "polish": 0.15, "grain": 3, "bumps": 0.4,
+			"weather": 0.4},
+		"rope": {"kind": "painted", "color": "#e6d3a6", "color2": "#8c7748", "polish": 0.05}}, "name": "a canvas sail for shade",
+	"thing": {"name": "canvas sail for shade",
+		"parts": [
+			{"shape": "loft", "material": "cloth",
+				"path": [[-44, 0, 0], [-20, -4, 0], [0, -5.4, 0], [20, -4, 0], [44, 0, 0]],
+				"sections": [{"at": 0, "outline": "rect", "size": [64, 0.5]},
+					{"at": 0.25, "outline": "rect", "size": [54, 0.5]},
+					{"at": 0.5, "outline": "rect", "size": [50, 0.5]},
+					{"at": 0.75, "outline": "rect", "size": [54, 0.5]},
+					{"at": 1, "outline": "rect", "size": [64, 0.5]}]},
+			{"shape": "tube", "material": "wood", "path": [[-47, -46, -35], [-46, 4, -33]], "radii": [1.5, 1.5], "sides": 6},
+			{"shape": "tube", "material": "rope", "path": [[-44, 0, -32], [-46, 3, -33]], "radii": [0.4, 0.4], "sides": 4},
+			{"shape": "tube", "material": "wood", "path": [[-47, -46, 35], [-46, 4, 33]], "radii": [1.5, 1.5], "sides": 6},
+			{"shape": "tube", "material": "rope", "path": [[-44, 0, 32], [-46, 3, 33]], "radii": [0.4, 0.4], "sides": 4},
+			{"shape": "tube", "material": "wood", "path": [[47, -46, -35], [46, 4, -33]], "radii": [1.5, 1.5], "sides": 6},
+			{"shape": "tube", "material": "rope", "path": [[44, 0, -32], [46, 3, -33]], "radii": [0.4, 0.4], "sides": 4},
+			{"shape": "tube", "material": "wood", "path": [[47, -46, 35], [46, 4, 33]], "radii": [1.5, 1.5], "sides": 6},
+			{"shape": "tube", "material": "rope", "path": [[44, 0, 32], [46, 3, 33]], "radii": [0.4, 0.4], "sides": 4}]}}

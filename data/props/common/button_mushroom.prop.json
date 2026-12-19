@@ -1,0 +1,18 @@
+{
+	"line": "A young mushroom, its cap still round and shut. 40 across and 40 tall as made: set size. Parts, made nearly white: cap, stem, gills.",
+	"materials": {
+		"stem": {"kind": "plant", "color": "#f4efe8", "color2": "#b9ab9c", "polish": 0.25, "pattern": 0.3, "mottle": 0.4},
+		"cap": {"kind": "plant", "color": "#f4efe8", "color2": "#b9ab9c", "polish": 0.35, "pattern": 0.3, "mottle": 0.4},
+		"gills": {"kind": "plant", "color": "#faf4ea", "color2": "#b9ab9c", "polish": 0.05, "pattern": 0.3, "mottle": 0.4}},
+	"name": "a young mushroom",
+	"thing": {"name": "young mushroom",
+		"parts": [
+			{"shape": "lathe", "material": "stem", "smooth": true, "sides": 14,
+				"profile": [[0, -2], [13.6, -2], [10.0, 2.6999999999999997], [8, 9.0], [7.2, 18], [0, 19]]},
+			{"shape": "lathe", "material": "gills", "smooth": true, "sides": 40,
+				"profile": [[6.4, 15.8], [11.0, 17.56], [18.6, 14.92], [16.0, 18.88], [0, 20.2]]},
+			{"shape": "lathe", "material": "cap", "smooth": true, "sides": 32,
+				"profile": [[18.6, 14.304], [19.7, 13.38], [20, 16.152], [19.0, 22.4], [14.0, 32.52], [6.800000000000001, 38.9],
+					[0, 40]]},
+			{"shape": "lathe", "material": "stem", "smooth": true, "sides": 14, "at": [0, 12.24, 0],
+				"profile": [[7.2, 0], [12.8, -3.4], [14.0, -3], [12.0, 0], [7.2, 2]]}]}}

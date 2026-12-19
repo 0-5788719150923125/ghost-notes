@@ -23,6 +23,9 @@ class_name Landform
 ##
 ## WATER (`water`, [constant WATER]) lies at one level over all of it, wherever the land is lower; a course may cut its bed.
 ##
+## TORN (`torn`, [TornLand]): where a piece of it was lifted out of the ground, the crater it left and the piece that hangs over it.
+## What stands in a crater stands on its shelves and its floor; [method aboard] is the land as one standing on the piece has it.
+##
 ## MOUNDS (`mounds`, [constant MOUND]) are ground raised or sunk where its maker says, over all of it: a castle's hill, a dell.
 ##
 ## A pure function of its numbers and the seed, with no tree: safe on a worker.
@@ -93,6 +96,7 @@ const PAINT := {
 	"field_share": [0.0, 1.0, 0.7, "how much of the ground between is fields: the rest is left as the ground"],
 	"furrows": [0.0, 1.0, 0.5, "how plainly the fields show their rows"],
 	"lush": [0.0, 1.0, 0.0, "how rough with growth the open ground is: 0 mown, 0.4 grazed, 0.8 wild"],
+	"flowers": [0.0, 1.0, 1.0, "how many of the weeds in it are in flower: 0 none, gone to seed, as in winter or a dead place"],
 	"shade_under": [0.0, 1.0, 0.0,
 		"how dark and littered the ground is under what stands close - trees, houses shoulder to shoulder: 0 not at all, 0.8 a forest's floor"],
 }
@@ -124,6 +128,8 @@ const DRY := -999.0
 const SPAN_MOST := 400.0
 const SPAN_STEP := 2.0
 const NO_SHORE := 999.0
+## How far to either side the ground's slope is felt where it is torn (cm).
+const TORN_STEP := 1.0
 ## Its grid's points along a side; how much of the city's reach is level where `flat` is unset (its core: the outskirts climb the
 ## land); and how far past its level ground it eases into hills (a share of `flat`, at least a share of a hill's size).
 const GRID := 193
@@ -168,6 +174,11 @@ var _cell := 1.0
 ## How a strip's lines along open out: how far from its middle they are twice as far apart (cm), how much farther apart each is
 ## than the one before, and which line lies at the middle.
 var open := Vector3(1.0, 1.0, 0.0)
+## Where it was torn; its heights as they were before ([member heights] with none); and whether it is the pieces' turf that is
+## stood on ([method aboard]).
+var torn: Array[TornLand] = []
+var _whole := PackedFloat32Array()
+var _aboard := false
 ## The mountains along a strip's edges, and its land without them: its own heights, and how much of the ground there is not a
 ## course's (a river through them cuts them).
 var ranges: Ranges = null
@@ -216,6 +227,8 @@ static func sanitize(raw: Variant, color := "#0b0d12") -> Dictionary:
 				safe["at"] = Vector2(float(m["at"][0]), float(m["at"][1]))
 				list.append(safe)
 		out["mounds"] = list
+	if d.get("torn") is Array and TornLand.problems(d["torn"], "torn").is_empty() and not (d["torn"] as Array).is_empty():
+		out["torn"] = (d["torn"] as Array).map(func(t: Dictionary) -> Dictionary: return TornLand.sanitize(t))
 	return out
 
 
@@ -267,6 +280,8 @@ static func problems(raw: Variant, at := "land") -> PackedStringArray:
 				else:
 					out.append("%s.%s: \"%s\" is not what it is told (%s)" % [at, k, f, ", ".join(PackedStringArray(
 						(["shape"] if k == "beyond" else hues.keys()) + fields.keys()))])
+		elif k == "torn":
+			out.append_array(TornLand.problems(d[k], "%s.torn" % at))
 		elif k == "mounds":
 			if not (d[k] is Array) or (d[k] as Array).size() > MOUNDS_MOST:
 				out.append("%s.mounds: a list, at most %d" % [at, MOUNDS_MOST])
@@ -280,7 +295,7 @@ static func problems(raw: Variant, at := "land") -> PackedStringArray:
 						out.append("%s.mounds: \"%s\" is not a number a mound is told (at, %s)" % [at, f,
 							", ".join(PackedStringArray(MOUND.keys()))])
 		elif not FIELDS.has(k) and k != "shape" and k != "color":
-			out.append("%s: \"%s\" is not what a land is told (shape, color, beyond, paint, water, rims, mounds, %s)"
+			out.append("%s: \"%s\" is not what a land is told (shape, color, beyond, paint, water, rims, mounds, torn, %s)"
 				% [at, k, ", ".join(PackedStringArray(FIELDS.keys()))])
 	return out
 
@@ -293,6 +308,9 @@ static func told() -> Dictionary:
 	return {"shapes": SHAPES.keys().map(func(k: String) -> Dictionary: return {"name": k, "what": (SHAPES[k] as Dictionary)["blurb"]}),
 		"own": FIELDS.keys().map(func(k: String) -> Dictionary: return row.call(FIELDS, k)),
 		"mounds": MOUND.keys().map(func(k: String) -> Dictionary: return row.call(MOUND, k)), "mounds_most": MOUNDS_MOST,
+		"torn": TornLand.FIELDS.keys().map(func(k: String) -> Dictionary: return row.call(TornLand.FIELDS, k)),
+		"torn_colors": TornLand.COLORS.keys().map(func(k: String) -> Dictionary: return {"name": k, "what": TornLand.COLORS[k]}),
+		"torn_most": TornLand.MOST,
 		"beyond": BEYOND.keys().map(func(k: String) -> Dictionary: return row.call(BEYOND, k)),
 		"colors": PAINT_COLORS.keys().map(func(k: String) -> Dictionary: return {"name": k, "what": PAINT_COLORS[k]}),
 		"paint": PAINT.keys().map(func(k: String) -> Dictionary: return row.call(PAINT, k)),
@@ -328,7 +346,83 @@ static func of(raw: Variant, seed: int, city := 300.0, tiles := 0.0, courses: Ar
 		if float(c.spec.get("rise", 0.0)) != 0.0 or float(c.spec.get("cut", 0.0)) > 0.0:
 			shaping.append(c)
 	l._work(seed, city, shaping, least)
+	l._tear(seed)
 	return l
+
+
+# Its torn places opened: a band has none.
+func _tear(seed: int) -> void:
+	if strip or not spec.has("torn"):
+		return
+	var said: Array = spec["torn"]
+	_whole = heights.duplicate()
+	var opened: Array[TornLand] = []
+	for k in said.size():
+		opened.append(TornLand.of(said[k] as Dictionary, hash([seed, "torn", k]), height_at))
+	torn = opened
+	for j in rows:
+		for i in grid:
+			var h := _level_in(_lines[i], _lines_z[j])
+			if not is_nan(h):
+				heights[j * grid + i] = h
+				low = minf(low, h)
+				near_low = minf(near_low, h)
+
+
+# How high the ground is in the crater at a place (cm), NAN in none.
+func _level_in(x: float, z: float) -> float:
+	for t in torn:
+		if t.holds(x, z):
+			return t.level_at(x, z)
+	return NAN
+
+
+## The crater a place is in, null in none.
+func torn_at(x: float, z: float) -> TornLand:
+	for t in torn:
+		if t.holds(x, z):
+			return t
+	return null
+
+
+## How far a place is outside the nearest crater's rim (cm; below 0 in it, [constant NO_SHORE] with none).
+func off_rim(x: float, z: float) -> float:
+	var out := NO_SHORE
+	for t in torn:
+		out = minf(out, -t.inside(x, z))
+	return out
+
+
+## Its heights as they were before it was torn, by its grid: what water lies on.
+func whole() -> PackedFloat32Array:
+	return heights if _whole.is_empty() else _whole
+
+
+## The land as what stands on its torn pieces has it: their turf where they are ([method misplaced] elsewhere).
+func aboard() -> Landform:
+	var l := Landform.new()
+	for k: String in ["spec", "grid", "wind", "heights", "rect", "low", "high", "rows", "torn", "_cell", "_lines", "_lines_z", "_whole"]:
+		l.set(k, get(k))
+	l._aboard = true
+	return l
+
+
+## Whether a thing with a footprint [param w] by [param d] (cm) at [param at], turned [param yaw] degrees, has no ground of its own:
+## across a crater's rim or the edge of one of its shelves; on a torn piece, out past its edge.
+func misplaced(at: Vector2, w: float, d: float, yaw: float) -> bool:
+	if torn.is_empty():
+		return false
+	var b := Vector2(w * 0.45, 0.0).rotated(deg_to_rad(-yaw))
+	var c := Vector2(0.0, d * 0.45).rotated(deg_to_rad(-yaw))
+	for t in torn:
+		var here := t.shelf_at(at.x, at.y)
+		for s: Vector2 in [Vector2.ZERO, b + c, b - c, -b + c, -b - c]:
+			if _aboard:
+				if t.on_piece(at.x + s.x, at.y + s.y) < 0.0:
+					return true
+			elif t.shelf_at(at.x + s.x, at.y + s.y) != here:
+				return true
+	return false
 
 
 func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -INF) -> void:
@@ -547,6 +641,8 @@ func lines_along() -> PackedFloat32Array:
 ## banked up, before anything stands on it. Its ranges go with it, their own mesh too.
 func graded(k: int, level: float, left: float) -> void:
 	heights[k] = lerpf(level, heights[k], left)
+	if not _whole.is_empty():
+		_whole[k] = lerpf(level, _whole[k], left)
 	if ranges != null:
 		_plain[k] = lerpf(level, _plain[k], left)
 		_own[k] *= left
@@ -591,20 +687,36 @@ func _read(of: PackedFloat32Array, x: float, z: float) -> float:
 func height_at(x: float, z: float) -> float:
 	if heights.is_empty():
 		return 0.0
+	if _aboard:
+		return _turf(x, z)
+	if not torn.is_empty():
+		var within := _level_in(x, z)
+		if not is_nan(within):
+			return within
 	var fx := _between(x)
 	var fz := _between_z(z)
 	var i := mini(int(fx), grid - 2)
 	var j := mini(int(fz), rows - 2)
 	var u := fx - float(i)
 	var v := fz - float(j)
+	var lies := heights if _whole.is_empty() else _whole
 	# (on the very triangle [method mesh] draws there: what is laid on the land lies on what is seen of it)
-	var across := heights[j * grid + i + 1]
-	var along := heights[(j + 1) * grid + i]
+	var across := lies[j * grid + i + 1]
+	var along := lies[(j + 1) * grid + i]
 	if u + v <= 1.0:
-		var near := heights[j * grid + i]
+		var near := lies[j * grid + i]
 		return near + (across - near) * u + (along - near) * v
-	var far := heights[(j + 1) * grid + i + 1]
+	var far := lies[(j + 1) * grid + i + 1]
 	return far + (along - far) * (1.0 - u) + (across - far) * (1.0 - v)
+
+
+# How high the turf of the piece nearest a place is there (cm).
+func _turf(x: float, z: float) -> float:
+	var best: TornLand = null
+	for t in torn:
+		if best == null or t.on_piece(x, z) > best.on_piece(x, z):
+			best = t
+	return best.top_at(x, z) if best != null else 0.0
 
 
 ## How high its ranges reach over each [param piece] cm from [param from] to [param to] along it (cm); none where it has none.
@@ -626,7 +738,9 @@ func sides(from: float, to: float, piece: float) -> PackedFloat32Array:
 
 ## How deep under its water the land is at [param x], [param z] (cm; below 0 dry, [constant DRY] with no water).
 func wet_at(x: float, z: float) -> float:
-	return float((spec["water"] as Dictionary)["level"]) - height_at(x, z) if spec.has("water") else DRY
+	if not spec.has("water") or _aboard or not torn.is_empty() and torn_at(x, z) != null:
+		return DRY
+	return float((spec["water"] as Dictionary)["level"]) - height_at(x, z)
 
 
 ## How long a thing with its middle at [param at], lying along [param way], is that reaches dry ground at both its ends (cm): 0
@@ -667,7 +781,7 @@ func before(at: Vector2, w: float, d: float, yaw: float) -> float:
 
 ## How steep the land is at [param x], [param z]: its rise over its run (0 level, 1 at 45 degrees).
 func slope_at(x: float, z: float) -> float:
-	var e := maxf(_step_at(x), _step_at(z))
+	var e := maxf(_step_at(x), _step_at(z)) if torn.is_empty() or not _aboard and torn_at(x, z) == null else TORN_STEP
 	var gx := (height_at(x + e, z) - height_at(x - e, z)) / (2.0 * e)
 	var gz := (height_at(x, z + e) - height_at(x, z - e)) / (2.0 * e)
 	return Vector2(gx, gz).length()
@@ -700,6 +814,26 @@ func rect_m() -> Rect2:
 	return Rect2(rect.position * 0.01, rect.size * 0.01)
 
 
+## What is drawn of where it was torn: each crater's ground, then its piece's turf and what hangs under it (null with none).
+func torn_meshes() -> Array[Mesh]:
+	var out: Array[Mesh] = []
+	for t in torn:
+		out.append(t.hole())
+		out.append(t.piece_top() if t.has_piece() else null)
+		out.append(t.piece_under() if t.has_piece() else null)
+	return out
+
+
+# Point [param p] (cm) of the land's own mesh, out at the rim of the crater it is in.
+func _to_rim(p: Vector3) -> Vector3:
+	var t := torn_at(p.x, p.z)
+	if t == null:
+		return p
+	var d := Vector2(p.x, p.z) - t.middle
+	var at := t.middle + d.normalized() * (t.rim(d.angle()) + 0.01)
+	return Vector3(at.x, height_at(at.x, at.y), at.y)
+
+
 ## The land as a mesh (meters), its points [param every] grid points apart, its color darker in its hollows and paler on its
 ## heights: one surface, lit as the scene is.
 func mesh(every := 1) -> ArrayMesh:
@@ -716,22 +850,28 @@ func mesh(every := 1) -> ArrayMesh:
 	colors.resize(n * m)
 	var base := Color.html(String(spec["color"]))
 	var span := maxf(high - low, 1.0)
+	var lies := whole()
+	var open := PackedByteArray()
+	if not torn.is_empty():
+		open.resize(n * m)
 	for j in m:
 		for i in n:
 			var gi := mini(i * step, grid - 1)
 			var gj := mini(j * step, rows - 1)
 			var x := _lines[gi]
 			var z := _lines_z[gj]
-			var h := heights[gj * grid + gi]
+			var h := lies[gj * grid + gi]
 			var k := j * n + i
 			verts[k] = Vector3(x, h, z) * 0.01
+			if not open.is_empty():
+				open[k] = 1 if torn_at(x, z) != null else 0
 			# (from its neighbors, which stand no farther apart on one side than on the other by much)
 			var il := maxi(gi - step, 0)
 			var ir := mini(gi + step, grid - 1)
 			var jl := maxi(gj - step, 0)
 			var jr := mini(gj + step, rows - 1)
-			normals[k] = Vector3((heights[gj * grid + il] - heights[gj * grid + ir]) / (_lines[ir] - _lines[il]), 1.0,
-				(heights[jl * grid + gi] - heights[jr * grid + gi]) / (_lines_z[jr] - _lines_z[jl])).normalized()
+			normals[k] = Vector3((lies[gj * grid + il] - lies[gj * grid + ir]) / (_lines[ir] - _lines[il]), 1.0,
+				(lies[jl * grid + gi] - lies[jr * grid + gi]) / (_lines_z[jr] - _lines_z[jl])).normalized()
 			var up := (h - low) / span
 			colors[k] = base.darkened(0.25 * (1.0 - up)).lightened(0.12 * up)
 	idx.resize((n - 1) * (m - 1) * 6)
@@ -742,10 +882,18 @@ func mesh(every := 1) -> ArrayMesh:
 			if foot > 0.0 and minf(absf(_lines[i]), absf(_lines[i + 1])) > foot - 0.01:
 				continue
 			var k := j * n + i
-			for c: int in [k, k + 1, k + n, k + 1, k + n + 1, k + n]:
-				idx[at] = c
-				at += 1
+			var corners: Array[int] = [k, k + 1, k + n, k + 1, k + n + 1, k + n]
+			for half: int in [0, 3]:
+				# (nothing over a crater: what reaches into one is drawn out to its rim)
+				if not open.is_empty() and open[corners[half]] + open[corners[half + 1]] + open[corners[half + 2]] == 3:
+					continue
+				for c in 3:
+					idx[at] = corners[half + c]
+					at += 1
 	idx.resize(at)
+	for k in open.size():
+		if open[k] != 0:
+			verts[k] = _to_rim(verts[k] * 100.0) * 0.01
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

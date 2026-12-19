@@ -93,12 +93,19 @@ func listed_in(list: CopiesList, remove: Callable) -> void:
 	_say()
 
 
+var _counted := ""            # the words last counted, and how many
+var _words := 0
+
+
 # The entry's line: how many words, and what is wrong or under way.
 func _say() -> void:
 	if entry == null:
 		return
 	entry.set_file(_note_file())
-	var n := Manuscript.word_count(_field.text)
+	if _field.text != _counted:
+		_counted = _field.text
+		_words = Manuscript.word_count(_counted)
+	var n := _words
 	var line := "%d word%s · for every new episode" % [n, "" if n == 1 else "s"] if n > 0 else "Nothing written yet"
 	if not _problem.text.is_empty():
 		line += " · ⚠ too long"

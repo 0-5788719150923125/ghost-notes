@@ -257,6 +257,31 @@ void fragment() {
 		albedo = mix(color * (0.97 + 0.04 * n2), color2, scuff * 0.6);
 		rough = clamp(mix(0.8, 0.16, polish) + scuff * 0.15, 0.05, 1.0);
 		spec = 0.45;
+	} else if (kind == 18) {
+		// GEM: a tinted mirror over a depth of broken planes, each lit or dark by the way it is looked into
+		vec3 n_w = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		vec3 v_w = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		vec3 into = refract(-v_w, n_w, 0.62);
+		float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+		float near = 1.0 - smoothstep(0.1, 0.7, max(length(dFdx(cpos)), length(dFdy(cpos))) / max(grain, 0.1));
+		float flash = 0.0;
+		float plane = 0.0;
+		for (int i = 0; i < 3; i++) {
+			float deep = float(i) * 1.7 + 0.9;
+			vec3 q = cpos / max(grain, 0.1) + into * deep + vec3(part_own.x * 7.0 + float(i) * 3.3);
+			vec3 c = cellsid(q * vec3(0.8, 0.28, 0.8));
+			plane += (c.z - 0.5) * 0.5;
+			// (one shines while the eye is the way its own face looks)
+			float way = fract(c.z * 17.0 + dot(into, vec3(1.9, 1.1, 1.6)) * 1.4);
+			flash += smoothstep(1.0 - pattern * 0.3, 1.0, 1.0 - abs(way * 2.0 - 1.0)) * (1.0 - smoothstep(0.45, 0.8, c.x));
+		}
+		vec3 pure = color * color * (1.0 + 0.5 * clarity);
+		albedo = mix(color, pure, clarity) * (0.75 + plane * 0.7 * near);
+		albedo = mix(albedo, color * 1.3 + 0.12, fr * 0.7);
+		metal = 0.72;
+		rough = 0.02 + (1.0 - polish) * 0.3;
+		spec = 0.95;
+		emit = (color * 0.06 * clarity * (1.0 + plane) + mix(color, vec3(1.0), 0.35) * flash * 0.55 * near) * (1.0 - fr);
 	} else {
 		// PAINTED or lacquered: a color, as glossy as its polish
 		albedo = color * (0.95 + 0.08 * n1);

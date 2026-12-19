@@ -26,11 +26,16 @@ class_name PropsCard
 const FACET_LISTS := {"lit": "light", "heard": "heard"}
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
 const BLURB := "What the scene uses: untick a prop to set it aside, click a picture to turn it in 3D and refine it, and add props from your library: every prop made is in it."
+## The longest the card's entries are built in one frame (ms).
+const BUILD_MS := 8
 const POLL := 60              # frames between looks
 ## How large a row's picture is drawn (pixels).
 const PICTURE := Vector2(88, 66)
 ## How many lines an entry's line is always given ([method EntryCard.hold_lines]).
 const LINE_LINES := 3
+
+## A probe's: the entries built a few a frame as the app builds them, where any other test has them at once.
+static var spreads_in_tests := false
 
 var _sections: Callable       # () -> Array of PropSection
 ## The note's store of what is set on its things, whose facets the entries show; none, and they show none.
@@ -44,6 +49,7 @@ var _textures := {}           # Image instance id -> its ImageTexture, so a pict
 var _open := {}               # "<section id>:<row key>" -> whether its entry is open
 var _entries := {}            # "<section id>:<row key>" -> its EntryCard, as last drawn
 var _built := {}              # "<section id>:<row key>" -> what its entry was built from ([method _row_sign])
+var _rest: Array = []         # what is laid out still, its entries built a few a frame ([method _lay_out]); [] when all stand
 var _laid := 0                # how many entries the last layout built
 var _refining := {}           # "<section id>:<row key>" -> [its line, what its refining says]: said again in place each look
 var _refines := {}            # a section's whole-scene conversation's folder -> its window ([method _refine_all])
@@ -72,6 +78,9 @@ func _ready() -> void:
 ## A section looked at each frame, every section once in [constant POLL] frames: a card's look is never all of its sections'
 ## work in one frame.
 func _process(_delta: float) -> void:
+	if not _rest.is_empty():
+		_lay_out(_rest, false, BUILD_MS)
+		return
 	var at := Engine.get_process_frames() % POLL
 	if at >= maxi(_looks.size(), 1):
 		return
@@ -142,7 +151,7 @@ func _show(secs: Array, force: bool) -> void:
 	var h := hash(signs)
 	if h != _seen or force:
 		_seen = h
-		_lay_out(drawn, force)
+		_lay_out(drawn, force, 0 if force or (ShowFeed.render_waits() and not spreads_in_tests) else BUILD_MS)
 	for id: Variant in _refining:
 		var e: EntryCard = _entries.get(id)
 		if e != null and is_instance_valid(e):
@@ -226,8 +235,11 @@ static func _row_sign(r: Dictionary) -> int:
 
 ## The card laid out as [param drawn] has it. AN ENTRY IS BUILT ONLY WHERE ITS ROW CHANGED: a row as it was keeps the entry it
 ## had, in its place, and a card of a hundred rows is never built whole for one of them ([param anew]: every entry built again,
-## after a press whose answer the rows may not show).
-func _lay_out(drawn: Array, anew := false) -> void:
+## after a press whose answer the rows may not show). Within [param most_ms] (0: all of them now) - what is not built by then keeps
+## its old entry, or has none, until a later frame's.
+func _lay_out(drawn: Array, anew := false, most_ms := 0) -> void:
+	var from := Time.get_ticks_msec()
+	_rest = []
 	var want: Array = []
 	var entries := {}
 	var built := {}
@@ -275,7 +287,15 @@ func _lay_out(drawn: Array, anew := false) -> void:
 				var id := "%d:%s" % [sec.get_instance_id(), String((r as Dictionary)["key"])]
 				var sign := _row_sign(r)
 				var e: EntryCard = _entries.get(id)
-				if anew or e == null or not is_instance_valid(e) or _built.get(id) != sign or entries.has(id):
+				var old := e != null and is_instance_valid(e) and not entries.has(id)
+				if most_ms > 0 and _laid > 0 and Time.get_ticks_msec() - from >= most_ms and (not old or _built.get(id) != sign):
+					_rest = drawn
+					if old:
+						entries[id] = e
+						built[id] = _built.get(id)
+						want.append(e)
+					continue
+				if anew or not old or _built.get(id) != sign:
 					e = _row(sec, r, live)
 					_laid += 1
 				else:

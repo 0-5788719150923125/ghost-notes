@@ -1,0 +1,9 @@
+{
+	"line": "A torch of bound cloth on an iron stake, to be stood in the ground. 10 wide and 103 tall as made: set size. Its fire is `torch_fire` laid `on` it. Parts: iron, cloth.",
+	"materials": {"iron": {"kind": "metal", "color": "#2b2724", "polish": 0.3, "wear": 0.5},
+		"cloth": {"kind": "painted", "color": "#3a2a1c", "polish": 0}}, "name": "a torch on an iron stake",
+	"thing": {"name": "burning torch on an iron stake",
+		"parts": [
+			{"shape": "lathe", "material": "iron", "sides": 6,
+				"profile": [[0, 0], [1.2, 0], [1.5, 84], [5, 92], [4.4, 93], [0, 90]]},
+			{"shape": "lathe", "material": "cloth", "sides": 8, "profile": [[0, 88], [4, 90], [4.8, 97], [3.4, 102], [0, 103]]}]}}

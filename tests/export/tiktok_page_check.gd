@@ -53,7 +53,9 @@ func _run() -> void:
 	Page.address = "http://127.0.0.1:%d/tiktokstudio/upload" % _site.start()
 	Page.look_every = 0.2
 	Page.settle = 0.5
-	WebWindow.extra_args = PackedStringArray(["--headless=new"])
+	# (a machine that keeps its programs from making namespaces, as CI's does, gives a browser no sandbox, and it would not start: it
+	# is shown nothing here but the stand-in)
+	WebWindow.extra_args = PackedStringArray(["--headless=new", "--no-sandbox"])
 	await _pages(video)
 	WebWindow.extra_args = PackedStringArray()
 	TikTok.root = keep["root"]
@@ -74,6 +76,10 @@ func _pages(video: String) -> void:
 		% err)
 	_site.lets_in = true
 	var spoken := func(a: String) -> bool: return a.begins_with("--remote-debugging")
+	var bare := WebWindow.extra_args
+	WebWindow.extra_args = PackedStringArray()
+	_ok(not WebWindow._args("d", "u", true).has("--no-sandbox"), "the author's own browser keeps its sandbox")
+	WebWindow.extra_args = bare
 	_ok(not Array(WebWindow._args("d", "u", false)).any(spoken) and Array(WebWindow._args("d", "u", true)).any(spoken),
 		"signed in by hand, no program speaks to the browser (control: the one that fills is spoken to)")
 	_leaves(tt)

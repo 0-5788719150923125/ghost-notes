@@ -1,0 +1,8 @@
+{"label": "A pouring arm", "blurb": "A robot arm with a spout in place of fingers, a light in its mouth.", "is": "robot_arm",
+	"joints": {},
+	"worn": [
+		{"joint": "wrist", "color": "#c89b4a", "gloss": 0.7,
+			"part": {"shape": "tube", "path": [[0, 50, 35.4], [0, 42, 40], [0, 36, 42]], "radii": [2.4, 2.8, 4.6], "sides": 12}},
+		{"joint": "wrist", "color": "#ffb35a", "gloss": 0.2,
+			"part": {"shape": "ball", "size": [6, 3, 6], "at": [0, 35.4, 42.2]}, "glow": 2.5}],
+	"does": {"pours": 1}}

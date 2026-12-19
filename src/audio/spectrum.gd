@@ -127,8 +127,13 @@ var take_db := 0.0:
 ##
 ## The hooks, each optional: `play`, `pause`, `stop` () -> void; `playing`, `can_play`, `can_stop` ()
 ## -> bool; `position`, `length` () -> float, seconds of content (a length of 0 is nothing to scrub
-## yet); `seek` (float) -> void. With none registered, a loaded file is its own conductor.
+## yet); `seek` (float) -> void; `stale` () -> bool. One whose show plays in another process ([StageFront]) has also what
+## this one cannot know: `step` (int) -> void, `stepping` () -> bool, `held` () -> PackedStringArray, `audio` () -> String,
+## `song` () -> float. With none registered, a loaded file is its own conductor.
 var _conductor := {}
+# ...those asked every frame
+var _song_of := Callable()
+var _stale_of := Callable()
 var _conductor_owner: WeakRef = null
 
 ## Pause stops all of show time: the player, the held lead-in and the tail. The Director, scenes,
@@ -546,7 +551,8 @@ func set_paused(on: bool) -> void:
 
 ## Whether a paused show is being walked by the frame ([method step_frames]).
 func stepping() -> bool:
-	return _stepping
+	var h := _hook("stepping")
+	return bool(h.call()) if h.is_valid() else _stepping
 
 
 ## The paused picture walked [param n] frames of [constant STEP_FPS], back where it is below 0, onto a whole one: from the
@@ -554,6 +560,10 @@ func stepping() -> bool:
 ## being masked) is sought there instead. Nothing while the show plays.
 func step_frames(n: int) -> void:
 	if not timed() or transport_playing() or nested or render_clock or virtual_clock >= 0.0:
+		return
+	var h := _hook("step")
+	if h.is_valid():
+		h.call(n)
 		return
 	if not paused:
 		if seekable():
@@ -620,18 +630,21 @@ func _tick_drawn(apart: float) -> void:
 
 ## Whether show time is held for something that is catching up ([method set_waiting]).
 func waiting() -> bool:
-	return not _waits.is_empty()
+	var h := _hook("held")
+	return not (h.call() as PackedStringArray).is_empty() if h.is_valid() else not _waits.is_empty()
 
 
 ## Whether it is held for something being made (a set stood on a worker, physics behind), not only for the picture to be drawn at
 ## pace: what the Pipeline card lists as the show being built ([WarmUp]).
 func being_built() -> bool:
-	return _waits.size() > (1 if _waits.has(DRAWN) else 0)
+	var who := held_for()
+	return who.size() > (1 if who.has(DRAWN) else 0)
 
 
 ## Who holds it ([method set_waiting]).
 func held_for() -> PackedStringArray:
-	return PackedStringArray(_waits.keys())
+	var h := _hook("held")
+	return h.call() if h.is_valid() else PackedStringArray(_waits.keys())
 
 
 ## How far ahead [param who] is ready to draw (seconds past now - [method ShowFeed.ready_ahead]), said
@@ -677,6 +690,8 @@ func stream_paused() -> bool:
 func conduct(owner: Object, hooks: Dictionary) -> void:
 	_conductor_owner = weakref(owner)
 	_conductor = hooks.duplicate()
+	_song_of = _hook("song")
+	_stale_of = _hook("stale")
 
 
 ## Let go, if [param owner] is the conductor; safe to call when it is not.
@@ -708,6 +723,11 @@ static func _leaving(o: Object) -> bool:
 func _hook(name: String) -> Callable:
 	var c: Variant = conductor().get(name)
 	return c if c is Callable and (c as Callable).is_valid() else Callable()
+
+
+## Whether what plays is no longer what is written (the next Play reads it anew).
+func stale() -> bool:
+	return _stale_of.is_valid() and not conductor().is_empty() and bool(_stale_of.call())
 
 
 ## Is the show timed - is there anything for the transport to play? A conductor, or a loaded file or
@@ -923,12 +943,15 @@ func _fade_show(db: float) -> void:
 ## The filesystem path of the song actually loaded (or "" if idle); the exporter re-passes it to the
 ## Movie Maker render.
 func audio_path() -> String:
-	return _loaded_path
+	var h := _hook("audio")
+	return String(h.call()) if h.is_valid() else _loaded_path
 
 
 ## Length of the loaded song in seconds (0 when idle / unknown); the exporter compares it with the
 ## playback position ([member current].time) to know it is near the end.
 func song_length() -> float:
+	if _song_of.is_valid() and not conductor().is_empty():
+		return float(_song_of.call())
 	#The whole timeline, bookend included, because that is the clock `current.time` runs on: the fade,
 	#Echo's arc roll and the exporter's percentage compare against it.
 	var content := _content_length()

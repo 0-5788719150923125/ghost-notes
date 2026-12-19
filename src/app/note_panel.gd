@@ -47,6 +47,8 @@ var end_stream: Callable
 ## Set by main: a session a person plays (a composed song is heard as it is made), not an export's render (which plays
 ## the song's mix, made whole).
 var live := true
+## Set by main: this note's show plays in another process ([StageFront]), and nothing of it is begun here.
+var away := false
 
 var _panel: SidePanel
 var _writer: ScriptWriter
@@ -114,7 +116,7 @@ func _ready() -> void:
 		{"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
 		"attached": Components.standing(_attached),
 		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": _attached.has("format"),
-		"begin_stream": begin_stream, "end_stream": end_stream, "live": live, "song_of": NoteSong.of_title, "things": _things,
+		"begin_stream": begin_stream, "end_stream": end_stream, "live": live, "away": away, "song_of": NoteSong.of_title, "things": _things,
 			"copies": _writer,
 		"intro_tip": "Seconds held before the song starts, the picture fading up through them and up a few seconds before it.",
 		"outro_tip": "Seconds held after the song ends, picture and sound fading out together."})
@@ -208,6 +210,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _build_header(_box: VBoxContainer) -> void:
 	#pinned over the scrolling body, so "?" and "‹" never scroll away (SidePanel.pin_title_row)
 	_panel.pin_title_row(self)
+
+
+## The note's file was written by another process ([StageMain]): read as it is now.
+func taken_up() -> void:
+	_writer.doc.reload()
+
+
+## The note's document.
+func doc_source() -> DocSource:
+	return _writer.doc
+
+
+## A line on the panel's status row.
+func status(text: String) -> void:
+	_note(text)
 
 
 func _note(msg: String) -> void:

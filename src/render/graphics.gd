@@ -43,6 +43,8 @@ class_name Graphics
 
 ## Where the choices are kept, in ghost.cfg.
 const SECTION := "graphics"
+## Whether the show runs in a process of its own ([StageFront]), kept beside the rows.
+const APART := "stage_apart"
 const TIERS := ["live", "export"]
 
 ## The rows. `options`: [value, what a person reads], in order; `live` and `export`: each column's default - or
@@ -357,9 +359,17 @@ static func _set_shadows(q: int) -> void:
 			(n as Light3D).shadow_blur *= k
 
 
+## Where the show is drawn by another process ([StageFront]): `(on: bool) -> void`, told when its cost is wanted, and what it said
+## of it last, `{px, ms}`.
+static var away := Callable()
+static var away_cost := {}
+
+
 ## The stage's drawing time, for the panel while it is shown and for the governor while frames are slow ([param who]
 ## asks, [param on] or off; measured while anyone does), read as the last frame's GPU milliseconds, or -1 with no stage.
 static func measure(on: bool, who := "panel") -> void:
+	if away.is_valid():
+		away.call(on)
 	if on:
 		_measuring[who] = true
 	else:
@@ -370,5 +380,7 @@ static func measure(on: bool, who := "panel") -> void:
 
 
 static func stage_ms() -> float:
+	if away.is_valid():
+		return float(away_cost.get("ms", -1.0))
 	var st := stage()
 	return RenderingServer.viewport_get_measured_render_time_gpu(st.get_viewport_rid()) if st != null else -1.0

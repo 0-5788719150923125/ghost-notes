@@ -3,11 +3,11 @@ class_name SetSeen
 
 ## SetSeen - a format's set as it stands on a note, for an agent arranging it or refining a thing on it: how it looks, measured
 ## and pictured from the makes and places the note has ([method look]) - through the show's own eye where the video stands, and a
-## moment it is put to ([method _eyes]) - where each thing's middle is ([method middles]), and several placed at once ([method
+## moment it is put to ([method eyes_of]) - where each thing's middle is ([method middles]), and several placed at once ([method
 ## place_all]).
 ##
 ## Over what plays each thing ([SetMakes]) and where each is moved ([SetMoves]); [SetRoles] hands it to a Refine ([SceneTools]). A
-## generated set is stood from what its show handed it ([method handed]), and cannot be where that show is not up.
+## generated set is stood from what its show handed it ([constant ShowAsked.SEEN]), and cannot be where that show is not up.
 ##
 ## Test: tests/studio/role_choice_check.gd; in the app, tests/format/book_look_probe.gd.
 
@@ -24,42 +24,36 @@ func _init(of: SetMakes, at: SetMoves) -> void:
 	moves = at
 
 
-## What its set's generator was handed by the show standing it now ([method SetPart.handed]), {} where the show up is not this
-## format's or its set is written, never generated.
-func handed() -> Dictionary:
-	var shown := Director.shown_format()
-	var sp: SetPart = shown.part_by("set") as SetPart if shown != null and shown.key == makes.key else null
-	return sp.handed() if sp != null else {}
-
-
-## Whether its set can be stood off the tree now: a written set always, a generated one once its show has handed it what it
-## stands from.
-func stands() -> bool:
-	return not Format.part_settings(makes.key, "set").has("generator") or not handed().is_empty()
+## Whether its set can be stood off the tree now from [param handed], what its generator was given by the show standing it
+## ([method SetPart.handed]; {} where the show up is not this format's): a written set always, a generated one only from that.
+func stands(handed: Dictionary) -> bool:
+	return not Format.part_settings(makes.key, "set").has("generator") or not handed.is_empty()
 
 
 ## The set as it stands, for an agent placing [param role] (a name a place is written under; "": the whole of it): `{report,
 ## views}`, the pictures saved in [param dir] ([SceneLook]) - a set's with cameras of its own through them, any other's
-## through the show's own eye as the video stands and, with [param at], [param at] seconds into it ([method _eyes]); {} where it
+## through the show's own eye as the video stands and, with [param at], [param at] seconds into it ([method eyes_of]); {} where it
 ## cannot be stood now ([method stands]). With [param draft] (`{name, thing, materials}`) [param role] plays that draft of its
 ## prop ([method PropMakes.drafting]), not the version kept.
 func look(role: String, dir: String, at := -1.0, draft := {}) -> Dictionary:
 	var played := makes.make_of_all() if draft.is_empty() else PropMakes.drafting(makes.make_of_all(), role, draft)
-	if not stands():
+	var show := await ShowAsked.ask(ShowAsked.SEEN, {"key": makes.key} if SceneLook.recorded(makes.key)
+		else {"key": makes.key, "at": at})
+	var handed: Dictionary = show.get("handed", {})
+	if not stands(handed):
 		return {}
-	var eyes: Array = [] if SceneLook.recorded(makes.key) else await _eyes(at)
-	return await SceneLook.look(makes.key, played, moves.places_all(), handed(), role, dir, eyes)
+	return await SceneLook.look(makes.key, played, moves.places_all(), handed, role, dir, show.get("eyes", []))
 
 
-## The show's own eye for [SceneLook] (`{name, moment, length, xf, fov, aspect}`, [method Format.show_eye]): as the video stands
+## The eye of format [param key]'s show up here for [SceneLook] (`{name, moment, length, xf, fov, aspect}`, [method Format.show_eye]): as the video stands
 ## now and, with [param at] (seconds into the video, on its bar), there too - THE VIDEO IS PUT THERE AS A HAND ON ITS BAR PUTS
 ## IT, looked through, and put back where it stood, only while it is paused (an eye that could not be had says `why`: a key of
 ## rules/table/scene.md's `why`). None where this format's show is not the one up. A reading still streamed goes to the
 ## sentence a moment is in, and comes back to the start of the one it stood in.
-func _eyes(at: float) -> Array:
+static func eyes_of(key: String, at: float) -> Array:
 	var out: Array = []
 	var shown := Director.shown_format()
-	if shown == null or shown.key != makes.key or shown.show_eye().is_empty():
+	if shown == null or shown.key != key or shown.show_eye().is_empty():
 		return out
 	var length := Clock.text(Spectrum.scrub_length())
 	var was := Spectrum.scrub_position()
@@ -82,7 +76,7 @@ func _eyes(at: float) -> Array:
 		await tree.process_frame
 	var there := Spectrum.scrub_position()
 	shown = Director.shown_format()
-	if absf(there - was) < 0.25 or shown == null or shown.key != makes.key or shown.show_eye().is_empty():
+	if absf(there - was) < 0.25 or shown == null or shown.key != key or shown.show_eye().is_empty():
 		out.append(asked.merged({"why": "unmoved"}))
 	else:
 		out.append(shown.show_eye().merged({"name": "at", "moment": Clock.text(there), "length": length}))
@@ -134,12 +128,13 @@ func place_all(places: Dictionary, why: String) -> Dictionary:
 ## Where each thing's middle stands now, by the name it is placed by: across and toward the viewer, centimeters - the set stood
 ## off the tree with the note's makes and places; {} where it cannot be stood now.
 func middles() -> Dictionary:
-	if not stands():
+	var show := await ShowAsked.ask(ShowAsked.SEEN, {"key": makes.key})
+	var inputs: Dictionary = show.get("handed", {})
+	if not stands(inputs):
 		return {}
 	var fmt := makes.key
 	var played := makes.make_of_all()
 	var places := moves.places_all()
-	var inputs := handed()
 	return await Workers.away(func() -> Dictionary:
 		var built := SetPart.build_of(fmt, played, places, inputs)
 		var out := {}

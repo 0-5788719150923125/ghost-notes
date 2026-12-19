@@ -354,6 +354,8 @@ static func pause_multiplier(scale: float) -> float:
 ## [method ReadingPlan.place]) - plus the turn rest when the chunk before it was somebody else's. Written once for the live window
 ## and the export, as [method request_args].
 static func gap_before(chunks: Array, idx: int, s: Dictionary, turn := 1.0) -> float:
+	if idx >= 0 and idx < chunks.size() and (chunks[idx] as Dictionary).has("still"):
+		return 0.0
 	var starts := idx > 0 and idx < chunks.size() and bool((chunks[idx] as Dictionary).get("para_start", false))
 	var g := paragraph_gap_of(s) if starts else seam_gap_of(s)
 	if idx <= 0 or idx >= chunks.size():

@@ -1,0 +1,67 @@
+{"label": "A dead wood at night",
+	"blurb": "After midnight round old leaning houses: wind moaning at eaves and through bare trees, boards and branches creaking, a shutter's drip, a lone cricket or two, an owl, crows shifting, a great bell some nights a very long way off. No people. Another number is another night of it.",
+	"salt": "sounds dead wood",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
+		"bed": {
+			"wind": {"through": {"one_of": [["eaves", 3], ["trees", 1], ["tunnel", 1]]},
+				"strength": {"roll": [0.35, 0.6]},
+				"gusts": {"roll": [0.4, 0.7]},
+				"level": {"roll": [0.45, 0.7]},
+				"lulls": {"roll": [0.5, 0.9]}}},
+		"timber": {
+			"creaks": [
+				{"size": {"roll": [0.55, 0.85]},
+					"from": {"roll": [0, 360]},
+					"distance": {"roll": [0.15, 0.5]},
+					"width": {"roll": [0.5, 0.9]},
+					"often": {"roll": [0.35, 0.6]},
+					"volume": {"roll": [-1, 4]}},
+				{"size": {"roll": [0.2, 0.45]},
+					"from": {"roll": [0, 360]},
+					"distance": {"roll": [0.3, 0.7]},
+					"width": {"roll": [0.4, 0.9]},
+					"often": {"roll": [0.25, 0.5]},
+					"volume": {"roll": [-4, 1]}}]},
+		"wet": {
+			"drips": {
+				"one_of": [[null, 1],
+					[
+						{"size": {"roll": [0.1, 0.3]},
+							"from": {"roll": [0, 360]},
+							"distance": {"roll": [0.3, 0.7]},
+							"width": {"roll": [0.2, 0.5]},
+							"often": {"roll": [0.2, 0.4]}}, 1]]}},
+		"night": {
+			"insects": {
+				"one_of": [[null, 1],
+					[
+						{"kind": "crickets",
+							"strength": {"roll": [0.08, 0.2]},
+							"amount": {"roll": [0.0, 0.15]},
+							"pitch": {"roll": [0.3, 0.5]},
+							"pace": {"roll": [0.2, 0.4]}}, 2]]}},
+		"life": {
+			"creatures": [
+				{"name": "an owl",
+					"size": {"roll": [0.3, 0.45]},
+					"breath": {"roll": [0.3, 0.5]}, "calls": ["coo"], "count": 1,
+					"rate": {"roll": [0.8, 2]},
+					"side": {"roll": [-1, 1]},
+					"near": {"roll": [0.15, 0.5]}, "awake": [0.4, 0.5]},
+				{"name": "crows shifting in the dark",
+					"size": {"roll": [0.25, 0.4]},
+					"breath": {"roll": [0.2, 0.4]}, "calls": ["croak"],
+					"count": {"roll": [1, 3], "whole": true},
+					"rate": {"roll": [0.6, 1.6]},
+					"side": {"roll": [-1, 1]},
+					"near": {"roll": [0.1, 0.4]}, "awake": [0.5, 0.6],
+					"volume": {"roll": [-6, -1]}}]},
+		"bell": {
+			"bells": {
+				"one_of": [[null, 1],
+					[
+						{"size": {"roll": [0.85, 1.0]},
+							"from": {"roll": [0, 360]},
+							"distance": {"roll": [0.85, 0.98]}, "every": [70, 130], "strokes": [1, 3],
+							"gap": {"roll": [3, 4.5]}}, 2]]}}}}

@@ -37,6 +37,16 @@ const PARTS_MOST := 4
 const FEW := 60
 ## How many triangles a plain drawing is brought near.
 const PLAIN_MOST := 260
+## A prop of more triangles than this is HEAVY: it is drawn whole only while it is seen large enough for them to be seen ([method
+## for_weight]), and its plain drawing, which then takes over nearer, keeps a tenth of them, up to [constant PLAIN_HEAVY].
+const HEAVY := 1500
+const PLAIN_HEAVY := 2600
+## A surface of more triangles than this is drawn with fewer even whole ([method lighter]), its outline never moved by more than
+## [constant MOVED] of its size.
+const DENSE := 2000
+const MOVED := 0.0022
+## The largest a heavy prop is seen, as a share of the frame's height, and drawn plain.
+const PLAIN_NEAREST := 0.2
 ## The uniforms of the prop shader that are a part's own and not its material's ([method merged]); `apart` is how a glowing part's
 ## copies wander, which a copy seen small never shows.
 const OWN_UNIFORMS := ["seed", "dims", "apart"]
@@ -396,7 +406,43 @@ static func merged(meshes: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for k: Variant in groups:
 		var of: Array = groups[k]
-		out.append(of[0] if of.size() == 1 else _as_one(of))
+		var one: Dictionary = of[0] if of.size() == 1 else _as_one(of)
+		var slim := lighter(one["mesh"] as ArrayMesh)
+		if slim != one["mesh"]:
+			one = one.duplicate()
+			one["mesh"] = slim
+		out.append(one)
+	return out
+
+
+## Mesh [param mesh] with the triangles left out that nobody would miss: a modeled lump is cut as finely where it is flat as where
+## it turns. Itself, where it has no more than [constant DENSE] or is of more than one surface.
+static func lighter(mesh: ArrayMesh) -> ArrayMesh:
+	if mesh == null or mesh.get_surface_count() != 1:
+		return mesh
+	var arrays := MadeOf.arrays(mesh, 0).duplicate()
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array \
+		else PackedInt32Array(range((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()))
+	if index.size() <= DENSE * 3:
+		return mesh
+	arrays[Mesh.ARRAY_INDEX] = index
+	# (how its own points are packed: the bits over the arrays' own)
+	var flags := mesh.surface_get_format(0) >> Mesh.ARRAY_FORMAT_CUSTOM_BASE << Mesh.ARRAY_FORMAT_CUSTOM_BASE
+	var made := ImporterMesh.new()
+	made.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", flags)
+	made.generate_lods(60.0, 25.0, [])
+	var most := mesh.get_aabb().size.length() * MOVED
+	var found := false
+	for k in made.get_surface_lod_count(0):
+		if made.get_surface_lod_size(0, k) > most:
+			break
+		arrays[Mesh.ARRAY_INDEX] = made.get_surface_lod_indices(0, k)
+		found = true
+	if not found:
+		return mesh
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+	MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, flags])
 	return out
 
 
@@ -442,6 +488,23 @@ static func _as_one(of: Array) -> Dictionary:
 	var mat := PropBuilds.material_copy(first["material"] as ShaderMaterial) as ShaderMaterial
 	mat.set_shader_parameter("merged", true)
 	return {"mesh": mesh, "material": mat, "xform": first["xform"], "name": first["name"]}
+
+
+## Tiers [param tiers] for a prop of [param triangles]: a heavy one's whole drawing handed over sooner, as its triangles grow
+## smaller than what is seen of them - four times as many, twice as large.
+static func for_weight(tiers: Dictionary, triangles: int) -> Dictionary:
+	if triangles <= HEAVY:
+		return tiers
+	var out := tiers.duplicate()
+	var draws: Array = []
+	for row: Dictionary in tiers["draws"]:
+		var now := row
+		if String(row["draw"]) == "whole":
+			now = row.duplicate()
+			now["until"] = maxf(float(row["until"]), minf(float(row["until"]) * sqrt(float(triangles) / HEAVY), PLAIN_NEAREST))
+		draws.append(now)
+	out["draws"] = draws
+	return out
 
 
 ## Joined faces [param mesh] with fewer of them, where they are many: what is seen a few dozen pixels tall needs no more than
@@ -649,19 +712,22 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	holder.name = "Tiered"
 	if copies.count() == 0:
 		return holder
+	var weighs := (faces["verts"] as PackedVector3Array).size() / 3
+	tiers = for_weight(tiers, weighs)
 	var ways := {"whole": [], "plain": [], "shape": []}
 	for m: Dictionary in merged(InstancedProps.meshes_of(built)):
 		var mat := PropBuilds.material_copy(m["material"] as ShaderMaterial) as ShaderMaterial
 		mat.set_shader_parameter("instanced", true)
 		mat.set_shader_parameter("window", InstancedProps.is_window(m["name"]))
 		InstancedProps.hang(mat, m)
+		mat.set_shader_parameter("wing", Wanders.is_wing(m["name"]))
 		(ways["whole"] as Array).append({"mesh": m["mesh"], "material": mat, "xform": m["xform"],
 			"part": ColorSets.part_for(m["name"], copies.parts)})
 	var span: Vector3 = (built["size"] as AABB).size
 	for k: String in ["plain", "shape"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = FAR_SHADER
-		(ways[k] as Array).append({"mesh": reduced(joined(faces)) if k == "plain" else shape_of(faces), "material": mat,
+		(ways[k] as Array).append({"mesh": reduced(joined(faces), clampi(weighs / 10, PLAIN_MOST, PLAIN_HEAVY)) if k == "plain" else shape_of(faces), "material": mat,
 			"xform": Transform3D.IDENTITY})
 	var asked := copies.parts.keys().slice(0, PARTS_MOST)
 	var blocks := float(tiers.get("blocks", 0.0))

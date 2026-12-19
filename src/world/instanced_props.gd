@@ -65,6 +65,7 @@ class Copies:
 
 ## The floats a MultiMesh holds for each copy: a transform's twelve, then the four of its own.
 ## The name of the part that is a building's windows ([method is_window]).
+const GLASS := preload("res://shaders/prop_glass.gdshader")
 const WINDOWS := {"window": true}
 ## ...of one that is a bell ([method is_bell])
 const BELLS := {"bell": true}
@@ -112,11 +113,12 @@ static func packed(c: Color) -> int:
 
 ## Materials [param materials] (`{name: material}`) as a copy draws them: each see-through one ([method Props.see_through])
 ## solid in its own color - a copy is seen small, and only the opaque prop shader draws a copy's own numbers - any other as it is.
+## One that says `stays_clear` is left clear, in its own color under every copy: for the few seen large.
 static func drawable(materials: Dictionary) -> Dictionary:
 	var out := {}
 	for k: Variant in materials:
 		var m: Variant = materials[k]
-		if m is Dictionary and Props.see_through(m):
+		if m is Dictionary and Props.see_through(m) and not bool((m as Dictionary).get("stays_clear", false)):
 			var solid := (m as Dictionary).duplicate()
 			solid["kind"] = "plastic"
 			solid["clarity"] = 0.0
@@ -162,10 +164,10 @@ static func is_leaves(part: String) -> bool:
 	return not ColorSets.part_for(part, LEAVES).is_empty()
 
 
-## Whether [param shader] draws a copy's own numbers: the opaque prop shader, or one made from it ([Ornaments]) - never glass or a
-## lens, which only share its include.
+## Whether a copy is drawn by [param shader]: the opaque prop shader, or one made from it ([Ornaments]), which draws its own
+## numbers, or glass that stays clear ([method drawable]) - never a lens, which only shares their include.
 static func draws_copies(shader: Shader) -> bool:
-	return shader != null and shader.code.contains("inst_tint")
+	return shader != null and (shader.code.contains("inst_tint") or shader == GLASS)
 
 
 ## Every mesh under [param node]: what moves or works hangs from a node of its own (`moves N`, `works N`: [method Props.build]),
@@ -211,6 +213,7 @@ static func drawn(built: Dictionary, copies: Copies, shadows := true, far := 0.0
 		mat.set_shader_parameter("instanced", true)
 		mat.set_shader_parameter("window", is_window(m["name"]))
 		hang(mat, m)
+		mat.set_shader_parameter("wing", Wanders.is_wing(m["name"]))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mat

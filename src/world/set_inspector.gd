@@ -171,10 +171,10 @@ func timed(item: Dictionary, from: float, to: float) -> String:
 
 # --- the things -----------------------------------------------------------------------------------------------------------
 
-func _set_shown() -> EpisodeSetPart:
-	var shown := Director.shown_format()
-	var part: EpisodeSetPart = shown.part_by("episode_set") as EpisodeSetPart if shown != null else null
-	return part if part != null and part.standing_dir() == hand.open().dir else null
+# What the show up says of the episode's set ([constant ShowAsked.PLAN]), {} where it is not up or [param under] went meanwhile.
+func _set_shown(under: Control) -> Dictionary:
+	var got := await ShowAsked.ask(ShowAsked.PLAN, {"dir": hand.open().dir})
+	return got if is_instance_valid(under) else {}
 
 
 func _thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
@@ -219,10 +219,13 @@ static func _without_parts(of: Dictionary) -> Dictionary:
 
 # The set from above, where it stands now: a drag moves a thing by as far as it was dragged, over what its Props card moved it.
 func _from_above(name: String, box: VBoxContainer) -> void:
-	var standing := _set_shown()
-	var seen: Dictionary = standing.plan_of() if standing != null else {}
+	var at := VBoxContainer.new()
+	box.add_child(at)
+	var seen: Dictionary = (await _set_shown(at)).get("plan", {})
+	if not is_instance_valid(at):
+		return
 	if seen.is_empty():
-		_line(box, "Play the episode to see its set from above and move things on it.")
+		_line(at, "Play the episode to see its set from above and move things on it.")
 		return
 	var plan := TopDragged.new()
 	plan.show_plan(seen)
@@ -234,7 +237,7 @@ func _from_above(name: String, box: VBoxContainer) -> void:
 		place["z"] = snappedf(float(place.get("z", 0.0)) + by.y * 100.0, 0.5)
 		var err := move(hand, n, place)
 		hand.said.emit("Could not move it: " + err if not err.is_empty() else "%s moved." % n))
-	box.add_child(plan)
+	at.add_child(plan)
 
 
 # Each part a press, the one picked down, and "+ Part": one more, of the set's first material.
@@ -302,15 +305,14 @@ func _more(box: Container, described: Dictionary) -> void:
 			return "")
 		if err.is_empty():
 			dock.inspect({"thing": named}))
-	var standing := _set_shown()
-	var eye: TripodPart = standing.format.part_by("tripod") as TripodPart if standing != null else null
-	if eye != null:
+	var up := await _set_shown(row)
+	if bool(up.get("eye", false)):
 		var look := CheckButton.new()
 		look.text = "Free look"
 		look.focus_mode = Control.FOCUS_NONE
-		look.button_pressed = eye.looking_freely()
+		look.button_pressed = _free and bool(up["free"])
 		look.tooltip_text = "Look the set over: drag with the right button on the show to turn about it, the wheel to draw in or out. Off, the show's own eye is back."
-		look.toggled.connect(eye.free_look)
+		look.toggled.connect(_let_go)
 		row.add_child(look)
 
 
@@ -387,32 +389,33 @@ func _button(box: Container, text: String, action: Callable) -> Button:
 ## The timeline closed: the show's own eye back.
 func close() -> void:
 	dock = null
-	var eye := _eye()
-	if eye != null:
-		eye.free_look(false)
+	if _free:
+		_let_go(false)
 
 
-# The show's eye while it is let go of, else null.
-func _eye() -> TripodPart:
-	var shown := Director.shown_format()
-	var eye: TripodPart = shown.part_by("tripod") as TripodPart if shown != null else null
-	return eye if eye != null and eye.looking_freely() else null
+var _free := false               # the show's eye is let go of, by the timeline's own button
+
+
+# The show's eye let go of for a free look, or given back.
+func _let_go(on: bool) -> void:
+	_free = on
+	ShowAsked.ask(ShowAsked.FREE, {"on": on})
 
 
 # A free look turned by a right-drag and drawn in or out by the wheel; while the timeline is open, a click on the stage picks.
 func _unhandled_input(event: InputEvent) -> void:
-	var eye := _eye()
 	var drag := event as InputEventMouseMotion
 	var press := event as InputEventMouseButton
-	if eye != null and drag != null and (drag.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
-		eye.look_by(-drag.relative.x * 0.006, -drag.relative.y * 0.006)
+	if _free and drag != null and (drag.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
+		ShowAsked.ask(ShowAsked.TURN, {"yaw": -drag.relative.x * 0.006, "pitch": -drag.relative.y * 0.006, "reach": 1.0})
 		get_viewport().set_input_as_handled()
 		return
 	if press == null or not press.pressed:
 		return
-	if eye != null and press.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
+	if _free and press.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
 			and StageLook.on_stage(get_viewport(), press.position):
-		eye.look_by(0.0, 0.0, 0.9 if press.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1)
+		ShowAsked.ask(ShowAsked.TURN, {"yaw": 0.0, "pitch": 0.0,
+			"reach": 0.9 if press.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1})
 		get_viewport().set_input_as_handled()
 		return
 	if dock == null or press.button_index != MOUSE_BUTTON_LEFT or hand.open() == null:
@@ -420,10 +423,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var over := get_parent() as CanvasItem
 	if over != null and not over.is_visible_in_tree():
 		return
-	var hit := Director.pick(press.position)
-	if not String(hit.get("thing", "")).is_empty():
-		get_viewport().set_input_as_handled()
-		pick(String(hit["thing"]), String(hit.get("part", "")))
+	Director.pick_then(press.position, func(hit: Dictionary) -> void:
+		if not String(hit.get("thing", "")).is_empty() and is_inside_tree():
+			get_viewport().set_input_as_handled()
+			pick(String(hit["thing"]), String(hit.get("part", ""))))
 
 
 ## [param thing], and its [param part], shown in the open timeline's inspector. "" shown, else why not.

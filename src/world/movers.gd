@@ -17,6 +17,7 @@ class_name Movers
 
 const SHADER := preload("res://shaders/mover.gdshader")
 const SOFT := preload("res://shaders/mover_soft.gdshader")
+const GHOST := preload("res://shaders/mover_ghost.gdshader")
 const HOWS := {
 	"travel": {"code": 0, "blurb": "Along the lines its layout is laid on (`along`, `rounds`), facing the way it goes."},
 	"rise": {"code": 1, "blurb": "Up from where it stands, growing and thinning out, over and over: smoke, steam, spray."},
@@ -57,6 +58,8 @@ const PLACES_MOST := ROW * 1024
 ## thousand birds plainly.
 const FACES_ALL := 400000
 const FACES_MOST := 8000
+## ...and the fewest a figure walking in a crowd is drawn with.
+const WALKER_LEAST := 1400
 
 
 ## What is wrong with a row laid as [param lay] going as [param how] says (a key of [constant HOWS]), a line each.
@@ -148,9 +151,9 @@ static func place_at(told: Transform3D, places: PackedVector3Array, t: float) ->
 ## Copies [param copies] of a prop whose faces are [param faces] and box [param box], moving as [param moves] says (a routine's
 ## numbers and what it `does`): along [param ways] ([method laid]'s answer and their [method picture]) where they travel. [param
 ## shadows] whether they cast them, [param far] (m; 0: a distance its size earns) past which they are not drawn. Its materials are
-## its `mats` metadata.
+## its `mats` metadata. With a [param gait] they are figures walking, [param ghost] how much of a ghost each is.
 static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, moves: Dictionary, ways: Dictionary, seed: int,
-		shadows := true, far := 0.0) -> Node3D:
+		shadows := true, far := 0.0, gait: LivingFigures.Gait = null, ghost := 0.0) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Moving"
 	var how := String(moves["does"])
@@ -210,7 +213,14 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 		fills = fills.grow(_num(told, "height") * 0.01 + 0.2)
 	var asked := copies.parts.keys().slice(0, TieredProps.PARTS_MOST)
 	var mat := ShaderMaterial.new()
-	mat.shader = SOFT if how == "rise" else SHADER
+	mat.shader = SOFT if how == "rise" else GHOST if gait != null and ghost > 0.0 else SHADER
+	if gait != null:
+		mat.set_shader_parameter("gait", gait.picture)
+		mat.set_shader_parameter("gait_frames", gait.frames)
+		mat.set_shader_parameter("gait_goes", gait.goes)
+		mat.set_shader_parameter("gait_tall", gait.tall)
+		if ghost > 0.0:
+			mat.set_shader_parameter("how_ghostly", ghost)
 	mat.set_shader_parameter("how", int((HOWS[how] as Dictionary)["code"]))
 	mat.set_shader_parameter("pace", PACE)
 	mat.set_shader_parameter("bob", _num(told, "bob") * 0.01)
@@ -232,7 +242,7 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.use_colors = not asked.is_empty()
-	mm.mesh = TieredProps.reduced(TieredProps.joined(shifted), clampi(FACES_ALL / copies.count(), TieredProps.PLAIN_MOST,
+	mm.mesh = gait.fewer(clampi(FACES_ALL / copies.count(), WALKER_LEAST, FACES_MOST)) if gait != null else TieredProps.reduced(TieredProps.joined(shifted), clampi(FACES_ALL / copies.count(), TieredProps.PLAIN_MOST,
 		FACES_MOST))
 	mm.instance_count = here.count()
 	mm.buffer = TieredProps.buffer(here, asked)
@@ -240,7 +250,7 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.custom_aabb = fills
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and how != "rise" \
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and how != "rise" and ghost <= 0.0 \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(mmi)
 	var mats: Array[ShaderMaterial] = [mat]

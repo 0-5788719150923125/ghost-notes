@@ -7,6 +7,7 @@ extends Node
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
 ##       [--nodes (lists what large things stand in the stage)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--environment=<the Environment's block, as JSON>]
 ##       [--agents=<the small agents, a list as the Agents card keeps it, as JSON>]
+##       [--kept=<a folder under the project its stages are kept in, so the next look builds only what changed>]
 ##
 ## With no `--dir`, a fixture of its own: stand-in members written as a designer writes them (a tower of named parts, a glass
 ## light, a slab) and a night city's distributions over them, written to `dist/city_look/episode/`. An episode's own folder is
@@ -248,6 +249,8 @@ static func _make(thing: Dictionary, words: String) -> Dictionary:
 func _run() -> void:
 	_out = _arg("out", _out)
 	_dir = _arg("dir", "")
+	if not _arg("kept", "").is_empty():
+		KeptStages.moved = ProjectSettings.globalize_path("res://".path_join(_arg("kept", "")))
 	_seed = int(_arg("seed", str(_seed)))
 	var sz := _arg("size", "%dx%d" % [_size.x, _size.y]).split("x")
 	_size = Vector2i(int(sz[0]), int(sz[1]))
@@ -373,7 +376,8 @@ func _run() -> void:
 			other.linear_to_srgb()
 			other.linear_to_srgb()
 			other.save_png(path.replace(".png", ".through.png"))
-		print("city_look_probe: wrote %s" % path)
+		var from := stage.get_camera_3d()
+		print("city_look_probe: wrote %s, from %s cm" % [path, (from.global_position * 100.0).snappedf(0.1) if from != null else Vector3.ZERO])
 		if shot == 1:
 			for part: Variant in format.parts:
 				if part is SmallAgentsPart:

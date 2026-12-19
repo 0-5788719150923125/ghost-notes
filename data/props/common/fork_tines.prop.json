@@ -1,0 +1,21 @@
+{
+	"line": "The head of a table fork standing on end, its four tines in the air, the rest of it under the ground. 30 wide and 98 tall as made, 14 of it under: set size. Parts: metal.",
+	"materials": {"metal": {"kind": "metal", "color": "#c9ccd0", "polish": 0.75, "wear": 0.2}},
+	"name": "the tines of a fork standing up",
+	"thing": {"name": "tines of a fork standing up",
+		"parts": [
+			{"shape": "extrude", "material": "metal",
+				"points": [[-2.4, 0], [2.4, 0], [2, 52], [1, 56], [-1, 56], [-2, 52]], "height": 2, "turn": [-90, 0, 0],
+				"at": [-12, 28, 0]},
+			{"shape": "extrude", "material": "metal",
+				"points": [[-2.4, 0], [2.4, 0], [2, 52], [1, 56], [-1, 56], [-2, 52]], "height": 2, "turn": [-90, 0, 0],
+				"at": [-4, 28, 0]},
+			{"shape": "extrude", "material": "metal",
+				"points": [[-2.4, 0], [2.4, 0], [2, 52], [1, 56], [-1, 56], [-2, 52]], "height": 2, "turn": [-90, 0, 0],
+				"at": [4, 28, 0]},
+			{"shape": "extrude", "material": "metal",
+				"points": [[-2.4, 0], [2.4, 0], [2, 52], [1, 56], [-1, 56], [-2, 52]], "height": 2, "turn": [-90, 0, 0],
+				"at": [12, 28, 0]},
+			{"shape": "extrude", "material": "metal",
+				"points": [[-15, 0], [-8, -10], [-3, -14], [-3, -40], [3, -40], [3, -14], [8, -10], [15, 0], [14.4, 4],
+					[-14.4, 4]], "height": 2.2, "turn": [-90, 0, 0], "at": [0, 26, 0]}]}}

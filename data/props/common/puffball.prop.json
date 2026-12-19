@@ -1,0 +1,11 @@
+{
+	"line": "Three round puffballs side by side, the largest with a small torn mouth at its top. About 48 across and 27 tall as made: set size. Parts, made nearly white: skin, mouth.",
+	"materials": {
+		"skin": {"kind": "plant", "color": "#f4efe8", "color2": "#b9ab9c", "polish": 0.25, "pattern": 0.3, "mottle": 0.6,
+			"texture": "grit", "texture_size": 1},
+		"mouth": {"kind": "painted", "color": "#4a3c34", "polish": 0}}, "name": "a cluster of puffballs",
+	"thing": {"name": "cluster of puffballs",
+		"parts": [{"shape": "ball", "material": "skin", "size": [30, 26, 30], "at": [0, 0, 0]},
+			{"shape": "ball", "material": "skin", "size": [17, 15, 17], "at": [19, 0, 7]},
+			{"shape": "ball", "material": "skin", "size": [12, 11, 12], "at": [-6, 0, 19]},
+			{"shape": "lathe", "material": "mouth", "sides": 12, "at": [0, 25, 0], "profile": [[2, 0], [3.6, 1.6], [2.2, 0.8]]}]}}

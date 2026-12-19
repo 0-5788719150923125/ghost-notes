@@ -1,0 +1,23 @@
+{
+	"line": "A broad mass of small round leaves at the end of a bough, seen from far off as one cloud of green. 100 across and 62 tall as made: set size. Parts: leaves, twigs.",
+	"materials": {"leaves": {"kind": "painted", "color": "#eef2e6", "color2": "#9aa58c", "polish": 0.2},
+		"twigs": {"kind": "wood", "color": "#e8e0d4", "color2": "#8f8373", "polish": 0.2, "grain": 3, "bumps": 0.5,
+			"weather": 0.4}}, "name": "a cloud of small leaves on its twigs",
+	"thing": {"name": "cloud of small leaves on its twigs",
+		"parts": [
+			{"shape": "crown", "material": "leaves", "form": "round", "size": [100, 54, 96], "sprays": 420, "spray": 11,
+				"ragged": 0.55, "at": [0, 6, 0]},
+			{"shape": "tube", "material": "twigs",
+				"path": [[0, -4, 0], [0.0, 12, 12.0], [0.0, 26, 30.0]], "radii": [2.6, 1.7, 0.5], "sides": 6},
+			{"shape": "tube", "material": "twigs",
+				"path": [[0, -4, 0], [11.562698225006315, 12, 3.209985943495048], [28.906745562515788, 26, 8.02496485873762]],
+				"radii": [2.6, 1.7, 0.5], "sides": 6},
+			{"shape": "tube", "material": "twigs",
+				"path": [[0, -4, 0], [7.181665729247479, 12, -9.613723386563205], [17.954164323118697, 26, -24.03430846640801]],
+				"radii": [2.6, 1.7, 0.5], "sides": 6},
+			{"shape": "tube", "material": "twigs",
+				"path": [[0, -4, 0], [-7.3422946913126275, 12, -9.491612542973002],
+					[-18.355736728281567, 26, -23.729031357432504]], "radii": [2.6, 1.7, 0.5], "sides": 6},
+			{"shape": "tube", "material": "twigs",
+				"path": [[0, -4, 0], [-11.10977618793279, 12, 4.535732912555763], [-27.774440469831973, 26, 11.339332281389407]],
+				"radii": [2.6, 1.7, 0.5], "sides": 6}]}}

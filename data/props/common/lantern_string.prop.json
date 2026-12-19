@@ -1,0 +1,19 @@
+{
+	"line": "A string of nine round paper lanterns hung between two places, its ends at the top. 100 long (along its width) and 18 deep in the middle: set w to the gap. `lamp` shines (`lit`). Parts, made nearly white: rope.",
+	"materials": {"rope": {"kind": "painted", "color": "#e6d3a6", "color2": "#8c7748", "polish": 0.05},
+		"lamp": {"kind": "painted", "color": "#ffbd62", "polish": 0.3}}, "name": "a string of round lanterns",
+	"thing": {"name": "string of round lanterns",
+		"parts": [
+			{"shape": "tube", "material": "rope",
+				"path": [[-50.0, -0.0, 0], [-40.0, -4.68, 0], [-30.0, -8.32, 0], [-20.0, -10.92, 0], [-10.0, -12.48, 0],
+					[0.0, -13.0, 0], [10.0, -12.48, 0], [20.0, -10.92, 0], [30.0, -8.32, 0], [40.0, -4.68, 0], [50.0, -0.0, 0]],
+				"radii": [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3], "sides": 4},
+			{"shape": "ball", "material": "lamp", "size": [5, 5.6, 5], "at": [-40.0, -7.88, 0], "start": {"glow": 1.0}},
+			{"shape": "ball", "material": "lamp", "size": [5, 5.6, 5], "at": [-30.0, -11.52, 0], "start": {"glow": 1.0}},
+			{"shape": "ball", "material": "lamp", "size": [5, 5.6, 5], "at": [-20.0, -14.12, 0], "start": {"glow": 1.0}},
+			{"shape": "ball", "material": "lamp", "size": [5, 5.6, 5], "at": [-10.0, -15.68, 0], "start": {"glow": 1.0}},
+			{"shape": "ball", "material": "lamp", "size": [5, 5.6, 5], "at": [0.0, -16.2, 0], "start": {"glow": 1.0}},
+			{"shape": "ball", "material": "lamp", "size": [5, 5.6, 5], "at": [10.0, -15.68, 0], "start": {"glow": 1.0}},
+			{"shape": "ball", "material": "lamp", "size": [5, 5.6, 5], "at": [20.0, -14.12, 0], "start": {"glow": 1.0}},
+			{"shape": "ball", "material": "lamp", "size": [5, 5.6, 5], "at": [30.0, -11.52, 0], "start": {"glow": 1.0}},
+			{"shape": "ball", "material": "lamp", "size": [5, 5.6, 5], "at": [40.0, -7.88, 0], "start": {"glow": 1.0}}]}}

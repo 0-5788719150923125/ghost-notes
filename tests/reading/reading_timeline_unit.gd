@@ -6,6 +6,8 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## Each heading of the words a group, each mark a flag in its own lane where the reader comes to it (each word as long as the
 ## reader says one, a rest a mark asks for counted in), its source its place in the text. Control: words with no marks have none.
+##
+## A reading with no word in it is its rests, as chunks of nothing heard with no gap between them (control: one word, and none is).
 
 const BODY := "# One\n\nHello there friend. <!-- pause: 2 --> Then more words here.\n\n# Two\n\n<!-- heard: phone --> On the line now."
 
@@ -30,6 +32,14 @@ func _initialize() -> void:
 	_ok(Timeline.check(tl).is_empty(), "the timeline has no problems: %s" % ", ".join(Timeline.check(tl)))
 	_ok(ReadingTimeline.of("Just words, and no marks at all.", 0.5).is_empty(),
 		"the control: words with no marks have no timeline")
+	var ask := {"reader": "Ana"}
+	var still: Array = ReadingPlan.make("<!-- action-hold: 14 -->\n\n<!-- action-hold: 6 -->", "", ask)["chunks"]
+	var line := ReadingPlan.timeline(still)
+	_ok(still.size() == 3 and is_equal_approx(line[-1], 20.0)
+		and is_zero_approx(Delivery.gap_before(still, 1, ReadingPanel.SLOT_DEFAULTS)),
+		"nobody speaks, and it is twenty seconds long in %d chunks" % still.size())
+	var said: Array = ReadingPlan.make("<!-- action-hold: 14 -->\n\nHello.", "", ask)["chunks"]
+	_ok(not said.any(func(c: Dictionary) -> bool: return c.has("still")), "the control: one word, and no chunk is still")
 	if _fails == 0:
 		print("reading_timeline_unit: ALL OK")
 		quit(0)

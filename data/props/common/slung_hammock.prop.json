@@ -1,0 +1,22 @@
+{
+	"line": "A cloth hammock slung between two posts. 86 wide, 24 deep and 34 tall: set size. Parts, made nearly white: wood, cloth, rope.",
+	"materials": {
+		"wood": {"kind": "wood", "color": "#e9e0d2", "color2": "#8d7a60", "polish": 0.15, "grain": 3, "bumps": 0.4,
+			"weather": 0.4},
+		"cloth": {"kind": "painted", "color": "#f4efe4", "color2": "#b9ae98", "polish": 0.05},
+		"rope": {"kind": "painted", "color": "#e6d3a6", "color2": "#8c7748", "polish": 0.05}},
+	"name": "a hammock between two posts",
+	"thing": {"name": "hammock between two posts",
+		"parts": [{"shape": "tube", "material": "wood", "path": [[-42, -4, 0], [-40, 34, 0]], "radii": [1.8, 1.8], "sides": 6},
+			{"shape": "tube", "material": "wood", "path": [[42, -4, 0], [40, 34, 0]], "radii": [1.8, 1.8], "sides": 6},
+			{"shape": "loft", "material": "cloth",
+				"path": [[-27, 17, 0], [-18, 11.5, 0], [0, 8.6, 0], [18, 11.5, 0], [27, 17, 0]],
+				"sections": [{"at": 0, "outline": "rect", "size": [10, 0.6]},
+					{"at": 0.5, "outline": "rect", "size": [24, 0.6]},
+					{"at": 1, "outline": "rect", "size": [10, 0.6]}]},
+			{"shape": "tube", "material": "rope", "path": [[-27, 17, -5], [-40, 30, 0]], "radii": [0.3, 0.3], "sides": 4},
+			{"shape": "tube", "material": "rope", "path": [[-27, 17, 0], [-40, 30, 0]], "radii": [0.3, 0.3], "sides": 4},
+			{"shape": "tube", "material": "rope", "path": [[-27, 17, 5], [-40, 30, 0]], "radii": [0.3, 0.3], "sides": 4},
+			{"shape": "tube", "material": "rope", "path": [[27, 17, -5], [40, 30, 0]], "radii": [0.3, 0.3], "sides": 4},
+			{"shape": "tube", "material": "rope", "path": [[27, 17, 0], [40, 30, 0]], "radii": [0.3, 0.3], "sides": 4},
+			{"shape": "tube", "material": "rope", "path": [[27, 17, 5], [40, 30, 0]], "radii": [0.3, 0.3], "sides": 4}]}}

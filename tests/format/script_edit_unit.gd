@@ -35,5 +35,11 @@ func _init() -> void:
 	var stops := by.split(script, true)
 	_ok(stops.size() == 3 and String(stops[1]["text"]).contains("walk: picture 4") and by.split(script).size() == 5,
 		"parted at its moves alone (control: at every mark)")
+	var moves: Array = [{"kind": "stop", "stop": 1, "say": "a"}, {"kind": "stop", "stop": 2, "say": "b"}]
+	var mute := ScriptEdit.joined("garden", moves, null, false, [], [1.0, 1.2])
+	var read_of := by.parse(mute)
+	_ok(mute.count("quiet: 33.0") == 2 and (read_of.get("spoken", []) as Array).is_empty()
+		and String(read_of.get("speakable", "")).count("action-hold: 33") == 2,
+		"nobody speaks: its moves share its length in silence: %s" % mute.replace("\n", " "))
 	print("script_edit_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)

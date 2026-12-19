@@ -203,10 +203,10 @@ static func scripts() -> Array[String]:
 	return out
 
 
-## The scripts of the part keyed [param key]: its own and its card's, whichever it has.
+## The scripts of the part keyed [param key]: its own, its card's and its Props section's, whichever it has.
 static func scripts_of(key: String) -> Array[String]:
 	var out: Array[String] = []
-	for field: String in ["script", "card"]:
+	for field: String in ["script", "card", "props"]:
 		var path := String(Registry.field(PARTS, key, field, "")) if PARTS.has(key) else ""
 		if not path.is_empty():
 			out.append(path)

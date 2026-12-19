@@ -108,12 +108,28 @@ func _build_ui() -> void:
 					grid.add_child(_note(String(Registry.field(Graphics.SETTINGS, key, "other", "")),
 						Registry.blurb(Graphics.SETTINGS, key)))
 
+	if LinkedProcess.possible():
+		_apart(col)
+
 	col.add_child(HSeparator.new())
 	_cost = Label.new()
 	_cost.add_theme_font_size_override("font_size", 10)
 	_cost.add_theme_color_override("font_color", COL_DIM)
 	col.add_child(_cost)
 	_say_cost()
+
+
+## Where the show runs ([StageFront]): a choice of this machine's, for the next launch.
+func _apart(col: VBoxContainer) -> void:
+	var box := CheckBox.new()
+	box.text = "Run the show in a process of its own"
+	box.focus_mode = Control.FOCUS_NONE
+	box.tooltip_text = ("The show is built, played and drawn by a second Ghost Notes out of sight, so nothing it does can hold this "
+		+ "window up. Off, everything runs in this one. Takes effect when Ghost Notes is next started.")
+	box.add_theme_font_size_override("font_size", 12)
+	box.add_theme_color_override("font_color", COL_TEXT)
+	Settings.bind(box, Graphics.SECTION, Graphics.APART, true)
+	col.add_child(box)
 
 
 ## A cell with no choice in it: [param text], dim, [param tip] over it.
@@ -186,11 +202,12 @@ func _say_cost() -> void:
 	if _cost == null:
 		return
 	var ms := Graphics.stage_ms()
-	if Graphics.stage() == null:
+	var away: Vector2i = Graphics.away_cost.get("px", Vector2i.ZERO)
+	if Graphics.stage() == null and away == Vector2i.ZERO:
 		_cost.text = "Nothing is on the stage yet: open a note to see what drawing it costs."
 	elif ms <= 0.0:
 		_cost.text = "The stage is drawn only as it changes: play the note to see what a frame costs."
 	else:
-		var px := Graphics.stage().size
+		var px := away if away != Vector2i.ZERO else Graphics.stage().size
 		_cost.text = "The stage's last frame, %d x %d: %.1f ms on the graphics card (the card alone could draw %d a second)." \
 			% [px.x, px.y, ms, int(1000.0 / ms)]

@@ -139,9 +139,10 @@ HANDED: Dict[str, List[str]] = {
     "show/director": ["world"],
 }
 
-# The scripts in a HANDED folder that are cards a person works, not parts a show mounts: they read the show as the panel does.
+# The scripts in a HANDED folder that are cards a person works, not parts a show mounts: they read the show as the panel does,
+# and so does what they ask it through (`ShowAsked`).
 HANDED_CARDS: List[str] = ["world/cast_rows", "reading/episodes_card",
-                           "world/set_environment", "world/set_inspector", "world/set_seen", "world/hands_heard",
+                           "world/set_environment", "world/set_inspector", "world/set_seen", "world/show_asked", "world/hands_heard",
                                "world/written_rows"]
 
 # The functions a frame runs, by the class they are on (and every class extending it): (class, its frame functions, who calls
@@ -239,6 +240,9 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--successor", "<folder>",
      "Get ready out of sight and take the running app's place, spoken with by files in this folder (`Successor` starts it).",
          False),
+    ("--stage", "", "Build, play and draw the show the running app has open, out of sight, and send it the picture "
+     "(`StageFront` starts it, `StageMain` is it).", True),
+    ("--keeps-nothing", "", "Beside `--stage`: a test started it, so it keeps nothing it makes.", True),
     ("--scene", "<name|N>", "Pin one scene for authoring (by script-name substring or registry index).", False),
     ("--format", "<name>",
      "What the show is carried on for this run: `full` (one scene filling the frame) or `comic` (a comic page). "

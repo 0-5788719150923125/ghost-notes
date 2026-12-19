@@ -1,0 +1,40 @@
+{"label": "A great cave",
+	"blurb": "Deep underground in a very large dry-floored cave: drops falling far apart into still water near and far, a slow hollow air, rock easing very low, a stream a long way down. Nothing alive is heard. Another number is another hall of it.",
+	"salt": "sounds cavern",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
+		"air": {
+			"wind": {"through": "tunnel",
+				"strength": {"roll": [0.15, 0.3]},
+				"gusts": {"roll": [0.15, 0.35]},
+				"level": {"roll": [0.3, 0.5]},
+				"lulls": {"roll": [0.3, 0.6]},
+				"volume": {"roll": [-10, -5]}}},
+		"near_drips": {
+			"drips": {"size": {"roll": [0.3, 0.6]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.1, 0.3]},
+				"width": {"roll": [0.6, 1.0]},
+				"often": {"roll": [0.15, 0.35]},
+				"volume": {"roll": [4, 8]},
+				"tone": {"roll": [0, 0.4]}}},
+		"far_drips": {
+			"drips": {"size": {"roll": [0.4, 0.8]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.7, 0.95]},
+				"width": {"roll": [0.7, 1.0]},
+				"often": {"roll": [0.2, 0.5]},
+				"volume": {"roll": [5, 9]}}},
+		"water": {
+			"stream": {"size": {"roll": [0.2, 0.45]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.8, 0.98]},
+				"width": {"roll": [0.3, 0.7]},
+				"volume": {"roll": [-5, 0]}}},
+		"rock": {
+			"creaks": {"size": {"roll": [0.95, 1.0]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.5, 0.9]},
+				"width": {"roll": [0.5, 1.0]},
+				"often": {"roll": [0.05, 0.2]},
+				"volume": {"roll": [-3, 3]}}}}}

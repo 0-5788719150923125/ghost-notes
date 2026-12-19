@@ -1,0 +1,13 @@
+{"line": "100 of an overhead rail along x, 20 high as made. Parts: body, steel.",
+	"materials": {"body": {"kind": "painted", "color": "#f4f2ee", "polish": 0.72, "wear": 0.12, "color2": "#8b8b8b"},
+		"steel": {"kind": "metal", "color": "#b9bec4", "color2": "#6f757c", "polish": 0.6, "wear": 0.15}},
+	"name": "a length of hung rail",
+	"thing": {"name": "length of hung rail",
+		"parts": [
+			{"shape": "box", "material": "steel", "size": [100, 4, 5], "at": [0.0, 8.0, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "steel", "size": [100, 2, 10], "at": [0.0, 12.0, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "body", "size": [3, 8, 12], "at": [-40.0, 12.0, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "body", "size": [3, 8, 12], "at": [-20.0, 12.0, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "body", "size": [3, 8, 12], "at": [0.0, 12.0, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "body", "size": [3, 8, 12], "at": [20.0, 12.0, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "body", "size": [3, 8, 12], "at": [40.0, 12.0, 0.0], "turn": [0, 0, 0], "round": 0}]}}

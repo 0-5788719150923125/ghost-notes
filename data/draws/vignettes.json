@@ -1,14 +1,29 @@
 {"label": "How an overheard episode is told",
-	"blurb": "How many small stories are overheard in one episode, how many people are in each, and whether they follow one another or cross.",
+	"blurb": "How many small stories are overheard in one episode, how many people are in each, the order they are heard in, and how long nobody speaks between one conversation and the next.",
 	"salt": "vignettes",
 	"gives": {
 		"vignettes": {
-			"one_of": [[{"plots": 1, "people": {"one_of": [[2, 5.0], [3, 2.0], [1, 1.0]]}, "crossing": 0, "touch": 0}, 3.0],
+			"one_of": [
+				[
+					{"plots": 1,
+						"people": {"one_of": [[2, 5.0], [3, 2.0], [1, 1.0]]}, "touch": 0,
+						"order": {
+							"one_of": [["1, 2, 1, 3, 2", 3.0], ["1, 2, 3, 1, 2", 3.0], ["1, 2, 2, 1, 3", 2.0],
+								["1, 2, 1, 2", 2.0], ["1, 1, 2, 3, 1", 1.0], ["1, 2, 3, 2, 1", 2.0]]}}, 3.0],
 				[
 					{"plots": 2, "people": 2,
-						"crossing": {"one_of": [[0, 1.0], [1, 2.0]]},
+						"order": {
+							"one_of": [["1, 2, 1, 2", 3.0], ["1, 2, 2, 1, 2", 3.0], ["1, 1, 2, 1, 2", 2.0],
+								["1, 2, 1, 1, 2", 2.0], ["1, 2, 1, 2, 1", 2.0], ["1, 1, 2, 2", 1.0]]},
 						"touch": {"one_of": [[0, 1.0], [1, 1.0]]}}, 4.0],
 				[
 					{"plots": 3, "people": 2,
-						"crossing": {"one_of": [[0, 2.0], [1, 1.0]]},
-						"touch": {"one_of": [[0, 1.0], [1, 1.0]]}}, 3.0]]}}}
+						"order": {
+							"one_of": [["1, 2, 3, 1, 2, 3", 2.0], ["1, 2, 1, 3, 2, 3", 3.0], ["1, 2, 3, 2, 1, 3", 3.0],
+								["1, 2, 3, 3, 1, 2", 2.0], ["1, 2, 3", 1.0]]},
+						"touch": {"one_of": [[0, 1.0], [1, 1.0]]}}, 3.0]]},
+		"breaks": {"many": [12, 12],
+			"of": {
+				"one_of": [[{"roll": [4, 6], "whole": true}, 4.0],
+					[{"roll": [6, 10], "whole": true}, 4.0],
+					[{"roll": [10, 15], "whole": true}, 1.5]]}}}}

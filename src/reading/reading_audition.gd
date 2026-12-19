@@ -268,7 +268,7 @@ func take(id: int, result: Dictionary) -> void:
 	var i := int(_req[id])
 	_req.erase(id)
 	# kept where this process may keep the author's things (a test reads the cache, never adds to it)
-	var key := "" if Settings.is_read_only() else String(_keys.get(id, ""))
+	var key := String(_keys.get(id, "")) if Settings.keeps_made() else ""
 	_keys.erase(id)
 	_landed(i, String(result.get("wav", "")), result, key)
 	_ask_ahead()

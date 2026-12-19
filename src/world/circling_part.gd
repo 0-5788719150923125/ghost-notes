@@ -48,6 +48,8 @@ const ENDS := 0.06
 ## (m).
 const LEVEL := -0.07
 const OVER_LAND := 0.18
+## How far from a torn piece's side it keeps (cm).
+const PIECE_ROOM := 60.0
 ## How far ahead of the eye on a winding lane it looks (m), and how far off straight a street is before it winds (m).
 const AHEAD_LANE := 0.34
 const STRAIGHT := 0.03
@@ -94,6 +96,7 @@ var _land: Landform = null      # the land under it all
 var _asks_reach := Callable()
 var _asks_land := Callable()
 var _asks_ribbon := Callable()
+var _asks_passes := Callable()
 var _list: Array = []            # the cameras that see the ground as it lies ([method Cameras.over])
 var _shown: ShownShots = null
 var _looks := WindowEye.Looks.new()      # how far it has turned, for an eye in another world ([method eye_looks])
@@ -102,7 +105,7 @@ var _streets_of: Array = []     # ...for these streets and this box
 
 
 ## How an entry is seen: circling the whole, a district or down a street.
-enum Way { WHOLE, DISTRICT, STREET, RIDE }
+enum Way { WHOLE, DISTRICT, STREET, RIDE, PASS }
 
 
 ## A Camera card entry as a frame takes it, worked out once: how it is seen, the street it goes down and what it draws.
@@ -124,6 +127,8 @@ class Taken:
 	var turned := 0.0
 	var draw := 0.0
 	var draw2 := 0.0
+	## How long its turn is seen, its hand-over with it (s): what a pass goes its whole way in ([method timed]).
+	var lasts := 60.0
 	var glide := 0.0
 	var change := Change.FLY
 
@@ -171,6 +176,8 @@ static func outward(s: EyeShot, share: float) -> EyeShot:
 static func clear_of(s: EyeShot, land: Landform) -> EyeShot:
 	if land == null:
 		return s
+	for t in land.torn:
+		_clear_of_piece(s, t)
 	var ground := land.height_at(s.eye.x * 100.0, s.eye.z * 100.0) * 0.01 + OVER_LAND
 	var over := s.eye.y - ground
 	if over < OVER_LAND * 2.0:
@@ -179,6 +186,26 @@ static func clear_of(s: EyeShot, land: Landform) -> EyeShot:
 		s.eye.y += up
 		s.at.y += up
 	return s
+
+
+# Shot `s` kept out of the piece of land torn out over a crater: by its side it is moved away from it, its look with it, eased in as it
+# nears.
+static func _clear_of_piece(s: EyeShot, t: TornLand) -> void:
+	if not t.has_piece():
+		return
+	var eye := s.eye * 100.0
+	var edge := t.on_piece(eye.x, eye.z) + PIECE_ROOM
+	var top := t.top_at(eye.x, eye.z)
+	var tall := t.thick + PIECE_ROOM * 2.0
+	# (how much of the way up and down its side the eye is: whole beside it, none a room over its turf or under its point)
+	var beside := smoothstep(top + PIECE_ROOM * 2.0, top + PIECE_ROOM, eye.y) * smoothstep(top - tall, top - tall * 0.7, eye.y)
+	if edge <= -PIECE_ROOM or beside <= 0.0:
+		return
+	var way := Vector2(eye.x, eye.z) - t.middle
+	way = way.normalized() if way.length() > 0.01 else Vector2.RIGHT
+	var by := way * PIECE_ROOM * log(1.0 + exp(edge / PIECE_ROOM * 2.0)) * 0.5 * beside * 0.01
+	s.eye += Vector3(by.x, 0.0, by.y)
+	s.at += Vector3(by.x, 0.0, by.y)
 
 
 ## How far round a camera at [param speed] (°/s) has gone [param held] seconds into its turn, coming up to that speed from still
@@ -410,6 +437,10 @@ static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, street
 			k.ribbon = ribbon
 		"ride":
 			k.entry = {}
+		"pass" when entry.get("line") is PackedVector3Array:
+			k.way = Way.PASS
+		"pass":
+			k.entry = {}
 	return k
 
 
@@ -448,6 +479,8 @@ static func at_place(k: Taken, place: int, places: int, seed: int, box: AABB, st
 		Way.RIDE:
 			var off := float((place + 1) / 2) * (1.0 if place % 2 == 1 else -1.0) * PLACE_ALONG * k.ribbon.width
 			k.entry = k.entry.merged({"along": clampf(Cameras.value(k.entry, "along") + off, k.ribbon.from, k.ribbon.to)}, true)
+		Way.PASS:
+			pass
 		_:
 			if not k.entry.is_empty():
 				k.entry = k.entry.merged({"start": Cameras.value(k.entry, "start") + round * 360.0}, true)
@@ -470,6 +503,22 @@ static func taken_at(turns: Cameras.Turns, places: int, seed: int, box: AABB, st
 	return out
 
 
+## Each of [param takes] told how long it is seen, its turns beginning as [param starts] says ([method Cameras.turn_starts]) in a show
+## [param length] seconds long.
+static func timed(takes: Array[Taken], starts: Array, length: float) -> void:
+	for i in starts.size():
+		var at: Array = starts[i]
+		var k := takes[int(at[1])]
+		k.lasts = maxf((float((starts[i + 1] as Array)[0]) + k.glide if i + 1 < starts.size() else length) - float(at[0]), 1.0)
+
+
+## The cameras of [param list] that see a world with the ways through it [param passes] ([method Passes.of]), hung on a ribbon or not:
+## its passes among them, or alone.
+static func with_passes(list: Array, passes: Dictionary, ribbon: bool) -> Array:
+	var ways: Array = passes.get("list", [])
+	return ways if bool(passes.get("only", false)) else Cameras.over(list, ribbon) + ways
+
+
 ## Each of [param list]'s entries as a frame takes it ([method taken_of]).
 static func taken(list: Array, seed: int, box: AABB, streets: Array, width := 2.6, ribbon: Ribbon = null) -> Array[Taken]:
 	var out: Array[Taken] = []
@@ -490,6 +539,8 @@ static func of_taken(t: float, since: float, k: Taken, box: AABB, width := 2.6, 
 				k.winds, box.size.y * LOW_SHARE)
 		Way.RIDE:
 			return ride(t - since, k.entry, k.ribbon)
+		Way.PASS:
+			return Passes.shot((t - since) / maxf(k.lasts, 0.1), k.entry)
 		_:
 			s = shot(t, k.entry, box, width, since, k.fit, k.turned)
 	if not far:
@@ -622,6 +673,8 @@ func took_parts() -> void:
 	_asks_land = Callable(lands, "land_under") if lands != null else Callable()
 	var ribbons: Object = format.answerer("ribbon_under")
 	_asks_ribbon = Callable(ribbons, "ribbon_under") if ribbons != null else Callable()
+	var ways_in: Object = format.answerer("world_passes")
+	_asks_passes = Callable(ways_in, "world_passes") if ways_in != null else Callable()
 	_asks_reach = Callable(lands, "world_reach") if lands != null and format.answerer("world_reach") == lands else Callable()
 
 
@@ -725,13 +778,17 @@ func after_advance(_delta: float) -> void:
 		_starts_of = of
 		_streets_of = [streets, box]
 		var ribbon := _asks_ribbon.call() as Ribbon if _asks_ribbon.is_valid() else null
-		var turns := Cameras.story_turns(Cameras.over(list, ribbon != null), length, _seed, story, places)
+		var passes: Dictionary = _asks_passes.call() if _asks_passes.is_valid() else {}
+		var alone := bool(passes.get("only", false))
+		var turns := Cameras.story_turns(with_passes(list, passes, ribbon != null), length, _seed,
+			story if not alone else PackedVector3Array(), places if not alone else 0)
 		_list = turns.list
 		_starts = turns.starts
 		_length = turns.length
 		_reach = float(_asks_reach.call()) if _asks_reach.is_valid() else 0.0
 		_land = _asks_land.call() as Landform if _asks_land.is_valid() and _reach > 0.0 else null
 		_takes = taken_at(turns, places, _seed, box, streets, _width, ribbon)
+		timed(_takes, _starts, _length)
 		fitted(_takes, ribbon, box, _starts, _length, _width, _reach > 0.0)
 		_shown = null
 		if length > 0.0 and box.size.length() > 0.0 and not _starts.is_empty():
@@ -776,7 +833,7 @@ func after_advance(_delta: float) -> void:
 	cam.fov = s.fov
 	# (the tilt-shift sheet hangs inside the near plane's reach: nearer than it, the sheet is clipped away)
 	cam.near = sheet * 0.4
-	cam.far = maxf(maxf(s.eye.distance_to(s.at) * 6.0, 10.0), _reach * 1.5)
+	cam.far = maxf(maxf(s.eye.distance_to(s.at) * 6.0, 10.0), maxf(_reach, box.size.length()) * 1.5)
 	if _mini != null:
 		_mini.far = sheet
 		_mini.before(s, _aspect)

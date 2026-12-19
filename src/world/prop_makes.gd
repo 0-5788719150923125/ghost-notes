@@ -354,7 +354,7 @@ static func own_of(role: String, told := {}) -> Dictionary:
 
 ## THE EVERYDAY THINGS shipped for any scene to stand (data/props/common/: a barrel, a stall, a flag on its pole), each a prop
 ## file of its own, life size and of few triangles: its key (its file's name) -> its `line`, what it is in a few words. A
-## distribution copies one by its key ([method DistributedPart.make_for]); any choice may name one (`{shipped}`).
+## distribution copies one by its key ([method make_for]); any choice may name one (`{shipped}`).
 static func common() -> Dictionary:
 	_owns_lock.lock()
 	if _common.is_empty():
@@ -667,3 +667,33 @@ static func surface_for(role: String, choice: Dictionary) -> Dictionary:
 	_surfaces[key] = surf
 	_surfaces_lock.unlock()
 	return surf
+
+
+# --- what a plan adds -------------------------------------------------------------------------------
+
+## The things a distribution may name, in the order the plan [param adds] them (`{thing, words}` each, those of role [param
+## role]): each `{key, words}` under the key the set plays it by.
+static func members_of(adds: Array, role := "member") -> Array:
+	var out: Array = []
+	for a: Variant in adds:
+		if a is Dictionary and String((a as Dictionary).get("thing", "")) == role:
+			var n := out.size() + 1
+			out.append({"key": role if n == 1 else "%s_%d" % [role, n], "words": String((a as Dictionary).get("words", ""))})
+	return out
+
+
+## The make playing member [param key] among the set's [param makes] (`{key: choice}`): the one brought for the plan's words for
+## it ([param adds]) wherever it stands - a make carried from an episode before moves the keys the rest stand by - else its key's;
+## else the everyday thing of that name ([method common]); {} for none.
+static func make_for(key: String, makes: Dictionary, adds: Array, role := "member") -> Dictionary:
+	for m: Dictionary in members_of(adds, role):
+		if String(m["key"]) != key:
+			continue
+		for k: Variant in makes:
+			var c: Variant = makes[k]
+			if c is Dictionary and not (c as Dictionary).is_empty() and valid(c) \
+				and String((c as Dictionary).get("asked", "")) == String(m["words"]):
+				return c
+	if makes.get(key) is Dictionary and not (makes[key] as Dictionary).is_empty() and valid(makes[key]):
+		return makes[key]
+	return {"shipped": key} if common().has(key) else {}

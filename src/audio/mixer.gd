@@ -48,6 +48,9 @@ const MUFFLE_TO := 450.0
 const DRIFT := 0.12
 const MOVIE_JUMP := 0.5
 
+## The track everything is heard through.
+const MASTER := &"master"
+
 static var _built := false
 static var _effects := {}        # track -> {effect -> the AudioEffect on its bus}
 static var _analyzer: AudioEffectSpectrumAnalyzerInstance = null
@@ -207,7 +210,13 @@ static func _set_volume(track: StringName) -> void:
 		float(_levels.get(track, 0.0)) + float(_fades.get(track, 0.0)))
 
 
-## Each ear's peak on track [param track] now (dBFS, after its effects), as the engine measures it.
+## Each ear's peak on everything another process plays for this one ([StageFront]), as it said last (dBFS).
+static var heard_away := Vector2.ONE * -80.0
+
+
+## Each ear's peak on track [param track] now (dBFS, after its effects), as the engine measures it - all that is heard, with what
+## another process plays.
 static func peak(track: StringName) -> Vector2:
 	var idx := AudioServer.get_bus_index(bus(track))
-	return Vector2(AudioServer.get_bus_peak_volume_left_db(idx, 0), AudioServer.get_bus_peak_volume_right_db(idx, 0))
+	var here := Vector2(AudioServer.get_bus_peak_volume_left_db(idx, 0), AudioServer.get_bus_peak_volume_right_db(idx, 0))
+	return here.max(heard_away) if track == MASTER else here

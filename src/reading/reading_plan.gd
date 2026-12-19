@@ -140,6 +140,8 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 			if not heard.is_empty():
 				(c as Dictionary)["heard"] = heard
 		out.append_array(chunks)
+	if out.is_empty() and from_sentence == 0:
+		out = stilled(body, String(ask.get("reader", "")))
 	var trimmed := trim_to_outro(out, float(ask.get("outro", 0.0)))
 		# what the script needs fixing, for the line someone is looking at with their hand on Play: TextNorm has already
 		# warned into the log, but a macro with no default is words missing from a reading about to be made
@@ -151,6 +153,24 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 			% [unknown.size(), ", ".join(PackedStringArray(unknown))]
 		note = said if note.is_empty() else note + "; " + said
 	return {"chunks": trimmed["chunks"], "note": note, "fade": trimmed["fade"], "sentences": sentence_no}
+
+
+## The most seconds of a reading nobody speaks in that are one chunk: where it may be begun from, and how far ahead it is made.
+const STILL_CHUNK := 8.0
+
+
+## [param body] with no word to say in it: the rests it writes ([method Manuscript.action_hold]) as chunks of nothing heard, each
+## `still` seconds long ([method VoiceHost.request] makes them with no host), in [param who]'s turn. Empty where it has no rest.
+static func stilled(body: String, who: String) -> Array:
+	var left := 0.0
+	for m in Manuscript._rx(Manuscript.ACTION_HOLD).search_all(Manuscript.strip_frontmatter(body)):
+		left += float(m.get_string(1))
+	var out: Array = []
+	while left > 0.05:
+		var long := minf(left, STILL_CHUNK)
+		out.append({"tokens": [], "words": [], "holds": [], "speaker": who, "still": snappedf(long, 0.001)})
+		left -= long
+	return out
 
 
 ## Every word [param source]'s `say:` marks tell ([constant Manuscript.SAY]): the note's own, for [method passages]' `said`.
@@ -799,7 +819,7 @@ static func timeline(chunks: Array) -> PackedFloat32Array:
 			if h is Dictionary:
 				rest += float((h as Dictionary).get("sec", 0.0))
 		at += maxf(0.2, float(((c as Dictionary).get("words", []) as Array).size())
-			* Manuscript.VOICE_WORD + rest)
+			* Manuscript.VOICE_WORD + rest + float((c as Dictionary).get("still", 0.0)))
 	out.append(at)
 	return out
 

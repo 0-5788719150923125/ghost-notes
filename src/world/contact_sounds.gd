@@ -318,7 +318,7 @@ func _jumped_to_unmade() -> void:
 		for k: Variant in keys:
 			_making.erase(k)
 			_inflight.erase(k)
-			Files.remove(ProjectSettings.globalize_path(wav_of(String(k))) + ".part")
+			Files.remove(ProjectSettings.globalize_path(wav_of(String(k))) + _part())
 
 
 var _pumped_at := 0.0
@@ -417,12 +417,13 @@ func _make(keys: Array) -> void:
 			_failed[String(k)] = fail
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root))
-	var stem := ProjectSettings.globalize_path(wav_of(String(keys[0]))).get_basename()
+	var stem := ProjectSettings.globalize_path(wav_of(String(keys[0]))).get_basename() + ".%d" % OS.get_process_id()
 	var batch: Array = []
 	for k: Variant in keys:
 		var spec := (_specs[String(k)] as Dictionary).duplicate()
 		spec["seed"] = String(k).hex_to_int() % 99991
 		spec["out"] = ProjectSettings.globalize_path(wav_of(String(k)))
+		spec["part"] = _part()
 		batch.append(spec)
 	if not Files.write_text(stem + ".spec.json", JSON.stringify({"batch": batch, "done": stem + ".done.json"})).is_empty():
 		for k: Variant in keys:
@@ -438,10 +439,15 @@ func _make(keys: Array) -> void:
 		_inflight[String(k)] = true
 
 
+## What a sound still being written is called after its own name: this process's alone, as another may be making the same.
+static func _part() -> String:
+	return ".%d.part" % OS.get_process_id()
+
+
 ## Whether this session may make sounds where they are kept: a read-only one (a test, an export) uses only those already
 ## made, unless [member root] was moved aside for it.
 static func writable() -> bool:
-	return root != ROOT or Files.authors_writable()
+	return root != ROOT or Files.made_writable()
 
 
 ## Whether sound [param key] is as ready as it will be: made, or known not to be makeable.

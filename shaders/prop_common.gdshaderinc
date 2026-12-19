@@ -57,6 +57,9 @@ uniform float copy_window_glow = 2.0;
 // way it faces, and whether its ground is bent through space (cloth_wind.gdshaderinc). It is held at its copy's CUSTOM0
 #ifdef CLOTH
 #include "res://shaders/cloth_wind.gdshaderinc"
+#include "res://shaders/wanders.gdshaderinc"
+// Whether it is a wing of a thing that wanders
+uniform bool wing = false;
 // A bell ([method InstancedProps.hang]): where it hangs from, and whether it is one.
 uniform vec4 hung = vec4(0.0);
 uniform vec4 cloth = vec4(0.0);
@@ -244,6 +247,10 @@ void vertex() {
 		vec3 hung_v = VERTEX;
 		vec3 hung_n = NORMAL;
 		swing_by(hung, own_n, hung_v, hung_n);
+		wandered(MODEL_MATRIX, own_n, wing, hung_v, hung_n);
+		float flash = wander_lit(own_n);
+		inst_glow *= flash;
+		inst_lit *= flash;
 		VERTEX = hung_v;
 		NORMAL = hung_n;
 #endif

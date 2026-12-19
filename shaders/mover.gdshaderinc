@@ -19,12 +19,43 @@ uniform vec2 drift = vec2(0.0);
 uniform float rate = 0.1;     // turns a second
 uniform float far = 60.0;     // meters past which it is not drawn
 uniform float copy_glow = 1.0;
+// A figure's walk (LivingFigures.Gait): each of its `gait_bones` as three texels a moment, `gait_frames` of them to a cycle, which
+// carries one of its size `gait_goes` meters
+uniform sampler2D gait : filter_nearest, repeat_disable;
+uniform int gait_frames = 0;
+uniform float gait_goes = 1.0;
+uniform float gait_tall = 1.8;
+#ifdef GHOST
+uniform float how_ghostly = 1.0;
+varying flat float its_own;
+varying float up_it;
+#include "res://shaders/ghostly.gdshaderinc"
+#endif
 
 varying flat vec3 tint;
 varying flat vec4 own;
 varying flat float shine;
 varying vec3 wp;
 varying flat float life;
+
+// A point and its normal as the bones near it have them at moment `f` of the walk
+void walked(inout vec3 v, inout vec3 n, float f, vec4 bones, vec4 much) {
+	f = fract(f) * float(gait_frames);
+	int a = int(f) % gait_frames;
+	int b = (a + 1) % gait_frames;
+	float k = fract(f);
+	vec4 r0 = vec4(0.0);
+	vec4 r1 = vec4(0.0);
+	vec4 r2 = vec4(0.0);
+	for (int i = 0; i < 4; i++) {
+		int x = int(bones[i] + 0.5) * 3;
+		r0 += much[i] * mix(texelFetch(gait, ivec2(x, a), 0), texelFetch(gait, ivec2(x, b), 0), k);
+		r1 += much[i] * mix(texelFetch(gait, ivec2(x + 1, a), 0), texelFetch(gait, ivec2(x + 1, b), 0), k);
+		r2 += much[i] * mix(texelFetch(gait, ivec2(x + 2, a), 0), texelFetch(gait, ivec2(x + 2, b), 0), k);
+	}
+	v = vec3(dot(r0, vec4(v, 1.0)), dot(r1, vec4(v, 1.0)), dot(r2, vec4(v, 1.0)));
+	n = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
+}
 
 vec3 way_at(float first, float count, float d, bool round) {
 	float f = d / pace;
@@ -49,6 +80,12 @@ void vertex() {
 	life = 0.0;
 	vec3 w;
 	vec3 n;
+	vec3 stood = VERTEX;
+	vec3 faced = NORMAL;
+#ifdef GHOST
+	its_own = mine;
+	up_it = VERTEX.y / gait_tall;
+#endif
 	if (how == 0) {
 		// (the copy's transform holds its numbers, not where it stands: Movers.travelling)
 		vec3 size = vec3(MODEL_MATRIX[0][0], MODEL_MATRIX[0][1], MODEL_MATRIX[0][2]);
@@ -63,7 +100,10 @@ void vertex() {
 		float s = speed < 0.0 ? -1.0 : 1.0;
 		float ends = min(0.06, total * 0.15);
 		float there = round ? 1.0 : smoothstep(0.0, ends, d) * smoothstep(0.0, ends, total - d);
-		vec3 v = VERTEX * size * there;
+		if (gait_frames > 0) {
+			walked(stood, faced, d * s / (gait_goes * size.y) + mine * 7.0, CUSTOM1, CUSTOM2);
+		}
+		vec3 v = stood * size * there;
 		float beat = sin((t * flap + mine) * 6.28318) * step(0.001, flap) * step(0.0, sin(t * 0.35 + mine * 40.0) + 0.55);
 		v.y += abs(v.x) * beat * flap_deep;
 		// each part of it over its own place on the way, so what is long bends round a bend
@@ -74,7 +114,7 @@ void vertex() {
 		vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
 		vec3 up = cross(fwd, x);
 		w = p + x * (v.x - side) + up * v.y + vec3(0.0, lift + bob * sin(t * 1.7 + mine * 70.0), 0.0);
-		n = x * NORMAL.x / max(size.x, 1e-5) + up * NORMAL.y / max(size.y, 1e-5) + fwd * NORMAL.z / max(size.z, 1e-5);
+		n = x * faced.x / max(size.x, 1e-5) + up * faced.y / max(size.y, 1e-5) + fwd * faced.z / max(size.z, 1e-5);
 	} else if (how == 1) {
 		life = fract(t / seconds + mine);
 		vec3 at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -104,6 +144,12 @@ void fragment() {
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.3;
 	EMISSION = pow(own.rgb, vec3(2.2)) * tint * (own.a * 8.0 + shine) * 1.6;
+#ifdef GHOST
+	float facing = abs(dot(normalize(cross(dFdy(VERTEX), dFdx(VERTEX))), VIEW));
+	ALBEDO = mix(ghost_light(pow(own.rgb, vec3(2.2)), tint, facing, 1.0) * (1.0 + shine), pow(own.rgb, vec3(2.2)) * 2.4, min(own.a * 1.2, 1.0));
+	EMISSION = vec3(0.0);
+	ALPHA = max(ghost_there(facing, up_it, its_own, show_clock(), how_ghostly), min(own.a, 1.0) * 0.8);
+#endif
 #ifdef SOFT
 	// (what rises has no edge: thick where it is looked into, thinner as it goes)
 	float into = clamp(dot(NORMAL, VIEW), 0.0, 1.0);

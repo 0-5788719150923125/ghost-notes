@@ -430,6 +430,11 @@ NOW: beat {{k}}, "{{position}}" - {{asks}}.
 {{#cast}}
 HEARD IN THIS BEAT, and nobody else: {{cast}}. Open on the cue of whoever speaks first.
 {{> small_stories}}
+{{#after_break}}
+ABOUT {{after_break}} SECONDS PASS BEFORE IT WITH NOBODY SPEAKING, put in by itself: never write a pause there. What was said
+before that is over. This is another conversation, at another time, begun before we came to it: its first line answers something
+we did not hear, and is never a reply to the last beat, even where the same people speak.
+{{/after_break}}
 {{/cast}}
 {{#work_acts}}
 {{> work_list}}

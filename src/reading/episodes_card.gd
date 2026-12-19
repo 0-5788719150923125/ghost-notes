@@ -188,7 +188,7 @@ func _follow_panel() -> void:
 	reading.things.changed.connect(_owe.unbind(3))
 	if _text != null:
 		_text.text_changed.connect(_owe)
-	reading.ready.connect(func() -> void:
+	reading.came_up.connect(func() -> void:
 		if _doc.is_sync() and not _has_block():
 			_knobs = KNOBS.duplicate(true)
 		_open_episode(), CONNECT_ONE_SHOT)
@@ -794,7 +794,7 @@ func _delete_episode(ep: Episode) -> void:
 		take.leave()
 		chorus.leave()
 	reading.episode_left(_feed_of(ep))
-	if _playing_dir() == ep.dir:
+	if reading.episode_shown() == ep.dir:
 		reading.stop_speaking()
 	var err := ep.trash()
 	if not err.is_empty():
@@ -807,13 +807,6 @@ func _delete_episode(ep: Episode) -> void:
 	else:
 		_fill_list()
 	tell("Episode #%d is in the system trash." % ep.seed)
-
-
-# The folder of the episode the reading on the stage is of, "" for none.
-func _playing_dir() -> String:
-	var shown: Variant = reading.subtitles.get("document") if reading.reading_live() and is_instance_valid(reading.subtitles) \
-		else null
-	return str(DataPath.at(shown, [block_key, "dir"], ""))
 
 
 func _refresh() -> void:

@@ -31,6 +31,8 @@ uniform vec4 lanes_rect = vec4(0.0);
 // ...and the same over all of the country they go on into, coarser
 uniform sampler2D lanes_far : filter_linear, repeat_disable;
 uniform vec4 lanes_far_rect = vec4(0.0);
+// How much of them shows on this mesh: 0 a piece of land hung over the ground they cross.
+instance uniform float trodden = 1.0;
 // How thickly things stand over each place (0 to 1), over a rectangle of the world (meters): what grows or is built close shades the
 // ground and litters it
 uniform sampler2D cover : filter_linear, repeat_disable;
@@ -240,7 +242,7 @@ void fragment() {
 	}
 	// the lanes, over it all
 	float at_edge;
-	float on = lane_at(p, fine, px, at_edge) * (1.0 - smoothstep(0.1, 0.6, crag)) * (1.0 - smoothstep(0.55, 0.9, slope));
+	float on = trodden * lane_at(p, fine, px, at_edge) * (1.0 - smoothstep(0.1, 0.6, crag)) * (1.0 - smoothstep(0.55, 0.9, slope));
 	if (on > 0.0) {
 		vec3 earth = path * (0.72 + 0.5 * fine) * (0.85 + 0.3 * patches(p, 0.5, px, 97u));
 		c = mix(c, earth, on * mix(1.0, 0.82, worn));

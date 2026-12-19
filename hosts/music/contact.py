@@ -903,13 +903,13 @@ def heard(x: np.ndarray) -> dict:
             "frames": frames, "columns": ["s", "left_db", "right_db", "balance_db", "brightness_hz"]}
 
 
-def write_wav(path: str, x: np.ndarray, seed: int = 0) -> None:
-    """16-bit stereo at RATE, dithered (a quiet tail never turns to steps)."""
+def write_wav(path: str, x: np.ndarray, seed: int = 0, part: str = ".part") -> None:
+    """16-bit stereo at RATE, dithered (a quiet tail never turns to steps), written beside itself as `part` until whole."""
     rng = np.random.default_rng([seed, 9])
     tpdf = (rng.random(x.shape) - rng.random(x.shape)) / 32768.0
     pcm = (np.clip(x + tpdf, -1.0, 1.0).T * 32767.0).astype("<i2")
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    tmp = path + ".part"
+    tmp = path + part
     with wave.open(tmp, "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)
@@ -926,13 +926,15 @@ def make_one(spec: dict) -> dict:
             raise ValueError(why)
         layers = {}
         x = render(spec, layers)
-        write_wav(str(spec["out"]), x, int(spec.get("seed", 0)))
+        # (each app that asks says its own: two may make the same sound at once)
+        part = str(spec.get("part", ".part"))
+        write_wav(str(spec["out"]), x, int(spec.get("seed", 0)), part)
         h = heard(x)
         h["layers"] = layers
         # what it sounds like, beside it: whoever tunes it hears it from there
         side = Path(str(spec["out"])).with_suffix(".heard.json")
-        side.with_suffix(".part").write_text(json.dumps(h))
-        side.with_suffix(".part").replace(side)
+        side.with_suffix(part).write_text(json.dumps(h))
+        side.with_suffix(part).replace(side)
         return {"ok": True, "wav": str(spec["out"]), "seconds": round(x.shape[1] / RATE, 3), "heard": h}
     except Exception as exc:  # the app shows why
         traceback.print_exc()

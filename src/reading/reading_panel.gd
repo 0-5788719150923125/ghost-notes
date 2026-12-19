@@ -35,6 +35,9 @@ var end_stream: Callable
 ## bool`, false when it would not load ([method kept_take]). Optional: without it a reading
 ## is always said live.
 var begin_take: Callable
+## Set by main: the reading is said and shown in another process ([StageFront]), `(word: StringName, what: Dictionary) -> int` what
+## is sent there; invalid where it is said here. Then this panel puts nothing on its own stream, and conducts nothing.
+var away := Callable()
 
 var _marks_dock: TimelineDock = null
 var _marks_btn: Button = null
@@ -290,6 +293,10 @@ const SEEK_SETTLE := 0.4
 
 
 func _ready() -> void:
+	_spread = away.is_valid() and (spreads_in_tests or not ShowFeed.render_waits())
+	up = false
+	set_process(false)
+	_frame_ms = Time.get_ticks_msec()
 	layer = 10
 	DirAccess.make_dir_recursive_absolute(TAKE_DIR)
 	_block_cards[Things.KEY] = things
@@ -300,7 +307,7 @@ func _ready() -> void:
 		if not _things_due:
 			_things_due = true
 			_publish_things.call_deferred())
-	_build_panel()
+	await _build_panel()
 		# Nothing to render without something to be seen in: a voice alone has no export button, as a song alone has
 		# none (released on the way out, keyed - see Chrome._export_claims)
 	var ch := Shell.of(self)
@@ -315,7 +322,7 @@ func _ready() -> void:
 	_host.refused.connect(func(id: int, _why: String) -> void:
 		if _stream.live() and _stream.owns(id):
 			_stream.refused(id))
-	_load_persisted()
+	await _load_persisted()
 	# ...deferred: the cards open what they show on this panel's `ready`, which ends any walk on the episode shown
 	if not _walk_carried.is_empty():
 		if _walk_carried == note_path:
@@ -325,7 +332,31 @@ func _ready() -> void:
 	_host.start()
 		# The reading conducts: registered while the panel is up, so the transport shows a Play before anything has
 		# been read, and released in _exit_tree.
-	Spectrum.conduct(self, transport_hooks())
+	if not away.is_valid():
+		Spectrum.conduct(self, transport_hooks())
+	set_process(true)
+	up = true
+	came_up.emit()
+
+
+## Whether the panel stands whole, every card told what the note says of it, and said once as it comes to ([method _ready]).
+var up := true
+signal came_up
+
+## How long the panel is built for in one frame, where it is built over several: where the show plays in a process of its own, so
+## the window never holds still. Anywhere else it stands as it enters the tree. Until it is [member up] nothing of it is written.
+const BUILD_MS := 8
+## A test's: the panel built over frames as the app builds it.
+static var spreads_in_tests := false
+var _spread := false
+var _frame_ms := 0
+var _laid := {}          # block key -> true, told its card ahead of the document being taken in
+
+
+func _breath() -> void:
+	if _spread and Time.get_ticks_msec() - _frame_ms >= BUILD_MS:
+		await get_tree().process_frame
+		_frame_ms = Time.get_ticks_msec()
 
 
 ## Every frame: the autosave, the audition, and the reading's ring ([method ReadingStream.tick]).
@@ -355,12 +386,12 @@ func _exit_tree() -> void:
 	var ch := Shell.of(self)
 	if ch != null:
 		ch.release_export(&"reading")
-	if _dirty:
+	if _dirty and up:
 		_persist()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and _dirty:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _dirty and up:
 		_persist()
 
 
@@ -409,6 +440,8 @@ func _transport_play() -> void:
 ## after Stop, and once an edit has settled ([constant CUE_SETTLE_MS] with nothing touched) - a cue of words since changed is put
 ## up again. Tried once for each edit and each Stop, so words with nothing to say are not planned every frame.
 func _cue_tick() -> void:
+	if away.is_valid():
+		return
 	var cued := _stream.cued
 	if not cued and (_stream.has_reading() or _stream.playback != null or _stream.planning()):
 		return
@@ -462,6 +495,7 @@ func _build_panel() -> void:
 		# heading, in the families' order: the text, what produces it, the voice, the picture, the Look.
 	_panel.card_prefix = _section
 	_panel.add_component_row(_has, _attach)
+	await _breath()
 	_build_source(_panel.add_card("copies", "Copies", &"paper"))
 	# the transport's rail seeks by sentence, once a drag settles (see ReadingStream.seek)
 	_seek_timer = Timer.new()
@@ -470,10 +504,10 @@ func _build_panel() -> void:
 	_seek_timer.timeout.connect(_stream.seek_now)
 	add_child(_seek_timer)
 		# what produces the text comes before the voice that reads it (a table show's episodes, on the Copies card)
-	_note_cards(true)
+	await _note_cards(true)
 		# the rest are the note's: the Voice ([VoiceCard], the cast this panel reads), the Format, the
 		# Look, the bookends...
-	_note_cards(false)
+	await _note_cards(false)
 		# ...a Sound's song laid under the reading, over whichever bed the cards handed ([SongUnder])
 	if _song_card != null:
 		bed = SongUnder.new(_song_card, bed)
@@ -484,10 +518,12 @@ func _build_panel() -> void:
 	if _attached.has("youtube"):
 		_add_youtube()
 		# ...what it sets down ([PropsCard]): a card only while some component stands props
+	await _breath()
 	_panel.add_card("props", "Props", &"format", "", PropsCard.BLURB).add_child(PropsCard.new(func() -> Array: return prop_sections, things))
 		# ...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open
 	_panel.add_card("timeline", "Timeline", &"picture", "", TimelineList.BLURB).add_child(TimelineList.new())
 	# ...and what is made for all of it, last of them: found in one place on every note, asked again as what it shows moves
+	await _breath()
 	_pipeline.put_on(_panel)
 	# ...the show audit last in it, once what an export plays is made ([AuditSteps])
 	_audit = AuditSteps.of({"feed": episode_feed, "note": func() -> String: return note_path, "blocked": export_blocked,
@@ -550,8 +586,12 @@ func _note_cards(producers: bool) -> void:
 	for key: Variant in _hosted():
 		if (StringName(Registry.field(Components.REGISTRY, key, "family", &"")) == &"producer") == producers:
 			only.append(key)
-	with["only"] = only
-	var built := NoteCards.build(_panel, have, with)
+	var built := {}
+	for one: Variant in NoteCards.KEYS:
+		if have.has(one) and only.has(one):
+			await _breath()
+			with["only"] = [one]
+			built.merge(NoteCards.build(_panel, have, with))
 	for key: Variant in built:
 		_add_block(built[key])
 		if built[key] is SoundCard:
@@ -689,6 +729,9 @@ func _detach(key: String) -> void:
 func _rewrite(write: Callable) -> void:
 	if note_path.is_empty() or not reopen.is_valid():
 		_set_status("⚠  That needs a note - this panel was opened without one.")
+		return
+	if not up:
+		_set_status("The note is still opening.")
 		return
 	if not _doc.settle():
 		return
@@ -1006,6 +1049,8 @@ func status(text: String) -> void:
 ## What is on the stream no longer matches what would be read now: the next Play reads it again.
 func mark_stale() -> void:
 	_stream.mark_stale()
+	if away.is_valid():
+		away.call(&"stale", {})
 
 
 ## Something of the panel's changed: it is written to [Settings] once the typing stops.
@@ -1018,7 +1063,9 @@ func touch() -> void:
 ## unless [param only_present]): every card's one way to a show that plays ([method LiveDocument.publish]). Nothing where nothing
 ## plays.
 func publish_live(key: String, part: Dictionary, only_present := false) -> void:
-	if subtitles != null and is_instance_valid(subtitles):
+	if away.is_valid():
+		away.call(&"live", {"key": key, "part": part, "how": &"present" if only_present else &"over"})
+	elif subtitles != null and is_instance_valid(subtitles):
 		LiveDocument.publish(subtitles, key, part, only_present)
 
 
@@ -1042,8 +1089,41 @@ func things_shown() -> Array:
 ## The document's block [param key] replaced whole for the playing show ([method LiveDocument.publish_block]), with the maps of
 ## each thing's values a show reads by name in it laid over it ([method Things.laid]).
 func publish_live_block(key: String, block: Dictionary) -> void:
-	if subtitles != null and is_instance_valid(subtitles):
-		LiveDocument.publish_block(subtitles, key, things.laid({key: block}).get(key, {}))
+	var laid: Dictionary = things.laid({key: block}).get(key, {})
+	if away.is_valid():
+		away.call(&"live", {"key": key, "part": laid, "how": &"whole"})
+	elif subtitles != null and is_instance_valid(subtitles):
+		LiveDocument.publish_block(subtitles, key, laid)
+
+
+## The folder of the episode the reading on the stage is of, wherever it plays, "" for none.
+func episode_shown() -> String:
+	if away.is_valid():
+		return String(Director.away.state.get("episode", "")) if Director.away != null else ""
+	var shown: Variant = subtitles.get("document") if reading_live() and is_instance_valid(subtitles) else null
+	return str(DataPath.at(shown, ["table", "dir"], ""))
+
+
+## What another process's panel published ([member away]), handed to the show playing here: [param how] is `whole` (the block
+## replaced), `over` (laid over it) or `present` (only where there is one).
+func publish_laid(key: String, part: Dictionary, how: StringName) -> void:
+	if subtitles == null or not is_instance_valid(subtitles):
+		return
+	if how == &"whole":
+		LiveDocument.publish_block(subtitles, key, part)
+	else:
+		LiveDocument.publish(subtitles, key, part, how == &"present")
+
+
+## The note's file was written by another process ([StageMain]): read as it is now, its cards' parts handed to the playing show, and
+## words that changed read anew.
+func taken_up() -> void:
+	var was := _doc.held_body()
+	_doc.reload()
+	if _doc.held_body() != was:
+		mark_stale()
+		_last_edit_ms = Time.get_ticks_msec()
+	freshen_document()
 
 
 ## Each block a show reads the things' values by name in ([constant Things.MAPS]) handed to the playing show again as the
@@ -1061,11 +1141,13 @@ func _publish_things() -> void:
 
 ## Whether a reading is on the stream now.
 func reading_live() -> bool:
-	return _stream.live()
+	return _stream.live() or (away.is_valid() and Spectrum.scrub_length() > 0.0)
 
 
 ## End the reading on the stream.
 func stop_speaking() -> void:
+	if away.is_valid():
+		away.call(&"stop", {})
 	_stream.stop()
 
 
@@ -1199,7 +1281,20 @@ func _load_persisted() -> void:
 		# ...and now the box is filled, after the cast is loaded, because an open document overrules what was loaded
 		# above: in sync mode the file is the source of truth for both the words and the voice (see
 		# DocSource.bind_text). The text arriving re-derives the tabs.
-	_doc.bind_text(_text)
+	var raw := _doc.show_words(_text) if _spread else ""
+	if raw.is_empty():
+		_doc.bind_text(_text)
+	else:
+		var blocks := _doc.blocks_in(raw)
+		for key in _doc_blocks():
+			var card: Object = _block_cards.get(key)
+			if key != VoiceCard.KEY and card != null and blocks.get(key) is Dictionary:
+				await _breath()
+				card.call(&"apply", blocks[key] as Dictionary)
+				_laid[key] = true
+		await _breath()
+		_doc.take_in(raw)
+		_laid.clear()
 	_cast.refresh(_cast_text())
 
 
@@ -1252,7 +1347,7 @@ func _doc_apply(blocks: Dictionary) -> void:
 		# reads the script's speakers as the rest stand
 	for key in _doc_blocks():
 		var card: Object = _block_cards.get(key)
-		if key != VoiceCard.KEY and card != null and blocks.get(key) is Dictionary:
+		if key != VoiceCard.KEY and card != null and blocks.get(key) is Dictionary and not _laid.has(key):
 			card.call(&"apply", blocks[key] as Dictionary)
 	var voice: Object = _block_cards.get(VoiceCard.KEY)
 	if voice != null and blocks.get(VoiceCard.KEY) is Dictionary:
@@ -1464,8 +1559,11 @@ func take_key(s: Dictionary, args: Dictionary) -> String:
 
 
 func _request_args(s: Dictionary, ch: Dictionary) -> Dictionary:
+	# (a stretch nobody speaks in asks for its length alone)
+	if ch.has("still"):
+		return {"still": ch["still"]}
 	var a := Delivery.request_args(s, ch, _cast.speaker_of(s), _cast.blend_of(s))
-	a["lexicon"] = "off" if Settings.is_read_only() else "fetch"
+	a["lexicon"] = "fetch" if Settings.keeps_made() else "off"
 	# the words said before it in its paragraph ([method ReadingPlan.lead_ins]), to a voice that reads them
 	if ch.has("before") and _cast.reads_before(_cast.voice_id_of(s)):
 		a["before"] = ch["before"]
@@ -1508,7 +1606,7 @@ func hear_take(s: Dictionary, chunk: Dictionary, to: String, done: Callable) -> 
 		return
 	var id := _host.request("", _cast.voice_id_of(s), to, args, null)
 	_asked[id] = func(result: Dictionary) -> void:
-		if not result.has("error") and not Settings.is_read_only():
+		if not result.has("error") and Settings.keeps_made():
 			TakeCache.put(key, String(result.get("wav", "")), result)
 		done.call(result)
 
@@ -1725,6 +1823,16 @@ func export_take() -> String:
 	return path
 
 
+## How much louder the place is heard in a reading nobody speaks in (dB): it is all there is to hear.
+const ALONE_GAIN := 14.0
+
+
+## The place's gain over its level as this reading hears it ([method ReadingBed.gain_db]), brought up where no word is said.
+func bed_gain() -> float:
+	var chunks: Array = _plan_kept.get("chunks", [])
+	return bed.gain_db() + (ALONE_GAIN if not chunks.is_empty() and (chunks[0] as Dictionary).has("still") else 0.0)
+
+
 ## What is laid under the reading as it stands, the voices at their Level, laid into the export's own take at [param path]
 ## ([method UnderTake.lay]). Its path, "" where it could not be.
 func _lay_under(path: String) -> String:
@@ -1734,7 +1842,7 @@ func _lay_under(path: String) -> String:
 		return path
 	if env != null:
 		env.set_level(bed.level())
-		env.gain_db = bed.gain_db()
+		env.gain_db = bed_gain()
 	_set_status("Mixing in the place's sound...")
 	var box := [""]
 	var thread := Thread.new()
@@ -1965,6 +2073,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 	var body := _reading_body().strip_edges()
 	if body.is_empty() or _cast.voice_pick.selected < 0:
 		return ""
+	var frames := Engine.get_main_loop() as SceneTree
 	_cast.refresh(body)
 		# A plan of its own, fade and all: an export made while a reading plays must not change what that one fades by
 	var plan := _plan_of(body)
@@ -1998,7 +2107,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		var key := take_key(s, args)
 		var hit := TakeCache.find(key)
 		while hit.is_empty() and yields and _voice_heard() and not bool(stop.get("stop", false)):
-			await get_tree().process_frame
+			await frames.process_frame
 			hit = TakeCache.find(key)
 		if not hit.is_empty():
 			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s})
@@ -2014,14 +2123,14 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 					break
 			var out: Dictionary = res[1]
 			var wav := String(out.get("wav", ""))
-			if not wav.is_empty() and not Settings.is_read_only():
+			if not wav.is_empty() and Settings.keeps_made():
 				TakeCache.put(key, wav, out)
 			parts.append({"wav": wav, "out": out, "temp": true, "s": s})
 		if bool(stop.get("stop", false)):
 			return _take_stopped(parts)
 		if Time.get_ticks_msec() - t0 > 8:
 			_set_status("Gathering the take: %d of %d…" % [i + 1, chunks.size()])
-			await get_tree().process_frame
+			await frames.process_frame
 			t0 = Time.get_ticks_msec()
 	for who: Variant in join_speakers(chunks):
 		if not cfgs.has(who):
@@ -2044,7 +2153,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		_set_status(("Placing the voice: %s of %s…" % [Clock.text(placed), Clock.text(float(box.get("whole", 0.0)))]) if placed
 				>= 0.0 else
 			"Joining the take: %d of %d…" % [mini(int(box["at"]) + 1, chunks.size()), chunks.size()])
-		await get_tree().process_frame
+		await frames.process_frame
 	thread.wait_to_finish()
 	_take_threads.erase(thread)
 	for part: Variant in parts:

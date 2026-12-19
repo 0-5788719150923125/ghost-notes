@@ -19,8 +19,8 @@ const SHADER := preload("res://shaders/home_ghost.gdshader")
 ## How many pixels his face's pieces are, and how many his viewport is to each he is shown at.
 const PIXELS := 400
 const FINE := 1.6
-## How much of the icon's frame his viewport shows (hundredths of its units).
-const VIEW := 2.1
+## How much of the icon's frame his viewport shows (hundredths of its units): him, and what floats beside him at its leash's end.
+const VIEW := 3.0
 ## What each body of the icon is as a sheet: how wide and how far down its hem, its dome, its crown, its folds, how deep they are,
 ## and how far its hem hangs aside.
 const SHEETS := {
@@ -41,11 +41,14 @@ const DOES := {
 const TALL := 0.1
 const TALLEST := 104.0
 const FAR := 0.34
-## What floats beside him is on no string: it is drawn after him as on a soft spring (how hard, how soon it settles), never
-## farther from its place than [constant STRAY] (hundredths of the icon's units).
-const PULL := 42.0
-const SETTLE := 6.5
-const STRAY := 0.34
+## What floats beside him is a pet on a short leash: it ambles after him, slow to set off and slow to catch up (how hard it is
+## drawn, how soon it settles), and is towed only once it is [constant STRAY] from its place (hundredths of the icon's units).
+const PULL := 2.2
+const SETTLE := 2.6
+const STRAY := 0.85
+## How far before him it passes where it lags over him, clear of his cloth, and within what of his middle (the same units).
+const PASSES := 0.55
+const OVER_HIM := 0.6
 ## How long the home screen has been up before he comes, and how long he takes to be all there (s).
 const WAITS := 3.0
 const COMES := 3.5
@@ -446,10 +449,18 @@ func _follow(delta: float, place: Vector2, turn: float, big: float) -> void:
 		_prop_goes += ((home - _prop_at) * PULL - _prop_goes * SETTLE) * dt
 		_prop_at += _prop_goes * dt
 		left -= dt
-	var off := (_prop_at - home).limit_length(STRAY * 100.0 * big)
+	var off := _prop_at - home
+	var leash := STRAY * 100.0 * big
+	if off.length() > leash:
+		# (taut: it keeps none of the speed it was falling behind with)
+		var out := off.normalized()
+		off = out * leash
+		_prop_goes -= out * maxf(_prop_goes.dot(out), 0.0)
 	_prop_at = home + off
 	off = off.rotated(-turn) / (100.0 * big)
 	_prop.position = held + Vector3(off.x, -off.y, 0.0)
+	var aside := Vector2(_prop.position.x, _prop.position.y).length()
+	_prop.position.z += PASSES * smoothstep(OVER_HIM, OVER_HIM * 0.5, aside) * smoothstep(0.0, 0.2, off.length())
 	# (it stands by itself: never turned over with him, only swung by how it goes)
 	_prop.rotation = Vector3(0.0, sin(_t * 0.8) * 0.45, turn - clampf(_prop_goes.x / maxf(tall(), 1.0) * 0.12, -0.5, 0.5)
 		- sin(_t * (5.2 if doing == "sing" else 1.3)) * (0.2 if doing == "sing" else 0.07))

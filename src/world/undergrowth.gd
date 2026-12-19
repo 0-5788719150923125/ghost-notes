@@ -25,7 +25,7 @@ const KINDS := [
 ]
 ## How near the ground a camera sees any of it (m): the farthest a kind is laid.
 const NEAR := 1.2
-## What blooms in it, where its `paint` names none.
+## What blooms in it, as much as its land's `paint` says (`flowers`).
 const BLOOMS := ["#e9e4d2", "#d9b23c", "#a33a2c", "#7d6aa8"]
 ## What the land's own material is told that this is told too.
 const SHARED := ["ground", "ground2", "growth", "rock", "broad_size", "steep", "lush", "wet", "lanes", "lanes_rect", "lanes_far",
@@ -45,6 +45,7 @@ static func node(land: Landform, painted: ShaderMaterial, verge: float, ribbon: 
 	for b: String in BLOOMS:
 		var c := Color.html(b).srgb_to_linear()
 		blooms.append(Vector3(c.r, c.g, c.b))
+	var flowers := float((land.spec.get("paint", {}) as Dictionary).get("flowers", 1.0))
 	var reach := land.rect.size.x * 0.005
 	for i in KINDS.size():
 		var k: Dictionary = KINDS[i]
@@ -60,6 +61,7 @@ static func node(land: Landform, painted: ShaderMaterial, verge: float, ribbon: 
 		mat.set_shader_parameter("wind", land.wind)
 		mat.set_shader_parameter("verge", verge)
 		mat.set_shader_parameter("blooms", blooms)
+		mat.set_shader_parameter("flowers", flowers)
 		mat.set_shader_parameter("kind", int(k["kind"]))
 		mat.set_shader_parameter("across", across)
 		mat.set_shader_parameter("step_cm", float(k["step"]))

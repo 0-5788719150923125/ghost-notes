@@ -1038,6 +1038,8 @@ const QUESTIONS := {
 		"blurb": "The sky over the world at this moment, as the Environment card tunes it ([SkyLook], another each moment where it becomes another), null for none: what the clouds' shadows are drawn from."},
 	"ribbon_under": {"label": "Ribbon under it", "args": 0, "optional": true,
 		"blurb": "The ribbon the world is bent onto ([Ribbon]), null where its ground is level: what a camera flies along."},
+	"world_passes": {"label": "Ways through", "args": 0, "optional": true,
+		"blurb": "The ways a camera goes through what stands, written with its distributions ([method Passes.of]: `only`, `list`), {} for none."},
 	"climes_over": {"label": "Stretches of weather", "args": 0, "optional": true,
 		"blurb": "The stretches of the world with an hour and a weather of their own (Climes.Stood), null for none."},
 	"what_stands": {"label": "All that stands", "args": 0, "optional": true,

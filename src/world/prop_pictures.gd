@@ -13,8 +13,12 @@ class_name PropPictures
 const READ_AT_ONCE := 24
 
 ## What takes a picture, awaited: `(thing, materials, hash, store) -> {image, size}`, {} where none can be taken ([method
-## PropStudio.picture]). A gate hands its own.
-var take: Callable = PropStudio.picture
+## PropStudio.picture], or [member taken_away]). A gate hands its own; invalid, the one or the other.
+var take := Callable()
+
+## What takes them where the show is drawn by another process (handed by the window, [method ShowAsked.picture]), answering as
+## [member take] does; invalid with none.
+static var taken_away := Callable()
 
 var _images := {}         # hash -> Image, or null where none can be taken
 var _sizes := {}          # hash -> its size, as written
@@ -171,6 +175,12 @@ func settle() -> void:
 	PropStudio.settle()
 
 
+func _taker() -> Callable:
+	if take.is_valid():
+		return take
+	return taken_away if taken_away.is_valid() else PropStudio.picture
+
+
 func _pump() -> void:
 	if _pumping:
 		return
@@ -186,7 +196,7 @@ func _pump() -> void:
 			if not made.is_empty():
 				got = await PropStudio.picture_made(made, String(q[0]), Library.writable() and q[2] != false)
 		else:
-			got = await take.call(q[1], q[2], String(q[0]), Library.writable())
+			got = await _taker().call(q[1], q[2], String(q[0]), Library.writable())
 		if got.is_empty():
 			_images[String(q[0])] = null
 			if not PropStudio.can_see():

@@ -1,0 +1,7 @@
+{
+	"line": "The fire of a torch, to be laid on the top of one: `wanders` a little, and glow 3 to 6 in its law. 11 wide and 30 tall as made: set size. Parts: fire.",
+	"materials": {"fire": {"kind": "painted", "color": "#ff8a2a"}}, "name": "a torch's fire",
+	"thing": {"name": "torch's fire",
+		"parts": [
+			{"shape": "lathe", "material": "fire", "sides": 10, "smooth": true,
+				"profile": [[0, -6], [4.6, -3], [5.6, 3], [3.8, 12], [1.4, 21], [0, 26]]}]}}

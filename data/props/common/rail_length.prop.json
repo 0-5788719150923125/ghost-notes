@@ -1,0 +1,10 @@
+{"line": "10 of narrow track along z, 12 wide as made. Parts: rubber, steel.",
+	"materials": {"steel": {"kind": "metal", "color": "#b9bec4", "color2": "#6f757c", "polish": 0.6, "wear": 0.15},
+		"rubber": {"kind": "plastic", "color": "#17181a", "polish": 0.25}}, "name": "a length of rail",
+	"thing": {"name": "length of rail",
+		"parts": [
+			{"shape": "box", "material": "steel", "size": [0.8, 1.2, 10.4], "at": [-4.0, 1.2, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "steel", "size": [0.8, 1.2, 10.4], "at": [4.0, 1.2, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "rubber", "size": [12, 1.2, 1.8], "at": [0.0, 0.0, -3.4], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "rubber", "size": [12, 1.2, 1.8], "at": [0.0, 0.0, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "rubber", "size": [12, 1.2, 1.8], "at": [0.0, 0.0, 3.4], "turn": [0, 0, 0], "round": 0}]}}

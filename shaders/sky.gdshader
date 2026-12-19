@@ -24,6 +24,7 @@ uniform float cloud_soft = 0.5;
 uniform float cloud_drift = 0.15;
 uniform float stars = 0.0;
 uniform float space = 0.0;
+uniform float under = 0.0;
 uniform float clock = 0.0;
 uniform int salt = 1;
 
@@ -93,7 +94,9 @@ vec3 open_space(vec3 d, vec3 s) {
 
 void fragment() {
 	vec3 d = normalize(looks);
-	float up = max(d.y, 0.0);
+	// (with sky below as well, what is under the horizon is as what is over it, its clouds others)
+	float over = d.y < 0.0 ? -d.y * under : d.y;
+	float up = max(over, 0.0);
 	// a low band of the horizon's color, then the sky deepening overhead
 	float climb = 1.0 - exp(-up * mix(9.0, 2.2, haze));
 	vec3 c = mix(horizon, top, climb);
@@ -126,14 +129,14 @@ void fragment() {
 		c = mix(c, sun * mix(1.2, 3.0, clamp(light, 0.0, 1.0)), smoothstep(r, r * 0.88, away) * smoothstep(-0.01, 0.01, d.y));
 	}
 	// the clouds: a sheet over the land, its far edge lost in the haze
-	if (clouds > 0.0 && d.y > 0.005) {
-		vec2 at = d.xz / (d.y + 0.09) * 1.25 / cloud_size + vec2(clock * 0.004 * cloud_drift, clock * 0.0015 * cloud_drift);
+	if (clouds > 0.0 && over > 0.005) {
+		vec2 at = (d.y < 0.0 ? d.zx + vec2(0.31, 0.17) : d.xz) / (over + 0.09) * 1.25 / cloud_size + vec2(clock * 0.004 * cloud_drift, clock * 0.0015 * cloud_drift);
 		float much = cover(at);
 		// lit from the sun's side: less cloud toward it is more light on it
 		float shade = cover(at + normalize(s.xz + vec2(1e-5)) * 0.14);
 		vec3 lit = mix(cloud, cloud_shade, clamp(much * 0.35 + shade * 0.6, 0.0, 1.0));
 		lit = lit * mix(vec3(1.0), sun, 0.55) * clamp(0.16 + light * 0.62, 0.0, 1.35) + glow * pow(near, 14.0) * 0.35 * light;
-		c = mix(c, lit, much * smoothstep(0.02, 0.22, d.y) * mix(0.95, 0.7, cloud_soft));
+		c = mix(c, lit, much * smoothstep(0.02, 0.22, over) * mix(0.95, 0.7, cloud_soft));
 	}
 	if (space > 0.0) {
 		c = mix(c, open_space(d, s), space);

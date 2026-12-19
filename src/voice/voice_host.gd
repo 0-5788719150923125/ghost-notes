@@ -135,7 +135,7 @@ func stop() -> void:
 	if _state == "up" and Subprocess.alive(_pid):
 		_send({"op": "shutdown"})
 	if _pid > 0:
-		Subprocess.stop(_pid)
+		Subprocess.let_go(_pid)
 		_pid = -1
 	_pending.clear()                 # a stopped host answers nothing
 	Provision.release(_env, "voice host")
@@ -155,7 +155,7 @@ func request(text: String, voice: String, out_path: String,
 		params: Dictionary = {}, phonemes: Variant = null) -> int:
 	var id := _next_id
 	_next_id += 1
-	if voice == FormantVoice.ID:
+	if voice == FormantVoice.ID or params.has("still"):
 		_here.append({"id": id, "out": ProjectSettings.globalize_path(out_path), "params": params.duplicate(true)})
 		_make_next_here()
 		return id
@@ -368,7 +368,10 @@ func _make_next_here() -> void:
 	var out := String(r["out"])
 	var box := {}
 	var task := -1
-	if String(r.get("op", "")) == "sing":
+	if params.has("still"):
+		task = WorkerThreadPool.add_task(func() -> void:
+			box["result"] = _stillness(float(params["still"]), out))
+	elif String(r.get("op", "")) == "sing":
 		var words: Array = r["words"]
 		var style: Dictionary = r["style"]
 		task = WorkerThreadPool.add_task(func() -> void:
@@ -383,6 +386,20 @@ func _make_next_here() -> void:
 	_making.box = box
 	_making.op = String(r.get("op", "synthesize"))
 	set_process(true)
+
+
+## The rate a stretch nobody speaks in is written at, the neural voices' own.
+const STILL_RATE := 24000
+
+
+## [param seconds] of nothing heard, written to [param out] and answered as a take is. A worker's.
+static func _stillness(seconds: float, out: String) -> Dictionary:
+	var frames := PackedVector2Array()
+	frames.resize(maxi(1, int(seconds * STILL_RATE)))
+	var wav := Splice.write_wav(out, frames, 1, STILL_RATE)
+	if wav.is_empty():
+		return {"ok": false, "error": "could not write " + out}
+	return {"ok": true, "wav": wav, "sample_rate": STILL_RATE, "duration": seconds, "tokens": [], "phones": [], "aligned": false}
 
 
 ## A request made here that has finished, answered as the host answers one; then the next.

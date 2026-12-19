@@ -427,6 +427,20 @@ func _flush() -> void:
 		_note("⚠  " + err)
 
 
+## What waits here, written now: before another process reads the file.
+func write_now() -> void:
+	if is_sync():
+		_flush()
+		_flush_body()
+
+
+## The same document under the name another process gave it.
+func follow_to(path: String) -> void:
+	_path = path
+	Settings.write(_section, "doc_path", path)
+	_refresh_row()
+
+
 ## Re-read the document and take its voice: what picking a document does, and what boot does in sync mode. Returns
 ## false when the file could not be read.
 func reload() -> bool:
@@ -436,14 +450,44 @@ func reload() -> bool:
 	var raw: Variant = _read_raw()
 	if raw == null:
 		return false
-	_body = FrontMatter_.lf(String(FrontMatter_.split(String(raw)).body))
+	_show_body(String(raw))
+	_import(String(raw))
+	return true
+
+
+# The words of the document as read ([param raw]), in the editor.
+func _show_body(raw: String) -> void:
+	_body = FrontMatter_.lf(String(FrontMatter_.split(raw).body))
 	_conflict = false
 	_conflict_row.visible = false
 	_body_failed_v = -1
 	_body_fault = ""
 	_show(_body)
-	_import(String(raw))
-	return true
+
+
+## [method bind_text] in two halves, for a panel that takes its blocks over several frames: the document's words in [param te], and
+## `(raw)` to hand [method take_in] once its blocks are taken ([method blocks_in]). "" where there is no document to read: that
+## panel binds its box the one way. No setting is written between the halves.
+func show_words(te: TextEdit) -> String:
+	var raw: Variant = _read_raw() if is_sync() else null
+	if raw == null:
+		return ""
+	_text = te
+	_show_body(String(raw))
+	_body_seen_v = te.get_version()
+	_apply_editable()
+	return String(raw)
+
+
+## The blocks of document [param raw] that its panel keeps, as [member apply] is handed them; {} where it cannot be parsed.
+func blocks_in(raw: String) -> Dictionary:
+	var res := FrontMatter_.read_block(raw)
+	return _dict_blocks(_own(res.data as Dictionary)) if res.ok else {}
+
+
+## ...the second half: [param raw]'s settings taken in, written from here on.
+func take_in(raw: String) -> void:
+	_import(raw)
 
 
 ## Write the panel's settings into the document's frontmatter, now. For gates; the panel relies on the autosave and on

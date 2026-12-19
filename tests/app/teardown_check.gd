@@ -257,6 +257,16 @@ func _control(song: String) -> void:
 	_ok(before == after + 1, "the control: a node a mode forgets is counted (%d with it, %d without)" % [before, after])
 
 
+## How many nodes the home screen's ghosts under [param under] are made of: his pieces come when a thread has drawn them, as many
+## as what he holds needs. Each ghost is still one node to the count, so one left behind is seen.
+func _in_ghosts(under: Node) -> int:
+	var n := 0
+	for g in under.find_children("*", "", true, false):
+		if g is HomeGhost:
+			n += g.find_children("*", "", true, false).size()
+	return n
+
+
 func _measure() -> Dictionary:
 	var ch: Chrome = _main._chrome
 	var buses: Array = []
@@ -268,7 +278,7 @@ func _measure() -> Dictionary:
 			modes += 1
 	return {
 		"list": _main._list != null and is_instance_valid(_main._list),
-		"nodes": get_tree().get_node_count(),
+		"nodes": get_tree().get_node_count() - _in_ghosts(get_tree().root),
 		"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
 		"bottom": ch._bottom_claims.keys(),
 		"export": ch._export_claims.keys(),

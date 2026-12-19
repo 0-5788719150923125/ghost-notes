@@ -225,6 +225,17 @@ const REGISTRY := {
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 8.0, "max": 90.0, "default": 50.0,
 				"blurb": "How much it takes in, across the frame's short side."},
 		}},
+	"pass": {"format": "city", "label": "A way through", "ground": "written", "listed": false,
+		"blurb": "Goes the way its world was written to be gone through: along a passage, round a hall, in at a door. Written with the episode's distributions, never on this card.",
+		"fields": {
+			"from": {"label": "Takes over at", "type": "fraction", "default": 0.0, "blurb": "How far into the show its turn begins."},
+			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.0, "blurb": "How far either way its turn is drawn."},
+			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
+				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
+				"blurb": "How it hands over to the camera after it."},
+			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
+				"blurb": "How long its Transition to the next camera takes, eased: 0 a cut."},
+		}},
 	"chair": {"format": "dispatch", "label": "From the chair", "kept": "The desk is seen from the chair.", "held": true,
 		"blurb": "Sits in the chair and turns to what is active: a phone ringing, the terminal, the radar, the tablet. How it turns is the rows above.",
 		"fields": {
@@ -508,7 +519,7 @@ static var _told := {}           # "sort|key" -> true: each unknown name reporte
 static func of(fmt: String) -> Array:
 	var out: Array = []
 	for k: Variant in REGISTRY:
-		if String(Registry.field(REGISTRY, k, "format", "")) == fmt:
+		if String(Registry.field(REGISTRY, k, "format", "")) == fmt and bool(Registry.field(REGISTRY, k, "listed", true)):
 			out.append(String(k))
 	return out
 

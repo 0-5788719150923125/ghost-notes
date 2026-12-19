@@ -46,6 +46,7 @@ var cloud_drift := 0.0
 var cloud_shadow := 0.0
 var stars := 0.0
 var space := 0.0
+var under := 0.0
 var bloom := 0.0
 ## What it has become by its end (null: nothing else), and between which shares of the show.
 var later: SkyLook = null
@@ -104,6 +105,7 @@ func at(share: float) -> SkyLook:
 	s.cloud_shadow = lerpf(cloud_shadow, later.cloud_shadow, k)
 	s.stars = lerpf(stars, later.stars, k)
 	s.space = space
+	s.under = under
 	s.bloom = lerpf(bloom, later.bloom, k)
 	return s
 
@@ -194,6 +196,7 @@ func draw(mat: ShaderMaterial, seed: int) -> void:
 	mat.set_shader_parameter("cloud_drift", cloud_drift)
 	mat.set_shader_parameter("stars", stars)
 	mat.set_shader_parameter("space", space)
+	mat.set_shader_parameter("under", under)
 	mat.set_shader_parameter("light", minf(light, 2.0))
 	mat.set_shader_parameter("to_sun", toward_sun())
 	mat.set_shader_parameter("salt", absi(hash([seed, "sky"])) % 100000)

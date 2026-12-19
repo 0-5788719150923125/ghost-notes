@@ -15,13 +15,27 @@ class_name ScriptEdit
 
 ## The script of [param ep], by the moves of [param key]: each of [param moves] (`{kind, THING, last, say}`, `say` the step whose
 ## words are said after it) marked, and its words. One [param played] leaves out a stretch that was never played.
-static func joined(key: String, moves: Array, ep: Episode, played: bool) -> String:
+##
+## [param breaks] are the seconds nobody speaks between one passage and the next, in order: a silence at the head of each after
+## the first, but one whose words begin with a silence of their own. With [param wordless] (`[least, most]` minutes) nobody speaks
+## at all: each move is followed by its even share of that long, in silence.
+static func joined(key: String, moves: Array, ep: Episode, played: bool, breaks: Variant = [], wordless: Variant = null) -> String:
 	var by := MarkedScript.of(key)
 	var thing := by.moves.thing
 	var passages: Array = []
+	if wordless is Array and (wordless as Array).size() > 1:
+		var long := (float(wordless[0]) + float(wordless[1])) * 30.0
+		for mv: Dictionary in moves:
+			passages.append({"kind": mv["kind"], thing: mv.get(thing, 0), "last": mv.get("last", mv.get(thing, 0)),
+				"text": "<!-- quiet: %.1f -->" % (long / float(moves.size()))})
+		return by.compose(passages)
 	for mv: Dictionary in _stood(moves, ep, played):
-		passages.append({"kind": mv["kind"], thing: mv.get(thing, 0), "last": mv.get("last", mv.get(thing, 0)),
-			"text": ep.read_text(String(mv["say"])) if not String(mv.get("say", "")).is_empty() else ""})
+		var text := ep.read_text(String(mv["say"])) if not String(mv.get("say", "")).is_empty() else ""
+		var k := passages.size() - 1
+		if breaks is Array and k >= 0 and k < (breaks as Array).size() and not text.strip_edges().is_empty() \
+				and MarkedScript.quiet_at_start(text) <= 0.0 and float(breaks[k]) > 0.0:
+			text = "<!-- quiet: %d -->\n\n%s" % [roundi(float(breaks[k])), text.strip_edges()]
+		passages.append({"kind": mv["kind"], thing: mv.get(thing, 0), "last": mv.get("last", mv.get(thing, 0)), "text": text})
 	return by.compose(passages)
 
 

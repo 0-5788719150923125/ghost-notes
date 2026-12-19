@@ -1,0 +1,15 @@
+{
+	"line": "An old round-headed gravestone with a little heap of earth before it. 12 wide, 20 deep and 18 tall as made: set size, and lean it. Parts, made nearly white: stone, earth.",
+	"materials": {
+		"stone": {"kind": "stone", "color": "#e2e2e0", "color2": "#85857f", "polish": 0.05, "bumps": 0.6, "weather": 0.7,
+			"mottle": 0.5, "grain": 3},
+		"earth": {"kind": "stone", "color": "#d8d2ca", "color2": "#8d867b", "polish": 0, "bumps": 0.8}},
+	"name": "an old headstone",
+	"thing": {"name": "old headstone",
+		"parts": [
+			{"shape": "extrude", "material": "stone",
+				"points": [[-5.5, 0], [5.5, 0], [5.5, 12], [4.6, 15.6], [2.6, 17.6], [0, 18.2], [-2.6, 17.6], [-4.6, 15.6],
+					[-5.5, 12]], "height": 2.4, "turn": [-90, 0, 0], "at": [0, 0, -7]},
+			{"shape": "box", "material": "stone", "size": [14, 2, 5], "at": [0, 0, -6], "round": 0.4},
+			{"shape": "sculpt", "material": "earth",
+				"strokes": [{"points": [[0, -0.4, -3, 2.4], [0, -0.2, 3, 3], [0, -0.6, 9, 2]]}], "blend": 1.5}]}}

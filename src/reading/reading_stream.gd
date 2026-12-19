@@ -986,7 +986,7 @@ func arrived(id: int, result: Dictionary) -> void:
 		return
 	panel._sr = int(result.get("sample_rate", panel._sr))
 	# ...kept, so it is never asked for again ([TakeCache]): the worker's own copy of the reply, written as it reads the take
-	var key := "" if Settings.is_read_only() else meta.key
+	var key := meta.key if Settings.keeps_made() else ""
 	_land(wav, idx, result.get("tokens", []), result.get("phones", []), key,
 		result.duplicate(true) if not key.is_empty() else {})
 	_pump()
@@ -1424,7 +1424,7 @@ func _open_environment(t0: float) -> void:
 	if env == null:
 		return
 	env.set_level(panel.bed.level())
-	env.gain_db = panel.bed.gain_db()
+	env.gain_db = panel.bed_gain()
 	env.prefetch()
 	_env = env
 
@@ -1441,7 +1441,7 @@ func _close_environment() -> void:
 func _tick_environment(delta: float) -> void:
 	if _env != null:
 		_env.set_level(panel.bed.level())
-		_env.gain_db = panel.bed.gain_db()
+		_env.gain_db = panel.bed_gain()
 		_env.prefetch()
 	if not _stream_open:
 		return

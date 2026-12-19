@@ -9,6 +9,8 @@ Ghost's own flags follow the Godot separator: `godot --path . -- <ghost flags>`.
 | --- | --- | --- | --- |
 | `--audio` | `<path>` | Load this song (`.wav` / `.mp3` / `.ogg` / `.flac`; FLAC is transcoded via ffmpeg) and start straight on it, past the notes list. |  |
 | `--successor` | `<folder>` | Get ready out of sight and take the running app's place, spoken with by files in this folder (`Successor` starts it). |  |
+| `--stage` |  | Build, play and draw the show the running app has open, out of sight, and send it the picture (`StageFront` starts it, `StageMain` is it). | _internal_ |
+| `--keeps-nothing` |  | Beside `--stage`: a test started it, so it keeps nothing it makes. | _internal_ |
 | `--scene` | `<name\|N>` | Pin one scene for authoring (by script-name substring or registry index). |  |
 | `--format` | `<name>` | What the show is carried on for this run: `full` (one scene filling the frame) or `comic` (a comic page). Overrides the remembered setting; see [formats.md](formats.md). |  |
 | `--filter` | `<k=v,...>` | The look over the whole picture for this run - `--filter monochrome=1,static=0.3`, or `--filter none`. Overrides the remembered set; see [filters.md](filters.md). |  |

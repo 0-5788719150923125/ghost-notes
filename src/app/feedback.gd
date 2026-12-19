@@ -176,6 +176,10 @@ func _open_console() -> void:
 		var ep: Dictionary = Director._format.asked("episode_report")
 		if not ep.is_empty():
 			_shot_desc["episode"] = ep
+	# (...said by the process the show plays in, where that is another: it comes while the note is written)
+	if Director.away != null:
+		var desc := _shot_desc
+		Director.away.ask(&"report", {}, func(said: Dictionary) -> void: desc.merge(said, true))
 	_open = true
 	_ui.visible = true
 	#The panels above the bottom-right row draw over every scene, this console included: opening it closes

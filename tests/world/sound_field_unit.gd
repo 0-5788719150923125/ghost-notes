@@ -9,7 +9,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   later tier's).
 ## - An episode hears the field its distributions name, tiers written for it, or one chosen by its number; a field there is
 ##   none of is said (control: one there is, nothing said).
-## - Static and a hum are heard: a place of each alone makes sound (control: a place of nothing makes no bed).
+## - Static, a hum, drips and creaks are heard: a place of each alone makes sound (control: a place of nothing makes no bed).
 
 
 func _init() -> void:
@@ -78,13 +78,13 @@ func _heard() -> void:
 
 
 func _sounding() -> void:
-	for part: String in ["static", "hum"]:
+	for part: String in ["static", "hum", "drips", "creaks", "works"]:
 		var place := Soundscape.place_of({"sound": {part: {"size": 0.6, "distance": 0.3}}}, 2)
 		var bed: SoundBed = place.bed(22050, 0.0)
 		var loud := 0.0
 		if bed != null:
 			var quiet := PackedVector2Array()
-			quiet.resize(22050)
+			quiet.resize(22050 * 8)
 			for v in bed.mix(quiet):
 				loud = maxf(loud, maxf(absf(v.x), absf(v.y)))
 		_ok(bed != null and loud > 0.001, "%s alone makes sound (loudest %.4f)" % [part, loud])

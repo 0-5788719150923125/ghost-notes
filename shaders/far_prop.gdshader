@@ -9,6 +9,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 #include "res://shaders/rooms_lit.gdshaderinc"
 #include "res://shaders/handed_over.gdshaderinc"
 #include "res://shaders/cloth_wind.gdshaderinc"
+#include "res://shaders/wanders.gdshaderinc"
 
 const float LIT_MOST = 8.0;
 // How much of a wall its window panes cover (prop_common's copy_window_light), and their middling brightness
@@ -56,6 +57,13 @@ void vertex() {
 			}
 		}
 	}
+	if (wander_by.x > 0.0) {
+		vec3 at_v = VERTEX;
+		vec3 at_n = NORMAL;
+		wandered(MODEL_MATRIX, INSTANCE_CUSTOM.z, false, at_v, at_n);
+		VERTEX = at_v;
+		NORMAL = at_n;
+	}
 	shown_of = handed_over(MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, INSTANCE_CUSTOM.z);
 	VERTEX *= shown_at_all(shown_of) ? 1.0 : 0.0;
 	float packed = INSTANCE_CUSTOM.x;
@@ -80,8 +88,9 @@ void vertex() {
 	}
 	vec3 srgb = vec3(floor(packed / 65536.0), mod(floor(packed / 256.0), 256.0), mod(packed, 256.0)) / 255.0;
 	tint = pow(srgb, vec3(2.2));
-	shine = INSTANCE_CUSTOM.y * copy_glow;
-	lit = INSTANCE_CUSTOM.w * copy_glow;
+	float flash = wander_lit(INSTANCE_CUSTOM.z);
+	shine = INSTANCE_CUSTOM.y * copy_glow * flash;
+	lit = INSTANCE_CUSTOM.w * copy_glow * flash;
 	on_now = woken(copy_wakes, INSTANCE_CUSTOM.z);
 	rooms = own.a < 0.0 && copy_rooms.x > 0.0 ? rooms_light(INSTANCE_CUSTOM.z) : vec3(1.0);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

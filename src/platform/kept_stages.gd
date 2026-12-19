@@ -273,7 +273,7 @@ func path_of(key: String) -> String:
 
 ## Whether this process may keep any: the author's app, or a test with a folder of its own. The app's thread's to ask.
 static func writable() -> bool:
-	return Files.authors_writable() or not moved.is_empty()
+	return Files.made_writable() or not moved.is_empty()
 
 
 ## What is kept under [param key], null for nothing whole.

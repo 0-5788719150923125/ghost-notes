@@ -480,6 +480,23 @@ static func stop(pid: int) -> bool:
 	return true
 
 
+## [method stop], the end of it not waited for: a kill returns only once the process is gone, which for one holding a graphics card
+## is a fifth of a second. Nothing of what it held is free when this returns.
+static func let_go(pid: int) -> bool:
+	if pid <= 0 or not _tracked.has(pid):
+		return false
+	var word := String(_marks.get(pid, ""))
+	_marks.erase(pid)
+	_tracked.erase(pid)
+	_release_pumps(pid)
+	WorkWatch.moved()
+	Workers.release(WorkerThreadPool.add_task(func() -> void:
+		_kill(pid)
+		if not word.is_empty():
+			_sweep.call_deferred(word.replace(".", "\\.")), true, "a process let go"))
+	return true
+
+
 ## Forget a pid without killing it, for a child deliberately handed off. Rare.
 static func forget(pid: int) -> void:
 	_tracked.erase(pid)

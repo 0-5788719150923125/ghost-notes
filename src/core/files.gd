@@ -102,6 +102,14 @@ static func authors_writable() -> bool:
 	return s != null and not bool(s.call("is_read_only"))
 
 
+## Whether this process may keep what it makes out of the author's things - a world stood, a sentence said, a sound placed - each
+## under what it was made from, so any process finds the same: one that may write theirs, and the stage process, which writes
+## nothing else ([method Settings.keeps_made]).
+static func made_writable() -> bool:
+	var s := settings()
+	return s != null and bool(s.call("keeps_made"))
+
+
 ## The file at [param full] (absolute) is being written: what is held of it is read again ([method held]).
 static func _wrote(full: String) -> void:
 	_held_lock.lock()

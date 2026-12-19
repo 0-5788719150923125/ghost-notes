@@ -10,7 +10,8 @@ extends "res://tests/unit_case.gd"
 ## - an entry is built only where its row changed: a row as it was keeps the entry it had, in its place; the control: a row
 ##   changed is built again, and a press (which draws the card again regardless) builds every one;
 ## - a picture is told by whether it is there, never by which picture it is;
-## - a section gone is let go of.
+## - a section gone is let go of;
+## - given only so long, it builds some of its entries and the rest after; the control: given no such bound, all of them at once.
 ##
 ##   a unit of tests/ui/ui_units_check.gd (`-- --only=props_card_unit`)
 
@@ -96,6 +97,19 @@ func _init() -> void:
 	card._show(secs, false)
 	_ok(card._looks.size() == 1 and card._entries.size() == 2, "a section gone is let go of (%d held, %d rows)"
 		% [card._looks.size(), card._entries.size()])
+	# a few entries a frame: every row stands in the end, in its order
+	b.names = range(12).map(func(i: int) -> String: return "thing %d" % i)
+	card._look(b)
+	var drawn: Array = [(card._looks[b.get_instance_id()] as Dictionary)["drawn"]]
+	card._lay_out(drawn, false, 1)
+	var first := card._entries.size()
+	var passes := 1
+	while not card._rest.is_empty() and passes < 50:
+		card._lay_out(card._rest, false, 1)
+		passes += 1
+	var names: Array = card._entries.keys().map(func(id: String) -> String: return id.get_slice(":", 1))
+	_ok(first < 12 and passes > 1 and names == b.names, "built a few at a time, every row stands in its order (%d, then %d in %d)"
+		% [first, names.size(), passes])
 	card.free()
 	print("props_card_unit: %d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed > 0 else 0)

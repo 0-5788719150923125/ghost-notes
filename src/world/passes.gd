@@ -1,0 +1,204 @@
+extends RefCounted
+class_name Passes
+
+## Passes - the ways a camera goes through a world, written with it ([constant SCHEMA], `world.passes`): into a cavern and along it, round
+## the floor of a hall, in at a tree's door and out on a balcony, low beside what lies on a plain. A pass follows the places written
+## for it, a street the place was laid along, or the middle of a round form ([RoundForm]), from one end to the other over the whole of its turn, so it goes as fast as
+## its turn is short; it looks ahead along its way, or at one place all the while.
+##
+## Each takes a turn among the Camera card's own ([Cameras]' sort `pass`), or with `only` the world is seen by its passes alone: a
+## place with no outside. Flown by [CirclingPart].
+##
+## Pure. Test: tests/world/passes_unit.gd.
+
+const MOST := 12
+const PLACES := 240
+const POINT := {"type": "list", "of": {"type": "number"}}
+
+## One way through.
+const WAY := {"type": "record", "fields": {
+	"key": {"type": "key", "required": true, "blurb": "Its name."},
+	"path": {"type": "list", "of": POINT, "default": [], "blurb": "The places it goes through, [[x, y, z], ...] (cm, y up), curving from each to the next."},
+	"over": {"type": "choice", "options": ["level", "ground"], "default": "level", "blurb": "What the heights of `path` and `look` are from: the world's own level, or the land under each place (a crater's floor in a crater)."},
+	"street": {"type": "list", "of": {"type": "number"}, "default": [], "blurb": "With no `path`: near what place, [x, z] (cm), the street or lane is that it goes down, `above` over the ground: where people are."},
+	"far": {"type": "centimeters", "min": 10.0, "max": 4000.0, "default": 120.0, "blurb": "How much of that street it goes down (cm)."},
+	"above": {"type": "centimeters", "min": 0.2, "max": 200.0, "default": 2.0, "blurb": "How high over that street (cm)."},
+	"form": {"type": "key", "default": "", "blurb": "With neither: the form of `world.forms` whose middle it follows."},
+	"along": {"type": "vec2", "default": [0.0, 1.0], "blurb": "From where along that form to where, 0 to 1 (the larger first: the other way)."},
+	"high": {"type": "number", "min": -0.9, "max": 0.9, "default": -0.25, "blurb": "How far over the form's middle it goes, in its radius there: -0.5 halfway down to the floor."},
+	"look": {"type": "list", "of": {"type": "number"}, "default": [], "blurb": "One place it looks at throughout, [x, y, z] (cm); none: ahead along its way."},
+	"ahead": {"type": "centimeters", "min": 1.0, "max": 4000.0, "default": 60.0, "blurb": "How far ahead along its way it looks (cm)."},
+	"from": {"type": "fraction", "default": 0.0, "blurb": "How far into the show its turn begins, 0 to 1."},
+	"transition": {"type": "choice", "options": ["dissolve", "fly", "black"], "default": "dissolve", "blurb": "How it hands over to the camera after it."},
+	"glide": {"type": "seconds", "max": 20.0, "default": 2.5, "blurb": "How long that takes (s); 0 a cut."},
+	"lens": {"type": "degrees", "min": 8.0, "max": 100.0, "default": 62.0, "blurb": "How much it takes in, across the frame's short side."},
+	"miniature": {"type": "fraction", "default": 0.0, "blurb": "How much it looks like a photograph of a model: 0 sharp throughout."}}}
+const SCHEMA := {"type": "record", "blurb": "The ways the cameras go through this world, for what is not seen from over it.", "fields": {
+	"only": {"type": "toggle", "default": false, "blurb": "Whether the world is seen by these alone, the Camera card's own cameras left out: for a place with no outside."},
+	"ways": {"type": "list", "required": true, "of": WAY,
+		"blurb": "Each way through it, each a turn of the show."}}}
+
+
+## What is wrong with the passes [param said] of a world of forms [param forms] (their names) beside their shape: a line each.
+static func problems(said: Variant, forms: PackedStringArray, at: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not said is Dictionary:
+		return out
+	var ways: Array = (said as Dictionary).get("ways", [])
+	if ways.is_empty():
+		out.append("%s.ways: none written" % at)
+	if ways.size() > MOST:
+		out.append("%s.ways: at most %d" % [at, MOST])
+	for w: Dictionary in ways:
+		var name := "%s.%s" % [at, w["key"]]
+		var path: Array = w.get("path", [])
+		if path.is_empty() and (w.get("street", []) as Array).size() != 0:
+			if (w["street"] as Array).size() != 2:
+				out.append("%s.street: [x, z], near what place it is" % name)
+		elif path.is_empty() and not forms.has(String(w.get("form", ""))):
+			out.append("%s: it has no `path` and no `street`, and its `form` \"%s\" is none of world.forms" % [name, w.get("form", "")])
+		elif path.size() == 1:
+			out.append("%s.path: two places or more" % name)
+		for p: Variant in path:
+			if not p is Array or (p as Array).size() != 3:
+				out.append("%s.path: each place is [x, y, z]" % name)
+				break
+		if not (w.get("look", []) as Array).size() in [0, 3]:
+			out.append("%s.look: one place, [x, y, z]" % name)
+	return out
+
+
+## The passes [param said] of a world of forms [param forms] on the land [param land] (null for none), its streets [param streets] (each a line, m): `{only, list}`, each a camera entry of sort `pass` with its line (m);
+## {} for none.
+static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, streets: Array = []) -> Dictionary:
+	if not said is Dictionary:
+		return {}
+	var d: Dictionary = Schema.filled(said, SCHEMA)
+	var list: Array = []
+	for w: Dictionary in d["ways"]:
+		var ground := land if String(w["over"]) == "ground" else null
+		var line := _line(w, forms, ground, streets)
+		if line.size() < 2:
+			continue
+		var e := {"sort": "pass", "line": line}
+		for k: String in ["from", "transition", "glide", "ahead", "lens", "miniature"]:
+			e[k] = w[k]
+		if (w["look"] as Array).size() == 3:
+			e["look"] = _place(w["look"], ground)
+		list.append(e)
+	return {"only": bool(d["only"]), "list": list} if not list.is_empty() else {}
+
+
+static func _place(a: Variant, ground: Landform) -> Vector3:
+	var p: Array = a
+	var low := ground.height_at(float(p[0]), float(p[2])) if ground != null else 0.0
+	return Vector3(float(p[0]), float(p[1]) + low, float(p[2])) * 0.01
+
+
+# The stretch of the street nearest the place way `w` names that it goes down, none where no street was laid.
+static func _street(w: Dictionary, streets: Array) -> PackedVector3Array:
+	var near := Vector2(float(w["street"][0]), float(w["street"][1])) * 0.01
+	var far := float(w["far"]) * 0.01
+	var best := PackedVector3Array()
+	var best_at := 0.0
+	var least := INF
+	for line: PackedVector3Array in streets:
+		var long := 0.0
+		var off := INF
+		var at := 0.0
+		for i in line.size() - 1:
+			var a := Vector2(line[i].x, line[i].z)
+			var b := Vector2(line[i + 1].x, line[i + 1].z)
+			var q := Geometry2D.get_closest_point_to_segment(near, a, b)
+			if q.distance_to(near) < off:
+				off = q.distance_to(near)
+				at = long + a.distance_to(q)
+			long += a.distance_to(b)
+		# (a lane shorter than it goes is worth going further for a longer one)
+		off += maxf(far - long, 0.0)
+		if off < least:
+			least = off
+			best = line
+			best_at = clampf(at - far * 0.5, 0.0, maxf(long - far, 0.0))
+	var out := PackedVector3Array()
+	var gone := 0.0
+	var up := Vector3.UP * float(w["above"]) * 0.01
+	var step := maxf(far / 24.0, 0.002)
+	var next := best_at
+	for i in best.size() - 1:
+		var long := Vector2(best[i].x, best[i].z).distance_to(Vector2(best[i + 1].x, best[i + 1].z))
+		while long > 0.0 and next <= gone + long and next <= best_at + far + 1e-5:
+			out.append(best[i].lerp(best[i + 1], (next - gone) / long) + up)
+			next += step
+		gone += long
+	# (rounded off at its corners)
+	for k in 3:
+		for i in range(1, out.size() - 1):
+			out[i] = out[i] * 0.5 + (out[i - 1] + out[i + 1]) * 0.25
+	return out
+
+
+# Its way, PLACES + 1 places as far from one to the next all along (m).
+static func _line(w: Dictionary, forms: Array[RoundForm], ground: Landform, streets: Array) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	for p: Variant in w["path"]:
+		pts.append(_place(p, ground))
+	if pts.is_empty() and (w["street"] as Array).size() == 2:
+		pts = _street(w, streets)
+		if pts.is_empty():
+			return pts
+	if pts.is_empty():
+		var form := RoundForm.named(forms, String(w["form"]))
+		if form == null:
+			return pts
+		var along := Layouts._v2(w, "along", Vector2(0.0, 1.0))
+		for i in 41:
+			var u := lerpf(along.x, along.y, i / 40.0)
+			pts.append((form.middle(u) + Vector3.UP * form.radius(u) * float(w["high"])) * 0.01)
+	var fine := PackedVector3Array()
+	var n := pts.size()
+	for i in n - 1:
+		for k in 24:
+			fine.append(pts[i].cubic_interpolate(pts[i + 1], pts[i - 1] if i > 0 else pts[i] * 2.0 - pts[i + 1],
+				pts[i + 2] if i + 2 < n else pts[i + 1] * 2.0 - pts[i], k / 24.0))
+	fine.append(pts[n - 1])
+	var gone := PackedFloat32Array([0.0])
+	for i in range(1, fine.size()):
+		gone.append(gone[i - 1] + fine[i].distance_to(fine[i - 1]))
+	var out := PackedVector3Array()
+	var at := 0
+	for k in PLACES + 1:
+		var want := gone[-1] * k / PLACES
+		while at < fine.size() - 2 and gone[at + 1] < want:
+			at += 1
+		out.append(fine[at].lerp(fine[at + 1], clampf((want - gone[at]) / maxf(gone[at + 1] - gone[at], 1e-6), 0.0, 1.0)))
+	return out
+
+
+## The shot of pass [param entry] ([method of]) [param gone] (0 to 1) of the way through its turn: at its place, gently away and
+## gently there.
+static func shot(gone: float, entry: Dictionary) -> EyeShot:
+	var line: PackedVector3Array = entry["line"]
+	var x := clampf(gone, 0.0, 1.0)
+	x = lerpf(x, x * x * (3.0 - 2.0 * x), 0.6)
+	var eye := _on(line, x)
+	var at: Vector3
+	if entry.has("look"):
+		at = entry["look"]
+	else:
+		var step := line[0].distance_to(line[1]) * PLACES
+		var ahead := float(entry["ahead"]) * 0.01
+		# (the mean of what lies ahead, so a bend is turned into and never snapped to)
+		at = (_on(line, x + ahead * 0.6 / step) + _on(line, x + ahead / step) + _on(line, x + ahead * 1.4 / step)) / 3.0
+	if at.distance_to(eye) < 1e-4:
+		at = eye + Vector3.FORWARD
+	return EyeShot.of(eye, at, float(entry["lens"]), float(entry["miniature"]))
+
+
+# The place `x` of the way along `line`; past its end, straight on.
+static func _on(line: PackedVector3Array, x: float) -> Vector3:
+	var k := maxf(x, 0.0) * PLACES
+	if k >= PLACES:
+		return line[PLACES] + (line[PLACES] - line[PLACES - 4]) * (k - PLACES) / 4.0
+	var i := int(k)
+	return line[i].lerp(line[i + 1], k - i)

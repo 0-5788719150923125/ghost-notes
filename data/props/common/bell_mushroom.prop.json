@@ -1,0 +1,18 @@
+{
+	"line": "A tall thin mushroom with a pointed bell of a cap. 34 across and 96 tall as made: set size. Parts, made nearly white: cap, stem, gills.",
+	"materials": {
+		"stem": {"kind": "plant", "color": "#f4efe8", "color2": "#b9ab9c", "polish": 0.25, "pattern": 0.3, "mottle": 0.4},
+		"cap": {"kind": "plant", "color": "#f4efe8", "color2": "#b9ab9c", "polish": 0.35, "pattern": 0.3, "mottle": 0.4},
+		"gills": {"kind": "plant", "color": "#faf4ea", "color2": "#b9ab9c", "polish": 0.05, "pattern": 0.3, "mottle": 0.4}},
+	"name": "a tall bell-capped mushroom",
+	"thing": {"name": "tall bell-capped mushroom",
+		"parts": [
+			{"shape": "lathe", "material": "stem", "smooth": true, "sides": 14,
+				"profile": [[0, -2], [4.42, -2], [3.25, 9.9], [2.6, 33.0], [2.3400000000000003, 66], [0, 67]]},
+			{"shape": "lathe", "material": "gills", "smooth": true, "sides": 40,
+				"profile": [[2.08, 63.0], [9.350000000000001, 65.4], [15.81, 59.4], [13.600000000000001, 67.2], [0, 69.0]]},
+			{"shape": "lathe", "material": "cap", "smooth": true, "sides": 32,
+				"profile": [[15.81, 58.08], [16.745, 56.1], [17, 62.04], [16.15, 72.0], [11.899999999999999, 85.8], [5.78, 94.5],
+					[0, 96]]},
+			{"shape": "lathe", "material": "stem", "smooth": true, "sides": 14, "at": [0, 44.88, 0],
+				"profile": [[2.3400000000000003, 0], [4.16, -3.4], [4.55, -3], [3.9000000000000004, 0], [2.3400000000000003, 2]]}]}}

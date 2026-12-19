@@ -15,7 +15,7 @@ class_name LooksSeen
 ## The most looks kept: those not seen for longest go.
 const MOST := 120
 const PATH := "user://cache/looks_seen.json"
-## Where they are kept. A test gives its own: the author's is written only by a launch that may ([method Files.authors_writable]).
+## Where they are kept. A test gives its own: the author's is written only by a launch that may ([method Files.made_writable]).
 static var path := PATH
 
 static var _shaders := {}   # its code -> the one shader of it ([method shader_of])
@@ -52,7 +52,7 @@ static func kept() -> Array[Dictionary]:
 
 ## [param looks] kept, before those kept already. Nothing is written where all of them were.
 static func remember(looks: Array[Dictionary]) -> void:
-	if path == PATH and not Files.authors_writable():
+	if path == PATH and not Files.made_writable():
 		return
 	var was := kept()
 	var known := {}

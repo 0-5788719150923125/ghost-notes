@@ -151,6 +151,14 @@ none leaves every `work` out, and the episode is what it always was }}
 
 {{! WHAT A DIRECTION ASKS FOR IS BROUGHT ONTO THE SET: a set's own things stand in every episode, and a thing the direction asks
 for beyond them is the plan's to list, in words a designer makes it from - nothing is designed that nobody asked for }}
+{{#each places_had}}
+{{#drawn}}ITS PLACE IS DRAWN ALREADY, with everyday things standing in for what this episode is made of. `adds` below lists a thing
+to take the place of each stand-in that matters, and what the direction asks for that is not there yet:{{/drawn}}{{^drawn}}IT IS SET
+IN ANOTHER EPISODE'S PLACE, {{title}}, which stands already, whole: its buildings, its land, its trees. The beats happen there, and
+`adds` below lists only what this episode has in it that {{title}} has not:{{/drawn}}
+{{rows}}
+
+{{/each}}
 {{#has_offers}}
 WHAT THIS EPISODE BRINGS ONTO THE SET. The set's own things stand in every episode already. Where the brief or
 the direction asks for something more, list each such thing in `adds`, as one of these and in words its
@@ -265,6 +273,7 @@ the first that comes; `habits` first of all when there are earlier episodes }}
   "build": "where `assembly` is true: the one thing this episode builds, so it can be designed before anything is picked up, in a sentence or two - what it is, what is in it, what makes it this one and no other",
   "painted": "where the brief has something painted at the table: what is painted on it this episode, as its designer would be told - the look, its colors, its parts and the order they go on, what makes it this one and no other - in three to six sentences; left out otherwise",
   "quiet": "how much of the work nobody talks through, as the brief has it, a share from 0 to 0.8 - 0 when the voice goes on throughout",
+  "wordless": "true only when the direction says that nobody speaks in this episode at all: then no word of it is written and no voice is heard, the place and its sounds carry it, and `beats` are what is watched, one after another, each with no `cast`; left out otherwise",
   "problem": "only where the brief's episodes work a problem a computer checks (PROBLEM, above): its object; left out otherwise",
   "game": "true only when the brief's show is a game really played at a table: then leave `beats` empty",
   "scenes": "where `game` is true: how many stretches this session may run to, at most",
@@ -283,27 +292,27 @@ the first that comes; `habits` first of all when there are earlier episodes }}
 }
 ```
 
-{{! HOW MANY SMALL STORIES AN OVERHEARD EPISODE HOLDS: drawn for each from its seed (data/draws/vignettes.json) - {{plots}} of
-them, {{people}} in each, whether they cross (`crossing`) and whether something passes between them (`touch`); {{cast_names}} the
-show's voices. The brief or the direction, where it says who is in the episode, wins }}
+{{! HOW AN OVERHEARD EPISODE IS TOLD: drawn for each from its seed (data/draws/vignettes.json) - {{plots}} small stories,
+{{people}} in each, the `order` its threads are heard in and whether something passes between them (`touch`); the silences between
+its beats are drawn there too (`breaks`, put in by the Script step); {{cast_names}} the show's voices. The brief or the direction,
+where it says who is in the episode, wins }}
 # vignettes
 
-WHO IS OVERHEARD. People talking in different parts of one place, and the episode listens in. Drawn for this episode,
-and to be followed unless the brief or the direction says who is in it:
+UNLESS THE DIRECTION SAYS NOBODY SPEAKS: then the plan is `wordless`, there are no threads and no cast, and all that follows is
+for another episode.
+
+WHO IS OVERHEARD. People talking in different parts of one place, and the episode listens in, leaves, and listens in again
+somewhere else or later on. First make its THREADS, each a small story line of its own; then the beats drop in on them in an
+order drawn for this episode. To be followed unless the brief or the direction says who is in it:
 {{^several}}
-- ONE STORY, {{people}} in it, heard from beginning to end. Every beat is theirs.
+- ONE STORY, {{people}} in it, and two or three THREADS of it: different things between the same people, at different moments of
+  their day or their week, each with its own small trouble. One may be silly and one may ache. What is left open in one is never
+  taken up in the next beat by itself; the viewer puts them together.
 {{/several}}
 {{#several}}
 - {{plots}} SMALL STORIES, {{people}} people in each, in {{plots}} different parts of the place. Each has its own people, its own
   trouble and its own turn, small enough to be whole in the few beats it gets. They are different in kind and in
   temper: where one aches, another is funny, or is over in a moment.
-{{#crossing}}
-- THEY CROSS: leave one at its most open and go to another, and come back. Every story is come back to at least once, and
-  each ends.
-{{/crossing}}
-{{^crossing}}
-- THEY FOLLOW ONE ANOTHER: each plays out whole, then is left for good, and the next is somewhere else.
-{{/crossing}}
 {{#touch}}
 - ONE THING PASSES BETWEEN THEM, and nobody in them remarks on it: a sound both hear, something lost in one and found in
   another, a name said about somebody we have heard. Say which in the beats' `asks`.
@@ -312,6 +321,12 @@ and to be followed unless the brief or the direction says who is in it:
 - NOTHING JOINS THEM but the place and the hour.
 {{/touch}}
 {{/several}}
+- THE BEATS COME IN THIS ORDER, each number a thread: {{order}}. That is how many beats there are, and whose each is. A thread
+  come back to has gone on meanwhile; one heard twice running has had time pass between. Every thread is left at its most open,
+  and ends the last time it is heard, or nearly.
+- EVERY BEAT IS A CONVERSATION OF ITS OWN. Several seconds pass before each in which nobody speaks, so no beat answers the one
+  before it or goes on with its talk: it begins somewhere in the middle of another. Say in its `asks` which thread it is, when it
+  is, and what they are in the middle of.
 The show's voices are {{cast_names}}; the brief says which of them play people. A voice plays ONE person in an episode, and
 no voice is in two stories. Choose a pair by how they sound together, and not the pair the last episode had. Each beat
 says in `cast` who is heard in it and where they are.

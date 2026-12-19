@@ -91,6 +91,8 @@ var _lights := CityLights.new()   # its lights as the environment has them now
 var _env := {}                    # the environment as it stands (made safe)
 var _trail: EyeTrail = null       # ...and of where the eye was, by which a copy fades from one drawing to another
 var _shots := Callable()          # the shots known ahead ([ShownShots])
+var _acting: Array[LivingFigures] = []      # the rows that act
+var _cycling: Array[Cycled] = []            # ...and those that go round by the beat
 var _state: ShowState = null      # what its materials are told of the moment
 var _weather := Callable()        # the wind its cloth moves in ([HungCloth]; the format's `weather_plan`)
 var _sky_now := Callable()        # the sky as it is tuned now ([method SkyPart.sky_now])
@@ -119,54 +121,33 @@ static func crowded(_key: String) -> int:
 
 # --- the members ---------------------------------------------------------------------------------
 
-## The things a distribution may name, in the order the plan [param adds] them (`{thing, words}` each, those of role [param
-## role]): each `{key, words}` under the key the set plays it by.
-static func members_of(adds: Array, role := "member") -> Array:
-	var out: Array = []
-	for a: Variant in adds:
-		if a is Dictionary and String((a as Dictionary).get("thing", "")) == role:
-			var n := out.size() + 1
-			out.append({"key": role if n == 1 else "%s_%d" % [role, n], "words": String((a as Dictionary).get("words", ""))})
-	return out
-
-
 ## The members of the plan's [param adds] as the distributor is told them, a line each: its key and the plan's words.
 static func members_told(adds: Variant, role := "member") -> String:
 	var lines := PackedStringArray()
-	for m: Dictionary in members_of(adds if adds is Array else [], role):
+	for m: Dictionary in PropMakes.members_of(adds if adds is Array else [], role):
 		lines.append("- `%s`: %s" % [String(m["key"]), String(m["words"])])
 	return "\n".join(lines)
-
-
-## The make playing member [param key] among the set's [param makes] (`{key: choice}`): the one brought for the plan's words for
-## it ([param adds]) wherever it stands - a make carried from an episode before moves the keys the rest stand by - else its key's;
-## else the everyday thing of that name ([method PropMakes.common]); {} for none.
-static func make_for(key: String, makes: Dictionary, adds: Array, role := "member") -> Dictionary:
-	for m: Dictionary in members_of(adds, role):
-		if String(m["key"]) != key:
-			continue
-		for k: Variant in makes:
-			var c: Variant = makes[k]
-			if c is Dictionary and not (c as Dictionary).is_empty() and PropMakes.valid(c) \
-				and String((c as Dictionary).get("asked", "")) == String(m["words"]):
-				return c
-	if makes.get(key) is Dictionary and not (makes[key] as Dictionary).is_empty() and PropMakes.valid(makes[key]):
-		return makes[key]
-	return {"shipped": key} if PropMakes.common().has(key) else {}
 
 
 ## The distributions a [param reply] writes, made sure of, for the episode whose plan adds [param adds], the author's
 ## Distributions card saying [param card] (its sets of colors may be named): the file to keep, or `{"error": why}` naming each
 ## problem.
-static func distributions_kept(reply: String, adds: Variant, card: Variant = {}) -> Dictionary:
+##
+## One set in another episode's place ([SharedPlace]) is made sure of with that place under it, in the folder [param dir].
+static func distributions_kept(reply: String, adds: Variant, card: Variant = {}, dir: Variant = "") -> Dictionary:
 	var d: Variant = WrittenJson.read(reply)
 	if not d is Dictionary:
 		return {"error": Rules.say("table/distributor.wrong", {"problems": "the reply is no JSON object"})}
 	var keys := PackedStringArray()
-	for m: Dictionary in members_of(adds if adds is Array else []):
+	for m: Dictionary in PropMakes.members_of(adds if adds is Array else []):
 		keys.append(String(m["key"]))
 	keys.append_array(PackedStringArray(PropMakes.common().keys()))
-	var wrong := Distribution.problems(d, keys, DistributionsCard.sets_of(DataPath.record(card)))
+	var place := SharedPlace.whole(d, [], {}, 0, String(dir) if dir is String else "")
+	for k: String in place["makes"]:
+		keys.append(k)
+	var wrong := Distribution.problems(place["file"], keys, DistributionsCard.sets_of(DataPath.record(card)))
+	if place.has("lacks"):
+		wrong.insert(0, String(place["lacks"]))
 	if not wrong.is_empty():
 		return {"error": Rules.say("table/distributor.wrong", {"problems": "\n".join(wrong.slice(0, 12))})}
 	return d
@@ -217,6 +198,10 @@ static func language(card: Variant = {}) -> String:
 			return {"key": k, "line": common[k]}), "course_fields": each.call(Courses.ROW),
 		"road_fields": each.call(RoadStrips.SCHEMA),
 			"footing_fields": each.call((Distribution.ROW["fields"] as Dictionary)["footing"]),
+		"light_fields": each.call(RowLights.SCHEMA), "wander_fields": each.call(Wanders.SCHEMA),
+			"cycle_fields": each.call(Cycled.SCHEMA), "cycle_moves": each.call(Cycled.MOVE),
+			"act_fields": each.call(LivingFigures.SCHEMA), "figures": LivingFigures.told(),
+			"form_fields": each.call(RoundForm.ROW), "pass_fields": each.call(Passes.WAY),
 		"routines": Routines.told(), "routine_does": Routines.does_told(), "ribbon_fields": each.call(Ribbon.SCHEMA), "clime_fields": Climes.told(),
 		"ribbon_pieces": each.call(Ribbon.PIECE), "ribbon_grate": each.call(band["grate"]),
 			"ribbon_suns": each.call(band["suns"]),
@@ -228,6 +213,7 @@ static func language(card: Variant = {}) -> String:
 		"nets": LineNet.told(), "net_fields": each.call(LineNet.FIELDS),
 		"tile": roundi(Tiles.ACROSS), "tiles_most": Tiles.MOST, "sky_colors": sky["colors"], "sky_numbers": sky["numbers"],
 		"land_shapes": "; ".join(shapes), "land_numbers": land["own"], "land_mounds": land["mounds"],
+		"land_torn": land["torn"], "torn_colors": land["torn_colors"], "torn_most": land["torn_most"],
 		"mounds_most": land["mounds_most"], "land_beyond": land["beyond"], "land_colors": land["colors"],
 		"land_paint": land["paint"],
 		"palettes": ColorSets.told(), "own_sets": own, "has_own_sets": not own.is_empty(), "parts_most": TieredProps.PARTS_MOST,
@@ -307,6 +293,25 @@ func world_reach() -> float:
 	return float(stood.get("reach", 0.0)) if not stood.is_empty() else 0.0
 
 
+## The ways a camera goes through what stands ([method Passes.of]), {} for none.
+func world_passes() -> Dictionary:
+	return stood.get("passes", {}) if not stood.is_empty() else {}
+
+
+## Adds to [param out], what stands as [method built] answers it, what the round forms [param forms] of [param file] make of it, on
+## its land [param land]: the ways through it, and the place its cameras go round taking in each solid form, where the file does not say ([method look_of]).
+static func shaped(out: Dictionary, file: Variant, forms: Array[RoundForm], land: Landform) -> void:
+	var world: Variant = (file as Dictionary).get("world") if file is Dictionary else null
+	if world is Dictionary:
+		out["passes"] = Passes.of((world as Dictionary).get("passes"), forms, land, out.get("lanes", []))
+	if not forms.is_empty() and land == null:
+		out["afloat"] = true
+	for f in forms:
+		for k: String in ["box", "framed"] if not f.hollow and not look_of(file).has_area() else ["box"]:
+			var b: AABB = out[k]
+			out[k] = b.merge(f.box()) if b.size.length() > 0.0 else f.box()
+
+
 ## The episode up now (its `table` block's folder and seed) or the note's makes changed: its file and plan watched, and what
 ## stands built again.
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
@@ -370,6 +375,11 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 				_under = sky
 				_state.under(sky)
 		var length := format.feed.whole_length() if format.feed != null else 0.0
+		var eye := format.world_camera.global_position if not _acting.is_empty() and format.world_camera != null else Vector3.ZERO
+		for a in _acting:
+			a.tick(t, t / length if length > 0.0 else 0.0, eye, length)
+		for c in _cycling:
+			c.tick(t)
 		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0,
 			_weather.call() as Weather.Plan if _weather.is_valid() else null)
 
@@ -456,6 +466,12 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 	var plan_d: Variant = JSON.parse_string(FileAccess.get_file_as_string(plan)) if FileAccess.file_exists(plan) else null
 	var adds: Array = (plan_d as Dictionary).get("adds", []) if plan_d is Dictionary \
 		and (plan_d as Dictionary).get("adds") is Array else []
+	var place := SharedPlace.whole(file, adds, makes, seed, path.get_base_dir(), role)
+	if place.has("lacks"):
+		push_warning("ghost: DistributedPart - %s" % place["lacks"])
+	file = place["file"]
+	makes = place["makes"]
+	seed = place["seed"]
 	if not staged:
 		return _plain(file, adds, makes, seed, role, tiers_key, own_sets, how, routines)
 	# (the world seen through a ribbon's back is worked as this one is, beside it, with a number of its own)
@@ -482,8 +498,11 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 		out["through"] = beyond
 	var graph: KeptStages = made["graph"]
 	out["graph"] = graph
-	print("ghost: a city stood in %.1f s: %d of its stages made, %d opened" % [(Time.get_ticks_msec() - from) * 0.001,
-		graph.made.size(), graph.opened.size()])
+	var slow := graph.took.keys()
+	slow.sort_custom(func(a: String, b: String) -> bool: return int(graph.took[a]) > int(graph.took[b]))
+	print("ghost: a city stood in %.1f s: %d of its stages made, %d opened; longest %s" % [(Time.get_ticks_msec() - from) * 0.001,
+		graph.made.size(), graph.opened.size(), ", ".join(slow.slice(0, 4).map(func(k: String) -> String:
+			return "%s %.1f s" % [k, int(graph.took[k]) * 0.001]))])
 	if graph.to_keep() > 0:
 		out["keeps"] = graph.keep
 	return out
@@ -534,7 +553,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 	var variants := Distribution.variants_of(rows)
 	for vk: String in variants:
 		var v: Dictionary = variants[vk]
-		var choice := make_for(String(v["thing"]), makes, adds, role)
+		var choice := PropMakes.make_for(String(v["thing"]), makes, adds, role)
 		var sp := PropMakes.spec(role, choice, seed) if not choice.is_empty() else {}
 		if sp.is_empty():
 			continue
@@ -576,8 +595,9 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 		grades)
 	if ribbon != null and land != null:
 		ribbon.sides = land.sides(ribbon.from, ribbon.to, Ribbon.SIDES)
+	var forms := RoundForm.of((world as Dictionary).get("forms") if world is Dictionary and problems.is_empty() else null, seed)
 	var placed := Distribution.work(rows, boxes, seed, land, tiles, thin, sets, courses, ribbon.strip() if ribbon != null
-		else Rect2(), grown, grades.bores)
+		else Rect2(), grown, grades.bores, forms)
 	if ribbon != null:
 		for i in placed.size():
 			for vk: String in placed[i].copies:
@@ -604,7 +624,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 		var row: Dictionary = rows[i]
 		for msg in p.problems:
 			problems.append("%s: %s" % [p.key, msg])
-		for vk: String in p.copies:
+		for vk: String in p.copies if not (row.get("acts") is Dictionary and not p.moving) else {}:
 			var shadows := bool(row.get("shadows", true))
 			var far := float(row.get("far", 0.0))
 			var node: Node3D
@@ -621,7 +641,9 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 					laid["wide"] = p.way_wide
 					laid["picture"] = ImageTexture.create_from_image(Movers.picture(laid["places"]))
 					ways[p.key] = laid
-				node = Movers.drawn(faces[vk], boxes[vk], p.copies[vk], row["moves"], ways[p.key], hash([seed, vk]), shadows, far)
+				var acts := DataPath.record(row.get("acts"))
+				node = Movers.drawn(faces[vk], boxes[vk], p.copies[vk], row["moves"], ways[p.key], hash([seed, vk]), shadows, far,
+					LivingFigures.gait(String(acts.get("figure", ""))) if not acts.is_empty() else null, float(acts.get("ghost", 0.0)))
 			elif tiers.is_empty():
 				node = InstancedProps.drawn(builds[vk], p.copies[vk], shadows, far)
 			else:
@@ -630,6 +652,10 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 						(p.copies[vk] as InstancedProps.Copies).parts.keys().slice(0, TieredProps.PARTS_MOST))
 				node = TieredProps.drawn(builds[vk], faces[vk], p.copies[vk], tiers, shadows, far)
 			HungCloth.tell_far(node, InstancedProps.meshes_of(builds[vk]), ribbon != null)
+			Wanders.tell(node, row.get("wanders"))
+			var lights := RowLights.of(row.get("light"), p.copies[vk], boxes[vk]) if not p.moving else null
+			if lights != null:
+				root.add_child(lights)
 			node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]
 			# what its lights are told by: the member it plays, its make's name, its brightest copy, how many ([CityLights])
 			var copies: InstancedProps.Copies = p.copies[vk]
@@ -637,6 +663,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 			for g in copies.glow:
 				brightest = maxf(brightest, g)
 			node.set_meta("member", vk.get_slice("#", 1))
+			node.set_meta("built", vk)
 			node.set_meta("name", names.get(vk, ""))
 			node.set_meta("glow", brightest)
 			node.set_meta("windows", bool(row.get("windows", tiles <= 0)))
@@ -646,6 +673,13 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 				for mat in CityLights.mats_of(node):
 					mat.set_shader_parameter("copy_wakes", wakes)
 			root.add_child(node)
+			var going := Cycled.over(node, copies, boxes[vk], row["cycle"]) if row.get("cycle") is Dictionary else null
+			if going != null:
+				root.add_child(going)
+		if row.get("acts") is Dictionary and not p.moving:
+			var acting := LivingFigures.of(p, row, seed)
+			if acting != null:
+				root.add_child(acting)
 		if p.lines != null and p.lines.count() > 0:
 			root.add_child(HungLines.node_of(p, ribbon))
 		if p.footing != null:
@@ -701,6 +735,9 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 		root.add_child(_hull_node(ribbon))
 		if not ribbon.hung_suns.is_empty():
 			root.add_child(AxisSuns.built(ribbon))
+	for n in FormsDrawn.nodes(forms):
+		root.add_child(n)
+	shaped(out, file, forms, land)
 	if not sky.is_empty():
 		out["sky"] = sky
 	var paved: Variant = (file as Dictionary).get("roads") if file is Dictionary else null
@@ -843,6 +880,7 @@ static func land_node(land: Landform, placed: Array[Distribution.Placed] = [], s
 		mat.roughness = 1.0
 		mat.metallic_specular = 0.1
 		node.material_override = mat
+		_torn_in(node, land)
 		return ranged(node, land.ranges.meshes(land, ribbon)) if mountains and land.ranges != null else node
 	var mat := ShaderMaterial.new()
 	mat.shader = LAND_SHADER
@@ -871,7 +909,35 @@ static func land_node(land: Landform, placed: Array[Distribution.Placed] = [], s
 		if not shade.is_empty():
 			_pictured(mat, "cover", shade["image"], shade["rect"])
 	node.material_override = mat
+	_torn_in(node, land)
 	return ranged(node, land.ranges.meshes(land, ribbon)) if mountains and land.ranges != null else node
+
+
+# Where [param land] is torn, the craters and the pieces over them ([TornLand]) in land [param node]: its own paint on what is
+# ground, their earth on what hangs under. They cast shadows, the land round them or not.
+static func _torn_in(node: MeshInstance3D, land: Landform) -> void:
+	var meshes := land.torn_meshes()
+	for k in meshes.size():
+		if meshes[k] == null:
+			continue
+		var part := MeshInstance3D.new()
+		part.name = "%s %d" % [["Crater", "Turf", "Earth"][k % 3], k / 3]
+		part.mesh = meshes[k]
+		part.material_override = node.material_override
+		if k % 3 == 1:
+			part.set_instance_shader_parameter("trodden", 0.0)
+		if k % 3 == 2:
+			var mat := ShaderMaterial.new()
+			mat.shader = TORN_SHADER
+			var spec := land.torn[k / 3].spec
+			var paint: Dictionary = land.spec.get("paint", {})
+			var otherwise := TornLand.OTHERWISE.merged({"turf": paint.get("ground", land.spec["color"]),
+				"stone": paint.get("rock", TornLand.OTHERWISE["stone"])}, true)
+			for c: String in TornLand.COLORS:
+				mat.set_shader_parameter(c, Color.html(String(spec.get(c, otherwise[c]))))
+			mat.set_shader_parameter("thick", float(spec["thick"]))
+			part.material_override = mat
+		node.add_child(part)
 
 
 ## The land [param node] with its mountains [param meshes] ([method Ranges.meshes]) on it, in its own paint.
@@ -942,11 +1008,12 @@ static func water_node(land: Landform, sky: Dictionary, ribbon: Ribbon = null) -
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := ShaderMaterial.new()
 	mat.shader = WATER_SHADER
-	var heights := Image.create_from_data(land.grid, land.rows, false, Image.FORMAT_RF, land.heights.to_byte_array())
+	var heights := Image.create_from_data(land.grid, land.rows, false, Image.FORMAT_RF, land.whole().to_byte_array())
 	var texture := ImageTexture.create_from_image(heights)
 	MadeOf.tell(texture, heights)
 	mat.set_shader_parameter("heights", texture)
 	mat.set_shader_parameter("reach", reach)
+	mat.set_shader_parameter("torn", not land.torn.is_empty())
 	if ribbon != null:
 		mat.set_shader_parameter("bent", true)
 		mat.set_shader_parameter("strip", Vector4(land.rect.position.x, land.rect.position.y, land.rect.size.x, land.rect.size.y)
@@ -1003,7 +1070,7 @@ static func cover_of(placed: Array[Distribution.Placed]) -> Dictionary:
 	data.resize(COVER_PX * COVER_PX)
 	var any := false
 	for p in placed:
-		if p.moving:
+		if p.moving or p.aboard:
 			continue
 		for j in p.count():
 			var w := maxf(p.size[j].x, p.size[j].z)
@@ -1025,6 +1092,7 @@ static func cover_of(placed: Array[Distribution.Placed]) -> Dictionary:
 
 
 const LAND_SHADER := preload("res://shaders/land.gdshader")
+const TORN_SHADER := preload("res://shaders/torn_earth.gdshader")
 const BACK_SHADER := preload("res://shaders/ribbon_back.gdshader")
 ## How long the blocks are that what stands on a ribbon is drawn together in (m).
 const RIBBON_BLOCK := 2.5
@@ -1244,6 +1312,15 @@ func _put(city: Dictionary) -> void:
 	city.erase("keeps")
 	stood = city
 	_state = city.get("state") as ShowState
+	_acting.clear()
+	_cycling.clear()
+	if not city.is_empty():
+		for n in (city["root"] as Node).find_children("* acting", "", false, false):
+			if n is LivingFigures:
+				_acting.append(n)
+		for n in (city["root"] as Node).find_children("* cycled", "", false, false):
+			if n is Cycled:
+				_cycling.append(n)
 	if _state != null:
 		_state.tolls = city.get("tolls") as Tolls
 	_trail = city.get("trail") as EyeTrail
@@ -1310,9 +1387,9 @@ var _floor: MeshInstance3D = null
 
 
 ## The floor round what stands (`floor`), a plain matte plane at the bottom of what stands, under it all; none where it stands on
-## a land of its own or a ribbon.
+## a land of its own, a ribbon or a round form with no land under it (`afloat`: open sky on every side).
 func _lay_floor() -> void:
-	var own := stood.has("land") or stood.has("ribbon")
+	var own := stood.has("land") or stood.has("ribbon") or stood.has("afloat")
 	var color := as_color(setting("floor"))
 	if _floor != null and is_instance_valid(_floor):
 		_floor.visible = not own

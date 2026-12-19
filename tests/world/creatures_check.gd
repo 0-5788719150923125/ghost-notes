@@ -76,7 +76,7 @@ func _sanitize() -> bool:
 		_ok(float(c["size"]) == 1.0 and int(c["count"]) == Soundscape.MAX_BODIES, "the numbers were not held to their ranges: %s"
 			% str(c))
 	_ok(", ".join(notes).contains("meow"), "the unknown call was not said: %s" % str(notes))
-	var none := Soundscape.sanitize({"creatures": [{"calls": ["roar"]}]})
+	var none := Soundscape.sanitize({"creatures": [{"calls": ["sing opera"]}]})
 	_ok((((none.get("creatures", [{}]) as Array)[0] as Dictionary).get("calls", []) as Array) == ["chirp"],
 		"a creature with no call it can make does not chirp: %s" % str(none))
 	var many: Array = []

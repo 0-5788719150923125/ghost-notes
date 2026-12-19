@@ -300,7 +300,7 @@ func _parts_of(row: Dictionary) -> PackedStringArray:
 	var plan: Variant = Files.held(_dir().path_join("plan.json"), _parsed)
 	var adds: Variant = (plan as Dictionary).get("adds", []) if plan is Dictionary else []
 	for m: Dictionary in row["members"]:
-		var choice := DistributedPart.make_for(String(m["thing"]), makes if makes is Dictionary else {}, adds if adds is Array
+		var choice := PropMakes.make_for(String(m["thing"]), makes if makes is Dictionary else {}, adds if adds is Array
 			else [])
 		var mats: Variant = PropMakes.spec("member", choice, 0).get("materials") if not choice.is_empty() else null
 		for k: Variant in mats if mats is Dictionary else {}:

@@ -22,6 +22,7 @@ uniform vec3 ground2 : source_color = vec3(0.35, 0.4, 0.22);
 uniform vec3 growth : source_color = vec3(0.12, 0.17, 0.06);
 uniform vec3 rock : source_color = vec3(0.4, 0.39, 0.37);
 uniform vec3 blooms[4] : source_color;
+uniform float flowers = 1.0;
 uniform float broad_size = 160.0;     // cm
 uniform float steep = 0.75;
 uniform float verge = 0.3;            // how far from a lane's edge anything stands (cm)
@@ -228,7 +229,7 @@ void vertex() {
 			}
 			// (one kind of flower to a drift, as they seed)
 			int bloom = int(lnoise(p / 5.0, salt + 9u) * 3.999);
-			tint = mix(tint, blooms[bloom] * COLOR.rgb, UV2.x);
+			tint = mix(tint, blooms[bloom] * COLOR.rgb, UV2.x * step(fract(r2 * 7.13), flowers));
 		}
 	}
 }

@@ -1,52 +1,64 @@
-# A window that stays
+# A window that never stops
 
-**Status.** A fresh Ghost Notes takes the running one's place by itself ([Successor], F5 or touching `dist/fresh`): it starts out of
-sight, opens the note, builds the show, goes to the moment reached and puts its window over the old one's. What is still to come is
-the window that never changes at all.
+**Status.** The show runs in a process of its own. The window starts a second Ghost Notes out of sight ([StageFront] here,
+[StageMain] there), which builds, plays, sounds and draws the open note and sends its picture; the window keeps the list, the panels,
+the transport and everything that writes. Frozen for good or ended, the stage is let go of and another goes on from where the show
+was, the window's frames never more than a quarter second apart (`tests/app/stage_process_check.gd`). The Graphics panel has the
+choice, on unless turned off.
+
+**Next.** Step 5's last: single cards that take 100-250 ms to make or to be told their block (the Episodes card, the table's and
+the camera's blocks) still hold the window for that long as a note opens. Then step 6.
+
+**For the author to judge.** Whether the picture and the sound are together by eye and ear; whether a card's change reaches the show
+as soon as it did (what is not a show setting goes over as the note is saved, about a second).
 
 ## What it is for
 
-The author keeps Ghost Notes open while its code changes, and is never stopped by it: not by a build, not by a compile, not by a
-clone that breaks.
+A click, a drag, a slider and the window's close are answered at once, whatever is being built, read or drawn. What is slow may be
+slow, hang or end: the window says so, lets it go and starts another.
 
-## The window and its clones
+## The processes
 
-- **The window** - one small process, as little code as can be: a frame on the screen. It builds nothing, loads no note and runs no
-  show, so nothing in it can be slow. It knows which clone it shows, and what each has said of itself.
-- **A clone** - the whole of Ghost Notes as it is now: panels, transport, show and sound. One is shown; another may be getting ready
-  behind it, or be let go.
+- **The front** - the window the author has: the notes list, the panels and their cards, the transport, the furniture. It builds no
+  world, runs no show and makes no sound. It starts the other and may end it.
+- **The stage** - a Ghost Notes with no window of its own in sight: the open note's show, its sound, the voice and what builds a
+  world. It opens the note as the front does, read-only ([member Settings.successor]'s way), and does what it is told.
 
-**They speak in events, never in questions.** A clone says what happened, over a local socket (`UDSServer`): started, opening,
-building (how far), ready, failed (why), busy (an export, an agent), gone. The window reads what has come each frame and never waits
-for an answer; a clone that says nothing holds nothing up.
+**They speak in events, never in questions.** To the stage: open a note, the note's words and blocks as a card changes them, a
+setting changed, play, pause, stop, seek, the size it is shown at, a pointer or a key over the picture. From it: where the clock is,
+how long the show is, what is being built and how far, ready, what it says, failed. The front shows the last it heard.
 
-**The clones' picture is never copied.** A frame of 2880 x 1600 is 18 MB; read back, handed over and sent up again sixty times a
-second it would cost the window what it is there to save. A clone draws on its own window, which the compositor lays over the frame's.
-
-## What is proven, and what is not
-
-- The taking over, its blockers and its letting go: `tests/app/successor_probe.sh`.
-- A clone started with `--wid <the frame's window>` is made a child of it, and stands at its own place on the SCREEN: on a display with
-  no window manager it is not inside the frame but over it. Whether KWin keeps it with the frame as that is moved, minimized or sent to
-  another desktop is not known: `kwin_wayland --virtual --xwayland` is the place to find out, away from the author's screen.
+**The picture is sent, at the size it is shown at.** One window standing inside another is done another way on X11, Wayland,
+Windows and macOS, and not at all by some; a socket is the same on all. 900 x 1600 at 30 pictures a second crosses in 2 ms (11 at
+worst), on threads at both ends, while an export runs. Read off the graphics card without stopping it
+(`RenderingDevice.texture_get_data_async`). Sound is played by the stage, so the picture is late by a frame or two and no more.
 
 ## Steps
 
-1. **A built world kept on disk** (done: `DistributedPart.staged`). `CityStages` over `KeptStages` makes a city in stages,
-   each kept under a key of what it was made from and the code that made it (`CodeStamp`); Rising High's episodes come out equal
-   to the plain build on a display, made and opened (`tests/world/city_kept_probe.gd`). A city is kept once it is shown, so one let go
-   for another before that is not. Left: a script saved makes every stage of every city anew, since all share one `CodeStamp`; a
-   stamp for each kind of stage (members, land, rows, drawn) would keep the rest.
-2. **The frame**, with one clone over it, under a KWin of its own: moved, sized, minimized, full screen, focus, a menu, a dialog.
-3. **The socket** in place of the files [Successor] speaks by, and the swap as the frame showing another clone.
-4. **A clone getting ready yields**: less of the processor and the graphics card than the one shown, until it is shown.
+1. **The link and who looks after the other** - done: `tests/platform/process_link_check.gd`. With the other hung for good the front's
+   frames are 10 ms apart at most, and it is gone in 20.
+2. **The picture** - done. Play, pause, stop and seek are shown as done at the press, the stage following.
+3. **What a panel asks of the show** - done for what the panels, the inspector and the agents' tools ask: the [Director] and
+   [Spectrum] answer from the last heard ([ShowAway]), and what only the show knows is asked of it and awaited ([ShowAsked]).
+4. **What is done on the picture** - done: the look-over, a thing picked, the free look, the set from above.
+5. **The rest that holds the front up**, found by a watch on its own frames: whatever in it takes over 30 ms goes to a worker or to
+   the stage.
+6. **The switch goes**, and [Successor] becomes the front starting another stage.
+
+## Where it cannot be
+
+A phone or a browser starts no processes ([method LinkedProcess.possible]): there, and where the stage ends over and over, the show
+runs in the front as it does now. An export is a process of its own already.
 
 ## What is not settled
 
+- One graphics card draws both. The stage draws 60 pictures a second at most.
+- The window the stage draws in is a display of its own on Linux (`xvfb-run`); on Windows and macOS a few pixels off the screens,
+  tried on neither.
+- Two voice hosts: the window's for auditions and the takes kept, the stage's for what is said live. Each holds its model in memory.
 - Two cities in the graphics card's memory for the length of a swap.
-- Windows and macOS: one process, as now.
-
-**Next.** Step 2; a stamp for each kind of stage if a build after a saved script is still felt.
+- A city kept on disk is made again after any script of it is saved, since all its stages share one `CodeStamp`
+  (`tests/world/city_kept_probe.gd` holds that a kept one is the same).
 
 ## Work kept by what it was made from
 

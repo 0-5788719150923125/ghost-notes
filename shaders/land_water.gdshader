@@ -11,6 +11,7 @@ uniform vec3 color : source_color = vec3(0.16, 0.32, 0.33);
 uniform vec3 deep : source_color = vec3(0.04, 0.12, 0.17);
 uniform float murk = 12.0;            // cm
 uniform float waves = 0.35;
+uniform bool torn = false;            // whether the land has craters in it, dry whatever level they reach
 uniform sampler2D heights : filter_linear, repeat_disable;   // cm
 uniform float reach = 60.0;           // meters from the middle to the grid's edge
 uniform float wind = 3.4;
@@ -59,7 +60,11 @@ void fragment() {
 	float along = wp.z * 100.0;
 	vec2 on = bent ? vec2((wp.x - strip.x) / strip.z, (open.z + sign(along) * log(1.0 + abs(along) / open.x) / open.y) / (n.y - 1.0)) : vec2(line_of(wp.x), line_of(wp.z));
 	vec2 uv = (on * (n - 1.0) + 0.5) / n;
-	float down = max(wp.y * 100.0 - texture(heights, uv).r, 0.0);
+	float down = wp.y * 100.0 - texture(heights, uv).r;
+	if (torn && down < -4.0) {
+		discard;       // (the land is over it, but where it is torn open)
+	}
+	down = max(down, 0.0);
 	float t = show_clock();
 	float h = ripple(p, t, px);
 	float e = 0.25 + px;

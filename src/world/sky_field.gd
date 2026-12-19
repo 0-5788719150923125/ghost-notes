@@ -44,6 +44,8 @@ const NUMBERS := {
 	"cloud_shadow": [0.0, 1.0, 0.0,
 		"how dark the shadows are that its clouds draw over the land as they drift: 0 none, 0.75 heaped clouds on a bright day"],
 	"stars": [0.0, 1.0, 0.0, "how many stars show"],
+	"under": [0.0, 1.0, 0.0,
+		"how much sky there is below as well: 0 a sky over land; 1 for what hangs or floats with no ground under it, blue and clouds beneath it too"],
 	"space": [0.0, 1.0, 0.0,
 		"how much it is open space and no sky: 0 a sky over land; 1 the dark of `top` every way one looks, stars underfoot too, no horizon and no haze, a far cloud of `glow` across it"],
 	"bloom": [0.0, 1.0, 0.25, "how much what shines bleeds into what is round it: 0.1 by day, 1 a neon night"],

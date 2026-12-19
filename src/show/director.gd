@@ -128,6 +128,9 @@ const PACING_MAX := 4.0
 @export var layer_time: float = 6.0
 
 var _host: Node = null
+## The show playing in another process ([ShowAway]), null where this one plays it: then nothing is attached here, and what is asked
+## of the show on screen goes there.
+var away: ShowAway = null
 ## Where the frame is in the window (window pixels), so a click on it can be asked of the scene showing ([method pick]).
 var frame_rect := Rect2()
 var _turned := {}                # who -> {filter: amount}: the Look as parts of the show turn it now ([method turn_look])
@@ -334,7 +337,7 @@ func reset_show() -> void:
 
 ## Is a session attached - is there a show for a cut, a restage or the transport to act on?
 func is_attached() -> bool:
-	return _host != null
+	return _host != null or (away != null and away.attached())
 
 
 ## Whether the session attached has been advanced a frame: what its format builds as it takes its document stands on the stage,
@@ -798,6 +801,52 @@ func show_values() -> Dictionary:
 			"tonemap_adjust": tonemap_adjust, "world_look": world_look}
 
 
+## Show setting [param key] ([method show_values]) at [param v], as its own card sets it.
+func take_value(key: String, v: Variant) -> void:
+	match key:
+		"pacing":
+			set_pacing(float(v))
+		"flourish":
+			set_flourish(float(v))
+		"camera":
+			set_camera(float(v))
+		"camera_follow":
+			set_camera_follow(v as Dictionary)
+		"cameras":
+			set_cameras(v as Array)
+		"hand":
+			set_hand(String(v))
+		"intro":
+			set_intro_hold(float(v))
+		"outro":
+			set_outro_hold(float(v))
+		"length":
+			set_video_length(float(v))
+		"focus":
+			set_focus_in(float(v))
+		"opening":
+			set_opening(String(v))
+		"format":
+			set_format(String(v))
+		"frame":
+			set_frame(String(v))
+		"filters":
+			for k: String in Filters.REGISTRY:
+				set_filter(k, float((v as Dictionary).get(k, 0.0)))
+		"subtitle_reveal":
+			set_subtitle_reveal(String(v))
+		"subtitle_voices":
+			set_subtitle_voices(int(v))
+		"tonemap":
+			set_tonemap(String(v))
+		"tonemap_adjust":
+			set_tonemap_all(tonemap, v as Dictionary)
+		"world_look":
+			set_world_look(v as Dictionary)
+		_:
+			push_error("Director: there is no show setting %s" % key)
+
+
 ## Write [method show_values] to [param path] (a ConfigFile, its `[director]` section) for a render to be handed with
 ## `--show-settings`.
 func write_show_settings(path: String) -> Error:
@@ -822,13 +871,17 @@ func shown_format() -> Format:
 ## Whether the format showing the note can be looked over while the show is paused ([StageLook], [method paused]): one seen
 ## through a camera of the world ([method Format.can_look]).
 func can_look() -> bool:
+	if away != null:
+		return bool(away.state.get("look", false))
 	return _format != null and is_instance_valid(_format) and _format.can_look()
 
 
 ## The show's eye turned [param yaw], tipped [param pitch] (rad), drawn to [param reach] times as far and lifted [param rise] m as
 ## the paused show is looked over ([StageLook]): handed to the format, which eases back once the show plays ([FreeLook]).
 func look_by(yaw: float, pitch: float, reach := 1.0, rise := 0.0) -> void:
-	if can_look():
+	if away != null:
+		away.send.call(&"look", {"yaw": yaw, "pitch": pitch, "reach": reach, "rise": rise})
+	elif can_look():
 		_format.look_over(yaw, pitch, reach, rise)
 
 
@@ -849,6 +902,15 @@ func pick(at: Vector2) -> Dictionary:
 		if not hit.is_empty():
 			return hit
 	return {}
+
+
+## [method pick], its answer handed to [param done] (`(hit: Dictionary) -> void`): at once, or as it comes from the process the show
+## plays in ([member away]). A click on the picture asks this one.
+func pick_then(at: Vector2, done: Callable) -> void:
+	if away == null:
+		done.call(pick(at))
+	elif frame_rect.has_point(at) and frame_rect.size.x > 0.0:
+		away.ask(&"pick", {"at": (at - frame_rect.position) / frame_rect.size}, done)
 
 
 func attach(host: Node, format: Format = null) -> void:
@@ -939,6 +1001,8 @@ func _scene_host(incoming: GhostScene) -> Node:
 ## The seed every scene choice, shot and param roll derives from this session: random per play unless
 ## pinned with `--seed N`, which the exporter passes so a render reproduces what was seen.
 func session_seed() -> int:
+	if away != null:
+		return int(away.state.get("seed", 0))
 	return _session_seed
 
 
@@ -1117,6 +1181,8 @@ func load_board(sb: Dictionary, source := "") -> bool:
 		# the map of what the song sounds like was filed under the old schedule
 		_echo = Echo.new()
 		_heard_t = 0.0
+	if away != null:
+		away.send.call(&"board", {"board": storyboard_data()})
 	print("ghost: storyboard '%s' loaded (%d scenes, loop=%s)" % [
 		_storyboard_name, _storyboard_seq.size(), _storyboard_loop])
 	return true
@@ -1125,6 +1191,8 @@ func load_board(sb: Dictionary, source := "") -> bool:
 ## Stop walking a storyboard: from the next cut the show is the seed's again (what a note does when
 ## its storyboard has nothing written in it).
 func clear_storyboard() -> void:
+	if away != null:
+		away.send.call(&"board", {"board": {}})
 	_storyboard_seq = []
 	_storyboard_tail = []
 	_storyboard_name = ""
@@ -1169,11 +1237,15 @@ func cursor() -> Dictionary:
 
 ## The [method cursor]'s `entry`: the storyboard entry on screen (-1: none, or the seed's show).
 func cursor_entry() -> int:
+	if away != null:
+		return int(away.state.get("entry", -1))
 	return _entry_i if is_manual() and _current != null else -1
 
 
 ## The [method cursor]'s `elapsed`: seconds into the entry on screen.
 func cursor_elapsed() -> float:
+	if away != null:
+		return float(away.state.get("elapsed", 0.0))
 	return _elapsed
 
 
@@ -1183,6 +1255,9 @@ func cursor_elapsed() -> float:
 ## _listen_echo]); a scene is a simulation with latched verbs, so a moment inside it is reached by
 ## playing up to it (at most [constant INTO_MOST] s).
 func goto_entry(i: int, into := 0.0) -> void:
+	if away != null:
+		away.send.call(&"entry", {"i": i, "into": into})
+		return
 	if _host == null or not is_manual():
 		return
 	_step = clampi(i, 0, _storyboard_seq.size() + _storyboard_tail.size() - 1)
@@ -1856,6 +1931,9 @@ func _trigger_fires() -> bool:
 
 ## Force the next change now (bound to N in main).
 func next() -> void:
+	if away != null:
+		away.send.call(&"next", {})
+		return
 	if _host == null:           # no session yet (the notes list is up)
 		return
 	if not _transitioning:
@@ -1865,6 +1943,8 @@ func next() -> void:
 ## Freeze or unfreeze scene cuts (the feedback console holds the scene while you type). Scenes keep
 ## animating; only the exit logic is paused.
 func hold(on: bool) -> void:
+	if away != null:
+		away.send.call(&"hold", {"on": on})
 	_held = on
 
 
@@ -1872,6 +1952,8 @@ func hold(on: bool) -> void:
 ## seed, song), its typed definition (params) and the audio frame it was reacting to. Values may
 ## contain Godot types (Vector2, Color); FeedbackConsole.to_jsonable flattens them before writing.
 func current_descriptor() -> Dictionary:
+	if away != null:
+		return (away.state.get("scene", {}) as Dictionary).duplicate(true)
 	if _current == null:
 		return {}
 	var f := _song().current
@@ -2099,7 +2181,7 @@ func _pick(session: int, salt: int, swaps: int, index: int, kind_last: Dictionar
 ## no shot: where each cut lands is the music's, and the seeded show draws its shots as it goes. Asked
 ## before a show is up, the seed is the loaded song's own.
 func forecast(count: int) -> Array:
-	var session := _session_seed if _host != null else _resolve_seed()
+	var session := session_seed() if is_attached() else _resolve_seed()
 	if _host == null:
 		_rotation = SceneRoster.rows()
 	var out: Array = []

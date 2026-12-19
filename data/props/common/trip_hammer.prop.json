@@ -1,0 +1,15 @@
+{
+	"line": "A heavy head on a long arm along z, 56 long, 28 high as made, its head at +z and its pin near -z. Parts: body, brass, steel.",
+	"materials": {"body": {"kind": "painted", "color": "#f4f2ee", "polish": 0.72, "wear": 0.12, "color2": "#8b8b8b"},
+		"steel": {"kind": "metal", "color": "#b9bec4", "color2": "#6f757c", "polish": 0.6, "wear": 0.15},
+		"brass": {"kind": "metal", "color": "#c89b4a", "color2": "#7a5a24", "polish": 0.7, "wear": 0.15}},
+	"name": "a trip hammer",
+	"thing": {"name": "trip hammer",
+		"parts": [
+			{"shape": "box", "material": "steel", "size": [6, 5, 56], "at": [0.0, 31.5, 0.0], "turn": [0, 0, 0], "round": 0},
+			{"shape": "box", "material": "brass", "size": [8, 9, 7], "at": [0.0, 29.5, -26.0], "turn": [0, 0, 0], "round": 1.5},
+			{"shape": "lathe", "material": "steel",
+				"profile": [[0, 0], [1.6, 0], [2.2, 0.6], [2.2, 13.4], [1.6, 14], [0, 14]], "at": [-7, 34, -26],
+				"turn": [0, 0, -90], "sides": 12},
+			{"shape": "box", "material": "body", "size": [15, 24, 15], "at": [0.0, 13.0, 22.0], "turn": [0, 0, 0], "round": 2},
+			{"shape": "box", "material": "steel", "size": [16, 4, 16], "at": [0.0, 10.0, 22.0], "turn": [0, 0, 0], "round": 0}]}}
