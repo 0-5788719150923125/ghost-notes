@@ -723,6 +723,9 @@ func _label(e: EntryCard) -> void:
 	if FileAccess.file_exists(script):
 		var n := Manuscript.word_count(FileAccess.get_file_as_string(script))
 		said = "%d word%s" % [n, "" if n == 1 else "s"]
+	# (one with no script yet: the direction it is to be made from, once it has one)
+	var told := dir.path_join(made_by.file_named("direction"))
+	e.set_file(script if FileAccess.file_exists(script) else told if FileAccess.file_exists(told) else "")
 	e.name_label.text = title if not title.is_empty() else "Not made yet"
 	e.line_label.text = "#%d · %s%s" % [seed, said, " · open now" if here and not e.selected else ""]
 
@@ -882,10 +885,6 @@ func open_script() -> void:
 		_script_window.saved = func() -> void:
 			_mark_stale()
 			tell("The script is saved: its words are yours, and each picture changed waits for Generate.")
-		_script_window.history = func() -> void:
-			var of := _feed
-			HistoryWindow.open_on(self, "Script", PackedStringArray([History.place_in(of.folder()).path_join("script.md")]),
-				func(place: String, text: String) -> String: return of.put_text(place.get_file(), text))
 		add_child(_script_window)
 	_script_window.open_on(_episode, _producer, self)
 

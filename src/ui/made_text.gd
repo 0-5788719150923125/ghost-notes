@@ -34,8 +34,6 @@ var step := "script"
 var marks := ""
 ## Called after a save is written, for whoever opened it to show what it changed.
 var saved := Callable()
-## Opens every state the words have had ([HistoryWindow]).
-var history := Callable()
 
 var _text: CodeEdit
 var _said: Label
@@ -117,9 +115,6 @@ func _init(marked := "") -> void:
 	_hint.modulate = Color(1, 1, 1, 0.55)
 	foot.add_child(_hint)
 	foot.add_child(_find.button())
-	foot.add_child(Controls.button("History…", HistoryWindow.TIP, func() -> void:
-		if _quiet.flush() and history.is_valid():
-			history.call()))
 	_ask = Button.new()
 	_ask.text = "Refine…"
 	_ask.visible = TalkedOver.offered()

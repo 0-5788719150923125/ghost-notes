@@ -386,7 +386,8 @@ func _run() -> void:
 				var l := n as Light3D
 				var off := l.global_position.distance_to(eye.global_position)
 				if l.is_visible_in_tree() and (l is DirectionalLight3D or off < 12.0):
-					print("city_look_probe: t lit by %s %s energy %.2f casts %s, %.1f m off, shines %s, seen along %s" % [l.get_class(), l.name,
+					print("city_look_probe: t lit by %s %s energy %.2f casts %s, %.1f m off, shines %s, seen along %s"
+						% [l.get_class(), l.name,
 						l.light_energy, l.shadow_enabled, off, -l.global_basis.z, -eye.global_basis.z])
 		if OS.get_cmdline_user_args().has("--nodes"):
 			for n in stage.find_children("*", "MeshInstance3D", true, false):
@@ -406,8 +407,8 @@ func _run() -> void:
 	OS.kill(OS.get_process_id())
 
 
-# The picture at [param path] again with the set's lights told other things (`--try=Key.shadow_bias:0.02,Key.light_energy:2/...`, a
-# picture for each between slashes): what each does to it.
+# The picture at [param path] again with the set's lights told other things (`--try=Key.shadow_bias:0.02,Key.light_energy:2/...`,
+# a picture for each between slashes): what each does to it.
 func _tried(stage: SubViewport, format: Format, path: String) -> void:
 	var ways := _arg("try", "").split("/")
 	for n in ways.size():

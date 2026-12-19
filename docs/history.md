@@ -67,7 +67,7 @@ Every state a note, a script or an episode has been in (`History`), what changed
 
 On the left the saves, rolled up into what a person did (`HistoryRoll.roll`): who, when, and what changed; one opens into its saves. Beside it the change itself, word by word, a file at a time: what that entry changed, or how it stood against the text now, where each passage can be put back on its own. PUTTING BACK IS A CHANGE LIKE ANY OTHER: what stood is kept, so nothing is lost either way.
 
-Made by `open_on`, which is told the places in the history it shows and how a text is put back where it came from. What the history does not hold - an episode's pictures as they stood - is listed among the rest where the caller has it (`others`), put back whole.
+NOTHING IN THE APP OPENS IT YET: it waits for a better way to look through a history. Made by `open_on`, which is told the places in the history it shows and how a text is put back where it came from. What the history does not hold - an episode's pictures as they stood - is listed among the rest where the caller has it (`others`), put back whole.
 
 Everything is read off the app's thread; a newer pick drops an older one's answer. Test: tests/ui/history_window_check.gd.
 

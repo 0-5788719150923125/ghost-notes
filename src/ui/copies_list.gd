@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name CopiesList
 
 ## CopiesList - the Copies card's list of a note's copies ([NoteCopies]): an entry each ([EntryCard]), the note's own words first
-## ([member own], always there), then each copy beside the note - its name, how it is read and how many words it has. A click
+## ([member own], always there), then each copy beside the note - its name, how it is read, how many words it has and its file. A click
 ## selects an entry and shows below it what it is called ([NameRows]) and how it is read (Read as; a corpus's voice, how often
 ## and how loud: [constant NoteCopies.FIELDS]), the next opens the Copies editor on it ([ScriptWriter], a tab each, which fills
 ## the note's own entry too). A copy's × throws its file away to the trash, its settings with it.
@@ -264,6 +264,7 @@ func _entry(copy: NoteCopies.Copy) -> EntryCard:
 	var e := EntryCard.new(copy.title(), line, String(read["blurb"]) + ("\n\n" + wrong if not wrong.is_empty() else ""))
 	e.set_meta("key", copy.key)
 	mark(e, kind_of(copy))
+	e.set_file(copy.path)
 	e.on_select = _choose.bind(copy.key)
 	e.on_open = _edit.bind(copy.key)
 	e.selected = _chosen is String and String(_chosen) == copy.key

@@ -8,8 +8,8 @@ class_name WallSpots
 ## each side of its box its faces stand ([method fronts]), so what hangs on a house set back as it rises touches it, and nothing
 ## hangs on the air under an eave or over a gable. A thing with nothing told of it is its box.
 ##
-## Its roofs are told beside them ([method tops]): how high the thing reaches over each square of its ground, so what is set on top
-## stands on the roof there, a terrace or within a parapet, and never half over an edge ([method roof_at]).
+## Its roofs are told beside them ([method tops]): how high the thing reaches over each square of its ground, so what is set on
+## top stands on the roof there, a terrace or within a parapet, and never half over an edge ([method roof_at]).
 ##
 ## What stands ahead of a wall is found among the same row's things ([method ahead]): a wall with a street before it is told from
 ## one against its neighbor (`open`), and a line across reaches what it meets.
@@ -116,8 +116,8 @@ static func fronts(verts: PackedVector3Array, normals: PackedVector3Array, box: 
 	return out
 
 
-## How high a thing reaches over each square of its ground, [param verts] its triangles that face up (meters): [constant TOPS] rows
-## from its back to its front of so many from its left, a share of its box's height, [constant NONE] where nothing is.
+## How high a thing reaches over each square of its ground, [param verts] its triangles that face up (meters): [constant TOPS]
+## rows from its back to its front of so many from its left, a share of its box's height, [constant NONE] where nothing is.
 static func tops(verts: PackedVector3Array, box: AABB) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(TOPS * TOPS)
@@ -178,7 +178,8 @@ static func _way(s: int) -> Vector2:
 	return [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)][s]
 
 
-## [method fronts] and then [method tops] of a prop built in box [param box] (m) of meshes [param meshes] ([method InstancedProps.meshes_of]).
+## [method fronts] and then [method tops] of a prop built in box [param box] (m) of meshes [param meshes] ([method
+## InstancedProps.meshes_of]).
 static func fronts_of(box: AABB, meshes: Array[Dictionary]) -> PackedFloat32Array:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()

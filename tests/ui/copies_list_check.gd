@@ -241,6 +241,9 @@ func _show() -> void:
 		and own.tag() == "brief" and own.tint != says.tint and own.tint != one.tint
 		and says.tag() == "direction" and one.tag() == "episode",
 			"each marked with its kind in its own color, the episodes all in theirs")
+	_ok(own.file() == says.file() and own.file().ends_with(".md") and one.file().ends_with("/1/script.md")
+		and not EntryCard.new("No file").file().ends_with(".md"),
+		"each says the markdown file it is kept in (%s, %s)" % [own.file(), one.file()])
 	_click(says)
 	await get_tree().create_timer(CopiesList.FOLDS + 0.2).timeout
 	_ok(says.selected and says.open and not own.selected and not _episode(show, 1).selected and not dirn._field.editing(),
@@ -254,8 +257,8 @@ func _show() -> void:
 	var adds := _offered(ed._writer.copies)
 	_ok(adds.keys() == CopiesList.ADDS.keys() + ["Episode", "Direction"] and adds["Episode's crowd"] and adds["Episode"]
 		and not adds["Direction"]
-		and ed._writer.copies.add.get_index() == ed._writer.get_child_count() - 1,
-		"one + Add under it all offers each kind, a second direction grayed %s" % str(adds))
+		and ed._writer.copies.add.get_parent() == ed._writer._row and ed._writer._row.get_index() == 0,
+		"one + Add in the row over it all offers each kind, a second direction grayed %s" % str(adds))
 	_click(own)
 	await get_tree().create_timer(CopiesList.FOLDS + 0.2).timeout
 	one = _episode(show, 1)

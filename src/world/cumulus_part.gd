@@ -22,6 +22,8 @@ class_name CumulusPart
 ## Test: tests/world/cumulus_unit.gd.
 
 const SHADER := preload("res://shaders/cumulus.gdshader")
+## The least and the most the wind slants what falls (0 still to 1).
+const BREEZE := Vector2(0.35, 0.8)
 ## The Environment card's kind of element it shows ([method Surroundings.hosted]).
 const KIND := "cumulus"
 ## Drawn after the fog layers ([constant FogLayers.PRIORITY]), what it lies over.
@@ -421,7 +423,10 @@ func after_advance(_delta: float) -> void:
 		_falling.set_shader_parameter("clock", t)
 		CumulusBand.flakes_of(_falling).set_shader_parameter("clock", t)
 		if plan != null:
-			CumulusBand.flakes_of(_falling).set_shader_parameter("blow", ShowState.blow_at(plan, t))
+			# (the way it goes on the whole: its gusts are the shaders' own, each stretch's at its own time)
+			var blow := plan.way * clampf(plan.breeze / Winds.FULL, BREEZE.x, BREEZE.y)
+			_falling.set_shader_parameter("blow", blow)
+			CumulusBand.flakes_of(_falling).set_shader_parameter("blow", blow)
 	if _over != null:
 		_plan = plan
 		var gone := gone_by(t)

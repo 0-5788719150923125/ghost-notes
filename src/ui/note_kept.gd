@@ -4,9 +4,6 @@ class_name NoteKept
 ## NoteKept - what is kept of a note, on its Copies card, the card every note has:
 ##
 ##   - Cache opens the folder of what is made for what the note shows: the picked episode's, else the note's own.
-##   - History... opens every state there has been of the note, its storyboard and the texts of the episode it shows
-##     ([HistoryWindow], [History]), and among them its pictures as they stood ([method EpisodeFeed.versions]). Going back keeps
-##     what stood: whatever is put back is kept as its newest state, so the history only grows.
 ##   - Ctrl+Z and Ctrl+Y walk the newest of it a change at a time - the note's saves ([NoteHistory], kept as its file is
 ##     written), its storyboard's ([method NoteHistory.record_data]), the episode's step versions and what it keeps of its own
 ##     ([EpisodeOwn]: its things moved, locked, swapped) - among a person's changes to the app's settings and the steps of
@@ -56,12 +53,6 @@ func _init() -> void:
 		+ "or the note's own takes and pictures. Your note itself is wherever you keep it.")
 	cache.pressed.connect(open_cache)
 	add_child(cache)
-	var back := Button.new()
-	back.text = "History…"
-	back.focus_mode = Control.FOCUS_NONE
-	back.tooltip_text = HistoryWindow.TIP
-	back.pressed.connect(open_history)
-	add_child(back)
 
 
 func _ready() -> void:
@@ -234,55 +225,6 @@ func _say(text: String) -> void:
 		say.call(text)
 	else:
 		StatusLog.say("undo", text)
-
-
-## Every state there has been, opened ([HistoryWindow]): the note's, its storyboard's and its episode's texts from the history,
-## each put back through what holds it, and among them what only this keeps - an episode's pictures as they stood.
-func open_history() -> void:
-	settle()
-	var path := doc.doc_path() if doc != null else ""
-	var places := PackedStringArray()
-	if not path.is_empty():
-		var key := String(HistorySources.names_of(PackedStringArray([path]))[path])
-		places = PackedStringArray(["notes/" + key, "readings/%s/storyboard.json" % key])
-	var f: EpisodeFeed = feed.call() if feed.is_valid() else null
-	if f != null and not f.folder().is_empty() and not History.place_in(f.folder()).is_empty():
-		places.append(History.place_in(f.folder()))
-	HistoryWindow.open_on(self, path.get_file().get_basename(), places, put_text, _only_here, put_back)
-
-
-## The entries only this keeps: the episode's pictures as they stood - and every state, while there is no history to read.
-func _only_here() -> Array:
-	var open := History.is_open()
-	return entries().filter(func(e: Dictionary) -> bool:
-		if not open:
-			return not e.has("step")
-		return e.has("key") and not bool(e.get("text", false)))
-
-
-## The text kept at [param place] of the history put back where it came from: the note through its file, a brief beside it, its
-## storyboard, the episode's things or one of its steps. "" done, else why not.
-func put_text(place: String, text: String) -> String:
-	if not _may_write():
-		return "this session is read-only"
-	var path := doc.doc_path() if doc != null else ""
-	var err := ""
-	if place.begins_with("notes/") and place.contains("/beside/"):
-		err = Files.write_text(path.get_basename().path_join(place.substr(place.find("/beside/") + 8)), text)
-	elif place.begins_with("notes/"):
-		err = _put_note(text)
-	elif place.begins_with("readings/"):
-		var data: Variant = JSON.parse_string(text)
-		err = String(board_restore.call(data)) if data is Dictionary and board_restore.is_valid() \
-			else "the storyboard is not open here"
-	else:
-		var f: EpisodeFeed = feed.call() if feed.is_valid() else null
-		if f == null or History.place_in(f.folder()) != place.get_base_dir():
-			return "its episode is not the one shown"
-		err = _put_own(f.folder(), text) if place.get_file() == EpisodeOwn.FILE else f.put_text(place.get_file(), text)
-	if err.is_empty() and after.is_valid():
-		after.call()
-	return err
 
 
 ## The note's file made to say [param text], and read back into the panel; what stood is kept.

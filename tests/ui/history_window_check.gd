@@ -1,6 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## history_window_check - the history of a note seen and put back ([HistoryWindow], the Body card's [NoteKept]), in a user's
+## history_window_check - the history of a note seen and put back ([HistoryWindow]), in a user's
 ## folder of the test's own.
 ##
 ##   tests/run_boot_probe.sh tests/ui/history_window_check.gd 120

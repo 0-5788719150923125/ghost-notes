@@ -128,6 +128,9 @@ void fragment() {
 	// where its noise is read and its height told from: the world, or its own foot
 	vec3 from = vec3(own * 9.0, half_size.y * drawn.y, own * 5.0);
 	float low = band ? 0.0 : base_y;
+	// how far the wind has streamed through it (m), by fits and starts of its own, and how far its top leans before its foot
+	vec2 streams = vec2(0.35, 1.0) * (clock * 0.006 + 0.04 * sin(clock * 0.11 + own * 40.0));
+	vec2 leans = vec2(0.6, 1.0) * (0.05 * sin(clock * 0.09 + own * 71.0) + 0.02 * sin(clock * 0.23 + own * 23.0));
 	float high = band ? half_size.y * 2.0 * drawn.y : top_y;
 	vec3 inv = 1.0 / rd;
 	vec3 ta = (-half_size - o) * inv;
@@ -200,7 +203,11 @@ void fragment() {
 		vec3 p = o + rd * t;
 		vec3 w = band ? p * drawn + from : ro + rd * t;
 		float f = field(p);
-		f *= f > 0.02 ? torn(p * drawn + from) : 1.0;
+		if (band) {
+			// (the wind streams through it, and leans its top over and back: what is torn out of it and its billows move on, and its shape with them)
+			w.xz -= streams + leans * clamp(w.y / max(high, 0.01), 0.0, 1.0);
+		}
+		f *= f > 0.02 ? torn(band ? w : p * drawn + from) : 1.0;
 		if (band) {
 			if (!close && f > edge * 0.4 && fine == 0) {
 				// (back to just past the look before, once a line: a line that grazes it would go nowhere else)

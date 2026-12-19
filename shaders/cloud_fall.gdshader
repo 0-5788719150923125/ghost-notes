@@ -9,6 +9,7 @@ render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, blend_m
 #include "res://shaders/band_drift.gdshaderinc"
 #include "res://shaders/climes.gdshaderinc"
 #include "res://shaders/snow_fan.gdshaderinc"
+#include "res://shaders/drafts.gdshaderinc"
 
 const int STEPS = 18;
 // How high the haze over the ground stands (m), and how thick it is beside what falls through it.
@@ -22,6 +23,9 @@ uniform vec3 light = vec3(0.5);       // what falls on it, linear
 uniform vec3 rain : source_color = vec3(0.56, 0.62, 0.72);
 uniform vec3 snow : source_color = vec3(0.95, 0.97, 1.0);
 uniform vec4 fog = vec4(0.0);
+// The way the wind goes on the whole over the ground, as the flakes are told it, and how far its drafts bend the column (m).
+uniform vec2 blow = vec2(-0.45, 0.16);
+const float BENT = 0.5;
 
 instance uniform float own = 0.0;
 instance uniform float fade = 1.0;
@@ -79,6 +83,7 @@ void fragment() {
 		discard;
 	}
 	vec2 core = max(size.xz - 2.0 * fan, vec2(0.01));
+	vec3 down = normalize(mat3(MODEL_MATRIX) * (vec3(blow.x, 0.0, blow.y + 1e-4) / size));
 	float ds = (t1 - t0) / float(STEPS);
 	float t = t0 + ds * fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	float thick = 0.0;
@@ -88,6 +93,9 @@ void fragment() {
 		float h = p.y + 0.5 - bend * w.z * w.z / size.y;
 		// (blown a little aside as it comes down)
 		w.x += (1.0 - h) * 0.16 * core.x;
+		// (and bent by the drafts that cross it, more the farther it has come down)
+		vec3 draft = draft_at(mid + mat3(MODEL_MATRIX) * p, down, clock);
+		w.xz -= (blow * draft.x + 0.6 * vec2(-blow.y, blow.x) * draft.y) * BENT * (1.0 - h);
 		vec2 room = half_at(h, size);
 		float out_to = h < 0.0 ? 1.0 : length(w.xz / room);
 		if (out_to < 1.0) {

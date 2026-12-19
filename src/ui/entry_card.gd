@@ -45,6 +45,7 @@ var _head: HBoxContainer
 var _words: VBoxContainer
 var _x: Button
 var _tag: Label = null
+var _file: Label = null
 var _act := Callable()
 var _word := "Remove?"
 var _hover := false
@@ -198,6 +199,29 @@ func set_tag(kind: String, color: Color) -> void:
 ## Its kind as [method set_tag] wrote it, "" for none.
 func tag() -> String:
 	return _tag.text if _tag != null else ""
+
+
+## The file it is kept in said under its line: [param path] as it lies in the app's folder, or whole where it is elsewhere, its
+## place on the disk on hover; "" for one in no file.
+func set_file(path: String) -> void:
+	if _file == null:
+		if path.is_empty():
+			return
+		_file = Controls.label("", 10)
+		_file.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_file.clip_text = true
+		_file.mouse_filter = Control.MOUSE_FILTER_PASS
+		_file.modulate = Color(1, 1, 1, 0.45)
+		_words.add_child(_file)
+	var whole := ProjectSettings.globalize_path(path) if not path.is_empty() else ""
+	_file.text = whole.trim_prefix(OS.get_user_data_dir() + "/")
+	_file.tooltip_text = whole
+	_file.visible = not path.is_empty()
+
+
+## The file it says it is kept in ([method set_file]), "" for none.
+func file() -> String:
+	return _file.text if _file != null else ""
 
 
 func _ready() -> void:

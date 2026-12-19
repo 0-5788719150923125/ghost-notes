@@ -78,7 +78,6 @@ static func _offer(panel: SidePanel, writer: ScriptWriter, attached: Array) -> v
 		if String(row.get("added_on", "")) == "copies" and panel.attach.is_valid() and Components.impossible(key).is_empty():
 			writer.copies.offer(Components.title_of(key), String(row["blurb"]), panel.attach.bind(key), func() -> String:
 				return "The note has one already, listed here." if attached.has(key) else Components.cannot_attach(key, attached))
-	writer.add_last()
 
 
 ## The menu of [param card] (null for one that keeps no block), for a title bar - Copy code and Paste code: its

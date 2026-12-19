@@ -840,7 +840,7 @@ func _build_source(box: VBoxContainer) -> void:
 		if own_retaken.is_valid():
 			own_retaken.call()
 		own_put_back.emit()
-	box.add_child(kept)
+	_writer.add_button(kept)
 	_kept = kept
 
 

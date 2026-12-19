@@ -60,7 +60,8 @@ func _init() -> void:
 	var roofs := told.duplicate()
 	roofs.append_array(WallSpots.tops(up, AABB(Vector3(-2, 0, -2), Vector3(4, 6, 4))))
 	var r := _street(3.0, roofs)
-	_ok(absf(WallSpots.roof_at(r, 0, Vector2(0, -1), 1.0) - 6.0) < 0.001 and absf(WallSpots.roof_at(r, 0, Vector2(0, 1), 1.0) - 3.0) < 0.001,
+	_ok(absf(WallSpots.roof_at(r, 0, Vector2(0, -1), 1.0) - 6.0) < 0.001
+		and absf(WallSpots.roof_at(r, 0, Vector2(0, 1), 1.0) - 3.0) < 0.001,
 		"what stands on a roof stands on the terrace under it")
 	_ok(is_nan(WallSpots.roof_at(r, 0, Vector2.ZERO, 1.0)), "nothing stands over the step between two")
 	_ok(is_nan(WallSpots.roof_at(r, 0, Vector2(1.8, -1), 1.0)), "nor past the edge")

@@ -97,6 +97,7 @@ func listed_in(list: CopiesList, remove: Callable) -> void:
 func _say() -> void:
 	if entry == null:
 		return
+	entry.set_file(_note_file())
 	var n := Manuscript.word_count(_field.text)
 	var line := "%d word%s · for every new episode" % [n, "" if n == 1 else "s"] if n > 0 else "Nothing written yet"
 	if not _problem.text.is_empty():
@@ -204,6 +205,12 @@ func _doc() -> DocSource:
 		and _workspace.has_method("doc_source") else null
 
 
+## The note's file, which holds the direction among its settings; "" for a note in none.
+func _note_file() -> String:
+	var doc := _doc()
+	return (doc.doc_path() if doc.is_sync() else "") if doc != null else _note_path
+
+
 ## The row of versions under the direction's box [param edit] ([member TextField.versions]).
 func _versions_under(edit: TextEdit, stack: Control, find: FindBar) -> Control:
 	var v := TextVersions.new(edit, stack, find, "")
@@ -217,8 +224,7 @@ func _versions_under(edit: TextEdit, stack: Control, find: FindBar) -> Control:
 
 ## The direction's versions before the one that stands, from every save of the note's settings.
 func _past() -> Array:
-	var doc := _doc()
-	var path := (doc.doc_path() if doc.is_sync() else "") if doc != null else _note_path
+	var path := _note_file()
 	if path.is_empty():
 		return []
 	return await History.versions("notes/" + String(HistorySources.names_of(PackedStringArray([path]))[path]), text(),

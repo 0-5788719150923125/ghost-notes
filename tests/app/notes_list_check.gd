@@ -553,8 +553,8 @@ func _check_save_moves_the_note() -> void:
 	_ok(writer._save_btn.visible and writer._save_btn.text == "Save…" and writer._open_btn.visible
 		and writer._open_btn.get_index() < writer._save_btn.get_index() and not writer._clear_btn.visible,
 		"the Copies card has Open… and Save… (and, in a note, no Clear)")
-	_ok(writer.save_mark != null and writer.save_mark.state() == "saved" and writer._name.text == old.get_file(),
-		"...and a mark beside the file's name (%s)" % writer._name.text)
+	_ok(writer.save_mark != null and writer.save_mark.state() == "saved" and writer.copies.own.file().get_file() == old.get_file(),
+		"...and a mark beside the file's name (%s)" % writer.copies.own.file())
 	var stray := writer._window.find_children("*", "Button", true, false).filter(func(b: Node) -> bool:
 		return (b as Button).text.begins_with("Sync") or (b as Button).text.begins_with("Save"))
 	_ok(stray.is_empty(), "the editor window has no Sync or Save button")
@@ -606,8 +606,8 @@ func _check_save_moves_the_note() -> void:
 		and not DirAccess.dir_exists_absolute(Sketches.folder_of(old))
 			and not DirAccess.dir_exists_absolute(NoteUpload.folder_of(old)),
 		"what was made for it went with it: its sketches and its steps' work are in the new file's folders")
-	_ok(editor._writer._name.text == "penalty-box.md" and mark.writes > writes and mark.flashing(),
-		"the card names the new file and its mark ticked (%s)" % editor._writer._name.text)
+	_ok(editor._writer.copies.own.file().get_file() == "penalty-box.md" and mark.writes > writes and mark.flashing(),
+		"the card names the new file and its mark ticked (%s)" % editor._writer.copies.own.file())
 	_ok(editor._writer._note.visible and editor._writer._note.text.contains("penalty-box.md")
 		and editor._writer._note.text.contains(old.get_file()), "...and says where the old one went: %s"
 			% editor._writer._note.text)

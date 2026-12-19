@@ -4,8 +4,8 @@ class_name ScriptWriter
 ## ScriptWriter - where a note's words are written: the Copies card on its panel, and an editor window it
 ## opens. A show's Brief keeps its own words ([constant WORDING]).
 ##
-## The panel holds a card - the file the words are kept in, then an entry for each of the note's copies ([CopiesList],
-## [NoteCopies]), its own words first: how many there are, how many voices and pictures they ask for, their first lines and what
+## The panel holds a card - a row of buttons, then an entry for each of the note's copies ([CopiesList],
+## [NoteCopies]), its own words first: the file they are in, how many there are, how many voices and pictures they ask for, their first lines and what
 ## the note is called ([constant FIELDS], a line each on the entry; a Title edited there renames a file named after its title,
 ## [method NoteStore.follows]) - and the writing happens in a centered window: the text on the left, highlighted by what
 ## the panel will make of it ([ScriptHighlighter]), and on the right a palette of every mark this panel
@@ -17,7 +17,7 @@ class_name ScriptWriter
 ## The window's [CodeEdit] is the panel's text box: the panel reads `text_edit.text` and listens to its
 ## `text_changed`, and [member doc] drives it.
 ##
-## Where it is saved is on the card: the file's name, a [SaveMark] that turns while a change waits and
+## Where it is saved is on the card: each entry's file, a [SaveMark] that turns while a change waits and
 ## ticks when it is in the file, and Save..., which always asks for a file. Open... is the other
 ## direction (a note has it too): Save... puts what is here into a file, Open... takes what is in a
 ## file and writes nothing.
@@ -78,7 +78,8 @@ var text_edit: CodeEdit
 
 var _mode := "generative"
 var _window: Window
-var _name: Label
+## The card's buttons, over its entries: "+ Add", the save mark, the file's and what [method add_button] puts after them.
+var _row: HBoxContainer
 var _preview: Label
 var _note: Label
 var _palette: MarkPalette = null    # the Insert list beside the words
@@ -129,11 +130,10 @@ func setup(section: String, blocks: PackedStringArray, mode: String) -> void:
 
 	var row := Controls.row(6)
 	add_child(row)
-	_name = Label.new()
-	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_name.add_theme_font_size_override("font_size", 14)
-	row.add_child(_name)
+	_row = row
+	var room := Control.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(room)
 	# the mark needs the source, which the window builds: its place is kept here
 	_mark_slot = Control.new()
 	_mark_slot.custom_minimum_size = Vector2(SaveMark.SIZE, SaveMark.SIZE)
@@ -295,12 +295,14 @@ func _build_copies() -> void:
 	copies.own.options.add_child(_names)
 	add_child(copies)
 	copies.remove_child(copies.add)
-	add_child(copies.add)
+	copies.add.size_flags_vertical = Control.SIZE_FILL
+	_row.add_child(copies.add)
+	_row.move_child(copies.add, 0)
 
 
-## "+ Add" under everything listed on the card, whatever was listed after it.
-func add_last() -> void:
-	move_child(copies.add, -1)
+## [param b] last among the card's buttons.
+func add_button(b: Control) -> void:
+	_row.add_child(b)
 
 
 ## Field [param key]'s tooltip: its `tip`, the macro it fills ([method Macros.fields]), and those it takes where it `takes` them.
@@ -566,9 +568,7 @@ func _refresh() -> void:
 	var text := text_edit.text
 	var source := doc.doc_path().get_file() if doc.is_sync() \
 		else "Unsaved %s" % _wording("window", "Copies").to_lower()
-	_name.text = source
-	_name.tooltip_text = ("Saved in " + doc.doc_path()) if doc.is_sync() else \
-		"Kept by Ghost Notes alone, in no file. Save… writes it into one."
+	copies.own.set_file(doc.doc_path() if doc.is_sync() else "")
 	_window.title = "%s - %s" % [_wording("window", "Copies"), source]
 	_tabs.set_tab_title(0, source.get_basename() if doc.is_sync() else _wording("window", "Copies"))
 	_names.refresh()
@@ -587,6 +587,8 @@ func _refresh() -> void:
 	var more := String(counted.call()) if counted.is_valid() else ""
 	if not more.is_empty():
 		parts.append(more)
+	if not doc.is_sync():
+		parts.append("in no file yet")
 	var named := title_or_name()
 	copies.own.name_label.text = named if not named.is_empty() else source
 	copies.own.line_label.text = " · ".join(parts)
