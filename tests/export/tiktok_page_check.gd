@@ -53,8 +53,8 @@ func _run() -> void:
 	Page.address = "http://127.0.0.1:%d/tiktokstudio/upload" % _site.start()
 	Page.look_every = 0.2
 	Page.settle = 0.5
-	# (a machine that keeps its programs from making namespaces, as CI's does, gives a browser no sandbox, and it would not start: it
-	# is shown nothing here but the stand-in)
+	# (a machine that keeps its programs from making namespaces, as CI's does, gives a browser no sandbox, and it would not start:
+	# it is shown nothing here but the stand-in)
 	WebWindow.extra_args = PackedStringArray(["--headless=new", "--no-sandbox"])
 	await _pages(video)
 	WebWindow.extra_args = PackedStringArray()

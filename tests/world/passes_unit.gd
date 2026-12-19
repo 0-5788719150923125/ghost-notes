@@ -21,11 +21,13 @@ func _init() -> void:
 	_ok(not _wrong([{"key": "in", "path": [[0, 10], [5, 5]]}]).is_empty(), "a place of two numbers is")
 	_ok(not _wrong([GOOD.merged({"look": [1, 2]}, true)]).is_empty(), "a look of two numbers is")
 	_ok(not _wrong([{"key": "in", "street": [5]}]).is_empty(), "a street by one number is")
-	var lanes: Array = [PackedVector3Array([Vector3(-2, 0, 0), Vector3(2, 0, 0)]), PackedVector3Array([Vector3(-2, 0, 1), Vector3(2, 0, 1)])]
+	var lanes: Array = [PackedVector3Array([Vector3(-2, 0, 0), Vector3(2, 0, 0)]),
+		PackedVector3Array([Vector3(-2, 0, 1), Vector3(2, 0, 1)])]
 	for z: float in [0.0, 1.0]:
 		var got := Passes.of({"ways": [{"key": "in", "street": [10, z * 100 + 5], "far": 100, "above": 3}]}, [], null, lanes)
 		var line: PackedVector3Array = got["list"][0]["line"]
-		_ok(is_equal_approx(line[0].z, z) and absf(line[0].distance_to(line[-1]) - 1.0) < 0.05 and is_equal_approx(line[7].y, 0.03),
+		_ok(is_equal_approx(line[0].z, z) and absf(line[0].distance_to(line[-1]) - 1.0) < 0.05
+			and is_equal_approx(line[7].y, 0.03),
 			"it goes down the street at %.0f: %s to %s" % [z, line[0], line[-1]])
 	var many: Array = []
 	for i in Passes.MOST + 1:

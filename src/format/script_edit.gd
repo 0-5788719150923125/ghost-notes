@@ -19,7 +19,8 @@ class_name ScriptEdit
 ## [param breaks] are the seconds nobody speaks between one passage and the next, in order: a silence at the head of each after
 ## the first, but one whose words begin with a silence of their own. With [param wordless] (`[least, most]` minutes) nobody speaks
 ## at all: each move is followed by its even share of that long, in silence.
-static func joined(key: String, moves: Array, ep: Episode, played: bool, breaks: Variant = [], wordless: Variant = null) -> String:
+static func joined(key: String, moves: Array, ep: Episode, played: bool, breaks: Variant = [],
+	wordless: Variant = null) -> String:
 	var by := MarkedScript.of(key)
 	var thing := by.moves.thing
 	var passages: Array = []

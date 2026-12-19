@@ -1,17 +1,18 @@
 extends RefCounted
 class_name SharedPlace
 
-## SharedPlace - an episode set in another episode's place: its `distributions.json` names that episode (`set_in`, [constant SCHEMA])
-## and writes only what is its own, laid over the other's ([method whole]). What the other's rows copy is played by the other's props
-## as they stand, under names of their own ([constant THERE]); the place is grown from the other's number, so it is the same place to
-## the last window, its built stages the same ones ([CityStages]), and a change to it is seen in both.
+## SharedPlace - an episode set in another episode's place: its `distributions.json` names that episode (`set_in`, [constant
+## SCHEMA]) and writes only what is its own, laid over the other's ([method whole]). What the other's rows copy is played by the
+## other's props as they stand, under names of their own ([constant THERE]); the place is grown from the other's number, so it is
+## the same place to the last window, its built stages the same ones ([CityStages]), and a change to it is seen in both.
 ##
 ## A PLACE DRAWN BEFOREHAND is one too: an episode's own folder may hold a `place.json` ([constant DRAWN], written as a
-## `distributions.json` is, of common things), which `set_in: {"drawn": true}` names. That one may itself be set in another episode's.
+## `distributions.json` is, of common things), which `set_in: {"drawn": true}` names. That one may itself be set in another
+## episode's.
 ##
 ## LAID OVER, A NAME IS ONE THING: a row, a course, a form, a routine or a set of colors written again under a key of the other's
-## replaces it, a new key is added, and `without` takes rows away with what stands on them and what runs on them. Of `world` and `seen` each thing said replaces the other's, the rest
-## stays: a night over the same town is one `sky`.
+## replaces it, a new key is added, and `without` takes rows away with what stands on them and what runs on them. Of `world` and
+## `seen` each thing said replaces the other's, the rest stays: a night over the same town is one `sky`.
 ##
 ## Test: tests/world/shared_place_unit.gd.
 
@@ -54,7 +55,8 @@ static func whole(file: Variant, adds: Array, makes: Dictionary, seed: int, dir:
 			var key := String(m["thing"])
 			if not names.has(key):
 				var choice := PropMakes.make_for(key, its_makes, its_adds, role)
-				names[key] = key if choice.is_empty() or choice.has("shipped") and String(choice["shipped"]) == key else THERE + key
+				names[key] = key if choice.is_empty() or choice.has("shipped") and String(choice["shipped"]) == key else THERE \
+					+ key
 				if names[key] != key:
 					played[names[key]] = choice
 			m["thing"] = names[key]
@@ -136,14 +138,16 @@ static func _over(under: Array, over: Variant) -> Array:
 	return out
 
 
-## The place an episode in the folder [param dir] is set in, as its distributor is told it, where its direction [param direction] names
-## another episode of its show that has one (none where it names none): one entry, the number and title, and what stands there.
+## The place an episode in the folder [param dir] is set in, as its distributor is told it, where its direction [param direction]
+## names another episode of its show that has one (none where it names none): one entry, the number and title, and what stands
+## there.
 static func told(dir: Variant, direction: Variant) -> Array[Dictionary]:
 	if not dir is String or not direction is String or (direction as String).is_empty():
 		return []
 	var drawn: Variant = _read((dir as String).path_join(DRAWN))
 	if drawn is Dictionary:
-		return [_said("{\"drawn\": true", "", DataPath.record(whole({"set_in": {"drawn": true}, "distributions": []}, [], {}, 0, dir)["file"]))]
+		return [_said("{\"drawn\": true", "",
+			DataPath.record(whole({"set_in": {"drawn": true}, "distributions": []}, [], {}, 0, dir)["file"]))]
 	var home := (dir as String).get_base_dir()
 	for name in DirAccess.get_directories_at(home):
 		var there := home.path_join(name)

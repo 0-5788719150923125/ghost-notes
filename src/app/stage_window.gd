@@ -2,9 +2,9 @@ extends RefCounted
 class_name StageWindow
 
 ## StageWindow - where the stage process ([StageMain]) has its window, which nobody is to meet and which draws all the same: on
-## Linux a display of its own where the machine has `xvfb-run` ([method Exporter.virtual_display]), as an export's render is - unless
-## that one turned out to be drawn by another card than this process's ([member apart]) - else a few pixels off the screens, kept
-## off the taskbar where the desktop can be told ([OutOfSight]).
+## Linux a display of its own where the machine has `xvfb-run` ([method Exporter.virtual_display]), as an export's render is -
+## unless that one turned out to be drawn by another card than this process's ([member apart]) - else a few pixels off the
+## screens, kept off the taskbar where the desktop can be told ([OutOfSight]).
 
 ## Whether a display of its own is to be tried.
 static var apart := true

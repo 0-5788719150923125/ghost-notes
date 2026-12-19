@@ -128,8 +128,8 @@ const PACING_MAX := 4.0
 @export var layer_time: float = 6.0
 
 var _host: Node = null
-## The show playing in another process ([ShowAway]), null where this one plays it: then nothing is attached here, and what is asked
-## of the show on screen goes there.
+## The show playing in another process ([ShowAway]), null where this one plays it: then nothing is attached here, and what is
+## asked of the show on screen goes there.
 var away: ShowAway = null
 ## Where the frame is in the window (window pixels), so a click on it can be asked of the scene showing ([method pick]).
 var frame_rect := Rect2()
@@ -904,8 +904,8 @@ func pick(at: Vector2) -> Dictionary:
 	return {}
 
 
-## [method pick], its answer handed to [param done] (`(hit: Dictionary) -> void`): at once, or as it comes from the process the show
-## plays in ([member away]). A click on the picture asks this one.
+## [method pick], its answer handed to [param done] (`(hit: Dictionary) -> void`): at once, or as it comes from the process the
+## show plays in ([member away]). A click on the picture asks this one.
 func pick_then(at: Vector2, done: Callable) -> void:
 	if away == null:
 		done.call(pick(at))

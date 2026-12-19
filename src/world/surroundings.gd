@@ -108,11 +108,13 @@ const KINDS := {
 	"hum": {"label": "Hum", "blurb": "A city's hum - traffic and machines far off, run together, swelling and easing slowly.",
 		"group": "sound", "one": false,
 		"part": "hum", "spec": {"size": 0.45, "distance": 0.8}},
-	"drips": {"label": "Drips", "blurb": "Water dripping, a few places each at its own slow beat.", "group": "sound", "one": false,
+	"drips": {"label": "Drips", "blurb": "Water dripping, a few places each at its own slow beat.", "group": "sound",
+		"one": false,
 		"part": "drips", "spec": {"size": 0.4, "often": 0.4, "distance": 0.4}},
 	"creaks": {"label": "Creaks", "blurb": "Wood, rope, ice or a rind giving under a weight, now and then.", "group": "sound",
 		"one": false, "part": "creaks", "spec": {"size": 0.5, "often": 0.4, "distance": 0.4}},
-	"works": {"label": "Machines", "blurb": "Machines keeping time: ticks, clacks, thuds and steam on one beat.", "group": "sound",
+	"works": {"label": "Machines", "blurb": "Machines keeping time: ticks, clacks, thuds and steam on one beat.",
+		"group": "sound",
 		"one": false, "part": "works", "spec": {"size": 0.5, "beat": 2.0, "distance": 0.4}},
 	"sea": {"label": "Sea", "blurb": "Waves on a shore some way off, against a hull, round a dock.", "group": "sound",
 		"one": false,
@@ -690,14 +692,17 @@ const SOUND_FIELDS := {
 		"distance": {"label": "Distance", "blurb": "How far off it is.", "type": "fraction", "roll": [0.2, 0.7, 0.05]},
 		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 120.0},
 		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 0.6, "roll": [0.3, 1.0, 0.05]}},
-	"creaks": {"size": {"label": "Size", "blurb": "From a small thing's squeak to a great one's long low groan.", "type": "fraction",
+	"creaks": {"size": {"label": "Size", "blurb": "From a small thing's squeak to a great one's long low groan.",
+		"type": "fraction",
 			"roll": [0.2, 0.9, 0.05]},
 		"often": {"label": "Often", "blurb": "How often it gives.", "type": "fraction", "roll": [0.2, 0.6, 0.05]},
 		"distance": {"label": "Distance", "blurb": "How far off it is.", "type": "fraction", "roll": [0.2, 0.7, 0.05]},
 		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 250.0},
 		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 0.5, "roll": [0.2, 0.9, 0.05]}},
-	"works": {"size": {"label": "Size", "blurb": "From a few of them to a whole hall.", "type": "fraction", "roll": [0.2, 0.9, 0.05]},
-		"beat": {"label": "Beat", "blurb": "How long the beat they all keep is (s).", "type": "number", "min": 0.25, "max": 16.0, "step": 0.25,
+	"works": {"size": {"label": "Size", "blurb": "From a few of them to a whole hall.", "type": "fraction",
+		"roll": [0.2, 0.9, 0.05]},
+		"beat": {"label": "Beat", "blurb": "How long the beat they all keep is (s).", "type": "number", "min": 0.25, "max": 16.0,
+			"step": 0.25,
 			"default": 2.0, "roll": [1.0, 4.0, 0.5]},
 		"distance": {"label": "Distance", "blurb": "How far off they are.", "type": "fraction", "roll": [0.2, 0.7, 0.05]},
 		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 0.0},
@@ -1578,7 +1583,8 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 			parts.append(String(v.get("sort", "")))
 			parts.append(how.call(float(v.get("amount", 0.25)), ["a lone one", "a few", "many", "a field of them"]))
 	# where a placed sound leans, and whether it spreads wide
-	if typeof(v.get("from")) in [TYPE_INT, TYPE_FLOAT] and kind in ["fire", "stream", "sea", "static", "hum", "drips", "creaks", "works"]:
+	if typeof(v.get("from")) in [TYPE_INT, TYPE_FLOAT] \
+		and kind in ["fire", "stream", "sea", "static", "hum", "drips", "creaks", "works"]:
 		var side := sin(deg_to_rad(float(v["from"])))
 		if absf(side) >= 0.3:
 			parts.append("on the left" if side < 0.0 else "on the right")

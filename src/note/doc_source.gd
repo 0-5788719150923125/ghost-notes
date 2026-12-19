@@ -465,9 +465,9 @@ func _show_body(raw: String) -> void:
 	_show(_body)
 
 
-## [method bind_text] in two halves, for a panel that takes its blocks over several frames: the document's words in [param te], and
-## `(raw)` to hand [method take_in] once its blocks are taken ([method blocks_in]). "" where there is no document to read: that
-## panel binds its box the one way. No setting is written between the halves.
+## [method bind_text] in two halves, for a panel that takes its blocks over several frames: the document's words in [param te],
+## and `(raw)` to hand [method take_in] once its blocks are taken ([method blocks_in]). "" where there is no document to read:
+## that panel binds its box the one way. No setting is written between the halves.
 func show_words(te: TextEdit) -> String:
 	var raw: Variant = _read_raw() if is_sync() else null
 	if raw == null:

@@ -3,7 +3,8 @@ extends "res://tests/unit_ok_case.gd"
 ## shared_place_unit - an episode set in another episode's place ([SharedPlace]), by two episodes of the test's own:
 ##
 ## - the other's rows stand under this one's, its things played by its own props under names of their own, grown from its number;
-## - a row under a key of the other's replaces it where it stood, one in `without` is gone with what stood and ran on it, a new one comes after;
+## - a row under a key of the other's replaces it where it stood, one in `without` is gone with what stood and ran on it, a new
+##   one comes after;
 ## - of its world and what it is seen in, what is said here replaces the other's and the rest stays; its colors' sets are both's;
 ## - the producer and the distributor are asked with that place in their words, nothing left unfilled;
 ## - a distributor is told the place only where the direction says it is set in it (control: one that only names it is not);
@@ -30,7 +31,8 @@ func _init() -> void:
 	_write(there.path_join("plan.json"), {"episode_title": "Old Town #Show", "adds": [{"thing": "member", "words": "a tower"},
 		{"thing": "member", "words": "a tree"}]})
 	_write(there.path_join("own.json"), {"rows": {"set.makes": {"member_7": choice, "member_2": {"shipped": "crate"}}}})
-	var file := {"set_in": {"episode": 12, "without": ["benches"]}, "distributions": [_row("trees", "member"), _row("lamps", "member")],
+	var file := {"set_in": {"episode": 12, "without": ["benches"]},
+		"distributions": [_row("trees", "member"), _row("lamps", "member")],
 		"colors": {"sets": {"brass": {"colors": ["#aa8844"]}}}, "world": {"tiles": 0}, "seen": {"sky": "night"}}
 	var mine := {"member": {"shipped": "vase"}}
 	var got := SharedPlace.whole(file, [], mine, 34, here)
@@ -49,28 +51,34 @@ func _init() -> void:
 		and not whole.has("set_in"), "both's colors, the other's courses")
 	_ok(mine.size() == 1 and (file["distributions"] as Array).size() == 2, "what it was handed is left as it was")
 	var told := SharedPlace.told(here, "This one is set in Old Town, at night.")[0]
-	_ok(String(told.get("named", "")) == "{\"episode\": 12" and String(told.get("rows", "")).contains("`benches`"), "the place is told where it is set there")
+	_ok(String(told.get("named", "")) == "{\"episode\": 12" and String(told.get("rows", "")).contains("`benches`"),
+		"the place is told where it is set there")
 	_ok(SharedPlace.told(here, "Nothing like Old Town.").is_empty() and SharedPlace.told(there, "set in Old Town").is_empty(),
 		"CONTROL: never where it is only named, nor to itself")
-	_ok(SharedPlace.whole({"set_in": {"episode": 99}, "distributions": []}, [], {}, 34, here).has("lacks"), "a place not there is said")
+	_ok(SharedPlace.whole({"set_in": {"episode": 99}, "distributions": []}, [], {}, 34, here).has("lacks"),
+		"a place not there is said")
 	_write(here.path_join("place.json"), {"set_in": {"episode": 12}, "distributions": [_row("moss", "vase")]})
 	var drawn := SharedPlace.whole({"set_in": {"drawn": true, "without": ["trees"]}, "distributions": [_row("moss", "member")]},
 		[], mine, 34, here)
 	_ok((DataPath.record(drawn["file"])["distributions"] as Array).map(func(r: Dictionary) -> String: return r["key"])
-		== ["towers", "benches", "cushions", "moss"] and int(drawn["seed"]) == 12, "a place drawn for it, itself set in another's, is under it")
+		== ["towers", "benches", "cushions", "moss"] and int(drawn["seed"]) == 12,
+			"a place drawn for it, itself set in another's, is under it")
 	_ok(String(SharedPlace.told(here, "x")[0].get("rows", "")).contains("`moss`"), "...and is told before any other")
 	# what the producer and the distributor are in fact asked
 	for step: String in ["plan", "distribution"]:
 		var at_home := PaperEpisode.of("table", {"plan": {"adds": []}, "direction": "x"}, {"dir": here, "seed": 34}).asked(step)
-		_ok(at_home.contains("`moss`") and at_home.contains("DRAWN ALREADY") and not at_home.contains("{{"), "%s: asked with the place drawn for it" % step)
+		_ok(at_home.contains("`moss`") and at_home.contains("DRAWN ALREADY") and not at_home.contains("{{"),
+			"%s: asked with the place drawn for it" % step)
 		var bare := PaperEpisode.of("table", {"plan": {"adds": []}, "direction": "x"}, {"dir": there, "seed": 12}).asked(step)
 		_ok(not bare.contains("DRAWN ALREADY") and not bare.contains("IN ANOTHER EPISODE'S") and not bare.contains("{{"),
 			"CONTROL: %s: with none it is not told of one" % step)
 	Files.remove(here.path_join("place.json"))
-	var other := PaperEpisode.of("table", {"plan": {"adds": []}, "direction": "It is set in Old Town."}, {"dir": here, "seed": 34})
+	var other := PaperEpisode.of("table", {"plan": {"adds": []}, "direction": "It is set in Old Town."},
+		{"dir": here, "seed": 34})
 	for step: String in ["plan", "distribution"]:
 		var said := other.asked(step)
-		_ok(said.contains("Old Town, which") or said.contains("PLACE, Old Town"), "%s: ...and with another's, by its title" % step)
+		_ok(said.contains("Old Town, which") or said.contains("PLACE, Old Town"), "%s: ...and with another's, by its title"
+			% step)
 		_ok(said.contains("`benches`") and not said.contains("{{"), "...and what stands there")
 	var plain := {"distributions": [_row("trees", "member")]}
 	_ok(is_same(SharedPlace.whole(plain, [], mine, 34, here)["file"], plain), "CONTROL: one set nowhere is as it is")

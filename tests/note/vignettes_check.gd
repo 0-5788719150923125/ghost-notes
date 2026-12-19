@@ -34,7 +34,8 @@ func _run() -> void:
 	var said := city.pipeline.prompt(city, "plan")
 	_ok(said.contains("2 SMALL STORIES, 2 people"), "the producer is told how many stories, in whole numbers")
 	var order := String((Draws.of("vignettes", "vignettes", several) as Dictionary)["order"])
-	_ok(order.count(",") >= 2 and said.contains("IN THIS ORDER, each number a thread: %s." % order), "...and the order they are heard in (%s)" % order)
+	_ok(order.count(",") >= 2 and said.contains("IN THIS ORDER, each number a thread: %s." % order),
+		"...and the order they are heard in (%s)" % order)
 	_ok(said.contains("Bright, Dry, Warm, Crisp"), "...and the show's voices")
 	_ok(said.contains("\"cast\""), "...and asked who is heard in each beat")
 	var table := _episode("letter", several).pipeline.prompt(_episode("letter", several), "plan")
@@ -53,17 +54,20 @@ func _run() -> void:
 	var breaks: Array = landed.get("breaks", [])
 	_ok(breaks.size() >= 8 and breaks.all(func(s: Variant) -> bool: return float(s) >= 4.0 and float(s) <= 15.0),
 		"the silences between its beats are drawn (%s)" % str(breaks))
-	var moves := [{"kind": "", "say": "say:intro"}, {"kind": "work", "thing": 1, "say": "say:1"}, {"kind": "work", "thing": 2, "say": "say:2"}]
+	var moves := [{"kind": "", "say": "say:intro"}, {"kind": "work", "thing": 1, "say": "say:1"},
+		{"kind": "work", "thing": 2, "say": "say:2"}]
 	for k: Array in [["say:intro", "Hi."], ["say:1", "<!-- chapter: A -->\nOne."], ["say:2", "<!-- quiet: 9 -->\n\nTwo."]]:
 		Files.write_text(city.file_of(String(k[0])), String(k[1]))
 	var script := ScriptEdit.joined("table", moves, city, false, breaks)
-	_ok(script.count("<!-- quiet:") == 2 and script.contains("<!-- quiet: %d -->\n\n<!-- chapter: A -->" % roundi(float(breaks[0])))
+	_ok(script.count("<!-- quiet:") == 2
+		and script.contains("<!-- quiet: %d -->\n\n<!-- chapter: A -->" % roundi(float(breaks[0])))
 		and script.contains("<!-- quiet: 9 -->\n\nTwo."), "...and stand in the script, once each")
 	_ok(not ScriptEdit.joined("table", moves.slice(0, 2), city, false).contains("quiet"), "CONTROL: with none drawn it has none")
 	var each := [{"step": "a", "lo": 10, "hi": 10, "open": 1}, {"step": "b", "lo": 10, "hi": 10, "open": 1}]
 	var full: Array = PassageText.shared_out(each, [2, 2], 0.5)["a"]
 	var less: Array = PassageText.shared_out(each, [2, 2], 0.5, 0.0, [20, 20])["a"]
-	_ok(int(full[0]) == 120 and int(less[0]) == 100, "what is said is shorter by the silence between two, and no more (%s, %s)" % [full, less])
+	_ok(int(full[0]) == 120 and int(less[0]) == 100, "what is said is shorter by the silence between two, and no more (%s, %s)"
+		% [full, less])
 	for s: String in ["say:intro", "say:1", "say:2"]:
 		Files.remove(city.file_of(s))
 	var one := city.pipeline.prompt(city, "say:1")

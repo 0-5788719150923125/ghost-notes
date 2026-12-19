@@ -9,7 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=living_figures_unit`)
 
-const ARMS := {"key": "arms", "acts": {"figure": "robot_arm", "does": {"picks up and sets down": 1}, "in_step": true, "apart": 0.25}}
+const ARMS := {"key": "arms",
+	"acts": {"figure": "robot_arm", "does": {"picks up and sets down": 1}, "in_step": true, "apart": 0.25}}
 
 
 func _init() -> void:
@@ -19,7 +20,8 @@ func _init() -> void:
 		var who := LivingFigures.figure(key)
 		_ok(who != null and who.mesh.get_surface_count() > 0 and not who.acts.is_empty(), "%s is built" % key)
 	_ok(not LivingFigures.problems({"figure": "nobody"}, "x").is_empty(), "a figure there is none of is refused")
-	_ok(not LivingFigures.problems({"figure": "robot_arm", "does": {"sings": 1}}, "x").is_empty(), "...and an act it does not know")
+	_ok(not LivingFigures.problems({"figure": "robot_arm", "does": {"sings": 1}}, "x").is_empty(),
+		"...and an act it does not know")
 	_ok(LivingFigures.problems(ARMS["acts"], "x").is_empty(), "CONTROL: what there is is not")
 
 	var one := _arms(ARMS, 3)

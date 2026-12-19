@@ -2,19 +2,23 @@ extends RefCounted
 class_name Wanders
 
 ## Wanders - a row whose copies wander through the air, each about the place it stands ([constant SCHEMA], a row's `wanders`):
-## fireflies, moths, butterflies, spores, dust. Its layout says where they are and how many; a part named `wing` beats. All of it is
-## the copies' shaders' (shaders/wanders.gdshaderinc) on the show's clock, so a thousand cost no more than a thousand that stand.
+## fireflies, moths, butterflies, spores, dust. Its layout says where they are and how many; a part named `wing` beats. All of it
+## is the copies' shaders' (shaders/wanders.gdshaderinc) on the show's clock, so a thousand cost no more than a thousand that
+## stand.
 ##
 ## Pure but for the materials it tells. Test: tests/world/city_stages_unit.gd.
 
 const WINGS := {"wing": true, "wings": true}
 const SCHEMA := {"type": "record", "blurb": "Its copies wander through the air about where they stand: fireflies, moths, spores, dust. `lift` them off what they stand on.", "fields": {
-	"reach": {"type": "centimeters", "min": 0.1, "max": 800.0, "default": 12.0, "blurb": "How far from its place each goes (cm)."},
-	"speed": {"type": "number", "min": 0.0, "max": 200.0, "default": 4.0, "blurb": "How fast (cm a second): spores 1, fireflies 5, butterflies 15."},
+	"reach": {"type": "centimeters", "min": 0.1, "max": 800.0, "default": 12.0,
+		"blurb": "How far from its place each goes (cm)."},
+	"speed": {"type": "number", "min": 0.0, "max": 200.0, "default": 4.0,
+		"blurb": "How fast (cm a second): spores 1, fireflies 5, butterflies 15."},
 	"up": {"type": "fraction", "default": 0.6, "blurb": "How much of that is up and down."},
 	"beats": {"type": "number", "min": 0.0, "max": 30.0, "default": 0.0, "blurb": "For what has wings (a part `wing`, spread to both sides of the middle, its front toward +z): how many times a second they beat, and it faces the way it goes. A great slow butterfly 1.2; 0 it has none and turns no way."},
 	"opens": {"type": "angle", "min": 0.0, "max": 90.0, "default": 65.0, "blurb": "How far its wings swing (degrees)."},
-	"flashes": {"type": "fraction", "default": 0.0, "blurb": "How much its light goes down between one flash and the next: 0 steady, 0.9 a firefly."},
+	"flashes": {"type": "fraction", "default": 0.0,
+		"blurb": "How much its light goes down between one flash and the next: 0 steady, 0.9 a firefly."},
 	"every": {"type": "seconds", "min": 0.2, "default": 3.0, "blurb": "How long one flash to the next is (s)."}}}
 
 

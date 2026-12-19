@@ -7,7 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ## Each heading of the words a group, each mark a flag in its own lane where the reader comes to it (each word as long as the
 ## reader says one, a rest a mark asks for counted in), its source its place in the text. Control: words with no marks have none.
 ##
-## A reading with no word in it is its rests, as chunks of nothing heard with no gap between them (control: one word, and none is).
+## A reading with no word in it is its rests, as chunks of nothing heard with no gap between them (control: one word, and none
+## is).
 
 const BODY := "# One\n\nHello there friend. <!-- pause: 2 --> Then more words here.\n\n# Two\n\n<!-- heard: phone --> On the line now."
 

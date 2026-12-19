@@ -2,9 +2,9 @@ extends TextureRect
 class_name StageFront
 
 ## StageFront - the front's side of the stage process: it starts a Ghost Notes of its own out of sight ([StageMain], through
-## [LinkedProcess]), has it open the note open here, shows the picture it sends, and conducts the transport from what it last heard
-## (next/two_processes.md). NOTHING HERE WAITS FOR IT: a press is shown as done at once ([member _meant]) and the stage follows; a
-## stage that hangs is said to, let go of and started again, at the moment it had reached.
+## [LinkedProcess]), has it open the note open here, shows the picture it sends, and conducts the transport from what it last
+## heard (next/two_processes.md). NOTHING HERE WAITS FOR IT: a press is shown as done at once ([member _meant]) and the stage
+## follows; a stage that hangs is said to, let go of and started again, at the moment it had reached.
 ##
 ##   var front := StageFront.new()         # under the window's own UI; main keeps it for as long as it lives
 ##   front.open(note)                      # ...put up, or closed with front.close()
@@ -12,13 +12,13 @@ class_name StageFront
 ##   front.place(rect)                     # where its picture is shown
 ##   front.send(&"live", {...})            # a panel's own word to it
 ##
-## WHAT GOES TO THE STAGE: `open {note, values}`, `close`, `size {px, canvas, scale}`, `moved {note}`, `written` (the note's file was), `live {key,
-## part, how}` (a card's part for the playing show), `value {key, value}` ([method Director.show_values]), `setting {section, key,
-## value}`, `stale`, `resume {t, playing}` (where one that fell had got to), `play`, `pause`, `stop`, `seek {t}`, `step {frames}`, `next`, `hold {on}`, `entry {i, into}`, `board {board}`,
-## `look {yaw, pitch, reach, rise}`, `pick {at}`, `ask {what, args}` ([ShowAsked]), `measure {on}` (what drawing it
-## costs) and `report`. Each has its number `n`.
-## WHAT COMES: `ready {pid, display, card}`, `state` (how it all stands and the number of the last word it did), `status {text}`, `answer {n, answer}`,
-## and the pictures.
+## WHAT GOES TO THE STAGE: `open {note, values}`, `close`, `size {px, canvas, scale}`, `moved {note}`, `written` (the note's file
+## was), `live {key, part, how}` (a card's part for the playing show), `value {key, value}` ([method Director.show_values]),
+## `setting {section, key, value}`, `stale`, `resume {t, playing}` (where one that fell had got to), `play`, `pause`, `stop`,
+## `seek {t}`, `step {frames}`, `next`, `hold {on}`, `entry {i, into}`, `board {board}`, `look {yaw, pitch, reach, rise}`, `pick
+## {at}`, `ask {what, args}` ([ShowAsked]), `measure {on}` (what drawing it costs) and `report`. Each has its number `n`. WHAT
+## COMES: `ready {pid, display, card}`, `state` (how it all stands and the number of the last word it did), `status {text}`,
+## `answer {n, answer}`, and the pictures.
 ##
 ## Test: tests/app/stage_front_check.gd, tests/app/stage_process_check.gd (the two, for real).
 

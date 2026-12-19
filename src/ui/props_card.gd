@@ -235,8 +235,8 @@ static func _row_sign(r: Dictionary) -> int:
 
 ## The card laid out as [param drawn] has it. AN ENTRY IS BUILT ONLY WHERE ITS ROW CHANGED: a row as it was keeps the entry it
 ## had, in its place, and a card of a hundred rows is never built whole for one of them ([param anew]: every entry built again,
-## after a press whose answer the rows may not show). Within [param most_ms] (0: all of them now) - what is not built by then keeps
-## its old entry, or has none, until a later frame's.
+## after a press whose answer the rows may not show). Within [param most_ms] (0: all of them now) - what is not built by then
+## keeps its old entry, or has none, until a later frame's.
 func _lay_out(drawn: Array, anew := false, most_ms := 0) -> void:
 	var from := Time.get_ticks_msec()
 	_rest = []

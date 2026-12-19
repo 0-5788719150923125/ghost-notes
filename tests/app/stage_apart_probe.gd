@@ -94,7 +94,8 @@ func _run() -> void:
 		str(seen.get("eyes", [])).left(300)])
 	var ep := (App.reading(main).call(&"episode_shown") as String) if App.reading(main) != null else ""
 	var plan := await ShowAsked.ask(ShowAsked.PLAN, {"dir": ep})
-	print("stage_apart_probe: episode %s, from above %d, its eye %s" % [ep.get_file(), (plan.get("plan", {}) as Dictionary).size(),
+	print("stage_apart_probe: episode %s, from above %d, its eye %s"
+		% [ep.get_file(), (plan.get("plan", {}) as Dictionary).size(),
 		plan.get("eye", false)])
 	var show := ProjectSettings.globalize_path("res://dist/stage_apart_show.%s.cfg" % ("two" if StageFront.for_test else "one"))
 	Director.write_show_settings(show)
@@ -103,9 +104,11 @@ func _run() -> void:
 	for hook: String in ["take_ready", "name_provider", "blocked_provider"]:
 		var c: Callable = ex.get(hook)
 		words.append(c.call() if c.is_valid() else null)
-	var plan_now: Dictionary = (ex.get("show_provider") as Callable).call() if (ex.get("show_provider") as Callable).is_valid() else {}
+	var plan_now: Dictionary = (ex.get("show_provider") as Callable).call() if (ex.get("show_provider") as Callable).is_valid() \
+		else {}
 	print("EXPORT ", words, " song ", Spectrum.audio_path().get_file(), " ", Spectrum.song_length(), " ", Exporter.show_args(
-		"SONG", "", "SHOW", Exporter.board_arg(plan_now, "res://dist/stage_apart_board.yaml")), " show ", FileAccess.get_md5(show))
+		"SONG", "", "SHOW", Exporter.board_arg(plan_now, "res://dist/stage_apart_board.yaml")), " show ",
+			FileAccess.get_md5(show))
 	print("stage_apart_probe: playing after pause: %s" % Spectrum.transport_playing())
 	get_tree().quit(0)
 

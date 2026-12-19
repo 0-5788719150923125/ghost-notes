@@ -3,12 +3,12 @@ extends "res://tests/unit_ok_case.gd"
 ## A place a piece of land was lifted out of (src/geometry/torn_land.gd) and the land that has one: a unit of
 ## tests/geometry/geometry_units_check.gd (`-- --only=torn_land_unit`)
 ##
-## - Its crater goes down from the rim in level shelves to a level floor as deep as it says (control: the land with none is as high
-##   there as round it), dry though it lies under the land's water.
+## - Its crater goes down from the rim in level shelves to a level floor as deep as it says (control: the land with none is as
+##   high there as round it), dry though it lies under the land's water.
 ## - Aboard, the land is the piece's turf, as high over the land as it says.
 ## - Nothing is stood across its rim or a shelf's edge; places laid on its shelves each have one under them, facing its middle.
-## - A grown town with its heart outside keeps out of it, one with its heart on its floor keeps in (control: the land with none, whose
-##   town crosses the same ground).
+## - A grown town with its heart outside keeps out of it, one with its heart on its floor keeps in (control: the land with none,
+##   whose town crosses the same ground).
 ## - The land's own mesh has no face over it, and its crater's and its piece's close on it.
 
 const TORN := {"at": [40, -20], "size": 400, "deep": 120, "floor": 0.5, "steps": 4, "ragged": 0.5, "piece": 160, "up": 60,
@@ -109,7 +109,8 @@ func _drawn(land: Landform) -> void:
 	_ok(meshes.size() == 3 and absf(hole.position.y + 1.2) < 0.02 and absf(hole.end.y) < 0.02,
 		"its crater runs from its floor up to the land %s" % hole)
 	var under := (meshes[2] as Mesh).get_aabb()
-	_ok(under.end.y < 0.61 and under.position.y > -0.4 and under.size.y > 0.4, "its earth and its roots hang under its piece %s" % under)
+	_ok(under.end.y < 0.61 and under.position.y > -0.4 and under.size.y > 0.4, "its earth and its roots hang under its piece %s"
+		% under)
 	for k in 3:
 		var arrays := (meshes[k] as Mesh).surface_get_arrays(0)
 		var ok := true

@@ -23,8 +23,9 @@ class_name Landform
 ##
 ## WATER (`water`, [constant WATER]) lies at one level over all of it, wherever the land is lower; a course may cut its bed.
 ##
-## TORN (`torn`, [TornLand]): where a piece of it was lifted out of the ground, the crater it left and the piece that hangs over it.
-## What stands in a crater stands on its shelves and its floor; [method aboard] is the land as one standing on the piece has it.
+## TORN (`torn`, [TornLand]): where a piece of it was lifted out of the ground, the crater it left and the piece that hangs over
+## it. What stands in a crater stands on its shelves and its floor; [method aboard] is the land as one standing on the piece has
+## it.
 ##
 ## MOUNDS (`mounds`, [constant MOUND]) are ground raised or sunk where its maker says, over all of it: a castle's hill, a dell.
 ##
@@ -401,14 +402,15 @@ func whole() -> PackedFloat32Array:
 ## The land as what stands on its torn pieces has it: their turf where they are ([method misplaced] elsewhere).
 func aboard() -> Landform:
 	var l := Landform.new()
-	for k: String in ["spec", "grid", "wind", "heights", "rect", "low", "high", "rows", "torn", "_cell", "_lines", "_lines_z", "_whole"]:
+	for k: String in ["spec", "grid", "wind", "heights", "rect", "low", "high", "rows", "torn", "_cell", "_lines", "_lines_z",
+		"_whole"]:
 		l.set(k, get(k))
 	l._aboard = true
 	return l
 
 
-## Whether a thing with a footprint [param w] by [param d] (cm) at [param at], turned [param yaw] degrees, has no ground of its own:
-## across a crater's rim or the edge of one of its shelves; on a torn piece, out past its edge.
+## Whether a thing with a footprint [param w] by [param d] (cm) at [param at], turned [param yaw] degrees, has no ground of its
+## own: across a crater's rim or the edge of one of its shelves; on a torn piece, out past its edge.
 func misplaced(at: Vector2, w: float, d: float, yaw: float) -> bool:
 	if torn.is_empty():
 		return false

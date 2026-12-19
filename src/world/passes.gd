@@ -1,10 +1,11 @@
 extends RefCounted
 class_name Passes
 
-## Passes - the ways a camera goes through a world, written with it ([constant SCHEMA], `world.passes`): into a cavern and along it, round
-## the floor of a hall, in at a tree's door and out on a balcony, low beside what lies on a plain. A pass follows the places written
-## for it, a street the place was laid along, or the middle of a round form ([RoundForm]), from one end to the other over the whole of its turn, so it goes as fast as
-## its turn is short; it looks ahead along its way, or at one place all the while.
+## Passes - the ways a camera goes through a world, written with it ([constant SCHEMA], `world.passes`): into a cavern and along
+## it, round the floor of a hall, in at a tree's door and out on a balcony, low beside what lies on a plain. A pass follows the
+## places written for it, a street the place was laid along, or the middle of a round form ([RoundForm]), from one end to the
+## other over the whole of its turn, so it goes as fast as its turn is short; it looks ahead along its way, or at one place all
+## the while.
 ##
 ## Each takes a turn among the Camera card's own ([Cameras]' sort `pass`), or with `only` the world is seen by its passes alone: a
 ## place with no outside. Flown by [CirclingPart].
@@ -18,22 +19,32 @@ const POINT := {"type": "list", "of": {"type": "number"}}
 ## One way through.
 const WAY := {"type": "record", "fields": {
 	"key": {"type": "key", "required": true, "blurb": "Its name."},
-	"path": {"type": "list", "of": POINT, "default": [], "blurb": "The places it goes through, [[x, y, z], ...] (cm, y up), curving from each to the next."},
+	"path": {"type": "list", "of": POINT, "default": [],
+		"blurb": "The places it goes through, [[x, y, z], ...] (cm, y up), curving from each to the next."},
 	"over": {"type": "choice", "options": ["level", "ground"], "default": "level", "blurb": "What the heights of `path` and `look` are from: the world's own level, or the land under each place (a crater's floor in a crater)."},
 	"street": {"type": "list", "of": {"type": "number"}, "default": [], "blurb": "With no `path`: near what place, [x, z] (cm), the street or lane is that it goes down, `above` over the ground: where people are."},
-	"far": {"type": "centimeters", "min": 10.0, "max": 4000.0, "default": 120.0, "blurb": "How much of that street it goes down (cm)."},
+	"far": {"type": "centimeters", "min": 10.0, "max": 4000.0, "default": 120.0,
+		"blurb": "How much of that street it goes down (cm)."},
 	"above": {"type": "centimeters", "min": 0.2, "max": 200.0, "default": 2.0, "blurb": "How high over that street (cm)."},
 	"form": {"type": "key", "default": "", "blurb": "With neither: the form of `world.forms` whose middle it follows."},
-	"along": {"type": "vec2", "default": [0.0, 1.0], "blurb": "From where along that form to where, 0 to 1 (the larger first: the other way)."},
-	"high": {"type": "number", "min": -0.9, "max": 0.9, "default": -0.25, "blurb": "How far over the form's middle it goes, in its radius there: -0.5 halfway down to the floor."},
-	"look": {"type": "list", "of": {"type": "number"}, "default": [], "blurb": "One place it looks at throughout, [x, y, z] (cm); none: ahead along its way."},
-	"ahead": {"type": "centimeters", "min": 1.0, "max": 4000.0, "default": 60.0, "blurb": "How far ahead along its way it looks (cm)."},
+	"along": {"type": "vec2", "default": [0.0, 1.0],
+		"blurb": "From where along that form to where, 0 to 1 (the larger first: the other way)."},
+	"high": {"type": "number", "min": -0.9, "max": 0.9, "default": -0.25,
+		"blurb": "How far over the form's middle it goes, in its radius there: -0.5 halfway down to the floor."},
+	"look": {"type": "list", "of": {"type": "number"}, "default": [],
+		"blurb": "One place it looks at throughout, [x, y, z] (cm); none: ahead along its way."},
+	"ahead": {"type": "centimeters", "min": 1.0, "max": 4000.0, "default": 60.0,
+		"blurb": "How far ahead along its way it looks (cm)."},
 	"from": {"type": "fraction", "default": 0.0, "blurb": "How far into the show its turn begins, 0 to 1."},
-	"transition": {"type": "choice", "options": ["dissolve", "fly", "black"], "default": "dissolve", "blurb": "How it hands over to the camera after it."},
+	"transition": {"type": "choice", "options": ["dissolve", "fly", "black"], "default": "dissolve",
+		"blurb": "How it hands over to the camera after it."},
 	"glide": {"type": "seconds", "max": 20.0, "default": 2.5, "blurb": "How long that takes (s); 0 a cut."},
-	"lens": {"type": "degrees", "min": 8.0, "max": 100.0, "default": 62.0, "blurb": "How much it takes in, across the frame's short side."},
-	"miniature": {"type": "fraction", "default": 0.0, "blurb": "How much it looks like a photograph of a model: 0 sharp throughout."}}}
-const SCHEMA := {"type": "record", "blurb": "The ways the cameras go through this world, for what is not seen from over it.", "fields": {
+	"lens": {"type": "degrees", "min": 8.0, "max": 100.0, "default": 62.0,
+		"blurb": "How much it takes in, across the frame's short side."},
+	"miniature": {"type": "fraction", "default": 0.0,
+		"blurb": "How much it looks like a photograph of a model: 0 sharp throughout."}}}
+const SCHEMA := {"type": "record", "blurb": "The ways the cameras go through this world, for what is not seen from over it.",
+	"fields": {
 	"only": {"type": "toggle", "default": false, "blurb": "Whether the world is seen by these alone, the Camera card's own cameras left out: for a place with no outside."},
 	"ways": {"type": "list", "required": true, "of": WAY,
 		"blurb": "Each way through it, each a turn of the show."}}}
@@ -56,7 +67,8 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 			if (w["street"] as Array).size() != 2:
 				out.append("%s.street: [x, z], near what place it is" % name)
 		elif path.is_empty() and not forms.has(String(w.get("form", ""))):
-			out.append("%s: it has no `path` and no `street`, and its `form` \"%s\" is none of world.forms" % [name, w.get("form", "")])
+			out.append("%s: it has no `path` and no `street`, and its `form` \"%s\" is none of world.forms"
+				% [name, w.get("form", "")])
 		elif path.size() == 1:
 			out.append("%s.path: two places or more" % name)
 		for p: Variant in path:
@@ -68,8 +80,8 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 	return out
 
 
-## The passes [param said] of a world of forms [param forms] on the land [param land] (null for none), its streets [param streets] (each a line, m): `{only, list}`, each a camera entry of sort `pass` with its line (m);
-## {} for none.
+## The passes [param said] of a world of forms [param forms] on the land [param land] (null for none), its streets [param streets]
+## (each a line, m): `{only, list}`, each a camera entry of sort `pass` with its line (m); {} for none.
 static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, streets: Array = []) -> Dictionary:
 	if not said is Dictionary:
 		return {}

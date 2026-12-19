@@ -29,7 +29,8 @@ func _ready() -> void:
 	for c: Dictionary in chunks:
 		long += float(c.get("still", 0.0))
 		words += (c["words"] as Array).size()
-	_ok(words == 0 and not chunks.is_empty() and long >= 12.0 and long < 18.0, "%d stretches, %.1f s, %d words: %s" % [chunks.size(), long, words, script.c_escape()])
+	_ok(words == 0 and not chunks.is_empty() and long >= 12.0 and long < 18.0, "%d stretches, %.1f s, %d words: %s"
+		% [chunks.size(), long, words, script.c_escape()])
 	var spoken: Array = ReadingPlan.make(script + "\n\nHello there.", "", {"reader": "Ana"})["chunks"]
 	_ok(spoken.any(func(c: Dictionary) -> bool: return not (c["words"] as Array).is_empty()), "CONTROL: with a word it has words")
 

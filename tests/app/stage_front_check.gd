@@ -85,7 +85,8 @@ func _ready() -> void:
 	_ok(Mixer.peak(Mixer.MASTER) == Vector2(-6.0, -9.0), "the meter shows what is heard there")
 
 	front.close()
-	_ok(Director.away == null and not Spectrum.timed() and not Director.is_attached(), "closed, both are this process's own again")
+	_ok(Director.away == null and not Spectrum.timed() and not Director.is_attached(),
+		"closed, both are this process's own again")
 	_ok(await ShowAsked.ask(ShowAsked.PLAN, {"dir": "a"}) == {} and Mixer.peak(Mixer.MASTER).x < -70.0,
 		"CONTROL: ...with no show up to ask, and nothing heard")
 	print("stage_front_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))

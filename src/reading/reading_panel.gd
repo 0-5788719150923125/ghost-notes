@@ -35,8 +35,8 @@ var end_stream: Callable
 ## bool`, false when it would not load ([method kept_take]). Optional: without it a reading
 ## is always said live.
 var begin_take: Callable
-## Set by main: the reading is said and shown in another process ([StageFront]), `(word: StringName, what: Dictionary) -> int` what
-## is sent there; invalid where it is said here. Then this panel puts nothing on its own stream, and conducts nothing.
+## Set by main: the reading is said and shown in another process ([StageFront]), `(word: StringName, what: Dictionary) -> int`
+## what is sent there; invalid where it is said here. Then this panel puts nothing on its own stream, and conducts nothing.
 var away := Callable()
 
 var _marks_dock: TimelineDock = null
@@ -1115,8 +1115,8 @@ func publish_laid(key: String, part: Dictionary, how: StringName) -> void:
 		LiveDocument.publish(subtitles, key, part, how == &"present")
 
 
-## The note's file was written by another process ([StageMain]): read as it is now, its cards' parts handed to the playing show, and
-## words that changed read anew.
+## The note's file was written by another process ([StageMain]): read as it is now, its cards' parts handed to the playing show,
+## and words that changed read anew.
 func taken_up() -> void:
 	var was := _doc.held_body()
 	_doc.reload()

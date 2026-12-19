@@ -16,11 +16,11 @@ class_name ProcessLink
 ##   var now := link.picture()                   # the newest that came, null where none has since the last
 ##   link.close()
 ##
-## EVENTS ARE KEPT, PICTURES ARE NOT: every event arrives, in order; of pictures only the newest waiting does, whole. An event goes
-## before any picture waiting. Data is what `var_to_bytes` writes, read with no objects.
+## EVENTS ARE KEPT, PICTURES ARE NOT: every event arrives, in order; of pictures only the newest waiting does, whole. An event
+## goes before any picture waiting. Data is what `var_to_bytes` writes, read with no objects.
 ##
-## The address holds a word only the two know, said first by the one that joins: anything else on the machine that connects is shut
-## out. A socket and not a window of one in the other, which no system but X11 does the same way.
+## The address holds a word only the two know, said first by the one that joins: anything else on the machine that connects is
+## shut out. A socket and not a window of one in the other, which no system but X11 does the same way.
 ##
 ## Test: tests/platform/process_link_check.gd.
 
@@ -71,7 +71,8 @@ func address() -> String:
 	return "%d:%s" % [_port, _word]
 
 
-## The link to the process that started this one, null where none did. The address is forgotten, so nothing this one starts has it.
+## The link to the process that started this one, null where none did. The address is forgotten, so nothing this one starts has
+## it.
 static func joined() -> ProcessLink:
 	var at := OS.get_environment(AT)
 	OS.unset_environment(AT)

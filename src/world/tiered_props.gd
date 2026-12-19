@@ -727,7 +727,8 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	for k: String in ["plain", "shape"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = FAR_SHADER
-		(ways[k] as Array).append({"mesh": reduced(joined(faces), clampi(weighs / 10, PLAIN_MOST, PLAIN_HEAVY)) if k == "plain" else shape_of(faces), "material": mat,
+		(ways[k] as Array).append({"mesh": reduced(joined(faces), clampi(weighs / 10, PLAIN_MOST, PLAIN_HEAVY)) if k == "plain"
+			else shape_of(faces), "material": mat,
 			"xform": Transform3D.IDENTITY})
 	var asked := copies.parts.keys().slice(0, PARTS_MOST)
 	var blocks := float(tiers.get("blocks", 0.0))

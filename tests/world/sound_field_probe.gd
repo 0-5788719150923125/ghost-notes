@@ -33,6 +33,7 @@ func _init() -> void:
 			sum += v.length_squared() * 0.5
 			peak = maxf(peak, maxf(absf(v.x), absf(v.y)))
 		Splice.write_wav(dir.path_join(key + ".wav"), out, 2, SR)
-		print("%s: %.1f dB, peak %.1f dB, %.2f of real time - %s" % [key, linear_to_db(sqrt(sum / out.size())), linear_to_db(peak),
+		print("%s: %.1f dB, peak %.1f dB, %.2f of real time - %s"
+			% [key, linear_to_db(sqrt(sum / out.size())), linear_to_db(peak),
 			(Time.get_ticks_msec() - t0) / 1000.0 / seconds, Soundscape.summary(SoundField.of(key, seed))])
 	quit(0)

@@ -168,7 +168,10 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 			out.append(w.at + "row:" + key)
 		if row.get("cycle") is Dictionary:
 			out.append_array(_members_of(w, row))
-		g.add(w.at + "drawn:" + key, ["drawn", w.tiers, w.tiles, w.seed, row, LivingFigures.digest(String(DataPath.record(row.get("acts")).get("figure", "")))], [w.at + "row:" + key, w.at + "land"]
+		g.add(w.at + "drawn:" + key,
+			["drawn", w.tiers, w.tiles, w.seed, row,
+			LivingFigures.digest(String(DataPath.record(row.get("acts")).get("figure", "")))],
+			[w.at + "row:" + key, w.at + "land"]
 			+ _members_of(w, row) + _crossings(w, row).map(func(r: Dictionary) -> String: return w.at + "row:" + String(r["key"])),
 				_drawn.bind(w, row))
 	g.add(w.at + "ground", ["ground", w.sky, paved, w.seed, courses], all, _ground.bind(w, paved))
@@ -422,7 +425,8 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 				MadeOf.tell(ways["picture"] as Texture2D, lines)
 			var acts := DataPath.record(row.get("acts"))
 			node = Movers.drawn(TieredProps.faces_of(m, asked), m["size"], copies, row["moves"], ways, hash([w.seed, vk]),
-				shadows, far, LivingFigures.gait(String(acts.get("figure", ""))) if not acts.is_empty() else null, float(acts.get("ghost", 0.0)))
+				shadows, far, LivingFigures.gait(String(acts.get("figure", ""))) if not acts.is_empty() else null,
+					float(acts.get("ghost", 0.0)))
 		elif w.tiers.is_empty():
 			node = InstancedProps.drawn(m, copies, shadows, far)
 		else:

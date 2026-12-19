@@ -1,19 +1,20 @@
 extends Node3D
 class_name LivingFigures
 
-## LivingFigures - figures that do things where a distribution's row stood them: an animal asleep on a deck, one licking a paw, a man leaning on
-## a wall and gone again. A row's `acts` ([constant SCHEMA]) names the figure, a file of data/living/ ([constant FIGURE]), and what its
-## copies do; each goes from one act to the next in an order and at times of its own.
+## LivingFigures - figures that do things where a distribution's row stood them: an animal asleep on a deck, one licking a paw, a
+## man leaning on a wall and gone again. A row's `acts` ([constant SCHEMA]) names the figure, a file of data/living/ ([constant
+## FIGURE]), and what its copies do; each goes from one act to the next in an order and at times of its own.
 ##
-## A FIGURE is joints where they are as it stands, a skin modeled over them (`sculpt` strokes that bend with the joints near them), and
-## what is worn (parts fixed to one joint each). A POSE is the same joints where they are in it: each piece is turned the way its
-## joints lie, its length kept, so a pose is drawn and never an angle worked out. An ACT is a pose, or several gone through, with small
-## MOVES over it: a breath, a tail, the legs of a walk.
+## A FIGURE is joints where they are as it stands, a skin modeled over them (`sculpt` strokes that bend with the joints near
+## them), and what is worn (parts fixed to one joint each). A POSE is the same joints where they are in it: each piece is turned
+## the way its joints lie, its length kept, so a pose is drawn and never an angle worked out. An ACT is a pose, or several gone
+## through, with small MOVES over it: a breath, a tail, the legs of a walk.
 ##
-## A row that goes about ([Movers], a routine that travels) is drawn by instancing, however many there are: its figure's walk is worked once
-## as a picture of its bones ([Gait]) and the shader has each copy at its own place in it.
+## A row that goes about ([Movers], a routine that travels) is drawn by instancing, however many there are: its figure's walk is
+## worked once as a picture of its bones ([Gait]) and the shader has each copy at its own place in it.
 ##
-## A pure function of the show's clock and the seed: nothing is kept from frame to frame. One mesh to a figure, shared by its copies.
+## A pure function of the show's clock and the seed: nothing is kept from frame to frame. One mesh to a figure, shared by its
+## copies.
 ##
 ## Use: [method of] on a worker with the row as it was placed; [method tick] every frame with the show's clock.
 ##
@@ -35,23 +36,29 @@ const NEAR := 160.0
 
 const SCHEMA := {"type": "record", "blurb": "For a row whose copies are living figures that do things, its one member `figure_room` standing in for them: each 1 high and wide as `size` says.", "fields": {
 	"figure": {"type": "key", "required": true, "blurb": "Who they are."},
-	"does": {"type": "data", "blurb": "What they do, `{act: how often}`: each copy goes from one to another of these. Left out: the figure's own."},
+	"does": {"type": "data",
+		"blurb": "What they do, `{act: how often}`: each copy goes from one to another of these. Left out: the figure's own."},
 	"each": {"type": "vec2", "default": [14.0, 40.0], "blurb": "How long one keeps at an act, the least and the most (s)."},
 	"in_step": {"type": "toggle", "default": false, "blurb": "Whether they all do the first act of `does` on one beat, over and over, each `apart` behind the one before: machines, not creatures."},
 	"apart": {"type": "fraction", "default": 0.0, "blurb": "`in_step`: how much of the act each is behind the one before it."},
 	"ghost": {"type": "fraction", "default": 0.0, "blurb": "How much of a ghost each is: 0 solid, 1 a pale light at its edges, seen through, gone from the knees down and now and then altogether."},
-	"roams": {"type": "centimeters", "max": 400.0, "default": 0.0, "blurb": "How wide a round one walks when it walks, back to its own place (cm; 0: it never leaves it)."},
+	"roams": {"type": "centimeters", "max": 400.0, "default": 0.0,
+		"blurb": "How wide a round one walks when it walks, back to its own place (cm; 0: it never leaves it)."},
 	"shown": {"type": "list", "of": {"type": "vec2"}, "default": [], "blurb": "When they are there to be seen, [from, to] each in shares of the show, the first copy the first one and so on: for one somebody may or may not notice. None: always."},
 	"slides": {"type": "vec3", "default": [0.0, 0.0, 0.0], "blurb": "Where one comes out from as it is first seen and goes back to, from its place (cm: to its left, up, forward): from behind a tree."}}}
 
 const FIGURE := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true},
 	"blurb": {"type": "text", "default": ""},
-	"is": {"type": "key", "default": "", "blurb": "Another figure it is one of: its joints, poses and acts, and its skin under this one's."},
+	"is": {"type": "key", "default": "",
+		"blurb": "Another figure it is one of: its joints, poses and acts, and its skin under this one's."},
 	"joints": {"type": "data", "blurb": "`{name: [parent, x, y, z]}` as it stands (cm, +z the way it faces), parents first; one named *_r has its other side made. A name no piece hangs from ends the one before it."},
-	"skin": {"type": "data", "default": [], "blurb": "Its skin, a `sculpt` each: `{strokes, blend, fine, mirror, color, give, tip, spots: [{at, r, color}]}`."},
-	"worn": {"type": "data", "default": [], "blurb": "Parts fixed to a joint: `{joint, color, gloss, mirror, part: a prop's part}`."},
-	"poses": {"type": "data", "default": {}, "blurb": "`{name: {joint: [x, y, z], roll: degrees, lift: cm}}`: only the joints that are elsewhere than as it stands."},
+	"skin": {"type": "data", "default": [],
+		"blurb": "Its skin, a `sculpt` each: `{strokes, blend, fine, mirror, color, give, tip, spots: [{at, r, color}]}`."},
+	"worn": {"type": "data", "default": [],
+		"blurb": "Parts fixed to a joint: `{joint, color, gloss, mirror, part: a prop's part}`."},
+	"poses": {"type": "data", "default": {},
+		"blurb": "`{name: {joint: [x, y, z], roll: degrees, lift: cm}}`: only the joints that are elsewhere than as it stands."},
 	"acts": {"type": "data", "default": {}, "blurb": "`{name: {poses: [...], every: s, goes: cm/s, moves: [{joint, by: [x, y, z] degrees, every: s, at: 0-1, rests: 0-1}]}}`."},
 	"does": {"type": "data", "default": {}, "blurb": "What it does where a row does not say, `{act: how often}`."}}}
 
@@ -80,7 +87,8 @@ class Doing:
 	var beat := PackedVector3Array()       # how long, where in it it begins, how much of it it rests
 
 
-## A figure's walk for a crowd of them: its whole skin as one mesh whose points know their bones, and the bones at each moment of it.
+## A figure's walk for a crowd of them: its whole skin as one mesh whose points know their bones, and the bones at each moment of
+## it.
 class Gait:
 	extends RefCounted
 	var mesh: ArrayMesh = null
@@ -159,7 +167,8 @@ static func of(p: Distribution.Placed, row: Dictionary, seed: int) -> LivingFigu
 	var beats: Array = [bool(d["in_step"]), float(d["apart"])]
 	var slides: Array = d["slides"]
 	out._slides = Vector3(float(slides[0]), float(slides[1]), float(slides[2])) * 0.01
-	var does: Dictionary = d["does"] if d["does"] is Dictionary and not (d["does"] as Dictionary).is_empty() else _raw(String(d["figure"]))["does"]
+	var does: Dictionary = d["does"] if d["does"] is Dictionary and not (d["does"] as Dictionary).is_empty() \
+		else _raw(String(d["figure"]))["does"]
 	var each: Array = d["each"]
 	var shown: Array = d["shown"]
 	var n := 0
@@ -196,7 +205,8 @@ func _play(at: Transform3D, tint: Color, does: Dictionary, each: Vector2, shown:
 		pl.from.append(t)
 		pl.acts.append(act)
 		# (one that goes round is done when it is home again)
-		t += TAU * _roams * 0.5 / maxf(act.goes * pl.size * 0.01, 1e-4) if act.goes > 0.0 and _roams > 0.0 else r.randf_range(each.x, each.y)
+		t += TAU * _roams * 0.5 / maxf(act.goes * pl.size * 0.01, 1e-4) if act.goes > 0.0 and _roams > 0.0 \
+			else r.randf_range(each.x, each.y)
 	if pl.acts.is_empty():
 		return
 	pl.bones = Skeleton3D.new()
@@ -296,7 +306,8 @@ static func told() -> Array:
 			# (one with no skin is what others are made on)
 			if (d["skin"] as Array).is_empty() and (d["worn"] as Array).is_empty():
 				continue
-			out.append({"key": f.get_basename(), "blurb": d["blurb"], "acts": ", ".join(PackedStringArray((d["acts"] as Dictionary).keys()))})
+			out.append({"key": f.get_basename(), "blurb": d["blurb"],
+				"acts": ", ".join(PackedStringArray((d["acts"] as Dictionary).keys()))})
 	return out
 
 
@@ -476,7 +487,8 @@ static func _both(said: Dictionary) -> Dictionary:
 	return out
 
 
-# Pose `said`: the first joint's place and each bone's turn in its parent's. A bone lies the way to the joint that goes on from it.
+# Pose `said`: the first joint's place and each bone's turn in its parent's. A bone lies the way to the joint that goes on from
+# it.
 static func _posed(who: Figure, said: Dictionary) -> Array:
 	var at := who.rest.duplicate()
 	for i in who.names.size():
@@ -533,7 +545,8 @@ static func _skinned(who: Figure, d: Dictionary) -> ArrayMesh:
 		var b := who.names.find(String(w["joint"]))
 		for side: int in [1, -1] if bool(w.get("mirror", false)) else [1]:
 			var part: Dictionary = (w["part"] as Dictionary).duplicate(true)
-			var bone := b if side > 0 or not who.names[b].ends_with("_r") else who.names.find(who.names[b].trim_suffix("_r") + "_l")
+			var bone := b if side > 0 or not who.names[b].ends_with("_r") \
+				else who.names.find(who.names[b].trim_suffix("_r") + "_l")
 			_surface(mesh, part, w, func(at: PackedVector3Array) -> Array:
 				var bones := PackedInt32Array()
 				var ws := PackedFloat32Array()
@@ -559,7 +572,8 @@ static func _simpler_far_off(mesh: ArrayMesh) -> ArrayMesh:
 
 static func _surface(mesh: ArrayMesh, part: Dictionary, said: Dictionary, follows: Callable, side := 1.0) -> void:
 	part["material"] = "m"
-	var safe := Props.sanitize({"things": [{"name": "part", "parts": [part]}], "materials": {"m": {"kind": "painted", "color": "#ffffff"}}}, ["#ffffff"])
+	var safe := Props.sanitize({"things": [{"name": "part", "parts": [part]}],
+		"materials": {"m": {"kind": "painted", "color": "#ffffff"}}}, ["#ffffff"])
 	if (safe.get("things", []) as Array).is_empty():
 		push_warning("ghost: LivingFigures - a part that cannot be built is left out")
 		return
@@ -602,7 +616,8 @@ static func _surface(mesh: ArrayMesh, part: Dictionary, said: Dictionary, follow
 		out[Mesh.ARRAY_WEIGHTS] = w[1]
 		out[Mesh.ARRAY_INDEX] = index
 		out[Mesh.ARRAY_CUSTOM0] = rest
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {},
+			Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
 		mat.set_shader_parameter("hair", float(said.get("hair", 0.0)))
@@ -617,7 +632,8 @@ static func _spotted(p: Vector3, base: Color, spots: Array) -> Color:
 	var c := base
 	for s: Dictionary in spots:
 		var a: Array = s["at"]
-		var q := Vector3(absf(p.x) if bool(s.get("mirror", true)) else p.x, p.y, p.z) - Vector3(float(a[0]), float(a[1]), float(a[2]))
+		var q := Vector3(absf(p.x) if bool(s.get("mirror", true)) else p.x, p.y, p.z) \
+			- Vector3(float(a[0]), float(a[1]), float(a[2]))
 		var wide: Array = s["r"] if s["r"] is Array else [s["r"], s["r"], s["r"]]
 		var d := Vector3(q.x / float(wide[0]), q.y / float(wide[1]), q.z / float(wide[2])).length()
 		c = c.lerp(Color.html(String(s["color"])).srgb_to_linear(), (1.0 - smoothstep(0.55, 1.0, d)) * float(s.get("much", 1.0)))

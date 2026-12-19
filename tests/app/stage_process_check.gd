@@ -92,7 +92,8 @@ func _run() -> void:
 	Spectrum.transport_play()
 	_ok(await _until(func() -> bool: return front.stage_pid != was and front.visible and bool(front.state.get("playing", false)) \
 		and float(front.state.get("position", 0.0)) > 5.0, 45.0), "another takes its place and plays on")
-	_ok(absf(Spectrum.scrub_position() - at) < 8.0, "...from where the show was (%.1f, then %.1f)" % [at, Spectrum.scrub_position()])
+	_ok(absf(Spectrum.scrub_position() - at) < 8.0, "...from where the show was (%.1f, then %.1f)"
+		% [at, Spectrum.scrub_position()])
 	_ok(_longest < most, "the window's frames went on all the while (the longest %d ms of %d)" % [_longest, most])
 	_ok(not _alive(was), "the frozen one is gone")
 
@@ -134,7 +135,8 @@ func _until(so: Callable, most: float) -> bool:
 
 # Whether process [param pid] runs, or is stopped but there.
 func _alive(pid: int) -> bool:
-	return DirAccess.dir_exists_absolute("/proc/%d" % pid) and not FileAccess.get_file_as_string("/proc/%d/stat" % pid).contains(") Z ")
+	return DirAccess.dir_exists_absolute("/proc/%d" % pid) \
+		and not FileAccess.get_file_as_string("/proc/%d/stat" % pid).contains(") Z ")
 
 
 func _flat(im: Image) -> bool:

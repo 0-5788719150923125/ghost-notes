@@ -298,8 +298,9 @@ func world_passes() -> Dictionary:
 	return stood.get("passes", {}) if not stood.is_empty() else {}
 
 
-## Adds to [param out], what stands as [method built] answers it, what the round forms [param forms] of [param file] make of it, on
-## its land [param land]: the ways through it, and the place its cameras go round taking in each solid form, where the file does not say ([method look_of]).
+## Adds to [param out], what stands as [method built] answers it, what the round forms [param forms] of [param file] make of it,
+## on its land [param land]: the ways through it, and the place its cameras go round taking in each solid form, where the file
+## does not say ([method look_of]).
 static func shaped(out: Dictionary, file: Variant, forms: Array[RoundForm], land: Landform) -> void:
 	var world: Variant = (file as Dictionary).get("world") if file is Dictionary else null
 	if world is Dictionary:
@@ -643,7 +644,8 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 					ways[p.key] = laid
 				var acts := DataPath.record(row.get("acts"))
 				node = Movers.drawn(faces[vk], boxes[vk], p.copies[vk], row["moves"], ways[p.key], hash([seed, vk]), shadows, far,
-					LivingFigures.gait(String(acts.get("figure", ""))) if not acts.is_empty() else null, float(acts.get("ghost", 0.0)))
+					LivingFigures.gait(String(acts.get("figure", ""))) if not acts.is_empty() else null,
+						float(acts.get("ghost", 0.0)))
 			elif tiers.is_empty():
 				node = InstancedProps.drawn(builds[vk], p.copies[vk], shadows, far)
 			else:

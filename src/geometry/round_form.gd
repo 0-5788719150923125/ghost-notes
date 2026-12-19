@@ -2,8 +2,8 @@ extends RefCounted
 class_name RoundForm
 
 ## RoundForm - a round thing a world is built on or in: a tube along any line, as thick as each place on it says, solid or hollow.
-## A trunk and its limbs, a root, a cavern and the passages out of it, a round prison's wall, a hooked mountain, and with one point
-## alone a ball. Its FACE is the side of it that is lived on: the outside of a solid one, the inside of a hollow one.
+## A trunk and its limbs, a root, a cavern and the passages out of it, a round prison's wall, a hooked mountain, and with one
+## point alone a ball. Its FACE is the side of it that is lived on: the outside of a solid one, the inside of a hollow one.
 ##
 ## A place on it is asked by how far along it is (0 to 1) and the way round (degrees). ROUND: one that stands counts from the
 ## viewer's side (+z) on toward +x; one that lies counts from straight down, so 0 is its floor, 90 and -90 its walls, 180 its
@@ -12,8 +12,8 @@ class_name RoundForm
 ## LEDGES ([constant LEDGE]) go round it or along it: a street wound round a limb, a gallery to each floor of a round hall, a path
 ## down a cave. What stands on its face or its ledges is laid by the layout `form` ([method points]).
 ##
-## Where a hollow one goes into another, and where it comes out of a solid one, the wall is open ([method opened]): a mesh says how
-## far each of its points is from an opening, and [constant SHADER] leaves out what is inside it.
+## Where a hollow one goes into another, and where it comes out of a solid one, the wall is open ([method opened]): a mesh says
+## how far each of its points is from an opening, and [constant SHADER] leaves out what is inside it.
 ##
 ## Centimeters in, meters in its meshes. Pure for its numbers and the seed, and safe on a worker. Test:
 ## tests/geometry/round_form_unit.gd.
@@ -33,11 +33,14 @@ const LEDGE := {"type": "record", "fields": {
 	"key": {"type": "key", "required": true, "blurb": "Its name: what the layout `form` follows it by (`ledge`)."},
 	"goes": {"type": "choice", "options": ["winding", "rings"], "default": "winding",
 		"blurb": "`winding`: from one end to the other, `turns` times round; `rings`: level rings all the way round, `count` of them from `along`'s first to its last: the floors of a round hall."},
-	"turns": {"type": "number", "min": -60.0, "max": 60.0, "default": 0.0, "blurb": "How many times round it winds (0 straight along it)."},
+	"turns": {"type": "number", "min": -60.0, "max": 60.0, "default": 0.0,
+		"blurb": "How many times round it winds (0 straight along it)."},
 	"along": {"type": "vec2", "default": [0.0, 1.0], "blurb": "Where along the form it begins and ends, 0 to 1."},
 	"start": {"type": "angle", "default": 0.0, "blurb": "Which way round it begins (degrees)."},
-	"count": {"type": "whole", "min": 1, "max": 60, "default": 1, "blurb": "How many there are: side by side round it, or ring over ring."},
-	"wide": {"type": "centimeters", "min": 0.2, "max": 400.0, "default": 6.0, "blurb": "How far out from the wall it stands (cm)."},
+	"count": {"type": "whole", "min": 1, "max": 60, "default": 1,
+		"blurb": "How many there are: side by side round it, or ring over ring."},
+	"wide": {"type": "centimeters", "min": 0.2, "max": 400.0, "default": 6.0,
+		"blurb": "How far out from the wall it stands (cm)."},
 	"thick": {"type": "centimeters", "min": 0.05, "max": 100.0, "default": 1.0, "blurb": "How deep it is (cm)."},
 	"color": {"type": "color", "default": "", "blurb": "Its color (else the form's `color2`)."}}}
 
@@ -46,44 +49,62 @@ const ROW := {"type": "record", "fields": {
 	"label": {"type": "text", "default": "", "blurb": "What it is, in words."},
 	"through": {"type": "list", "required": true, "of": {"type": "list", "of": {"type": "number"}},
 		"blurb": "The places its middle goes through, [[x, y, z, r], ...] (cm, y up, r how thick it is there: its radius, left out `radius`), curving from each to the next; r 0 closes it to a point. One alone is a ball."},
-	"radius": {"type": "centimeters", "min": 0.1, "max": 20000.0, "default": 20.0, "blurb": "How thick it is where a place does not say: its radius (cm)."},
-	"hollow": {"type": "toggle", "default": false, "blurb": "Whether it is a hollow, its inside what is seen and stood on: a cave, a tunnel, a hall."},
-	"within": {"type": "key", "default": "", "blurb": "The solid form a hollow one is cut in: it ends where that one does, with an opening in its skin there."},
-	"wraps": {"type": "key", "default": "", "blurb": "A ball it lies on: pressed out to its skin wherever its line would go through it, as a root round a stone."},
+	"radius": {"type": "centimeters", "min": 0.1, "max": 20000.0, "default": 20.0,
+		"blurb": "How thick it is where a place does not say: its radius (cm)."},
+	"hollow": {"type": "toggle", "default": false,
+		"blurb": "Whether it is a hollow, its inside what is seen and stood on: a cave, a tunnel, a hall."},
+	"within": {"type": "key", "default": "",
+		"blurb": "The solid form a hollow one is cut in: it ends where that one does, with an opening in its skin there."},
+	"wraps": {"type": "key", "default": "",
+		"blurb": "A ball it lies on: pressed out to its skin wherever its line would go through it, as a root round a stone."},
 	"floor": {"type": "fraction", "default": 0.0, "blurb": "How much of the lower half of a hollow one that lies is filled level: 0 round, 0.5 a floor halfway down to the bottom."},
-	"rough": {"type": "fraction", "default": 0.1, "blurb": "How uneven it is, a share of its radius: 0 turned on a lathe, 0.3 a cave."},
-	"lump": {"type": "centimeters", "min": 0.2, "max": 8000.0, "default": 0.0, "blurb": "How far it is from one swelling to the next (cm; 0 about its radius)."},
-	"sinews": {"type": "whole", "min": 0, "max": 40, "default": 0, "blurb": "How many sinews run along it, as muscles do up a wrist: 5 to 9 an old tree's trunk."},
+	"rough": {"type": "fraction", "default": 0.1,
+		"blurb": "How uneven it is, a share of its radius: 0 turned on a lathe, 0.3 a cave."},
+	"lump": {"type": "centimeters", "min": 0.2, "max": 8000.0, "default": 0.0,
+		"blurb": "How far it is from one swelling to the next (cm; 0 about its radius)."},
+	"sinews": {"type": "whole", "min": 0, "max": 40, "default": 0,
+		"blurb": "How many sinews run along it, as muscles do up a wrist: 5 to 9 an old tree's trunk."},
 	"sinew": {"type": "fraction", "default": 0.12, "blurb": "How far they stand out, a share of its radius."},
-	"twist": {"type": "number", "min": -20.0, "max": 20.0, "default": 0.5, "blurb": "How many times round they go over its length."},
+	"twist": {"type": "number", "min": -20.0, "max": 20.0, "default": 0.5,
+		"blurb": "How many times round they go over its length."},
 	"color": {"type": "color", "default": "#6b5d50", "blurb": "Its color."},
 	"color2": {"type": "color", "default": "#3b322b", "blurb": "...in its hollows, its streaks and its joints."},
 	"top": {"type": "color", "default": "", "blurb": "What lies where it faces up: moss, snow, turf, dust (none: nothing)."},
-	"streaks": {"type": "fraction", "default": 0.4, "blurb": "How much it is streaked along its length: 0 stone, 1 wood's grain."},
-	"block": {"type": "centimeters", "max": 400.0, "default": 0.0, "blurb": "How long the blocks it is built of are (cm; 0 it is of one piece)."},
+	"streaks": {"type": "fraction", "default": 0.4,
+		"blurb": "How much it is streaked along its length: 0 stone, 1 wood's grain."},
+	"block": {"type": "centimeters", "max": 400.0, "default": 0.0,
+		"blurb": "How long the blocks it is built of are (cm; 0 it is of one piece)."},
 	"polish": {"type": "fraction", "default": 0.1, "blurb": "How smooth its face is: 0 dry rock, 0.6 wet or worn smooth."},
-	"glow": {"type": "fraction", "default": 0.0, "blurb": "How much light of its own color it has, for a hollow no sky reaches: 0.05 only just not black."},
+	"glow": {"type": "fraction", "default": 0.0,
+		"blurb": "How much light of its own color it has, for a hollow no sky reaches: 0.05 only just not black."},
 	"sea": {"type": "color", "default": "", "blurb": "A ball only: the seas of a world seen whole, its `color` and `color2` their lands, its `top` the ice at its ends, white clouds over it all."},
 	"lamps": {"type": "record", "blurb": "Lights hung along the middle of a hollow one; none: none.", "fields": {
-		"apart": {"type": "centimeters", "min": 1.0, "max": 20000.0, "default": 200.0, "blurb": "How far from one to the next (cm)."},
+		"apart": {"type": "centimeters", "min": 1.0, "max": 20000.0, "default": 200.0,
+			"blurb": "How far from one to the next (cm)."},
 		"color": {"type": "color", "default": "#ffb060", "blurb": "Their color."},
 		"light": {"type": "number", "min": 0.0, "max": 8.0, "default": 1.0, "blurb": "How bright they are."},
-		"reach": {"type": "number", "min": 0.5, "max": 6.0, "default": 2.2, "blurb": "How far their light goes, in its radius there."},
+		"reach": {"type": "number", "min": 0.5, "max": 6.0, "default": 2.2,
+			"blurb": "How far their light goes, in its radius there."},
 		"off": {"type": "fraction", "default": 0.0, "blurb": "How far up from the middle toward what is over it they hang."}}},
-	"ledges": {"type": "list", "of": LEDGE, "default": [], "blurb": "The ledges round it or along it, each `{key, goes, turns, along, start, count, wide, thick}`."}}}
+	"ledges": {"type": "list", "of": LEDGE, "default": [],
+		"blurb": "The ledges round it or along it, each `{key, goes, turns, along, start, count, wide, thick}`."}}}
 const SCHEMA := {"type": "list", "of": ROW, "default": [], "blurb": "Round things the world is built on and in ([RoundForm])."}
 
 ## Where the layout `form` lays its points ([Layouts]).
 const LAYOUT := {"label": "On a form",
 	"blurb": "Places on the face of a round form of the world (`world.forms`): all over it or in level rows, or along one of its ledges. On a hollow one they are on its inside.",
 	"fields": {"of": {"type": "key", "required": true, "blurb": "The form."},
-		"ledge": {"type": "key", "default": "", "blurb": "The ledge of it they stand along; none: they are on the form's own face."},
-		"spacing": {"type": "centimeters", "min": 0.05, "required": true, "blurb": "How far apart two are, round it or along the ledge (cm)."},
+		"ledge": {"type": "key", "default": "",
+			"blurb": "The ledge of it they stand along; none: they are on the form's own face."},
+		"spacing": {"type": "centimeters", "min": 0.05, "required": true,
+			"blurb": "How far apart two are, round it or along the ledge (cm)."},
 		"rise": {"type": "centimeters", "max": 20000.0, "default": 0.0,
 			"blurb": "How far it is from one level row of them to the next (cm); 0 no rows: scattered, no two nearer than `spacing`."},
-		"gap": {"type": "centimeters", "max": 400.0, "default": 0.0, "blurb": "How far apart two lots stand (cm): what is left of `spacing` is the lot's width."},
+		"gap": {"type": "centimeters", "max": 400.0, "default": 0.0,
+			"blurb": "How far apart two lots stand (cm): what is left of `spacing` is the lot's width."},
 		"along": {"type": "vec2", "default": [0.0, 1.0], "blurb": "From where along the form to where, 0 to 1."},
-		"around": {"type": "vec2", "default": [0.0, 360.0], "blurb": "From which way round to which (degrees): [-60, 60] the floor of one that lies, [120, 240] its ceiling."},
+		"around": {"type": "vec2", "default": [0.0, 360.0],
+			"blurb": "From which way round to which (degrees): [-60, 60] the floor of one that lies, [120, 240] its ceiling."},
 		"stand": {"type": "choice", "options": ["off", "up"], "default": "off",
 			"blurb": "On the face: `off` each stands straight off it, its foot on it, whichever way that is - a crystal, a leaf; `up` each stands upright with its back to it, facing away - a window, a balcony, a house on brackets. On a ledge all stand upright."},
 		"side": {"type": "choice", "options": ["wall", "middle", "edge"], "default": "wall",
@@ -411,8 +432,8 @@ func opened(p: Vector3) -> float:
 	return out
 
 
-## The frame of something set on its face at [param u], [param deg] (cm): its foot there, its up off the face, or ([param upright])
-## its up straight up and its front away from the face.
+## The frame of something set on its face at [param u], [param deg] (cm): its foot there, its up off the face, or ([param
+## upright]) its up straight up and its front away from the face.
 func frame(u: float, deg: float, upright := false) -> Transform3D:
 	var n := faces(u, deg)
 	var at := on(u, deg)
@@ -448,7 +469,8 @@ func runs() -> Array[Run]:
 			var n := clampi(int(Vector2(around, long * absf(u1 - u0)).length() / maxf(float(d["wide"]) * 0.5, 0.4)), 12, 3000)
 			for i in n + 1:
 				var t := float(i) / n
-				_on_ledge(run, lerpf(u0, u1, t), float(d["start"]) + 360.0 * (turns * t + (0.0 if rings else share)), turns, u1 - u0)
+				_on_ledge(run, lerpf(u0, u1, t), float(d["start"]) + 360.0 * (turns * t + (0.0 if rings else share)), turns, u1
+					- u0)
 			out.append(run)
 	return out
 
@@ -456,7 +478,8 @@ func runs() -> Array[Run]:
 func _on_ledge(run: Run, u: float, deg: float, turns: float, span: float) -> void:
 	var p := on(u, deg)
 	const D := 0.002
-	var next := on(clampf(u + D * signf(span), 0.0, 1.0) if span != 0.0 else u, deg + 360.0 * turns * (D / absf(span) if span != 0.0 else D))
+	var next := on(clampf(u + D * signf(span), 0.0, 1.0) if span != 0.0 else u, deg + 360.0 * turns
+		* (D / absf(span) if span != 0.0 else D))
 	var w := next - p
 	if w.length() < 1e-5:
 		w = way(u)
@@ -608,11 +631,13 @@ func mesh() -> ArrayMesh:
 		for i in round:
 			var a := j * (round + 1) + i
 			var b := a + round + 1
-			index.append_array(PackedInt32Array([a, a + 1, b, a + 1, b + 1, b]) if hollow else PackedInt32Array([a, b, a + 1, a + 1, b, b + 1]))
+			index.append_array(PackedInt32Array([a, a + 1, b, a + 1, b + 1, b]) if hollow
+				else PackedInt32Array([a, b, a + 1, a + 1, b, b + 1]))
 	return _as_mesh(verts, uvs, open, index, round + 1)
 
 
-func _as_mesh(verts: PackedVector3Array, uvs: PackedVector2Array, open: PackedVector2Array, index: PackedInt32Array, round := 0) -> ArrayMesh:
+func _as_mesh(verts: PackedVector3Array, uvs: PackedVector2Array, open: PackedVector2Array, index: PackedInt32Array,
+	round := 0) -> ArrayMesh:
 	var normals := PackedVector3Array()
 	normals.resize(verts.size())
 	for t in range(0, index.size(), 3):
@@ -674,7 +699,8 @@ func ledge_meshes() -> Array:
 	return out
 
 
-func _ledge_in(r: Run, verts: PackedVector3Array, uvs: PackedVector2Array, open: PackedVector2Array, index: PackedInt32Array) -> void:
+func _ledge_in(r: Run, verts: PackedVector3Array, uvs: PackedVector2Array, open: PackedVector2Array,
+	index: PackedInt32Array) -> void:
 	var deep := Vector3.DOWN * float(r.ledge["thick"])
 	var wide := float(r.ledge["wide"])
 	var n := r.inner.size()
@@ -700,7 +726,8 @@ func _ledge_in(r: Run, verts: PackedVector3Array, uvs: PackedVector2Array, open:
 		for i in n - 1:
 			var k := first + i * 2
 			var up := (verts[k + 1] - verts[k]).cross(verts[k + 2] - verts[k])
-			var want := Vector3.UP if first == verts.size() - n * 2 and side[4] == 0.0 else (Vector3.DOWN if a == r.outer and b == r.inner
+			var want := Vector3.UP if first == verts.size() - n * 2 and side[4] == 0.0 \
+				else (Vector3.DOWN if a == r.outer and b == r.inner
 				else r.outer[i] - r.inner[i])
 			# (a face is seen from where its points run clockwise)
 			if up.dot(want) > 0.0:

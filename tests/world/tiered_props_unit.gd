@@ -96,7 +96,8 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 	var light := TieredProps.for_weight(tiers, TieredProps.HEAVY)
 	var heavy := TieredProps.for_weight(tiers, TieredProps.HEAVY * 4)
 	_ok(light == tiers and is_equal_approx(float(heavy["draws"][0]["until"]), float(tiers["draws"][0]["until"]) * 2.0) \
-		and heavy["draws"][1] == tiers["draws"][1], "a prop of four times the faces is drawn whole only twice as large, and the light one as it was")
+		and heavy["draws"][1] == tiers["draws"][1],
+			"a prop of four times the faces is drawn whole only twice as large, and the light one as it was")
 
 
 # Where the first drawing of way [param way] begins and ends for a copy, as its shader is told.

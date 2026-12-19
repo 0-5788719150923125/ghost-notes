@@ -1191,7 +1191,8 @@ static func shelves(spec: Dictionary, torn: TornLand) -> Points:
 			var d := Vector2(cos(a), sin(a))
 			var at := d * (lies.x + IN if front else lies.y - IN - deep * 0.5)
 			out.add(torn.middle + at, Vector2(maxf(spacing - float(spec.get("gap", 0.1)), 0.05), deep),
-				rad_to_deg(atan2(-d.x, -d.y)), {"shelf": float(k) / float(maxi(last, 1)), "out": float(i) / float(n), "room": room})
+				rad_to_deg(atan2(-d.x, -d.y)),
+					{"shelf": float(k) / float(maxi(last, 1)), "out": float(i) / float(n), "room": room})
 	return out
 
 

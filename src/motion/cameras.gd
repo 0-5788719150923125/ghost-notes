@@ -228,8 +228,10 @@ const REGISTRY := {
 	"pass": {"format": "city", "label": "A way through", "ground": "written", "listed": false,
 		"blurb": "Goes the way its world was written to be gone through: along a passage, round a hall, in at a door. Written with the episode's distributions, never on this card.",
 		"fields": {
-			"from": {"label": "Takes over at", "type": "fraction", "default": 0.0, "blurb": "How far into the show its turn begins."},
-			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.0, "blurb": "How far either way its turn is drawn."},
+			"from": {"label": "Takes over at", "type": "fraction", "default": 0.0,
+				"blurb": "How far into the show its turn begins."},
+			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.0,
+				"blurb": "How far either way its turn is drawn."},
 			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
 				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
 				"blurb": "How it hands over to the camera after it."},

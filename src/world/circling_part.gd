@@ -188,8 +188,8 @@ static func clear_of(s: EyeShot, land: Landform) -> EyeShot:
 	return s
 
 
-# Shot `s` kept out of the piece of land torn out over a crater: by its side it is moved away from it, its look with it, eased in as it
-# nears.
+# Shot `s` kept out of the piece of land torn out over a crater: by its side it is moved away from it, its look with it, eased in
+# as it nears.
 static func _clear_of_piece(s: EyeShot, t: TornLand) -> void:
 	if not t.has_piece():
 		return
@@ -503,8 +503,8 @@ static func taken_at(turns: Cameras.Turns, places: int, seed: int, box: AABB, st
 	return out
 
 
-## Each of [param takes] told how long it is seen, its turns beginning as [param starts] says ([method Cameras.turn_starts]) in a show
-## [param length] seconds long.
+## Each of [param takes] told how long it is seen, its turns beginning as [param starts] says ([method Cameras.turn_starts]) in a
+## show [param length] seconds long.
 static func timed(takes: Array[Taken], starts: Array, length: float) -> void:
 	for i in starts.size():
 		var at: Array = starts[i]
@@ -512,8 +512,8 @@ static func timed(takes: Array[Taken], starts: Array, length: float) -> void:
 		k.lasts = maxf((float((starts[i + 1] as Array)[0]) + k.glide if i + 1 < starts.size() else length) - float(at[0]), 1.0)
 
 
-## The cameras of [param list] that see a world with the ways through it [param passes] ([method Passes.of]), hung on a ribbon or not:
-## its passes among them, or alone.
+## The cameras of [param list] that see a world with the ways through it [param passes] ([method Passes.of]), hung on a ribbon or
+## not: its passes among them, or alone.
 static func with_passes(list: Array, passes: Dictionary, ribbon: bool) -> Array:
 	var ways: Array = passes.get("list", [])
 	return ways if bool(passes.get("only", false)) else Cameras.over(list, ribbon) + ways

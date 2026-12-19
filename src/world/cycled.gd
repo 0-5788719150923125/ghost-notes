@@ -1,17 +1,18 @@
 extends Node3D
 class_name Cycled
 
-## Cycled - a row whose copies go through the same few moves over and over, all on one beat ([constant SCHEMA], a row's `cycle`): a
-## press, a trolley on its wire, a hook let down and drawn up, a wheel, a thing carried from one station to the next. Rows on one
-## `every` keep step for good, so what one lets go another has.
+## Cycled - a row whose copies go through the same few moves over and over, all on one beat ([constant SCHEMA], a row's `cycle`):
+## a press, a trolley on its wire, a hook let down and drawn up, a wheel, a thing carried from one station to the next. Rows on
+## one `every` keep step for good, so what one lets go another has.
 ##
 ## DOWN A LINE, A THING IS HANDED ON BY THE BEAT: each station's copy moves one station on and begins again where it stood, which
 ## looks like a line going by for ever as long as it ends as the next one begins.
 ##
 ## Its copies are drawn as any row's are ([InstancedProps], in their own materials) and their places worked here a frame, from the
-## show's clock alone: a scrub, a render and the live show see one moment. For machines by the dozen, not crowds ([constant MOST]);
-## what only travels, rises or turns in its thousands is a [Movers]'. A row of one, or one whose copies all go the same way together, is
-## moved as one thing ([member _whole]) and costs next to nothing; only copies that each go their own way are told one by one.
+## show's clock alone: a scrub, a render and the live show see one moment. For machines by the dozen, not crowds ([constant
+## MOST]); what only travels, rises or turns in its thousands is a [Movers]'. A row of one, or one whose copies all go the same
+## way together, is moved as one thing ([member _whole]) and costs next to nothing; only copies that each go their own way are
+## told one by one.
 ##
 ## Test: tests/world/cycled_unit.gd.
 
@@ -19,18 +20,24 @@ const MOST := 240                # copies a row
 const MOVES_MOST := 16
 const MOVE := {"type": "record", "fields": {
 	"at": {"type": "fraction", "required": true, "blurb": "When in the cycle it is so, 0 its start to 1 its end."},
-	"by": {"type": "vec3", "default": [0.0, 0.0, 0.0], "blurb": "How far it is from where it stands then: to its left, up, forward (cm)."},
-	"turn": {"type": "number", "default": 0.0, "blurb": "How far it is turned about its upright (degrees; past 360 it goes round)."},
+	"by": {"type": "vec3", "default": [0.0, 0.0, 0.0],
+		"blurb": "How far it is from where it stands then: to its left, up, forward (cm)."},
+	"turn": {"type": "number", "default": 0.0,
+		"blurb": "How far it is turned about its upright (degrees; past 360 it goes round)."},
 	"tilt": {"type": "number", "default": 0.0, "blurb": "...tipped forward, over its side axis."},
 	"roll": {"type": "number", "default": 0.0, "blurb": "...rolled, over its front axis: a wheel that faces you."},
 	"size": {"type": "number", "min": 0.0, "max": 20.0, "default": 1.0, "blurb": "Times its size (0: not there)."},
-	"tall": {"type": "number", "min": 0.0, "max": 20.0, "default": 1.0, "blurb": "Times its height besides: a level rising, a spring."},
-	"even": {"type": "toggle", "default": false, "blurb": "Whether it goes on from here at one speed, as a belt or a wheel does; else it starts and stops softly."}}}
+	"tall": {"type": "number", "min": 0.0, "max": 20.0, "default": 1.0,
+		"blurb": "Times its height besides: a level rising, a spring."},
+	"even": {"type": "toggle", "default": false,
+		"blurb": "Whether it goes on from here at one speed, as a belt or a wheel does; else it starts and stops softly."}}}
 const SCHEMA := {"type": "record", "blurb": "Its copies go through the same moves over and over, in step with every other row of the same `every`: presses, hooks, trolleys, wheels, what is handed from station to station.", "fields": {
 	"every": {"type": "seconds", "min": 0.2, "max": 600.0, "default": 8.0, "blurb": "How long the whole round takes (s)."},
-	"apart": {"type": "fraction", "default": 0.0, "blurb": "How much of the round each copy is behind the one before it: 0 all together, 0.25 four take turns."},
+	"apart": {"type": "fraction", "default": 0.0,
+		"blurb": "How much of the round each copy is behind the one before it: 0 all together, 0.25 four take turns."},
 	"begins": {"type": "fraction", "default": 0.0, "blurb": "How far into the round it is as the show starts."},
-	"about": {"type": "vec3", "default": [0.0, 0.0, 0.0], "blurb": "The point it turns, tips and grows about, from the middle of its foot: to its left, up, forward (cm)."},
+	"about": {"type": "vec3", "default": [0.0, 0.0, 0.0],
+		"blurb": "The point it turns, tips and grows about, from the middle of its foot: to its left, up, forward (cm)."},
 	"moves": {"type": "list", "required": true, "of": MOVE, "blurb": "Where it is at moments of the round, in order; between two it goes from one to the other, and after the last back to the first."}}}
 
 var _every := 8.0
@@ -46,11 +53,12 @@ var _frames: Array[Transform3D] = []       # each copy's, its size left out
 var _homes: Array[Transform3D] = []        # ...and the way back out of it
 var _whole: Node3D = null                  # the copies' node, where they all move as one
 var _meshes: Array[MultiMesh] = []
-var _stand: Array[PackedFloat32Array] = [] # each mesh's copies as they stand ([method InstancedProps.buffer]), read as it is first moved
+# each mesh's copies as they stand ([method InstancedProps.buffer]), read as it is first moved
+var _stand: Array[PackedFloat32Array] = []
 
 
-## Node [param drawn] ([method InstancedProps.drawn]'s) of copies [param copies] going round as [param said] says; null where there is
-## nothing to move. It is put under this in its place. The main thread's.
+## Node [param drawn] ([method InstancedProps.drawn]'s) of copies [param copies] going round as [param said] says; null where
+## there is nothing to move. It is put under this in its place. The main thread's.
 static func over(drawn: Node3D, copies: InstancedProps.Copies, box: AABB, said: Dictionary) -> Cycled:
 	var d: Dictionary = Schema.filled(said, SCHEMA)
 	var n := mini(copies.count(), MOST)
@@ -69,7 +77,8 @@ static func over(drawn: Node3D, copies: InstancedProps.Copies, box: AABB, said: 
 		out._turned.append(Vector3(deg_to_rad(float(m["tilt"])), deg_to_rad(float(m["turn"])), deg_to_rad(float(m["roll"]))))
 		out._size.append(Vector2(float(m["size"]), float(m["tall"])))
 		out._even.append(1 if m["even"] else 0)
-		reach = maxf(reach, out._by[-1].length() + box.size.length() * maxf(float(m["size"]) * maxf(float(m["tall"]), 1.0), 1.0) * 2.0)
+		reach = maxf(reach, out._by[-1].length() + box.size.length() * maxf(float(m["size"]) * maxf(float(m["tall"]), 1.0), 1.0)
+			* 2.0)
 	var foot := Vector3(box.get_center().x, box.position.y, box.get_center().z)
 	var fills := AABB()
 	for i in n:

@@ -1,8 +1,8 @@
 extends Node
 class_name LinkedProcess
 
-## LinkedProcess - a process of Ghost Notes started by this one, spoken with by events ([ProcessLink]) and looked after: whether it
-## answers, let go at once when asked, and started again when it ends or hangs. THIS ONE NEVER WAITS FOR IT, whatever it does.
+## LinkedProcess - a process of Ghost Notes started by this one, spoken with by events ([ProcessLink]) and looked after: whether
+## it answers, let go at once when asked, and started again when it ends or hangs. THIS ONE NEVER WAITS FOR IT, whatever it does.
 ##
 ##   var p := LinkedProcess.new()
 ##   p.program = OS.get_executable_path()

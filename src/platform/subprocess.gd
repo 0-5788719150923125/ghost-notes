@@ -480,8 +480,8 @@ static func stop(pid: int) -> bool:
 	return true
 
 
-## [method stop], the end of it not waited for: a kill returns only once the process is gone, which for one holding a graphics card
-## is a fifth of a second. Nothing of what it held is free when this returns.
+## [method stop], the end of it not waited for: a kill returns only once the process is gone, which for one holding a graphics
+## card is a fifth of a second. Nothing of what it held is free when this returns.
 static func let_go(pid: int) -> bool:
 	if pid <= 0 or not _tracked.has(pid):
 		return false

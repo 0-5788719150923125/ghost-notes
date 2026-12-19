@@ -3,7 +3,8 @@ extends "res://tests/unit_ok_case.gd"
 ## Cloth ([HungCloth]) and the everyday things that wear it ([method PropMakes.common]): a unit of
 ## tests/world/world_units_check.gd.
 ##
-## - every common thing is made safe whole, stands on its foot, is life size, and no heavier than a world can hold many of ([method TieredProps.for_weight]).
+## - every common thing is made safe whole, stands on its foot, is life size, and no heavier than a world can hold many of
+##   ([method TieredProps.for_weight]).
 ## - a part that says it is cloth carries where it is held and how; one that does not carries nothing (the control).
 ## - a copy's turn kept in its number is read back, and its number hardly moved.
 ## - a wind is told as it blows, and nothing is told in still air (the control).
@@ -40,7 +41,8 @@ func _init() -> void:
 		for m in InstancedProps.meshes_of(b):
 			tris += MeshFaces.held(m["mesh"]).size() / 3
 		_ok(tris <= TRIS_MOST and absf((b["size"] as AABB).position.y) < 0.03 and is_equal_approx(float(b["sized"]), 1.0),
-			"%s is no heavier than a crowd of them can be, on its foot, its own size: %d triangles, %s cm" % [k, tris, size.round()])
+			"%s is no heavier than a crowd of them can be, on its foot, its own size: %d triangles, %s cm"
+				% [k, tris, size.round()])
 		(b["node"] as Node).free()
 
 	var flag := {"name": "a flag", "parts": [{"shape": "box", "size": [4, 100, 4], "at": [0, 0, 0], "material": "m"},

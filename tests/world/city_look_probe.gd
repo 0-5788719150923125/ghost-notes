@@ -377,7 +377,8 @@ func _run() -> void:
 			other.linear_to_srgb()
 			other.save_png(path.replace(".png", ".through.png"))
 		var from := stage.get_camera_3d()
-		print("city_look_probe: wrote %s, from %s cm" % [path, (from.global_position * 100.0).snappedf(0.1) if from != null else Vector3.ZERO])
+		print("city_look_probe: wrote %s, from %s cm"
+			% [path, (from.global_position * 100.0).snappedf(0.1) if from != null else Vector3.ZERO])
 		if shot == 1:
 			for part: Variant in format.parts:
 				if part is SmallAgentsPart:

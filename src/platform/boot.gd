@@ -143,7 +143,8 @@ const TIP_LABEL := &"TooltipLabel"
 
 func _ready() -> void:
 	# (the stage process plays what the person hears, wherever it draws: its front says where it is to be silent)
-	if not OS.get_cmdline_user_args().has("--stage") and hushed(OS.get_environment("XAUTHORITY"), AudioServer.get_driver_name(), OS.has_feature("movie")):
+	if not OS.get_cmdline_user_args().has("--stage") \
+		and hushed(OS.get_environment("XAUTHORITY"), AudioServer.get_driver_name(), OS.has_feature("movie")):
 		AudioServer.set_bus_mute(0, true)
 	lend_symbol_fonts()
 	if OS.get_cmdline_user_args().has("--apply-update") \

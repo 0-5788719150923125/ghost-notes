@@ -45,11 +45,11 @@ func look(role: String, dir: String, at := -1.0, draft := {}) -> Dictionary:
 	return await SceneLook.look(makes.key, played, moves.places_all(), handed, role, dir, show.get("eyes", []))
 
 
-## The eye of format [param key]'s show up here for [SceneLook] (`{name, moment, length, xf, fov, aspect}`, [method Format.show_eye]): as the video stands
-## now and, with [param at] (seconds into the video, on its bar), there too - THE VIDEO IS PUT THERE AS A HAND ON ITS BAR PUTS
-## IT, looked through, and put back where it stood, only while it is paused (an eye that could not be had says `why`: a key of
-## rules/table/scene.md's `why`). None where this format's show is not the one up. A reading still streamed goes to the
-## sentence a moment is in, and comes back to the start of the one it stood in.
+## The eye of format [param key]'s show up here for [SceneLook] (`{name, moment, length, xf, fov, aspect}`, [method
+## Format.show_eye]): as the video stands now and, with [param at] (seconds into the video, on its bar), there too - THE VIDEO IS
+## PUT THERE AS A HAND ON ITS BAR PUTS IT, looked through, and put back where it stood, only while it is paused (an eye that could
+## not be had says `why`: a key of rules/table/scene.md's `why`). None where this format's show is not the one up. A reading still
+## streamed goes to the sentence a moment is in, and comes back to the start of the one it stood in.
 static func eyes_of(key: String, at: float) -> Array:
 	var out: Array = []
 	var shown := Director.shown_format()

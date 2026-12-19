@@ -454,8 +454,8 @@ func _show_list() -> void:
 		_chrome.set_note("")
 
 
-## What a note opened later is made of, compiled while none is: its panel and cards, then every format's parts; and the props kept,
-## which every card that offers them asks for, read and held.
+## What a note opened later is made of, compiled while none is: its panel and cards, then every format's parts; and the props
+## kept, which every card that offers them asks for, read and held.
 func _make_ahead() -> void:
 	var ahead := _panel_scripts()
 	ahead.append_array(FormatPart.scripts())
@@ -696,7 +696,8 @@ func start_workspace(key: String, source := "", note := "") -> void:
 func _open_note_panel(path: String) -> void:
 	var here := _front == null
 	var panel := _made(NOTE_PANEL, {"path": path, "reopen": reopen_note, "note_moved": note_moved, "away": not here,
-		"begin_song": _begin_song if here else Callable(), "restage": _restage if here else Callable(), "begin_stream": _begin_note_stream, "end_stream": _end_note_stream, "live": not _export_mode})
+		"begin_song": _begin_song if here else Callable(), "restage": _restage if here else Callable(),
+			"begin_stream": _begin_note_stream, "end_stream": _end_note_stream, "live": not _export_mode})
 	_note_panel = panel
 	add_child(panel)
 	# a song note's export goes up as its YouTube card says (nothing without one); a Sound's song is made for the export

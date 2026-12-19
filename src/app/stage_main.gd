@@ -1,8 +1,8 @@
 extends "res://src/app/main.gd"
 
-## StageMain - the stage process: a whole Ghost Notes with no window in sight, which plays the note the front has open and sends it
-## the picture ([StageFront] is the other end and lists the words; next/two_processes.md). It opens the note as the front does and
-## hides the panels: what plays, what builds a world and what is heard are the same code as in one process.
+## StageMain - the stage process: a whole Ghost Notes with no window in sight, which plays the note the front has open and sends
+## it the picture ([StageFront] is the other end and lists the words; next/two_processes.md). It opens the note as the front does
+## and hides the panels: what plays, what builds a world and what is heard are the same code as in one process.
 ##
 ## Started by [StageFront] with [constant StageFront.FLAG]. It reads the author's things and never writes them
 ## ([method Settings.is_read_only]). Everything it draws stands in a viewport of its own ([member _picture]), as large as the
@@ -70,7 +70,8 @@ func _ready() -> void:
 	StatusLog.heard = func(where: String, text: String) -> void:
 		if where == "status" and _link != null:
 			_link.send(&"status", {"text": text})
-	_link.send(&"ready", {"pid": OS.get_process_id(), "display": DisplayServer.get_name(), "card": RenderingServer.get_video_adapter_name()})
+	_link.send(&"ready",
+		{"pid": OS.get_process_id(), "display": DisplayServer.get_name(), "card": RenderingServer.get_video_adapter_name()})
 
 
 func _process(delta: float) -> void:

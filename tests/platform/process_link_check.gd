@@ -1,7 +1,7 @@
 extends "res://tests/check_case.gd"
 
-## process_link_check - A PROCESS THIS ONE STARTED NEVER HOLDS IT UP ([ProcessLink], [LinkedProcess]): this script again, headless,
-## in the other's part (`--child`), told what to do by events.
+## process_link_check - A PROCESS THIS ONE STARTED NEVER HOLDS IT UP ([ProcessLink], [LinkedProcess]): this script again,
+## headless, in the other's part (`--child`), told what to do by events.
 ##
 ##   godot --headless --path . --script res://tests/platform/process_link_check.gd
 ##
@@ -103,7 +103,8 @@ func _run() -> void:
 			seen.append(im)
 		await process_frame
 	_ok(not seen.is_empty() and seen[-1].get_size() == Vector2i(WIDE, HIGH) and seen[-1].get_pixel(WIDE - 1, HIGH - 1)
-		== Color8(11, 2, 3, 255) and seen.size() < 12, "the newest picture arrives whole, those passed on the way dropped (%d of 12)"
+		== Color8(11, 2, 3, 255) and seen.size() < 12,
+			"the newest picture arrives whole, those passed on the way dropped (%d of 12)"
 			% seen.size())
 
 	_p.send(&"hang")
@@ -138,7 +139,8 @@ func _run() -> void:
 		_p.send(&"end")
 		var had := _starts
 		await _until(func() -> bool: return _starts > had or not _lost.is_empty(), 12.0)
-	_ok(_lost == "it ended by itself" and _starts == 4 and not _p.running(), "ending over and over, none is started any more (%d, %s)"
+	_ok(_lost == "it ended by itself" and _starts == 4 and not _p.running(),
+		"ending over and over, none is started any more (%d, %s)"
 		% [_starts, _lost])
 	_p.queue_free()
 	print("process_link_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))

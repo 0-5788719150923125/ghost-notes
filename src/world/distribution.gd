@@ -353,7 +353,8 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 			var ground: Variant = ((file as Dictionary).get("seen", {}) as Dictionary).get("land") \
 				if (file as Dictionary).get("seen") is Dictionary else null
 			if not (ground is Dictionary and (ground as Dictionary).has("torn")):
-				out.append("%s: %s, and no land is torn (`seen.land.torn`)" % [at, "its layout is a crater's shelves" if use == "shelves"
+				out.append("%s: %s, and no land is torn (`seen.land.torn`)"
+					% [at, "its layout is a crater's shelves" if use == "shelves"
 					else "it stands aboard a torn piece"])
 		if use == "strung":
 			for msg in LineNet.problems(String(lay.get("kind", "")), lay.get("how")):

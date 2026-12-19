@@ -6,13 +6,17 @@ class_name ShowAsked
 ##
 ##   var got := await ShowAsked.ask(ShowAsked.PLAN, {"dir": episode.dir})
 ##
-## [constant SEEN] - how a set of format `key` stands: `handed` (what its generator was given), and `eyes` (the show's own eye now and
+## [constant SEEN] - how a set of format `key` stands: `handed` (what its generator was given), and `eyes` (the show's own eye now
+## and
 ##   `at` seconds in, [method SetSeen.eyes_of]).
-## [constant PLAN] - the set standing of the episode in folder `dir` from above: `plan` ([method EpisodeSetPart.plan_of]), and whether
+## [constant PLAN] - the set standing of the episode in folder `dir` from above: `plan` ([method EpisodeSetPart.plan_of]), and
+## whether
 ##   its eye can be let go of for a free look (`eye`) and is (`free`).
-## [constant FREE] - that eye let go of, or given back (`on`); [constant TURN] - turned while it is ([method TripodPart.look_by]: `yaw`,
+## [constant FREE] - that eye let go of, or given back (`on`); [constant TURN] - turned while it is ([method TripodPart.look_by]:
+## `yaw`,
 ##   `pitch`, `reach`).
-## [constant PICTURE] - `thing` of `materials`, whose hash is `hash`, photographed alone ([method PropStudio.picture]): `png`, `size`.
+## [constant PICTURE] - `thing` of `materials`, whose hash is `hash`, photographed alone ([method PropStudio.picture]): `png`,
+## `size`.
 ##   Asked through [method picture]; it needs no show up.
 ##
 ## Test: tests/app/stage_front_check.gd; on a real show, tests/app/stage_apart_probe.gd.
@@ -31,8 +35,8 @@ static func ask(what: String, args := {}) -> Dictionary:
 	return await answer(what, args)
 
 
-## [method PropStudio.picture], taken by the process the show is drawn by: a thing's first picture makes the graphics card's programs
-## for what it is of, which holds up whoever draws it. Taken here where that one is gone.
+## [method PropStudio.picture], taken by the process the show is drawn by: a thing's first picture makes the graphics card's
+## programs for what it is of, which holds up whoever draws it. Taken here where that one is gone.
 static func picture(thing: Dictionary, materials: Dictionary, h: String, store := true) -> Dictionary:
 	var have := PropStudio.cached(h)
 	if not have.is_empty() or Director.away == null:

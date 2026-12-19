@@ -1,16 +1,16 @@
 extends RefCounted
 class_name TornLand
 
-## TornLand - a place where a piece of the land has been lifted out of the ground, all its earth with it: the crater it left,
-## its walls in shelves one could build a street on, and the piece itself, hanging over it - its turf, the earth and stone under it,
+## TornLand - a place where a piece of the land has been lifted out of the ground, all its earth with it: the crater it left, its
+## walls in shelves one could build a street on, and the piece itself, hanging over it - its turf, the earth and stone under it,
 ## the roots. [Landform] has some (`torn`), and is them where they are ([method level_at], [method top_at]): what stands in a
 ## crater stands on its shelves and its floor, what is laid `aboard` on the piece.
 ##
 ## A place (cm) is asked by its angle round the middle and how far out it lies: the rim is ragged, and the shelves and the floor
 ## are as ragged as it is, so a shelf is as wide all the way round as the crater is there.
 ##
-## Both are drawn by meshes of their own ([method hole], [method piece_top], [method piece_under]), round, never on the land's grid: a
-## shelf's edge and its wall are sharp however wide the grid's cells are.
+## Both are drawn by meshes of their own ([method hole], [method piece_top], [method piece_under]), round, never on the land's
+## grid: a shelf's edge and its wall are sharp however wide the grid's cells are.
 ##
 ## A pure function of its numbers and the seed, with no tree: safe on a worker.
 ##
@@ -333,7 +333,8 @@ func piece_under() -> ArrayMesh:
 	return made.mesh(middle)
 
 
-# Roots out of the underside [param at] gives (how far out, the angle), [param thick] deep under [param edge_y], into [param made].
+# Roots out of the underside [param at] gives (how far out, the angle), [param thick] deep under [param edge_y], into [param
+# made].
 func _roots(made: _Rings, at: Callable, thick: float, edge_y: float) -> void:
 	const SIDES := 5
 	const CUT := 9

@@ -1038,7 +1038,8 @@ func _make_drips(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
 	var spots: Array = []
 	for k in maxi(1, roundi(lerpf(float(r["spots"][0]), float(r["spots"][1]), size))):
 		var every := slow * _range(0.6, 1.7)
-		spots.append({"every": every, "next": _t0 + _rand() * every, "hz": exp(_range(log(float(r["hz"][0])), log(float(r["hz"][1]))))
+		spots.append({"every": every, "next": _t0 + _rand() * every,
+			"hz": exp(_range(log(float(r["hz"][0])), log(float(r["hz"][1]))))
 			* lerpf(1.25, 0.8, size), "loud": _range(0.45, 1.0), "ears": _scatter(float(st["side"]), float(r["wander"]),
 			float(st["spread"]))})
 	st.merge({"spots": spots, "far": float(x["distance"])})
@@ -1128,7 +1129,8 @@ func _works(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		if floorf((t + dt - float(v["at"])) / float(v["every"])) > floorf((t - float(v["at"])) / float(v["every"])):
 			var hard := _hard(0.2)
 			for m: Array in kind["modes"]:
-				_bubble(float(m[0]) * float(v["tune"]), float(m[2]), 0.0, g * float(m[1]) * hard, ears, 0.0004 + _rand() * float(r["loose"]))
+				_bubble(float(m[0]) * float(v["tune"]), float(m[2]), 0.0, g * float(m[1]) * hard, ears, 0.0004 + _rand()
+					* float(r["loose"]))
 			v["upto"] = t + float(kind["puff"])
 		if t < float(v["upto"]):
 			var left := (float(v["upto"]) - t) / float(kind["puff"])

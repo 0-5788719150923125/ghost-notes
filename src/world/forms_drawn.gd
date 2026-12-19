@@ -1,8 +1,8 @@
 extends RefCounted
 class_name FormsDrawn
 
-## FormsDrawn - the round forms of a world ([RoundForm]) as nodes: each its face and its ledges in the shader they are read by, and the
-## lamps hung in a hollow one. What stands on them is drawn as any row's copies are ([Distribution]).
+## FormsDrawn - the round forms of a world ([RoundForm]) as nodes: each its face and its ledges in the shader they are read by,
+## and the lamps hung in a hollow one. What stands on them is drawn as any row's copies are ([Distribution]).
 ##
 ## A worker's: nothing of the tree is touched. Test: tests/world/city_stages_unit.gd.
 
@@ -26,7 +26,8 @@ static func nodes(forms: Array[RoundForm]) -> Array[Node3D]:
 		node.add_child(_drawn("Face", f.mesh(), _material(f, String(f.spec["color"]), block, f.girth()), f.hollow))
 		for l: Array in f.ledge_meshes():
 			var said := String(l[0])
-			node.add_child(_drawn("Ledges", l[1] as ArrayMesh, _material(f, said if not said.is_empty() else String(f.spec["color2"]),
+			node.add_child(_drawn("Ledges", l[1] as ArrayMesh,
+				_material(f, said if not said.is_empty() else String(f.spec["color2"]),
 				0.0, f.girth()), false))
 		for l: Array in f.lamps():
 			if lit >= LAMPS:
@@ -51,8 +52,8 @@ static func nodes(forms: Array[RoundForm]) -> Array[Node3D]:
 	return out
 
 
-# What is in hollow `f` as its polished things show it: a probe each stretch of it about as long as it is wide, `most` at the most,
-# each taken once.
+# What is in hollow `f` as its polished things show it: a probe each stretch of it about as long as it is wide, `most` at the
+# most, each taken once.
 static func _mirrors(f: RoundForm, most: int) -> Array[ReflectionProbe]:
 	var out: Array[ReflectionProbe] = []
 	var u := 0.0
@@ -103,5 +104,6 @@ static func _drawn(named: String, mesh: Mesh, mat: ShaderMaterial, hollow: bool)
 	node.name = named
 	node.mesh = mesh
 	node.material_override = mat
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if hollow else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if hollow \
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return node

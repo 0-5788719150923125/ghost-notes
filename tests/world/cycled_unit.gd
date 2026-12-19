@@ -20,20 +20,26 @@ const BOX := AABB(Vector3(-0.1, 0.0, -0.1), Vector3(0.2, 0.4, 0.2))
 func _init() -> void:
 	var up := _going({"every": 10.0, "apart": 0.25, "moves": [{"at": 0.0}, {"at": 0.5, "by": [0, 20, 0]}]})
 	_ok(_by(up, 0.0, 0).is_zero_approx() and _by(up, 5.0, 0).is_equal_approx(Vector3(0, 0.2, 0)), "it is where its moves say")
-	_ok(_by(up, 2.5, 0).is_equal_approx(Vector3(0, 0.1, 0)) and _by(up, 7.5, 0).is_equal_approx(Vector3(0, 0.1, 0)), "...between two, and back to the first")
-	_ok(_by(up, 12.5, 1).is_equal_approx(_by(up, 10.0, 0)) and _by(up, 3.3, 0).is_equal_approx(_by(up, 13.3, 0)), "each behind the one before, round after round")
+	_ok(_by(up, 2.5, 0).is_equal_approx(Vector3(0, 0.1, 0)) and _by(up, 7.5, 0).is_equal_approx(Vector3(0, 0.1, 0)),
+		"...between two, and back to the first")
+	_ok(_by(up, 12.5, 1).is_equal_approx(_by(up, 10.0, 0)) and _by(up, 3.3, 0).is_equal_approx(_by(up, 13.3, 0)),
+		"each behind the one before, round after round")
 	var belt := _going({"every": 9.0, "moves": [{"at": 0.0, "even": true}, {"at": 1.0, "by": [90, 0, 0]}]})
 	var soft := _going({"every": 9.0, "moves": [{"at": 0.0}, {"at": 1.0, "by": [90, 0, 0]}]})
 	_ok(absf(_by(belt, 3.0, 0).x - 0.3) < 0.001, "a belt is a third of the way at a third of the time")
 	_ok(absf(_by(soft, 3.0, 0).x - 0.3) > 0.03, "CONTROL: what starts softly is not")
 	_ok(_by(belt, 8.9999, 0).distance_to(_by(belt, 9.0, 1) + Vector3(0.9, 0, 0)) < 0.001, "it ends where the next one begins")
-	var lid := _going({"every": 4.0, "about": [0, 30, 5], "moves": [{"at": 0.0}, {"at": 0.5, "tilt": 80, "turn": 30, "size": 2.0, "tall": 0.5}]})
+	var lid := _going({"every": 4.0, "about": [0, 30, 5],
+		"moves": [{"at": 0.0}, {"at": 0.5, "tilt": 80, "turn": 30, "size": 2.0, "tall": 0.5}]})
 	var hinge := Vector3(0, 0.3, 0.05)
-	_ok((lid.moved(2.0, 0) * hinge).distance_to(hinge) < 0.0001 and (lid.moved(2.0, 0) * Vector3.ZERO).distance_to(Vector3.ZERO) > 0.1,
+	_ok((lid.moved(2.0, 0) * hinge).distance_to(hinge) < 0.0001 and (lid.moved(2.0, 0) * Vector3.ZERO).distance_to(Vector3.ZERO)
+		> 0.1,
 		"it turns and grows about its point")
-	_ok(not Cycled.problems({"moves": [{"at": 0.5}, {"at": 0.2}]}, "x").is_empty() and not Cycled.problems({"moves": []}, "x").is_empty(), "moves out of order, or none, are refused")
+	_ok(not Cycled.problems({"moves": [{"at": 0.5}, {"at": 0.2}]}, "x").is_empty()
+		and not Cycled.problems({"moves": []}, "x").is_empty(), "moves out of order, or none, are refused")
 	_ok(Cycled.problems({"moves": [{"at": 0.2}, {"at": 0.5}]}, "x").is_empty(), "CONTROL: and these are not")
-	_ok(belt._whole != null and up._whole == null and lid._whole == null, "copies carried all at once move as one; those apart, or that turn, each by itself")
+	_ok(belt._whole != null and up._whole == null and lid._whole == null,
+		"copies carried all at once move as one; those apart, or that turn, each by itself")
 	for c: Cycled in [up, belt, soft, lid]:
 		c.free()
 	for n in _held:
