@@ -4,8 +4,8 @@ class_name Passes
 ## Passes - the ways a camera goes through a world, written with it ([constant SCHEMA], `world.passes`): into a cavern and along
 ## it, round the floor of a hall, in at a tree's door and out on a balcony, low beside what lies on a plain. A pass follows the
 ## places written for it, a street the place was laid along, or the middle of a round form ([RoundForm]), from one end to the
-## other over the whole of its turn, so it goes as fast as its turn is short; it looks ahead along its way, or at one place all
-## the while.
+## other over the whole of its turn, so it goes as fast as its turn is short; it looks ahead along its way, at one place all the
+## while, or from one place to the next as it goes (`looks`).
 ##
 ## Each takes a turn among the Camera card's own ([Cameras]' sort `pass`), or with `only` the world is seen by its passes alone: a
 ## place with no outside. Flown by [CirclingPart].
@@ -42,6 +42,8 @@ const WAY := {"type": "record", "fields": {
 		"blurb": "How far over the form's middle it goes, in its radius there: -0.5 halfway down to the floor."},
 	"look": {"type": "list", "length": true, "of": {"type": "number"}, "default": [],
 		"blurb": "One place it looks at throughout, [x, y, z] (m); none: ahead along its way."},
+	"looks": {"type": "list", "length": true, "of": POINT, "default": [],
+		"blurb": "Places it turns from one to the next of as it goes, [[x, y, z], ...] (m), evenly along its way and gently: the first as it sets out, the last as it ends (one written twice is looked at for longer). In place of `look`: a pan from a crowd to one alone."},
 	"ahead": {"type": "centimeters", "min": 1.0, "max": 4000.0, "default": 60.0,
 		"blurb": "How far ahead along its way it looks (m)."},
 	"from": {"type": "fraction", "default": 0.0, "blurb": "How far into the show its turn begins, 0 to 1."},
@@ -88,6 +90,9 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 				break
 		if not (w.get("look", []) as Array).size() in [0, 3]:
 			out.append("%s.look: one place, [x, y, z]" % name)
+		var looks: Array = w.get("looks", [])
+		if looks.size() == 1 or looks.any(func(p: Variant) -> bool: return not p is Array or (p as Array).size() != 3):
+			out.append("%s.looks: two places or more, each [x, y, z]" % name)
 		if w.has("flown") and (DataPath.at(w, ["flown", "to"], []) as Array).size() != 3:
 			out.append("%s.flown.to: one place, [x, y, z]" % name)
 	return out
@@ -110,6 +115,11 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 			e[k] = w[k]
 		if (w["look"] as Array).size() == 3:
 			e["look"] = _place(w["look"], ground)
+		if (w["looks"] as Array).size() > 1:
+			var turned := PackedVector3Array()
+			for p: Array in w["looks"]:
+				turned.append(_place(p, ground))
+			e["looks"] = turned
 		if (said["ways"] as Array).any(func(r: Dictionary) -> bool: return r.get("key") == w["key"] and r.has("flown")):
 			var f: Dictionary = w["flown"]
 			e["flown"] = {"side": -1.0 if String(f["from"]) == "left" else 1.0, "to": _place(f["to"], ground),
@@ -251,7 +261,9 @@ static func shot(gone: float, entry: Dictionary) -> EyeShot:
 	var x := eased(gone)
 	var eye := _on(line, x)
 	var at: Vector3
-	if entry.has("look"):
+	if entry.has("looks"):
+		at = _turned(entry["looks"], clampf(gone, 0.0, 1.0))
+	elif entry.has("look"):
 		at = entry["look"]
 	else:
 		var step := line[0].distance_to(line[1]) * PLACES
@@ -261,6 +273,13 @@ static func shot(gone: float, entry: Dictionary) -> EyeShot:
 	if at.distance_to(eye) < 1e-4:
 		at = eye + Vector3.FORWARD
 	return EyeShot.of(eye, at, float(entry["lens"]), float(entry["miniature"]))
+
+
+# What is looked at `x` (0 to 1) of the way from the first of `places` to the last, curving through those between.
+static func _turned(places: PackedVector3Array, x: float) -> Vector3:
+	var last := places.size() - 1
+	var i := mini(int(x * last), last - 1)
+	return places[i].cubic_interpolate(places[i + 1], places[maxi(i - 1, 0)], places[mini(i + 2, last)], x * last - i)
 
 
 # The place `x` of the way along `line`; past its end, straight on.

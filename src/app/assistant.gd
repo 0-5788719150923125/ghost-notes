@@ -1270,8 +1270,9 @@ const ASSIST_TIP := "Feedback left with ` gets handed to the assistant, one-shot
 const INSTALL_HINT := ("Install one or several of them, then press rescan in the Setup panel "
 	+ "(⚙). Click an agent's row there for the command that installs it.")
 
-## Why no note would be run, as a line over them; who runs one is said on hover over the Assistant's name: chosen on any note's Agents card ([NoteAgents], `[assistant]` in ghost.cfg), so a
-## Masking session, which has no note's cards, runs the one chosen there.
+## Why no note would be run, as a line over them; who runs one is said on hover over the Assistant's name: chosen on any note's
+## Agents card ([NoteAgents], `[assistant]` in ghost.cfg), so a Masking session, which has no note's cards, runs the one chosen
+## there.
 var _backend_row: Label            # the line, measured by _resize_panel
 
 

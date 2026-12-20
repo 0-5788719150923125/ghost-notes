@@ -40,7 +40,8 @@ func _init() -> void:
 	var door := Kerbside.door_of(HOUSE, _meshes(Vector3(0.005, 0.013, 0.019)))
 	_ok(is_equal_approx(door.x, 0.125) and is_equal_approx(door.y, 0.05) and is_equal_approx(door.z, 0.25),
 		"a door is found where it is: %s" % door)
-	_ok(Kerbside.door_of(HOUSE, _meshes(Vector3(0.005, 0.013, -0.019))) == Vector4.ZERO, "CONTROL: one at the back is no front door")
+	_ok(Kerbside.door_of(HOUSE, _meshes(Vector3(0.005, 0.013, -0.019))) == Vector4.ZERO,
+		"CONTROL: one at the back is no front door")
 	var land := _land()
 	var courses := Courses.of([{"key": "way", "through": [[0.0, -190.0], [0.0, 190.0]], "road": 6.0}], 5)
 	for set_back: float in [0.0, 2.0]:
@@ -77,7 +78,8 @@ func _init() -> void:
 					many += 1
 			var ways := placed[0].doorway_wide.size() + placed[1].doorway_wide.size()
 			if told:
-				_ok(many > 50 and worst < 0.02 and high < 0.4, "set back %.0f: no door of %d is under its pavement (%.2f) nor far over it (%.2f)"
+				_ok(many > 50 and worst < 0.02 and high < 0.4,
+					"set back %.0f: no door of %d is under its pavement (%.2f) nor far over it (%.2f)"
 					% [set_back, many, worst, high])
 				_ok(ways == (many if set_back > 0.0 else 0), "...and those set back have a paved way each (%d)" % ways)
 				_ok(placed[0].footing != null and placed[0].footing.count() > 0, "...and are walled down to the land")
@@ -87,11 +89,13 @@ func _init() -> void:
 			else:
 				_ok(least > 0.25 and ways == 0, "CONTROL: told of no road, every door is buried (%.2f at the least)" % least)
 	var lamps := Distribution.rows_of({"distributions": [
-		{"key": "lamps", "members": [{"thing": "member"}], "layout": {"use": "along", "points": [[3.3, -60], [3.3, 60]], "spacing": 9}},
+		{"key": "lamps", "members": [{"thing": "member"}],
+			"layout": {"use": "along", "points": [[3.3, -60], [3.3, 60]], "spacing": 9}},
 		{"key": "stones", "members": [{"thing": "member"}], "layout": {"use": "along", "points": [[3.3, -60], [3.3, 60]],
 			"spacing": 9}, "law": [{"name": "lift", "formula": "-0.4"}]}]})
 	var stood := Distribution.work(lamps, {Distribution.variant_key("member", 0, "lamps"): LAMP,
-		Distribution.variant_key("member", 0, "stones"): LAMP}, 7, land, 0, [], {}, courses, Rect2(), {}, [] as Array[PackedVector3Array],
+		Distribution.variant_key("member", 0, "stones"): LAMP}, 7, land, 0, [], {}, courses, Rect2(), {},
+			[] as Array[PackedVector3Array],
 		[] as Array[RoundForm], PAVED)
 	var off_by := 0.0
 	var sunk := true

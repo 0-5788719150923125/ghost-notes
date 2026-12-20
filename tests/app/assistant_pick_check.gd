@@ -110,7 +110,8 @@ func _state(label: String) -> void:
 		_ok(AssistantBackends.choice() == k, "%s: the choice '%s' is kept as chosen" % [label, k])
 		_ok(AssistantBackends.runnable() == (k if usable else ""),
 			"%s: chosen '%s', the assistant that runs is '%s'" % [label, k, AssistantBackends.runnable()])
-		_ok(_line.visible != usable and (_assistant._work.card("assistant") as EntryCard)._head.tooltip_text == _line.tooltip_text,
+		_ok(_line.visible != usable and (_assistant._work.card("assistant") as EntryCard)._head.tooltip_text
+			== _line.tooltip_text,
 			"%s: chosen '%s', the line shows only where none runs, and the name says it on hover" % [label, k])
 		_ok(AssistantBackends.gap().is_empty() == usable, "%s: chosen '%s', the reason is '%s'"
 			% [label, k, AssistantBackends.gap()])

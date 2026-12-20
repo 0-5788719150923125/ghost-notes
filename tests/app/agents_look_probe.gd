@@ -89,7 +89,8 @@ func _at_work(a: Assistant) -> void:
 	var log := AgentLog.new()
 	log.begin()
 	for step: Array in [["", "You want the rocks off the shore lighter and scattered."], ["Read", {"file_path": "/a/rocks.gd"}],
-			["Read", {"file_path": "/a/layouts.gd"}], ["Read", {"file_path": "/a/shore.gd"}], ["WebSearch", {"query": "sea stacks"}],
+			["Read", {"file_path": "/a/layouts.gd"}], ["Read", {"file_path": "/a/shore.gd"}],
+				["WebSearch", {"query": "sea stacks"}],
 			["", "Found it: the rocks are laid along three straight lines, and each is twice as wide as it is tall, so they read as a wall."],
 			["Edit", {"file_path": "/a/layouts.gd"}], ["Edit", {"file_path": "/a/sea_stack.prop.json"}],
 			["Bash", {"command": "x", "description": "Compare the shore at three moments"}]]:

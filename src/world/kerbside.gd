@@ -97,7 +97,8 @@ static func door_of(box: AABB, meshes: Array[Dictionary]) -> Vector4:
 		found = true
 	if not found:
 		return Vector4.ZERO
-	return Vector4((all.get_center().x - box.get_center().x) / box.size.x, maxf((all.position.y - box.position.y) / box.size.y, 0.0),
+	return Vector4((all.get_center().x - box.get_center().x) / box.size.x,
+		maxf((all.position.y - box.position.y) / box.size.y, 0.0),
 		all.size.x / box.size.x, maxf((box.end.z - all.end.z) / box.size.z, 0.0))
 
 
@@ -160,7 +161,8 @@ func _nearest(p: Vector2, most: float, facing: Vector2) -> Dictionary:
 				if _land.wet_at(q.x, q.y) > -0.4 or not is_nan(_bores.level(q, dir)):
 					continue
 				best = far - road.wide * 0.5
-				out = {"off": best, "at": q, "road": road, "k": int(piece.y), "f": a.distance_to(q) / maxf(a.distance_to(b), 0.001),
+				out = {"off": best, "at": q, "road": road, "k": int(piece.y), "f": a.distance_to(q)
+					/ maxf(a.distance_to(b), 0.001),
 					"wide": road.wide}
 	return out
 

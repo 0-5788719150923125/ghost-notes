@@ -6,6 +6,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a way down a street keeps to the one nearest the place it names, as far as it goes and as high over it as it says
 ##   (control: named by the other, it goes down the other);
 ## - past [constant Passes.MOST] there are too many;
+## - with `looks` it turns from the first place to the last, through those between (control: with one `look` it never turns), and
+##   one place alone is refused;
 ## - what `faces` one of them has its front to where that camera is then, its law's `turn` from there (control: the same row
 ##   facing none keeps the layout's way), and one naming no way with a path is refused.
 ##
@@ -35,8 +37,24 @@ func _init() -> void:
 	for i in Passes.MOST + 1:
 		many.append(GOOD)
 	_ok(not _wrong(many).is_empty(), "more than %d are" % Passes.MOST)
+	_turns()
 	_faced()
 	quit(0 if _fails == 0 else 1)
+
+
+func _turns() -> void:
+	var places := [[0, 5, -50], [50, 5, -50], [50, 5, 50]]
+	var turning := GOOD.merged({"looks": places}, true)
+	_ok(_wrong([turning]).is_empty(), "looks of three places are not refused: %s" % _wrong([turning]))
+	_ok(not _wrong([GOOD.merged({"looks": [[0, 5, -50]]}, true)]).is_empty(), "looks of one place are")
+	var entry: Dictionary = Passes.of({"ways": [turning]}, [])["list"][0]
+	var still: Dictionary = Passes.of({"ways": [GOOD]}, [])["list"][0]
+	for i in places.size():
+		var p: Array = places[i]
+		var want := Vector3(float(p[0]), float(p[1]), float(p[2])) * 0.01
+		var at := Passes.shot(i / 2.0, entry).at
+		_ok(at.distance_to(want) < 0.001, "at %.1f it looks at place %d (%s)" % [i / 2.0, i, at])
+	_ok(Passes.shot(0.0, still).at == Passes.shot(1.0, still).at, "CONTROL: with one look it never turns")
 
 
 func _faced() -> void:

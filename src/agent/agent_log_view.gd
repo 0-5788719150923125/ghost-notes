@@ -2,8 +2,8 @@ extends VBoxContainer
 class_name AgentLogView
 
 ## AgentLogView - an [AgentLog] on a panel: its last few steps, a line each, the newest at the foot and each older one over it and
-## fainter, all in one color but the step under way. A step with more to say than its line is whole on hover, and a click stands it
-## whole in its place until another. [method tell] brings it up to date in place.
+## fainter, all in one color but the step under way. A step with more to say than its line is whole on hover, and a click stands
+## it whole in its place until another. [method tell] brings it up to date in place.
 ##
 ##   AgentLogView.new()       AgentLogView.new(1)       the last [constant SHOWN], or as many as said
 ##

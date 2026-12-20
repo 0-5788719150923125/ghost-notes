@@ -4,7 +4,8 @@ class_name AgentsAtWork
 ## AgentsAtWork - the Agents card seen from its other end: on the note's card each role is who does it, here each is what it is
 ## doing. An entry a role ([constant NoteAgents.ROLES]), framed by how it stands, its line what it does now or did last; a click
 ## opens it to what it is at, what waits behind that, and what it did lately - the words it said, the picture it made, why one
-## failed. What the role is for and who does it are on hover over its name, the first said in it while it has done nothing. Nothing is set here.
+## failed. What the role is for and who does it are on hover over its name, the first said in it while it has done nothing.
+## Nothing is set here.
 ##
 ## IT RUNS UPWARD, as a feed does that pushes what is past away from you: an entry's name is at its foot, what it does now stands
 ## over that, and each older thing over the one after it.

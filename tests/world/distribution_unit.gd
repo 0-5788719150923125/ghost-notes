@@ -9,7 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - `keep` drops points; a law that does not read, a member not of the city and a row stood on before it is written are said
 ##   (control: the fixture as written has no problem).
 ## - variants: each its warps drawn, stratified (the first variant's taper least, the last's most).
-## - pieces laid end to end over a hill meet, top and foot, at every joint (control: the same pieces too short to meet stand level).
+## - pieces laid end to end over a hill meet, top and foot, at every joint (control: the same pieces too short to meet stand
+##   level).
 ## - the same rows and seed give the same copies, another seed others.
 
 const TOWER_BOX := AABB(Vector3(-0.05, 0.0, -0.05), Vector3(0.1, 0.3, 0.1))

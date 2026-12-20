@@ -78,6 +78,13 @@ static func tell(mat: ShaderMaterial, shown: Dictionary) -> void:
 		mat.set_shader_parameter("stands_rect", shown["rect"])
 
 
+## Light [param key]'s shadows drawn through the whole depth of what casts them, where a great piece of land hangs over the place:
+## an engine's light keeps the near of it flat against its map's front ("pancaked"), and a thing that size comes and goes whole
+## from the shade as the camera turns.
+static func hung_over(key: DirectionalLight3D) -> void:
+	key.directional_shadow_pancake_size = 0.0
+
+
 ## Light [param key]'s own shadows fading from [constant FADES] of their reach out, each of its maps blended into the next; not
 ## [param on], as an engine's light has them.
 static func hand_over(key: DirectionalLight3D, on := true) -> void:

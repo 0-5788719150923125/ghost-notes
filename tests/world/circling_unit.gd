@@ -317,9 +317,11 @@ func _flown() -> void:
 
 func _kept_round() -> void:
 	# (two ways round a castle, in meters as a place writes them; the second as it is, or the other way)
-	var castle := {"key": "castle", "path": [[-860, 470, 420], [-1120, 560, -130], [-960, 660, -860]], "look": [60, 470, -430], "from": 0.0,
+	var castle := {"key": "castle", "path": [[-860, 470, 420], [-1120, 560, -130], [-960, 660, -860]], "look": [60, 470, -430],
+		"from": 0.0,
 		"transition": "fly", "glide": 3.5}
-	var near := {"key": "near", "path": [[-345, 452, -170], [-262, 418, -300], [-212, 404, -440], [-205, 412, -590]], "look": [55, 424, -430],
+	var near := {"key": "near", "path": [[-345, 452, -170], [-262, 418, -300], [-212, 404, -440], [-205, 412, -590]],
+		"look": [55, 424, -430],
 		"from": 0.5, "transition": "fly", "glide": 3.5}
 	# (how long the flight takes, how far back and how far in all it goes round, and the fastest, in degrees)
 	var flown := func(second: Dictionary, length: float) -> Array:

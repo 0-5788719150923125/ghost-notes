@@ -8,23 +8,22 @@ class_name FogLayers
 ##
 ## A layer lies on a floor - its region's ([method Effects._info]), raised by `lift` - and where its host hands a land (`stage`
 ## `land`: `{image, rect, low, high}`, its heights in meters over a rectangle, [Landform]) it rides that land as far as `follows`
-## says: 1 a sheet over hill and hollow alike, 0 a level the hills rise out of. FOG FALLS INTO A HOLE: where the land is sunk under
-## its region's floor a layer that lies on it fills a shallow hollow level and sinks into a deep one, lying on its floor about
-## [constant POOL] of its own depths deep ([method sunk]) with a thin haze from there up to the rim ([constant HAZE]), its
-## patches closed up ([constant CLOSED]); one hung
-## over the land (its `lift`) stays where it hangs. It
-## thins toward its top as `settle` says ([method Effects.fog_layer]), is cut into patches and swirls by its curve ([constant
-## Effects.FOG_SHAPES]), drawn into falling streaks by `fall` (rain seen from far off), carried by its own gusting wind ([method
-## Effects.fog_run]) and fades past its `reach` (none: as far as the land or its region goes). It is seen in its color under the
-## light the host says falls on it (`stage` `layer_light`, white where none), its own glow and the light beneath it (`stage`
-## `glow`: `{image, rect}`, what glows below seen from above), strongest near its floor; the world's own fog (`stage` `air_fog`)
-## lies between it and the eye. An eye inside a layer (a camera down a street) sees it clear near by, thickening over a few of the
-## layer's own depths (the shader's `CLEAR`): what it hides is said looked straight down through, and looked along it would close
-## a few centimeters off. However many layers a line of sight crosses and however far, they hide no more of what is behind them
-## than the most any of them may (`most`), so a camera come down near them is never washed white. Its swirls roll as `rolls` says:
-## turned over and warped on a slow clock of their own, so a bank churns as it drifts. Under a world's weather ([method follow],
-## [Weather]) every layer goes its way, its own wind turned to it and carried on it, and a shower leans downwind as it falls and
-## thickens as one passes (the shader's `lean`).
+## says: 1 a sheet over hill and hollow alike, 0 a level the hills rise out of. FOG FALLS INTO A HOLE: where the land is sunk
+## under its region's floor a layer that lies on it fills a shallow hollow level and sinks into a deep one, lying on its floor
+## about [constant POOL] of its own depths deep ([method sunk]) with a thin haze from there up to the rim ([constant HAZE]), its
+## patches closed up ([constant CLOSED]); one hung over the land (its `lift`) stays where it hangs. It thins toward its top as
+## `settle` says ([method Effects.fog_layer]), is cut into patches and swirls by its curve ([constant Effects.FOG_SHAPES]), drawn
+## into falling streaks by `fall` (rain seen from far off), carried by its own gusting wind ([method Effects.fog_run]) and fades
+## past its `reach` (none: as far as the land or its region goes). It is seen in its color under the light the host says falls on
+## it (`stage` `layer_light`, white where none), its own glow and the light beneath it (`stage` `glow`: `{image, rect}`, what
+## glows below seen from above), strongest near its floor; the world's own fog (`stage` `air_fog`) lies between it and the eye. An
+## eye inside a layer (a camera down a street) sees it clear near by, thickening over a few of the layer's own depths (the
+## shader's `CLEAR`): what it hides is said looked straight down through, and looked along it would close a few centimeters off.
+## However many layers a line of sight crosses and however far, they hide no more of what is behind them than the most any of them
+## may (`most`), so a camera come down near them is never washed white. Its swirls roll as `rolls` says: turned over and warped on
+## a slow clock of their own, so a bank churns as it drifts. Under a world's weather ([method follow], [Weather]) every layer goes
+## its way, its own wind turned to it and carried on it, and a shower leans downwind as it falls and thickens as one passes (the
+## shader's `lean`).
 ##
 ## Use: [method sanitize] an effect of kind `layer` ([Effects]); [method build] an air's layers into one node, [method tick] it at
 ## show time. [method thick] is the shader's thickness, for a test.
@@ -47,8 +46,8 @@ const FAR := 60.0
 ## the layer at its thickest, spread however far it is up to the rim.
 const POOL := 2.5
 const HAZE := 0.05
-## How thick a pool is, a share of the layer at its thickest: deeper and with fewer gaps, it hides up to about twice what the layer
-## does, and what stands on the floor still shows.
+## How thick a pool is, a share of the layer at its thickest: deeper and with fewer gaps, it hides up to about twice what the
+## layer does, and what stands on the floor still shows.
 const THINNED := 0.07
 ## How much of the gaps between its patches close where it has pooled.
 const CLOSED := 0.7
@@ -304,7 +303,8 @@ static func sunk(hollow: float, height: float, lift := 0.0, fall := 0.0) -> floa
 	return (hollow - pool * (1.0 - exp(-hollow / pool))) * lies(height, lift) * (1.0 - fall)
 
 
-## How much a layer [param height] deep whose floor is [param lift] over its region's (m) lies on the land: 1 on it, 0 hung over it.
+## How much a layer [param height] deep whose floor is [param lift] over its region's (m) lies on the land: 1 on it, 0 hung over
+## it.
 static func lies(height: float, lift: float) -> float:
 	return 1.0 - smoothstep(0.0, maxf(height, 0.005), lift)
 

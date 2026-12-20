@@ -47,7 +47,8 @@ func _run() -> void:
 			rows[i] = (rows[i] as Dictionary).duplicate(true)
 			for t: Dictionary in rows[i]["law"]:
 				if String(t["name"]) == "keep":
-					t["formula"] = "(%s) * step(sqrt((x-(%s))*(x-(%s))+(z-(%s))*(z-(%s))),%s)" % [t["formula"], within[0], within[0],
+					t["formula"] = "(%s) * step(sqrt((x-(%s))*(x-(%s))+(z-(%s))*(z-(%s))),%s)" \
+						% [t["formula"], within[0], within[0],
 						within[1], within[1], within[2]]
 	var boxes := {}
 	var sills := {}
@@ -138,7 +139,8 @@ func _run() -> void:
 									continue
 								if gone < off and (on - q).dot(out) > 0.0:
 									off = gone
-									here = lerpf(Grades.bench(land, road.line[m], half), Grades.bench(land, road.line[m + 1], half),
+									here = lerpf(Grades.bench(land, road.line[m], half),
+										Grades.bench(land, road.line[m + 1], half),
 										on.distance_to(road.line[m]) / maxf(road.line[m].distance_to(road.line[m + 1]), 0.001)) \
 										+ RoadStrips.OVER + float(paved["kerb"])
 				best = minf(best, off)
@@ -149,7 +151,8 @@ func _run() -> void:
 			over.append(level - sill)
 			if level - sill > 0.05 and told < 12:
 				told += 1
-				print("  under: %s at %s size %s yaw %.0f foot %.2f sill %.2f pavement %.2f, %.2f off" % [ks[j], p.at[j], p.size[j], p.yaw[j],
+				print("  under: %s at %s size %s yaw %.0f foot %.2f sill %.2f pavement %.2f, %.2f off"
+					% [ks[j], p.at[j], p.size[j], p.yaw[j],
 					p.bottom[j], sill, level, best])
 			base.append(level - p.bottom[j])
 			if by.size() == 3 and p.at[j].distance_to(Vector2(float(by[0]), float(by[1]))) < float(by[2]):

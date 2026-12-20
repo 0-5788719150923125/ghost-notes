@@ -29,7 +29,8 @@ const MOST_BYTES := 1024 * 1024 * 1024
 const FROM := "res://src/world/city_stages.gd"
 const MAKERS := ["DistributedPart", "Distribution", "InstancedProps", "TieredProps", "WorldTiers", "Props", "PropBuilds",
 	"PropMakes", "PropPart", "CutSolid", "FaceWords", "Motions", "MeshFaces", "MadeOf", "ScenePack", "SlabGround", "Movers",
-		"Bridging", "LevelGround", "Kerbside", "Gathered", "Crags", "WallSpots", "HungCloth", "LineNet", "HungLines", "Grades", "Traffic",
+		"Bridging", "LevelGround", "Kerbside", "Gathered", "Crags", "WallSpots", "HungCloth", "LineNet", "HungLines", "Grades",
+			"Traffic",
 			"MadeFigure", "WaysDrawn",
 			"Squares", "Approaches",
 		"Rides", "FormsDrawn", "RowLights", "Wanders", "Passes", "LivingFigures", "Cycled",

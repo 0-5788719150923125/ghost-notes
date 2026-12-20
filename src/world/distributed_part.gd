@@ -453,7 +453,11 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 			if not is_same(sky, _under):
 				_under = sky
 				_state.under(sky)
-				_state.cast_by(_key_now.call() as DirectionalLight3D if _key_now.is_valid() else null)
+				var key := _key_now.call() as DirectionalLight3D if _key_now.is_valid() else null
+				_state.cast_by(key)
+				var under := land_under()
+				if key != null and under != null and not under.torn.is_empty():
+					FarShade.hung_over(key)
 		var length := format.feed.whole_length() if format.feed != null else 0.0
 		var eye := format.world_camera.global_position if not _acting.is_empty() and format.world_camera != null else Vector3.ZERO
 		for a in _acting:

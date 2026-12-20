@@ -299,8 +299,8 @@ func _alike(a: Image, b: Image, give := 12) -> float:
 	return float(met) / float(maxi(all, 1))
 
 
-## Whether each of [constant BIRDS] birds (across) is up at each moment of one round (down), as the shader of a flock at rest has it:
-## [param ground] (m) the side of the ground they sit on, 0 all in one place and of one number.
+## Whether each of [constant BIRDS] birds (across) is up at each moment of one round (down), as the shader of a flock at rest has
+## it: [param ground] (m) the side of the ground they sit on, 0 all in one place and of one number.
 const BIRDS := 128
 const MOMENTS := 1024
 const ROOST := """shader_type canvas_item;

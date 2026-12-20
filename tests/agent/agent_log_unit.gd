@@ -57,9 +57,11 @@ func _read() -> void:
 	_ok(words == ["Read CLAUDE.md", long, "Read rocks.gd", "Looked at a picture", "Edited props.gd, rocks.gd", "Searched for “x”"]
 		and log.steps[1].at == 70, "kept in order, a message whole, one thing done again one step (%s)" % str(words))
 	log.read("claude_cli", _event("02:20", [_use("Edit", {"file_path": "/a/props.gd"})]))
-	_ok(log.steps[-1].words() == "Edited props.gd" and log.steps.size() == 7, "THE CONTROL: what stands between makes two of them")
+	_ok(log.steps[-1].words() == "Edited props.gd" and log.steps.size() == 7,
+		"THE CONTROL: what stands between makes two of them")
 	log.read("claude_cli", _event("02:30", [_use("WebSearch", {"query": "tides"}), _use("WebFetch", {"url": "https://a.org/x"}),
-		_use("Bash", {"command": "ls", "description": "Find the rocks"}), _use("Bash", {"command": "ls"}), _use("Grep", {"pattern": "y"})]))
+		_use("Bash", {"command": "ls", "description": "Find the rocks"}), _use("Bash", {"command": "ls"}),
+			_use("Grep", {"pattern": "y"})]))
 	words = log.steps.slice(7).map(func(st: AgentLog.Step) -> String: return st.words())
 	_ok(words == ["Searched the web for “tides”", "Read a.org", "Find the rocks", "Searched the files 2 times"],
 		"the web, and a command in its own words alone (%s)" % str(words))

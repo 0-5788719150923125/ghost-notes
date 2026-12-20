@@ -208,5 +208,6 @@ func _all_round() -> void:
 	var short := EyeFlight.planned(a, b).turned_back(a, b, -1)
 	var f := EyeFlight.planned(a, b, Callable(), -1)
 	_ok(short > deg_to_rad(20.0), "control: the shorter way turns back (%.0f degrees)" % rad_to_deg(short))
-	_ok(f.turned_back(a, b, -1) == 0.0 and f.round < -PI and f.shot(a.call(1.0), b.call(1.0), 1.0).eye == (b.call(1.0) as EyeShot).eye,
+	_ok(f.turned_back(a, b, -1) == 0.0 and f.round < -PI and f.shot(a.call(1.0), b.call(1.0), 1.0).eye
+		== (b.call(1.0) as EyeShot).eye,
 		"all the way round it never does, and ends in the same shot (%.0f degrees)" % rad_to_deg(f.round))

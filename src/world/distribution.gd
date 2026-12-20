@@ -925,7 +925,8 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 			var up := _read(row_v, reads, "lift", 0.0)
 			if kerbside != null and up >= 0.0 and not is_nan(kerbside.over(at, maxf(w, d))):
 				# (its way is the land's own height there: it goes on the paving, and beyond the road's edge on the pavement)
-				up = maxf(up, RoadStrips.OVER + (kerbside.kerb() if bool((row["moves"] as Dictionary).get("edge", false)) else 0.0))
+				up = maxf(up, RoadStrips.OVER
+					+ (kerbside.kerb() if bool((row["moves"] as Dictionary).get("edge", false)) else 0.0))
 			(placed.copies[vk] as InstancedProps.Copies).lift.append(up)
 		for a in apart:
 			var ps := _mix(salt, int(a[3]))

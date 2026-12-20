@@ -496,7 +496,8 @@ static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: Sho
 		for _n in SHOWN_TRIES:
 			var lead := _leader(r, fliers)
 			var a := _crossing(shots, part, fliers[lead], lead, r, sky)
-			if a == null or not clear_of.call(a) or too_soon(a, fliers, shots) or most > 0.0 and _largest(a, fliers, shots) > most:
+			if a == null or not clear_of.call(a) or too_soon(a, fliers, shots) or most > 0.0 and _largest(a, fliers, shots) \
+				> most:
 				continue
 			out = out.filter(func(b: Appearance) -> bool: return b.end < a.start or b.start > a.end)
 			out.append(a)
@@ -507,8 +508,8 @@ static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: Sho
 
 
 ## Flier [param f] (the [param k]th) beside the eye of [param shots] through the shot [param row] names ([member
-## ShownShots.beside]): in from its side once the shot is settled, held a while where the frame shows it whole, going as the eye goes, then down and away
-## toward its place, over what stands ([param sky], null for none).
+## ShownShots.beside]): in from its side once the shot is settled, held a while where the frame shows it whole, going as the eye
+## goes, then down and away toward its place, over what stands ([param sky], null for none).
 static func beside(shots: ShownShots, row: Dictionary, f: Flier, k: int, sky: Skyline) -> Appearance:
 	const STEPS := 20
 	# (in by this much of its way, and gone on from this much; where it is held, in half widths and half heights)
