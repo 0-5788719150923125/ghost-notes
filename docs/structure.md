@@ -196,5 +196,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 708 | 296,288 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 723 | 300,379 |
+| the phone shell | `app/main`, `app/phone_shell` | 708 | 296,305 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 723 | 300,396 |

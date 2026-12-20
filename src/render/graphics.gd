@@ -101,6 +101,11 @@ const BOUNCE_STRENGTH := 1.0
 ## Set by a probe, never by the app: a tier to draw at whatever the process is (`--graphics export`), and rows told
 ## outright (`--graphics supersample=2`), laid over the settings.
 static var tier_override := ""
+## The screen's pixels to a unit of the shown frame, where the window that shows it is another process's ([StageFront]'s `size`);
+## 0, this process's own window's.
+static var shown_scale := 0.0
+## The least share of its lines the live stage is drawn at, however small the window.
+const SHOWN_LEAST := 0.25
 static var overrides := {}
 
 static var _stage: WeakRef = null
@@ -336,7 +341,19 @@ static func stage_size(shown: Vector2) -> Vector2i:
 	var k := 1.0
 	if has_tier("resolution", tier()):
 		k = float(int(value("resolution"))) / float(LINES_AS_DRAWN)
+		# (never finer than the screen's own pixels it is shown on: a smaller window draws a smaller picture)
+		var on_screen := shown_scale if shown_scale > 0.0 else _window_scale()
+		if on_screen > 0.0:
+			k = minf(k, maxf(on_screen, SHOWN_LEAST))
 	return Vector2i(maxi(1, roundi(shown.x * k)), maxi(1, roundi(shown.y * k)))
+
+
+# The screen's pixels to a canvas unit of this process's own window (0 where it has none).
+static func _window_scale() -> float:
+	var root := (Engine.get_main_loop() as SceneTree).root if Engine.get_main_loop() is SceneTree else null
+	if root == null or root.get_visible_rect().size.y < 1.0:
+		return 0.0
+	return float(root.size.y) / (root.get_visible_rect().size.y * root.content_scale_factor)
 
 
 ## The supersampling a stage of [param size] takes when [param want] is chosen: never past [constant SUPERSAMPLE_MOST]

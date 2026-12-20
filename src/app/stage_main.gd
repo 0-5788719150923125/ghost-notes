@@ -179,6 +179,8 @@ func _do(word: StringName, what: Dictionary) -> void:
 			_picture.size = px.max(Vector2i.ONE * 16)
 			_picture.size_2d_override = Vector2i((what["canvas"] as Vector2).round()).max(Vector2i.ONE * 16)
 			get_window().content_scale_factor = float(what["scale"])
+			var canvas := (what["canvas"] as Vector2).y * float(what["scale"])
+			Graphics.shown_scale = float(px.y) / canvas if canvas > 0.0 else 0.0
 			_reader.again = true
 			_follow_room()
 		&"written":
