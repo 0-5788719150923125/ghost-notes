@@ -13,8 +13,9 @@ class_name EyeFlight
 ## leaves the least in the way, and none where what it would spare is less than the bending costs. How it is at either end is the
 ## two shots' own.
 ##
-## BETWEEN TWO THINGS ITS PICTURE GATHERS SPEED ONCE AND LOSES IT ONCE ([member pace]): where the eye is near what it looks at it goes slower than where
-## it is far off, so leaving a thing close by for one a long way away draws back from it before it sweeps on.
+## BETWEEN TWO THINGS ITS PICTURE GATHERS SPEED ONCE AND LOSES IT ONCE ([member pace]): where the eye is near what it looks at it
+## goes slower than where it is far off, so leaving a thing close by for one a long way away draws back from it before it sweeps
+## on.
 ##
 ## HOW LONG IT NEEDS is its own to say ([method needs]): the picture never moves faster through it than [constant GENTLE], so a
 ## flight across a place takes longer than one across a room.

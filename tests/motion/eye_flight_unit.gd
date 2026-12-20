@@ -236,4 +236,5 @@ func _paced() -> void:
 		f.pace = PackedFloat32Array()
 		var plain := f.rush(a, b)
 		_ok(wrong < speeds[top] * 0.1 and own < plain * 0.9,
-			"%s a thing close by it speeds up once and slows once (%.2f at most, %.3f against it; control: %.2f)" % [way[2], own, wrong / speeds[top], plain])
+			"%s a thing close by it speeds up once and slows once (%.2f at most, %.3f against it; control: %.2f)"
+				% [way[2], own, wrong / speeds[top], plain])
