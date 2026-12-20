@@ -163,7 +163,11 @@ func _retake() -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	var runs := Routines.runs_of(file, tuning())
+	var scale := TrueLengths.scale_of(file)
+	var by := scale / 100.0 if scale > 0.0 else 1.0
 	for run in runs:
+		# (a hand sets true lengths, and is shown them)
+		run.laid = TrueLengths.routine(run.use, run.laid, by, by * 100.0)
 		_list.add_child(_entry(run, file))
 	_none.visible = runs.is_empty()
 	_add.visible = not file.is_empty()
@@ -179,7 +183,7 @@ func _entry(run: Routines.Run, file: Dictionary) -> EntryCard:
 			_retake()
 		entry.remove_tip = "Take this routine away"
 	var e := EntryCard.of(entry, _open)
-	e.fill_on_open(func() -> void: e.options.add_child(SchemaForm.bound(fields_for(run),
+	e.fill_on_open(func() -> void: e.options.add_child(SchemaForm.bound(fields_for(run, TrueLengths.scale_of(file)),
 		func(k: String) -> Variant:
 			var mine: Dictionary = tuning().get(run.key, {})
 			if k in ["on", "use"]:
@@ -193,8 +197,8 @@ func _entry(run: Routines.Run, file: Dictionary) -> EntryCard:
 
 
 ## The rows of run [param run]'s form: whether it runs, which routine of those that do the same, and its numbers, each at what the
-## episode says.
-static func fields_for(run: Routines.Run) -> Dictionary:
+## episode says ([param run]'s `laid` in true lengths), in a place at [param scale].
+static func fields_for(run: Routines.Run, scale := 0.0) -> Dictionary:
 	var out := {"on": ON.duplicate()}
 	var same := Routines.keys(run.does)
 	if same.size() > 1 and not run.added:
@@ -203,7 +207,7 @@ static func fields_for(run: Routines.Run) -> Dictionary:
 			labels[k] = String(Routines.row(k)["label"])
 		out["use"] = {"label": "Routine", "type": "choice", "default": run.use, "options": Array(same), "labels": labels,
 			"blurb": "Which routine does it: another runs with its own numbers."}
-	var fields := Routines.fields_of(run.does)
+	var fields := TrueLengths.shown(Routines.fields_of(run.does), scale)
 	for k: String in fields:
 		var f: Dictionary = (fields[k] as Dictionary).duplicate()
 		f["default"] = run.laid[k]

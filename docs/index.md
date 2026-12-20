@@ -9,7 +9,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Cartoon](cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
 - [Components](components.md) (22 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
-- [Delivery](delivery.md) (129 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
+- [Delivery](delivery.md) (129 deliveries, 19 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Environment](surroundings.md) (36 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
@@ -94,7 +94,9 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`kept_versions.gd`](../src/core/kept_versions.gd) **KeptVersions** - the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element)
 - [`macros.gd`](../src/core/macros.gd) **macros** - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a ...
 - [`manuscript.gd`](../src/core/manuscript.gd) **Manuscript** - what a chapter file says about itself, beyond the words to be read
+- [`measure.gd`](../src/core/measure.gd) **Measure** - a true length in words and back
 - [`registry.gd`](../src/core/registry.gd) **Registry** - reading any of ghost's registries, which are one shape
+- [`resized.gd`](../src/core/resized.gd) **Resized** - a formula (`Formula`) written again for lengths in another unit
 - [`roll.gd`](../src/core/roll.gd) **Roll** - a thing's properties as a person tunes them
 - [`rules.gd`](../src/core/rules.gd) **Rules** - what the agents are told, kept as text a person reads
 - [`schema.gd`](../src/core/schema.gd) **Schema** - what a value may be, written as rows, and what is wrong with one
@@ -506,6 +508,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`shell.gd`](../src/ui/shell.gd) **Shell** - what a panel asks of the window it is in
 - [`side_panel.gd`](../src/ui/side_panel.gd) **SidePanel** - a mode's control panel, bound to the window rather than to its contents
 - [`source_window.gd`](../src/ui/source_window.gd) **SourceWindow** - the edit button on a row
+- [`spread.gd`](../src/ui/spread.gd) **Spread** - a panel's building spread over frames, so the window never holds still for it
 - [`state_button.gd`](../src/ui/state_button.gd) **StateButton** - a button that says where a pipeline stands (`PipelineState`), and under the pointer what a press would do
 - [`status_log.gd`](../src/ui/status_log.gd) **StatusLog** - what the panels, cards and the Pipeline card say on screen, written to the log as well (the log console and the log file), where it can be copied
 - [`tag_field.gd`](../src/ui/tag_field.gd) **tag_field** - tags as chips, the way YouTube Studio shows them
@@ -1111,6 +1114,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`top_view.gd`](../src/world/top_view.gd) **TopView** - what a camera over a top sees of it
 - [`tried_aside.gd`](../src/world/tried_aside.gd) **TriedAside** - files tried before they are kept
 - [`tripod_part.gd`](../src/world/tripod_part.gd) **TripodPart** - the world's eye from a seat
+- [`true_lengths.gd`](../src/world/true_lengths.gd) **TrueLengths** - the one door between what a place is written in and what it is drawn in
 - [`tuned.gd`](../src/world/tuned.gd) **Tuned** - what comes in on a band over show time
 - [`typist.gd`](../src/world/typist.gd) **Typist** - a hand at a keyboard, as numbers (data/typists/, `SCHEMA`)
 - [`undergrowth.gd`](../src/world/undergrowth.gd) **Undergrowth** - what grows close to the ground of a `Landform`, for a camera that comes down to it

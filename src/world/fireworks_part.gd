@@ -39,6 +39,10 @@ var _deck := Callable()
 var _streets := Callable()
 var _seed := 0
 var _read := false
+var _block := {}
+var _stands := Callable()
+var _said := {}                 # what the episode standing says of them, and its place's scale
+var _scale := 0.0
 ## The element's values with its number (`seed`), {} while the Environment has none; the show they name.
 var _values := {}
 var _show := {}
@@ -133,6 +137,8 @@ func took_parts() -> void:
 	_stood = Callable(who, "stood_box") if who != null else Callable()
 	var ways: Object = format.answerer("streets")
 	_streets = Callable(ways, "streets") if ways != null else Callable()
+	var stands: Object = format.answerer("what_stands")
+	_stands = Callable(stands, "what_stands") if stands != null else Callable()
 	# (asked once the format has the question: a format with no cloud deck has no row for it)
 	var clouds: Object = format.answerer("cloud_deck") if Format.QUESTIONS.has("cloud_deck") else null
 	_deck = Callable(clouds, "cloud_deck") if clouds != null else Callable()
@@ -144,16 +150,32 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 		_seed = int(told["seed"])
 	if changed.has("environment") or not _read:
 		_read = true
-		_values = Fireworks.fireworks_of(Surroundings.sanitize(doc.get("environment", {})))
-		_show = Fireworks.show_of(_values) if not _values.is_empty() else {}
-		_own_seed = int(_values.get("seed", 0))
-		_lights_city = bool(_values.get("lights_city", true))
-		_glow_scale = float(_values.get("glow", GLOW)) / GLOW
-		var light: Dictionary = _show.get("light", {})
-		_white = float(light.get("white", 0.0))
-		_energy = float(light.get("energy", 0.0))
-		_reach = float(light.get("reach", 0.0))
-		_paint()
+		_block = Surroundings.sanitize(doc.get("environment", {}))
+		_say()
+
+
+## What the episode standing says of its fireworks, and the scale it is drawn at, taken as the world is dressed.
+func dressed(_rig: EnvironmentRig) -> void:
+	var stood: Dictionary = _stands.call() if _stands.is_valid() else {}
+	var said: Dictionary = stood.get("fireworks", {})
+	var scale := float(stood.get("scale", 0.0))
+	if said != _said or scale != _scale:
+		_said = said
+		_scale = scale
+		_say()
+
+
+func _say() -> void:
+	_values = Fireworks.fireworks_of(_block, _said, _scale)
+	_show = Fireworks.show_of(_values) if not _values.is_empty() else {}
+	_own_seed = int(_values.get("seed", 0))
+	_lights_city = bool(_values.get("lights_city", true))
+	_glow_scale = float(_values.get("glow", GLOW)) / GLOW
+	var light: Dictionary = _show.get("light", {})
+	_white = float(light.get("white", 0.0))
+	_energy = float(light.get("energy", 0.0))
+	_reach = float(light.get("reach", 0.0))
+	_paint()
 
 
 func mount(_st: SubViewport) -> void:

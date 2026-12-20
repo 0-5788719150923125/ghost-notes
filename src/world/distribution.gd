@@ -124,22 +124,22 @@ class Placed:
 ## The names every point's law is handed, beside the names its layout says ([constant Layouts.REGISTRY] `names`).
 const HANDED := {
 	"i": "which point, 0 first", "many": "how many points the layout made", "u": "which point, 0 the first to 1 the last",
-	"x": "where it is across (cm, 0 the middle)", "z": "where it is toward the viewer (cm, 0 the middle)",
+	"x": "where it is across (m, 0 the middle)", "z": "where it is toward the viewer (m, 0 the middle)",
 	"cx": "where it is across the layout, -1 its left edge to 1 its right",
 		"cz": "where it is across the layout, -1 its back to 1 its front",
 	"mid": "how far it is from the middle, 0 there to 1 at the layout's farthest edge",
-	"lot_w": "how wide its lot is (cm; 0 where the layout has no lots)", "lot_d": "how deep its lot is (cm)",
-	"face": "the way the layout turns it (degrees)", "base": "how high it stands (cm: 0 on the floor, a roof's height on a roof)",
+	"lot_w": "how wide its lot is (m; 0 where the layout has no lots)", "lot_d": "how deep its lot is (m)",
+	"face": "the way the layout turns it (degrees)", "base": "how high it stands (m: 0 on the floor, a roof's height on a roof)",
 	"r1": "a draw of its own, 0 to 1", "r2": "another", "r3": "another", "r4": "another",
 	"seed": "the episode's own number, the same for every point (0 to 999): added inside a noise, it makes this city's its own",
-	"ground": "how high the land is under it (cm, 0 where there is no land: the city's level)",
+	"ground": "how high the land is under it (m, 0 where there is no land: the city's level)",
 	"slope": "how steep the land is there (0 level, 1 at 45 degrees)",
-	"away": "how far it is from the middle of the world (cm)",
+	"away": "how far it is from the middle of the world (m)",
 	"tile": "how many tiles out from the middle one it is (0 in it)",
-	"lane": "how far it is from the edge of the nearest street or lane a row before it cut (cm, below 0 on it; 999 where none is near)",
-	"clear": "how far it is from the side of the nearest thing a row before it stood (cm, below 0 inside it; 999 where none is near): `step(1, clear)` in `keep` leaves room round what stands",
-	"wet": "how deep it is under the land's water (cm, below 0 dry; -999 where there is no water)",
-	"off_rim": "how far it is outside the nearest crater's rim (cm, below 0 in the crater; 999 where the land is not torn): `step(6, off_rim)` in `keep` leaves a crater open",
+	"lane": "how far it is from the edge of the nearest street or lane a row before it cut (m, below 0 on it; 999 where none is near)",
+	"clear": "how far it is from the side of the nearest thing a row before it stood (m, below 0 inside it; 999 where none is near): `step(1, clear)` in `keep` leaves room round what stands",
+	"wet": "how deep it is under the land's water (m, below 0 dry; -999 where there is no water)",
+	"off_rim": "how far it is outside the nearest crater's rim (m, below 0 in the crater; 999 where the land is not torn): `step(6, off_rim)` in `keep` leaves a crater open",
 }
 ## How near a lane or a thing is looked for ([constant HANDED] `lane`, `clear`): past it the name is [constant NOT_NEAR] (cm).
 const NEAR_MOST := 24.0
@@ -147,15 +147,18 @@ const NOT_NEAR := 999.0
 ## ...in squares of so many cm, so many of them out.
 const NEAR_CELL := 8.0
 const NEAR_CELLS := 3
+## Which of them are lengths ([TrueLengths]), and which of those read back.
+const LENGTHS := ["x", "z", "lot_w", "lot_d", "base", "ground", "away", "lane", "clear", "wet", "off_rim"]
+const READ_LENGTHS := ["w", "d", "h", "lift", "dx", "dz"]
 ## The names a law's terms are read back by, each its default where the law leaves it out.
 const READS := {
 	"keep": "whether it is there: kept where above 0.5 (1: every point)",
 	"pick": "which member, 0 to 1 across them by their shares (a draw of its own)",
 	"variant": "which variant of its member, 0 the first to 1 the last (a draw of its own)",
-	"w": "how wide it is (cm; its member's own width times `size`)", "d": "how deep (cm)", "h": "how tall (cm)",
-	"size": "times its width, depth and height (1)", "lift": "how far above where it stands (cm, 0)",
-	"turn": "degrees turned beyond the layout's (0)", "dx": "how far moved across (cm, 0)",
-		"dz": "how far moved toward the viewer (cm, 0)",
+	"w": "how wide it is (m; its member's own width times `size`)", "d": "how deep (m)", "h": "how tall (m)",
+	"size": "times its width, depth and height (1)", "lift": "how far above where it stands (m, 0)",
+	"turn": "degrees turned beyond the layout's (0)", "dx": "how far moved across (m, 0)",
+		"dz": "how far moved toward the viewer (m, 0)",
 	"paint": "which palette color, 0 the first to 1 the last (a draw of its own)", "shade": "times its color's brightness (1)",
 	"glow": "light of its own over all of it, its color times this (0 none; 1 to 6 shines)",
 	"lit": "how brightly its parts that shine of their own shine (1 as built)",
@@ -187,6 +190,8 @@ const ROW := {"type": "record", "fields": {
 	"members": {"type": "list", "required": true, "of": MEMBER, "blurb": "The props it copies."},
 	"layout": {"type": "data", "required": true, "blurb": "Where the points go ([Layouts])."},
 	"law": {"type": "list", "default": [], "of": LAW_TERM, "blurb": "How each copy differs."},
+	"unit": {"type": "number", "min": 0.0, "default": 1.0,
+		"blurb": "What of a copy's width, height and depth its law does not say, times its thing as it is drawn; 0, in proportion to what the law says - as a place's file that names none is read ([TrueLengths])."},
 	"palette": {"type": "list", "default": [], "of": {"type": "color"}, "blurb": "The colors a copy may be tinted."},
 	"colors": {"type": "map", "default": {}, "of": {"type": "key"},
 		"blurb": "Its parts colored apart: a part's name -> the set of colors it is drawn from ([ColorSets])."},
@@ -196,10 +201,10 @@ const ROW := {"type": "record", "fields": {
 		"texture": {"type": "choice", "options": ["rubble", "ashlar", "bricks", "planks"], "default": "rubble",
 			"blurb": "What it is built of."},
 		"size": {"type": "centimeters", "min": 0.05, "max": 5.0, "default": 0.5,
-			"blurb": "How long one stone, brick or board of it is (cm), the same under every copy however deep it goes."},
+			"blurb": "How long one stone, brick or board of it is (m), the same under every copy however deep it goes."},
 		"color": {"type": "key", "default": "",
 			"blurb": "The set of colors it is drawn from ([ColorSets]); none: plain gray stone."},
-		"wider": {"type": "centimeters", "max": 5.0, "default": 0.12, "blurb": "How far it stands out past the walls (cm)."}}},
+		"wider": {"type": "centimeters", "max": 5.0, "default": 0.12, "blurb": "How far it stands out past the walls (m)."}}},
 	"shadows": {"type": "toggle", "default": true, "blurb": "Whether its copies cast shadows."},
 	"light": RowLights.SCHEMA,
 	"wanders": Wanders.SCHEMA,
@@ -223,12 +228,14 @@ const SCHEMA := {"type": "record", "fields": {
 	"courses": Courses.SCHEMA,
 	"roads": RoadStrips.SCHEMA,
 	"world": {"type": "record", "blurb": "How far the world goes ([Tiles]).", "fields": {
+		"scale": {"type": "number", "min": 0.000001, "max": 1.0e12,
+			"blurb": "How many meters one meter of its model stands for: 100 a town, its streets and the country round it ([TrueLengths])."},
 		"tiles": {"type": "whole", "min": 0, "max": Tiles.MOST, "default": 0,
 			"blurb": "How many tiles go out from the middle one to each side (0: the middle one alone)."},
 		"look": {"type": "record", "blurb": "What the cameras go round (none: what its rows of no tiles stood).", "fields": {
-			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Its middle (cm)."},
+			"at": {"type": "vec2", "length": true, "default": [0.0, 0.0], "blurb": "Its middle (m)."},
 			"size": {"type": "centimeters", "min": 20.0, "max": 3000.0, "default": 250.0,
-				"blurb": "How far across it is (cm)."}}},
+				"blurb": "How far across it is (m)."}}},
 		"ribbon": Ribbon.SCHEMA,
 		"climes": Climes.SCHEMA,
 		"forms": RoundForm.SCHEMA,
@@ -244,6 +251,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"air": {"type": "data", "blurb": "A field of air's key, or tiers of the elements it gives written for it."},
 		"land": {"type": "data", "blurb": "A land field's key, or a land written for it ({shape, height, size, ...})."},
 		"clouds": {"type": "data", "blurb": "How its billowing clouds are, where the Environment card does not say ([constant Surroundings.CUMULUS_FIELDS])."},
+		"fireworks": {"type": "data", "blurb": "How its fireworks are, where the Environment card does not say ([constant Surroundings.FIREWORK_FIELDS])."},
+		"city_lights": {"type": "data", "blurb": "How its city's lights are, where the Environment card does not say ([constant Surroundings.CITY_LIGHT_FIELDS])."},
 		"sky": {"type": "data", "blurb": "A sky's key, or one written for it ([SkyField]); none: the dark."},
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}}}}
 
@@ -654,6 +663,7 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 	var tune: Dictionary = row.get("tuned", {})
 	var many := float(tune.get("many", 1.0)) if bool(tune.get("shown", true)) else 0.0
 	var larger := float(tune.get("size", 1.0))
+	var unit := float(row.get("unit", 1.0))
 	var brighter := float(tune.get("glow", 1.0))
 	var palette: Array = row.get("palette", [])
 	var apart: Array[Array] = []           # each part colored apart: its name, its set, its term, its draws' salt
@@ -711,15 +721,16 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 		var vk := String(variants[vi])
 		var box: AABB = boxes[vk]
 		var own := box.size * 100.0
+		var by := unit if unit > 0.0 else _in_proportion(row_v, reads, own)
 		var sz := _read(row_v, reads, "size", 1.0) * larger
 		# far off it stands for the ones left out round it: as much wider as covers their ground, a little taller
 		var bulk := pts.bulk[i] if i < pts.bulk.size() else 1.0
-		var w := maxf(_read(row_v, reads, "w", own.x), 0.001) * sz * bulk
+		var w := maxf(_read(row_v, reads, "w", own.x * by), 0.001) * sz * bulk
 		if use == "across":
 			# (from wall to wall, unless its law says how long it is)
 			w = maxf(_read(row_v, reads, "w", pts.lot[i].x), 0.001)
-		var h := maxf(_read(row_v, reads, "h", own.y), 0.001) * sz * pow(bulk, BULK_TALL)
-		var d := maxf(_read(row_v, reads, "d", own.z), 0.001) * sz * (bulk if not stepped else 1.0)
+		var h := maxf(_read(row_v, reads, "h", own.y * by), 0.001) * sz * pow(bulk, BULK_TALL)
+		var d := maxf(_read(row_v, reads, "d", own.z * by), 0.001) * sz * (bulk if not stepped else 1.0)
 		var yaw := pts.yaw[i] + _read(row_v, reads, "turn", 0.0)
 		var at := p + Vector2(_read(row_v, reads, "dx", 0.0), _read(row_v, reads, "dz", 0.0))
 		if open != null and open.holds(at, open_by):
@@ -1210,6 +1221,17 @@ static func _named(code: Array, name: String) -> bool:
 		if String((t as Array)[0]) == name:
 			return true
 	return false
+
+
+# How many times its own size [w, h, d] (cm) a copy is that its law says some of: as many as it says, on the whole. 1 with none said.
+static func _in_proportion(row_v: PackedFloat64Array, reads: Dictionary, own: Vector3) -> float:
+	var sum := 0.0
+	var n := 0
+	for said: Array in [["w", own.x], ["h", own.y], ["d", own.z]]:
+		if reads.has(said[0]):
+			sum += _read(row_v, reads, said[0], 0.0) / maxf(float(said[1]), 0.001)
+			n += 1
+	return sum / n if n > 0 else 1.0
 
 
 static func _read(row: PackedFloat64Array, reads: Dictionary, name: String, otherwise: float) -> float:

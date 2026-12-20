@@ -42,7 +42,8 @@ const LABEL_WORDS := {"title": {"text": "Title", "hand": "marker", "ink": "#1c1c
 ## following each as their `runs` say ([Motions] `follow`); `needs` what else the scene works on a make, each `face NAME`, `part
 ## NAME` or `point NAME` -> what it is (a designer is told it, [RoleDesign]); `design` what of it is the designer's to make, told
 ## beside them; `lettering` how the scene's words are set on a kept make's face that says nothing of its own, by the face's name
-## ([method spec]); `folds` how a make written lying open is laid shut ([constant Folded.ROW]).
+## ([method spec]); `folds` how a make written lying open is laid shut ([constant Folded.ROW]); `unit` what a centimeter of one
+## designed for it truly is, in meters ([member ThingLibrary.LIFE] where it does not say).
 ##
 ## A BOOK IS ONE MAKE: the open book (`bound_book`) and a desk's closed books (`books`) need the same parts ([constant
 ## BOOK_NEEDS]), so whatever plays one plays the other - written open, laid closed as its `folds` says.
@@ -205,7 +206,7 @@ const ROLES := {
 	"dressing": {"label": "A thing in the room", "blurb": "Something that dresses the room the set stands in - a string of lights round a window, a plant, a poster, a lamp, a shelf - whatever the episode asks for, in its own words: nothing works it, and it stands on the floor or a thing there, or hangs on a wall or from the ceiling, where it is placed. A string of lights is a `strand` laid `hang` with `bulbs`. Not on the set until someone describes it.",
 		"designed": true, "find": "dressing", "tall": [3.0, 260.0], "faces": [], "feeds": {}, "needs": {}},
 	"member": {"label": "A thing of the place", "blurb": "One kind of thing a whole place is built of, many times over - a tower, a cottage, a length of wall, a fence, a tree, a light - whatever the episode asks for, in its own words. It is drawn hundreds or thousands of times, each copy sized, turned and colored its own way, and seen both from far above and from the street, a few steps off. ITS SHAPE: read by its outline and its proportions, built as such a thing is - a house has its walls, its roof with eaves, a chimney, a door, a few windows, a wing or a jutting floor - of 3 to 20 parts and few triangles (boxes, blocks, turned shapes of few sides, `round` 0), no part thinner than a fiftieth of it. Made upright on its base, the middle of its footprint at its middle, its front toward +z; a thing laid in a line (a wall, a fence, a hedge) runs front to back along z, its ends flat so the next meets it. Its size is only its proportions, since each copy is stretched to the width, depth and height it is given: make it a centimeter to the meter, a cottage about 10 cm long, a castle 40. ITS MATERIALS are named for the part they cover, in one plain word each - wall, base, roof, trim, door, window, chimney, trunk, leaves, wood, stone - because the place colors each part by that name: the wall of every copy its own color, the roof another. Every part it colors is made WHITE or nearly, so the color comes through; a part it does not (a door, a lit window) in its own. Each wears the texture of what it is made of - rubble or ashlar on stone, bricks, timbered or boards on a wall, thatch, shingles or pantiles on a roof, crumbled on leaves - with `texture_size` the real stone or tile at the thing's own scale (a fieldstone 0.5 to 0.9, a shingle 0.4, a framed panel 1.6), a `color2` darker than the stone for its joints, and a little `weather` (0.2 to 0.5) on what stands out in the rain. A window lit from inside is a thin pane that shines of its own. The plan's words for it say all of this: what it is and its shape, what each part is made of, and the names of the parts the place colors. Not in the place until someone describes it.",
-		"designed": true, "find": "city", "tall": [0.5, 300.0], "faces": [], "feeds": {}, "needs": {}},
+		"designed": true, "unit": 1.0, "find": "city", "tall": [0.5, 300.0], "faces": [], "feeds": {}, "needs": {}},
 	"desk_thing": {"label": "A thing on the desk", "blurb": "Something that stands or lies on the desk beside what is read or written there - a candle, a small figure, a framed card, a cup, a box, a little lamp - whatever the episode asks for, in its own words: nothing works it, and it rests on the desk top where it is placed. Small enough to keep beside an open book: no more than 18 cm across, and at most 40 cm tall. Not on the set until someone describes it.",
 		"designed": true, "find": "desk thing", "tall": [2.0, 40.0], "faces": [], "feeds": {}, "needs": {}},
 	"backdrop": {"label": "The green screen", "blurb": "A green cloth backdrop on its stands behind the viewer's chair: the camera's flip screen shows it behind nobody.",
@@ -353,8 +354,9 @@ static func own_of(role: String, told := {}) -> Dictionary:
 
 
 ## THE EVERYDAY THINGS shipped for any scene to stand (data/props/common/: a barrel, a stall, a flag on its pole), each a prop
-## file of its own, life size and of few triangles: its key (its file's name) -> its `line`, what it is in a few words. A
-## distribution copies one by its key ([method make_for]); any choice may name one (`{shipped}`).
+## file of its own, of few triangles: its key (its file's name) -> its `line`, what it is in a few words. One too large or small
+## to be drawn life size says what a centimeter of it is (`unit`, [method life_of]). A distribution copies one by its key ([method
+## make_for]); any choice may name one (`{shipped}`).
 static func common() -> Dictionary:
 	_owns_lock.lock()
 	if _common.is_empty():
@@ -363,14 +365,22 @@ static func common() -> Dictionary:
 				var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(COMMON.path_join(f)))
 				if d is Dictionary:
 					_common[f.trim_suffix(PROP_FILE)] = String((d as Dictionary).get("line", ""))
+					_common_life[f.trim_suffix(PROP_FILE)] = float((d as Dictionary).get("unit", ThingLibrary.LIFE)) / ThingLibrary.LIFE
 	var out := _common
 	_owns_lock.unlock()
 	return out
 
 
+## How many times its drawn size everyday thing [param key] is in life: 1 for one drawn life size.
+static func life_of(key: String) -> float:
+	common()
+	return float(_common_life.get(key, 1.0))
+
+
 const COMMON := "res://data/props/common"
 const PROP_FILE := ".prop.json"
 static var _common := {}
+static var _common_life := {}
 
 
 ## The prop in file [param path] (a `.prop.json` of data/props/), as [method own_of] hands a role's.
@@ -380,6 +390,7 @@ static func shipped(path: String, told := {}) -> Dictionary:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 		# (one that takes properties is kept as written, made safe once it is told them)
 		_owns[path] = (d if (d as Dictionary).has("takes") else ThingLibrary.sanitized(d)) if d is Dictionary else {}
+		ThingLibrary.hear_unit(_owns[path])
 	var e: Dictionary = (_owns[path] as Dictionary).duplicate(true)
 	_owns_lock.unlock()
 	return ThingLibrary.sanitized(PropTakes.written(e, told)) if e.has("takes") else e

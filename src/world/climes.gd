@@ -14,12 +14,12 @@ class_name Climes
 
 const MOST := 6
 const ROW := {"type": "record", "fields": {
-	"at": {"type": "vec2", "required": true,
-		"blurb": "Its middle, `[x, z]` (cm); on a ribbon z is how far along the band and x is not read."},
+	"at": {"type": "vec2", "length": true, "required": true,
+		"blurb": "Its middle, `[x, z]` (m); on a ribbon z is how far along the band and x is not read."},
 	"long": {"type": "centimeters", "min": 50.0, "max": 40000.0, "required": true,
-		"blurb": "How far it goes from end to end (cm)."},
+		"blurb": "How far it goes from end to end (m)."},
 	"ease": {"type": "centimeters", "min": 1.0, "max": 10000.0, "default": 900.0,
-		"blurb": "Over how far at each end it gives way to what is round it (cm), within its length."},
+		"blurb": "Over how far at each end it gives way to what is round it (m), within its length."},
 	"night": {"type": "fraction", "default": 0.0,
 		"blurb": "How dark it is there: 0 as light as the rest, 1 the middle of the night."},
 	"snow": {"type": "fraction", "default": 0.0,

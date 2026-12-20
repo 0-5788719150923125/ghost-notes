@@ -103,8 +103,8 @@ func _bodies() -> void:
 func _said() -> void:
 	var flock := _of("flock", {"many": 200, "length": 1.5})
 	var squirrel := _of("squirrel", {"many": 20.0, "length": 0.9})
-	_ok(SmallAgent.line_of(flock).begins_with("Flock of 200, 1.5 cm, ") and SmallAgent.line_of(squirrel)
-		== "Squirrel, 0.9 cm, on the ground, about 20 to a square meter", "their lines: %s; %s"
+	_ok(SmallAgent.line_of(flock).begins_with("Flock of 200, 1.5 m, ") and SmallAgent.line_of(squirrel)
+		== "Squirrel, 90 cm, on the ground, about 20 to a square meter", "their lines: %s; %s"
 		% [SmallAgent.line_of(flock), SmallAgent.line_of(squirrel)])
 	for a: Dictionary in [flock, squirrel]:
 		_ok(SmallAgent.read_text(a, SmallAgent.text_of(a))["spec"] == a, "its own words read back are it")

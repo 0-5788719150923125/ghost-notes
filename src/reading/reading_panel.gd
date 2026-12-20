@@ -293,10 +293,9 @@ const SEEK_SETTLE := 0.4
 
 
 func _ready() -> void:
-	_spread = away.is_valid() and (spreads_in_tests or not ShowFeed.render_waits())
+	_spread = Spread.new(away.is_valid())
 	up = false
 	set_process(false)
-	_frame_ms = Time.get_ticks_msec()
 	layer = 10
 	DirAccess.make_dir_recursive_absolute(TAKE_DIR)
 	_block_cards[Things.KEY] = things
@@ -343,20 +342,8 @@ func _ready() -> void:
 var up := true
 signal came_up
 
-## How long the panel is built for in one frame, where it is built over several: where the show plays in a process of its own, so
-## the window never holds still. Anywhere else it stands as it enters the tree. Until it is [member up] nothing of it is written.
-const BUILD_MS := 8
-## A test's: the panel built over frames as the app builds it.
-static var spreads_in_tests := false
-var _spread := false
-var _frame_ms := 0
+var _spread := Spread.new(false)
 var _laid := {}          # block key -> true, told its card ahead of the document being taken in
-
-
-func _breath() -> void:
-	if _spread and Time.get_ticks_msec() - _frame_ms >= BUILD_MS:
-		await get_tree().process_frame
-		_frame_ms = Time.get_ticks_msec()
 
 
 ## Every frame: the autosave, the audition, and the reading's ring ([method ReadingStream.tick]).
@@ -495,7 +482,7 @@ func _build_panel() -> void:
 		# heading, in the families' order: the text, what produces it, the voice, the picture, the Look.
 	_panel.card_prefix = _section
 	_panel.add_component_row(_has, _attach)
-	await _breath()
+	await _spread.breath()
 	_build_source(_panel.add_card("copies", "Copies", &"paper"))
 	# the transport's rail seeks by sentence, once a drag settles (see ReadingStream.seek)
 	_seek_timer = Timer.new()
@@ -518,13 +505,15 @@ func _build_panel() -> void:
 	if _attached.has("youtube"):
 		_add_youtube()
 		# ...what it sets down ([PropsCard]): a card only while some component stands props
-	await _breath()
+	await _spread.breath()
 	_panel.add_card("props", "Props", &"format", "", PropsCard.BLURB).add_child(PropsCard.new(func() -> Array: return prop_sections, things))
 		# ...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open
+	await _spread.breath()
 	_panel.add_card("timeline", "Timeline", &"picture", "", TimelineList.BLURB).add_child(TimelineList.new())
 	# ...and what is made for all of it, last of them: found in one place on every note, asked again as what it shows moves
-	await _breath()
+	await _spread.breath()
 	_pipeline.put_on(_panel)
+	await _spread.breath()
 	# ...the show audit last in it, once what an export plays is made ([AuditSteps])
 	_audit = AuditSteps.of({"feed": episode_feed, "note": func() -> String: return note_path, "blocked": export_blocked,
 		"quiet": _audit_may, "take": audit_take, "plan": show_plan})
@@ -586,12 +575,8 @@ func _note_cards(producers: bool) -> void:
 	for key: Variant in _hosted():
 		if (StringName(Registry.field(Components.REGISTRY, key, "family", &"")) == &"producer") == producers:
 			only.append(key)
-	var built := {}
-	for one: Variant in NoteCards.KEYS:
-		if have.has(one) and only.has(one):
-			await _breath()
-			with["only"] = [one]
-			built.merge(NoteCards.build(_panel, have, with))
+	with["only"] = only
+	var built := await NoteCards.build_over(_spread, _panel, have, with)
 	for key: Variant in built:
 		_add_block(built[key])
 		if built[key] is SoundCard:
@@ -1281,7 +1266,7 @@ func _load_persisted() -> void:
 		# ...and now the box is filled, after the cast is loaded, because an open document overrules what was loaded
 		# above: in sync mode the file is the source of truth for both the words and the voice (see
 		# DocSource.bind_text). The text arriving re-derives the tabs.
-	var raw := _doc.show_words(_text) if _spread else ""
+	var raw := _doc.show_words(_text) if _spread.on else ""
 	if raw.is_empty():
 		_doc.bind_text(_text)
 	else:
@@ -1289,10 +1274,10 @@ func _load_persisted() -> void:
 		for key in _doc_blocks():
 			var card: Object = _block_cards.get(key)
 			if key != VoiceCard.KEY and card != null and blocks.get(key) is Dictionary:
-				await _breath()
+				await _spread.breath()
 				card.call(&"apply", blocks[key] as Dictionary)
 				_laid[key] = true
-		await _breath()
+		await _spread.breath()
 		_doc.take_in(raw)
 		_laid.clear()
 	_cast.refresh(_cast_text())

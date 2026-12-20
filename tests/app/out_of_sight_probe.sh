@@ -3,14 +3,16 @@
 # whether it is on the taskbar, asked of KWin as it goes. Nothing is on the author's desktop, and the author's data is under a
 # layer thrown away.
 #
-#   tests/app/out_of_sight_probe.sh OUT_DIR [NOTE.md] [SECONDS]
+#   tests/app/out_of_sight_probe.sh OUT_DIR [NOTE.md] [SECONDS]      (a note whose path has no spaces)
 #
-# The fresh one is asked for once the first has had time to open its show. OUT_DIR gets app.txt (the app's log), kwin.txt and windows.txt. Good: one window on the taskbar at every asking.
+# The fresh one is asked for once the first has had time to open its show, from this checkout (GHOST_FRESH_STEADY=1: from the newest
+# copy scripts/steady.sh made). OUT_DIR gets app.txt (the app's log), kwin.txt and windows.txt. Good: one window on the taskbar at every asking. stages.txt: how many stage processes
+# there were, and who started them (the show's own process: [StageFront]).
 set -u
 cd "$(dirname "$0")/../.."
 if [ "${1:-}" != "--inside" ]; then
   mkdir -p "$1/config"; OUT=$(realpath "$1"); U=$HOME/.local/share/godot/app_userdata/ghost
-  : > "$OUT/fresh"; [ -e dist/fresh ] || { echo "run scripts/steady.sh --quiet first"; exit 1; }
+  : > "$OUT/fresh"; : > "$OUT/stages.txt"; [ -e dist/fresh ] || touch dist/fresh
   QT_LOGGING_RULES="kwin_scripting.debug=true;js.debug=true;qml.debug=true" QT_FORCE_STDERR_LOGGING=1 \
     XDG_CONFIG_HOME=$OUT/config XDG_CURRENT_DESKTOP=KDE timeout $(( ${3:-100} + 15 )) \
     bwrap --dev-bind / / --ro-bind "$PWD" "$PWD" --bind "$OUT" "$OUT" --bind "$OUT/fresh" "$PWD/dist/fresh" \
@@ -32,9 +34,13 @@ JS
 K="busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting"
 nice -n 19 godot --path "$PWD" --audio-driver Dummy --log-file "$OUT/log" --position 187,118 --resolution 1125x713 -- ${NOTE:+--note "$NOTE"} \
   > "$OUT/app.txt" 2>&1 &
-n=0; asked=0
+n=0; asked=0; up=0
 while [ $SECONDS -lt $END ]; do
   n=$((n + 1)); $K loadScript ss "$OUT/list.js" "list$n" > /dev/null; $K start > /dev/null
-  [ $n = 110 ] && { readlink -f dist/steady > "$OUT/fresh"; }
+  # (60 askings after its show's process is up, or the 200th where it has none)
+  [ $up = 0 ] && pgrep -f -- '^/usr/bin/godot .*--stage' > /dev/null && up=$n
+  [ $asked = 0 ] && [ $n -ge $((up == 0 ? 200 : up + 60)) ] && asked=1 \
+    && { [ -n "${GHOST_FRESH_STEADY:-}" ] && readlink -f dist/steady > "$OUT/fresh" || echo here > "$OUT/fresh"; }
+  [ $((n % 5)) = 0 ] && echo "$SECONDS s: $(pgrep -fc -- '^/usr/bin/godot .*--stage')" >> "$OUT/stages.txt"
   sleep 0.4
 done

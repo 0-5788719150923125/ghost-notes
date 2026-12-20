@@ -10,10 +10,10 @@ extends "res://tests/check_case.gd"
 ## STEPS] steps. What is wider than a pixel comes and goes over the steps; what is not SNAPS: one step takes more than [constant
 ## SNAP] of all a pixel changes by. The share of the picture that snaps keeps under [constant SNAPS_MOST].
 ##
-## A hole's edge (a lace's) has only the levels of its pixel's samples ([constant WorldStage.STAGE]'s msaa), so there a step is
-## read past what one sample makes ([constant A_SAMPLE]).
+## Cloth with holes (lace) is left out: a hole is cut a whole pixel at a time, or the cloth would be drawn among the see-through
+## things (shaders/table_textile.gdshader).
 ##
-## Two-sided: the wood with its rings' fall given no width, and the lace cut without its samples, each snap past that bound.
+## Two-sided: the wood with its rings' fall given no width snaps past that bound.
 ##
 ##   tests/run_quiet.sh surface_still_check
 ##
@@ -28,9 +28,6 @@ const SNAP := 0.6
 ## The least a pixel must change by over the steps to be read (of white).
 const LEAST := 0.03
 const SNAPS_MOST := 0.002
-## What one sample of four makes of a pixel at most, seen from black (of white).
-const A_SAMPLE := 0.45
-const SAMPLED := "	ALPHA = alpha;\n	ALPHA_SCISSOR_THRESHOLD = 0.05;\n	ALPHA_ANTIALIASING_EDGE = 0.45;\n	ALPHA_TEXTURE_COORDINATE = UV;"
 const FALL := "float fall = clamp(2.5 * aa / max(grain, 0.1), 0.08, 0.5);"
 const COLORS := ["#c9b48a", "#5a2a1c", "#27405a"]
 
@@ -48,7 +45,7 @@ func _run() -> void:
 	for name: String in _surfaces():
 		var mat: ShaderMaterial = _surfaces()[name]
 		for cm: float in FOOTPRINTS:
-			var share := await _snaps(mat, cm, A_SAMPLE if name == "plain lace" else 0.0)
+			var share := await _snaps(mat, cm)
 			_ok(share < SNAPS_MOST, "%s holds still at %.3f cm a pixel: %.3f%% of it snaps" % [name, cm, share * 100.0])
 	var wood := BuiltTop._top_material({"look": BuiltTop.DEFAULT_WOOD}, 7)
 	var cliff := Shader.new()
@@ -57,14 +54,6 @@ func _run() -> void:
 	wood.shader = cliff
 	var snapped_share := await _snaps(wood, FOOTPRINTS[1])
 	_ok(snapped_share > SNAPS_MOST * 2.0, "THE CONTROL: rings that end in a cliff snap: %.3f%%" % (snapped_share * 100.0))
-	var lace: ShaderMaterial = _surfaces()["plain lace"]
-	var cut := Shader.new()
-	cut.code = lace.shader.code.replace(", alpha_to_coverage;", ";").replace(SAMPLED,
-		"	ALPHA = step(0.5, alpha);\n	ALPHA_SCISSOR_THRESHOLD = 0.5;")
-	_ok(lace.shader.code.contains(SAMPLED), "the control takes the lace's samples away")
-	lace.shader = cut
-	var cut_share := await _snaps(lace, FOOTPRINTS[0], A_SAMPLE)
-	_ok(cut_share > SNAPS_MOST * 2.0, "THE CONTROL: a lace cut a whole pixel at a time snaps: %.3f%%" % (cut_share * 100.0))
 	print("surface_still_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -86,6 +75,8 @@ func _surfaces() -> Dictionary[String, ShaderMaterial]:
 		out["%s raised on cotton"
 			% p] = _layer({"fabric": "cotton", "pattern": pattern, "relief": {"kind": "raised", "depth": 1.0}})
 	for f: String in BuiltTop.FABRICS:
+		if f == "lace":
+			continue
 		out["plain %s" % f] = _layer({"fabric": f, "pattern": {"kind": "plain", "colors": COLORS},
 			"relief": {"kind": "natural", "depth": float((BuiltTop.FABRICS[f] as Dictionary)["depth"])}})
 	for r: String in ["quilted", "tufted"]:
@@ -142,9 +133,8 @@ func _stand() -> void:
 	_vp.add_child(_ground)
 
 
-## The share of the picture of [param mat], [param cm] of it to a pixel, that snaps as the camera moves a pixel aslant, by more
-## than [param least] in one step.
-func _snaps(mat: ShaderMaterial, cm: float, least := 0.0) -> float:
+## The share of the picture of [param mat], [param cm] of it to a pixel, that snaps as the camera moves a pixel aslant.
+func _snaps(mat: ShaderMaterial, cm: float) -> float:
 	_ground.material_override = mat
 	_cam.size = cm * 0.01 * H
 	var view := Basis.looking_at(Vector3(0.0, -0.64, -0.77), Vector3.UP)
@@ -178,6 +168,6 @@ func _snaps(mat: ShaderMaterial, cm: float, least := 0.0) -> float:
 	var n := 0
 	for i in W * H:
 		var change := highs[i] - lows[i]
-		if change > LEAST and most[i] > maxf(change * SNAP, least):
+		if change > LEAST and most[i] > change * SNAP:
 			n += 1
 	return float(n) / float(W * H)

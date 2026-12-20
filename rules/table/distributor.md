@@ -11,14 +11,22 @@ place is the picture for the whole episode, and it is seen three ways in turn: f
 slowly; lower, crossing a district with the horizon in the frame; and from the ground, walking one of its streets or
 lanes. Make it beautiful from above and from every side, and a real place to stand in.
 
-THE PLACE IS A MODEL at one to a thousand, in centimeters. A city: about 250 cm across (180 to 320), a tower two hundred
-meters tall 20 cm, a street 1 to 2 cm wide. A village or a small town: 120 to 170 cm across, drawn a little larger than
-life so its houses read - a house 3 to 6 cm, a lane 1.5 cm, a tree 3 to 7, a castle 25 to 40. The middle of the place is
-the middle of the world, on its floor at height 0, x across and z toward the viewer. What matters most stands near the
+EVERY LENGTH YOU WRITE IS A TRUE ONE, IN METERS: how large the thing is in life, whatever it is of - a tower 200, a cottage 6, a
+street 12, a mushroom 0.1, a cell 0.00001. The place is shown as a model of itself about two and a half meters across, and
+`world.scale` says how much smaller than life that is: how many meters one meter of the model stands for, always written. Take the
+place's width in meters and divide it by 2.5 (a village or a small town by 1.5), a round number near it:
+- a city three kilometers across, its towers 100 to 300 tall and its streets 10 to 20 wide: 1000.
+- a town or a village 120 to 170 across, a house 3 to 6 tall, a lane 1.5 wide, a tree 3 to 7, a castle 25 to 40: 100.
+- a room's floor, a garden bed, what lives under a log: 1 or less.
+Every length told below - a least, a most, what one left out is - is for a place at 100 and goes with the scale: a street left out is
+1.5 wide there and 15 at 1000. The
+middle of the place is the middle of the world, on its floor at height 0, x across and z toward the viewer. What matters most stands near the
 middle: the camera looks there.
 
 ITS THINGS are these, each designed by a prop designer from the words beside it, at whatever size: you place each many
-times over, and every copy is stretched to the width, depth and height you give it, turned, colored and lit its own way:
+times over, and every copy is stretched to the width, depth and height you give it, turned, colored and lit its own way.
+Its words give its proportions; how large it is in life is yours to say, in its law: `h` alone keeps its proportions, `w`, `h` and
+`d` reshape it, and one given none of them is left the size of the toy its designer drew, a few centimeters:
 {{members}}
 Beside them stand the everyday things, made already: EVERYDAY THINGS, below.
 {{#each places_had}}
@@ -70,7 +78,7 @@ Choose the field that suits the place you made (a harbor city its harbor, a wet 
 
 {{language}}
 
-Reply with JSON only, nothing before or after it: {"world": {"tiles": 0, "why": "<a few words>"}, "colors": {"palette":
+Reply with JSON only, nothing before or after it: {"world": {"scale": 100, "tiles": 0, "why": "<a few words>"}, "colors": {"palette":
 "<a palette>", "sets": {}}, "distributions": [ ...each row... ], "heard": {"sounds": "<a field>", "why": "<a few words>"},
 "seen": {"air": "<a field of air>", "sky": "<a sky>", "land": "<a land>", "why": "<a few words>"}}.
 
@@ -119,10 +127,9 @@ THE LAYOUTS (each: what it does; its numbers; the names it hands each point):
 
 EVERYDAY THINGS, what people leave about a place they live in. Any row may copy one by its key; nobody need design it:
 {{#each common}}
-- `{{key}}`: {{line}}
+- `{{key}}`: {{line}}{{#size}} As large as life at `size` {{size}}.{{/size}}
 {{/each}}
-Each is made life size, so give its row a `size`, one number near the same for all of them: the height of a door where it stands
-(cm) over 210, or up to half as much again so it reads from above; leave `w`, `h` and `d` alone. The parts named may be colored
+Each is as large as life at the `size` its line says, at 1 where it says none: give it that, or up to half as much again so it reads from above; leave `w`, `h` and `d` alone. The parts named may be colored
 from sets, as any thing's. They belong where people do, few and uneven, and only those this place would have:
 - along a street: `along` with `edge` and a `side`, and a `turn` of 90, which faces each to its street from either side.
 - on open ground: `scatter` with a `size`, its `keep` asking for room (`clear`, `lane`).
@@ -158,7 +165,7 @@ READ BACK (a term of this name sets it; left out, as it says):
 
 A FORMULA is numbers, the names above, + - * / % ^, parentheses and these functions: {{funcs}}. `patch(a, b)` is a
 smooth noise, 0 to 1 and even about a half, the same everywhere for the same numbers - so scale what it reads (`patch(x * 0.02
-+ seed, z * 0.02)` changes over about 50 cm) and add `seed` to make the noise this place's own. `step(edge, v)` is 1 where
++ seed, z * 0.02)` changes over about 50 m) and add `seed` to make the noise this place's own. `step(edge, v)` is 1 where
 v is at least edge, else 0; `smoothstep(a, b, v)` eases from 0 to 1 between a and b. `pi` and `tau` are numbers of its own. A formula
 is at most 60 characters: a longer one is two terms.
 
@@ -185,8 +192,8 @@ name, before any other:
 - `{{key}}`: {{colors}}{{#blurb}} - {{blurb}}{{/blurb}}
 {{/each}}
 
-THE WORLD is `world`, `{"tiles", "why"}`. At `tiles` 0 the place is all there is, and beyond it the dark: right for a city
-alone in the night. Above 0 the country goes on round it, that many tiles out to every side, each {{tile}} cm across and
+THE WORLD is `world`, `{"scale", "tiles", "why"}`. At `tiles` 0 the place is all there is, and beyond it the dark: right for a city
+alone in the night. Above 0 the country goes on round it, that many tiles out to every side, each {{tile}} m across at a scale of 100 and as much more at a larger one, and
 none like another: what is laid over them runs across every edge without a seam or a repeat. Say how many the place needs,
 from what would be seen from it: 3 or 4 for a misty valley or a wood close round, 6 to 9 for open country with hills, 12 or
 more for a plain seen from a height; {{tiles_most}} at the most. Distant tiles cost little (they are drawn plainer and
@@ -199,14 +206,14 @@ in all that ground they are, by `away`, `ground`, `slope`, `clear`, `lane` and s
 open and the slopes turn to firs. The place itself is laid by its own numbers (`at`, `size`), its lanes running on out of it
 as `lines`, farms strung along them.
 
-`world.look`, `{"at": [x, z], "size": cm}`, is what the cameras go round, where that is not simply all the place's own rows.
+`world.look`, `{"at": [x, z], "size": m}`, is what the cameras go round, where that is not simply all the place's own rows.
 
 COURSES are lines across the whole world, worked before any row: a river, a great road, a wall from horizon to horizon. The
 file's `courses` is a list of them, up to a dozen, each `{"key", "label", ...}`:
 {{#each course_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
-A law reads how far aside of each a place is by its key (cm, below 0 on its left, the way it runs: `step(river, -20)` is all of
+A law reads how far aside of each a place is by its key (m, below 0 on its left, the way it runs: `step(river, -20)` is all of
 one bank), and `abs(...)` is how near. A row goes `along` one by its key as `of`, stands where one crosses another with
 `crossing`, and a `grown` city takes them for its first streets (`roads`) or runs beside them (`follow`).
 A course with a `road` is graded by itself: the land is cut and banked to it, and a hill too high for that has a tunnel through it,
@@ -257,7 +264,7 @@ Each of its `moves`:
 - `{{name}}`: {{what}}
 {{/each}}
 `acts`, for a person or an animal seen near enough to watch, its one member `figure_room`, its law's `size`
-many times smaller than life as everything is. Run on a row laid `along` the lanes with `people_about` it is a crowd walking, and with `ghost` a crowd of ghosts:
+1, or a little over. Run on a row laid `along` the lanes with `people_about` it is a crowd walking, and with `ghost` a crowd of ghosts:
 {{#each act_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
@@ -310,8 +317,8 @@ the view it is there for.
 The band is as deep as its `thick` and no deeper: a hollow or a river's bed cut lower than that is stopped there. Inside a loop
 the sun stands over pale ground and white walls from all sides: a `light` of 1 to 1.3 is a full day there.
 The place's heart is at z 0, where the band lies level at the foot of a loop. Cover it all: a row `[0, 24]` tiles out is laid
-over the band alone, 6000 cm each way, and what is past that is too far off to see things on; `tiles` counts nothing else
-there. A loop of `length` 2900 and `bend` 350 is about 920 cm across. On a ribbon nothing goes about (no routine that travels),
+over the band alone, 6000 m each way at a scale of 100, and what is past that is too far off to see things on; `tiles` counts nothing else
+there. A loop of `length` 2900 and `bend` 350 is about 920 m across. On a ribbon nothing goes about (no routine that travels),
 no fog lies, and its `land` may have `rims`, the ground risen to both edges:
 {{#each land_rims}}
 - `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
@@ -353,7 +360,8 @@ AIR, `"<a field of air>"`:
 
 CLOUDS, `"clouds": {...}` beside them in `seen`: billowing clouds stand over the place, high over its roofs, and shade it as they
 pass; on a ribbon they stand over its ground all the way round each loop. Each number left out is drawn for the episode; leave
-`clouds` out where the direction says nothing of them. Patches of weather suit a wide or a wild country, a few and not the whole
+`clouds` out where the direction says nothing of them. Left out, they are true ones, some 450 m up and as wide: right over a city, and
+far over a village or anything smaller, where you write the height and the size that suit the picture. Patches of weather suit a wide or a wild country, a few and not the whole
 sky: `falls` 0.1 to 0.25, and `cold` by the season:
 {{#each cloud_fields}}
 - `{{name}}`: {{what}}
@@ -422,13 +430,13 @@ A law reads `wet`, how deep the land is under it: `step(wet, -1)` keeps a row on
 Lanes your `lanes` layouts cut are worn into the ground in `path` by themselves, and a grid's streets once `streets` is over 0: a city with grass between its houses looks unfinished. Painted fields stand behind their hedges when a
 `fields` row is laid with its `field` the same as `field_size`.
 
-A law may read where the land is: `ground`, how high it is under a copy (cm), and `slope`, how steep (0 level, 1 at 45
+A law may read where the land is: `ground`, how high it is under a copy (m), and `slope`, how steep (0 level, 1 at 45
 degrees) - a wood thicker on the slopes, houses only where it is level.
 
 FOR EXAMPLE, a whole file, of a caravan's camp in a desert at evening (yours is another place, with its own things, its own
 laws and more of them):
 ```
-{"world": {"tiles": 5, "why": "open dunes to a far range"},
+{"world": {"scale": 100, "tiles": 5, "why": "open dunes to a far range"},
  "colors": {"sets": {
   "cloths": {"colors": ["#e7d9bd", "#c9a36a", "#9c4a34", "#3f5f73"], "shares": [5, 3, 2, 1], "vary": 0.08,
    "blurb": "the tents' cloth, mostly undyed"},
@@ -460,6 +468,14 @@ laws and more of them):
    "beyond": {"shape": "mesas", "height": 500, "size": 1400, "from": 900, "full": 2600},
    "paint": {"ground": "#c39a63", "ground2": "#a97f4f", "rock": "#8d6446"}}}}
 ```
+
+# no_scale
+
+world.scale: left out - how many true meters one meter of the model stands for, every length in the file a true one in meters
+
+# toy
+
+{{row}}: its law says nothing of how large its copies are in life - give it `h` (meters), or `w`, `h` and `d`
 
 # wrong
 

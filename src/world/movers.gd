@@ -26,27 +26,27 @@ const HOWS := {
 ## What a routine of each way of going says ([constant Routines.SCHEMA]).
 const SHAPES := {
 	"travel": {"type": "record", "fields": {
-		"speed": {"type": "vec2", "label": "Speed", "default": [0.8, 1.4],
-			"blurb": "The least and most it goes in a second (cm): a person 0.8, a cart 1.5, a boat 3, a bird 12."},
-		"side": {"type": "vec2", "label": "To its right", "default": [0.0, 0.0],
-			"blurb": "How far to its right of the middle of its way it keeps, the least and the most (cm): never past the edge of the street it goes down."},
+		"speed": {"type": "vec2", "length": true, "label": "Speed", "default": [0.8, 1.4],
+			"blurb": "The least and most it goes in a second (m): a person 0.8, a cart 1.5, a boat 3, a bird 12."},
+		"side": {"type": "vec2", "length": true, "label": "To its right", "default": [0.0, 0.0],
+			"blurb": "How far to its right of the middle of its way it keeps, the least and the most (m): never past the edge of the street it goes down."},
 		"lane": {"type": "centimeters", "label": "Lanes", "max": 20.0, "default": 0.0,
-			"blurb": "How wide a lane is (cm): each keeps to the middle of a lane of its own, as many as its road has room for (0: it keeps `side` instead)."},
+			"blurb": "How wide a lane is (m): each keeps to the middle of a lane of its own, as many as its road has room for (0: it keeps `side` instead)."},
 		"park": {"type": "centimeters", "label": "Left to park in", "max": 20.0, "default": 0.0,
-			"blurb": "How much is left clear along each side of the road for what stands there (cm)."},
+			"blurb": "How much is left clear along each side of the road for what stands there (m)."},
 		"both": {"type": "toggle", "label": "Both ways", "default": true, "blurb": "Whether half of them go the other way."},
 		"bob": {"type": "centimeters", "label": "Bobs", "max": 20.0, "default": 0.0,
-			"blurb": "How far it rises and falls as it goes (cm): a boat, a bird."},
+			"blurb": "How far it rises and falls as it goes (m): a boat, a bird."},
 		"flap": {"type": "number", "label": "Wingbeats", "min": 0.0, "max": 12.0, "default": 0.0,
 			"blurb": "How often it beats its wings in a second, gliding now and then (0: it has none)."}}},
 	"rise": {"type": "record", "fields": {
-		"height": {"type": "centimeters", "label": "Height", "max": 400.0, "default": 7.0, "blurb": "How high it goes (cm)."},
+		"height": {"type": "centimeters", "label": "Height", "max": 400.0, "default": 7.0, "blurb": "How high it goes (m)."},
 		"seconds": {"type": "number", "label": "Takes", "min": 0.5, "max": 120.0, "default": 9.0,
 			"blurb": "How many seconds it takes to get there."},
 		"grow": {"type": "number", "label": "Grows", "min": 0.1, "max": 12.0, "default": 3.0,
 			"blurb": "How many times as large it ends."},
-		"drift": {"type": "vec2", "label": "Drifts", "default": [3.0, 1.0],
-			"blurb": "How far the wind has carried it by then, across and toward the viewer (cm)."}}},
+		"drift": {"type": "vec2", "length": true, "label": "Drifts", "default": [3.0, 1.0],
+			"blurb": "How far the wind has carried it by then, across and toward the viewer (m)."}}},
 	"turn": {"type": "record", "fields": {
 		"rate": {"type": "number", "label": "Turns a minute", "min": -600.0, "max": 600.0, "default": 6.0,
 			"blurb": "How many turns it makes in a minute, below 0 the other way."}}}}

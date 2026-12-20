@@ -433,4 +433,5 @@
 				"sections": [{"at": 0, "outline": "rect", "size": [4, 4]}, {"at": 1, "outline": "rect", "size": [7, 8]}]},
 			{"shape": "loft", "material": "trim",
 				"path": [[27.900000000000002, -56, 12], [49.6, -28, 22], [62, -4, 31]],
-				"sections": [{"at": 0, "outline": "rect", "size": [4, 4]}, {"at": 1, "outline": "rect", "size": [7, 8]}]}]}}
+				"sections": [{"at": 0, "outline": "rect", "size": [4, 4]}, {"at": 1, "outline": "rect", "size": [7, 8]}]}]},
+	"unit": 0.25}

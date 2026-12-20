@@ -39,6 +39,8 @@ const ACT_WORDS := {
 	"held": "We packed bread, cheese, [apples]{%s} and a flask of tea.",
 	"chant": "[Daniel]{%s}, dinner's ready!",
 	"drawn": "A bird, a mouse, a frog, [and]{%s} five arrows.",
+	"lingered": "I will be [praying]{%s} for you.",
+	"savored": "I will be [praying]{%s} for you.",
 	"clipped": "Fine. [Whatever]{%s}. Do what you like.",
 	"cut off": "I was just about to tell you about the [letter]{%s} when the door opened.",
 	"spaced": "That is [absolutely not]{%s} what I said.",

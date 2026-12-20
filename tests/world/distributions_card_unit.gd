@@ -83,6 +83,9 @@ func _told() -> void:
 		"the author's sets are told; with none, nothing is said of them")
 	var file := FILE.duplicate(true)
 	file["distributions"][0]["colors"] = {"wall": "heather"}
+	file["world"] = {"scale": 100}
+	for r: Dictionary in file["distributions"]:
+		r["law"] = r.get("law", []) + [{"name": "h", "formula": "6"}]
 	var adds := [{"thing": "member", "words": "a house"}]
 	_ok(not DistributedPart.distributions_kept(JSON.stringify(file), adds, card).has("error"), "...and may be named")
 	_ok(DistributedPart.distributions_kept(JSON.stringify(file), adds).has("error"), "control: a set no one has is refused")

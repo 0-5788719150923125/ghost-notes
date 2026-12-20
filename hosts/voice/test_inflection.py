@@ -358,6 +358,16 @@ def holding() -> None:
     lasting = np.full(steps, 9.0)
     check(bool(np.allclose(inflection.holding({0: drawn}, {0: (a, b, end)}, f0, lasting, f0, lead=4)[1], lasting)),
           "a drawn word the model keeps up is told another loudness")
+    for name in ("lingered", "savored"):
+        carried = inflection.act_mark(name, 1.0, {})
+        on, level = inflection.holding({0: carried}, {0: (a, b, end)}, f0, n, f0, lead=4)
+        st = 12.0 * np.log2(np.maximum(on, 1.0) / 200.0)
+        check(float(np.abs(st[a:b - 5]).max()) < 1.5 and float(st[b - 6]) > -0.9, "a %s word falls as one that ends does" % name)
+        check(float(np.ptp(level[a + 2:b - 12])) < 0.1 and abs(float(level[a + 4]) - inflection.CARRIED_ENERGY) < 0.5,
+              "a %s word is not level, or stands out" % name)
+    check(inflection.act_mark("lingered", 1.0, {}).held_at == inflection.LAST_VOWEL
+          and inflection.act_mark("savored", 1.0, {}).held_at == inflection.STRESSED_VOWEL,
+          "a word is lingered on at its stress, or savored at its end")
     check(inflection.holding({0: Mark(held=0.4)}, {0: (a, a + 2, a + 2)}, f0, n, f0) is None, "a sliver is held")
 
     # held as the model says it: by a quality, or by a pitch laid over the model's own

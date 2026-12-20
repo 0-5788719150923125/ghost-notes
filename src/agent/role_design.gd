@@ -134,7 +134,7 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 						got["name"] = ThingLibrary.free_name(chosen)
 		out = held(got, by_of(pick), "designed as %s"
 			% String((thing if not thing.is_empty() else PropMakes.ROLES.get(role, {}) as Dictionary).get("label",
-				role)).to_lower())
+				role)).to_lower(), float((PropMakes.ROLES.get(role, {}) as Dictionary).get("unit", 0.0)))
 		break
 	Designing.running.erase(key)
 	return out
@@ -239,10 +239,11 @@ static func answer(role: String, text: String, free := {}) -> Dictionary:
 
 
 ## Make [param got] (`{name, line, thing, materials}`, [method answer]) kept in the library under its name: a new prop, or a
-## version of the prop already of that name, used ([method ThingLibrary.keep]). `{name}` or `{error}`.
-static func held(got: Dictionary, by: String, note: String) -> Dictionary:
+## version of the prop already of that name, used ([method ThingLibrary.keep]), a centimeter of it [param unit] meters in life.
+## `{name}` or `{error}`.
+static func held(got: Dictionary, by: String, note: String, unit := 0.0) -> Dictionary:
 	var thing := (got["thing"] as Dictionary).merged({"name": String(got["name"])}, true)
-	var err := ThingLibrary.keep(thing, got["materials"], String(got["line"]), by, note)
+	var err := ThingLibrary.keep(thing, got["materials"], String(got["line"]), by, note, unit)
 	if not err.is_empty():
 		return {"error": err}
 	var name := ThingLibrary.kept_as(ThingLibrary.hash_of(thing, got["materials"]))

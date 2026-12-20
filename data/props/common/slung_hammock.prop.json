@@ -19,4 +19,5 @@
 			{"shape": "tube", "material": "rope", "path": [[-27, 17, 5], [-40, 30, 0]], "radii": [0.3, 0.3], "sides": 4},
 			{"shape": "tube", "material": "rope", "path": [[27, 17, -5], [40, 30, 0]], "radii": [0.3, 0.3], "sides": 4},
 			{"shape": "tube", "material": "rope", "path": [[27, 17, 0], [40, 30, 0]], "radii": [0.3, 0.3], "sides": 4},
-			{"shape": "tube", "material": "rope", "path": [[27, 17, 5], [40, 30, 0]], "radii": [0.3, 0.3], "sides": 4}]}}
+			{"shape": "tube", "material": "rope", "path": [[27, 17, 5], [40, 30, 0]], "radii": [0.3, 0.3], "sides": 4}]},
+	"unit": 0.035}

@@ -65,6 +65,7 @@ var _makes := {}
 
 
 func _init() -> void:
+	_told_itself()
 	_dir = ProjectSettings.globalize_path(ROOT)
 	Files.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(_dir)
@@ -93,6 +94,29 @@ func _init() -> void:
 	Files.remove_tree(ROOT)
 	print("city_stages_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
+
+
+## What one node's copy of a shader is told for itself comes back with it (control: one told nothing is told nothing).
+func _told_itself() -> void:
+	var root := Node3D.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = "shader_type spatial;\ninstance uniform float worn = 1.0;\nvoid fragment() { ALBEDO = vec3(worn); }"
+	for told: bool in [true, false]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = BoxMesh.new()
+		mi.material_override = mat
+		if told:
+			ScenePack.tell_itself(mi, "worn", 0.25)
+		root.add_child(mi)
+	var again := ScenePack.made_of(bytes_to_var(var_to_bytes(ScenePack.of(root).data())) as Dictionary) as Node3D
+	var got := again.get_child(0) as MeshInstance3D if again != null else null
+	_ok(got != null and got.get_instance_shader_parameter("worn") == 0.25
+		and (again.get_child(1) as MeshInstance3D).get_instance_shader_parameter("worn") != 0.25,
+		"what a node's own copy of a shader is told is kept")
+	root.free()
+	if again != null:
+		again.free()
 
 
 ## City [param file] built, what was made kept: `[its lines, the stages made, opened, its problems]`.

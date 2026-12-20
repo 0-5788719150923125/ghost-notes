@@ -25,11 +25,11 @@ const STEP := 5.0
 const EASE := 90.0
 const DRAWN := 10.0
 const PIECE := {"type": "record", "fields": {
-	"length": {"type": "centimeters", "min": 20.0, "max": 12000.0, "required": true, "blurb": "How long the piece is (cm)."},
+	"length": {"type": "centimeters", "min": 20.0, "max": 12000.0, "required": true, "blurb": "How long the piece is (m)."},
 	"bend": {"type": "number", "min": -1080.0, "max": 1080.0, "default": 0.0,
 		"blurb": "How far it turns up over its length (degrees): 360 one whole loop, its world on the inside; below 0 it falls away, its back inside the curve."},
 	"aside": {"type": "centimeters", "min": -3000.0, "max": 3000.0, "default": 0.0,
-		"blurb": "How far to its right it moves by its end (cm; left below 0): more than the ribbon's width for each loop, or the loop runs into itself."},
+		"blurb": "How far to its right it moves by its end (m; left below 0): more than the ribbon's width for each loop, or the loop runs into itself."},
 	"roll": {"type": "number", "min": -720.0, "max": 720.0, "default": 0.0,
 		"blurb": "How far it rolls about its own length (degrees): 180 turns its inside where its outside was."}}}
 ## A piece that turns up at least so far (degrees) goes round a hollow a sun can hang in.
@@ -39,7 +39,7 @@ const SUNS := {"type": "record",
 	"size": {"type": "number", "min": 0.02, "max": 0.45, "default": 0.16,
 		"blurb": "How wide each is, a share of the loop round it."},
 	"apart": {"type": "centimeters", "min": 300.0, "max": 12000.0, "default": 2600.0,
-		"blurb": "How far from one to the next, on the whole (cm): some stand near each other and some far off."},
+		"blurb": "How far from one to the next, on the whole (m): some stand near each other and some far off."},
 	"draw": {"type": "whole", "min": 0, "max": 9999, "default": 1, "blurb": "Which places they take: another number, others."},
 	"light": {"type": "number", "min": 0.0, "max": 3.0, "default": 0.8,
 		"blurb": "How brightly each lights the ground that goes round it (1 a full day; give the sky's own sun less the more these have)."},
@@ -51,22 +51,22 @@ const SUNS := {"type": "record",
 const SCHEMA := {"type": "record",
 	"blurb": "The world bent onto a long band of ground through space ([Ribbon]); none: level ground.",
 	"fields": {
-		"width": {"type": "centimeters", "min": 40.0, "max": 2000.0, "default": 260.0, "blurb": "How wide it is (cm)."},
+		"width": {"type": "centimeters", "min": 40.0, "max": 2000.0, "default": 260.0, "blurb": "How wide it is (m)."},
 		"thick": {"type": "centimeters", "min": 1.0, "max": 100.0, "default": 10.0,
-			"blurb": "How deep its edge is, from the ground to its outer face (cm)."},
+			"blurb": "How deep its edge is, from the ground to its outer face (m)."},
 		"wall": {"type": "centimeters", "max": 200.0, "default": 0.0,
-			"blurb": "How high a plain metal wall stands up both its edges (cm; 0 none)."},
+			"blurb": "How high a plain metal wall stands up both its edges (m; 0 none)."},
 		"metal": {"type": "color", "default": "#4a4e57", "blurb": "The metal of its edges and its grate."},
 		"ahead": {"type": "list", "required": true, "of": PIECE, "blurb": "Its pieces one way from the middle."},
 		"behind": {"type": "list", "default": [], "of": PIECE, "blurb": "...and the other way."},
 		"suns": SUNS,
 		"grate": {"type": "record", "blurb": "The grate over its outer face, which another world is seen through.", "fields": {
 			"cell": {"type": "centimeters", "min": 1.0, "max": 200.0, "default": 16.0,
-				"blurb": "How far apart its bars are (cm)."},
+				"blurb": "How far apart its bars are (m)."},
 			"bar": {"type": "centimeters", "max": 50.0, "default": 1.4,
-				"blurb": "How wide a bar is (cm; 0 no grate)."},
+				"blurb": "How wide a bar is (m; 0 no grate)."},
 			"deep": {"type": "centimeters", "max": 200.0, "default": 9.0,
-				"blurb": "How far behind the first bars a second layer of them lies (cm)."}}}}}
+				"blurb": "How far behind the first bars a second layer of them lies (m)."}}}}}
 
 var spec := {}
 var width := 260.0

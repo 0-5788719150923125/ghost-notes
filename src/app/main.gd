@@ -700,6 +700,10 @@ func _open_note_panel(path: String) -> void:
 			"begin_stream": _begin_note_stream, "end_stream": _end_note_stream, "live": not _export_mode})
 	_note_panel = panel
 	add_child(panel)
+	_feedback = _chrome.attach_feedback()
+	_entered_mode()
+	if not await _stands(panel):
+		return
 	# a song note's export goes up as its YouTube card says (nothing without one); a Sound's song is made for the export
 	# where no file plays (a composed one, heard live as it is made)
 	var hooks := {"upload_provider": Callable(panel, &"upload_meta"), "show_provider": Callable(panel, &"show_plan"),
@@ -707,8 +711,6 @@ func _open_note_panel(path: String) -> void:
 	if panel.call(&"has_sound"):
 		hooks.merge({"take_provider": Callable(panel, &"export_song"), "take_ready": Callable(panel, &"can_export_song")})
 	_hand_exporter(hooks)
-	_feedback = _chrome.attach_feedback()
-	_entered_mode()
 
 
 ## A note's song, loaded and waiting at its start (a note opens stopped; the transport plays it).

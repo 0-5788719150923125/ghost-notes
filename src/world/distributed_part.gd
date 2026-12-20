@@ -142,15 +142,40 @@ static func distributions_kept(reply: String, adds: Variant, card: Variant = {},
 	for m: Dictionary in PropMakes.members_of(adds if adds is Array else []):
 		keys.append(String(m["key"]))
 	keys.append_array(PackedStringArray(PropMakes.common().keys()))
-	var place := SharedPlace.whole(d, [], {}, 0, String(dir) if dir is String else "")
+	var home := String(dir) if dir is String else ""
+	var place := SharedPlace.whole(TrueLengths.drawn(d, home), [], {}, 0, home)
 	for k: String in place["makes"]:
 		keys.append(k)
 	var wrong := Distribution.problems(place["file"], keys, DistributionsCard.sets_of(DataPath.record(card)))
+	# (one set in a place drawn by hand with no scale is in that place's own lengths, its model's)
+	if TrueLengths.scale_of(d, home) == 0.0 and not (d as Dictionary).get("set_in") is Dictionary:
+		wrong.insert(0, Rules.say("table/distributor.no_scale"))
+	for k in _toys(d, adds):
+		wrong.append(Rules.say("table/distributor.toy", {"row": k}))
 	if place.has("lacks"):
 		wrong.insert(0, String(place["lacks"]))
 	if not wrong.is_empty():
 		return {"error": Rules.say("table/distributor.wrong", {"problems": "\n".join(wrong.slice(0, 12))})}
 	return d
+
+
+# The rows of reply `d` whose law says nothing of how large its copies are, though their things are designed for this episode and
+# drawn as small models: in a place larger than life's own size they would stand a few centimeters tall.
+static func _toys(d: Dictionary, adds: Variant) -> PackedStringArray:
+	var out := PackedStringArray()
+	if TrueLengths.scale_of(d) <= 1.0 or not d.get("distributions") is Array:
+		return out
+	var own := PropMakes.members_of(adds if adds is Array else []).map(func(m: Dictionary) -> String: return String(m["key"]))
+	for r: Variant in d["distributions"]:
+		var row := DataPath.record(r)
+		var law: Array = row["law"] if row.get("law") is Array else []
+		var members: Array = row["members"] if row.get("members") is Array else []
+		if law.any(func(t: Variant) -> bool: return String(DataPath.record(t).get("name", "")) in ["w", "h", "d", "size"]) \
+				or String(DataPath.record(row.get("layout")).get("use", "")) in ["strung", "across"]:
+			continue
+		if members.any(func(m: Variant) -> bool: return String(DataPath.record(m).get("thing", "")) in own):
+			out.append(String(row.get("key", "")))
+	return out
 
 
 ## What each distribution may be written with, as its writer is told: every layout with its numbers and the names it hands, every
@@ -195,7 +220,7 @@ static func language(card: Variant = {}) -> String:
 	var band: Dictionary = Ribbon.SCHEMA["fields"]
 	var common := PropMakes.common()
 	return Rules.say("table/distributor.language", {"layouts": layouts, "common": common.keys().map(func(k: String) -> Dictionary:
-			return {"key": k, "line": common[k]}), "course_fields": each.call(Courses.ROW),
+			return {"key": k, "line": common[k], "size": "" if is_equal_approx(PropMakes.life_of(k), 1.0) else Measure.number(Measure.rounded(PropMakes.life_of(k), 3))}), "course_fields": each.call(Courses.ROW),
 		"road_fields": each.call(RoadStrips.SCHEMA),
 			"footing_fields": each.call((Distribution.ROW["fields"] as Dictionary)["footing"]),
 		"light_fields": each.call(RowLights.SCHEMA), "wander_fields": each.call(Wanders.SCHEMA),
@@ -273,6 +298,11 @@ func what_stands() -> Dictionary:
 	return stood
 
 
+# The city lit as the Environment card says, its lengths what stands draws them at.
+func _light_city() -> void:
+	_lights.lit(Surroundings.city_lights_of(_env, stood.get("city_lights", {}), float(stood.get("scale", 0.0))), _env.get("lights", {}))
+
+
 ## The ribbon the world is bent onto, null where its ground is level.
 func ribbon_under() -> Ribbon:
 	return stood.get("ribbon") as Ribbon if not stood.is_empty() else null
@@ -319,7 +349,7 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	# its lights as the Environment card has them, at once
 	if changed.has("environment") or _env.is_empty():
 		_env = Surroundings.sanitize(doc.get("environment", {}))
-		_lights.lit(Surroundings.city_lights_of(_env), _env.get("lights", {}))
+		_light_city()
 	if changed.has(DistributionsCard.KEY):
 		_card = DataPath.record(doc.get(DistributionsCard.KEY))
 		_due = true
@@ -439,8 +469,9 @@ func _build(path: String, plan: String, makes: Dictionary, seed: int) -> void:
 	var made := func() -> void:
 		var city := built(path, plan, makes, seed, role, tiers, DataPath.record(card.get("sets")),
 			DataPath.record(card.get("rows")), routines)
-		var said: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-		city["tolls"] = Tolls.of(Soundscape.of_table({"sound": SoundField.sounds_of(said, seed, {Routines.TUNED: routines})},
+		var said: Variant = TrueLengths.read(path)
+		city["tolls"] = Tolls.of(Soundscape.of_table({"sound": SoundField.sounds_of(said, seed,
+			{Routines.TUNED: TrueLengths.tuned(routines, said)})},
 			seed)["sound"], seed)
 		_drop_lock.lock()
 		box["city"] = city
@@ -463,7 +494,8 @@ func _build(path: String, plan: String, makes: Dictionary, seed: int) -> void:
 ## box, count, problems}`. A worker's.
 static func built(path: String, plan: String, makes: Dictionary, seed: int, role := "member", tiers_key := "land",
 		own_sets: Dictionary = {}, how: Dictionary = {}, routines: Dictionary = {}) -> Dictionary:
-	var file: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	var file: Variant = TrueLengths.read(path)
+	routines = TrueLengths.tuned(routines, file)
 	var plan_d: Variant = JSON.parse_string(FileAccess.get_file_as_string(plan)) if FileAccess.file_exists(plan) else null
 	var adds: Array = (plan_d as Dictionary).get("adds", []) if plan_d is Dictionary \
 		and (plan_d as Dictionary).get("adds") is Array else []
@@ -716,7 +748,8 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 		framed = AABB(Vector3(look.position.x, framed.position.y, look.position.y),
 			Vector3(look.size.x, framed.size.y, look.size.y))
 	var out := {"root": root, "box": box, "framed": framed, "count": count, "problems": problems,
-		"clouds": clouds_of(file), "air": AirField.under(AirField.elements_of(file, seed), sky), "glow": glow_of(placed, framed)
+		"clouds": clouds_of(file), "scale": TrueLengths.scale_of(file), "fireworks": said_of(file, "fireworks"),
+		"city_lights": said_of(file, "city_lights"), "air": AirField.under(AirField.elements_of(file, seed), sky), "glow": glow_of(placed, framed)
 			if ribbon == null else {},
 		"skyline": Skyline.of(lows, highs, framed, framed.position.y) if ribbon == null else Skyline.along(ribbon, framed.size.y),
 			"streets": streets_of(placed, framed.position.y, land)}
@@ -788,6 +821,12 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 static func clouds_of(file: Variant) -> Dictionary:
 	var seen: Variant = (file as Dictionary).get("seen") if file is Dictionary else null
 	return Cumulus.said((seen as Dictionary).get("clouds")) if seen is Dictionary else {}
+
+
+## What [param file] says of its fireworks or its city's lights ([param kind]), where the Environment card does not.
+static func said_of(file: Variant, kind: String) -> Dictionary:
+	var seen: Variant = (file as Dictionary).get("seen") if file is Dictionary else null
+	return Surroundings.said_of(kind, (seen as Dictionary).get(kind)) if seen is Dictionary else {}
 
 
 ## What the cameras of [param file] go round (m, x then z), as its world's `look` says; no area where it says nothing.
@@ -927,7 +966,7 @@ static func _torn_in(node: MeshInstance3D, land: Landform) -> void:
 		part.mesh = meshes[k]
 		part.material_override = node.material_override
 		if k % 3 == 1:
-			part.set_instance_shader_parameter("trodden", 0.0)
+			ScenePack.tell_itself(part, "trodden", 0.0)
 		if k % 3 == 2:
 			var mat := ShaderMaterial.new()
 			mat.shader = TORN_SHADER
@@ -1330,7 +1369,7 @@ func _put(city: Dictionary) -> void:
 	if not city.is_empty() and format.world_root != null:
 		format.world_root.add_child(city["root"])
 		_lights.laid(city["root"], city.get("streets", []), _seed)
-		_lights.lit(Surroundings.city_lights_of(_env), _env.get("lights", {}))
+		_light_city()
 	_lay_floor()
 	var env := format.part_by("environment")
 	if env != null and env.has_method("redress"):

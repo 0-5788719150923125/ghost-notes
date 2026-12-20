@@ -82,6 +82,17 @@ from its gates and roads, forks them, stops them where they meet and fills what 
 leaves (`Crown`), the land has water at one level, and the sky's clouds shade the land as they drift (`ShowState`, one small
 picture every material reads). A sky may become another over its show (`later`).
 
+**A coast.** A course with a `sea` has the land fall away under the water on that side of it, in cliffs and coves (`Landform`).
+
+**One place, two episodes.** An episode whose plan says `set_in` stands in another's place, and adds and leaves out what it says
+(`SharedPlace`).
+
+**Ways through it.** `world.passes` writes the camera's own ways (`Passes`): along a path, down the laid street nearest a place, round a
+form, each taking over where it says.
+
+**Things that move and live there.** A row's `cycle` takes its copies through the same moves over and over (`Cycled`); figures stand,
+lie, wander and do their `acts` (`LivingFigures`, `Wanders`), many at once in fewer faces.
+
 **Routines.** What goes on in a place over and over is a file of data/routines/ with a contract (`Routines`): what it `does`
 (travel, rise, turn, wake, ring, or fly, the small agents'), and its numbers. A file's `routines` runs them on its rows by
 key; the Routines card lists them, each on or off, changed for another of its kind or tuned, and "+ Add" offers what each row can
@@ -145,6 +156,8 @@ deeper than a cutting, and climb what is steeper. A ribbon's grid
 of streets is graded too, and stops being cut where the land is steeper than a street goes. A road never goes round a hill.
 
 ## The author's to judge
+- Seven places drawn by hand, each in its own light: Arcadia Bay's way in from the country and its coast, Arkham, Savannah Cabanas,
+  Panopticon, Innerstanding, Vitamin R, Tre of Life, and U-TOE-PIA with nobody speaking.
 - The ways: how large the squares are (a `grown` city's `squares`), how deep a road is cut before it has a tunnel (`Grades.CUT`), the
   portals' look, how low a bridge over shallow water sits.
 - The suns down a ribbon's coil (`world.ribbon.suns`, [AxisSuns]): their size, their color, how far apart, how brightly they light the ground.

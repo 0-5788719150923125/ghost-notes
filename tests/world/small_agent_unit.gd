@@ -24,10 +24,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   routine there is not is a problem the loader says).
 
 const SEEDS := 60
-## A note's three dragons, as it keeps them.
-const DRAGONS := [{"name": "Dragon", "seed": 638567, "color": "#f2b631", "mane_color": "#d8322b"},
-	{"name": "Dragon 2", "seed": 893527, "color": "#d8322b", "mane_color": "#1fae7c"},
-	{"name": "Dragon 3", "seed": 819242, "color": "#1fae7c", "mane_color": "#f2b631"}]
+## A note's three dragons, as it keeps them, how fast and high each flies said.
+const DRAGONS := [{"name": "Dragon", "seed": 638567, "speed": 35.0, "height": 41.0, "color": "#f2b631", "mane_color": "#d8322b"},
+	{"name": "Dragon 2", "seed": 893527, "speed": 37.5, "height": 43.0, "color": "#d8322b", "mane_color": "#1fae7c"},
+	{"name": "Dragon 3", "seed": 819242, "speed": 42.5, "height": 45.0, "color": "#1fae7c", "mane_color": "#f2b631"}]
 ## The values each draws, in this order, then its weights in its kind's order of routines.
 const NUMBERS := ["length", "girth", "head", "speed", "height", "often", "stay", "wander", "glow", "wave"]
 const VALUES := [[31.0, 0.91, 0.92, 35.0, 41.0, 136.0, 12.5, 0.35, 1.15, 0.5, 3.7, 1.0, 2.3, 1.5, 1.1, 1.0, 2.7],
@@ -93,9 +93,9 @@ func _drawn() -> void:
 
 
 func _clean() -> void:
-	var a := SmallAgent.clean({"name": "  Long  ", "seed": 4, "length": 999.0, "horns": -2.0, "color": "not a color",
+	var a := SmallAgent.clean({"name": "  Long  ", "seed": 4, "length": 1.0e7, "horns": -2.0, "color": "not a color",
 		"maker": "no such", "shape": 3, "locked": true, "visit": 50.0})
-	_ok(is_equal_approx(float(a["length"]), 150.0) and is_equal_approx(float(a["horns"]), 0.0) and not a.has("color")
+	_ok(is_equal_approx(float(a["length"]), 100000.0) and is_equal_approx(float(a["horns"]), 0.0) and not a.has("color")
 		and not a.has("maker") and not a.has("shape") and a["name"] == "Long" and a["locked"] == true
 		and is_equal_approx(float(a["visit"]), float(SmallAgent.kind(SmallAgent.KIND)["weighs"]["most"])),
 		"a value past its bounds is held to them; a value it cannot have and a key it has not are left out (%s)" % str(a))

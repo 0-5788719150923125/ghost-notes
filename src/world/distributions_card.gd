@@ -199,7 +199,7 @@ func _file() -> Dictionary:
 
 
 static func _parsed(path: String) -> Variant:
-	return JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return TrueLengths.read(path)
 
 
 # --- drawing --------------------------------------------------------------------------------------
@@ -241,11 +241,12 @@ func _small_agents() -> int:
 func _draw_rows(file: Dictionary, small: int) -> void:
 	_clear(_rows_box)
 	var rows := Distribution.rows_of(file)
+	var scale := TrueLengths.scale_of(file)
 	var sets := sets_in(file, sets_of(_block))
 	for row: Dictionary in rows:
 		var key := String(row["key"])
 		var e := EntryCard.of(Entry.new("row:" + key, String(row["label"]) if not String(row["label"]).is_empty() else key,
-			row_line(row), "One of the episode's distributions: copies laid out and each made its own."), _open)
+			row_line(row, scale), "One of the episode's distributions: copies laid out and each made its own."), _open)
 		e.fill_on_open(func() -> void: e.options.add_child(_row_form(row, sets)))
 		_rows_box.add_child(e)
 	if small > 0:
@@ -322,9 +323,46 @@ static func lights(row: Dictionary) -> bool:
 		return t is Dictionary and String((t as Dictionary).get("name", "")) in ["glow", "lit"])
 
 
-## Row [param row]'s line: how it is laid, and what its parts are colored from.
-static func row_line(row: Dictionary) -> String:
+## How many times the copies of a row are drawn to tell how tall they come ([method tall_of]).
+const TALL_TRIES := 64
+
+
+## How tall the copies of [param row] stand in a place at [param scale], said ("11 to 15 m tall"); "" where it is their ground's to
+## say, or their layout's.
+static func tall_of(row: Dictionary, scale: float) -> String:
+	for t: Variant in row.get("law", []):
+		var term := DataPath.record(t)
+		if String(term.get("name", "")) != "h":
+			continue
+		var names := Formula.names_in(String(term.get("formula", "")))
+		for n in names:
+			if not n.begins_with("r") or not n.substr(1).is_valid_int():
+				return ""
+		var made := Formula.compile(String(term["formula"]), names)
+		if not bool(made["ok"]):
+			return ""
+		var r := Roll.rng(1, "tall")
+		var lo := INF
+		var hi := -INF
+		for i in TALL_TRIES:
+			var at := {}
+			for n in names:
+				at[n] = r.randf()
+			var h := float(Formula.run(made["code"], at))
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+		var by := scale / 100.0 if scale > 0.0 else 1.0
+		return Measure.span(lo * by, hi * by, 2) + " tall"
+	return ""
+
+
+## Row [param row]'s line: how it is laid, how tall its copies stand in a place at [param scale], and what its parts are colored
+## from.
+static func row_line(row: Dictionary, scale := 0.0) -> String:
 	var out := PackedStringArray([String((row["layout"] as Dictionary).get("use", ""))])
+	var tall := tall_of(row, scale)
+	if not tall.is_empty():
+		out.append(tall)
 	var tiles: Array = row.get("tiles", [])
 	if tiles.size() == 2:
 		out.append("%d tiles out" % int(tiles[1]))

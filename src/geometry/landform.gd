@@ -21,7 +21,8 @@ class_name Landform
 ## ON A RIBBON ([Ribbon]: [method of] told the strip it is) it is as long as the strip and no wider, its grid even, its ground
 ## risen toward both edges as its `rims` say ([constant RIMS]).
 ##
-## WATER (`water`, [constant WATER]) lies at one level over all of it, wherever the land is lower; a course may cut its bed.
+## WATER (`water`, [constant WATER]) lies at one level over all of it, wherever the land is lower; a course may cut its bed, and
+## one that is a coast (its `sea`) has the land fall away under it on that side, in cliffs and coves ([method _coast]).
 ##
 ## TORN (`torn`, [TornLand]): where a piece of it was lifted out of the ground, the crater it left and the piece that hangs over
 ## it. What stands in a crater stands on its shelves and its floor; [method aboard] is the land as one standing on the piece has
@@ -344,7 +345,7 @@ static func of(raw: Variant, seed: int, city := 300.0, tiles := 0.0, courses: Ar
 		l.wind = WIND
 	var shaping: Array[Courses.Line] = []
 	for c in courses:
-		if float(c.spec.get("rise", 0.0)) != 0.0 or float(c.spec.get("cut", 0.0)) > 0.0:
+		if float(c.spec.get("rise", 0.0)) != 0.0 or float(c.spec.get("cut", 0.0)) > 0.0 or c.is_coast():
 			shaping.append(c)
 	l._work(seed, city, shaping, least)
 	l._tear(seed)
@@ -467,7 +468,12 @@ func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -
 	near_low = INF
 	near_high = -INF
 	var level := float((spec["water"] as Dictionary)["level"]) if spec.has("water") else 0.0
-	var told: Array = courses.map(func(c: Courses.Line) -> Array: return [c, float(c.spec["wide"]) * 0.5, float(c.spec["ease"]),
+	var coasts := courses.filter(func(c: Courses.Line) -> bool: return c.is_coast())
+	var ragged := FastNoiseLite.new()
+	ragged.seed = (seed + 907) & 0x7FFFFFFF
+	ragged.fractal_octaves = 4
+	ragged.frequency = 1.0
+	var told: Array = courses.filter(func(c: Courses.Line) -> bool: return not c.is_coast()).map(func(c: Courses.Line) -> Array: return [c, float(c.spec["wide"]) * 0.5, float(c.spec["ease"]),
 		float(c.spec["rise"]), float(c.spec["cut"])])
 	for j in rows:
 		for i in grid:
@@ -511,6 +517,8 @@ func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -
 				h += float(c[3]) * (1.0 - own)
 				if float(c[4]) > 0.0:
 					h = lerpf(minf(h, level - float(c[4]) * (1.0 - 0.6 * pow(minf(aside / maxf(half, 0.1), 1.0), 2.0))), h, own)
+			for c: Courses.Line in coasts:
+				h = _coast(h, p, c, level, ragged)
 			h = maxf(h, least)
 			if ranges != null:
 				_plain[j * grid + i] = h
@@ -522,6 +530,23 @@ func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -
 			if near <= 0.0 or maxf(absf(p.x), absf(p.y)) <= near:
 				near_low = minf(near_low, h)
 				near_high = maxf(near_high, h)
+
+
+# How high ground `h` at `p` is with the sea of coast `c` at its foot, the water at `level`: raised to its brink on the land's
+# side, fallen to the sea's bed on the other, its line broken into headlands and coves by `ragged`.
+static func _coast(h: float, p: Vector2, c: Courses.Line, level: float, ragged: FastNoiseLite) -> float:
+	var out := c.out_to_sea(p)
+	var ease := float(c.spec["ease"])
+	if out < -ease - 60.0:
+		return h
+	# (the noise lies within -0.5 and 0.5 for nearly all of it)
+	var cove := smoothstep(-0.16, 0.16, ragged.get_noise_2d(p.x / 210.0, p.y / 210.0) + (float(c.spec["beach"]) - 0.5) * 0.7)
+	out += ragged.get_noise_2d(p.x / 70.0 + 40.0, p.y / 70.0) * 52.0 + cove * 18.0
+	var brink := level + lerpf(float(c.spec["cliff"]) * (1.0 + ragged.get_noise_2d(p.x / 120.0, p.y / 120.0 + 90.0)), 1.5, cove)
+	var ashore := lerpf(brink, h, smoothstep(0.0, ease, -out))
+	var bed := level - lerpf(2.0, maxf(float(c.spec["cut"]), 3.0), smoothstep(0.0, 240.0, out))
+	var face := lerpf(float(c.spec["face"]), 46.0, cove)
+	return lerpf(ashore, bed, smoothstep(0.0, face, out))
 
 
 ## The [Field] shape [param name] takes at a hill's size 1, its noise seeded by [param seed], as broken as [param rough].

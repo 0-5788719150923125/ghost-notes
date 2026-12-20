@@ -6,8 +6,9 @@ the transport and everything that writes. Frozen for good or ended, the stage is
 was, the window's frames never more than a quarter second apart (`tests/app/stage_process_check.gd`). The Graphics panel has the
 choice, on unless turned off.
 
-**Next.** Step 5's last: single cards that take 100-250 ms to make or to be told their block (the Episodes card, the table's and
-the camera's blocks) still hold the window for that long as a note opens. Then step 6.
+**Next.** A card that is slow to make or to be told its block still holds the window as a note opens: the Episodes and camera
+cards, the first score of a composed Sound (`SoundCard.score`, pure, so it can go to a worker). A note's panel is built over
+frames by [Spread], a card at a time.
 
 **For the author to judge.** Whether the picture and the sound are together by eye and ear; whether a card's change reaches the show
 as soon as it did (what is not a show setting goes over as the note is saved, about a second).
@@ -43,7 +44,9 @@ worst), on threads at both ends, while an export runs. Read off the graphics car
 4. **What is done on the picture** - done: the look-over, a thing picked, the free look, the set from above.
 5. **The rest that holds the front up**, found by a watch on its own frames: whatever in it takes over 30 ms goes to a worker or to
    the stage.
-6. **The switch goes**, and [Successor] becomes the front starting another stage.
+6. **New code without a restart** - done: F5 puts a fresh window and its stage in the place of both ([Successor]), since a fresh
+   stage alone would leave the panels on the old code. The Graphics panel keeps the choice of one process: that way of running is
+   kept for where no process can be started, so it costs nothing to offer.
 
 ## Where it cannot be
 

@@ -190,11 +190,12 @@ static func offered(fields: Dictionary) -> Dictionary:
 
 
 ## The values of block [param spec]'s Fireworks in use (made safe, [method Surroundings.sanitize]) with the element's number as
-## `seed`; {} where it has none.
-static func fireworks_of(spec: Dictionary) -> Dictionary:
+## `seed`, as a place at [param scale] that says [param said] of them draws them ([method Surroundings.staged]); {} where it has
+## none.
+static func fireworks_of(spec: Dictionary, said := {}, scale := 0.0) -> Dictionary:
 	for el: Variant in Surroundings.in_use(spec):
 		if String((el as Dictionary)["kind"]) == "fireworks":
-			var v := Surroundings.values_of(el)
+			var v := Surroundings.values_of(Surroundings.staged(el, said, scale))
 			v["seed"] = int((el as Dictionary)["seed"])
 			return v
 	return {}

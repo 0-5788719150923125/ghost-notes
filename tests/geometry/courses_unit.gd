@@ -35,6 +35,12 @@ func _init() -> void:
 	for s in range(400, 4000, 50):
 		strays = maxf(strays, absf(wall.off(s) - wall.off(4000.0)))
 	_ok(strays > 20.0, "past its last place it wanders (%.0f cm)" % strays)
+	var shore := {"key": "coast", "at": [-300, 0], "turn": 90, "sea": "right"}
+	var down := Courses.of([{"key": "road", "road": 5}, shore], 7)[0]
+	var runs := down.within(-1.0, 1000.0, 5.0)
+	_ok(runs.size() == 1 and runs[0][0].x > -300.0 and runs[0][0].x < -200.0 and runs[0][runs[0].size() - 1].x > 990.0,
+		"a road ends where it comes to the sea, and goes on inland")
+	_ok(Courses.of([{"key": "road", "road": 5}], 7)[0].within(-1.0, 1000.0, 5.0)[0][0].x < -990.0, "(with no sea it goes on)")
 	var straight := Courses.of([{"key": "wall", "at": [0, 5]}], 7)[0]
 	_ok(straight.point(900.0).is_equal_approx(Vector2(900.0, 5.0)), "the control: with no wander it runs straight")
 	var met := Courses.crossings(wall, cs[1].line(-1500.0, 1500.0))

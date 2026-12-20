@@ -73,4 +73,5 @@
 			{"shape": "tube", "material": "wood", "path": [[7, -30, -45], [7, 3.5, -45]], "radii": [1.2, 1.2], "sides": 5},
 			{"shape": "tube", "material": "wood", "path": [[7, -30, -15], [7, 3.5, -15]], "radii": [1.2, 1.2], "sides": 5},
 			{"shape": "tube", "material": "wood", "path": [[7, -30, 15], [7, 3.5, 15]], "radii": [1.2, 1.2], "sides": 5},
-			{"shape": "tube", "material": "wood", "path": [[7, -30, 45], [7, 3.5, 45]], "radii": [1.2, 1.2], "sides": 5}]}}
+			{"shape": "tube", "material": "wood", "path": [[7, -30, 45], [7, 3.5, 45]], "radii": [1.2, 1.2], "sides": 5}]},
+	"unit": 0.05}

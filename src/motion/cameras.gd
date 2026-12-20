@@ -48,7 +48,7 @@ const REGISTRY := {
 		}},
 	"dice": {"format": "table", "label": "Dice", "blurb": "Eases in on the dice as they land, from over the shoulder of whoever threw them, and back out once the words go on.",
 		"fields": {
-			"far": {"label": "Distance (cm)", "type": "centimeters", "min": 15.0, "max": 120.0, "step": 1.0, "default": 48.0,
+			"far": {"label": "Distance", "type": "centimeters", "min": 15.0, "max": 120.0, "step": 1.0, "default": 48.0,
 				"blurb": "How far from the dice it comes to rest."},
 			"holds": {"label": "Holds (s)", "type": "seconds", "max": 8.0, "default": 1.6,
 				"blurb": "How long it stays on the dice after they stop."},
@@ -65,9 +65,9 @@ const REGISTRY := {
 		}},
 	"march": {"format": "table", "label": "Marching", "blurb": "Low and close on the model, beside a figure as it walks across it: what the party sees as it goes, under the words.",
 		"fields": {
-			"low": {"label": "Height (cm)", "type": "centimeters", "min": 1.0, "max": 30.0, "default": 4.5,
+			"low": {"label": "Height", "type": "centimeters", "min": 1.0, "max": 30.0, "default": 4.5,
 				"blurb": "How high over the ground the lens is: 3-5 is a figure's own eye line."},
-			"back": {"label": "Behind (cm)", "type": "centimeters", "min": 5.0, "max": 80.0, "step": 1.0, "default": 20.0,
+			"back": {"label": "Behind", "type": "centimeters", "min": 5.0, "max": 80.0, "step": 1.0, "default": 20.0,
 				"blurb": "How far behind and beside the walkers it follows."},
 			"side": {"label": "Beside", "type": "number", "min": -2.0, "max": 2.0, "step": 0.05, "default": 0.45,
 				"blurb": "How far round to their side it stands: 0 straight behind, 1 square to their right, -1 their left, 2 or -2 ahead of them, looking back at them as they come."},
@@ -80,9 +80,9 @@ const REGISTRY := {
 		}},
 	"seat": {"format": "table", "label": "Their seat", "blurb": "Moves round the table to whoever's turn it is and looks from where they sit, over their shoulder: their roll seen from their side.",
 		"fields": {
-			"height": {"label": "Height (cm)", "type": "centimeters", "min": 15.0, "max": 120.0, "step": 1.0, "default": 46.0,
+			"height": {"label": "Height", "type": "centimeters", "min": 15.0, "max": 120.0, "step": 1.0, "default": 46.0,
 				"blurb": "How high over the table: a person sitting has their eyes about 45 cm over it."},
-			"back": {"label": "Behind (cm)", "type": "centimeters", "max": 80.0, "step": 1.0, "default": 22.0,
+			"back": {"label": "Behind", "type": "centimeters", "max": 80.0, "step": 1.0, "default": 22.0,
 				"blurb": "How far back from the table's edge it stands."},
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 12.0, "max": 70.0, "default": 30.0,
 				"blurb": "How much it takes in, up the frame."},
@@ -94,9 +94,9 @@ const REGISTRY := {
 	"drift": {"format": "table", "label": "Drifting",
 		"blurb": "Circles the model slowly while nothing else wants the moment: long narration over the land itself.",
 		"fields": {
-			"height": {"label": "Height (cm)", "type": "centimeters", "min": 5.0, "max": 200.0, "step": 1.0, "default": 60.0,
+			"height": {"label": "Height", "type": "centimeters", "min": 5.0, "max": 200.0, "step": 1.0, "default": 60.0,
 				"blurb": "How high over the table it circles."},
-			"reach": {"label": "Distance (cm)", "type": "centimeters", "min": 20.0, "max": 400.0, "step": 1.0, "default": 165.0,
+			"reach": {"label": "Distance", "type": "centimeters", "min": 20.0, "max": 400.0, "step": 1.0, "default": 165.0,
 				"blurb": "How far from the model's middle."},
 			"speed": {"label": "Speed (°/s)", "type": "number", "min": 0.1, "max": 12.0, "step": 0.1, "default": 1.6,
 				"blurb": "How fast it goes round."},
@@ -187,10 +187,10 @@ const REGISTRY := {
 				"blurb": "How long its Transition to the next camera takes, eased: 0 a cut."},
 			"core": {"label": "Near the middle", "type": "fraction", "min": 0.05, "step": 0.05, "default": 0.5,
 				"blurb": "How near the city's middle its street runs: 0.5 one in the middle half; which one is drawn by the episode's number."},
-			"height": {"label": "Height (cm)", "type": "centimeters", "min": 0.1, "max": 20.0, "default": 4.0,
-				"blurb": "How high over the street the lens is, on the model: low, it is among the street's lights and in its fog; higher, over them, the street runs off clear between the towers."},
-			"speed": {"label": "Speed (cm/s)", "type": "number", "min": 0.0, "max": 10.0, "step": 0.05, "default": 0.6,
-				"blurb": "How fast it drifts along the street, on the model; it stops short of the street's end."},
+			"height": {"label": "Height", "type": "length", "min": 0.001, "default": 4.0,
+				"blurb": "How high over the street the lens is (4 m in a place at a scale of 100; unset, it goes with its place's): low, it is among the street's lights and in its fog; higher, over them, the street runs off clear between the towers."},
+			"speed": {"label": "Speed", "type": "speed", "default": 0.6,
+				"blurb": "How fast it drifts along the street; it stops short of the street's end."},
 			"rise": {"label": "Looks up (°)", "type": "degrees", "min": -30.0, "max": 60.0, "default": 8.0,
 				"blurb": "How far up from level it looks: more takes in the towers' tops."},
 			"miniature": {"label": "Miniature", "type": "fraction", "step": 0.05, "default": 0.2,
@@ -210,15 +210,15 @@ const REGISTRY := {
 				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, flown from here to there, or fading to black and back. A Transition over of 0 is a cut."},
 			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
 				"blurb": "How long its Transition to the next camera takes, eased: 0 a cut."},
-			"along": {"label": "Begins at (cm)", "type": "centimeters", "min": -20000.0, "max": 20000.0, "default": -300.0,
+			"along": {"label": "Begins at", "type": "length", "min": -100000.0, "slide": [-20000.0, 20000.0], "default": -300.0,
 				"blurb": "How far along the ribbon from its middle it begins, below 0 the other way."},
-			"speed": {"label": "Speed (cm/s)", "type": "number", "min": -60.0, "max": 60.0, "step": 0.5, "default": 9.0,
-				"blurb": "How fast it flies along, on the model; below 0 the other way."},
-			"height": {"label": "Height (cm)", "type": "centimeters", "min": -800.0, "max": 800.0, "default": 60.0,
-				"blurb": "How high over the ground it flies, on the model; below 0 out over its back, so far off its outer face."},
-			"side": {"label": "Aside (cm)", "type": "centimeters", "min": -800.0, "max": 800.0, "default": 0.0,
+			"speed": {"label": "Speed", "type": "speed", "min": -100000.0, "slide": [-60.0, 60.0], "step": 0.5, "default": 9.0,
+				"blurb": "How fast it flies along; below 0 the other way."},
+			"height": {"label": "Height", "type": "length", "min": -100000.0, "slide": [-800.0, 800.0], "default": 60.0,
+				"blurb": "How high over the ground it flies; below 0 out over its back, so far off its outer face."},
+			"side": {"label": "Aside", "type": "length", "min": -100000.0, "slide": [-800.0, 800.0], "default": 0.0,
 				"blurb": "How far to the right of the ribbon's middle line it flies (left below 0)."},
-			"ahead": {"label": "Looks ahead (cm)", "type": "centimeters", "min": 10.0, "max": 1500.0, "default": 220.0,
+			"ahead": {"label": "Looks ahead", "type": "length", "min": 0.001, "slide": [10.0, 1500.0], "default": 220.0,
 				"blurb": "How far ahead of it along the ribbon the ground it looks at is: near, it looks down; far, along the ribbon as it climbs away."},
 			"miniature": {"label": "Miniature", "type": "fraction", "step": 0.05, "default": 0.2,
 				"blurb": "How much it looks like a tilt-shift photograph of a model: a narrow band in focus where it looks, everything nearer and farther soft. 0 sharp throughout."},
@@ -250,11 +250,11 @@ const REGISTRY := {
 		"kept": "What a `live` mark puts on a screen is this camera's picture.",
 		"blurb": "Stands back behind the chair and looks over it at the desk, never moving: its picture is what a `live` mark puts on a screen.",
 		"fields": {
-			"side": {"label": "Beside (cm)", "type": "centimeters", "min": -150.0, "max": 150.0, "step": 1.0, "default": 32.0,
+			"side": {"label": "Beside", "type": "centimeters", "min": -150.0, "max": 150.0, "step": 1.0, "default": 32.0,
 				"blurb": "How far to the right of the chair it stands (left below 0)."},
-			"height": {"label": "Height (cm)", "type": "centimeters", "min": 60.0, "max": 250.0, "step": 1.0, "default": 148.0,
+			"height": {"label": "Height", "type": "centimeters", "min": 60.0, "max": 250.0, "step": 1.0, "default": 148.0,
 				"blurb": "How high over the floor the lens is: a person standing has their eyes about 160 cm up."},
-			"back": {"label": "Behind (cm)", "type": "centimeters", "min": 60.0, "max": 400.0, "step": 1.0, "default": 195.0,
+			"back": {"label": "Behind", "type": "centimeters", "min": 60.0, "max": 400.0, "step": 1.0, "default": 195.0,
 				"blurb": "How far back from the desk it stands."},
 			"lens": {"label": "Lens (°)", "type": "degrees", "min": 12.0, "max": 90.0, "default": 46.0,
 				"blurb": "How much it takes in, up the frame."},
@@ -765,6 +765,21 @@ static func value(entry: Dictionary, key: String) -> float:
 	if v is float or v is int:
 		return float(v)
 	return float((fields[key] as Dictionary).get("default", 0.0))
+
+
+## [param list] as a place at [param scale] (true meters to a meter of its model, [TrueLengths]; 0, one that names none, as at 100)
+## is seen by it: the true lengths an entry sets, in the model's centimeters. One it does not set is the model's already: a
+## camera left alone stands as it does in a place of any size.
+static func staged(list: Array, scale: float) -> Array:
+	if scale <= 0.0 or scale == 100.0:
+		return list
+	return list.map(func(e: Dictionary) -> Dictionary:
+		var fields: Dictionary = Registry.field(REGISTRY, String(e.get("sort", "")), "fields", {})
+		var out := e.duplicate()
+		for k: Variant in e:
+			if fields.has(k) and String((fields[k] as Dictionary)["type"]) in ["length", "speed"]:
+				out[k] = float(e[k]) * 100.0 / scale
+		return out)
 
 
 ## Whether a camera of [param sort] has field [param key]: asked before [method value] by what is seen by cameras of several

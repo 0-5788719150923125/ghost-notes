@@ -35,7 +35,7 @@ static func whole(file: Variant, adds: Array, makes: Dictionary, seed: int, dir:
 	if bool(said["drawn"]):
 		return _drawn(own, said, dir, role)
 	var there := dir.get_base_dir().path_join(str(int(said["episode"])))
-	var base: Variant = _read(there.path_join("distributions.json"))
+	var base: Variant = TrueLengths.read(there.path_join("distributions.json"))
 	if base is Dictionary and DataPath.record((base as Dictionary).get("set_in")).get("drawn", false) == true:
 		base = whole(base, [], {}, 0, there, role)["file"]
 	if not base is Dictionary or not (base as Dictionary).get("distributions") is Array or there == dir \
@@ -65,7 +65,7 @@ static func whole(file: Variant, adds: Array, makes: Dictionary, seed: int, dir:
 
 # Episode `own`'s file over the place drawn for it, which may be set in another episode's itself.
 static func _drawn(own: Dictionary, said: Dictionary, dir: String, role: String) -> Dictionary:
-	var base: Variant = _read(dir.path_join(DRAWN))
+	var base: Variant = TrueLengths.read(dir.path_join(DRAWN))
 	if not base is Dictionary or not (base as Dictionary).get("distributions") is Array \
 			or DataPath.record((base as Dictionary).get("set_in")).get("drawn", false) == true:
 		own["lacks"] = "set_in: no place is drawn for this episode"
@@ -147,7 +147,7 @@ static func told(dir: Variant, direction: Variant) -> Array[Dictionary]:
 	var drawn: Variant = _read((dir as String).path_join(DRAWN))
 	if drawn is Dictionary:
 		return [_said("{\"drawn\": true", "",
-			DataPath.record(whole({"set_in": {"drawn": true}, "distributions": []}, [], {}, 0, dir)["file"]))]
+			_true(whole({"set_in": {"drawn": true}, "distributions": []}, [], {}, 0, dir)["file"], drawn, dir))]
 	var home := (dir as String).get_base_dir()
 	for name in DirAccess.get_directories_at(home):
 		var there := home.path_join(name)
@@ -158,9 +158,15 @@ static func told(dir: Variant, direction: Variant) -> Array[Dictionary]:
 			continue
 		var base := DataPath.record(_read(there.path_join("distributions.json")))
 		if base.has("set_in"):
-			base = DataPath.record(whole(base, [], {}, 0, there)["file"])
+			base = _true(whole(TrueLengths.drawn(base, there), [], {}, 0, there)["file"], base, there)
 		return [_said("{\"episode\": %d" % name.to_int(), title, base)]
 	return []
+
+
+# Place `stood`, as it is drawn, in the true lengths of the file `file` in the folder `dir` it was read from.
+static func _true(stood: Variant, file: Variant, dir: String) -> Dictionary:
+	var scale := TrueLengths.scale_of(file, dir)
+	return TrueLengths.written(DataPath.record(stood), scale) if scale > 0.0 else DataPath.record(stood)
 
 
 # Place `base`, named in `set_in` by `named`, as it is told: what stands there, its courses, its world and its land.

@@ -51,8 +51,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   Distributions card sets it (`DistributionsCard`, `CrowdCard`, `CrowdMix`: Level, Spread, Duck, a level per tier, which crowd, Roll), some of it walking by or coming and going
   (`CrowdMoves`), a corpus said by the episode's crowd among its lines; next, the crowd by ear, heard from where it stands,
   chapters.
-- **True size** (true_size.md) - not begun: every length stored as it truly is, shown in the unit that suits it, drawn on a stage by
-  its place's scale; stored in meters; first `Measure` (`core/`) and a scale for each place.
+- **True size** (true_size.md) - places and what is in the air are stored as they truly are and shown in the unit that suits them; left: a prop's own `unit`, known sizes told to agents, and places within places.
 - **City** (distributions.md) - many of a few props placed by layouts and laws, drawn by instancing, circled from above
   (`data/formats/city.json`, `DistributedPart`, `CirclingPart`), heard in a field of sounds (`SoundField`), seen through its air
   and standing on its land (`AirField`, `Landform`, fog in layers `FogLayers`), seen in turns (overhead, a district, a street:
@@ -60,7 +59,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   flicker, windows, beams); its second episode a village in a
   world of tiles (`Tiles`, `TieredProps`, `SkyField`, `ColorSets`), both judged by eye and ear; its third, "Learning Fields Hypothesis", a world on a
   ribbon with another seen through its back (`Ribbon`, `ThroughPart`), its stretches each with a weather (`Climes`: rain, wind and storms next, as weather is where the shows are going); what goes on in a place over and over is its Routines
-  card's (`Routines`, data/routines/); then `path`, light that spills, windows of a member's own and growth.
+  card's (`Routines`, data/routines/); six more places drawn and unjudged, one of them in another's place (`SharedPlace`); then `path`, light that spills,
+  windows of a member's own, and a place through time - broken, held still, run back, grown again (place_through_time.md).
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `TopPart`, `LaidBookPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
   the block's thickness and its section - the gutter, a thick book open near an end (`BoundSection`) - the leaves going over

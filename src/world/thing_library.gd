@@ -25,6 +25,10 @@ class_name ThingLibrary
 ## uses added under its own name, and renamed where the table has another of that name, so it looks the same on every table.
 ## A file from anywhere (one handed on, or edited by hand) comes in through [method sanitized], bounded as a made one is
 ## ([method Props.sanitize]).
+##
+## HOW LARGE IT IS IN LIFE: a version says what one centimeter of its drawing truly is (`unit`, meters), kept beside its parts and
+## never in them, so it changes nothing that is built or pictured; one that says none is drawn life-size ([constant LIFE]). A
+## person is shown its true size ([method size_said]); what builds it or draws it works in its centimeters.
 
 const SHELF := "things"
 ## What a thing keeps when it is kept: what it is, never where it stood or why.
@@ -39,6 +43,8 @@ const NOTE_MOST := 2000
 const EXPORT := ".prop.json"
 ## The field a version keeps the prop under in its folder's [KeptVersions]: `{thing, materials}`, the thing without its name.
 const PROP := "prop"
+## What a centimeter of a prop drawn life-size is, in meters.
+const LIFE := 0.01
 
 ## The shelf: a prop a folder of its versions, answering to every name it had (`aka`) too ([Library]). Each entry is read once
 ## for each time its file changes ([method _copy_held]); the listing is held and shared.
@@ -105,9 +111,9 @@ static func hash_of(thing: Dictionary, materials: Dictionary) -> String:
 
 ## Thing [param thing] kept with what [param materials] has of the ones its parts use, and [param line] saying what it is, made by
 ## [param by] as [param note] directed: a new prop, or a new version of the prop of its name, used; nothing where a prop holds it
-## already. A name another prop once had ([method rename]) is never taken over: it is kept under the next free one ("vase 2"). ""
-## kept, else why not.
-static func keep(thing: Dictionary, materials: Dictionary, line := "", by := "", note := "") -> String:
+## already. A name another prop once had ([method rename]) is never taken over: it is kept under the next free one ("vase 2").
+## [param unit] is what a centimeter of it truly is (meters, 0 unsaid). "" kept, else why not.
+static func keep(thing: Dictionary, materials: Dictionary, line := "", by := "", note := "", unit := 0.0) -> String:
 	var e := entry_of(thing, materials, line)
 	if e.is_empty():
 		return "a prop needs a name and a part to be kept"
@@ -121,13 +127,14 @@ static func keep(thing: Dictionary, materials: Dictionary, line := "", by := "",
 		(e["thing"] as Dictionary)["name"] = name
 	if read(name).is_empty():
 		e["versions"] = [{"thing": e["thing"], "materials": e["materials"], "hash": e["hash"], "by": by.left(100),
-			"note": note.strip_edges().left(NOTE_MOST), "made": int(Time.get_unix_time_from_system())}]
+			"note": note.strip_edges().left(NOTE_MOST), "made": int(Time.get_unix_time_from_system()), "unit": unit}]
 		return _write(e)
 	var why: Array = []
 	var i := add_version(name, thing, materials, note, by, why, -1, "", line)
 	if i < 0:
 		return "; ".join(PackedStringArray(why))
-	return use_version(name, i)
+	var err := say_unit(name, String(e["hash"]), unit) if unit > 0.0 else ""
+	return err if not err.is_empty() else use_version(name, i)
 
 
 static func _write(e: Dictionary) -> String:
@@ -147,6 +154,8 @@ static func _kept(e: Dictionary) -> Dictionary:
 		for k: String in ["name", "line"]:
 			if not String(vd[k]).is_empty():
 				kept[k] = vd[k]
+		if float(vd["unit"]) > 0.0:
+			kept["unit"] = vd["unit"]
 		(out["versions"] as Array).append(kept)
 	return out
 
@@ -260,7 +269,7 @@ static func read_file(path: String) -> Dictionary:
 		# on a table
 		vs.append({"thing": thing, "materials": mats, "hash": hash_of(thing, mats), "note": _said(vd, "note"),
 			"by": _said(vd, "by"), "made": int(vd["at"]) if (vd.get("at") is float or vd.get("at") is int) else 0,
-			"name": _said(vd, "name").strip_edges(), "line": _said(vd, "line").strip_edges()})
+			"name": _said(vd, "name").strip_edges(), "line": _said(vd, "line").strip_edges(), "unit": _unit(vd)})
 	if vs.is_empty():
 		return {}
 	var u: Variant = d.get("used")
@@ -270,7 +279,13 @@ static func read_file(path: String) -> Dictionary:
 		if d.get("aka") is Array else []
 	return {"name": name, "line": _said(d, "line"), "thing": (used["thing"] as Dictionary).duplicate(true),
 		"materials": (used["materials"] as Dictionary).duplicate(true), "hash": String(used["hash"]), "aka": aka,
-		"versions": vs, "at": at}
+		"versions": vs, "at": at, "unit": used["unit"]}
+
+
+## What one centimeter of [param d] (a version, or a prop handed on) says it truly is, in meters; 0 where it says nothing.
+static func _unit(d: Dictionary) -> float:
+	var u: Variant = d.get("unit")
+	return float(u) if (u is float or u is int) and is_finite(float(u)) and float(u) > 0.0 else 0.0
 
 
 ## Field [param k] of [param d] where it is words, else "".
@@ -287,12 +302,66 @@ static func kept_as(h: String) -> String:
 	return ""
 
 
+# --- how large one is in life --------------------------------------------------------------------------------------------
+
+# the shelf's listing the units were read of, and each version's, by its hash
+static var _units_of: Variant = null
+static var _units := {}
+static var _units_heard := {}
+static var _units_lock := Mutex.new()
+
+
+## What one centimeter of the prop, or the version of one, whose hash is [param h] truly is, in meters: [constant LIFE] for one that
+## says nothing or is neither kept nor heard of ([method hear_unit]).
+static func unit_of(h: String) -> float:
+	var all := shelf.entries()
+	_units_lock.lock()
+	if not is_same(all, _units_of):
+		_units = {}
+		for e: Dictionary in all:
+			for v: Dictionary in e.get("versions", []):
+				if _unit(v) > 0.0:
+					_units[String(v["hash"])] = _unit(v)
+		_units_of = all
+	var out := float(_units.get(h, _units_heard.get(h, LIFE)))
+	_units_lock.unlock()
+	return out
+
+
+## Prop [param e] (as [method sanitized] hands one), kept on no shelf - one shipped with the app - heard of for what its centimeters
+## truly are.
+static func hear_unit(e: Dictionary) -> void:
+	if e.has("hash") and _unit(e) > 0.0:
+		_units_lock.lock()
+		_units_heard[String(e["hash"])] = _unit(e)
+		_units_lock.unlock()
+
+
+## The size of the prop whose hash is [param h] as a person is shown it, in life: from [param drawn], its size as it is drawn
+## ([method PropStudio.size_text]).
+static func size_said(h: String, drawn: String) -> String:
+	return Measure.sides(drawn, unit_of(h))
+
+
+## Version [param h] (its hash) of the prop kept as [param name] said to be [param unit] meters in life a centimeter of it: "" done,
+## else why not.
+static func say_unit(name: String, h: String, unit: float) -> String:
+	var e := read(name)
+	var vs := versions_of(e)
+	for v: Dictionary in vs:
+		if String(v["hash"]) == h:
+			v["unit"] = Measure.rounded(unit) if unit > 0.0 else 0.0
+			e["versions"] = vs
+			return _write(e)
+	return "%s has no such version" % name
+
+
 # --- versions ------------------------------------------------------------------------------------------------------------
 
 ## Entry [param e]'s versions, oldest first: each `{thing, materials, hash, note, by, made, name, line}` - `note` the direction
 ## that made it from the one before ("" for the first), `by` who made it (an agent and its model), `made` when (unix seconds, 0
-## unknown), `name` and `line` what it is called and said to be where it says ("" where it takes the prop's). An entry never
-## refined has one, itself. [] for no entry.
+## unknown), `name` and `line` what it is called and said to be where it says ("" where it takes the prop's), `unit` what one
+## centimeter of it truly is (meters, 0 unsaid). An entry never refined has one, itself. [] for no entry.
 static func versions_of(e: Dictionary) -> Array:
 	if e.is_empty():
 		return []
@@ -310,11 +379,11 @@ static func versions_of(e: Dictionary) -> Array:
 			"by": String(vd.get("by", "")) if vd.get("by") is String else "", "made": int(vd.get("made", 0))
 				if (vd.get("made") is float or vd.get("made") is int) else 0,
 			"name": String(vd["name"]).strip_edges() if vd.get("name") is String else "",
-			"line": String(vd["line"]).strip_edges() if vd.get("line") is String else ""})
+			"line": String(vd["line"]).strip_edges() if vd.get("line") is String else "", "unit": _unit(vd)})
 	if out.is_empty():
 		out.append({"thing": (e["thing"] as Dictionary).duplicate(true),
 			"materials": (e["materials"] as Dictionary).duplicate(true),
-			"hash": String(e["hash"]), "note": "", "by": "", "made": 0, "name": "", "line": ""})
+			"hash": String(e["hash"]), "note": "", "by": "", "made": 0, "name": "", "line": "", "unit": _unit(e)})
 	return out
 
 
@@ -364,7 +433,8 @@ static func hashes_of(e: Dictionary) -> Array:
 ## from anywhere is, [method sanitized]), made by [param by] as [param note] directed, from version [param from] (-1 none). It is
 ## called [param called] and said to be [param said] where they are given (the prop takes them when it is used: [method
 ## use_version]), else what the version it came from is - and the versions before it that say nothing are given the prop's own, so
-## going back to one goes back to its name. The version used is left as it is. Its index, or -1 with [param why] told why not.
+## going back to one goes back to its name. It is as large in life as the version it came from. The version used is left as it is.
+## Its index, or -1 with [param why] told why not.
 static func add_version(name: String, thing: Dictionary, materials: Dictionary, note: String, by: String, why: Array = [],
 	from := -1,
 		called := "", said := "") -> int:
@@ -396,7 +466,7 @@ static func add_version(name: String, thing: Dictionary, materials: Dictionary, 
 				(v as Dictionary)["line"] = String(e["line"])
 	vs.append({"thing": made["thing"], "materials": made["materials"], "hash": String(made["hash"]),
 		"note": note.strip_edges().left(NOTE_MOST),
-		"by": by.left(100), "made": int(Time.get_unix_time_from_system()), "name": to_name, "line": to_line})
+		"by": by.left(100), "made": int(Time.get_unix_time_from_system()), "name": to_name, "line": to_line, "unit": _unit(was)})
 	e["versions"] = vs
 	e["at"] = at
 	var err := _write(e)
@@ -426,6 +496,7 @@ static func use_version(name: String, i: int) -> String:
 	(e["thing"] as Dictionary)["name"] = String(e["name"])
 	e["materials"] = (v["materials"] as Dictionary).duplicate(true)
 	e["hash"] = String(v["hash"])
+	e["unit"] = v["unit"]
 	e["versions"] = vs
 	e["at"] = i
 	return shelf.rename(was, String(e["name"]), _kept(e))
@@ -699,7 +770,10 @@ static func sanitized(d: Dictionary) -> Dictionary:
 	var mats: Dictionary = _bounded(d["materials"], 0) if d.get("materials") is Dictionary else {}
 	if (Props.sanitize({"things": [thing], "materials": mats}, [])["things"] as Array).is_empty():
 		return {}
-	return entry_of(thing, mats, String(d.get("line", "")).left(LINE_MOST) if d.get("line") is String else "")
+	var out := entry_of(thing, mats, String(d.get("line", "")).left(LINE_MOST) if d.get("line") is String else "")
+	if not out.is_empty() and _unit(d) > 0.0:
+		out["unit"] = _unit(d)
+	return out
 
 
 ## How deep what is kept of a thing may nest: a part in the deepest group a thing may have ([constant Props.MAX_DEPTH]: the

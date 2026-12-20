@@ -1,3 +1,3 @@
 {"line": "A firefly seen from far enough to be a point of light. 1 across as made: set size, and glow in its law. Parts: light.",
 	"materials": {"light": {"kind": "painted", "color": "#ffffff"}}, "name": "a firefly",
-	"thing": {"name": "firefly", "parts": [{"shape": "ball", "material": "light", "size": [1, 1, 1]}]}}
+	"thing": {"name": "firefly", "parts": [{"shape": "ball", "material": "light", "size": [1, 1, 1]}]}, "unit": 0.005}

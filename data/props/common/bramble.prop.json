@@ -550,4 +550,5 @@
 			{"shape": "tube", "material": "cane",
 				"path": [[16.58, 5.86, 24.34], [17.2, 7.85, 24.5]], "radii": [0.2, 0.02], "sides": 4, "smooth": false},
 			{"shape": "tube", "material": "cane",
-				"path": [[18.28, 2.6, 26.33], [17.97, 3.69, 26.18]], "radii": [0.2, 0.02], "sides": 4, "smooth": false}]}}
+				"path": [[18.28, 2.6, 26.33], [17.97, 3.69, 26.18]], "radii": [0.2, 0.02], "sides": 4, "smooth": false}]},
+	"unit": 0.06}

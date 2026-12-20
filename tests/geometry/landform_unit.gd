@@ -10,6 +10,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - The same numbers and seed give the same land, another seed another; every shape is level at its core and stands above it.
 ## - What stands on it never floats: the lowest under a footprint is no higher than the land at its middle; a level core has no
 ##   slope; its heights as an image are its heights in meters; its mesh has a point at every other grid point.
+## - A course that is a coast has the sea all along one side of it and dry land on the other, its brink a cliff where it has no
+##   beach (control: the same course with no sea leaves the land as it was).
 
 
 func _init() -> void:
@@ -19,8 +21,33 @@ func _init() -> void:
 	_stood_on()
 	_wide()
 	_ranges()
+	_coast()
 	print("landform_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
+
+
+## The sea on one side of a course, the land on the other.
+func _coast() -> void:
+	var said := {"shape": "hills", "height": 40, "size": 400, "reach": 1500, "water": {"level": -6}}
+	var row := {"key": "coast", "at": [-300, 0], "turn": 90, "sea": "right", "cut": 40, "cliff": 45, "face": 12, "ease": 100,
+		"beach": 0.0}
+	var plain := Landform.of(said, 5, 200.0)
+	var land := Landform.of(said, 5, 200.0, 0.0, Courses.of([row], 5))
+	var sea := 0
+	var dry := 0
+	var brink := -INF
+	for k in 41:
+		var z := -1000.0 + 50.0 * k
+		sea += int(land.wet_at(-700.0, z) > 20.0)
+		dry += int(land.wet_at(-200.0, z) < 0.0)
+		for j in 12:
+			brink = maxf(brink, land.height_at(-345.0 + 8.0 * j, z))
+	_ok(sea == 41 and dry == 41, "a coast has the sea on its one side and land on the other (%d, %d of 41)" % [sea, dry])
+	_ok(brink > 20.0, "its brink is a cliff (%.0f cm)" % brink)
+	_ok(absf(land.height_at(500.0, 0.0) - plain.height_at(500.0, 0.0)) < 0.01, "far inland the land is as it was")
+	row["sea"] = "none"
+	row["cut"] = 0
+	_ok(Landform.of(said, 5, 200.0, 0.0, Courses.of([row], 5)).heights == plain.heights, "a course with no sea changes nothing")
 
 
 ## Mountains along a strip's edges ([Ranges]): their close mesh meets the land's at their foot, some peaks far over the rest

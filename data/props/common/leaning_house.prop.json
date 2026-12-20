@@ -51,4 +51,4 @@
 				"start": {"glow": 1.0}},
 			{"shape": "box", "material": "wood", "size": [1.6, 14, 1.6], "at": [-16, 9, 21], "round": 0, "turn": [40, 0, 0]},
 			{"shape": "box", "material": "wood", "size": [1.6, 14, 1.6], "at": [16, 9, 21], "round": 0, "turn": [40, 0, 0]},
-			{"shape": "box", "material": "wall", "size": [4, 16, 4], "at": [11, 44, 7], "round": 0}]}}
+			{"shape": "box", "material": "wall", "size": [4, 16, 4], "at": [11, 44, 7], "round": 0}]}, "unit": 0.13}

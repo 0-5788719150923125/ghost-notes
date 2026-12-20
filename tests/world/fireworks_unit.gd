@@ -47,7 +47,7 @@ const PINNED := 573
 
 
 func _init() -> void:
-	var values := Surroundings.values_of(Surroundings.element({"kind": "fireworks", "seed": 4}))
+	var values := Surroundings.values_of(Surroundings.element({"kind": "fireworks", "seed": 4, "low": 51.0, "high": 78.0, "size": 22.5}))
 	var streets := _streets()
 	var plan := Fireworks.plan(SEED, values, BOX, LONG, streets)
 	_pinned(values, streets, plan)

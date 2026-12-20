@@ -27,6 +27,9 @@ const ROAD := 4.0
 const LAKE := 16.0
 const WALL := Rect2(10.0, -22.0, 12.0, 14.0)
 const PICTURE := 1024
+## How long each ground creature is and how fast (cm: the land is drawn at its own size).
+const LIFE := {"squirrel": {"length": 0.91, "speed": 10.3}, "beetle": {"length": 0.71, "speed": 2.0},
+	"static": {"length": 0.7, "speed": 13.5}}
 
 var _view: SubViewport
 var _eye: Camera3D
@@ -133,7 +136,7 @@ func _drawn(kind: String, bare: bool, more := {}) -> Node3D:
 ## Many of [param kind] put about [param ground], in the world looked at.
 func _put(ground: GroundLife.Ground, kind: String, more := {}) -> Node3D:
 	var v := SmallAgent.values_of(SmallAgent.clean({"seed": 4, "maker": kind, "many": 80.0, "out": 1.0, "color": "#ffffff",
-		"mane_color": "#ffffff"}.merged(more, true)))
+		"mane_color": "#ffffff"}.merged(LIFE[kind] as Dictionary).merged(more, true)))
 	GroundLife.put(ground, SmallAgent.maker_of(v), v.merged({"seed": 4}), SmallAgent.kind_of(v)["proportions"])
 	_view.add_child(ground.holds)
 	return ground.holds

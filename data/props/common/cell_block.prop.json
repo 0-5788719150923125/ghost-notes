@@ -172,4 +172,4 @@
 			{"shape": "box", "material": "iron", "size": [0.6, 11, 0.6], "at": [24.46, 84, 43], "round": 0},
 			{"shape": "box", "material": "iron", "size": [0.6, 11, 0.6], "at": [34.24, 84, 43], "round": 0},
 			{"shape": "box", "material": "iron", "size": [0.6, 11, 0.6], "at": [44.02, 84, 43], "round": 0},
-			{"shape": "box", "material": "trim", "size": [92, 5, 52], "at": [0, 118, -2], "round": 0}]}}
+			{"shape": "box", "material": "trim", "size": [92, 5, 52], "at": [0, 118, -2], "round": 0}]}, "unit": 0.08}

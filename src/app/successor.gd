@@ -22,7 +22,10 @@ class_name Successor
 ## `ready` or `failed` (the fresh one's), `go` (the last state: the place is yours), `up` (its window shows), `gone` (the one
 ## before has saved everything).
 ##
-## Test: tests/app/successor_check.gd; scripts/steady.sh for a copy to go to.
+## THE SHOW COMES ALONG: where it runs in a process of its own ([StageFront]), the fresh window has started one too, and the one
+## before ends its own as it leaves, so both the panels and the show are the new code.
+##
+## Test: tests/app/successor_check.gd; two real ones, tests/app/out_of_sight_probe.sh; scripts/steady.sh for a copy to go to.
 
 ## Touched to ask for a fresh one (a checkout's).
 const ASKED := "res://dist/fresh"
@@ -217,6 +220,8 @@ func _lead() -> void:
 			if _has("up"):
 				_leaving = _dir
 				_step = ""
+				# (its own from here: what is let go as this one leaves is never it)
+				_pid = -1
 				main.call(&"_shutdown")
 			elif not OS.is_process_running(_pid) or _for() > SHOW_LONGEST:
 				OS.kill(_pid)
@@ -255,12 +260,12 @@ func _follow(delta: float) -> void:
 	if _step != "taking" and _alone():
 		get_tree().quit()
 		return
-	if _step in ["opening", "seeking"] and Spectrum.being_built():
+	if _step in ["opening", "seeking"] and Director.away == null and Spectrum.being_built():
 		_answer()
 	match _step:
 		"opening":
 			if not bool(_state.get("timed", false)):
-				if _for() > 1.5 and not Spectrum.being_built():
+				if _for() > 1.5 and not _stage_to_come() and not Spectrum.being_built():
 					_enter("ready")
 			elif not _stands(delta):
 				if _for() > _told + 10.0:
@@ -297,12 +302,19 @@ func _follow(delta: float) -> void:
 
 
 ## What workers ask of the drawing is answered over and over for [constant ANSWERS] of this frame: a mesh read back waits for the
-## app's thread, once a frame by itself, and a city reads back thousands. Only for a window nobody sees yet.
+## app's thread, once a frame by itself, and a city reads back thousands. Only for a window nobody sees yet;
+## a stage in a process of its own ([StageFront]) answers for itself.
 func _answer() -> void:
 	var until := Time.get_ticks_msec() + ANSWERS
 	while Time.get_ticks_msec() < until:
 		RenderingServer.force_sync()
 		OS.delay_usec(100)
+
+
+## Whether the note open is to be shown by a process of its own that does not conduct yet ([StageFront]).
+func _stage_to_come() -> bool:
+	return main.get(&"_front") != null and main.get(&"_mask_editor") == null and Director.away == null \
+		and not String(main.get(&"_note")).is_empty()
 
 
 ## Whether its show is up with nothing being made, and has been for [param settled] seconds.

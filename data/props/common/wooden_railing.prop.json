@@ -28,4 +28,4 @@
 			{"shape": "box", "material": "wood", "size": [0.6, 9, 0.6], "at": [18.5, 0, 0], "round": 0},
 			{"shape": "box", "material": "wood", "size": [0.6, 9, 0.6], "at": [21.6, 0, 0], "round": 0},
 			{"shape": "box", "material": "wood", "size": [0.6, 9, 0.6], "at": [24.7, 0, 0], "round": 0},
-			{"shape": "box", "material": "wood", "size": [0.6, 9, 0.6], "at": [27.8, 0, 0], "round": 0}]}}
+			{"shape": "box", "material": "wood", "size": [0.6, 9, 0.6], "at": [27.8, 0, 0], "round": 0}]}, "unit": 0.09}

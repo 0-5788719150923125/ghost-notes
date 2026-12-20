@@ -419,7 +419,7 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 			# (a slider for one number: a range sampled once, `[lo, hi]`, or a value from a def stays the line it was)
 			if field.has("min") and field.has("max") and (value == null or typeof(value) in [TYPE_INT, TYPE_FLOAT]) \
 					and typeof(field.get("default", field["min"])) in [TYPE_INT, TYPE_FLOAT]:
-				return _slider(key, field, value, has)
+				return _length(key, field, value, has) if field.has("meters") else _slider(key, field, value, has)
 			return _line(key, num_text(value) if has else "", num_text(field.get("default")),
 				func(t: String) -> Variant:
 					if not t.strip_edges().is_valid_float():
@@ -552,6 +552,106 @@ func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Contr
 	row.add_child(slide)
 	row.add_child(spin)
 	return row
+
+
+## How far from its default a length's slider reaches either way, times it, where its bounds are farther apart than a drag can
+## place finely.
+const LENGTH_REACH := 30.0
+
+
+## A bounded length ([Types]' `meters`): a slider, and its words beside it in the unit that suits it ([Measure]), which takes any
+## unit typed ("2.5 km") and a bare number in the one shown. The unit holds still while the slider is dragged. A length whose
+## least is above 0 and whose most is far from it goes by ratio.
+func _length(key: String, field: Dictionary, value: Variant, has: bool) -> Control:
+	var meters := float(field["meters"])
+	var per := "/" + String(field["per"]) if field.has("per") else ""
+	var least := float(field["min"])
+	var most := float(field["max"])
+	var now := float(value if has and value != null else field.get("default", least))
+	var usual := absf(float(field["default"])) if typeof(field.get("default")) in [TYPE_INT, TYPE_FLOAT] else absf(now)
+	var span: Variant = field.get("slide")
+	if span is Array and (span as Array).size() == 2:
+		least = maxf(least, float(span[0]))
+		most = minf(most, float(span[1]))
+	elif most > LENGTH_REACH * maxf(usual, 0.1) and least >= 0.0 and most >= 10000.0:
+		least = maxf(least, usual / LENGTH_REACH)
+		most = minf(most, maxf(usual, least) * LENGTH_REACH)
+	least = minf(least, now)
+	most = maxf(most, now)
+	var by_ratio := least > 0.0 and most > least * 100.0
+	var row := HBoxContainer.new()
+	var slide := HSlider.new()
+	slide.min_value = 0.0 if by_ratio else least
+	slide.max_value = 1.0 if by_ratio else most
+	slide.step = 0.0001 if by_ratio else float(field.get("step", 0.01))
+	slide.set_value_no_signal(Measure.along(now, least, most) if by_ratio else now)
+	slide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slide.custom_minimum_size = Vector2(90, 0)
+	slide.editable = not read_only
+	slide.scrollable = false
+	slide.focus_mode = Control.FOCUS_NONE
+	var held := {"unit": String(Measure.row_for((now if now != 0.0 else usual) * meters)["unit"]), "v": now}
+	var words := func(v: float) -> String:
+		return Measure.in_unit(v * meters, String(held["unit"]), SHOWN_FIGURES) + per
+	var at := func(v: float) -> float:
+		return Measure.rounded(Measure.at(v, least, most), Measure.FIGURES) if by_ratio else v
+	var box := LineEdit.new()
+	box.text = words.call(now)
+	box.editable = not read_only
+	box.custom_minimum_size.x = box.get_theme_font("font").get_string_size("-12,300.5 cm" + per, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		box.get_theme_font_size("font_size")).x
+	var dragging := [false]
+	slide.drag_started.connect(func() -> void:
+		dragging[0] = true
+		_held = live)
+	slide.drag_ended.connect(func(changed: bool) -> void:
+		dragging[0] = false
+		_held = false
+		held["unit"] = String(Measure.row_for(float(held["v"]) * meters)["unit"]) if float(held["v"]) != 0.0 else held["unit"]
+		box.text = words.call(float(held["v"]))
+		if live:
+			refresh.call_deferred()
+		elif changed:
+			_emit(key, held["v"]))
+	slide.value_changed.connect(func(v: float) -> void:
+		held["v"] = at.call(v)
+		box.text = words.call(float(held["v"]))
+		if live or not dragging[0]:
+			_emit(key, held["v"]))
+	if _grid != null:
+		var said := func(_v: float) -> void:
+			slide.tooltip_text = "%s: %s (right-click: back to the default)" % [String(field.get("label", key)),
+				words.call(float(held["v"]))]
+		said.call(now)
+		slide.value_changed.connect(said)
+		slide.gui_input.connect(func(e: InputEvent) -> void:
+			var b := e as InputEventMouseButton
+			if b != null and b.pressed and b.button_index == MOUSE_BUTTON_RIGHT and not read_only:
+				edited.emit(key, null))
+		slide.custom_minimum_size = Vector2(40, 14)
+		box.free()
+		return slide
+	var commit := func() -> void:
+		if box.text == String(words.call(float(held["v"]))):
+			return
+		var read: Variant = Measure.read(box.text.strip_edges().trim_suffix(per), String(held["unit"]))
+		if read != null:
+			var v := clampf(Measure.rounded(float(read) / meters), float(field["min"]), float(field["max"]))
+			held["v"] = v
+			held["unit"] = String(Measure.row_for(v * meters)["unit"]) if v != 0.0 else held["unit"]
+			slide.set_value_no_signal(Measure.along(v, least, most) if by_ratio else v)
+			_emit.call_deferred(key, v)
+		box.text = words.call(float(held["v"]))
+	box.text_submitted.connect(func(_t: String) -> void: box.release_focus())
+	box.focus_exited.connect(commit)
+	_boxes.append(box)
+	row.add_child(slide)
+	row.add_child(box)
+	return row
+
+
+## How many figures of a length its box shows.
+const SHOWN_FIGURES := 4
 
 
 ## A seed: its number, typed, and Roll beside it drawing another ([Roll]).

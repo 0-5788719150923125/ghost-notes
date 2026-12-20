@@ -221,7 +221,6 @@ func _init(block := {}, note := "", note_folder := "", clock_by := "") -> void:
 	_read_made()
 	_words_text = _words()
 	_load_ref()
-	_refresh()
 
 
 func _ready() -> void:
@@ -1264,9 +1263,6 @@ func _build_parts() -> void:
 
 func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 	var row: Dictionary = SongParts.PARTS[SongParts.kind_of(k)]
-	var voice := SongParts.is_voice(k)
-	var chose := _chosen(k, cfg)
-	var has_ref := not _ref.is_empty()
 	var en := Entry.new(k, SongParts.label_of(k), _entry_line(k, cfg), String(row["blurb"]))
 	en.remove = func() -> void:
 		var parts := _parts()
@@ -1278,8 +1274,18 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 	var e := EntryCard.of(en, _open)
 	# who may sing is the voice host's to list: asked when the Voice entry is opened, the first time
 	e.toggled.connect(func(on: bool) -> void:
-		if on and voice and VoiceReaders.all("kokoro").is_empty() and _bake != null:
+		if on and SongParts.is_voice(k) and VoiceReaders.all("kokoro").is_empty() and _bake != null:
 			_bake.list_singers(func() -> void: _build_parts()))
+	e.fill_on_open(func() -> void: _part_options(e, k, cfg))
+	return e
+
+
+## What can be done with part [param k], in its entry [param e].
+func _part_options(e: EntryCard, k: String, cfg: Dictionary) -> void:
+	var row: Dictionary = SongParts.PARTS[SongParts.kind_of(k)]
+	var voice := SongParts.is_voice(k)
+	var chose := _chosen(k, cfg)
+	var has_ref := not _ref.is_empty()
 	var o := e.options
 	# a voice after the first sings the tune the first's Melody makes
 	var pr := _row("Melody" if voice else "Pattern", o if not voice or k == "vocal" else null)
@@ -1354,7 +1360,6 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 		func(f: String, on: Variant) -> void:
 			_set_part(k, f, bool(on), false)
 			e.line_label.text = _entry_line(k, _parts().get(k, {}) as Dictionary)))
-	return e
 
 
 ## What a picker offers first: Auto, the roll's choice, saying what it drew ([param drawn]) where it is the one in use.
@@ -1763,7 +1768,7 @@ func score() -> Dictionary:
 	if _voices_at != VoiceLibrary.version:
 		_voices = Singers.kept()
 		_voices_at = VoiceLibrary.version
-	var made_of := JSON.stringify([_block, _words_text, _ref_seen, _voices]).sha1_text()
+	var made_of := JSON.stringify([_block, _words_text, _ref_seen, _voices_at]).sha1_text()
 	if made_of != _score_of:
 		_score = score_of(_block, _words_text, _ref, _voices)
 		_score_hash = stamp(_score)

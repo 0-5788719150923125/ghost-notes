@@ -5,4 +5,5 @@
 	"thing": {"name": "toothpick with a paper flag",
 		"parts": [{"shape": "lathe", "material": "wood", "sides": 10, "profile": [[0, -6], [2, -4], [2, 94], [0.2, 100]]},
 			{"shape": "extrude", "material": "flag",
-				"points": [[0, 0], [32, 0], [24, 10], [32, 20], [0, 20]], "height": 0.7, "turn": [-90, 0, 0], "at": [1, 72, 0.3]}]}}
+				"points": [[0, 0], [32, 0], [24, 10], [32, 20], [0, 20]], "height": 0.7, "turn": [-90, 0, 0], "at": [1, 72, 0.3]}]},
+	"unit": 0.00065}

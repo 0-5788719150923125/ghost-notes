@@ -35,10 +35,10 @@ const BOX := AABB(Vector3(-1.2, 0.0, -1.2), Vector3(2.4, 0.3, 2.4))
 const DECK := AABB(Vector3(-1.5, 1.1, -1.5), Vector3(3.0, 0.7, 3.0))
 const SEED := 671212
 const LONG := 3600.0
-## A note's three dragons, as it keeps them.
-const DRAGONS := [{"name": "Dragon", "seed": 638567, "color": "#f2b631", "mane_color": "#d8322b"},
-	{"name": "Dragon 2", "seed": 893527, "color": "#d8322b", "mane_color": "#1fae7c"},
-	{"name": "Dragon 3", "seed": 819242, "color": "#1fae7c", "mane_color": "#f2b631"}]
+## A note's three dragons, as it keeps them, their lengths and speeds said (cm: a place drawn as its things are).
+const DRAGONS := [{"name": "Dragon", "seed": 638567, "length": 31.0, "speed": 35.0, "height": 41.0, "color": "#f2b631", "mane_color": "#d8322b"},
+	{"name": "Dragon 2", "seed": 893527, "length": 31.5, "speed": 37.5, "height": 43.0, "color": "#d8322b", "mane_color": "#1fae7c"},
+	{"name": "Dragon 3", "seed": 819242, "length": 30.0, "speed": 42.5, "height": 45.0, "color": "#1fae7c", "mane_color": "#f2b631"}]
 ## The dragons' first appearances in an episode numbered [constant SEED], with no deck and under [constant DECK]: each routine and
 ## when it starts (s).
 const FIRST := {false: ["formation", 14.6025, "visit", 61.4830, "helix", 128.1849, "visit", 185.9233, "twine", 245.3318, "swirl",
@@ -60,6 +60,9 @@ const HEADS := {false: [[27.4, 0, Vector3(-0.007175, 0.563427, 0.242478)], [27.4
 		[198.72, 2, Vector3(-0.377139, 0.497696, 0.385084)], [258.13, 0, Vector3(-0.138654, 1.407262, 0.100739)],
 		[258.13, 1, Vector3(0.280816, 1.383718, 0.302968)], [258.13, 2, Vector3(-0.524053, 1.409406, 0.299655)],
 		[305.71, 1, Vector3(0.45717, 1.126612, -0.512174)], [305.71, 2, Vector3(0.039003, 1.12298, -0.319582)]]}
+## How long, fast and high three agents of a unit's own are (cm).
+const THREE := [{"length": 35.0, "speed": 44.5, "height": 49.0}, {"length": 29.0, "speed": 38.5, "height": 42.0},
+	{"length": 32.0, "speed": 40.0, "height": 43.0}]
 const FIXTURES := "res://tests/fixtures/routines/"
 
 
@@ -93,7 +96,7 @@ func _init() -> void:
 func _three() -> Array[Flights.Flier]:
 	var out: Array[Flights.Flier] = []
 	for k in 3:
-		out.append(SmallAgent.flier(SmallAgent.values_of({"name": "Dragon %d" % k, "seed": 11 + k})))
+		out.append(SmallAgent.flier(SmallAgent.values_of({"name": "Dragon %d" % k, "seed": 11 + k}.merged(THREE[k]))))
 	return out
 
 
@@ -130,7 +133,7 @@ func _dragons() -> void:
 
 func _written() -> void:
 	var path := FIXTURES + "rounds.json"
-	var f := SmallAgent.flier(SmallAgent.values_of({"name": "Rounder", "seed": 9}))
+	var f := SmallAgent.flier(SmallAgent.values_of({"name": "Rounder", "seed": 9, "length": 31.5, "speed": 38.0, "height": 55.0}))
 	f.weights = {path: 1.0}
 	var one: Array[Flights.Flier] = [f]
 	var plan := Flights.plan(SEED, one, BOX, 900.0)
@@ -508,7 +511,7 @@ func _wander(plan: Array[Flights.Appearance], fliers: Array[Flights.Flier]) -> v
 				t += 0.05
 	_ok(most > 0.2 and most <= 1.0 and smooth and within,
 		"each wanders off its track smoothly, never further than its wander says (at most %.2f of it)" % most)
-	var calm := SmallAgent.flier(SmallAgent.values_of({"name": "Calm", "seed": 11, "wander": 0.0}))
+	var calm := SmallAgent.flier(SmallAgent.values_of({"name": "Calm", "seed": 11, "wander": 0.0}.merged(THREE[0])))
 	var only: Array[Flights.Flier] = [calm]
 	var p := Flights.plan(SEED, only, BOX, 600.0)
 	var none := p.all(func(a: Flights.Appearance) -> bool:

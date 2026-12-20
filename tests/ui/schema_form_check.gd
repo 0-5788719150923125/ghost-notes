@@ -12,6 +12,8 @@ extends "res://tests/check_case.gd"
 ##     (control: a slider's drag, handed over at once);
 ##   - a color is a picker, written `#rrggbb` once, handed over after it closes, so an owner that draws its form again never takes
 ##     the button out of its tree while it closes (control: a color dragged through writes nothing);
+##   - a length is shown in the unit that suits it and written in meters, any unit typed into its box (control: what is no length
+##     writes nothing);
 ##   - a reference is a choice among the names the context lists under its `of`, "" first;
 ##   - one row shape ([method SchemaForm.normalize]): a row with no type is typed by what it writes (a tonemap adjustment's and a
 ##     plain dial's sliders, a switch's box), and a choice with no options listed is a line (control: a row already in that shape
@@ -71,6 +73,7 @@ func _run() -> void:
 	_ok(during == 0 and got.size() == 1 and box != _first(redraw, "SpinBox"),
 		"the box's edit is handed over after its press, the form drawn again then (%d during, %d after)" % [during, got.size()])
 	redraw.queue_free()
+	await _length()
 	var pick: ColorPickerButton = _first(form, "ColorPickerButton")
 	_ok(pick != null and pick.color.is_equal_approx(Color("#00ff00")), "a color is a picker, showing what is written")
 	var before := edits.size()
@@ -118,6 +121,31 @@ func _run() -> void:
 		return
 	print("schema_form_check: %d FAILED" % _fails)
 	quit(1)
+
+
+## A length's row: its box in the unit that suits it, any unit typed into it, a speed by the second.
+func _length() -> void:
+	var form := SchemaForm.new()
+	root.add_child(form)
+	var edits: Array = []
+	form.edited.connect(func(k: String, v: Variant) -> void: edits.append([k, v]))
+	form.show_fields({"tall": {"label": "Height", "type": "length", "min": 0.0, "max": 100000.0, "default": 450.0}}, {"tall": 14.0})
+	var box: LineEdit = _first(form, "LineEdit")
+	var read := func(words: String) -> void:
+		box.text = words
+		box.focus_exited.emit()
+		await process_frame
+	_ok(box.text == "14 m", "a length is shown in the unit that suits it (%s)" % box.text)
+	await read.call("2.3 km")
+	_ok(edits.back() == ["tall", 2300.0] and box.text == "2.3 km", "another unit is typed, and meters written: %s" % str(edits))
+	await read.call("8cm")
+	_ok(edits.back() == ["tall", 0.08], "...a small one too: %s" % str(edits.back()))
+	await read.call("tall")
+	_ok(edits.size() == 2 and box.text == "8 cm", "control: what is no length writes nothing, the box as it was (%s)" % box.text)
+	form.show_fields({"fast": {"label": "Speed", "type": "speed", "min": 0.0, "max": 100.0, "default": 0.5}}, {})
+	box = _first(form, "LineEdit")
+	_ok(box.text == "50 cm/s", "a speed is a length a second (%s)" % box.text)
+	form.queue_free()
 
 
 func _first(n: Node, cls: String) -> Node:

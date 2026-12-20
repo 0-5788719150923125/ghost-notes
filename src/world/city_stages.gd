@@ -597,7 +597,8 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 		for n: Node3D in got[w.at + "forms"]["nodes"]:
 			root.add_child(n)
 	var out := {"root": root, "box": seen["box"], "framed": seen["framed"], "count": count,
-		"clouds": DistributedPart.clouds_of(w.file), "air": AirField.under(AirField.elements_of(w.file, w.seed), w.sky),
+		"clouds": DistributedPart.clouds_of(w.file), "scale": TrueLengths.scale_of(w.file),
+		"fireworks": DistributedPart.said_of(w.file, "fireworks"), "city_lights": DistributedPart.said_of(w.file, "city_lights"), "air": AirField.under(AirField.elements_of(w.file, w.seed), w.sky),
 			"glow": seen["glow"], "skyline": seen["skyline"],
 		"streets": seen["streets"], "lanes": seen["lanes"]}      # (`lanes` the streets as they are worked, on level ground)
 	if ribbon != null:

@@ -1,12 +1,26 @@
 # True size
 
-**Status.** Not begun. Every length is stored in centimeters of a model: a city's tower is 20 cm, a village's town house 14. What scale the model is at is written nowhere.
+**Status.** Places and what is in the air are true, stored in meters and shown in the unit that suits them. Rising High's ten places name their scale (below). A prop is drawn in centimeters and says how much one of them truly is (`unit`), and is shown at its true size.
 
-**Next.** Step 1, when the author says to begin.
+**Next.** Nothing until a show needs it (Left).
 
 **Decided.** Lengths are stored in meters. What is in the air is as large as it truly is, by default, in whatever world it is in. Nothing is marked as oversized: a thing's own size multiplier already says it.
 
-**For the author to judge.** The sizes shown in the settings, at step 3, before any file is converted; the sky over a new city once its eagles and clouds are true.
+**For the author to judge.** The scale of each place and the size of each shipped thing, read off its drawing and not told by anyone; how the settings read; the sky over a new city, its eagles, clouds, fireworks and windows now true.
+
+## The scales
+
+How many true meters a meter of the model is. A wrong one changes what the sizes read, never the picture; it is changed by writing the file's lengths again at another (`TrueLengths.drawn`, then `written`), never by editing the number alone.
+
+| Place | Scale | | Place | Scale |
+|---|---|---|---|---|
+| 671212, Dystopia | 1000 | | 285613, Savannah | 12 |
+| 130507, Arcadia Bay | 100 | | 417358, Innerstanding | 10 |
+| 368564, Learning Fields | 100 | | 122446, U-TOE-PIA | 0.2 |
+| 946027, Panopticon | 100 | | 618253, Vitamin R | 0.01 |
+| 559871, Tre of Life | 100 | | 734190, Arkham | 65 |
+
+Each place's file says the clouds, fireworks and city lights it was made with (`seen`), so its sky is the one it had.
 
 ## What it is for
 
@@ -14,13 +28,13 @@ A thing is the size it is. An apple is 8 cm in a kitchen, in a city and on a pla
 
 ## What is stored, what is read, what is drawn
 
-Three things that are one today:
+Three things, each its own:
 
 - **Stored: the true length**, one unit everywhere, a 64-bit number.
 - **Read: the unit that suits it**, chosen as it is shown, never written down.
 - **Drawn: the stage**, a few meters across whatever it holds. The graphics card works in 32-bit numbers, and the fog, shadows, blur, physics and `near` / `far` are tuned to that size, so the stage keeps it.
 
-A place has a **scale**: how many true meters one stage meter stands for. Stage = true / scale, worked in one place as a thing is set on the stage. A tabletop is 1. Estimated from what stands in them, Rising High's night city (671212) is about 1000, its village (130507) and its ribbon (368564) about 90.
+A place has a **scale**: how many true meters one stage meter stands for. Stage = true / scale, worked in one place as a file is read (`TrueLengths`). A tabletop is 1.
 
 ## The unit: meters
 
@@ -46,43 +60,30 @@ The lightyear is one of the units shown. A 64-bit number of meters goes to about
 
 ## Props
 
-A prop's parts are drawn in units of its own, and the prop says how much one of them truly is (`unit`, meters). Nothing inside a prop is rewritten, its bounds (`Props.MAX_SIZE`, 300) hold, and a cell and a galaxy are made by the same maker.
+A prop's parts are drawn in centimeters of its own, and it says how much one of them truly is (`unit`, meters, kept by each version beside its parts: `ThingLibrary.unit_of`). It changes nothing that is built, so no picture, hash or finished step knows of it. Nothing inside a prop is rewritten, its bounds (`Props.MAX_SIZE`, 300) hold, and a cell and a galaxy are made by the same maker.
 
-- A life-size thing (data/props/common/) is drawn in centimeters: `unit` 0.01.
-- The village's town house, drawn 14 tall, takes 0.9 and is 12.6 m.
-- A copy's size in a place is its true size. The everyday things' `size` of 0.011 goes: a barrel is a barrel. A `size` other than 1 then means larger or smaller than life, and is the one place that is said.
+- One that says nothing is drawn life-size: 0.01.
+- What is designed for a place is a centimeter to the meter: `unit` 1 (`PropMakes.ROLES`, `member`).
+- A thing of data/props/common/ drawn larger or smaller than life says its own, and a distributor is told the `size` at which it is as large as life. Those numbers are estimates.
+- A prop refined is as large as the version it came from.
+- A copy's size in a place is its true size, said by its row's law. A `size` other than 1 then means larger or smaller than life, and is the one place that is said.
 - A row of copies says its range: "town house, 11 to 15 m tall".
 
 ## What is in the air
 
 A cloud, an eagle, a burst of fireworks: its default, its roll and its bounds are true lengths, the same in every world. An eagle is about 0.9 m long, so over a city at 1000 it is a speck or not seen at all, and that is right. An author who wants it seen makes that one larger.
 
-Today's defaults were chosen by eye in model centimeters, and stand for a different size at each scale: an eagle's 30 is 27 m at 90 and 300 m at 1000. Each is written again from the real thing: its length, how high it goes, how fast.
+A real cloud stands 450 m up, so over a village it is out of the frame. A place that wants one seen says it lower and smaller (`seen.clouds`).
 
-The episodes already made keep what they show. A value an element leaves to its default or its seed is written down as drawn, by the migration, before the defaults change.
+## Left
 
-## Steps
+1. **The agents' words** beyond a place: the designers', dressers' and refiners' rules say centimeters, which is what a prop is drawn in and what a tabletop's things are. What a distributor writes is not checked against known sizes (a door, a storey, a car).
+2. **A tabletop's own lengths** (fog, flames, cameras' feel) are stored in centimeters and shown by `Measure`; they become `length` with the first thing that needs them to.
+3. **Frames.** A place within a place, and a camera that travels between them: the next frame built before it is reached, the stage's origin and scale handed over where the two pictures agree. This is what reaches cells and galaxies; it waits for a show that needs it.
 
-Each leaves the app whole, and Rising High's three episodes looking as they did.
+## Laws
 
-1. **`Measure`** (`core/`, pure): a true length to words and back. Steps through nm, µm, mm, cm, m, km, AU and ly, to three figures; reads "12 m", "2.3 km" or a bare number in the unit shown; compares by ratio; a length to 0 to 1 on the log scale and back. *Done when* a unit test takes lengths from 1e-9 to 1e27 m through words, JSON and a note's YAML, each back within its rounding, and its control (lightyears through the plain writer) fails.
-2. **A place says its scale.** `world.scale` in `distributions.json`, written by the distributor and 1 where nothing says. The three episodes are given theirs, each checked against its doors, barrels and storeys.
-3. **The form shows true sizes.** A `length` type in `data/types.json`; `SchemaForm` shows it by `Measure`, its slider by ratio where its least is above 0, its unit held still through a drag. Speeds and `x, z` places get types of their own (`speed`, `place`): they are a bare `number` and `vec2` today. "(cm)" leaves the labels and about 180 blurbs; what an agent is told gets its unit from the type. Storage is still the model's, so this step can be judged and turned back.
-4. **Props take `unit`.** Every kept prop, shipped prop and episode's own; captions, the viewer and the Dex by `Measure`.
-5. **Storage turns true.** One migration, below, and the defaults of what is in the air made true ("What is in the air"). `centimeters` goes from `data/types.json`; `meters` becomes `length`.
-6. **The agents' words.** `rules/table/distributor.md` stops describing a model at one to a thousand and asks for real sizes; the designers', dressers' and refiners' rules follow (25 files name centimeters). Agents may write a unit (`"14 m"`), read once where it enters. A short table of known sizes (a door, a storey, a car, an oak) is told to them, and what they write is checked against it: a 140 m town house is sent back.
-7. **Frames.** A place within a place, and a camera that travels between them: the next frame built before it is reached, the stage's origin and scale handed over where the two pictures agree. This is what reaches cells and galaxies; it waits for a show that needs it.
-
-## The migration (step 5)
-
-Run once over the repository's data and the author's own files, every file kept as a version first, with no reader left behind for the old form.
-
-- **Plain lengths** are multiplied by the place's scale / 100. A roll's bounds and step are multiplied alike, so a seed lands on the same step.
-- **Laws** are formulas full of model numbers (`lerp(28, 40, r2)`, `patch(x * 0.02, z * 0.02)`), and which of those are lengths cannot be told by looking. Each is wrapped instead: the length names it reads (`x`, `lot_w`, `ground`) divided by the factor, the length it gives back (`w`, `h`, `lift`) multiplied by it. So each name in `HANDED`, `READS` and the layouts' `names` must first say by type whether it is a length; today its words do. New laws are written in true lengths.
-- **Digests.** `steps.json` knows a step by its file's digest, so a migrated file reads as changed and what follows from it as stale. The migration writes the digests again, or Generate would remake finished episodes.
-- **Not touched:** shaders, physics and the cameras' engine, which get stage numbers as now. About 560 lines in `world/` multiply or divide by 100, some of them percentages: each length among them is either the one conversion or is wrong, and is read by hand.
-
-**Held by** every copy's transform in the three episodes, before and after, within a thousandth of its size; the same seeds drawing the same numbers; a tabletop episode baked the same (`episode_bake_probe.gd --series`).
+Laws are formulas full of model numbers (`lerp(28, 40, r2)`, `patch(x * 0.02, z * 0.02)`), and which of those are lengths cannot be told by looking. `Resized` writes one again for another scale by what each name in it is (`x`, `lot_w`, `ground` lengths, `r1`, `mid` not), dividing what it reads and multiplying what it gives back. New laws are written in true lengths.
 
 ## Traps
 

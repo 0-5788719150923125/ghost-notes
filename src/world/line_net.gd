@@ -32,8 +32,8 @@ const FIELDS := {"type": "record", "fields": {
 	"through": {"type": "choice", "options": ["none", "air", "walls"], "default": "none",
 		"blurb": "`air` hung from support to support, `walls` run along the houses' walls from corner to corner, `none` no lines at all."},
 	"span": {"type": "centimeters", "min": 0.5, "max": 400.0, "default": 26.0,
-		"blurb": "The longest line between two supports (cm)."},
-	"drop": {"type": "centimeters", "min": 0.5, "max": 400.0, "default": 14.0, "blurb": "The longest line to a house (cm)."},
+		"blurb": "The longest line between two supports (m)."},
+	"drop": {"type": "centimeters", "min": 0.5, "max": 400.0, "default": 14.0, "blurb": "The longest line to a house (m)."},
 	"trunks": {"type": "fraction", "default": 1.0, "blurb": "How many of the runs from support to support are hung."},
 	"cross": {"type": "fraction", "default": 1.0, "blurb": "How many of the runs that could be joined over a crossing are."},
 	"served": {"type": "fraction", "default": 0.0,
@@ -47,17 +47,17 @@ const FIELDS := {"type": "record", "fields": {
 	"mess": {"type": "fraction", "default": 0.0, "blurb": "Needless lines beside the rest, a share of them."},
 	"touch": {"type": "fraction", "default": 0.0,
 		"blurb": "How many of the lines with no clear way are hung all the same, over a roof or through a tree."},
-	"over": {"type": "centimeters", "max": 60.0, "default": 2.4, "blurb": "How high over the ground a line keeps (cm)."},
-	"thick": {"type": "centimeters", "min": 0.002, "max": 2.0, "default": 0.035, "blurb": "How thick a line is (cm)."},
+	"over": {"type": "centimeters", "max": 60.0, "default": 2.4, "blurb": "How high over the ground a line keeps (m)."},
+	"thick": {"type": "centimeters", "min": 0.002, "max": 2.0, "default": 0.035, "blurb": "How thick a line is (m)."},
 	"loose": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Ends left hanging at a support, least and most."},
-	"loose_long": {"type": "vec2", "default": [0.8, 2.5], "blurb": "How long those are (cm)."},
+	"loose_long": {"type": "vec2", "length": true, "default": [0.8, 2.5], "blurb": "How long those are (m)."},
 	"across": {"type": "fraction", "default": 0.0,
 		"blurb": "The share of the houses with a line straight over the street to the wall they face."},
-	"across_span": {"type": "vec2", "default": [3.0, 14.0],
-		"blurb": "The narrowest and widest street those cross (cm): the wide ones are high streets and squares."},
-	"apart": {"type": "centimeters", "max": 200.0, "default": 8.0, "blurb": "How far apart those are at the least (cm)."},
+	"across_span": {"type": "vec2", "length": true, "default": [3.0, 14.0],
+		"blurb": "The narrowest and widest street those cross (m): the wide ones are high streets and squares."},
+	"apart": {"type": "centimeters", "max": 200.0, "default": 8.0, "blurb": "How far apart those are at the least (m)."},
 	"pole": {"type": "centimeters", "min": 0.5, "max": 100.0, "default": 8.0,
-		"blurb": "How tall the poles it stands itself are (cm)."}}}
+		"blurb": "How tall the poles it stands itself are (m)."}}}
 
 ## The most lines a net has, and the most poles it stands itself.
 const MOST := 60000

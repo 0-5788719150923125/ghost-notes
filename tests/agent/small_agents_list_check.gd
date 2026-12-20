@@ -109,13 +109,13 @@ func _run() -> void:
 	e.open = true
 	await get_tree().process_frame
 	var form: SchemaForm = list._forms[0]
-	form.edit("length", 400.0)
+	form.edit("length", 1.0e7)
 	await get_tree().process_frame
 	var long := float((list.list[0] as Dictionary).get("length", 0.0))
 	form.edit("length", null)
 	await get_tree().process_frame
-	_ok(form != null and is_equal_approx(long, 150.0) and not (list.list[0] as Dictionary).has("length"),
-		"its form sets a value held to its bounds (%.0f cm), and ↺ hands it back to its number" % long)
+	_ok(form != null and is_equal_approx(long, 100000.0) and not (list.list[0] as Dictionary).has("length"),
+		"its form sets a value held to its bounds (%.0f m), and ↺ hands it back to its number" % long)
 
 	# its Refine's words
 	var name := String(list.list[2]["name"])

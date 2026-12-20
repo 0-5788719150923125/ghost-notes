@@ -261,6 +261,8 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `acts.*.stretch` | number |  | The host's: the share each degree stretches it. |
 | `acts.*.precision` | number |  | The host's: the share each degree adds to its precision. |
 | `acts.*.drawn` | seconds |  | The host's: the seconds it holds at degree 1. |
+| `acts.*.carries` | toggle |  | The host's: what it holds stays level, going on into the next word. |
+| `acts.*.on` | choice: last, stress |  | The host's: which of the word's vowels it holds, its last or its stressed one. |
 | `acts.*.clip` | toggle |  | The host's: its sounds are clipped. |
 | `acts.*.cut` | toggle |  | The host's: it is cut short. |
 

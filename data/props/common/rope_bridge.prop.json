@@ -161,4 +161,5 @@
 			{"shape": "tube", "material": "wood", "path": [[7, -8, -50], [7, 13, -50]], "radii": [1.6, 1.6], "sides": 6},
 			{"shape": "lathe", "material": "rope", "profile": [[1.6, 0], [2.2, 0.6], [2.2, 2], [1.6, 2.6]], "at": [7, 8.4, -50]},
 			{"shape": "tube", "material": "wood", "path": [[7, -8, 50], [7, 13, 50]], "radii": [1.6, 1.6], "sides": 6},
-			{"shape": "lathe", "material": "rope", "profile": [[1.6, 0], [2.2, 0.6], [2.2, 2], [1.6, 2.6]], "at": [7, 8.4, 50]}]}}
+			{"shape": "lathe", "material": "rope", "profile": [[1.6, 0], [2.2, 0.6], [2.2, 2], [1.6, 2.6]], "at": [7, 8.4, 50]}]},
+	"unit": 0.05}

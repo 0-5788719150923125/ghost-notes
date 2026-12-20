@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-33 scripts, 7,649 lines; the aim is under 5,000, 2,649 over it.
+35 scripts, 8,059 lines; the aim is under 5,000, 3,059 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -31,14 +31,16 @@
 | [`KeptVersions`](#keptversions) | 233 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
 | [`macros`](#macros) | 283 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that ... |
 | [`Manuscript`](#manuscript) | 601 | what a chapter file says about itself, beyond the words to be read. |
+| [`Measure`](#measure) | 176 | a true length in words and back (next/true_size.md). A length is stored in meters, whatever it is of - a cell, an apple, a galaxy - and shown in the unit that suits it (`UNITS`): `said(0.08)` is "8 cm", `said(2300.0)` "2.3 km", `said(1.2e22)` "1.27 million ly". `read` takes words back: "12 ... |
 | [`Registry`](#registry) | 63 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
+| [`Resized`](#resized) | 231 | a formula (`Formula`) written again for lengths in another unit: the same arithmetic, its numbers changed and its names left as they are. Each name it reads is so many times what it was (`by`: name -> times, 1 where it is not told), and its own result is to be `to` times what it was: |
 | [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 515 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here. |
 | [`Schema`](#schema) | 274 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
 | [`TalkedOver`](#talkedover) | 111 | a conversation about a text: a person says what to change, and whoever is on the other end changes it. What the text is, how a change lands in it and what it is told are its owner's; who answers is whoever registered as `talk` (`Asking`). Where nobody did it is silent: nothing sent is taken, and a ... |
 | [`Terms`](#terms) | 336 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
 | [`TextDiff`](#textdiff) | 200 | what changed from one text to another, line by line as a code editor shows it (`rows`): the lines only the first has, the lines only the second has, and in each the words that differ from its counterpart. |
-| [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
+| [`Types`](#types) | 114 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
 | [`WholeHash`](#wholehash) | 21 | shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line between two fields the ground is painted in). Whole numbers throughout, so one machine's is ... |
 | [`WrittenJson`](#writtenjson) | 27 | the JSON in a text somebody wrote, read leniently: one written as a bare object, in a code fence, or with a word said before it. Whoever wrote it, a file made by hand and a reply are read the same way. |
 | [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
@@ -337,6 +339,20 @@ One parser, several readers: the Generative panel (speakers, hesitations), the b
 
 Offers `voice_marks`, `slug`, `section`, `section_span`, `strip_frontmatter`, `unspoken`, `word_count`, `read_part`, `unread_part`, `without_citations`, `delivered_as_marks`, `plain`, `rename_speaker`, `speaker_of_line`, `speakers`, `passages`, `hesitations`, `mark_timestamp_pauses`, `image_key`, `images`, `blocks`, `is_scene_line`, `preview_of`, `action_hold`, `hold_of`.
 
+## Measure
+
+[`src/core/measure.gd`](../src/core/measure.gd), 176 lines.
+
+Measure - a true length in words and back (next/true_size.md). A length is stored in meters, whatever it is of - a cell, an apple, a galaxy - and shown in the unit that suits it (`UNITS`): `said(0.08)` is "8 cm", `said(2300.0)` "2.3 km", `said(1.2e22)` "1.27 million ly". `read` takes words back: "12 m", "2.3km", "8" in the unit handed.
+
+Lengths are compared by `same`, by ratio: the engine's `is_equal_approx` calls any two under 0.00001 equal, and a snap to a fixed step takes a small one to 0. Written to a file by `number`, every figure of it kept.
+
+A control travels over lengths by ratio, so a millimeter and a kilometer are both a short drag away (`along`, `at`). Pure.
+
+Test: tests/core/measure_unit.gd.
+
+Offers `said`, `in_unit`, `sides`, `span`, `speed`, `size`, `row_for`, `size_of`, `read`, `same`, `rounded`, `number`, `words`, `along`, `at`.
+
 ## Registry
 
 [`src/core/registry.gd`](../src/core/registry.gd), 63 lines.
@@ -346,6 +362,22 @@ Registry - reading any of ghost's registries, which are one shape: a Dictionary 
 One row a thing, never parallel tables keyed alike: adding a thing is one row, and a key cannot be in one table and missing from the next. docs.py reads the same rows (`const`, or a data file's as `path.json#key`, read through `Data`), so a field added to a row is in the docs without a regex of its own.
 
 Offers `label`, `blurb`, `field`, `row`, `told`, `key_in`, `keys_in`.
+
+## Resized
+
+[`src/core/resized.gd`](../src/core/resized.gd), 231 lines.
+
+Resized - a formula (`Formula`) written again for lengths in another unit: the same arithmetic, its numbers changed and its names left as they are. Each name it reads is so many times what it was (`by`: name -> times, 1 where it is not told), and its own result is to be `to` times what it was:
+
+lerp(28, 40, r2)          to 10                ->  lerp(280, 400, r2) patch(x * 0.02, z * 0.02) x and z by 10        ->  patch(x * 0.002, z * 0.002) step(6, clear)            clear by 10          ->  step(60, clear) w * 1.5                   w by 10, to 10       ->  w * 1.5
+
+Worked down from the result: a sum asks the same of both its sides, a product shares it between them, a comparison asks only that its sides agree, and what takes a bare number (a sine, a noise, a whole number) is handed one. A number takes what is asked of it; only where there is none to take it is a `* 10` written in. Of the ways to share it, the one that writes least.
+
+`formula` hands back the text as it was where nothing changes, and "" where it is no formula. Pure.
+
+Test: tests/core/resized_unit.gd.
+
+Offers `formula`, `cost`, `is_one`, `parsed`.
 
 ## Roll
 
@@ -435,11 +467,13 @@ Offers `rows`, `matched`.
 
 ## Types
 
-[`src/core/types.gd`](../src/core/types.gd), 111 lines.
+[`src/core/types.gd`](../src/core/types.gd), 114 lines.
 
 Types - what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one key to the next: `smooth`, `arc` the shortest way round, `step`, `mix` for a color). A row names a type and writes only what is its own:
 
 {"type": "fraction", "label": "Flicker"}   ->   min 0, max 1, step 0.01, default 0, control "number"
+
+A LENGTH'S TYPE SAYS HOW MANY METERS ONE OF ITS NUMBERS IS (`meters`: 1 for `length`, 0.01 for `centimeters`), and is shown by it in the unit that suits it (`Measure`), as a speed is (`per` "s").
 
 so a step or a bound changed on a type reaches every row that leaves it to the type. A row's `default` is its own: where it writes none the value is unset (drawn or left alone), and the type's default is only where a form starts it. Each name is one type's own: there is no other name for a type. A row's `range` `[lo, hi]` is read as its `min` and `max`. An unknown type is an error that names it, never a guess. A roll's grid is its own (`roll`'s third number, `Roll`): a step changed on a type moves how a slider steps, never what a seed draws.
 

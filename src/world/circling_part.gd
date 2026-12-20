@@ -84,6 +84,12 @@ var _sort := "circle"
 var _width := 2.6
 ## The answer to `stood_box` (the box what stands fills, [DistributedPart]), found once the parts are made; none, an empty box.
 var _stood := Callable()
+## The answer to `what_stands` (the place standing), what it last was with its scale, and the list last staged by it.
+var _asks_stands := Callable()
+var _stands := {}
+var _scale := 0.0
+var _staged_of: Array = []
+var _staged: Array = []
 ## The answer to `streets` (the streets what stands was laid along), likewise.
 var _streets := Callable()
 ## The episode's number, and the turns' starts as last worked out with what from (the list, the show's length, the number).
@@ -667,6 +673,8 @@ static func sheet_for(s: EyeShot, floor_y: float) -> float:
 func took_parts() -> void:
 	var who: Object = format.answerer("stood_box")
 	_stood = Callable(who, "stood_box") if who != null else Callable()
+	var stands: Object = format.answerer("what_stands")
+	_asks_stands = Callable(stands, "what_stands") if stands != null else Callable()
 	var ways: Object = format.answerer("streets")
 	_streets = Callable(ways, "streets") if ways != null else Callable()
 	var lands: Object = format.answerer("land_under")
@@ -758,6 +766,20 @@ func shown_shots() -> ShownShots:
 	return _shown
 
 
+## The cameras [param list] with the lengths set on them as the place standing draws them ([method Cameras.staged]), worked again
+## only where the list or the place is another.
+func _at_scale(list: Array) -> Array:
+	var stands: Dictionary = _asks_stands.call() if _asks_stands.is_valid() else {}
+	if not is_same(stands, _stands):
+		_stands = stands
+		_scale = float(DataPath.at(stands, ["scale"], 0.0))
+		_staged_of = []
+	if _staged_of.is_empty() or _staged_of[0] != list:
+		_staged_of = [list.duplicate(true)]
+		_staged = Cameras.staged(list, _scale)
+	return _staged
+
+
 func after_advance(_delta: float) -> void:
 	# a show stopped lets go of its sheets and its changes' overlay ([method release]) and the format lives on to play again
 	if _over == null and format.stage != null:
@@ -770,6 +792,7 @@ func after_advance(_delta: float) -> void:
 	var length := format.feed.whole_length() if format.feed != null else 0.0
 	var story := format.feed.story if format.feed != null else PackedVector3Array()
 	var places := format.feed.story_places if format.feed != null else 0
+	list = _at_scale(list)
 	var of := [list, length, _seed, story, places]
 	var streets: Array = _streets.call() if _streets.is_valid() else []
 	var changed: bool = of != _starts_of or _streets_of.size() != 2 or not is_same(_streets_of[0], streets) or _streets_of[1] \

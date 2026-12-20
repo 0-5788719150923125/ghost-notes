@@ -9,8 +9,9 @@ extends "res://tests/check_case.gd"
 ##   and begins what a writing session begins only when the other has said it is gone.
 ## - A test's launch that takes over still writes nothing of the author's.
 ## - The one before says it is gone only where it handed over.
+## - The one before leaves the fresh one running as it goes (control: one it did not hand over to is ended with it).
 ##
-## Two real ones, on a display and a copy of the data of their own: tests/app/successor_probe.sh.
+## Two real ones, on a display and a copy of the data of their own: tests/app/out_of_sight_probe.sh.
 
 var _took := 0
 
@@ -53,6 +54,10 @@ func _run() -> void:
 	_ok(not DirAccess.dir_exists_absolute(dir), "one that handed nothing over says nothing")
 	(fresh.get("main") as Node).free()
 	fresh.free()
+	_ok(not OS.is_process_running(_left_by("getting")), "CONTROL: one still getting ready is ended as the one before closes")
+	var kept := _left_by("showing")
+	_ok(OS.is_process_running(kept), "one that shows goes on as the one before closes")
+	OS.kill(kept)
 	quit(0 if _fails == 0 else 1)
 
 
@@ -64,3 +69,28 @@ func _comes(path: String) -> bool:
 			return true
 		await process_frame
 	return false
+
+
+## The process of a stand-in for a fresh one, as the one before leaves with it at [param step], its window told to be up.
+func _left_by(step: String) -> int:
+	var stub := GDScript.new()
+	stub.source_code = "extends Node\nfunc _shutdown() -> void:\n\tpass\n"
+	stub.reload()
+	var dir := OS.get_temp_dir().path_join("ghost_successor_check_%d_%s" % [OS.get_process_id(), step])
+	DirAccess.make_dir_recursive_absolute(dir)
+	Files.write_text(dir.path_join("up"), "up")
+	var settings := root.get_node("Settings")
+	settings.set("successor", "")
+	var before: Node = (load("res://src/app/successor.gd") as GDScript).new()
+	before.set("main", stub.new())
+	root.add_child(before)
+	var pid := OS.create_process("sleep", ["30"])
+	before.set("_pid", pid)
+	before.set("_dir", dir)
+	before.set("_step", step)
+	before.call("_lead")
+	(before.get("main") as Node).free()
+	before.free()
+	OS.delay_msec(200)
+	Files.remove_tree(dir)
+	return pid

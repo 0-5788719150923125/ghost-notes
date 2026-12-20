@@ -21,4 +21,5 @@
 			{"shape": "box", "material": "stripe", "size": [4.4, 5.16, 31.2], "at": [22, 11.4, 0], "round": 2},
 			{"shape": "ball", "material": "cloth", "size": [13, 6.5, 14], "at": [-21, 17, -7], "turn": [0, 16, 18]},
 			{"shape": "ball", "material": "stripe", "size": [13, 6.5, 14], "at": [-20, 17, 7], "turn": [0, -10, 18]},
-			{"shape": "ball", "material": "cloth", "size": [13, 6.5, 14], "at": [-13, 17, -9], "turn": [0, 32, 18]}]}}
+			{"shape": "ball", "material": "cloth", "size": [13, 6.5, 14], "at": [-13, 17, -9], "turn": [0, 32, 18]}]},
+	"unit": 0.035}

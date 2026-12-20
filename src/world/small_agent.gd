@@ -32,6 +32,8 @@ const BLOCK := "agents"
 const MOST := 8
 ## The most of each that fly ([method flock]).
 const MANY_MOST := 8
+## The largest an agent is drawn (its model's centimeters): one that flies, and one of the ground.
+const STAGE_MOST := {"flies": {"length": 150.0, "speed": 300.0, "height": 300.0}, "ground": {"length": 4.0, "speed": 60.0}}
 ## What an agent keeps of its own beside its values.
 const OWN_KEYS := ["name", "seed", "locked", "off", "only"]
 ## The longest name.
@@ -317,7 +319,19 @@ static func weights_of(values: Dictionary) -> Dictionary:
 	return out
 
 
-## What the routines fly of an agent with [param values] ([method values_of]).
+## [param values] ([method values_of]), true lengths in meters, as a place at [param scale] (true meters to a meter of its model;
+## 0, one that names none, as at 100) draws them: in its model's centimeters, none past [constant STAGE_MOST].
+static func staged(values: Dictionary, scale: float) -> Dictionary:
+	var by := 100.0 / scale if scale > 0.0 else 1.0
+	var most: Dictionary = STAGE_MOST["flies" if flies(values) else "ground"]
+	var out := values.duplicate()
+	for k: String in most:
+		if out.has(k):
+			out[k] = minf(float(out[k]) * by, float(most[k]))
+	return out
+
+
+## What the routines fly of an agent with [param values] as it is drawn ([method staged]).
 static func flier(values: Dictionary) -> Flights.Flier:
 	var f := Flights.Flier.new()
 	var maker := maker_of(values)
@@ -346,7 +360,7 @@ static func plan_seed(seed: int, list: Array) -> int:
 static func line_of(spec: Dictionary) -> String:
 	var v := values_of(spec)
 	var label := String(kind_of(v)["label"])
-	var long := ("%d cm" % roundi(float(v["length"]))) if float(v["length"]) >= 5.0 else "%s cm" % _said(float(v["length"]))
+	var long := Measure.said(float(v["length"]))
 	if not flies(v):
 		return "%s, %s, on the ground, about %d to a square meter" % [label, long, roundi(float(v["many"]))]
 	if v.has("many"):
@@ -403,7 +417,7 @@ static func text_of(spec: Dictionary) -> String:
 
 static func _said(v: Variant) -> String:
 	if v is float:
-		return str(snappedf(v, 0.01))
+		return Measure.number(Measure.rounded(v, 6))
 	return str(v)
 
 
@@ -430,7 +444,8 @@ static func read_text(spec: Dictionary, text: String) -> Dictionary:
 		if not rows.has(key):
 			faults.append("%s is no value it has" % key)
 			continue
-		var value: Variant = _read_value(said)
+		var length: bool = Types.of(String((rows[key] as Dictionary)["type"])).has("meters")
+		var value: Variant = Measure.read(said.trim_suffix("/s")) if length else _read_value(said)
 		var safe := Roll.clean(rows, {key: value})
 		if not safe.has(key):
 			faults.append("%s cannot be %s" % [key, said.left(40)])
@@ -462,7 +477,8 @@ static func told_rows(spec: Dictionary = {}) -> Array:
 		var bounds := ""
 		match String(row.get("control", "")):
 			"number":
-				bounds = "%s to %s" % [_said(row.get("min", 0.0)), _said(row.get("max", 0.0))]
+				bounds = "%s to %s" % [_said(row.get("min", 0.0)), _said(row.get("max", 0.0))] if not row.has("meters") \
+					else "meters%s, a true one" % (" a second" if row.has("per") else "")
 			"choice":
 				bounds = "one of " + ", ".join(PackedStringArray((row.get("options", []) as Array).map(func(o: Variant) -> String:
 					return str(o))))

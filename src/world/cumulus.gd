@@ -131,8 +131,9 @@ static func said(raw: Variant) -> Dictionary:
 		if String(f["type"]) == "choice":
 			out[k] = raw[k]
 		else:
-			var most := 1.0 if String(f["type"]) == "fraction" else float(f["max"])
-			out[k] = clampf(float(raw[k]), float(f.get("min", 0.0)), most)
+			var held: Array = Surroundings.STAGE["cumulus"].get(k,
+				[f.get("min", 0.0), 1.0 if String(f["type"]) == "fraction" else float(f.get("max", 1.0))])
+			out[k] = clampf(float(raw[k]), float(held[0]), float(held[1]))
 	return out
 
 

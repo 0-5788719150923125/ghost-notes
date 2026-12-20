@@ -109,9 +109,10 @@ func image(h: String) -> Variant:
 	return _images.get(h)
 
 
-## Prop [param h]'s size as its picture measured it, "" until it is taken.
+## Prop [param h]'s true size as a person is shown it ([method ThingLibrary.size_said]), from what its picture measured: "" until it
+## is taken.
 func size_of(h: String) -> String:
-	return String(_sizes.get(h, ""))
+	return ThingLibrary.size_said(h, String(_sizes[h])) if _sizes.has(h) else ""
 
 
 ## How many props wait for a picture to be taken, wanted or made ready.

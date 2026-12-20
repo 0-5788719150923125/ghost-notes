@@ -117,12 +117,17 @@ HELD_LET = 0.5
 FADED_UNDER = 2.0
 FADED_ENERGY = 13.0
 FADED_BY = 4.0
+# One held on its way to the next word (`Mark.carries`) is told one level throughout, at least this: at the model's own the
+# decoder sags mid-hold once it is held long, and over about 11 the word stands out of its sentence.
+CARRIED_ENERGY = 10.0
 ANCHORS = ("stress<", "stress", "stress>")
 # A pitch curve that takes out less than this of the model's own melody lies over it, and its hold draws that melody out.
 OWN_UNDER = 0.5
 # What a curve may be on (`Curve.at`), and which of a word's vowels one on a syllable holds (`Mark.held_at`: from 0, or these).
 LAST_VOWEL = -1
 STRESSED_VOWEL = -2
+# ...and which an act that holds a vowel does (a row's `on`).
+HELD_ON = {"last": LAST_VOWEL, "stress": STRESSED_VOWEL}
 CURVE_AT = {"word": STRESSED_VOWEL, "first": 0, "stress": STRESSED_VOWEL, "last": LAST_VOWEL}
 
 
@@ -177,6 +182,7 @@ class Mark:
     held_to: float = 0.0    # ...or as long as makes the word this many seconds in all, where that is more
     fades: bool = False     # ...as loud as the model has it, or fading where that dies
     settles: list = field(default_factory=list)  # ...and its pitch, [(0..1 along it, semitones)], in HELD_SHAPE's place
+    carries: bool = False   # ...level to its end, going on into the next word
     reach: tuple = ()       # (the least semitones over the call's typical pitch its shape starts at, the most the word is raised)
 
     def add(self, other: "Mark") -> "Mark":
@@ -189,7 +195,7 @@ class Mark:
                     self.held_at if self.held >= other.held else other.held_at,
                     self.held_own if self.held >= other.held else other.held_own, self.curves + other.curves,
                     max(self.held_to, other.held_to), self.fades or other.fades,
-                    self.settles or other.settles, self.reach or other.reach)
+                    self.settles or other.settles, self.carries or other.carries, self.reach or other.reach)
 
     def pitched(self) -> bool:
         """Whether the word asks anything of the pitch curve (a lane does too: its own pull on the pitch is taken out)."""
@@ -303,8 +309,8 @@ def _acts_file() -> Path:
 # Every act a script may put on a word, by name (DeliveryBank.ACTS). What a row asks of the host, each optional: `contour`
 # [[at, semitones]] at degree 1, times the degree (its square root where `grows` is "sqrt"); `rule` "question" for the
 # question rule's rise in its place; `flatten`; `voice`; `slow`, `stretch` and `precision` the share each degree adds; `drawn`
-# the seconds a degree its last vowel is held longer (`holding`), a contour with no anchor then the pitch of
-# what is held (`Mark.settles`); `clip`; `cut`. A row of kind "contour" replaces the rules' marks on its word.
+# the seconds a degree its last vowel is held longer (`holding`; its stressed one where `on` is "stress"), a contour with no
+# anchor then the pitch of what is held (`Mark.settles`); `carries` (`Mark.carries`); `clip`; `cut`. A row of kind "contour" replaces the rules' marks on its word.
 ACTS: dict = json.loads(_acts_file().read_text())["acts"]
 # What a row may ask of the host.
 MARKED = ("contour", "rule", "flatten", "voice", "slow", "stretch", "drawn", "precision", "clip", "cut")
@@ -388,7 +394,8 @@ def act_mark(name: str, d: float, q_fields: dict, own: list | None = None):
     if own is not None and m.pitch:
         m.pitch = _scaled(own, k)
     if "drawn" in row:
-        m.held, m.held_at, m.fades = float(row["drawn"]) * d, LAST_VOWEL, True
+        m.held, m.held_at, m.fades = float(row["drawn"]) * d, HELD_ON[row.get("on", "last")], True
+        m.carries = bool(row.get("carries", False))
         if not any(isinstance(at, str) for at, _st in m.pitch):
             m.settles, m.pitch, m.flatten = m.pitch, [], 0.0
     return m
@@ -465,7 +472,8 @@ def plan(group: list, settings) -> dict:
             for ti, m in row["fn"](group, fields).items():
                 if key == "question" and any(c.accents() and c.at != "first" for c in curves_of(group[ti])[0]):
                     continue
-                if key == "emphasis" and "drawn" in acts_of(group[ti]):
+                if key == "emphasis" and any(ACTS.get(a, {}).get("kind") == "timing" and "drawn" in ACTS[a]
+                                             for a in acts_of(group[ti])):
                     m.pitch = []  # (leaned on and drawn out: the lift is the hold's own)
                 out[ti] = out[ti].add(m) if ti in out else m
     said, replaced = delivered(group, q_fields)
@@ -852,7 +860,7 @@ def holding(marks: dict, spans: dict, planned, energy, pitch, lead: int = 0, sha
     `shaped` (`curve(..., own=False)`, laid early already), and by its shape (`Mark.settles`, else HELD_SHAPE) but for the tokens
     `own`, which draw it themselves (`drawn_over`) - laid `lead` steps early as every shape is, that shape's last value kept
     through the voiced sounds after it. The energy is the vowel's own peak, at least HELD_ENERGY (HELD_PLAIN_ENERGY for the tokens
-    `plain`; for a mark that `fades`, the model's own, or where that dies FADED_ENERGY falling FADED_BY), let down to the plan at
+    `plain`, CARRIED_ENERGY for one that `carries`; for a mark that `fades`, the model's own, or where that dies FADED_ENERGY falling FADED_BY), let down to the plan at
     its end. `planned` is the model's pitch."""
     import numpy as np
 
@@ -888,11 +896,12 @@ def holding(marks: dict, spans: dict, planned, energy, pitch, lead: int = 0, sha
         semis = np.concatenate((semis, after))[:stop - lo]
         out[lo:stop] = base * 2.0 ** (semis / 12.0)
         told[lo:stop] = True
-        fades = marks[ti].fades
+        carries = marks[ti].carries
+        fades = marks[ti].fades and not carries
         if fades and float(np.min(plan_n[a:b])) > float(np.median(plan_n[f0 > VOICED])) - FADED_UNDER:
             continue  # (its own loudness lasts as long as it does)
-        least = FADED_ENERGY if fades else HELD_PLAIN_ENERGY if ti in plain else HELD_ENERGY
-        want = max(float(np.max(plan_n[a:a + 10])), least) + HELD_SWELL * drift(n, ti + a + 1)
+        least = CARRIED_ENERGY if carries else FADED_ENERGY if fades else HELD_PLAIN_ENERGY if ti in plain else HELD_ENERGY
+        want = max(float(np.max(plan_n[a:a + 10])), least) + (0.0 if carries else HELD_SWELL) * drift(n, ti + a + 1)
         if fades:
             want = want - FADED_BY * (np.arange(n) / n) ** 1.5
         down = max(4, int(HELD_RELEASE * n))

@@ -62,6 +62,7 @@ var _share := 0.0
 var _hung := Vector3.ZERO
 var _look := Vector3.ZERO
 var _said := {}
+var _scale := 0.0               # its place's (true meters to a meter of its model), 0 where it names none
 var _block := {}
 var _seed := 0
 var _read := false
@@ -86,11 +87,12 @@ var _glow_looks := 0
 
 
 ## The values of block [param spec]'s Billowing clouds in use (made safe, [method Surroundings.sanitize]) with the element's
-## number as `seed`, what it does not set as the episode's own [param said] (`seen.clouds`) says; {} where there are none.
-static func cumulus_of(spec: Dictionary, said := {}) -> Dictionary:
+## number as `seed`, what it does not set as the episode's own [param said] (`seen.clouds`) says, as a place at [param scale]
+## draws them ([method Surroundings.staged]); {} where there are none.
+static func cumulus_of(spec: Dictionary, said := {}, scale := 0.0) -> Dictionary:
 	for el: Variant in Surroundings.in_use(spec):
 		if String((el as Dictionary)["kind"]) == KIND:
-			var v := Surroundings.values_of((el as Dictionary).merged(said))
+			var v := Surroundings.values_of(Surroundings.staged(el as Dictionary, said, scale))
 			v["seed"] = int((el as Dictionary)["seed"])
 			return v
 	return {}
@@ -98,10 +100,10 @@ static func cumulus_of(spec: Dictionary, said := {}) -> Dictionary:
 
 ## The clouds the stretches [param climes] of a world bring with no Billowing clouds on the card, as the episode's own [param
 ## said] says they are: {} where none brings any.
-static func brought(climes: Climes.Stood, said: Dictionary, seed: int) -> Dictionary:
+static func brought(climes: Climes.Stood, said: Dictionary, seed: int, scale := 0.0) -> Dictionary:
 	if climes == null or not climes.list.any(func(c: Climes.Clime) -> bool: return c.clouds > 0.0):
 		return {}
-	var v := Surroundings.values_of({"kind": KIND, "seed": seed}.merged(said))
+	var v := Surroundings.values_of(Surroundings.staged({"kind": KIND, "seed": seed}, said, scale))
 	v["seed"] = seed
 	v["brought"] = true
 	return v
@@ -141,9 +143,9 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 
 
 func _say() -> void:
-	_values = cumulus_of(_block, _said)
+	_values = cumulus_of(_block, _said, _scale)
 	if _values.is_empty():
-		_values = brought(_climes.call() as Climes.Stood if _climes.is_valid() else null, _said, _seed)
+		_values = brought(_climes.call() as Climes.Stood if _climes.is_valid() else null, _said, _seed, _scale)
 	_take()
 	_paint()
 
@@ -159,9 +161,11 @@ func dressed(_rig: EnvironmentRig) -> void:
 		_hung = Vector3(c.r, c.g, c.b) * float(suns["light"])
 	var stood: Dictionary = _stands.call() if _stands.is_valid() else {}
 	var said: Dictionary = stood.get("clouds", {})
-	if said == _said and not _values.is_empty() and not _values.has("brought"):
+	var scale := float(stood.get("scale", 0.0))
+	if said == _said and scale == _scale and not _values.is_empty() and not _values.has("brought"):
 		return
 	_said = said
+	_scale = scale
 	_say()
 
 

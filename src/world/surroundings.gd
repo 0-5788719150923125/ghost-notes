@@ -274,10 +274,10 @@ const CITY_LIGHT_FIELDS := {
 		"blurb": "How many of its buildings' windows are lit: 0 none, 1 every one. Whole floors stay dark now and then.",
 		"type": "fraction", "default": 0.2, "roll": [0.08, 0.35, 0.01]},
 	"floor": {"label": "Floor height",
-		"blurb": "How tall a floor of its buildings is (cm), so how many rows of windows they have.",
-		"type": "centimeters", "min": 0.3, "max": 20.0, "default": 1.2, "roll": [0.8, 2.0, 0.05]},
-	"width": {"label": "Window width", "blurb": "How wide a window is (cm), so how many to a floor.", "type": "centimeters",
-		"min": 0.2, "max": 20.0, "default": 0.9, "roll": [0.6, 1.5, 0.05]},
+		"blurb": "How tall a floor of its buildings is, so how many rows of windows they have.",
+		"type": "length", "min": 0.001, "default": 3.4, "roll": [2.8, 4.2, 0.05]},
+	"width": {"label": "Window width", "blurb": "How wide a window is, so how many to a floor.", "type": "length",
+		"min": 0.001, "default": 1.5, "roll": [1.0, 2.4, 0.05]},
 	"warm": {"label": "Warm windows", "blurb": "How many lit windows are warm, lamp-lit, and how many cool, screen-lit.",
 		"type": "fraction", "default": 0.6, "roll": [0.3, 0.9, 0.01]},
 	"window_glow": {"label": "Window glow", "blurb": "How brightly a lit window shines.", "type": "number", "min": 0.0,
@@ -287,10 +287,10 @@ const CITY_LIGHT_FIELDS := {
 		"min": 0,
 		"max": 160, "default": 24, "roll": [10, 48, 1]},
 	"speed": {"label": "Beam speed",
-		"blurb": "How fast a beam runs down its street (cm a second); each a little faster or slower.",
-		"type": "number", "min": 1.0, "max": 200.0, "default": 30.0, "roll": [15.0, 50.0, 0.5]},
-	"length": {"label": "Beam length", "blurb": "How long a beam's streak is (cm).", "type": "centimeters", "min": 0.5,
-		"max": 100.0, "default": 12.0, "roll": [6.0, 20.0, 0.5]},
+		"blurb": "How fast a beam runs down its street; each a little faster or slower.",
+		"type": "speed", "default": 30.0, "roll": [15.0, 50.0, 0.5]},
+	"length": {"label": "Beam length", "blurb": "How long a beam's streak is.", "type": "length", "min": 0.001,
+		 "default": 12.0, "roll": [6.0, 20.0, 0.5]},
 	"beam_glow": {"label": "Beam glow", "blurb": "How brightly a beam shines.", "type": "number", "min": 0.0, "max": 12.0,
 		"default": 4.0, "roll": [2.5, 6.0, 0.1]},
 	"color": {"label": "Beam color", "blurb": "The beams' color; unset, each its own neon by its number.", "type": "color",
@@ -321,16 +321,16 @@ const CUMULUS_FIELDS := {
 		"type": "choice", "options": ["cumulus"], "default": "cumulus"},
 	"count": {"label": "Clouds", "blurb": "How many clouds there are.", "type": "whole", "min": 1, "max": 16, "default": 12,
 		"roll": [10, 14]},
-	"height": {"label": "Height", "blurb": "How high over the ground their flat bases stand (cm).", "type": "centimeters",
-		"min": 20.0, "max": 300.0, "default": 45.0, "roll": [40.0, 55.0, 1.0]},
-	"size": {"label": "Size", "blurb": "About how wide a cloud is (cm).", "type": "centimeters", "min": 10.0, "max": 300.0,
-		"default": 45.0, "roll": [38.0, 55.0, 1.0]},
+	"height": {"label": "Height", "blurb": "How high over the ground their flat bases stand.", "type": "length",
+		"min": 0.001, "default": 450.0, "roll": [400.0, 550.0, 10.0]},
+	"size": {"label": "Size", "blurb": "About how wide a cloud is.", "type": "length", "min": 0.001,
+		"default": 450.0, "roll": [380.0, 550.0, 10.0]},
 	"heap": {"label": "Heaped", "blurb": "How high a cloud heaps over its base, a share of its width.", "type": "fraction",
 		"default": 0.5, "roll": [0.4, 0.65]},
 	"clear": {"label": "Clear middle", "blurb": "How far round the middle of the city the sky stays clear, a share of its width, so the camera circling above sees the middle past them: 0 clouds anywhere.",
 		"type": "fraction", "default": 0.14, "roll": [0.1, 0.18]},
-	"drift": {"label": "Drift", "blurb": "How fast they drift (cm a second).", "type": "number", "min": 0.0, "max": 10.0,
-		"default": 0.8, "roll": [0.4, 1.2, 0.05]},
+	"drift": {"label": "Drift", "blurb": "How fast they drift.", "type": "speed",
+		"default": 8.0, "roll": [4.0, 12.0, 0.5]},
 	"color": {"label": "Color", "blurb": "Their own color, under the moon's light.", "type": "color", "default": "#d4dbea"},
 	"density": {"label": "Solid", "blurb": "How solid they are: 0 a veil, 1 a wall.", "type": "fraction", "default": 0.85,
 		"roll": [0.75, 0.95]},
@@ -364,12 +364,12 @@ const FIREWORK_FIELDS := {
 		"type": "seconds", "min": 15.0, "max": 600.0, "default": 80.0, "roll": [65.0, 100.0, 1.0]},
 	"volley": {"label": "In a volley", "blurb": "How many shells go up in a volley, over a few seconds, the last few together.",
 		"type": "whole", "min": 2, "max": 30, "default": 14, "roll": [10, 18]},
-	"low": {"label": "Lowest burst", "blurb": "How high over the ground the lowest burst is (cm), never down among what stands.",
-		"type": "centimeters", "min": 10.0, "max": 300.0, "default": 55.0, "roll": [48.0, 62.0, 1.0]},
-	"high": {"label": "Highest burst", "blurb": "How high over the ground the highest burst is (cm), never up in the clouds.",
-		"type": "centimeters", "min": 10.0, "max": 300.0, "default": 85.0, "roll": [75.0, 95.0, 1.0]},
-	"size": {"label": "Size", "blurb": "How wide a burst opens, across (cm); each a little wider or narrower.",
-		"type": "centimeters", "min": 4.0, "max": 120.0, "default": 26.0, "roll": [22.0, 32.0, 0.5]},
+	"low": {"label": "Lowest burst", "blurb": "How high over the ground the lowest burst is, never down among what stands.",
+		"type": "length", "min": 0.001, "default": 110.0, "roll": [90.0, 130.0, 1.0]},
+	"high": {"label": "Highest burst", "blurb": "How high over the ground the highest burst is, never up in the clouds.",
+		"type": "length", "min": 0.001, "default": 220.0, "roll": [190.0, 260.0, 1.0]},
+	"size": {"label": "Size", "blurb": "How wide a burst opens, across; each a little wider or narrower.",
+		"type": "length", "min": 0.001, "default": 100.0, "roll": [80.0, 130.0, 0.5]},
 	"glow": {"label": "Brightness", "blurb": "How brightly they burn.", "type": "number", "min": 0.0, "max": 8.0,
 		"default": 1.8, "roll": [1.5, 2.2, 0.05]},
 	"palette": {"label": "Colors", "blurb": "The colors the shells draw from, as the show has them; willows are always gold.",
@@ -486,16 +486,16 @@ const HAZE_FIELDS := {
 const FOG_FIELDS := {
 	"density": {"label": "Density", "blurb": "How thick it is: a whisper of mist to fog nothing is seen through.",
 		"type": "fraction", "default": 0.5, "roll": [0.35, 0.7, 0.05]},
-	"height": {"label": "Height", "blurb": "How high it reaches above the ground (cm).", "type": "number", "min": 5.0,
+	"height": {"label": "Height", "blurb": "How high it reaches above the ground.", "type": "number", "length": true, "min": 5.0,
 		"max": 300.0, "default": 40.0, "roll": [20.0, 90.0, 5.0]},
 	"settle": {"label": "Low lying", "blurb": "How it lies: 0 as thick at its top as on the ground, filling all it reaches; 1 thick on the ground and thinning fast above it.",
 		"type": "fraction", "default": 0.8, "roll": [0.55, 0.95, 0.05]},
 	"patches": {"label": "Patches", "blurb": "0 one even sheet; toward 1 patches of fog with clear air between them.",
 		"type": "fraction", "default": 0.3, "roll": [0.0, 0.6, 0.05]},
-	"patch": {"label": "Patch size", "blurb": "How big each patch is (m).", "type": "number", "min": 0.2, "max": 8.0,
+	"patch": {"label": "Patch size", "blurb": "How big each patch is.", "type": "number", "length": "m", "min": 0.2, "max": 8.0,
 		"default": 1.5,
 		"roll": [0.8, 3.0, 0.1]},
-	"grain": {"label": "Swirls", "blurb": "How big its swirls and billows are (cm).", "type": "number", "min": 3.0, "max": 200.0,
+	"grain": {"label": "Swirls", "blurb": "How big its swirls and billows are.", "type": "number", "length": true, "min": 3.0, "max": 200.0,
 		"default": 30.0, "roll": [15.0, 60.0, 1.0]},
 	"activation": {"label": "Activation", "blurb": "The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds like poured smoke.",
 		"type": "choice", "default": "smooth", "roll": ["smooth", "billows", "wisps"]},
@@ -532,9 +532,9 @@ const FOG_FIELDS := {
 const LAYER_FIELDS := {
 	"density": {"label": "Density", "blurb": "How much it hides of what is under it, looked straight down through.",
 		"type": "fraction", "default": 0.6},
-	"lift": {"label": "Above the ground", "blurb": "How far above the ground it lies (m): 0 on it.", "type": "number", "min": 0.0,
+	"lift": {"label": "Above the ground", "blurb": "How far above the ground it lies: 0 on it.", "type": "number", "length": "m", "min": 0.0,
 		"max": 10.0, "default": 0.0},
-	"height": {"label": "Depth", "blurb": "How deep it is, from its floor to its top (cm).", "type": "number", "min": 0.5,
+	"height": {"label": "Depth", "blurb": "How deep it is, from its floor to its top.", "type": "number", "length": true, "min": 0.5,
 		"max": 400.0, "default": 8.0},
 	"settle": {"label": "Low lying",
 		"blurb": "How it lies: 0 as thick at its top as at its floor; 1 thick at its floor and thinning fast above it.",
@@ -544,9 +544,9 @@ const LAYER_FIELDS := {
 	"patches": {"label": "Patches", "blurb": "0 one even sheet; toward 1 patches with clear air between them.",
 		"type": "fraction",
 		"default": 0.3},
-	"patch": {"label": "Patch size", "blurb": "How big each patch is (m).", "type": "number", "min": 0.05, "max": 20.0,
+	"patch": {"label": "Patch size", "blurb": "How big each patch is.", "type": "number", "length": "m", "min": 0.05, "max": 20.0,
 		"default": 1.0},
-	"grain": {"label": "Swirls", "blurb": "How big its swirls are (cm).", "type": "number", "min": 1.0, "max": 300.0,
+	"grain": {"label": "Swirls", "blurb": "How big its swirls are.", "type": "number", "length": true, "min": 1.0, "max": 300.0,
 		"default": 12.0},
 	"activation": {"label": "Activation", "blurb": "The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds.",
 		"type": "choice", "default": "smooth"},
@@ -568,8 +568,8 @@ const LAYER_FIELDS := {
 	"rolls": {"label": "Rolls",
 		"blurb": "How much its swirls roll and churn as it drifts: 0 they hold their shapes, 1 a bank turning over and over.",
 		"type": "fraction", "default": 0.4},
-	"from": {"label": "Begins at", "blurb": "How far from the camera it begins (m): 0 everywhere; at 3 what is nearer stands clear and only what is past it is in fog. It goes where the camera goes.",
-		"type": "number", "min": 0.0, "max": 60.0, "default": 0.0},
+	"from": {"label": "Begins at", "blurb": "How far from the camera it begins: 0 everywhere; at 3 m what is nearer stands clear and only what is past it is in fog. It goes where the camera goes.",
+		"type": "number", "length": "m", "min": 0.0, "max": 60.0, "default": 0.0},
 	"most": {"label": "Most hidden", "blurb": "The most of what is behind it it may hide, however far a line of sight runs through it: lower, a camera near it still sees the city through it; 1 it may close to white.",
 		"type": "number", "min": 0.2, "max": 1.0, "default": 0.6},
 	"glow": {"label": "Glow", "blurb": "Light of its own, so it shows where no light falls on it.", "type": "fraction",
@@ -786,6 +786,13 @@ const FLICKER_SHARE := Vector2(0.0, 3.0)
 ## The Environment's own Level over everything heard round the scene, least and most (dB).
 const LEVEL_LEAST := -30.0
 const LEVEL_MOST := 12.0
+## WHAT STANDS IN A PLACE OF ANY SIZE HAS TRUE LENGTHS (next/true_size.md), in meters, and is drawn in its place's model ([method
+## staged]): each kind's, and the least and the most its maker draws there (the model's centimeters). What is true and past the
+## most is held to it, what is under the least is as small as can be drawn.
+const STAGE := {
+	"city_lights": {"floor": [0.1, 20.0], "width": [0.06, 20.0], "speed": [0.0, 200.0], "length": [0.01, 100.0]},
+	"cumulus": {"height": [0.0, 300.0], "size": [0.1, 300.0], "drift": [0.0, 10.0]},
+	"fireworks": {"low": [0.1, 300.0], "high": [0.1, 300.0], "size": [0.1, 120.0]}}
 ## An element's picture, on its row and the Dex (pixels); a fog's picture is a room this many centimeters tall, drawn in blocks
 ## this many pixels square.
 const PICTURE := Vector2i(176, 132)
@@ -1053,6 +1060,27 @@ static func values_of(el: Dictionary) -> Dictionary:
 	return Roll.values(fields, set_of(el), int(el.get("seed", 0)))
 
 
+## Element [param el] as it is drawn in a place at [param scale] (true meters to a meter of its model, [TrueLengths]; 0, a place
+## that names none, as at 100): its true lengths ([constant STAGE]), what it sets and what its number draws, in the model's
+## centimeters. What it does not set is as its place says it is ([param said], in the model's already). Any other kind as it is.
+static func staged(el: Dictionary, said: Dictionary, scale: float) -> Dictionary:
+	var lengths: Dictionary = STAGE.get(String(el.get("kind", "")), {})
+	if lengths.is_empty():
+		return el
+	var by := 100.0 / scale if scale > 0.0 else 1.0
+	var true_ones := values_of(el)
+	var out := el.merged(said)
+	for k: String in lengths:
+		var v := float(said[k]) if said.has(k) and not el.has(k) else float(true_ones[k]) * by
+		out[k] = clampf(v, float(lengths[k][0]), float(lengths[k][1]))
+	return out
+
+
+## What a place says of its [param kind] ([param raw], its file's `seen`): the kind's fields it sets, made safe.
+static func said_of(kind: String, raw: Variant) -> Dictionary:
+	return Roll.clean(fields_of(kind), raw as Dictionary) if raw is Dictionary else {}
+
+
 ## The fields of element [param el] as its entry shows them ([method Roll.shown], [method Roll.shown_for] for a host's as
 ## written), a shaft's or a fog's color unset [param color].
 static func shown_of(el: Dictionary, color := "") -> Dictionary:
@@ -1119,11 +1147,12 @@ static func hosted(kind: String) -> String:
 	return String((KINDS.get(kind, {}) as Dictionary).get("host", ""))
 
 
-## The values of block [param spec]'s city lights in use ([constant CITY_LIGHT_FIELDS]), {} where it has none.
-static func city_lights_of(spec: Dictionary) -> Dictionary:
+## The values of block [param spec]'s city lights in use ([constant CITY_LIGHT_FIELDS]), {} where it has none, as a place at
+## [param scale] that says [param said] of them draws them ([method staged]).
+static func city_lights_of(spec: Dictionary, said := {}, scale := 0.0) -> Dictionary:
 	for el: Variant in in_use(spec, "light"):
 		if String((el as Dictionary)["kind"]) == "city_lights":
-			return values_of(el)
+			return values_of(staged(el, said, scale))
 	return {}
 
 
@@ -1487,7 +1516,7 @@ static func line_of(el: Dictionary) -> String:
 			return ", ".join(parts)
 		"fog":
 			var parts := PackedStringArray(["%s%% thick" % str(roundi(float(v["density"]) * 100.0))])
-			parts.append(("low, %d cm" if float(v["settle"]) >= 0.5 else "%d cm deep") % roundi(float(v["height"])))
+			parts.append(("low, %s" if float(v["settle"]) >= 0.5 else "%s deep") % Measure.said(float(v["height"]) * 0.01))
 			if float(v["patches"]) >= 0.4:
 				parts.append("in patches")
 			if float(v["wind"]) >= 0.05:
@@ -1504,8 +1533,8 @@ static func line_of(el: Dictionary) -> String:
 				line += ", its haze %s times" % str(snappedf(float(v["haze"]), 0.05))
 			return line
 		"cumulus":
-			return "%d clouds, %d cm wide, their bases %d cm up%s" % [int(v["count"]), roundi(float(v["size"])),
-				roundi(float(v["height"])), (", drifting" if float(v["drift"]) >= 0.05 else "")
+			return "%d clouds, %s wide, their bases %s up%s" % [int(v["count"]), Measure.said(float(v["size"])),
+				Measure.said(float(v["height"])), (", drifting" if float(v["drift"]) > 0.0 else "")
 					+ (", rain or snow under some" if float(v.get("falls", 0.0)) > 0.0 else "")]
 		"fireworks":
 			return "a shell or two about every %d s, a volley of %d about every %d s" % [roundi(float(v["often"])),
@@ -1524,8 +1553,8 @@ static func line_of(el: Dictionary) -> String:
 		if String((kind_row["effect"] as Dictionary)["kind"]) == "layer":
 			var parts := PackedStringArray(["%s%% thick" % str(roundi(float(v["density"]) * 100.0))])
 			if float(v["lift"]) >= 0.05:
-				parts.append("%s m up" % str(snappedf(float(v["lift"]), 0.1)))
-			parts.append("%d cm deep" % roundi(float(v["height"])))
+				parts.append("%s up" % Measure.said(float(v["lift"])))
+			parts.append("%s deep" % Measure.said(float(v["height"]) * 0.01))
 			if float(v["patches"]) >= 0.4:
 				parts.append("in patches")
 			if float(v["fall"]) >= 0.3:

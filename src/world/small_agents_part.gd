@@ -46,6 +46,8 @@ var _deck := Callable()
 var _shots := Callable()
 var _seed := 0
 var _read := false
+var _listed: Array = []        # the agents in use, and the scale their world is drawn at (0: it names none)
+var _scale := 0.0
 var _of_episode := 0           # the episode its agents were read for
 ## The agents that fly: each `[spec, values]`, in the card's order.
 var _agents: Array = []
@@ -99,36 +101,50 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 		# how many of each: the Distributions card's
 		var many := int(DataPath.at(doc, ["distributions", "agents", "many"], 1))
 		var listed := SmallAgent.flock(SmallAgent.in_use(SmallAgent.list_of(doc), _seed), many)
-		var now: Array = []
-		var grounded: Array = []
-		for spec: Dictionary in listed:
-			(now if SmallAgent.flies(spec) else grounded).append([spec, SmallAgent.values_of(spec)])
-		if grounded != _grounded_of:
-			_grounded_of = grounded
-			_grounded.clear()
-			for a: Array in grounded:
-				_grounded.append(Grounded.new(a[0], a[1]))
-			_unground()
-		if now != _agents:
-			_agents = now
-			_fliers.clear()
-			_ripples.clear()
-			_specs.clear()
-			_auras.clear()
-			_lags.clear()
-			_numbers.clear()
-			for a: Array in _agents:
-				var values: Dictionary = a[1]
-				var ripple: Dictionary = SmallAgent.kind_of(values)["ripple"]
-				_fliers.append(SmallAgent.flier(values))
-				_ripples.append(Vector4(float(ripple["rate"]), float(ripple["height"]) * float(values["wave"]),
-					float(ripple["waves"]), float(ripple["side"])))
-				_specs.append(a[0])
-				_auras.append(Aura.of(String(values.get("aura", Aura.NONE))))
-				var flier: Flights.Flier = _fliers.back()
-				_lags.append(flier.length / maxf(flier.speed, 0.01))
-				_numbers.append(int((a[0] as Dictionary).get("seed", 0)))
-			_build()
+		_listed = listed
+		_say()
+
+
+## The scale the episode standing is drawn at, taken as the world is dressed: every agent as large as it is there.
+func dressed(_rig: EnvironmentRig) -> void:
+	var stands: Dictionary = _stands.call() if _stands.is_valid() else NOTHING
+	var scale := float(stands.get("scale", 0.0))
+	if scale != _scale:
+		_scale = scale
+		_say()
+
+
+func _say() -> void:
+	var now: Array = []
+	var grounded: Array = []
+	for spec: Dictionary in _listed:
+		(now if SmallAgent.flies(spec) else grounded).append([spec, SmallAgent.staged(SmallAgent.values_of(spec), _scale)])
+	if grounded != _grounded_of:
+		_grounded_of = grounded
+		_grounded.clear()
+		for a: Array in grounded:
+			_grounded.append(Grounded.new(a[0], a[1]))
+		_unground()
+	if now != _agents:
+		_agents = now
+		_fliers.clear()
+		_ripples.clear()
+		_specs.clear()
+		_auras.clear()
+		_lags.clear()
+		_numbers.clear()
+		for a: Array in _agents:
+			var values: Dictionary = a[1]
+			var ripple: Dictionary = SmallAgent.kind_of(values)["ripple"]
+			_fliers.append(SmallAgent.flier(values))
+			_ripples.append(Vector4(float(ripple["rate"]), float(ripple["height"]) * float(values["wave"]),
+				float(ripple["waves"]), float(ripple["side"])))
+			_specs.append(a[0])
+			_auras.append(Aura.of(String(values.get("aura", Aura.NONE))))
+			var flier: Flights.Flier = _fliers.back()
+			_lags.append(flier.length / maxf(flier.speed, 0.01))
+			_numbers.append(int((a[0] as Dictionary).get("seed", 0)))
+		_build()
 
 
 func mount(_st: SubViewport) -> void:

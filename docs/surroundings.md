@@ -183,11 +183,11 @@ Its Activation's choices are the fog's curves (`Effects.FOG_SHAPES`).
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
 | `density` Density | How thick it is: a whisper of mist to fog nothing is seen through. | `fraction` | 0 to 1 | 0.35 to 0.7, on a grid of 0.05 |
-| `height` Height | How high it reaches above the ground (cm). | `number` | 5 to 300 | 20 to 90, on a grid of 5 |
+| `height` Height | How high it reaches above the ground. | `number` | 5 to 300 | 20 to 90, on a grid of 5 |
 | `settle` Low lying | How it lies: 0 as thick at its top as on the ground, filling all it reaches; 1 thick on the ground and thinning fast above it. | `fraction` | 0 to 1 | 0.55 to 0.95, on a grid of 0.05 |
 | `patches` Patches | 0 one even sheet; toward 1 patches of fog with clear air between them. | `fraction` | 0 to 1 | 0 to 0.6, on a grid of 0.05 |
-| `patch` Patch size | How big each patch is (m). | `number` | 0.2 to 8 | 0.8 to 3, on a grid of 0.1 |
-| `grain` Swirls | How big its swirls and billows are (cm). | `number` | 3 to 200 | 15 to 60, on a grid of 1 |
+| `patch` Patch size | How big each patch is. | `number` | 0.2 to 8 | 0.8 to 3, on a grid of 0.1 |
+| `grain` Swirls | How big its swirls and billows are. | `number` | 3 to 200 | 15 to 60, on a grid of 1 |
 | `activation` Activation | The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds like poured smoke. | `choice` |  | `smooth`, `billows`, `wisps` |
 | `chaos` Chaos | How irregular it all is: 0 even - its sway and gusts regular, its swirls as drawn; 1 wild - swings and gusts of every length, swirls folded into themselves, thick and thin from place to place. | `fraction` | 0 to 1 | 0.1 to 0.45, on a grid of 0.05 |
 | `rolls` Rolls | How much it rolls and turns over as it goes. | `fraction` | 0 to 1 | 0.15 to 0.6, on a grid of 0.05 |

@@ -20,4 +20,5 @@
 			{"shape": "tube", "material": "wood", "path": [[47, -46, -35], [46, 4, -33]], "radii": [1.5, 1.5], "sides": 6},
 			{"shape": "tube", "material": "rope", "path": [[44, 0, -32], [46, 3, -33]], "radii": [0.4, 0.4], "sides": 4},
 			{"shape": "tube", "material": "wood", "path": [[47, -46, 35], [46, 4, 33]], "radii": [1.5, 1.5], "sides": 6},
-			{"shape": "tube", "material": "rope", "path": [[44, 0, 32], [46, 3, 33]], "radii": [0.4, 0.4], "sides": 4}]}}
+			{"shape": "tube", "material": "rope", "path": [[44, 0, 32], [46, 3, 33]], "radii": [0.4, 0.4], "sides": 4}]},
+	"unit": 0.04}

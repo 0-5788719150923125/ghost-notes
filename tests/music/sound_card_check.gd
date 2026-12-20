@@ -167,6 +167,7 @@ func _typed(note: String, folder: String) -> void:
 		and four._parts_box.get_child_count() >= 4,
 		"+ offers another guitar beside one, and none past four, each its own entry (%s / %s)" % [str(offered), str(offered4)])
 	var copy := four._part_entry("guitar_2", {})
+	copy.open = true
 	var lists: Array = []
 	_options_in(copy, lists)
 	var counts: Array = lists.map(func(ob: OptionButton) -> int: return ob.item_count)
@@ -358,10 +359,7 @@ func _code(note: String, folder: String) -> void:
 	off.position = c._code.get_global_rect().position + Vector2(-40.0, -40.0)
 	c._input(off)
 	_ok(stays and not c._code.has_focus(), "a press outside the field lets it go; the control, a press on it, keeps it")
-	var drums: EntryCard = null
-	for e in c._parts_box.get_children():
-		if e is EntryCard and not e.is_queued_for_deletion() and (e as EntryCard).name_label.text == "Drums":
-			drums = e
+	var drums := _entry(c, "Drums")
 	var labels: Array = []
 	var rolls := 0
 	if drums != null:
@@ -456,6 +454,7 @@ func _voices(note: String, folder: String) -> void:
 func _entry(c: SoundCard, name: String) -> EntryCard:
 	for e in c._parts_box.get_children():
 		if e is EntryCard and not e.is_queued_for_deletion() and (e as EntryCard).name_label.text == name:
+			(e as EntryCard).open = true      # (what it can do is put there as it is first opened)
 			return e
 	return null
 

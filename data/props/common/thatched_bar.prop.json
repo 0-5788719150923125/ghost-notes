@@ -521,4 +521,4 @@
 			{"shape": "box", "material": "boards", "size": [20, 1.4, 5.4], "at": [-133.6, 2.4, 0.0], "turn": [0, -90.0, 0],
 				"round": 0},
 			{"shape": "box", "material": "boards", "size": [20, 1.4, 5.4], "at": [-138.2, -2.6, 0.0], "turn": [0, -90.0, 0],
-				"round": 0}]}}
+				"round": 0}]}, "unit": 0.05}

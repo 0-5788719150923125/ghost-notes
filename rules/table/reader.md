@@ -561,10 +561,19 @@ longer the hold: three is a short hold, and each one more holds it a little long
 It is still said as its plain word, so spell the rest of the word as it is and write nothing about how it is
 said. The subtitle shows it as you spell it. One now and then, where a person would really do it.
 
+Nobody says a whole sentence at one pace. In the middle of one, with no pause, a person holds a word a little
+longer than the words round it and goes straight on: feeling for what comes next, weighing it, or letting the
+word that matters be heard. `lingered` holds a word's end and carries on into the next; `savored` holds the
+stressed sound inside it. It is often a small word just before the one that matters. Use them where the one
+speaking is choosing their words or means them: in a tender, careful or frightened line, hardly ever in quick
+talk, a joke or a plain fact. One in a sentence is usually enough, two where the whole line is weighed. They go
+inside a sentence, never on its last word (`drawn` is for that). Write no dots or extra commas for a hold: the
+sentence stays written as it was.
+
 A stretch can breathe its own way too: its rests longer or shorter than the voice's own. Mark where a host would
-really change, and let the words carry the feeling: a delivery that fights them lands weakly. Sparingly: most
-paragraphs carry no mark at all, and a passage seldom more than one or two. These marks are never read aloud,
-so never also describe the delivery in words.
+really change, and let the words carry the feeling: a delivery that fights them lands weakly. Stretches
+sparingly: most paragraphs carry none, and a passage seldom more than one or two. These marks are never read
+aloud, so never also describe the delivery in words.
 
 A LINE THE BRIEF GIVES YOU WORD FOR WORD - a greeting, a catchphrase, a sign-off - is said exactly as the
 brief writes it, its marks included: a hesitation, a delivery mark or asterisks the brief put in that line

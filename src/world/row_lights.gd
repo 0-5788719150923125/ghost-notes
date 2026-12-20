@@ -10,7 +10,7 @@ class_name RowLights
 const MOST := 200
 const SCHEMA := {"type": "record", "blurb": "The light each copy throws on what is round it: a torch, a lantern, a thing that shines. For the few that matter, up to `most`: lamps by the hundred glow by `lit` and light nothing.", "fields": {
 	"color": {"type": "color", "default": "#ffb469", "blurb": "Its color."},
-	"reach": {"type": "centimeters", "min": 4.0, "max": 4000.0, "default": 60.0, "blurb": "How far it goes (cm)."},
+	"reach": {"type": "centimeters", "min": 4.0, "max": 4000.0, "default": 60.0, "blurb": "How far it goes (m)."},
 	"bright": {"type": "number", "min": 0.0, "max": 12.0, "default": 1.0,
 		"blurb": "How bright it is: 1 as bright a third of the way out as daylight is."},
 	"up": {"type": "number", "min": 0.0, "max": 1.5, "default": 0.9,

@@ -85,11 +85,20 @@ func model(name: String, i: int, shown := Callable()) -> Dictionary:
 func draft_model(d: Dictionary, shown := Callable()) -> Dictionary:
 	if shown.is_valid():
 		return await shown.call(d["thing"], d["materials"], String(d["hash"]))
-	return await PropStudio.model(d["thing"], d["materials"], String(d["hash"]))
+	var got := await PropStudio.model(d["thing"], d["materials"], String(d["hash"]))
+	# (a draft is no version yet: as large in life as the one it is drawn from)
+	if not got.is_empty():
+		got["size"] = Measure.sides(PropStudio.size_text(got["box"]), float(d.get("unit", ThingLibrary.LIFE)))
+	return got
 
 
 func draft(name: String) -> Dictionary:
-	return PropDesign.of(name).shown if PropDesign.of(name).busy() else {}
+	var design := PropDesign.of(name)
+	if not design.busy() or design.shown.is_empty():
+		return {}
+	var vs := ThingLibrary.versions(name)
+	var from := String((vs[design.from] as Dictionary)["hash"]) if design.from >= 0 and design.from < vs.size() else ""
+	return design.shown.merged({"unit": ThingLibrary.unit_of(from)})
 
 
 func use(name: String, i: int) -> String:

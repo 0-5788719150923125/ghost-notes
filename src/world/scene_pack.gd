@@ -30,6 +30,8 @@ const INNER := [["res://src/world/distribution.gd", "Placed"], ["res://src/world
 	["res://src/world/line_net.gd", "Net"]]
 ## What is stored and not told (a light's intensity is only set where lights are measured as real ones are).
 const NOT_TOLD := ["script", "resource_local_to_scene", "emission_intensity"]
+## The metadata that says what a node's own copy of a shader is told ([method told_itself]).
+const OWN := &"told_itself"
 ## The shortest buffer looked up among those told already.
 const SHARED_LEAST := 64
 
@@ -43,6 +45,15 @@ var _asks := true
 
 static var _lock := Mutex.new()
 static var _props := {}                       # a class -> [[name, default]]
+
+
+## Node [param drawn]'s own copy of the shader it wears told [param value] for its instance uniform [param uniform], so that it is
+## kept: the renderer alone has it, and asking it holds a worker until the next frame.
+static func tell_itself(drawn: GeometryInstance3D, uniform: String, value: Variant) -> void:
+	drawn.set_instance_shader_parameter(StringName(uniform), value)
+	var all: Dictionary = drawn.get_meta(OWN, {})
+	all[uniform] = value
+	drawn.set_meta(OWN, all)
 
 
 # --- telling it ------------------------------------------------------------------------------------
@@ -332,6 +343,8 @@ static func _fill(o: Object, t: Dictionary, out: Array[Object], buffers: Array) 
 	var node := o as Node
 	if node == null:
 		return
+	for k: Variant in node.get_meta(OWN, {}):
+		(node as GeometryInstance3D).set_instance_shader_parameter(StringName(k), node.get_meta(OWN)[k])
 	if not String(t["name"]).is_empty():
 		node.name = String(t["name"])
 	for g: StringName in t.get("groups", []):

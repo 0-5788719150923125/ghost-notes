@@ -67,10 +67,16 @@ func _members() -> void:
 
 
 func _kept() -> void:
-	var good := DistributedPart.distributions_kept(JSON.stringify(CITY), ADDS)
+	var good := DistributedPart.distributions_kept(JSON.stringify(CITY.merged({"world": {"scale": 100}})), ADDS)
 	_ok(not good.has("error") and (good["distributions"] as Array).size() == 2, "control: a good reply is kept whole")
 	var bad := (CITY as Dictionary).duplicate(true)
 	((bad["distributions"] as Array)[1] as Dictionary)["members"] = [{"thing": "member_5"}]
+	_ok(String(DistributedPart.distributions_kept(JSON.stringify(CITY), ADDS).get("error", "")).contains("world.scale"),
+		"one that says no scale is sent back for it")
+	var toys := (CITY as Dictionary).duplicate(true).merged({"world": {"scale": 1000}})
+	toys["distributions"][0]["law"] = [{"name": "turn", "formula": "90 * r1"}]
+	_ok(String(DistributedPart.distributions_kept(JSON.stringify(toys), ADDS).get("error", "")).contains("how large"),
+		"a thing designed for the episode that nothing says the size of is sent back for it")
 	var said := DistributedPart.distributions_kept(JSON.stringify(bad), ADDS)
 	_ok(said.has("error") and String(said["error"]).contains("member_5"), "a member of no add is said (%s)"
 		% String(said.get("error", "")).left(120))

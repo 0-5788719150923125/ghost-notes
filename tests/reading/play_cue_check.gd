@@ -111,8 +111,14 @@ func _ready() -> void:
 	_ok(_ed.kept_take(BODY) == wav, "the take is the reading's")
 
 	# the cue, and its control
+	# (every worker held meanwhile, or a quick machine has the take read before it is looked at)
+	var hold := Semaphore.new()
+	var held := OS.get_processor_count()
+	for _k in held:
+		Workers.release(WorkerThreadPool.add_task(hold.wait, false, "held"))
 	_ed._stream.cue()
 	_ok(_begun == 0 and not Spectrum.is_ahead(wav), "the control: cued, its take is not read at once, and nothing is begun")
+	hold.post(held)
 	await _take_read()
 	_ok(_begun == 1 and _ed._stream.cued and Spectrum.paused and not bool(playing.call()) and not bool(can_stop.call()),
 		"a cue begins the reading paused at its top: not playing, nothing for Stop to end (begun %d, cued %s, paused %s)"

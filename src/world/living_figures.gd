@@ -43,23 +43,23 @@ const SCHEMA := {"type": "record", "blurb": "For a row whose copies are living f
 	"apart": {"type": "fraction", "default": 0.0, "blurb": "`in_step`: how much of the act each is behind the one before it."},
 	"ghost": {"type": "fraction", "default": 0.0, "blurb": "How much of a ghost each is: 0 solid, 1 a pale light at its edges, seen through, gone from the knees down and now and then altogether."},
 	"roams": {"type": "centimeters", "max": 400.0, "default": 0.0,
-		"blurb": "How wide a round one walks when it walks, back to its own place (cm; 0: it never leaves it)."},
+		"blurb": "How wide a round one walks when it walks, back to its own place (m; 0: it never leaves it)."},
 	"shown": {"type": "list", "of": {"type": "vec2"}, "default": [], "blurb": "When they are there to be seen, [from, to] each in shares of the show, the first copy the first one and so on: for one somebody may or may not notice. None: always."},
-	"slides": {"type": "vec3", "default": [0.0, 0.0, 0.0], "blurb": "Where one comes out from as it is first seen and goes back to, from its place (cm: to its left, up, forward): from behind a tree."}}}
+	"slides": {"type": "vec3", "length": true, "default": [0.0, 0.0, 0.0], "blurb": "Where one comes out from as it is first seen and goes back to, from its place (m: to its left, up, forward): from behind a tree."}}}
 
 const FIGURE := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true},
 	"blurb": {"type": "text", "default": ""},
 	"is": {"type": "key", "default": "",
 		"blurb": "Another figure it is one of: its joints, poses and acts, and its skin under this one's."},
-	"joints": {"type": "data", "blurb": "`{name: [parent, x, y, z]}` as it stands (cm, +z the way it faces), parents first; one named *_r has its other side made. A name no piece hangs from ends the one before it."},
+	"joints": {"type": "data", "blurb": "`{name: [parent, x, y, z]}` as it stands (m, +z the way it faces), parents first; one named *_r has its other side made. A name no piece hangs from ends the one before it."},
 	"skin": {"type": "data", "default": [],
 		"blurb": "Its skin, a `sculpt` each: `{strokes, blend, fine, mirror, color, give, tip, spots: [{at, r, color}]}`."},
 	"worn": {"type": "data", "default": [],
 		"blurb": "Parts fixed to a joint: `{joint, color, gloss, mirror, part: a prop's part}`."},
 	"poses": {"type": "data", "default": {},
-		"blurb": "`{name: {joint: [x, y, z], roll: degrees, lift: cm}}`: only the joints that are elsewhere than as it stands."},
-	"acts": {"type": "data", "default": {}, "blurb": "`{name: {poses: [...], every: s, goes: cm/s, moves: [{joint, by: [x, y, z] degrees, every: s, at: 0-1, rests: 0-1}]}}`."},
+		"blurb": "`{name: {joint: [x, y, z], roll: degrees, lift: m}}`: only the joints that are elsewhere than as it stands."},
+	"acts": {"type": "data", "default": {}, "blurb": "`{name: {poses: [...], every: s, goes: m/s, moves: [{joint, by: [x, y, z] degrees, every: s, at: 0-1, rests: 0-1}]}}`."},
 	"does": {"type": "data", "default": {}, "blurb": "What it does where a row does not say, `{act: how often}`."}}}
 
 

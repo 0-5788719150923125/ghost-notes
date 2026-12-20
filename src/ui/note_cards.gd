@@ -36,43 +36,60 @@ const KEYS := ["table", "cartoon", "direction", "agents", "reference", "voice", 
 ## remove)`; and "+ Add" there offers those its row says are `added_on` it).
 static func build(panel: SidePanel, attached: Array, ctx := {}) -> Dictionary:
 	var out := {}
-	var only: Array = ctx.get("only", KEYS)
-	for key: Variant in KEYS:
-		if not attached.has(key) or not only.has(key):
-			continue
-		var card := make(key, ctx)
-		var row: Dictionary = Components.REGISTRY[key]
-		var writer := ctx.get("copies") as ScriptWriter
-		if String(row["card"]) == "copies" and writer != null and card.has_method(&"listed_in"):
-			card.call(&"listed_in", writer.copies, panel.detach.bind(key) if panel.detach.is_valid() else Callable())
-			out[String(key_of(card))] = card
-			continue
-		# the card's id is its row's `card`, its title what the component is called ([method Components.title_of]); a part that
-		# only comes with another, or stands beside one ([method Components.stands_with]), has no × of its own
-		var own := not Components.attach_blocks(key).is_empty() and not (ctx.get("brought", []) as Array).has(key) \
-			and not Components.stands_with(key, attached)
-		var menu := _code_menu(card)
-		var body: VBoxContainer = ctx.get("copies") if String(row["card"]) == "copies" else null
-		if body != null:
-			_on_shared_bar(body, panel, key, menu, own)
-		else:
-			body = panel.add_card(String(row.get("card", key_of(card))), Components.title_of(key), row["family"], key if own
-				else "")
-			if menu != null:
-				Card.holding(body).add_title_bar_control(menu, true)
-		var why := Components.needs_note(key, attached)
-		if not why.is_empty():
-			body.add_child(_waiting(why))
-		body.add_child(card)
-		out[String(key_of(card))] = card
-	if ctx.get("copies") is ScriptWriter:
-		_offer(panel, ctx["copies"] as ScriptWriter, attached)
+	for key: String in _wanted(attached, ctx):
+		_put(make(key, ctx), key, out, panel, attached, ctx)
+	_offer(panel, ctx.get("copies") as ScriptWriter, attached)
 	return out
+
+
+## [method build], each card made and put on the panel by [param spread]'s frames.
+static func build_over(spread: Spread, panel: SidePanel, attached: Array, ctx := {}) -> Dictionary:
+	var out := {}
+	for key: String in _wanted(attached, ctx):
+		await spread.breath()
+		var card := make(key, ctx)
+		await spread.breath()
+		_put(card, key, out, panel, attached, ctx)
+	_offer(panel, ctx.get("copies") as ScriptWriter, attached)
+	return out
+
+
+static func _wanted(attached: Array, ctx: Dictionary) -> Array:
+	var only: Array = ctx.get("only", KEYS)
+	return KEYS.filter(func(key: String) -> bool: return attached.has(key) and only.has(key))
+
+
+# [param card], made for component [param key], on its place in [param panel], and in [param out] by its block's key.
+static func _put(card: Control, key: String, out: Dictionary, panel: SidePanel, attached: Array, ctx: Dictionary) -> void:
+	out[String(key_of(card))] = card
+	var row: Dictionary = Components.REGISTRY[key]
+	var writer := ctx.get("copies") as ScriptWriter
+	if String(row["card"]) == "copies" and writer != null and card.has_method(&"listed_in"):
+		card.call(&"listed_in", writer.copies, panel.detach.bind(key) if panel.detach.is_valid() else Callable())
+		return
+	# the card's id is its row's `card`, its title what the component is called ([method Components.title_of]); a part that
+	# only comes with another, or stands beside one ([method Components.stands_with]), has no × of its own
+	var own := not Components.attach_blocks(key).is_empty() and not (ctx.get("brought", []) as Array).has(key) \
+		and not Components.stands_with(key, attached)
+	var menu := _code_menu(card)
+	var body: VBoxContainer = ctx.get("copies") if String(row["card"]) == "copies" else null
+	if body != null:
+		_on_shared_bar(body, panel, key, menu, own)
+	else:
+		body = panel.add_card(String(row.get("card", key_of(card))), Components.title_of(key), row["family"], key if own else "")
+		if menu != null:
+			Card.holding(body).add_title_bar_control(menu, true)
+	var why := Components.needs_note(key, attached)
+	if not why.is_empty():
+		body.add_child(_waiting(why))
+	body.add_child(card)
 
 
 ## "+ Add" on the Copies card [param writer] offers each component added there (its row's `added_on`) that can be on this
 ## platform: attached as the panel's "+" would, or grayed with the reason.
 static func _offer(panel: SidePanel, writer: ScriptWriter, attached: Array) -> void:
+	if writer == null:
+		return
 	for key: String in Components.REGISTRY:
 		var row: Dictionary = Components.REGISTRY[key]
 		if String(row.get("added_on", "")) == "copies" and panel.attach.is_valid() and Components.impossible(key).is_empty():

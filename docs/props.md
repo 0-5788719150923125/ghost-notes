@@ -25,6 +25,8 @@ A VERSION MAY CARRY A NAME AND A LINE of its own (an agent's refinement that mad
 
 Put on a table (`put_on`) it is that thing again: named so no other thing there shares its name, each material it uses added under its own name, and renamed where the table has another of that name, so it looks the same on every table. A file from anywhere (one handed on, or edited by hand) comes in through `sanitized`, bounded as a made one is (`Props.sanitize`).
 
+HOW LARGE IT IS IN LIFE: a version says what one centimeter of its drawing truly is (`unit`, meters), kept beside its parts and never in them, so it changes nothing that is built or pictured; one that says none is drawn life-size (`LIFE`). A person is shown its true size (`size_said`); what builds it or draws it works in its centimeters.
+
 Source: [src/world/thing_library.gd](../src/world/thing_library.gd)
 
 ## Voices kept

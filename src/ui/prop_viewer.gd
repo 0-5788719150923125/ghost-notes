@@ -276,7 +276,7 @@ func hold(got: Dictionary, name: String) -> void:
 	node.position = -box.get_center()
 	_pivot.add_child(node)
 	_named.text = _shown_name() if not _kept.is_empty() else name
-	_caption.text = String(got.get("size", ""))
+	_caption.text = Measure.sides(String(got.get("size", "")))
 	var r := maxf(box.size.length() * 0.5, 0.01)
 	var half := deg_to_rad(StudioLook.FOV) * 0.5
 	var at := _view.size if _view.size.x > 1.0 and _view.size.y > 1.0 else Vector2(SIZE)
@@ -583,12 +583,13 @@ static func _moved_text(moved: Variant) -> String:
 
 ## A place as a person reads it: what moved and how far.
 static func _place_text(place: Variant) -> String:
-	var said := {"x": "across %s cm", "y": "up %s cm", "z": "toward you %s cm", "turn": "turned %s°", "tilt": "tipped %s°",
+	var said := {"x": "across %s", "y": "up %s", "z": "toward you %s", "turn": "turned %s°", "tilt": "tipped %s°",
 		"roll": "leaned %s°", "scale": "sized %s×"}
 	var out := PackedStringArray()
 	for k: Variant in (place as Dictionary if place is Dictionary else {}):
 		if said.has(k):
-			out.append(String(said[k]) % str(snappedf(float(place[k]), 0.1)))
+			out.append(String(said[k]) % (Measure.said(float(place[k]) * 0.01) if k in ["x", "y", "z"]
+				else str(snappedf(float(place[k]), 0.1))))
 	return ", ".join(out) if not out.is_empty() else "where the scene stands it"
 
 

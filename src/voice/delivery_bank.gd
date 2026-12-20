@@ -120,6 +120,9 @@ const SCHEMA := {"type": "record", "fields": {
 		"stretch": {"type": "number", "blurb": "The host's: the share each degree stretches it."},
 		"precision": {"type": "number", "blurb": "The host's: the share each degree adds to its precision."},
 		"drawn": {"type": "seconds", "blurb": "The host's: the seconds it holds at degree 1."},
+		"carries": {"type": "toggle", "blurb": "The host's: what it holds stays level, going on into the next word."},
+		"on": {"type": "choice", "options": ["last", "stress"],
+			"blurb": "The host's: which of the word's vowels it holds, its last or its stressed one."},
 		"clip": {"type": "toggle", "blurb": "The host's: its sounds are clipped."},
 		"cut": {"type": "toggle", "blurb": "The host's: it is cut short."}}}}}}
 ## The act that says a word as it stands.
@@ -434,8 +437,7 @@ const BANK := {
 const EASE_SYLLABLES := 4.0
 const EASE_SHARE := 0.15
 const RELEASE_SYLLABLES := 6.0
-## The seconds a `drawn` act holds at degree 1, its row's `drawn`, and the most one kept in a spec may hold.
-static var DRAWN_SECONDS: float = float(Registry.field(ACTS, "drawn", "drawn", 0.0))
+## The most seconds an act that holds a word ([method holds]) may hold it, kept in a spec.
 const DRAWN_MOST := 1.4
 
 ## The ARPAbet vowels: what counts a token's syllables.
@@ -446,7 +448,7 @@ const NUMBER_TERM := "^(rate|pauses|commas|ends|paragraphs|hesitations|pitch|ran
 ## where a term says them so (`paragraphs 2s`: that rest, whatever the dial says; `pauses 1s` every kind). A rest belongs to
 ## the word before it.
 const RESTS := ["commas", "ends", "paragraphs", "hesitations"]
-const DRAWN_TERM := "^(?:drawn|drawn out)\\s+([0-9]*\\.?[0-9]+)\\s*(?:s|secs?|seconds)$"
+const HELD_TERM := "^(.+?)\\s+([0-9]*\\.?[0-9]+)\\s*(?:s|secs?|seconds)$"
 const BARE_NUMBER := "^(.*?)\\s+([0-9]*\\.?[0-9]+)$"
 ## What [method listed] says before the names a note sets aside ([method set_aside_in] reads them back).
 const SET_ASIDE := "Set aside here, never to be written: "
@@ -551,9 +553,9 @@ static func _term(term: String, defs: Dictionary) -> Dictionary:
 				[1.0, _inner(axis, float(m.get_string(4)), m.get_string(5))]],
 				"q": 2 if axis == "rate" else 0}
 		return out
-	var dm := _re(DRAWN_TERM).search(term)
-	if dm != null:
-		(out["acts"] as Array).append(["drawn", float(dm.get_string(1)) / DRAWN_SECONDS])
+	var held := _held_term(term)
+	if not held.is_empty():
+		(out["acts"] as Array).append(held)
 		return out
 	var deg := 1.0
 	var name := term
@@ -608,6 +610,20 @@ static func _term(term: String, defs: Dictionary) -> Dictionary:
 		"shape":
 			out["shape"] = String(found[1])
 	return out
+
+
+## The seconds act [param key] holds its word at degree 1 (its row's `drawn`), 0 for one that holds none.
+static func holds(key: String) -> float:
+	return float(Registry.field(ACTS, key, "drawn", 0.0))
+
+
+## The act a term gives in seconds (`drawn 0.4 s`) as `[act, degree]`, [] for any other term.
+static func _held_term(term: String) -> Array:
+	var m := _re(HELD_TERM).search(term)
+	var found: Variant = names().get(m.get_string(1)) if m != null else null
+	if found == null or String(found[0]) != "act" or holds(String(found[1])) <= 0.0:
+		return []
+	return [String(found[1]), float(m.get_string(2)) / holds(String(found[1]))]
 
 
 static func _known(name: String, defs: Dictionary) -> bool:
@@ -985,7 +1001,7 @@ static func from_spec(spec: Dictionary) -> Dictionary:
 		if key == "hit" or key == "hit hard":
 			out["emph"] = maxi(int(out["emph"]), 1 if key == "hit" else 2)
 			continue
-		var a := [key, clampf(float(acts[name]), 0.0, DRAWN_MOST / DRAWN_SECONDS if key == "drawn" else 4.0)]
+		var a := [key, clampf(float(acts[name]), 0.0, DRAWN_MOST / holds(key) if holds(key) > 0.0 else 4.0)]
 		if contours.get(key) is Array and not (contours[key] as Array).is_empty():
 			a.append(_contour_clean(contours[key]))
 		(out["acts"] as Array).append(a)
@@ -1107,9 +1123,10 @@ static func names_in(text: String, own: Dictionary = {}) -> PackedStringArray:
 		var term := " ".join(String(piece).strip_edges().split(" ", false))
 		if term.is_empty() or _re(NUMBER_TERM).search(term) != null:
 			continue
-		if _re(DRAWN_TERM).search(term) != null:
-			if not out.has("drawn"):
-				out.append("drawn")
+		var held := _held_term(term)
+		if not held.is_empty():
+			if not out.has(String(held[0])):
+				out.append(String(held[0]))
 			continue
 		var name := term
 		var changed := true

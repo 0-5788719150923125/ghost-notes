@@ -18,16 +18,16 @@ class_name TornLand
 
 ## What one is told beside `at` ([x, z], cm: its middle): `[least, most, default, what]` each.
 const FIELDS := {
-	"size": [20.0, 6000.0, 700.0, "how far across the crater is at its rim (cm)"],
-	"deep": [5.0, 1500.0, 150.0, "how far its floor lies under the land round it (cm)"],
+	"size": [20.0, 6000.0, 700.0, "how far across the crater is at its rim (m)"],
+	"deep": [5.0, 1500.0, 150.0, "how far its floor lies under the land round it (m)"],
 	"floor": [0.1, 0.95, 0.55, "how much of the way across is its level floor: the rest is its walls"],
 	"steps": [0.0, 14.0, 5.0,
 		"how many shelves its walls go down in, each level and wide enough to build on, a sheer wall from one to the next, the last of them its floor (0: one slope from rim to floor). A shelf is `size` * (1 - `floor`) / 2 / `steps` wide and `deep` / `steps` under the one above"],
 	"ragged": [0.0, 1.0, 0.35, "how uneven its rim is: 0 a circle, 1 torn"],
-	"piece": [0.0, 5000.0, 240.0, "how far across the piece that was lifted out is (cm; 0: none, the crater alone)"],
-	"up": [-200.0, 3000.0, 90.0, "how high its edge hangs over the land round the crater (cm)"],
-	"thick": [2.0, 2000.0, 150.0, "how far its earth hangs down under it at the most (cm): keep it clear of the crater's floor"],
-	"hill": [0.0, 400.0, 10.0, "how much higher its middle stands than its edge (cm)"],
+	"piece": [0.0, 5000.0, 240.0, "how far across the piece that was lifted out is (m; 0: none, the crater alone)"],
+	"up": [-200.0, 3000.0, 90.0, "how high its edge hangs over the land round the crater (m)"],
+	"thick": [2.0, 2000.0, 150.0, "how far its earth hangs down under it at the most (m): keep it clear of the crater's floor"],
+	"hill": [0.0, 400.0, 10.0, "how much higher its middle stands than its edge (m)"],
 	"top": [0.0, 0.9, 0.6, "how much of it is level at the top"],
 	"hang": [0.0, 1.0, 0.6, "how broken its underside is: 0 a smooth bowl, 1 all teeth and hanging lobes"],
 	"roots": [0.0, 1.0, 0.5, "how many roots trail from it"],

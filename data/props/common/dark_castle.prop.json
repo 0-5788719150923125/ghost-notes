@@ -454,4 +454,4 @@
 			{"at": [-5.5, 60, -18.5], "material": "trim", "name": "trim_198", "round": 0.0, "shape": "box",
 				"size": [14, 2.2, 2.6]},
 			{"at": [17.5, 49, -8], "material": "trim", "name": "trim_199", "round": 0.0, "shape": "box", "size": [9, 2, 2.2],
-				"turn": [0, -35, 0]}]}}
+				"turn": [0, -35, 0]}]}, "unit": 1.75}

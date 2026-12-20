@@ -27,4 +27,5 @@
 					{"at": 0.5, "outline": "oval", "size": [15.6, 0.9]},
 					{"at": 1, "outline": "oval", "size": [6, 0.6]}]},
 			{"shape": "box", "material": "trim", "size": [14, 0.8, 4], "at": [0, 6.6, -20], "turn": [0, 0, 0], "round": 0},
-			{"shape": "box", "material": "trim", "size": [14, 0.8, 4], "at": [0, 6.6, 18], "turn": [0, 0, 0], "round": 0}]}}
+			{"shape": "box", "material": "trim", "size": [14, 0.8, 4], "at": [0, 6.6, 18], "turn": [0, 0, 0], "round": 0}]},
+	"unit": 0.045}

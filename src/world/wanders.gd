@@ -11,9 +11,9 @@ class_name Wanders
 const WINGS := {"wing": true, "wings": true}
 const SCHEMA := {"type": "record", "blurb": "Its copies wander through the air about where they stand: fireflies, moths, spores, dust. `lift` them off what they stand on.", "fields": {
 	"reach": {"type": "centimeters", "min": 0.1, "max": 800.0, "default": 12.0,
-		"blurb": "How far from its place each goes (cm)."},
-	"speed": {"type": "number", "min": 0.0, "max": 200.0, "default": 4.0,
-		"blurb": "How fast (cm a second): spores 1, fireflies 5, butterflies 15."},
+		"blurb": "How far from its place each goes (m)."},
+	"speed": {"type": "number", "length": true, "min": 0.0, "max": 200.0, "default": 4.0,
+		"blurb": "How fast (m a second): spores 1, fireflies 5, butterflies 15."},
 	"up": {"type": "fraction", "default": 0.6, "blurb": "How much of that is up and down."},
 	"beats": {"type": "number", "min": 0.0, "max": 30.0, "default": 0.0, "blurb": "For what has wings (a part `wing`, spread to both sides of the middle, its front toward +z): how many times a second they beat, and it faces the way it goes. A great slow butterfly 1.2; 0 it has none and turns no way."},
 	"opens": {"type": "angle", "min": 0.0, "max": 90.0, "default": 65.0, "blurb": "How far its wings swing (degrees)."},

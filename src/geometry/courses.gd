@@ -19,30 +19,40 @@ class_name Courses
 const MOST := 12
 const REACH := 14000.0
 const STEP := 5.0
+## How far short of a coast's line a road ends (cm).
+const ASHORE := 85.0
 
 const ROW := {"type": "record", "fields": {
 	"key": {"type": "key", "required": true,
 		"blurb": "Its name: what a layout follows it by, and what a law reads how far aside of it a place is by."},
 	"label": {"type": "text", "default": "", "blurb": "What it is, in words."},
-	"through": {"type": "list", "of": {"type": "vec2"}, "default": [],
-		"blurb": "The places it passes through, [[x, z], ...] (cm), in the order it comes to them, none of them back the way it came."},
-	"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Where it passes, with none written (cm)."},
+	"through": {"type": "list", "length": true, "of": {"type": "vec2"}, "default": [],
+		"blurb": "The places it passes through, [[x, z], ...] (m), in the order it comes to them, none of them back the way it came."},
+	"at": {"type": "vec2", "length": true, "default": [0.0, 0.0], "blurb": "Where it passes, with none written (m)."},
 	"turn": {"type": "angle", "default": 0.0,
 		"blurb": "The way it runs (degrees: 0 from left to right, 90 toward the viewer)."},
 	"wander": {"type": "centimeters", "max": 1500.0, "default": 0.0,
-		"blurb": "How far aside it strays between and past those places (cm)."},
+		"blurb": "How far aside it strays between and past those places (m)."},
 	"bend": {"type": "centimeters", "min": 20.0, "max": 6000.0, "default": 400.0,
-		"blurb": "How far it goes from one bend to the next (cm)."},
+		"blurb": "How far it goes from one bend to the next (m)."},
 	"wide": {"type": "centimeters", "max": 2000.0, "default": 0.0,
-		"blurb": "How wide the ground it raises or cuts is (cm): a river's bed, a wall's ridge."},
+		"blurb": "How wide the ground it raises or cuts is (m): a river's bed, a wall's ridge."},
 	"rise": {"type": "centimeters", "min": -400.0, "max": 400.0, "default": 0.0,
-		"blurb": "How far the ground is raised along it (cm; below 0 sunk): the ridge a wall goes along."},
+		"blurb": "How far the ground is raised along it (m; below 0 sunk): the ridge a wall goes along."},
 	"cut": {"type": "centimeters", "max": 400.0, "default": 0.0,
-		"blurb": "How deep it is cut under the land's water (cm; 0 not at all): a river, a harbor's channel, whatever height the land round it is."},
+		"blurb": "How deep it is cut under the land's water (m; 0 not at all): a river, a harbor's channel, whatever height the land round it is."},
 	"ease": {"type": "centimeters", "min": 0.5, "max": 4000.0, "default": 40.0,
-		"blurb": "How far to each side the ground takes to come back to itself (cm): short a gorge's walls, long a valley's."},
+		"blurb": "How far to each side the ground takes to come back to itself (m): short a gorge's walls, long a valley's."},
 	"road": {"type": "centimeters", "max": 60.0, "default": 0.0,
-		"blurb": "How wide a road is worn along it (cm; 0 none)."}}}
+		"blurb": "How wide a road is worn along it (m; 0 none)."},
+	"sea": {"type": "choice", "options": ["none", "left", "right"], "default": "none",
+		"blurb": "It is a coast: the side of it, the way it runs, where the land has fallen away under the land's water, `cut` deep, out to the horizon. A law reads its own side by the course's key."},
+	"cliff": {"type": "centimeters", "max": 400.0, "default": 30.0,
+		"blurb": "How high a coast's brink stands over the water (m)."},
+	"face": {"type": "centimeters", "min": 2.0, "max": 400.0, "default": 14.0,
+		"blurb": "How far out from its brink a coast's cliff takes to fall (m): short a sheer one."},
+	"beach": {"type": "fraction", "default": 0.25,
+		"blurb": "How much of a coast comes down to the water by a beach instead of a cliff: coves between the headlands."}}}
 const SCHEMA := {"type": "list", "of": ROW, "default": [], "blurb": "Lines across the whole world ([Courses])."}
 
 
@@ -57,6 +67,9 @@ class Line:
 	var right := Vector2.DOWN
 	## How far to the right of the axis it is, every [constant STEP] cm from [constant REACH] back to as far on.
 	var offs := PackedFloat32Array()
+	## Where along its axis it begins and ends (cm): a road ends where it comes to the sea.
+	var first := -REACH
+	var last := REACH
 
 	## How far to the right of the axis it is [param s] cm along it.
 	func off(s: float) -> float:
@@ -94,13 +107,21 @@ class Line:
 		var d := Vector2(t - s, across - off(s))
 		return d.length() * (1.0 if across >= off(t) else -1.0)
 
+	## Whether it is a coast, the sea on one side of it.
+	func is_coast() -> bool:
+		return String(spec.get("sea", "none")) != "none"
+
+	## How far out to sea of it [param p] is (cm; below 0 inland), a coast's.
+	func out_to_sea(p: Vector2) -> float:
+		return aside(p) * (1.0 if String(spec["sea"]) == "right" else -1.0)
+
 	## The stretches of it lying between [param inner] and [param outer] cm of the middle of the world (the larger of x and z),
 	## each a line with a point every [param pace] cm as it runs.
 	func within(inner: float, outer: float, pace: float) -> Array[PackedVector2Array]:
 		var out: Array[PackedVector2Array] = []
 		var cur := PackedVector2Array()
-		var s := -REACH
-		while s < REACH:
+		var s := first
+		while s < last:
 			var p := point(s)
 			var far := maxf(absf(p.x), absf(p.y))
 			if far <= outer and far > inner:
@@ -131,7 +152,29 @@ static func of(rows: Variant, seed: int) -> Array[Line]:
 	for raw: Variant in (rows as Array).slice(0, MOST):
 		if raw is Dictionary:
 			out.append(_worked(Schema.filled(raw, ROW) as Dictionary, seed))
+	for c in out:
+		if float(c.spec["road"]) > 0.0 and not c.is_coast():
+			for sea in out:
+				if sea.is_coast():
+					_end_ashore(c, sea)
 	return out
+
+
+# Road `c` ended where it comes to the sea of `coast`, either way from where it passes nearest the middle of the world.
+static func _end_ashore(c: Line, coast: Line) -> void:
+	var from := clampf(c.along(Vector2.ZERO), c.first, c.last)
+	if coast.out_to_sea(c.point(from)) > -ASHORE:
+		return
+	for side: float in [-1.0, 1.0]:
+		var s := from
+		while s > c.first and s < c.last:
+			s += side * STEP * 2.0
+			if coast.out_to_sea(c.point(s)) > -ASHORE:
+				if side < 0.0:
+					c.first = s
+				else:
+					c.last = s
+				break
 
 
 ## The course named [param key], null for none.

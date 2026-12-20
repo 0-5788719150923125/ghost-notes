@@ -45,7 +45,7 @@ func _run() -> void:
 	StageFront.for_test = not OS.get_cmdline_user_args().has("--one")
 	NotesList.waits_in_tests = true
 	PropsCard.spreads_in_tests = true
-	ReadingPanel.spreads_in_tests = true
+	Spread.in_tests = true
 	Files.remove_tree(ROOT)
 	NoteStore.root = ROOT + "/notes"
 	get_window().size = Vector2i(1920, 1080)

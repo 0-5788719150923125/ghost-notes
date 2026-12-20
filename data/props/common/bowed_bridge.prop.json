@@ -108,4 +108,5 @@
 			{"shape": "tube", "material": "wood", "path": [[8.2, 15.32, -10], [8.4, 26.92, -10]], "radii": [0.9, 0.9], "sides": 5},
 			{"shape": "tube", "material": "wood", "path": [[8.2, 15.32, 10], [8.4, 26.92, 10]], "radii": [0.9, 0.9], "sides": 5},
 			{"shape": "tube", "material": "wood", "path": [[8.2, 9.88, 30], [8.4, 21.48, 30]], "radii": [0.9, 0.9], "sides": 5},
-			{"shape": "tube", "material": "wood", "path": [[8.2, -1.0, 50], [8.4, 10.6, 50]], "radii": [0.9, 0.9], "sides": 5}]}}
+			{"shape": "tube", "material": "wood", "path": [[8.2, -1.0, 50], [8.4, 10.6, 50]], "radii": [0.9, 0.9], "sides": 5}]},
+	"unit": 0.05}

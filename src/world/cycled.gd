@@ -20,8 +20,8 @@ const MOST := 240                # copies a row
 const MOVES_MOST := 16
 const MOVE := {"type": "record", "fields": {
 	"at": {"type": "fraction", "required": true, "blurb": "When in the cycle it is so, 0 its start to 1 its end."},
-	"by": {"type": "vec3", "default": [0.0, 0.0, 0.0],
-		"blurb": "How far it is from where it stands then: to its left, up, forward (cm)."},
+	"by": {"type": "vec3", "length": true, "default": [0.0, 0.0, 0.0],
+		"blurb": "How far it is from where it stands then: to its left, up, forward (m)."},
 	"turn": {"type": "number", "default": 0.0,
 		"blurb": "How far it is turned about its upright (degrees; past 360 it goes round)."},
 	"tilt": {"type": "number", "default": 0.0, "blurb": "...tipped forward, over its side axis."},
@@ -36,8 +36,8 @@ const SCHEMA := {"type": "record", "blurb": "Its copies go through the same move
 	"apart": {"type": "fraction", "default": 0.0,
 		"blurb": "How much of the round each copy is behind the one before it: 0 all together, 0.25 four take turns."},
 	"begins": {"type": "fraction", "default": 0.0, "blurb": "How far into the round it is as the show starts."},
-	"about": {"type": "vec3", "default": [0.0, 0.0, 0.0],
-		"blurb": "The point it turns, tips and grows about, from the middle of its foot: to its left, up, forward (cm)."},
+	"about": {"type": "vec3", "length": true, "default": [0.0, 0.0, 0.0],
+		"blurb": "The point it turns, tips and grows about, from the middle of its foot: to its left, up, forward (m)."},
 	"moves": {"type": "list", "required": true, "of": MOVE, "blurb": "Where it is at moments of the round, in order; between two it goes from one to the other, and after the last back to the first."}}}
 
 var _every := 8.0

@@ -389,8 +389,8 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 
 ## Thing [param thing] built of [param materials] whole, to be looked at and turned ([PropViewer]): `{node, box, size, rig}` - its
 ## node with its flames and its lights lit ([PropRig], as its scene plays it at rest) and what is in it a liquid, level and
-## sloshing as it is turned ([PropLiquids]), at its own scale, out of any tree; its bounds there; its size as [method size_text]
-## says it. {} where nothing can be built. Built on a worker, seeded by [param h] as its picture is. `rig` works its parts
+## sloshing as it is turned ([PropLiquids]), at its own scale, out of any tree; its bounds there; its true size as a person is
+## shown it ([method ThingLibrary.size_said]). {} where nothing can be built. Built on a worker, seeded by [param h] as its picture is. `rig` works its parts
 ## ([PropRig]): posed at a second of the video, each part that runs is where the video has it.
 static func model(thing: Dictionary, materials: Dictionary, h: String, dress := Callable()) -> Dictionary:
 	var got := await _built(thing, materials, h)
@@ -406,7 +406,7 @@ static func model(thing: Dictionary, materials: Dictionary, h: String, dress := 
 	node.scale = Vector3(k, k, k)
 	var box := bounds_of(b)
 	box = AABB(box.position * k, box.size * k)
-	return {"node": node, "box": box, "size": size_text(box), "rig": rig}
+	return {"node": node, "box": box, "size": ThingLibrary.size_said(h, size_text(box)), "rig": rig}
 
 
 ## What was built for [param made] (`{node, size}`, its box) as [method model] hands one back; {} for nothing.
@@ -414,7 +414,7 @@ static func model_made(made: Dictionary) -> Dictionary:
 	return {} if made.is_empty() else {"node": made["node"], "box": made["size"], "size": size_text(made["size"])}
 
 
-## A thing's size as captions and reports give it: width x height x depth, centimeters.
+## A thing's size as it is kept and as agents are told it: width x height x depth, centimeters.
 static func size_text(box: AABB) -> String:
 	return "%s x %s x %s cm" % [cm(box.size.x), cm(box.size.y), cm(box.size.z)]
 

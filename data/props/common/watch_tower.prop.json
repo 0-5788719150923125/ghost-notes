@@ -72,4 +72,4 @@
 			{"shape": "box", "material": "slit", "size": [2.2, 9, 1.2], "at": [-15.03, 116, 15.04], "turn": [0, 315.0, 0],
 				"round": 0},
 			{"shape": "box", "material": "trim", "size": [2.6, 29, 2.6], "at": [-6.78, 177, 25.31], "turn": [0, 345.0, 0],
-				"round": 0}]}}
+				"round": 0}]}, "unit": 0.15}

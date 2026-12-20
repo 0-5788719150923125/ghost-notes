@@ -14,6 +14,8 @@ class_name SkyField
 ##
 ## Test: tests/world/sky_field_unit.gd.
 
+## Which of its numbers are lengths ([TrueLengths]).
+const LENGTHS := ["sight"]
 const PREFIX := "sky_"
 ## A sky's colors: `[default, what]` each.
 const COLORS := {
@@ -36,7 +38,7 @@ const NUMBERS := {
 	"glow_reach": [0.0, 1.0, 0.4, "how far the glow round the sun spreads"],
 	"haze": [0.0, 1.0, 0.35, "how high the horizon's color climbs the sky"],
 	"sight": [400.0, 20000.0, 5000.0,
-		"how far one sees before the land is lost in the haze (cm): 1500 a misty morning, 5000 a clear day, 12000 mountain air"],
+		"how far one sees before the land is lost in the haze (m): 1500 a misty morning, 5000 a clear day, 12000 mountain air"],
 	"clouds": [0.0, 1.0, 0.35, "how much of the sky its high clouds cover"],
 	"cloud_size": [0.1, 4.0, 1.0, "how large they are"],
 	"cloud_soft": [0.0, 1.0, 0.5, "how soft their edges are: 0 heaped, 1 thin veils"],

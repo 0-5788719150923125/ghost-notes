@@ -8,4 +8,5 @@
 		"parts": [{"shape": "ball", "material": "skin", "size": [30, 26, 30], "at": [0, 0, 0]},
 			{"shape": "ball", "material": "skin", "size": [17, 15, 17], "at": [19, 0, 7]},
 			{"shape": "ball", "material": "skin", "size": [12, 11, 12], "at": [-6, 0, 19]},
-			{"shape": "lathe", "material": "mouth", "sides": 12, "at": [0, 25, 0], "profile": [[2, 0], [3.6, 1.6], [2.2, 0.8]]}]}}
+			{"shape": "lathe", "material": "mouth", "sides": 12, "at": [0, 25, 0], "profile": [[2, 0], [3.6, 1.6], [2.2, 0.8]]}]},
+	"unit": 0.001}

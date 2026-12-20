@@ -64,9 +64,17 @@ var _pipeline: PipelineCard
 var _format: FormatCard
 var _story: NoteStoryboard
 var _youtube: YouTubeCard
+var _spread := Spread.new(false)
+var _laid := {}              # block key -> true, told its card ahead of the document being taken in
+
+## Whether the panel stands whole, every card told what the note says of it, and said once as it comes to ([Spread]).
+var up := true
+signal came_up
 
 
 func _ready() -> void:
+	_spread = Spread.new(away)
+	up = false
 	layer = 10
 	_blocks = NoteStore.blocks_of(path) if not path.is_empty() else {}
 	var words := String(FrontMatter.split(FileAccess.get_file_as_string(path)).get("body", "")) if not path.is_empty() \
@@ -104,6 +112,7 @@ func _ready() -> void:
 	_writer.bind_note()
 	_writer.doc.moved.connect(_on_note_moved)
 	script_card.add_child(_writer)
+	await _spread.breath()
 	#...and what is kept of the note ([NoteKept]): its cache and every state to go back to
 	var kept := NoteKept.new()
 	kept.doc = _writer.doc
@@ -112,15 +121,17 @@ func _ready() -> void:
 	kept.say = _note
 	kept.things = _things
 	_writer.add_button(kept)
-	_cards = NoteCards.build(_panel, Components.standing(_attached),
-		{"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
-		"attached": Components.standing(_attached),
+	var standing := Components.standing(_attached)
+	var with := {"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
+		"attached": standing,
 		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": _attached.has("format"),
 		"begin_stream": begin_stream, "end_stream": end_stream, "live": live, "away": away, "song_of": NoteSong.of_title,
 			"things": _things,
 			"copies": _writer,
 		"intro_tip": "Seconds held before the song starts, the picture fading up through them and up a few seconds before it.",
-		"outro_tip": "Seconds held after the song ends, picture and sound fading out together."})
+		"outro_tip": "Seconds held after the song ends, picture and sound fading out together."}
+	_cards = await NoteCards.build_over(_spread, _panel, standing, with)
+	await _spread.breath()
 	#...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open
 	_panel.add_card("timeline", "Timeline", &"picture", "", TimelineList.BLURB).add_child(TimelineList.new())
 	_format = _cards.get("format") as FormatCard
@@ -170,7 +181,7 @@ func _ready() -> void:
 	#song is loaded, because the lead-in is decided as playback starts
 	_writer.doc.capture = _doc_capture
 	_writer.doc.apply = _doc_apply
-	_writer.doc.bind_text(_writer.text_edit)
+	await _take_note()
 	# the cards that follow the words follow them as they are typed, once the typing pauses (`set_script_text`, as the reading's
 	# do)
 	var pause := Timer.new()
@@ -191,6 +202,26 @@ func _ready() -> void:
 	# a silent cartoon is timed by its storyboard: a silent track as long as it ([CartoonCard])
 	elif not has_song and _cartoon != null and bool(_cartoon.call("ready_to_play")) and begin_song.is_valid():
 		begin_song.call(String(_cartoon.call("playable")), show_plan())
+	up = true
+	came_up.emit()
+
+
+# The note's words in the editor and its blocks in their cards, a card at a time where the panel is built over frames.
+func _take_note() -> void:
+	var doc := _writer.doc
+	var raw := doc.show_words(_writer.text_edit) if _spread.on else ""
+	if raw.is_empty():
+		doc.bind_text(_writer.text_edit)
+		return
+	var blocks := doc.blocks_in(raw)
+	for key: Variant in _cards:
+		if blocks.get(key) is Dictionary:
+			await _spread.breath()
+			(_cards[key] as Object).call("apply", blocks[key] as Dictionary)
+			_laid[key] = true
+	await _spread.breath()
+	doc.take_in(raw)
+	_laid.clear()
 
 
 func _exit_tree() -> void:
@@ -270,7 +301,7 @@ func _doc_apply(blocks: Dictionary) -> void:
 	if _writer != null and _writer.copies != null and blocks.get(NoteCopies.BLOCK) is Dictionary:
 		_writer.copies.apply(blocks[NoteCopies.BLOCK] as Dictionary)
 	for key: Variant in _cards:
-		if blocks.get(key) is Dictionary:
+		if blocks.get(key) is Dictionary and not _laid.has(key):
 			(_cards[key] as Object).call("apply", blocks[key] as Dictionary)
 
 
@@ -357,6 +388,9 @@ func _detach(key: String) -> void:
 ## and this panel stops saving before the next one is built, since a write of its own would put back the
 ## block just taken out.
 func _rewrite(write: Callable) -> void:
+	if not up:
+		_note("The note is still opening.")
+		return
 	if path.is_empty() or not _writer.doc.settle():
 		return
 	var err := String(write.call(_doc_capture()))
