@@ -21,7 +21,38 @@ Before you finish, check the result on the real thing: the show audit for the fo
 (CLAUDE.md's framework contract names it), and the gates that cover what you touched (scripts/check.sh --for).
 Then say what you checked and how, and what you could not check. This runs unattended.
 
+{{> kit}}
+
 {{> progress}}
+
+{{! How to get from a report to its fix in minutes: where the answer usually is, the commands that find the owner of a thing at
+once, and the quick checks, so a run spends its time on the fix and not on finding its way. }}
+# kit
+
+Aim to have the fix in within ten to fifteen minutes. Spend the first few on finding the owner, not on reading the
+project:
+
+- The report's .json says what was on screen: `episode.dir` and `episode.at` (a table show's episode folder and the
+  moment), `position`, `query` (their words), and the format and layers. A report about an episode is often about its
+  DATA: its files (`distributions.json`, acts, cues, words) are in that folder; `godot --headless --path . --episode-check
+  <dir>` says what is wrong in one. Fix the data where the code is right.
+- Find the owner of a thing by asking, not by reading: `python docs.py --who ClassName` (its file, what names it and
+  what it names, its rules, its tests) and `python docs.py --who Class.method`. `grep -rn` the words a person sees (a
+  card's label, a tooltip) to find the code behind a control. Read a file's header before its body, and only the
+  section of `docs/design.md` that `--who` names - never all of it.
+- Common owners: cameras and transitions `src/world/circling_part.gd`, `src/motion/eye_flight.gd`,
+  `src/motion/cameras.gd`, a city's camera ways `src/world/passes.gd`; a city's props and places
+  `src/world/distributed_part.gd` and `data/`; cards `src/ui/` and the card's component in `src/`; sounds
+  `src/music/`, `src/audio/`; voices `src/voice/`, `src/reading/`; what agents are told `rules/`.
+- After a GDScript edit, at once: `nice -n 19 godot --headless --path . --log-file <scratch>/c.log --script
+  tests/compile_check.gd` (the person runs the app from this tree: never leave a file broken). Then the narrowest tests:
+  `scripts/check.sh --only "$(python3 scripts/tests_for.py --names --most 5 PATH)"`. Never the whole suite.
+- Every godot you run takes `nice -n 19`, `--log-file` in a scratch folder, `--audio-driver Dummy`, and
+  `scripts/no_dialogs` first on PATH. Pictures only through `GHOST_PROBE_GPU=1 tests/run_boot_probe.sh` or
+  `xvfb-run`, never a window on the person's desktop, and small.
+- A setting the person may want to tune goes on the card that already holds its kind, as a row (a registry's
+  `FIELDS`), never a constant they cannot reach.
+- Never stage or commit. Keep to the files the report implicates: another run may be working in the same tree.
 
 {{! An interrupted run picked up where it stopped, on its own session. }}
 # resume

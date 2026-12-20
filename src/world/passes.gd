@@ -14,6 +14,13 @@ class_name Passes
 
 const MOST := 12
 const PLACES := 240
+## The share of a way's turn left as its `reveals` turn begins, the share left once it is all the way round (held there to the
+## end, so what it turned to is seen a while), how sharply that turn slows (a log's), and how far off the frame's middle what it
+## looked at ends, a share of the half-lens.
+const REVEAL := 0.55
+const HELD := 0.3
+const REVEAL_SLOWS := 12.0
+const EDGE := 0.78
 const POINT := {"type": "list", "of": {"type": "number"}}
 
 ## What flies beside the camera on its way ([method Flights.beside]).
@@ -44,6 +51,8 @@ const WAY := {"type": "record", "fields": {
 		"blurb": "One place it looks at throughout, [x, y, z] (m); none: ahead along its way."},
 	"looks": {"type": "list", "length": true, "of": POINT, "default": [],
 		"blurb": "Places it turns from one to the next of as it goes, [[x, y, z], ...] (m), evenly along its way and gently: the first as it sets out, the last as it ends (one written twice is looked at for longer). In place of `look`: a pan from a crowd to one alone."},
+	"reveals": {"type": "list", "length": true, "of": {"type": "number"}, "default": [],
+		"blurb": "A place it turns toward as it ends, [x, y, z] (m): what it looked at last held a while, then a turn quick at first and slowing, toward the side this place is on, till what it looked at sits near that frame's other edge - one alone, close, beside the crowd it turns to show. End its path near what it looked at last, with this place a little to one side beyond it."},
 	"ahead": {"type": "centimeters", "min": 1.0, "max": 4000.0, "default": 60.0,
 		"blurb": "How far ahead along its way it looks (m)."},
 	"from": {"type": "fraction", "default": 0.0, "blurb": "How far into the show its turn begins, 0 to 1."},
@@ -90,6 +99,8 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 				break
 		if not (w.get("look", []) as Array).size() in [0, 3]:
 			out.append("%s.look: one place, [x, y, z]" % name)
+		if not (w.get("reveals", []) as Array).size() in [0, 3]:
+			out.append("%s.reveals: one place, [x, y, z]" % name)
 		var looks: Array = w.get("looks", [])
 		if looks.size() == 1 or looks.any(func(p: Variant) -> bool: return not p is Array or (p as Array).size() != 3):
 			out.append("%s.looks: two places or more, each [x, y, z]" % name)
@@ -120,6 +131,8 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 			for p: Array in w["looks"]:
 				turned.append(_place(p, ground))
 			e["looks"] = turned
+		if (w["reveals"] as Array).size() == 3:
+			e["reveals"] = _place(w["reveals"], ground)
 		if (said["ways"] as Array).any(func(r: Dictionary) -> bool: return r.get("key") == w["key"] and r.has("flown")):
 			var f: Dictionary = w["flown"]
 			e["flown"] = {"side": -1.0 if String(f["from"]) == "left" else 1.0, "to": _place(f["to"], ground),
@@ -270,9 +283,27 @@ static func shot(gone: float, entry: Dictionary) -> EyeShot:
 		var ahead := float(entry["ahead"]) * 0.01
 		# (the mean of what lies ahead, so a bend is turned into and never snapped to)
 		at = (_on(line, x + ahead * 0.6 / step) + _on(line, x + ahead / step) + _on(line, x + ahead * 1.4 / step)) / 3.0
+	if entry.has("reveals"):
+		at = _revealing(eye, at, entry["reveals"], float(entry["lens"]), gone)
 	if at.distance_to(eye) < 1e-4:
 		at = eye + Vector3.FORWARD
 	return EyeShot.of(eye, at, float(entry["lens"]), float(entry["miniature"]))
+
+
+# What the eye at `eye` looks at `gone` into its turn, turning from `at` toward `place` from REVEAL before its end till HELD
+# before it ([constant REVEAL_SLOWS]: quick at first, slowing), then held, about the vertical, till `at` sits EDGE of the
+# half-lens off the middle or `place` is in the middle, whichever comes first.
+static func _revealing(eye: Vector3, at: Vector3, place: Vector3, lens: float, gone: float) -> Vector3:
+	var s := clampf((gone - (1.0 - REVEAL)) / (REVEAL - HELD), 0.0, 1.0)
+	var from := Vector2(at.x - eye.x, at.z - eye.z)
+	var to := Vector2(place.x - eye.x, place.z - eye.z)
+	if s <= 0.0 or from.length() < 1e-5 or to.length() < 1e-5:
+		return at
+	var apart := from.angle_to(to)
+	var most := minf(absf(apart), deg_to_rad(lens) * 0.5 * EDGE)
+	var turn := signf(apart) * most * log(1.0 + REVEAL_SLOWS * s) / log(1.0 + REVEAL_SLOWS)
+	var flat := from.rotated(turn)
+	return Vector3(eye.x + flat.x, at.y, eye.z + flat.y)
 
 
 # What is looked at `x` (0 to 1) of the way from the first of `places` to the last, curving through those between.

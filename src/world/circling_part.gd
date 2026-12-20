@@ -75,8 +75,8 @@ const CHANGES := {"dissolve": Change.DISSOLVE, "fly": Change.FLY, "black": Chang
 ## often its time is worked out anew, the shots at either end going on for longer as it does.
 const FLIGHT_SHARE := 0.5
 const FLIGHT_TRIES := 3
-## How fast the picture of a flight between two different things may move before it takes more of that turn than its share ([method EyeFlight.rush] a second), the
-## most it then takes, and how fast it may still be: faster, it dissolves.
+## How fast the picture of a flight between two different things may move before it takes more of that turn than its share
+## ([method EyeFlight.rush] a second), the most it then takes, and how fast it may still be: faster, it dissolves.
 const HURRIED := 1.1
 const HURRIED_SHARE := 0.75
 const RUSHED := 1.6
@@ -126,6 +126,7 @@ var _list: Array = []            # the cameras that see the ground as it lies ([
 var _shown: ShownShots = null
 var _looks := WindowEye.Looks.new()      # how far it has turned, for an eye in another world ([method eye_looks])
 var _takes: Array[Taken] = []   # the list's entries as a frame takes them ([method taken])
+var _knocks := PackedVector4Array()   # where its shots snap ([method knocks_of])
 var _streets_of: Array = []     # ...for these streets and this box
 
 
@@ -416,13 +417,15 @@ static func of_entry(t: float, since: float, entry: Dictionary, index: int, seed
 
 
 ## [param gone] seconds into a `ride` by [param entry]'s numbers along [param ribbon]: at its Height over the ground (or out over
-## the ribbon's back), drifting aside at its Drifts aside, looking at the ground ahead of it the way it Faces, its up the ribbon's.
+## the ribbon's back), rising away from it at its Climbs, drifting aside at its Drifts aside, looking at the ground ahead of it
+## the way it Faces, its up the ribbon's.
 static func ride(gone: float, entry: Dictionary, ribbon: Ribbon) -> EyeShot:
 	var speed := Cameras.value(entry, "speed")
 	var s := Cameras.value(entry, "along") + speed * gone
 	var high := Cameras.value(entry, "height")
-	var aside := (Cameras.value(entry, "side") + Cameras.value(entry, "drift") * gone) * 0.01
 	var side := signf(high) if high != 0.0 else 1.0
+	high += side * Cameras.value(entry, "climb") * gone
+	var aside := (Cameras.value(entry, "side") + Cameras.value(entry, "drift") * gone) * 0.01
 	var looks := (signf(speed) if speed != 0.0 else 1.0) * (-1.0 if Cameras.choice(entry, "faces") == "back" else 1.0)
 	var ahead := s + Cameras.value(entry, "ahead") * looks
 	var eye := ribbon.point(Vector3(aside, high * 0.01, s * 0.01))
@@ -571,7 +574,7 @@ static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, f
 		going.flight = EyeFlight.planned(leaving, coming, blocked)
 		var told := going.glide
 		var until := float((starts[i + 1] as Array)[0]) if i + 1 < starts.size() else since + next.lasts
-		var room := minf((until - since) * FLIGHT_SHARE, going.over_most)
+		var room := minf((until - since) * lerpf(FLIGHT_SHARE, 0.85, EyeFlight.calm), going.over_most)
 		for _n in FLIGHT_TRIES:
 			var longer := minf(going.flight.needs(leaving, coming), room)
 			if longer <= going.glide * 1.02:
@@ -579,7 +582,8 @@ static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, f
 			_hand_over(going, longer)
 			going.flight = EyeFlight.planned(leaving, coming, blocked)
 		_kept_round(going, leaving, coming, blocked, minf(until - since, going.over_most))
-		_unhurried(going, leaving, coming, blocked, minf((until - since) * HURRIED_SHARE, going.over_most), told)
+		_unhurried(going, leaving, coming, blocked, minf((until - since) * lerpf(HURRIED_SHARE, 0.95, EyeFlight.calm),
+			going.over_most), told)
 
 
 # The flight of `going` from shot `leaving` to `coming`, where they look at two different things, given up to `most` (s) if it is
@@ -621,8 +625,12 @@ static func _kept_round(going: Taken, leaving: Callable, coming: Callable, block
 	# (as long as it can be, and sooner where it need not)
 	var round := EyeFlight.planned(leaving, coming, Callable(), way)
 	var secs := round.needs(leaving, coming) * EyeFlight.GENTLE / EyeFlight.ROUNDING
-	if most < told or secs > most:
+	if most < told or secs > most or EyeFlight.calm >= 0.5:
 		_hand_over(going, told)
+		# (calm, it never loops: all the way round or not at all, and not at all is a fade)
+		if EyeFlight.calm >= 0.5:
+			going.change = Change.DISSOLVE
+			going.flight = null
 		return
 	_hand_over(going, maxf(secs, told))
 	going.flight = EyeFlight.planned(leaving, coming, blocked, way)
@@ -736,6 +744,24 @@ static func turned(t: float, list: Array, length: float, seed: int, box: AABB, t
 ## turn's own coming out of it. [param starts] is [method Cameras.turn_starts]' answer where kept, [param far] and [param land] as
 ## [method of_taken] takes them.
 static func seen(t: float, list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width := 2.6,
+		starts: Array = [], far := false, land: Landform = null, knocks := PackedVector4Array(), hard := 1.0) -> Seen:
+	var out := _seen(t, list, length, seed, box, takes, width, starts, far, land)
+	if not knocks.is_empty() and hard > 0.0:
+		out.shot = Knocked.over(out.shot, t, knocks, hard)
+	return out
+
+
+## Where the shots of [param takes] snap ([method Knocked.found]) over the whole show, what a fade or black hides left out; the
+## rest as [method seen] takes them.
+static func knocks_of(list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width: float, starts: Array,
+		far: bool, land: Landform) -> PackedVector4Array:
+	var shots := func(at: float) -> EyeShot:
+		var v := _seen(at, list, length, seed, box, takes, width, starts, far, land)
+		return v.shot if v.away_alpha < 0.5 and v.black < 0.5 else null
+	return Knocked.found(shots, 0.0, length) if length > 0.0 else PackedVector4Array()
+
+
+static func _seen(t: float, list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width := 2.6,
 		starts: Array = [], far := false, land: Landform = null) -> Seen:
 	var out := Seen.new()
 	var turn := Cameras.turns_at(list, t, length, seed, starts)
@@ -904,7 +930,9 @@ func after_advance(_delta: float) -> void:
 	var story := format.feed.story if format.feed != null else PackedVector3Array()
 	var places := format.feed.story_places if format.feed != null else 0
 	list = _at_scale(list)
-	var of := [list, length, _seed, story, places]
+	var calm := float(format.camera_follow().get("calm", 0.0))
+	var hard := float(format.camera_follow().get("knocks", 1.0))
+	var of := [list, length, _seed, story, places, calm]
 	var streets: Array = _streets.call() if _streets.is_valid() else []
 	var changed: bool = of != _starts_of or _streets_of.size() != 2 or not is_same(_streets_of[0], streets) or _streets_of[1] \
 		!= box
@@ -922,11 +950,13 @@ func after_advance(_delta: float) -> void:
 		_reach = float(_asks_reach.call()) if _asks_reach.is_valid() else 0.0
 		_land = _asks_land.call() as Landform if _asks_land.is_valid() and _reach > 0.0 else null
 		_takes = taken_at(turns, places, _seed, box, streets, _width, ribbon)
+		EyeFlight.calm = calm
 		timed(_takes, _starts, _length)
 		fitted(_takes, ribbon, box, _starts, _length, _width, _reach > 0.0)
 		flown(_takes, _starts, box, _width, _reach > 0.0, _land if _land != null or not _asks_land.is_valid()
 			else _asks_land.call() as Landform, _asks_sky.call() as Skyline if _asks_sky.is_valid() else null,
 			ribbon != null)
+		_knocks = knocks_of(_list, _length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land)
 		_shown = null
 		if length > 0.0 and box.size.length() > 0.0 and not _starts.is_empty():
 			var spans := PackedVector2Array()
@@ -942,8 +972,9 @@ func after_advance(_delta: float) -> void:
 			var starts := _starts
 			var far := _reach > 0.0
 			var land := _land
+			var knocks := _knocks
 			_shown = ShownShots.new(spans, func(at: float) -> EyeShot:
-				return CirclingPart.seen(at, by, long, drawn, box, takes, wide, starts, far, land).shot, _aspect)
+				return CirclingPart.seen(at, by, long, drawn, box, takes, wide, starts, far, land, knocks, hard).shot, _aspect)
 			_shown.fading = func(at: float) -> EyeShot:
 				return CirclingPart.seen(at, by, long, drawn, box, takes, wide, starts, far, land).away
 			for i in _starts.size():
@@ -957,7 +988,7 @@ func after_advance(_delta: float) -> void:
 					_shown.cuts.append(spans[i].x + (going.glide * 0.5 if going.change == Change.BLACK else 0.0))
 	var v: Seen = null
 	if not _starts.is_empty():
-		v = seen(format.whole_now(), _list, _length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land)
+		v = seen(format.whole_now(), _list, _length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land, _knocks, hard)
 	else:
 		v = Seen.new()
 		v.shot = shot(format.whole_now(), _force.entry(format.feed.cameras if format.feed != null else [], format.key, _sort),

@@ -23,7 +23,9 @@ class_name Successor
 ## the docs, what ghost installs) begins there, in [member taken].
 ##
 ## Nobody meets its window until then ([OutOfSight]), nor what it costs: until it is handed the place it gives way to everything
-## else on the machine ([Background]) and draws seldom. The app open is never slower for it; it is the later for that.
+## else on the machine ([Background]) and draws seldom. The app open is never slower for it; it is the later for that. NO FREE
+## MEMORY IS ASKED FOR FIRST: what both read is mostly the same files, held once by the system, and the fresh one is held to a
+## memory of its own ([method Background.within]), so where there is too little the system ends it alone and this one stays.
 ##
 ## They speak by small files in a folder of their own: `state` (what is open, written by the one before as it starts the other),
 ## `ready` or `failed` (the fresh one's), `go` (the last state: the place is yours), `up` (its window shows), `agents` (the
@@ -40,14 +42,8 @@ const ASKED := "res://dist/fresh"
 const ANSWERS := 60
 ## The most frames a second its window is drawn, until it is handed the place.
 const HIDDEN_FPS := 20
-## Whether changed code is taken up with nobody pressing F5. Off until a real show has been seen handed over with the fresh one
-## giving way and drawing seldom (tests/app/stage_process_check.gd, tests/app/out_of_sight_probe.sh: both use the graphics card).
-const BY_ITSELF := false
-## The memory a second app is to find free (GB): a city's show and its panels take seven. One nobody asked for leaves more.
-const ROOM := 10.0
-const ROOM_LEAST := 8.0
-## ...and on the graphics card.
-const CARD_LEAST := 4.0
+## Whether changed code is taken up with nobody pressing F5.
+const BY_ITSELF := true
 ## The flag a fresh one is started with: the folder they speak by.
 const FLAG := "--successor"
 ## Out of sight until its time.
@@ -123,7 +119,7 @@ func _listen() -> void:
 			# (two shows made at once take more than twice as long)
 			if Spectrum.being_built():
 				return "the show being made"
-			return "memory" if Background.room() < ROOM else _held_by()
+			return _held_by()
 		add_child(_new_code)
 
 
@@ -204,20 +200,7 @@ func ask(from := "") -> void:
 	if _fresh or _step == "showing" or Settings.is_read_only() or Boot.handheld():
 		return
 	_let_go()
-	if Background.room() < ROOM_LEAST:
-		_say("New code waits: a second Ghost Notes needs %d GB of memory free, and there is %.1f."
-			% [ROOM_LEAST, Background.room()])
-		return
-	# (both shows stand on the card at once)
 	_askings += 1
-	var asking := _askings
-	var card: float = await Workers.away(CardShare.room, "the card's free memory", 99.0)
-	if asking != _askings or not is_inside_tree():
-		return
-	if card < CARD_LEAST:
-		_say("New code waits: a second Ghost Notes needs %d GB free on the graphics card, and there is %.1f."
-			% [CARD_LEAST, card])
-		return
 	_from = from
 	_dir = OS.get_temp_dir().path_join("ghost_successor_%d_%d" % [OS.get_process_id(), Time.get_ticks_msec()])
 	DirAccess.make_dir_recursive_absolute(_dir)
@@ -231,7 +214,7 @@ func ask(from := "") -> void:
 	if not String(_state["note"]).is_empty():
 		args.append_array(PackedStringArray(["--note", String(_state["note"])]))
 	# It outlives this one by design; _exit_tree and its own watch on this one ([method _alone]) end it where it must not.
-	var run := Background.lower(OutOfSight.behind(PackedStringArray([OS.get_executable_path()]) + args, _dir))
+	var run := Background.within(Background.lower(OutOfSight.behind(PackedStringArray([OS.get_executable_path()]) + args, _dir)))
 	OS.set_environment(CardShare.ROLE, "waiting")
 	_pid = Subprocess.start_detached(run[0], run.slice(1))
 	OS.set_environment(CardShare.ROLE, CardShare.role)

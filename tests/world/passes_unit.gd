@@ -8,6 +8,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - past [constant Passes.MOST] there are too many;
 ## - with `looks` it turns from the first place to the last, through those between (control: with one `look` it never turns), and
 ##   one place alone is refused;
+## - with `reveals` it ends turned toward that place, what it looked at held off the middle on the far side, at most the lens's
+##   [constant Passes.EDGE] of its half, and quicker early in the turn than late, all the way round with [constant Passes.HELD] of
+##   its way left; before its last stretch it does not turn (control: without `reveals` it ends on what it looked at);
 ## - what `faces` one of them has its front to where that camera is then, its law's `turn` from there (control: the same row
 ##   facing none keeps the layout's way), and one naming no way with a path is refused.
 ##
@@ -38,6 +41,7 @@ func _init() -> void:
 		many.append(GOOD)
 	_ok(not _wrong(many).is_empty(), "more than %d are" % Passes.MOST)
 	_turns()
+	_reveals()
 	_faced()
 	quit(0 if _fails == 0 else 1)
 
@@ -55,6 +59,26 @@ func _turns() -> void:
 		var at := Passes.shot(i / 2.0, entry).at
 		_ok(at.distance_to(want) < 0.001, "at %.1f it looks at place %d (%s)" % [i / 2.0, i, at])
 	_ok(Passes.shot(0.0, still).at == Passes.shot(1.0, still).at, "CONTROL: with one look it never turns")
+
+
+func _reveals() -> void:
+	var way := {"key": "in", "path": [[0, 0, 100], [0, 0, 0]], "look": [0, 0, -100], "lens": 60.0}
+	var plain: Dictionary = Passes.of({"ways": [way]}, [])["list"][0]
+	var e: Dictionary = Passes.of({"ways": [way.merged({"reveals": [400, 0, -100]}, true)]}, [])["list"][0]
+	var yaw := func(gone: float, entry: Dictionary) -> float:
+		var s := Passes.shot(gone, entry)
+		var f := s.at - s.eye
+		return rad_to_deg(Vector2(0, -1).angle_to(Vector2(f.x, f.z)))
+	_ok(absf(yaw.call(1.0, plain)) < 0.01, "CONTROL: without reveals it ends on what it looked at (%.2f)" % yaw.call(1.0, plain))
+	_ok(absf(yaw.call(0.4, e)) < 0.01, "before its last stretch it does not turn (%.2f)" % yaw.call(0.4, e))
+	var end: float = yaw.call(1.0, e)
+	_ok(absf(absf(end) - 30.0 * Passes.EDGE) < 0.1, "it ends %.1f degrees round, the look at the edge" % end)
+	var round_by: float = yaw.call(1.0 - Passes.HELD, e)
+	_ok(absf(round_by - end) < 0.1, "it is all the way round with HELD of its way left (%.1f)" % round_by)
+	var mid := 1.0 - (Passes.REVEAL + Passes.HELD) * 0.5
+	_ok(absf(yaw.call(mid, e)) > absf(end) * 0.7, "it is most of the way round halfway through the turn (%.1f)"
+		% yaw.call(mid, e))
+	_ok(not _wrong([way.merged({"reveals": [1, 2]}, true)]).is_empty(), "reveals of two numbers are refused")
 
 
 func _faced() -> void:

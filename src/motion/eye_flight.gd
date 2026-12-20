@@ -48,6 +48,10 @@ const ONE_THING := 0.5
 const GOING := 0.03
 const BACK := 0.035
 
+## How calm every flight is, 0 to 1 (the Camera card's Calm, [constant CameraFollow.FIELDS]): calmer, it moves its picture slower
+## ([method needs]) and its arcs are rounder ([method _arched]). Set by who plans flights, before planning them.
+static var calm := 0.0
+
 ## How far round it goes (radians, below 0 the other way), as worked out halfway.
 var round := 0.0
 ## How far off its way it is halfway (m).
@@ -166,7 +170,7 @@ static func _moved(was: EyeShot, now: EyeShot) -> float:
 ## How long it has to take (s) from shot [param a] to [param b], each as [method planned] takes them, for its picture to move no
 ## faster than [constant GENTLE] anywhere along it.
 func needs(a: Callable, b: Callable) -> float:
-	return rush(a, b) / GENTLE
+	return rush(a, b) / (GENTLE * (1.0 - 0.6 * calm))
 
 
 ## How fast its picture moves where it moves fastest, from shot [param a] to [param b] as [method planned] takes them, were it
@@ -266,7 +270,7 @@ func shot(a: EyeShot, b: EyeShot, u: float) -> EyeShot:
 # How much of its arc there is [param w] of the way: none at either end, all of it halfway.
 static func _arched(w: float) -> float:
 	var x := 4.0 * w * (1.0 - w)
-	return x * x
+	return pow(x, 2.0 - calm)
 
 
 # The share of the flight from shots `going` to `coming`, stretch by stretch, that something is in the way of; no

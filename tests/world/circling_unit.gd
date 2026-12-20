@@ -8,7 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a circle eases up to its speed from still, then goes round at it; over its Comes in over it comes nearer and lower by its
 ##   shares, only ever down, looking at the same place, so it sees the city more from its side (control: told neither, it holds).
 ## - over a ribbon it flies nearer or farther than it says, no loop between it and what it looks at (control: none in the way, as
-##   it says), and one that rides it sees its ground level, its back as well as its inside.
+##   it says), and one that rides it sees its ground level, its back as well as its inside, and one that Climbs rises away from
+##   that ground at its speed (control: one that does not stays at its Height).
 ## - with wander its height and distance move, never by more than a fifth.
 ## - a pure function of show time: one moment, one shot; nothing standing yet, the width it is given.
 ## - over a district it circles a point off the middle, lower and nearer; another number another district.
@@ -99,6 +100,12 @@ func _ribbon() -> void:
 				and level[-1].basis.y.y > 0.5, "over level ground it looks down and along, at %.0f, %.0f high" % [along, high])
 		_ok(level[0].basis.is_equal_approx(level[1].basis) or level[0].basis.y.angle_to(level[1].basis.y) < 0.15,
 			"...the same wherever on the loop it is")
+		var rise := func(climb: float) -> float:
+			var e := {"sort": "ride", "along": 100.0, "height": high, "ahead": 100.0, "climb": climb}
+			return CirclingPart.ride(10.0, e, r).level.origin.y - CirclingPart.ride(0.0, e, r).level.origin.y
+		_ok(absf(rise.call(30.0) - 3.0) < 0.001 and absf(rise.call(0.0)) < 0.001,
+			"one that climbs rises away from its ground at its Climbs, %.0f high (%.2f; control: one that does not, %.2f)"
+				% [high, rise.call(30.0), rise.call(0.0)])
 
 
 func _comes_in() -> void:

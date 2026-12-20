@@ -89,13 +89,18 @@ func _look() -> void:
 		await _take(d)
 
 
+## The memory a still is to find free (GB), and on the graphics card.
+const ROOM := 8.0
+const CARD := 4.0
+
+
 # Whether there is memory for one now; asked for by hand, there being some is waited for.
 func _has_room() -> bool:
 	var until := Time.get_ticks_msec() + (GIVEN_MS if _now else 0)
 	var said := false
 	while true:
 		var card: float = await Workers.away(CardShare.room, "the card's free memory", 99.0)
-		if Background.room() >= Successor.ROOM_LEAST and card >= Successor.CARD_LEAST:
+		if Background.room() >= ROOM and card >= CARD:
 			return true
 		if Time.get_ticks_msec() >= until:
 			break

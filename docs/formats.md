@@ -172,6 +172,8 @@ The Camera card's rows (`CameraFollow.FIELDS`), each at its default where a form
 | `long` Long looks (x) | `2.0` | How many times quicker a long look runs, its end included: 2 crosses the desk in about half the time. 1 takes a long look at a short one's pace; under 1, slower. |
 | `long_from` Long from (°) | `20.0` | A look of this many degrees or less runs at its own pace; past it, quicker and quicker. |
 | `long_full` Fully long (°) | `80.0` | A look of this many degrees or more is quickened by the whole of Long looks. |
+| `calm` Calm | `0.5` | How calmly every camera goes from one shot to the next, one knob over all of them: higher, a transition moves its picture slower, takes more of the shot it goes to, curves wider, and where it would loop all the way round it fades across instead. 0 as quick and as tight as each allows. |
+| `knocks` Knocks | `1.0` | Where a camera's aim would snap, it is knocked instead, as a drone hit by a clod: it dips, swings past and settles back. This much of the knock; 0 the snap as it is. |
 | `top_speed` Top speed (°/s) | `45.0` | The fastest it ever turns, in degrees a second: a move that would go faster is eased under it. |
 
 Each format's own (its row's `follow`), which the card's rows stand at until set:

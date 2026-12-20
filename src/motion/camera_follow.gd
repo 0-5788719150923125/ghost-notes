@@ -32,6 +32,10 @@ const FIELDS := {
 		"blurb": "A look of this many degrees or less runs at its own pace; past it, quicker and quicker."},
 	"long_full": {"label": "Fully long (°)", "type": "degrees", "min": 1.0, "max": 180.0, "default": 80.0,
 		"blurb": "A look of this many degrees or more is quickened by the whole of Long looks."},
+	"calm": {"label": "Calm", "type": "fraction", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.5,
+		"blurb": "How calmly every camera goes from one shot to the next, one knob over all of them: higher, a transition moves its picture slower, takes more of the shot it goes to, curves wider, and where it would loop all the way round it fades across instead. 0 as quick and as tight as each allows."},
+	"knocks": {"label": "Knocks", "type": "fraction", "min": 0.0, "max": 1.0, "step": 0.05, "default": 1.0,
+		"blurb": "Where a camera's aim would snap, it is knocked instead, as a drone hit by a clod: it dips, swings past and settles back. This much of the knock; 0 the snap as it is."},
 	"top_speed": {"label": "Top speed (°/s)", "type": "number", "min": 1.0, "max": 720.0, "step": 1.0, "default": 45.0,
 		"blurb": "The fastest it ever turns, in degrees a second: a move that would go faster is eased under it."},
 }

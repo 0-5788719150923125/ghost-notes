@@ -256,6 +256,7 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 - [`head_bank.gd`](../src/motion/head_bank.gd) **HeadBank** - the phrases a show's head performs
 - [`head_plan.gd`](../src/motion/head_plan.gd) **HeadPlan** - a speaker's head performed over show time
 - [`keep_out.gd`](../src/motion/keep_out.gd) **KeepOut** - a sampled track kept out of what it must not pass into
+- [`knocked.gd`](../src/motion/knocked.gd) **Knocked** - a camera's aim snapping faster than a camera turns, played as a knock it rides out
 - [`look_over.gd`](../src/motion/look_over.gd) **LookOver** - how steeply something standing on a top is looked down on
 - [`mod_bank.gd`](../src/motion/mod_bank.gd) **ModBank** - the organic-motion engine
 - [`monotone.gd`](../src/motion/monotone.gd) **Monotone** - a curve through keys that never overshoots them

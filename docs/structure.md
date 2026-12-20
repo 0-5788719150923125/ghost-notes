@@ -9,7 +9,7 @@ Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the co
 
 Between scripts today: 2557 references inside a folder, 3635 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 197,532 lines, `data/` 34,719 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 197,594 lines, `data/` 34,719 lines of JSON.
 
 ## The stack, top first
 
@@ -34,7 +34,7 @@ Where the code is: `layers/` 12,966 lines, `world/` 197,532 lines, `data/` 34,71
 | `layers/` | Layer kinds | 23 | `scene`, `geometry`, `motion`, `render`, `audio` |
 | `scene/` | Scene substrate | 14 | `geometry`, `motion`, `render`, `audio`, `core` |
 | `geometry/` | Generative form | 56 | `motion`, `render`, `core` |
-| `motion/` | Motion & simulation | 39 | `render`, `audio`, `platform`, `core` |
+| `motion/` | Motion & simulation | 40 | `render`, `audio`, `platform`, `core` |
 | `render/` | Drawing | 44 | `platform`, `core` |
 | `audio/` | Audio & analysis | 28 | `platform`, `core` |
 | `platform/` | The machine | 35 | `core` |
@@ -70,7 +70,7 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 
 How things move: seeded oscillators, sparse response gating, the nonlinear kit and flow fields, the forces particles compose by key (`Primitives`), the fixed-rate tick, and running systems whose STATE is the picture - a granular automaton, a flock with a spatial hash, a plate's standing waves, a water surface.
 
-[`activation`](../src/motion/activation.gd), [`boids`](../src/motion/boids.gd), [`breeze`](../src/motion/breeze.gd), [`camera_follow`](../src/motion/camera_follow.gd), [`cameras`](../src/motion/cameras.gd), [`channel`](../src/motion/channel.gd), [`close_spell`](../src/motion/close_spell.gd), [`ease`](../src/motion/ease.gd), [`eye_flight`](../src/motion/eye_flight.gd), [`eye_shot`](../src/motion/eye_shot.gd), [`flat_shot`](../src/motion/flat_shot.gd), [`flow`](../src/motion/flow.gd), [`frame_shots`](../src/motion/frame_shots.gd), [`free_look`](../src/motion/free_look.gd), [`gesture`](../src/motion/gesture.gd), [`grains`](../src/motion/grains.gd), [`hands`](../src/motion/hands.gd), [`head_bank`](../src/motion/head_bank.gd), [`head_plan`](../src/motion/head_plan.gd), [`keep_out`](../src/motion/keep_out.gd), [`look_over`](../src/motion/look_over.gd), [`mod_bank`](../src/motion/mod_bank.gd), [`monotone`](../src/motion/monotone.gd), [`nonlinear`](../src/motion/nonlinear.gd), [`particle`](../src/motion/particle.gd), [`particle_system`](../src/motion/particle_system.gd), [`plate_field`](../src/motion/plate_field.gd), [`primitives`](../src/motion/primitives.gd), [`relay`](../src/motion/relay.gd), [`rig_samples`](../src/motion/rig_samples.gd), [`show_audit`](../src/motion/show_audit.gd), [`show_value`](../src/motion/show_value.gd), [`shown_shots`](../src/motion/shown_shots.gd), [`sim_clock`](../src/motion/sim_clock.gd), [`swarm`](../src/motion/swarm.gd), [`thing_track`](../src/motion/thing_track.gd), [`verb_laws`](../src/motion/verb_laws.gd), [`wave_field`](../src/motion/wave_field.gd), [`woven`](../src/motion/woven.gd)
+[`activation`](../src/motion/activation.gd), [`boids`](../src/motion/boids.gd), [`breeze`](../src/motion/breeze.gd), [`camera_follow`](../src/motion/camera_follow.gd), [`cameras`](../src/motion/cameras.gd), [`channel`](../src/motion/channel.gd), [`close_spell`](../src/motion/close_spell.gd), [`ease`](../src/motion/ease.gd), [`eye_flight`](../src/motion/eye_flight.gd), [`eye_shot`](../src/motion/eye_shot.gd), [`flat_shot`](../src/motion/flat_shot.gd), [`flow`](../src/motion/flow.gd), [`frame_shots`](../src/motion/frame_shots.gd), [`free_look`](../src/motion/free_look.gd), [`gesture`](../src/motion/gesture.gd), [`grains`](../src/motion/grains.gd), [`hands`](../src/motion/hands.gd), [`head_bank`](../src/motion/head_bank.gd), [`head_plan`](../src/motion/head_plan.gd), [`keep_out`](../src/motion/keep_out.gd), [`knocked`](../src/motion/knocked.gd), [`look_over`](../src/motion/look_over.gd), [`mod_bank`](../src/motion/mod_bank.gd), [`monotone`](../src/motion/monotone.gd), [`nonlinear`](../src/motion/nonlinear.gd), [`particle`](../src/motion/particle.gd), [`particle_system`](../src/motion/particle_system.gd), [`plate_field`](../src/motion/plate_field.gd), [`primitives`](../src/motion/primitives.gd), [`relay`](../src/motion/relay.gd), [`rig_samples`](../src/motion/rig_samples.gd), [`show_audit`](../src/motion/show_audit.gd), [`show_value`](../src/motion/show_value.gd), [`shown_shots`](../src/motion/shown_shots.gd), [`sim_clock`](../src/motion/sim_clock.gd), [`swarm`](../src/motion/swarm.gd), [`thing_track`](../src/motion/thing_track.gd), [`verb_laws`](../src/motion/verb_laws.gd), [`wave_field`](../src/motion/wave_field.gd), [`woven`](../src/motion/woven.gd)
 
 ### `geometry/` - Generative form
 
@@ -196,5 +196,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 707 | 296,085 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 722 | 300,176 |
+| the phone shell | `app/main`, `app/phone_shell` | 708 | 296,288 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 723 | 300,379 |

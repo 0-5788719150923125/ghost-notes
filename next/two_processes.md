@@ -44,8 +44,8 @@ worst), on threads at both ends, while an export runs. Read off the graphics car
 4. **What is done on the picture** - done: the look-over, a thing picked, the free look, the set from above.
 5. **The rest that holds the front up**, found by a watch on its own frames: whatever in it takes over 30 ms goes to a worker or to
    the stage.
-6. **New code without a restart** - by F5; by itself paused (`Successor.BY_ITSELF`). Next: with the graphics card free, run
-   `tests/app/stage_process_check.gd` and `tests/app/out_of_sight_probe.sh` with a real city, time the swap, and set it true. The
+6. **New code without a restart** - by itself and by F5, no free memory asked for first (the fresh one is held to its own). Next:
+   time the swap on a real city (`tests/app/out_of_sight_probe.sh`) and make it shorter. The
    fresh app gives way until it takes the place ([Background], niceness; [method StageFront.seldom], the card), an Assistant run
    goes on across it, and a copy is checked only for what changed (`scripts/steady_changed.py`). When on, the open app notices changed code ([NewCode]), has a copy of the checkout made and checked
    (`scripts/steady.sh`), and is replaced by one run from it at a quiet moment, its progress shown all the way; F5 does it at once. It puts a fresh window and its stage in the place of both ([Successor]), since a fresh
