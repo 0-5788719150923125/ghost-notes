@@ -1,0 +1,111 @@
+# Progressive generation
+
+**Status.** A hypothesis, with the evidence there is so far and what would prove it wrong. Nothing here is measured against
+another method yet.
+
+## The claim
+
+There are two usual ways to make a world.
+
+- **Procedural generation.** Rules make everything. It is endless and cheap to extend, and what it makes tends to look alike,
+  because nobody chose any of it.
+- **Artifacts.** People (or a model) make each thing and keep it. Every piece can be right, and each new one costs as much as
+  the last, then has to be maintained ("Artifaxination", in the Platformer notes, is that road's far end).
+
+**Progressive generation** is the interior between them: *a generator whose vocabulary grows each time it fails to say what
+someone wanted.*
+
+1. A small set of true algorithms, the **primitives**, is written once: a layout, a law, a land, a wind.
+2. Everything else is **rows in registries** that the primitives read. An agent or a person writes rows, never code for one
+   piece.
+3. Someone **looks**, and says what is wrong.
+4. The fix goes **as low as it belongs**: into this piece's rows if it is about this piece, into a primitive if it is about
+   every piece. A fix made low is there for everything made after it.
+5. **Budget is data too.** Tiers say what is drawn whole, plain or thinned at each distance, so richness and cost are set
+   separately.
+
+Step 4 is the method. The other four exist elsewhere.
+
+## The hinge
+
+Hinge loss, max(0, 1 - m), charges nothing for what is already right with margin to spare, and charges for the rest. The
+boundary is fixed by the few examples on or inside the margin.
+
+Read the engine the same way. A request the registries can already express costs rows and no code. Only a request they cannot
+express costs new engine work, and those few requests are what shape the engine: its support vectors. A river that met the
+road at the wrong height, a tilted bridge, snow falling at one speed. Each was a single complaint about one scene, and each
+became something every later place has.
+
+This is an analogy, not a theorem. It becomes more than that if the cost really behaves this way, which can be measured
+(below).
+
+The two ends are the two ways to fail. Put every fix in the primitives and the engine fills with special cases. Put every fix
+in the piece and nothing is learned from it.
+
+## What there is so far
+
+From Rising High, whose city engine is dated 2026-12-16:
+
+| Episode | Rows written | Copies placed |
+| --- | --- | --- |
+| Dystopia | 13 KB | about 11,300 |
+| Arcadia Bay | 55 KB | about 70,600 |
+
+- The first two episodes are a cyberpunk city and a medieval bay, from one engine. The third is a world on a ribbon.
+- All three use the layouts `along`, `on` and `scatter`. Arcadia Bay and Learning Fields also share `crossing`.
+- Dystopia's 11,283 copies are 43 draws, and take 5.4 ms of a consumer graphics card at 1080x1920.
+
+**What does not support it yet.** Engine code has not slowed down. The commits that touched the city add from under a
+hundred lines of engine to nearly twenty thousand each, with no fall from first to last. They hold other work too, so the figure
+is loose, but the claim predicts a fall and there is none to show. Four days may be too early, or each episode may be asking
+for something truly new. No two of the three episodes use the same shared prop by name, either.
+
+## What would prove it wrong
+
+1. **Cost per piece.** For each new episode, count the new engine lines and the new rows, in commits that hold nothing else.
+   If engine lines per episode do not fall over ten episodes, the vocabulary is not growing in the sense claimed.
+2. **Transfer.** Count the fixes made for one episode that a later one uses with no further change. If most are never used
+   again, step 4 does nothing.
+3. **Looks.** Show people unlabeled frames made this way, by plain procedural generation, and by hand, each with its hours
+   and cost. Compare like with like: a fixed camera path seen from above is an easier problem than a game a player walks
+   through, so it should not be judged against one.
+4. **The human.** Run the loop with an agent's eye in place of the person's. If the results match, the method is the loop. If
+   they do not, the method is the loop *and* someone's taste, and it should say so.
+
+Number 4 matters most. The plainest rival explanation for good results is that one person with a strong eye gave a great many
+precise corrections.
+
+## Who is nearby
+
+- **SceneCraft** (Hu et al., 2024, arXiv 2403.01248): an agent writes Blender scripts, looks at renders, corrects them, and
+  compiles common functions into a reusable library. The closest work, and it has a form of step 4.
+- **DreamCoder** (Ellis et al., 2020, arXiv 2006.08381): grows a language of reusable abstractions by solving problems with
+  it. The general idea of a vocabulary that grows with use.
+- **Infinigen** (Raistrick et al., 2023, arXiv 2306.09310): entirely procedural worlds, the pole at one end.
+  **ProcFunc** (2026, arXiv 2604.26943): composable procedural functions that models can write with.
+- **WorldCraft** (2025, arXiv 2502.15601) and **WorldClaw** (2026, arXiv 2608.05248): agents that build large worlds, the second
+  from coarse to fine with reusable assets.
+
+What may be new here: where a fix belongs is itself the decision being studied; a person's judgment is the signal; budget is
+a registry beside the content; and it runs across many unlike works for a long time, not one scene at a time.
+
+## The name
+
+"Progressive generation" is free as a name for this, and not free as a phrase.
+
+- "Progressive Generation of Long Text with Pretrained Language Models" (Tan et al., 2020, arXiv 2006.15720) means coarse to
+  fine.
+- "Progressive PCG" (Justesen et al.) means game levels that get harder as the player improves.
+- "Progressive meshes" (Hoppe, 1996) and "progressive growing" of GANs (Karras et al., 2017) both mean adding detail.
+
+In this field the word usually means *more detail in one piece*. Here it means *a wider vocabulary across pieces*. Whoever
+uses it has to say that in the first sentence. "Hinge generation" turned up no earlier use in one search, and says where the
+work goes.
+
+## Next
+
+- Record, for each new episode from here on, its engine lines, its rows, and where each fix went (the piece, a registry, a
+  primitive). Without this there is no paper.
+- Seven places are drawn and waiting to be generated. They are the first test: how much engine each still needs.
+- Praxis's paper builder (`praxis/pillars`) writes to its own repository's `research/` folder only. Using it here needs that
+  folder, and the outlines and prose beside it, to be settings. Worth doing once there are numbers to print.
