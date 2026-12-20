@@ -39,6 +39,10 @@ uniform float tex_relief = 0.0;
 uniform float mottle = 0.0;
 // How weathered it is: bleached and stained in broad patches, streaked, damp at its foot (0 new)
 uniform float weather = 0.0;
+// Odd stones in a wall laid of them (bricks, rubble, ashlar): how many of them are another's color, and which two
+uniform float odd_share = 0.0;
+uniform vec3 odd_a : source_color = vec3(0.4);
+uniform vec3 odd_b : source_color = vec3(0.1);
 
 // Drawn as one of many copies in a MultiMesh (InstancedProps): each copy's own numbers are its INSTANCE_CUSTOM - its tint, a
 // whole number 0xRRGGBB in sRGB multiplied into its colors; its light of its own, over all of it; its own number (0..1), which its
@@ -847,6 +851,26 @@ vec3 texture_at(vec3 q, vec3 n, float px) {
 	return vec3(0.5, 0.0, 0.0);
 }
 
+// The odd stones of a wall, at q as [method texture_at] takes it: which of the two colors a stone is (x, 0 or 1) and how much of it
+// (y, 0 for the rest of the wall). More of them in some places than in others, as a wall mended now and then has them.
+vec2 odd_stone(vec3 q, vec3 n, float px) {
+	vec3 s = vec3(0.0);
+	if (tex == 17) {
+		s = stones(upright(q, n), px, 0.5, 0.03);
+	} else if (tex == 16) {
+		s = fieldstones(upright(q, n), px);
+	} else if (tex == 10) {
+		vec3 a = abs(n);
+		vec2 f = laid(a.y > max(a.x, a.z) ? q.xz : (a.x > a.z ? q.zy : q.xy), 10);
+		s = vec3(f.x, f.y, 1.0 - f.x);
+	} else {
+		return vec2(0.0);
+	}
+	float own = fract(s.y * 57.31);
+	float here = odd_share * 2.0 * smoothstep(0.25, 0.75, vnoise(q * 0.13 + vec3(5.0)));
+	return vec2(step(0.6, fract(s.y * 211.7)), step(own, here) * (1.0 - clamp(s.z, 0.0, 1.0)));
+}
+
 // THE SURFACE laid on a material: its color [param albedo] as the texture changes it (a share of [param second], its second color,
 // where the texture says), and [param rough], [param coat], [param relief] (meters), [param spec] and [param occl] (what of the room's
 // light reaches it, 1 all) changed with it. The relief fades into roughness where its features come under a few pixels, as a normal
@@ -863,6 +887,11 @@ vec3 surface(vec3 albedo, vec3 second, inout float rough, inout float coat, inou
 	relief += tex > 0 ? tx.x * tex_relief * stall * sharp : 0.0;
 	rough = clamp(rough + (tx.y + (0.5 - tx.x) * 0.2) * on + lost * 0.25, 0.03, 1.0);
 	vec3 a = mix(albedo, second, tex > 0 ? tx.z : 0.0);
+	if (odd_share > 0.0) {
+		// (gone into the wall's own color before a stone is as small as a pixel)
+		vec2 odd = odd_stone(spos / max(tex_size, 0.01) + vec3(part_own.x * 7.1, part_own.x * 3.3, part_own.x * 5.9), normalize(snrm + vec3(1e-6)), px);
+		a = mix(a, odd.x > 0.5 ? odd_b : odd_a, odd.y * 0.8 * sharp);
+	}
 	a *= 1.0 - (seen * (1.0 - tx.x) + lost * 0.5) * 0.3;
 	// (what is laid in courses is as light over all of it as its own color: its joints are dark, its faces lighter)
 	a *= tex >= 16 ? 1.0 + 0.28 * on : 1.0;

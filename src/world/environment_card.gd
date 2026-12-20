@@ -24,6 +24,9 @@ class_name EnvironmentCard
 ## element kept as it is, an unlocked one drawn again for it ([method _take_episode]). An episode that keeps none of its own yet
 ## shows the note's, and its first change keeps them as its own; the note's block keeps its own elements all the while.
 ##
+## NOTHING IS HEARD THAT IS NOT LISTED: what an episode's place sounds by itself - its field of sounds, the bells its routines
+## ring - has a row each under the elements, set aside or leveled there ([method sounds_here], [SoundField]).
+##
 ## Each element that is heard has a Test: it alone, at the level it has under the voice, following what is changed on it until
 ## pressed again ([method test], [SoundTest]); and Refine…, a conversation with a designer who hears it and changes it, each
 ## change a version kept in the note's folder ([EnvironmentSoundDesign], [KeptVersions]). A note's scene hears its sounds as a
@@ -285,6 +288,51 @@ func _locks_without(own: Dictionary, i: int) -> Dictionary:
 				moved.append(to.get(String(k), k))
 		out[list] = moved
 	return out
+
+
+# --- what the place sounds by itself ----------------------------------------------------------------------------------
+
+## Each sound the episode up now makes by itself, beside the elements ([method SoundField.listed]): [] where it has no place.
+func sounds_here() -> Array[Dictionary]:
+	var file := PlacedRows.file_in(_episode)
+	if file.is_empty():
+		var none: Array[Dictionary] = []
+		return none
+	return SoundField.listed(file, _panel.episode_feed().seed(), DataPath.record(EpisodeOwn.read(_episode).get("rows")))
+
+
+## Sound [param i] of them ([method sounds_here]) set `on` or at a `level` ([param k], to [param v]; null as the place has it):
+## the episode's own. A bell's is its routine's, the one the Routines card shows. "" done, else why not.
+func set_sound_here(i: int, k: String, v: Variant) -> String:
+	var all := sounds_here()
+	if i < 0 or i >= all.size():
+		return "it is no longer heard here"
+	var own := EpisodeOwn.read(_episode)
+	var rows := DataPath.record(own.get("rows"))
+	if all[i].has("run"):
+		rows[Routines.TUNED] = RoutinesCard.tuned_with(DataPath.record(rows.get(Routines.TUNED)), all[i]["run"],
+			"volume" if k == "level" else k, v)
+	else:
+		var how := DataPath.record(rows.get(SoundField.TUNED))
+		var mine := DataPath.record(how.get(all[i]["part"]))
+		if v == null or k == "on" and bool(v) or k == "level" and is_zero_approx(float(v)):
+			mine.erase(k)
+		else:
+			mine[k] = v
+		how[all[i]["part"]] = mine
+		if mine.is_empty():
+			how.erase(all[i]["part"])
+		rows[SoundField.TUNED] = how
+	own["rows"] = rows
+	var err := EpisodeOwn.write(_episode, own)
+	if _panel != null and is_instance_valid(_panel):
+		_panel.touch()
+		_panel.publish_live_block(KEY, scene_block())
+		var said: Variant = _panel.document_parts.get(Routines.BLOCK)
+		if all[i].has("run") and said is Callable and (said as Callable).is_valid():
+			_panel.publish_live_block(Routines.BLOCK, ((said as Callable).call() as Dictionary)[Routines.BLOCK])
+	list.refresh(true)
+	return err
 
 
 # --- its Level ---------------------------------------------------------------------------------------------------------

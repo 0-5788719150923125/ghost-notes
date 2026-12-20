@@ -725,6 +725,16 @@ func _streamed(note: String, folder: String) -> void:
 		and e.name_label.text.contains("A Walk") and e.line_label.text.begins_with("0:02"),
 		"kept, it is laid under the reading as a song is, never ducked, named by its title (%s: %s)"
 		% [e.name_label.text, e.line_label.text])
+	# its words are kept, and shown only once its entry's switch is on (control: switched off again, none)
+	Files.write_json(root.path_join(MediaFeed.key_of(address) + ".words.json"),
+		{"words": [{"text": "Hello", "t0": 0.2, "t1": 0.6}]})
+	_ok(c.captions().is_empty(), "its words are not among the subtitles until it is told so")
+	var shown: Button = c._song_rows[0]["subtitles"]
+	shown.button_pressed = true
+	_ok(c.captions().size() == 1 and c.songs()[0]["subtitles"] == true, "switched on, they are")
+	shown.button_pressed = false
+	_ok(c.captions().is_empty() and not (c.songs()[0] as Dictionary).has("subtitles"),
+		"CONTROL: switched off again, they are not")
 	c.songs()[0]["crowd"] = true
 	c._changed()
 	_ok(c.under_voice().is_empty() and c.under_blocked().contains("not kept yet"),

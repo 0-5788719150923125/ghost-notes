@@ -35,6 +35,7 @@ class_name Distribution
 ## the episode is heard in ([SoundField]), and `seen` the air it is seen through ([AirField]: low fog, clouds, showers) and the
 ## land it stands on ([Landform], a land field of data/draws/ `land_*` or one written for it): a copy of a row not stood `on`
 ## another stands on the land, the lowest of it under its footprint, and its law is handed the land's height and slope there.
+## Pieces laid end to end (a track, a wall, a fence) follow the land, each meeting the next at one height.
 ##
 ## Centimeters throughout, the city's middle at 0 on its floor; [method work] hands transforms in meters. Pure and seeded: the
 ## same rows, boxes and seed give the same copies on any machine.
@@ -72,6 +73,10 @@ class Placed:
 	## What each copy that stands on a footing has under it: a box as wide, from the lowest land under it to its own foot
 	## ([constant ROW] `footing`).
 	var footing: InstancedProps.Copies = null
+	## The paved way to each door set back from its pavement ([Kerbside]): its place at the door, then at the pavement (cm, y its
+	## height), two a way, and how wide each is.
+	var doorways := PackedVector3Array()
+	var doorway_wide := PackedFloat32Array()
 	## The ground made round each copy ([constant Aprons.SCHEMA], filled), {} for none.
 	var apron := {}
 	## Whether its copies move: they are no part of what stands.
@@ -439,8 +444,8 @@ static func colored(rows: Array) -> Array:
 
 
 ## [param rows] tuned as [param how] says, by their keys ([constant PlacedRows.ROW]): shown or not, how many of its copies,
-## how large, how bright, and its parts' sets of colors - each a hand's, over what the episode wrote. [method work] reads it
-## (`tuned`).
+## how large, how bright, its parts' sets of colors and the figure that plays it ([LivingDesign]) - each a hand's, over what the
+## episode wrote. [method work] reads it (`tuned`).
 static func tuned(rows: Array, how: Dictionary) -> Array:
 	var out: Array = []
 	for row: Dictionary in rows:
@@ -450,6 +455,10 @@ static func tuned(rows: Array, how: Dictionary) -> Array:
 			continue
 		var now := row.duplicate()
 		now["tuned"] = t
+		if (t as Dictionary).get("figure") is Dictionary and row.get("acts") is Dictionary:
+			now["tuned"] = (t as Dictionary).duplicate()
+			(now["tuned"] as Dictionary).erase("figure")
+			now["acts"] = (row["acts"] as Dictionary).merged({"figure": LivingFigures.own(t["figure"])}, true)
 		if (t as Dictionary).get("colors") is Dictionary:
 			now["colors"] = (row.get("colors", {}) as Dictionary).merged(t["colors"], true)
 		out.append(now)
@@ -546,8 +555,9 @@ static func variant_key(thing: String, v: int, row: String) -> String:
 ## nothing stands off [param strip] (cm, x then z).
 static func work(rows: Array, boxes: Dictionary, seed: int, land: Landform = null, tiles := 0, thin: Array = [],
 		sets: Dictionary = {}, courses: Array[Courses.Line] = [], strip := Rect2(), grown := {},
-			bores: Array[PackedVector3Array] = [], forms: Array[RoundForm] = []) -> Array[Placed]:
+			bores: Array[PackedVector3Array] = [], forms: Array[RoundForm] = [], paved: Variant = null) -> Array[Placed]:
 	var before := Before.new(tiles, courses)
+	before.paved = paved
 	before.bores = bores
 	before.forms = forms
 	before.grown = grown
@@ -574,6 +584,7 @@ class Before:
 	var grown := {}
 	var bores: Array[PackedVector3Array] = []      # the roads' own ways under the hills ([member Grades.bores])
 	var forms: Array[RoundForm] = []               # the round forms of the world, for a row laid on one
+	var paved: Variant = null                      # the file's `roads`, for what stands by one ([Kerbside])
 	var _tiles := 0
 	var _courses: Array[Courses.Line] = []
 
@@ -601,7 +612,7 @@ class Before:
 		lanes = Layouts.Buckets.new(NEAR_CELL)
 		for c in _courses:
 			if float(c.spec.get("road", 0.0)) > 0.0:
-				Distribution._road_in(c, lanes, widths, Tiles.reach(mini(_tiles, ROADS_MOST)))
+				Distribution._road_in(c, lanes, widths, Tiles.reach(maxi(_tiles, ROADS_LEAST)))
 		for p in rows:
 			Distribution._lanes_in(p, lanes, widths)
 
@@ -615,7 +626,8 @@ class Before:
 
 
 ## The keys of the rows [param row] reads of [param before] (the keys of those before it, in order): all of them where its law
-## asks how near a lane or a thing is, else those its layout is laid on, round or across.
+## asks how near a lane or a thing is, else those its layout is laid on, round or across, and of [param rows] those whose
+## streets its built things are kept off ([constant OFF_ROADS]).
 ##
 ## A crossing reads the crossings of [param rows] too: one water met by two courses is bridged once.
 static func reads_of(row: Dictionary, before: PackedStringArray, rows: Array = []) -> PackedStringArray:
@@ -623,6 +635,10 @@ static func reads_of(row: Dictionary, before: PackedStringArray, rows: Array = [
 		return before.duplicate()      # (a list handed on is the same list: the caller's goes on growing)
 	var lay: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
 	var said: Array = [String(lay.get("of", ""))]
+	if _keeps_off(row):
+		for r: Dictionary in rows:
+			if r["layout"] is Dictionary and CUTS.has(String((r["layout"] as Dictionary).get("use", ""))):
+				said.append(String(r["key"]))
 	for list: String in ["with", "clear"]:
 		for w: Variant in lay.get(list, []) if lay.get(list) is Array else []:
 			said.append(String(w))
@@ -730,10 +746,17 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 	var stood_on: Footing = Footing.new(row["footing"], sets) if grounded and row.get("footing") is Dictionary \
 		and not placed.moving else null
 	var level := LevelGround.of(row, land, courses) if grounded else null
+	var kerbside := Kerbside.of(before.paved, before.grown, placed, courses, land, before.bores) \
+		if grounded and not placed.aboard and use != "crossing" else null
 	var asks_lane := _asks(row, "lane")
 	var asks_clear := _asks(row, "clear")
-	if asks_lane:
+	var off_roads := _keeps_off(row) and not placed.aboard
+	if asks_lane or off_roads:
 		before.lay_lanes()
+	var off_edge := PLOT_OFF_EDGE if PLOTTED.has(String(lay_of.get("use", ""))) else OFF_EDGE
+	var widest := 0.0
+	for wide in before.widths:
+		widest = maxf(widest, wide)
 	if asks_clear:
 		before.lay_things()
 	var faced := Layouts._v2(row, "faced", Vector2.INF)
@@ -746,6 +769,7 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 		lay_names.append([slots.find(String(k)), pts.names[k]])
 	var n := pts.count()
 	var stepped := pts.names.has("step")
+	var joined := grounded and stepped and level == null and stood_on == null and not placed.moving and _end_to_end(lay_of)
 	var points := Points.new()
 	points.take(made["code"], slots, parted, reads, seed, salt, own_seed, many)
 	points.pts = pts
@@ -807,6 +831,10 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 			continue
 		if round_them != null and round_them.meets(at, Vector2(w, d), deg_to_rad(yaw)):
 			continue           # (a street bends over this ground)
+		if off_roads and bool(boxes.get(LevelGround.TOLD + vk, false)) and _read(row_v, reads, "lift", 0.0) < h \
+				and _over_lane(at, Vector2(w, d), deg_to_rad(yaw), before.lanes, before.widths, widest,
+					off_edge):
+			continue           # (on a road or a track, or against it)
 		if broken and not bool(row.get("overhangs", false)) and land.misplaced(at, w, d, yaw):
 			continue           # (across a crater's rim, or the edge of a shelf)
 		var span: Bridging.Span = null
@@ -836,12 +864,31 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 		var low := land.under(at, w, d, yaw) if grounded else 0.0
 		var bottom := (pts.base[i] if not (around and grounded) else 0.0) + _read(row_v, reads, "lift", 0.0) \
 			+ (maxf(land.before(at, w, d, yaw), low) if stood_on != null else low)
-		if span == null and stood_on != null and bottom - low > FOOTING_LEAST:
-			stood_on.dug(placed, at, Vector3(w, bottom - low, d), yaw, low, _draw(seed, salt, i, 9))
+		var stood: Footing = stood_on
+		var door: Vector4 = boxes.get(Kerbside.DOOR + vk, Vector4.ZERO)
+		if span == null and grounded and not placed.moving and door != Vector4.ZERO:
+			var opens := _opens_at(placed, kerbside, land, door, at, Vector3(w, h, d), yaw, stood_on != null)
+			if opens > bottom:
+				bottom = opens
+				stood = stood_on if stood_on != null else Footing.new(Footing.said(row), sets)
+		elif span == null and kerbside != null and not placed.moving and _read(row_v, reads, "lift", 0.0) >= 0.0:
+			var on := kerbside.over(at, maxf(w, d))
+			bottom = maxf(bottom, on) if not is_nan(on) else bottom
+		if span == null and stood != null and bottom - low > FOOTING_LEAST:
+			stood.dug(placed, at, Vector3(w, bottom - low, d), yaw, low, _draw(seed, salt, i, 9))
 		if use == "on_lines":
 			bottom -= h        # (it hangs: its top is at the line)
+		var climb := Vector2.ZERO
+		if joined and span == null:
+			var ends := _ends_of(land, at, Vector2(w, d), yaw, pts.yaw[i], _named_at(pts, "step", i))
+			if ends != Vector2.INF:
+				bottom += (ends.x + ends.y) * 0.5 - low
+				climb = Vector2.from_angle(deg_to_rad(90.0 - pts.yaw[i])) * (ends.y - ends.x) / _named_at(pts, "step", i)
 		var scale := Vector3(w / maxf(own.x, 0.001), h / maxf(own.y, 0.001), d / maxf(own.z, 0.001))
 		var basis := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_scale(scale)
+		if climb != Vector2.ZERO:
+			# (slid up along its way, never tipped: its posts stay plumb and its ends meet the next ones')
+			basis = Basis(Vector3(1.0, climb.x, 0.0), Vector3.UP, Vector3(0.0, climb.y, 1.0)) * basis
 		var centre := box.get_center()
 		var foot := basis * Vector3(centre.x, box.position.y, centre.z)
 		var origin := Vector3(at.x * 0.01, bottom * 0.01, at.y * 0.01) - foot
@@ -875,7 +922,11 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 		if placed.moving:
 			(placed.copies[vk] as InstancedProps.Copies).on.append(Vector2(_named_at(pts, "line", i) * float(maxi(
 				pts.ways.size() - 1, 1)), _named_at(pts, "out", i)))
-			(placed.copies[vk] as InstancedProps.Copies).lift.append(_read(row_v, reads, "lift", 0.0))
+			var up := _read(row_v, reads, "lift", 0.0)
+			if kerbside != null and up >= 0.0 and not is_nan(kerbside.over(at, maxf(w, d))):
+				# (its way is the land's own height there: it goes on the paving, and beyond the road's edge on the pavement)
+				up = maxf(up, RoadStrips.OVER + (kerbside.kerb() if bool((row["moves"] as Dictionary).get("edge", false)) else 0.0))
+			(placed.copies[vk] as InstancedProps.Copies).lift.append(up)
 		for a in apart:
 			var ps := _mix(salt, int(a[3]))
 			var at_of := row_v[int(a[2])] if int(a[2]) >= 0 else _draw(seed, ps, i, 0)
@@ -903,9 +954,78 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 	return placed
 
 
+# The least height (cm) at which door [param door] ([method Kerbside.door_of]) of a thing [param size] at [param at], turned
+# [param yaw], is clear of what it opens on: the pavement of the road it faces, its way there laid, else the land before it -
+# asked only of a thing on a footing ([param footed]) or no deeper in than its law put it.
+static func _opens_at(placed: Placed, kerbside: Kerbside, land: Landform, door: Vector4, at: Vector2, size: Vector3, yaw: float,
+		footed: bool) -> float:
+	var sill := door.y * size.y
+	var p := Kerbside.place(door, at, size, yaw)
+	var wide := door.z * size.x
+	var met := kerbside.before(p, wide, yaw) if kerbside != null else null
+	if met == null:
+		return (land.before(at, size.x, size.z, yaw) if footed else land.under(at, size.x, size.z, yaw)) + Kerbside.SILL - sill
+	if met.gap - door.w * size.z > Kerbside.SET_BACK:
+		placed.doorways.append(Vector3(p.x, met.level, p.y))
+		placed.doorways.append(Vector3(met.edge.x, met.level, met.edge.y))
+		placed.doorway_wide.append(maxf(wide * 1.6, 0.6))
+	return met.level + Kerbside.SILL - sill
+
+
+# Whether layout [param lay] sets a piece in the middle of each step, so that pieces as long as it meet: a track, a wall, a fence.
+static func _end_to_end(lay: Dictionary) -> bool:
+	match String(lay.get("use", "")):
+		"along":
+			return String(lay.get("at", "steps")) == "between"
+		"on":
+			return String(lay.get("where", "")) == "round"
+		"fields":
+			return true
+	return false
+
+
+## How long a piece is beside its step, at the least and the most, to be one of a line laid end to end.
+const JOINED := Vector2(0.9, 1.5)
+
+
+# How high the land is where a piece at [param at], [param size] across and deep (cm) and turned [param yaw], meets the one
+# before it and the one after, [param step] apart along [param way] (degrees), the lowest across its width: one height for both
+# pieces that meet there. [code]Vector2.INF[/code] for one that does not reach the next, which stands level.
+static func _ends_of(land: Landform, at: Vector2, size: Vector2, yaw: float, way: float, step: float) -> Vector2:
+	var turned := deg_to_rad(yaw - way)
+	var long := absf(cos(turned)) * size.y + absf(sin(turned)) * size.x
+	if step <= 0.0 or long < step * JOINED.x or long > step * JOINED.y:
+		return Vector2.INF
+	var along := Vector2.from_angle(deg_to_rad(90.0 - way)) * step * 0.5
+	var wide := absf(cos(turned)) * size.x + absf(sin(turned)) * size.y
+	return Vector2(land.under(at - along, wide, 0.0, way), land.under(at + along, wide, 0.0, way))
+
+
 # Whether the streets of row [param row] are a grid's, laid with no thought of what stands: they are led round it ([Detours]).
 static func _leads_round(row: Dictionary) -> bool:
 	return row["layout"] is Dictionary and String((row["layout"] as Dictionary).get("use", "")) == "blocks"
+
+
+## The layouts that set things down with no thought of the streets cut before them: what is built there stands off every one
+## ([method _over_lane]). What is laid along a street, across it or at a spot written for it stands where that put it.
+const OFF_ROADS := ["grid", "blocks", "scatter", "lanes", "fields", "grown", "spiral", "rings"]
+## The layouts that cut streets.
+const CUTS := ["blocks", "lanes", "grown", "rings"]
+## How near a street's edge a thing's side may come (cm): on open ground so far off it that what goes by has room; on a plot a
+## little over it, as eaves do and the corner of a house turned a little.
+const OFF_EDGE := 1.5
+const PLOT_OFF_EDGE := -0.3
+## The layouts of plots, which are cut along streets of their own.
+const PLOTTED := ["blocks", "lanes", "grown"]
+
+
+# Whether the built things of row [param row] are kept off the streets cut before it: none that goes about or is a figure's.
+static func _keeps_off(row: Dictionary) -> bool:
+	if not row["layout"] is Dictionary or row.has("wanders") or row.has("acts") or row.get("moves") is Dictionary:
+		return false
+	var lay: Dictionary = row["layout"]
+	var use := String(lay.get("use", ""))
+	return OFF_ROADS.has(use) or use == "on" and String(lay.get("where", "")) == "round"
 
 
 # What of [param rows] a street [param wide] wide goes round: each thing standing on the ground wider than it.
@@ -1127,8 +1247,9 @@ class Points:
 		return out
 
 
-## How far out (tiles) a road along a course is told to what stands near it.
-const ROADS_MOST := 8
+## How far out (tiles) a road along a course is told to what stands near it, at the least: as far as the world is tiled, and as a
+## layout over no tiles may reach.
+const ROADS_LEAST := 8
 
 
 # Whether the whole of a footprint [param w] by [param d] at [param at], turned [param yaw] degrees, is under water at [param
@@ -1237,6 +1358,38 @@ static func _lane_near(p: Vector2, lanes: Layouts.Buckets, widths: Array[float],
 				var from: Vector2 = e[2]
 				best = minf(best, Geometry2D.get_closest_point_to_segment(p, from, mid * 2.0 - from).distance_to(p)
 					- widths[int(e[1])] * 0.5)
+	return best
+
+
+# Whether the edge of a street of [param lanes] comes nearer than [param off] cm to any of the ground [param size] (x, z) about
+# [param at], turned [param turn] (rad): the whole of it is asked, where the law's `lane` is told of its middle alone.
+static func _over_lane(at: Vector2, size: Vector2, turn: float, lanes: Layouts.Buckets, widths: Array[float],
+		widest: float, off: float) -> bool:
+	var half := size * 0.5
+	# (a stretch is kept by its middle, and is as long as [method _lanes_in] and [method _road_in] cut it)
+	var far := half.length() + widest * 0.5 + maxf(off, 0.0) + 1.2
+	for r in ceili(far / NEAR_CELL) + 1:
+		for cell in lanes.ring(at, r):
+			for e: Array in cell:
+				var mid: Vector2 = e[0]
+				if mid.distance_to(at) > far:
+					continue
+				var a := ((e[2] as Vector2) - at).rotated(turn)
+				var b := (mid * 2.0 - (e[2] as Vector2) - at).rotated(turn)
+				if _aside_of(half, a, b) < widths[int(e[1])] * 0.5 + off:
+					return true
+	return false
+
+
+# How far the stretch from [param a] to [param b] is from a rectangle about 0, [param half] its half sides: 0 where they meet.
+static func _aside_of(half: Vector2, a: Vector2, b: Vector2) -> float:
+	var corners := [half, Vector2(half.x, -half.y), -half, Vector2(-half.x, half.y)]
+	var best := minf((a.abs() - half).max(Vector2.ZERO).length(), (b.abs() - half).max(Vector2.ZERO).length())
+	for k in 4:
+		var c: Vector2 = corners[k]
+		if best <= 0.0 or Geometry2D.segment_intersects_segment(a, b, c, corners[(k + 1) % 4]) != null:
+			return 0.0
+		best = minf(best, Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c))
 	return best
 
 

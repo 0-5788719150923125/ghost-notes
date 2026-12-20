@@ -32,12 +32,13 @@ From Falling High, whose first two episodes went up as Rising High and whose cit
 
 <!-- portfolio: latest -->
 
-|  | Learning Fields Hypothesis | Arcadia Bay | Dystopia |
-| --- | --- | --- | --- |
-|  | <a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="260" alt="Learning Fields Hypothesis"></a> | <a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="208" alt="Arcadia Bay"></a> | <a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="156" alt="Dystopia"></a> |
-|  | A delta town on a ribbon of land. 1:28, seed 368564 | The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507 | A night city as a lit model, circled from above. 0:30, seed 671212 |
-| Copies placed | about 26,000 | about 79,600 | about 7,800 |
-| Rows written | 51 KB | 79 KB | 13 KB |
+<table>
+<tr><th></th><th>Learning Fields Hypothesis</th><th>Arcadia Bay</th><th>Dystopia</th></tr>
+<tr><td valign="top"></td><td valign="top"><a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="260" alt="Learning Fields Hypothesis"></a></td><td valign="top"><a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="208" alt="Arcadia Bay"></a></td><td valign="top"><a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="156" alt="Dystopia"></a></td></tr>
+<tr><td valign="top"></td><td valign="top">A delta town on a ribbon of land. 1:28, seed 368564</td><td valign="top">The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507</td><td valign="top">A night city as a lit model, circled from above. 0:30, seed 671212</td></tr>
+<tr><td valign="top">Copies placed</td><td valign="top">about 26,000</td><td valign="top">about 91,200</td><td valign="top">about 7,700</td></tr>
+<tr><td valign="top">Rows written</td><td valign="top">51 KB</td><td valign="top">91 KB</td><td valign="top">13 KB</td></tr>
+</table>
 
 <!-- /portfolio: latest -->
 
@@ -124,5 +125,5 @@ work goes.
 Procedural generation: you just [do the work](https://www.youtube.com/playlist?list=PLo0taTB2jq8PLSv1L6cXMURJ4LeQwaGh9).
 
 That is all a procedure is. The steps, in their order, each one done before the next. The way to good and efficient code is the
-same, and it is not a secret, only long. What most attempts run out of is not ideas but staying power, and step 4 above is
+same, and it is not a secret. It is hard. What most attempts run out of is not ideas but staying power, and step 4 above is
 nothing except going back, again, to where the fix belongs.

@@ -1,8 +1,8 @@
 // What the sun does in the air over a place ([SunAir]): one quad that is the whole frame, its light added to the picture.
 // RAYS: each pixel's line of sight is followed through the haze, lit where the sun comes through a gap in the clouds. The gaps are
 // a pattern across the sun's light, so every shaft runs the sun's way and they open from it as they would; what stands before the
-// sun cuts shafts of its own. A RAINBOW is a circle round the point opposite the sun, 42 degrees out, a second 51 degrees out with
-// its colors the other way about, seen before whatever is farther off than its rain: with the sun higher than that there is none
+// sun cuts shafts of its own. A RAINBOW is a circle round the point opposite the sun, 42 degrees out, where asked for a second 51 degrees out
+// with its colors the other way about, seen before whatever is farther off than its rain: with the sun higher than that there is none
 // over the land. On the show's clock, never TIME.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, blend_add, fog_disabled, shadows_disabled;
@@ -29,10 +29,10 @@ uniform float haze_tall = 1.2;          // how high the haze they show in reache
 uniform float reach = 14.0;             // how far off they are followed (km)
 
 uniform float bow = 0.0;                // how bright the rainbow is; 0 none
-uniform float second = 0.5;             // ...and its second, beside it
+uniform float second = 0.0;             // ...and its second, beside it
 uniform float bow_wide = 1.0;           // its bands, times life's
 uniform float patchy = 0.4;             // how much of it is missing here and there
-uniform float rain = 1.0;               // how far off its rain is (km)
+uniform float rain = 2.0;               // how far off its rain is (km)
 
 varying vec3 looks;
 
@@ -116,7 +116,7 @@ void fragment() {
 
 	if (bow > 0.0) {
 		float off = degrees(acos(clamp(-mu, -1.0, 1.0)));
-		float here = smoothstep(rain * 0.25, rain * 1.6, behind);
+		float here = smoothstep(rain * 0.8, rain * 1.2, behind);
 		if (here > 0.0 && off < 62.0) {
 			float one = 2.0 * bow_wide;
 			float two = 3.4 * bow_wide;

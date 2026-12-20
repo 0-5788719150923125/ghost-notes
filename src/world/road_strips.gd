@@ -14,6 +14,8 @@ class_name RoadStrips
 ## and their paving is laid by where it is in the world, so one lies on the other unseen. A road breaks off where the land is
 ## under water, where a bridge carries it and where it goes under a hill ([Grades]): a portal stands at each end of that.
 ##
+## What stands by one opens on it ([Kerbside]), and a door set back from it has a paved way to it.
+##
 ## It is level across, as high as the land is anywhere under it ([method Grades.bench]), its sides going down to the land.
 ##
 ## Use: [method built] on a worker. Test: tests/world/road_strips_unit.gd.
@@ -121,16 +123,21 @@ static func graded(paved: Variant, rows: Array, land: Landform, seed: int, cours
 			continue
 		var pts := Distribution.grown_of(row, seed, courses, land)
 		out[row["key"]] = pts
-		var p := Distribution.Placed.new()
-		p.key = row["key"]
-		p.streets = pts.streets
-		p.street_wide = pts.street_wide
-		p.winding = pts.winding
-		placed.append(p)
+		placed.append(streets_of(row["key"], pts))
 	if not placed.is_empty():
 		for r: Road in roads_of(spec, placed, courses).slice(roads_of(spec, [], courses).size()):
 			grades.street(land, r.line, r.wide)
 	return out
+
+
+## The streets row [param key] grew as [param pts], as [method roads_of] reads them.
+static func streets_of(key: String, pts: Layouts.Points) -> Distribution.Placed:
+	var p := Distribution.Placed.new()
+	p.key = key
+	p.streets = pts.streets
+	p.street_wide = pts.street_wide
+	p.winding = pts.winding
+	return p
 
 
 # The streets of every grid that stands in the middle alone, where the land's paint shows them.
@@ -201,7 +208,60 @@ static func built(spec: Dictionary, placed: Array[Distribution.Placed], courses:
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(mi)
+	var ways := _doorways(placed, land)
+	if ways != null:
+		var mi := MeshInstance3D.new()
+		mi.name = "Doorways"
+		mi.mesh = ways
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mi)
 	return holder
+
+
+## The ways from the pavement to the doors set back from it ([member Distribution.Placed.doorways]), paved as it is: a slab each,
+## its sides going down to the land. Null for none.
+static func _doorways(placed: Array[Distribution.Placed], land: Landform) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var c := PackedColorArray()
+	for p in placed:
+		for k in p.doorways.size() / 2:
+			var from := p.doorways[k * 2]
+			var to := p.doorways[k * 2 + 1]
+			var way := Vector2(to.x - from.x, to.z - from.z)
+			var across := way.orthogonal().normalized() * p.doorway_wide[k] * 0.5
+			var side := Vector3(across.x, 0.0, across.y)
+			var top: Array[Vector3] = [from - side, to - side, to + side, from + side]
+			var told: Array[Vector2] = [Vector2(-across.length(), 0.0), Vector2(-across.length(), way.length()),
+				Vector2(across.length(), way.length()), Vector2(across.length(), 0.0)]
+			var low: Array[Vector3] = []
+			for q in top:
+				low.append(Vector3(q.x, minf(q.y, land.height_at(q.x, q.z) if land != null else q.y) - 0.3, q.z))
+			var faces: Array = [[top[0], top[1], top[2], top[3]]]
+			var tells: Array = [told]
+			for e in 4:
+				var on := (e + 1) % 4
+				faces.append([top[e], top[on], low[on], low[e]])
+				tells.append([told[e], told[on], told[on], told[e]])
+			for f in faces.size():
+				for j: int in [0, 1, 2, 0, 2, 3]:
+					v.append((faces[f][j] as Vector3) * 0.01)
+					uv.append(tells[f][j])
+					uv2.append(Vector2(1000.0, 0.0))
+					c.append(Color(1.0, 0.0, 0.0, 1.0))
+	if v.is_empty():
+		return null
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	arrays[Mesh.ARRAY_COLOR] = c
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## How far [param p] is inside another road's carriageway than road [param own]'s (cm, below 0 outside all of them).

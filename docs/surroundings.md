@@ -15,6 +15,8 @@ Where a component's show makes what is round the scene (`ReadingPanel.environmen
 
 EACH EPISODE KEEPS ITS OWN ENVIRONMENT in a show whose episodes keep their own things (`Format.episode_own`: the studio, the desk): the elements are the episode up now's (`EpisodeOwn`'s row `OWN_ROW`), each with a padlock (`set_locked`). A new episode begins as the one before it stands (the Format card carries what it keeps, `PartRows`): a locked element kept as it is, an unlocked one drawn again for it (`_take_episode`). An episode that keeps none of its own yet shows the note's, and its first change keeps them as its own; the note's block keeps its own elements all the while.
 
+NOTHING IS HEARD THAT IS NOT LISTED: what an episode's place sounds by itself - its field of sounds, the bells its routines ring - has a row each under the elements, set aside or leveled there (`sounds_here`, `SoundField`).
+
 Each element that is heard has a Test: it alone, at the level it has under the voice, following what is changed on it until pressed again (`test`, `SoundTest`); and Refine…, a conversation with a designer who hears it and changes it, each change a version kept in the note's folder (`EnvironmentSoundDesign`, `KeptVersions`). A note's scene hears its sounds as a table with no wind of its own does (`heard`): a wind is planned for what is heard, or a wind element would be silent.
 
 Source: [src/world/environment_card.gd](../src/world/environment_card.gd)
@@ -43,7 +45,7 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `cumulus` Billowing clouds | `light` | yes | Great billowing clouds heaped over a city seen from above, flat-bottomed and towering, drifting on one wind: lit by the moon on their tops and by the city's lights on their bellies, their shadows passing over the streets, the middle of the city kept clearer. |
 | `cloudscape` Cloudscape | `light` |  | A whole sky of cloud out to the horizon, at whatever scale: fair heaps, thunderheads kilometers tall, a broken deck, long rows, high ice. Add several, each its own kind and size, and they hang one behind another. |
 | `sun_rays` Sun rays | `light` | yes | God rays: the sun coming through gaps in the clouds far off, in shafts that open from it, cut by what stands before it. Seen looking toward the sun. |
-| `rainbow` Rainbow | `light` | yes | A rainbow standing opposite the sun, in rain some way off, and a fainter second outside it. Seen with the sun behind, and only while it is low. |
+| `rainbow` Rainbow | `light` | yes | A rainbow standing opposite the sun, in rain some way off. Seen with the sun behind, and only while it is low. |
 | `fireworks` Fireworks | `light` | yes | Fireworks over a city now and then: one or two shells sent up every so often from its streets, and once in a while a short volley of many - peonies, chrysanthemums trailing sparks, rings, drooping golden willows and crossettes - each lighting the city beneath it for a moment. |
 | `room_lamp` A light in the room | `light` |  | A light out of the shot - a screen, a street lamp, a fire, candles, a lantern - from a side of the room. |
 | `shafts` Light shafts | `light` |  | Shafts of light through the haze - through a window, a crack, the leaves: each a column as wide as the gap it came through, landing in a bright patch its own size. |

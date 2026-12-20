@@ -4,7 +4,8 @@ extends "res://tests/unit_ok_case.gd"
 ## tests/geometry/geometry_units_check.gd (`-- --only=torn_land_unit`)
 ##
 ## - Its crater goes down from the rim in level shelves to a level floor as deep as it says (control: the land with none is as
-##   high there as round it), dry though it lies under the land's water.
+##   high there as round it), dry though it lies under the land's water; the picture of the land fog lies by has its floor too
+##   (control: the land with none has its ground there, and sunk land outside a crater its water).
 ## - Aboard, the land is the piece's turf, as high over the land as it says.
 ## - Nothing is stood across its rim or a shelf's edge; places laid on its shelves each have one under them, facing its middle.
 ## - A crater of one shelf is a sheer wall, its places' storeys straight over one another at its foot (control: the crater in
@@ -51,7 +52,20 @@ func _shape(land: Landform, whole: Landform) -> void:
 	level.sort()
 	_ok(level == [-120.0, -90.0, -60.0, -30.0], "four levels down its walls %s" % [level])
 	_ok(land.wet_at(40, -20) < 0.0 and whole.wet_at(40, -20) < 0.0, "dry, under the water's level or over it")
+	_ok(absf(_pictured(land, 40, -20) + 1.2) < 0.01 and absf(_pictured(whole, 40, -20)) < 0.01,
+		"fog is told of its floor, %.2f m down" % _pictured(land, 40, -20))
+	var dell := Landform.of({"shape": "plain", "height": 0, "water": {"level": -10}, "torn": [TORN],
+		"mounds": [{"at": [-700, 0], "height": -40, "size": 400, "top": 0.5}]}, 3, 300.0, 1000.0)
+	_ok(dell.height_at(-700, 0) < -20.0 and absf(_pictured(dell, -700, 0) + 0.1) < 0.01,
+		"THE CONTROL: where water lies fog is told of the water (%.2f m)" % _pictured(dell, -700, 0))
 	_ok(absf(land.aboard().height_at(40, -20) - 60.0) < 0.5, "aboard, its piece's turf")
+
+
+## How high (m) the picture of [param land] fog lies by has it at [param x], [param z] (cm).
+func _pictured(land: Landform, x: float, z: float) -> float:
+	var r := land.rect_m()
+	var at := (Vector2(x, z) * 0.01 - r.position) / r.size * float(Landform.GRID - 1)
+	return land.image().get_pixelv(Vector2i(at.round())).r
 
 
 func _stood(land: Landform) -> void:

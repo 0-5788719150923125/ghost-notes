@@ -39,4 +39,7 @@ func _init() -> void:
 	_ok(LevelGround.of({"layout": {"use": "along"}}, land, none) == null, "what is laid along a street asks nothing")
 	_ok(LevelGround.built({"wall": {"kind": "stone"}}) and not LevelGround.built({"leaf": {"kind": "plant"}}),
 		"what grows is not built")
+	_ok(LevelGround.built({"wall": {"kind": "stone"}, "door": {"kind": "wood"}, "roof": {"kind": "plant"}}),
+		"a cottage under thatch is built")
+	_ok(not LevelGround.built({"trunk": {"kind": "wood"}, "leaves": {"kind": "plant"}}), "CONTROL: a tree with its trunk is not")
 	quit(1 if _fails > 0 else 0)

@@ -23,7 +23,7 @@ What lives in an episode's place - birds, animals, people, rows of its `distribu
 tuned there and not on the Distributions card (`PlacedRows.lives`); the place's everyday things are on the Props card.
 
 **Next.**
-- What lives there rolled, locked and refined as a small agent is, with a picture.
+- What lives there rolled and locked as a small agent is. Judge a figure a designer redrew (`LivingDesign`): none has been asked for yet.
 - On a slab that is round or has holes: its true outline, from the prop's own mesh.
 - A squirrel going up a tree or a wall: the card knows how thickly the ground is covered, never where a trunk stands, so it needs a
   picture of the nearest trunk and its height.

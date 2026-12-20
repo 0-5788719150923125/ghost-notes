@@ -7,9 +7,9 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/ui/pipeline_look_probe.gd 60 [--out=<dir>]
 ##
-## Writes `top.png` (scrolled to the top, its piles), `middle.png` (a pile at each end), `list.png` (the Pipeline's own list), `working.png` (its head, a step at work),
-## `fanned.png` (the pointer on a bar in a pile) and `small.png` (a 720-tall window) under the out folder, and the panel's numbers
-## to the log.
+## Writes `top.png` (scrolled to the top, its piles), `middle.png` (a pile at each end), `list.png` (the Pipeline's own list),
+## `working.png` (its head, a step at work), `fanned.png` (the pointer on a bar in a pile) and `small.png` (a 720-tall window)
+## under the out folder, and the panel's numbers to the log.
 
 const ROOT := "user://pipeline_look_probe"
 

@@ -5,7 +5,12 @@ class_name CodeStamp
 ## or file of data/ never opens an old one ([KeptStages]).
 ##
 ##   static var code := CodeStamp.new(SCRIPT, ["Maker", "Rows"], ["Card"])
-##   code.now()          # "" where one of them changed since this process began: it runs the old one
+##   code.now()          # "" where it cannot be told which code this process runs
+##
+## IT IS THE CODE THIS PROCESS RUNS, not what the disk has by now: asked for once its scripts are loaded, it stands for them
+## however often they are saved after ([method now]), so an app open over a tree being worked in goes on opening and keeping what
+## it makes. A process that will ask for it does so early ([method CityStages.hold]): a file changed before that is not known to
+## be the one loaded. A row of data/ or a shader is read when it is needed, so one changed since leaves the stamp in doubt.
 ##
 ## It holds the script it begins at and every one that script names, and so on down through those of `src/core/` and
 ## `src/geometry/` and the makers it is told of: one of any other class is held itself, and nothing it names. So a script a maker
@@ -25,8 +30,9 @@ var _from := ""
 var _makers: Array = []
 var _beside: Array = []
 var _lock := Mutex.new()
-var _files := PackedStringArray()
 var _stamp := ""
+var _loose := PackedStringArray()     # those not loaded when it was worked: one changed since is in doubt
+var _doubted := false
 
 
 func _init(from: String, makers: Array, beside: Array) -> void:
@@ -35,20 +41,33 @@ func _init(from: String, makers: Array, beside: Array) -> void:
 	_beside = beside
 
 
-## The digest; "" where one of its files changed since this process began. Any thread.
+## The digest of the code this process runs; "" where it is in doubt: one of its files changed between this process's start and
+## the first asking, or one not loaded by then has changed since. Any thread.
 func now() -> String:
 	_lock.lock()
-	var files := _files
-	var was := _stamp
+	if _stamp.is_empty():
+		var files := files_of(_from, _makers, _beside)
+		_loose = loose_of(files)
+		_stamp = digest_of(files)
+		_doubted = changed_since(files, _began())
+	var out := _stamp
+	var loose := _loose
+	var doubted := _doubted
 	_lock.unlock()
-	if was.is_empty():
-		files = files_of(_from, _makers, _beside)
-		was = digest_of(files)
-		_lock.lock()
-		_files = files
-		_stamp = was
-		_lock.unlock()
-	return was if not changed_since(files, Time.get_unix_time_from_system() - Time.get_ticks_msec() * 0.001) else ""
+	return out if not doubted and not changed_since(loose, _began()) else ""
+
+
+static func _began() -> float:
+	return Time.get_unix_time_from_system() - Time.get_ticks_msec() * 0.001
+
+
+## Those of [param files] this process has not loaded: every one that is no script, and the scripts nothing has asked for yet.
+static func loose_of(files: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for path in files:
+		if not path.ends_with(".gd") or not ResourceLoader.has_cached(path):
+			out.append(path)
+	return out
 
 
 ## Whether one of [param files] was written at [param when] (seconds) or after, or in the second before.

@@ -33,6 +33,9 @@ const TAIL := ".kept"
 const MAGIC := 0x5350544B
 ## How a file is written: a change here leaves every one kept before unread.
 const VERSION := 1
+## Said last in what a stage is made from where the code that makes it cannot be told ([CodeStamp]): it is made each time, and so
+## is all that reads it.
+const UNSURE := &"unsure"
 
 ## Where the folders of every store are moved to, beneath it: a test's own ("" the author's).
 static var moved := ""
@@ -78,6 +81,8 @@ class Stage:
 	var needs: Array[String] = []
 	var make := Callable()
 	var kept := true
+	## Whether what it is made by is known, and all it reads too: one that is not is neither opened nor kept.
+	var sure := true
 	var value: Variant = null
 	## 0 not asked for, 1 to open, 2 to make, 3 under way, 4 done.
 	var state := 0
@@ -95,7 +100,9 @@ func add(name: String, from: Variant, needs: Array, make: Callable, kept := true
 	s.name = name
 	s.needs.assign(needs)
 	s.make = make
-	s.kept = kept
+	s.sure = not (from is Array and not (from as Array).is_empty() and is_same((from as Array)[-1], UNSURE)) \
+		and s.needs.all(func(n: String) -> bool: return (_stages[n] as Stage).sure)
+	s.kept = kept and s.sure
 	var keys := PackedStringArray()
 	for n: String in s.needs:
 		keys.append((_stages[n] as Stage).key)

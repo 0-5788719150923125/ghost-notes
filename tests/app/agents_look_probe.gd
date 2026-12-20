@@ -86,15 +86,16 @@ func _at_work(a: Assistant) -> void:
 	var now := int(Time.get_unix_time_from_system())
 	var e: Dictionary = a._entries[0]
 	e.merge({"status": "running", "expanded": true, "started_at": Time.get_ticks_msec() - 431000}, true)
-	e.log = AgentLog.of([
-		{"at": 2, "text": "You want the rocks off the shore lighter and scattered. I'll start with how the city lays them out.",
-			"did": {"read": {"n": 11, "names": []}, "search": {"n": 6, "names": []}, "look": {"n": 2, "names": []}}},
-		{"at": 217, "text": "Found it: the rocks are laid along three straight lines, and each is twice as wide as it is tall.",
-			"did": {"change": {"n": 3, "names": ["layouts.gd", "sea_stack.prop.json"]}}},
-		{"at": 391, "text": "They follow the coast now, thinner toward the open water. Next I'm checking it from the show's camera, about four minutes.",
-			"did": {"test": {"n": 1, "names": ["layouts_unit"]}}}])
-	(e.log as AgentLog).doing = "Comparing the shore at three moments"
-	(e.log as AgentLog).since = now - 41
+	var log := AgentLog.new()
+	log.begin()
+	for step: Array in [["", "You want the rocks off the shore lighter and scattered."], ["Read", {"file_path": "/a/rocks.gd"}],
+			["Read", {"file_path": "/a/layouts.gd"}], ["Read", {"file_path": "/a/shore.gd"}], ["WebSearch", {"query": "sea stacks"}],
+			["", "Found it: the rocks are laid along three straight lines, and each is twice as wide as it is tall, so they read as a wall."],
+			["Edit", {"file_path": "/a/layouts.gd"}], ["Edit", {"file_path": "/a/sea_stack.prop.json"}],
+			["Bash", {"command": "x", "description": "Compare the shore at three moments"}]]:
+		log.read("claude_cli", {"type": "assistant", "message": {"content": [{"type": "text", "text": step[1]} if step[0] == ""
+			else {"type": "tool_use", "name": step[0], "input": step[1]}]}})
+	e.log = log
 	var other: Dictionary = a._entries[1]
 	other.merge({"status": "running", "started_at": Time.get_ticks_msec() - 61000, "log": AgentLog.of([{"at": 9,
 		"text": "The trees are drawn from three pictures each; I'm adding depth to the nearest ones."}])}, true)

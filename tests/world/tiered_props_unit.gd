@@ -172,7 +172,8 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 			"a prop of four times the faces is drawn whole only twice as large, and the light one as it was")
 	var most := TieredProps.for_weight(tiers, TieredProps.PLAIN_HEAVY * 10)
 	var ends: Array = (most["draws"] as Array).map(func(row: Dictionary) -> float: return float(row["until"]))
-	_ok(is_equal_approx(ends[1], float(tiers["draws"][1]["until"]) * sqrt(float(TieredProps.PLAIN_HEAVY) / TieredProps.PLAIN_MOST)),
+	_ok(is_equal_approx(ends[1], float(tiers["draws"][1]["until"])
+		* sqrt(float(TieredProps.PLAIN_HEAVY) / TieredProps.PLAIN_MOST)),
 		"one whose plain drawing keeps the most goes to its far shape sooner, by as much (%.3f)" % ends[1])
 	for n: int in [1, 2, 4, 10, 40, 400]:
 		var each: Array = (TieredProps.for_weight(tiers, TieredProps.HEAVY * n)["draws"] as Array)

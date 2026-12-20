@@ -1,27 +1,32 @@
 extends RefCounted
 class_name AgentLog
 
-## AgentLog - what an agent said and did over its runs, as a list a person reads ([AgentLogView]): each message it wrote, whole,
-## with what it did after it counted in words ("read 4 files, changed props.gd"), and what it is doing now. Commands are never
-## shown: one is said by the description it was given, else by what its first program does, the command itself being [member raw].
+## AgentLog - what an agent said and did over its runs, as the steps a person reads ([AgentLogView]), in the order they came: each
+## message it wrote, whole, and each thing it did in words ("Edited props.gd", "Searched the web for “tides”"). The same thing
+## done again and again is one step ("Read props.gd, rocks.gd and 4 more"). A command is never shown: it is said by the
+## description it was given, else by what its first program does, the command itself being [member raw].
 ##
 ## Read from a CLI's event stream, a line at a time ([method read]; what an event holds is [method AssistantBackends.steps]), and
-## kept beside the conversation ([method told], [method of]). A handed-off agent's acts are counted, its words left out.
+## kept beside the conversation ([method told], [method of]). A handed-off agent's acts are steps, its words left out.
 ##
 ## Test: tests/agent/agent_log_unit.gd.
 
-## The kinds of thing done, in the order they are told: one, many, and whether the things are named.
+const SAID := "said"
+## The kinds of thing done: one, many where they are not named, and the word before their names where they are.
 const KINDS := {
-	"change": {"one": "changed", "many": "changed", "named": true},
-	"test": {"one": "ran", "many": "ran", "named": true},
-	"run": {"one": "ran a command", "many": "ran %d commands"},
-	"look": {"one": "looked at a picture", "many": "looked at %d pictures"},
-	"read": {"one": "read a file", "many": "read %d files"},
-	"search": {"one": "searched once", "many": "searched %d times"},
-	"web": {"one": "read a web page", "many": "read %d web pages"},
-	"hand": {"one": "handed off one job", "many": "handed off %d jobs"},
-	"tool": {"one": "used a tool", "many": "used %d tools"},
+	"change": {"one": "Edited a file", "named": "Edited"},
+	"test": {"one": "Ran a test", "named": "Ran"},
+	"run": {"one": "Ran a command", "many": "Ran %d commands"},
+	"look": {"one": "Looked at a picture", "many": "Looked at %d pictures"},
+	"read": {"one": "Read a file", "many": "Read %d files", "named": "Read"},
+	"search": {"one": "Searched the files", "many": "Searched the files %d times"},
+	"web": {"one": "Searched the web", "many": "Searched the web %d times"},
+	"page": {"one": "Read a web page", "many": "Read %d web pages", "named": "Read"},
+	"hand": {"one": "Handed off a job", "many": "Handed off %d jobs"},
+	"tool": {"one": "Used a tool", "many": "Used %d tools"},
 }
+## How many names a step says before it counts the rest.
+const NAMED := 2
 const PICTURES := ["png", "jpg", "jpeg", "webp", "gif", "bmp"]
 ## What a command's first program does, for one with no description.
 const PROGRAMS := {
@@ -32,45 +37,50 @@ const PROGRAMS := {
 const YOU := "you"
 
 
-## One message and what was done after it.
-class Line:
+## One thing said or done.
+class Step:
 	var at := 0                      # seconds into its run, -1 where nobody knows
 	var who := ""                    # YOU for the person's own, "" for the agent
-	var text := ""
-	var did := {}                    # kind -> {n, names}
+	var kind := SAID                 # ...or a key of KINDS
+	var text := ""                   # a message, or what one thing done is called; "" for its kind's own words
+	var n := 1
+	var names: Array[String] = []
+	var own := false                 # its text is its own alone: nothing done after it is more of it
 
-	## What was done, in words; "" for nothing.
-	func tally() -> String:
-		var out := PackedStringArray()
-		for kind: String in KINDS:
-			if not did.has(kind):
-				continue
-			var row: Dictionary = KINDS[kind]
-			var n := int((did[kind] as Dictionary)["n"])
-			var names := PackedStringArray((did[kind] as Dictionary)["names"])
-			if bool(row.get("named", false)):
-				out.append("%s %s" % [row["one"], ", ".join(names)])
-			else:
-				out.append(String(row["one"]) if n == 1 else String(row["many"]) % n)
-		return ", ".join(out)
+	func words() -> String:
+		if kind == SAID or (n == 1 and not text.is_empty()):
+			return text
+		var row: Dictionary = KINDS[kind]
+		if row.has("named") and not names.is_empty():
+			var more := names.size() - NAMED
+			return "%s %s%s" % [row["named"], ", ".join(PackedStringArray(names.slice(0, NAMED))),
+				" and %d more" % more if more > 0 else ""]
+		return String(row["many"]) % n if n > 1 and row.has("many") else String(row["one"])
 
 
-var lines: Array[Line] = []
+var steps: Array[Step] = []
 ## What it is doing now, in words, and since when (Unix seconds); the command or file itself.
 var doing := "Starting"
 var since := 0
 var raw := ""
 var _began := 0                      # when this run began (Unix seconds), 0 before its first event
 var _open := 0                       # what it called and has not been answered
+var _from := 0                       # the first step of this run
 
 
 ## A run begins: what it says next is timed from here.
 func begin() -> void:
 	_began = 0
 	_open = 0
+	_from = steps.size()
 	raw = ""
 	doing = "Starting"
 	since = int(Time.get_unix_time_from_system())
+
+
+## Whether its last step is still under way.
+func live() -> bool:
+	return _open > 0 and not steps.is_empty()
 
 
 ## What an agent of [AgentJobs]' queue has said, [param words] first to last, and what it is [param now] doing: a log to look at,
@@ -80,19 +90,18 @@ static func of_words(words: Array, now: String) -> AgentLog:
 	out.doing = now
 	out.since = int(Time.get_unix_time_from_system())
 	for w: Variant in words:
-		var l := Line.new()
-		l.at = -1
-		l.text = String(w).strip_edges()
-		if not l.text.is_empty():
-			out.lines.append(l)
+		if not String(w).strip_edges().is_empty():
+			out._add(String(w).strip_edges(), -1)
+	if not now.is_empty():
+		out._add(now.left(1).to_upper() + now.substr(1), -1)
+		out._open = 1
 	return out
 
 
 ## What the person said to it.
 func ask(text: String) -> void:
 	if not text.strip_edges().is_empty():
-		var l := _add(text.strip_edges(), 0)
-		l.who = YOU
+		_add(text.strip_edges(), 0).who = YOU
 
 
 ## Event [param evt] of backend [param key]'s stream. True where it said something new.
@@ -129,55 +138,54 @@ func answered(at := 0) -> void:
 		since = at if at > 0 else int(Time.get_unix_time_from_system())
 
 
-## Where it is, in a line: what it said last, else what it is doing.
+## Where it is, in a line: its last step, else what it is doing.
 func latest() -> String:
-	for i in range(lines.size() - 1, -1, -1):
-		if lines[i].who != YOU and not lines[i].text.is_empty():
-			return lines[i].text
-		if lines[i].who == YOU:
-			break
-	return doing
+	return steps[-1].words() if not steps.is_empty() and steps[-1].who != YOU else doing
 
 
-## The list as plain data, and a list made from it.
+## The steps as plain data, and a log made from it.
 func told() -> Array:
-	return lines.map(func(l: Line) -> Dictionary: return {"at": l.at, "who": l.who, "text": l.text, "did": l.did})
+	return steps.map(func(s: Step) -> Dictionary:
+		return {"at": s.at, "who": s.who, "kind": s.kind, "text": s.text, "n": s.n, "names": s.names})
 
 
 static func of(data: Variant) -> AgentLog:
 	var out := AgentLog.new()
-	for d: Variant in data if data is Array else []:
-		if not d is Dictionary:
+	for v: Variant in data if data is Array else []:
+		var d: Dictionary = v if v is Dictionary else {}
+		var kind := String(d.get("kind", SAID))
+		if d.is_empty() or not (kind == SAID or KINDS.has(kind)) or (kind == SAID and String(d.get("text", "")).is_empty()):
 			continue
-		var l := Line.new()
-		l.at = int((d as Dictionary).get("at", 0))
-		l.who = String((d as Dictionary).get("who", ""))
-		l.text = String((d as Dictionary).get("text", ""))
-		var did: Variant = (d as Dictionary).get("did")
-		for kind: Variant in did if did is Dictionary else {}:
-			var row: Variant = (did as Dictionary)[kind]
-			if KINDS.has(kind) and row is Dictionary:
-				l.did[kind] = {"n": int((row as Dictionary).get("n", 1)), "names": Array((row as Dictionary).get("names", []))}
-		out.lines.append(l)
+		var s := out._add(String(d.get("text", "")), int(d.get("at", 0)))
+		s.who = String(d.get("who", ""))
+		s.kind = kind
+		s.n = int(d.get("n", 1))
+		for name: Variant in d.get("names", []):
+			s.names.append(String(name))
 	return out
 
 
-func _add(text: String, at: int) -> Line:
-	var l := Line.new()
-	l.text = text
-	l.at = maxi(at, 0)
-	lines.append(l)
-	return l
+func _add(text: String, at: int) -> Step:
+	var s := Step.new()
+	s.text = text
+	s.at = maxi(at, -1)
+	steps.append(s)
+	return s
 
 
+# One thing done: more of the last step where that is the same kind of thing, but for one described in its own words.
 func _did(s: Dictionary, at: int) -> void:
-	var l: Line = lines[-1] if not lines.is_empty() and lines[-1].who != YOU else _add("", at)
 	var kind := String(s["kind"])
-	var row: Dictionary = l.did.get_or_add(kind, {"n": 0, "names": []})
-	row["n"] = int(row["n"]) + 1
 	var name := String(s.get("name", ""))
-	if not name.is_empty() and not (row["names"] as Array).has(name):
-		(row["names"] as Array).append(name)
+	var last: Step = steps[-1] if steps.size() > _from else null
+	if last != null and last.kind == kind and not last.own and not bool(s.get("own", false)):
+		last.n += 1
+	else:
+		last = _add(String(s.get("past", "")), at)
+		last.kind = kind
+		last.own = bool(s.get("own", false))
+	if not name.is_empty() and not last.names.has(name):
+		last.names.append(name)
 
 
 # When an event was written: by its own word, else now.
@@ -188,8 +196,9 @@ static func _when(evt: Dictionary) -> int:
 
 # --- a tool call in words ------------------------------------------------------------------------
 
-## Tool [param tool] called with [param input]: `{kind, text, name, raw}` - a key of [constant KINDS], what it is doing in words,
-## the thing it does it to, and the call itself.
+## Tool [param tool] called with [param input]: `{kind, text, past, own, name, raw}` - a key of [constant KINDS], what it is doing
+## in words and what it has done (none: its kind's), whether those words are its own alone, the thing it does it to, and the call
+## itself.
 static func act(tool: String, input: Dictionary) -> Dictionary:
 	var path := String(input.get("file_path", input.get("path", input.get("notebook_path", ""))))
 	var file := path.get_file()
@@ -201,19 +210,24 @@ static func act(tool: String, input: Dictionary) -> Dictionary:
 		"Edit", "Write", "MultiEdit", "NotebookEdit":
 			return {"kind": "change", "text": "Changing " + file, "name": file, "raw": path}
 		"Grep", "Glob":
-			return {"kind": "search", "text": "Searching for “%s”" % String(input.get("pattern", "")), "name": "", "raw": path}
+			return {"kind": "search", "text": "Searching for “%s”" % String(input.get("pattern", "")),
+				"past": "Searched for “%s”" % String(input.get("pattern", "")), "name": "", "raw": path}
 		"WebSearch":
-			return {"kind": "web", "text": "Searching the web for “%s”" % String(input.get("query", "")), "name": "", "raw": ""}
+			return {"kind": "web", "text": "Searching the web for “%s”" % String(input.get("query", "")),
+				"past": "Searched the web for “%s”" % String(input.get("query", "")), "name": "", "raw": ""}
 		"WebFetch":
 			var url := String(input.get("url", ""))
-			return {"kind": "web", "text": "Reading " + url.get_slice("://", 1).get_slice("/", 0), "name": "", "raw": url}
+			var site := url.get_slice("://", 1).get_slice("/", 0)
+			return {"kind": "page", "text": "Reading " + site, "name": site, "raw": url}
 		"Task", "Agent":
-			return {"kind": "hand", "text": "Handed off: " + String(input.get("description", "a job")), "name": "", "raw": ""}
+			var job := "Handed off: " + String(input.get("description", "a job"))
+			return {"kind": "hand", "text": job, "past": job, "own": true, "name": "", "raw": ""}
 		"Bash":
 			return command(String(input.get("command", "")), String(input.get("description", "")))
 	var said := String(input.get("description", "")).strip_edges()
-	return {"kind": "tool", "text": said if not said.is_empty() else "Using " + TextGen.tool_name(tool).capitalize(), "name": "",
-		"raw": ""}
+	var called := TextGen.tool_name(tool).capitalize()
+	return {"kind": "tool", "text": said if not said.is_empty() else "Using " + called,
+		"past": said if not said.is_empty() else "Used " + called, "own": true, "name": "", "raw": ""}
 
 
 ## Shell command [param line] in words: [param described] where it was given, else what its first program does.
@@ -222,6 +236,8 @@ static func command(line: String, described := "") -> Dictionary:
 	out["raw"] = line
 	if not described.strip_edges().is_empty():
 		out["text"] = described.strip_edges()
+		out["past"] = out["text"]
+		out["own"] = true
 	return out
 
 
@@ -248,12 +264,13 @@ static func _command(line: String) -> Dictionary:
 		if prog == "sed" and words.has("-i"):
 			return {"kind": "change", "text": "Changing " + words[-1].get_file(), "name": words[-1].get_file()}
 		if prog == "git":
-			return {"kind": "read", "text": "Looking at what changed", "name": ""}
+			return {"kind": "read", "text": "Looking at what changed", "past": "Looked at what changed", "own": true, "name": ""}
 		if PROGRAMS["search"].has(prog):
 			return {"kind": "search", "text": "Searching the files", "name": ""}
 		if PROGRAMS["read"].has(prog):
 			var at := RegEx.create_from_string("[\\w./~-]*/([\\w.-]+\\.\\w+)").search(part)
-			return {"kind": "read", "text": "Reading " + (at.get_string(1) if at != null else "files"), "name": ""}
+			var file := at.get_string(1) if at != null else ""
+			return {"kind": "read", "text": "Reading " + (file if not file.is_empty() else "files"), "name": file}
 		if PROGRAMS["look"].has(prog):
 			return {"kind": "run", "text": "Working on a picture", "name": ""}
 		if prog.begins_with("python"):

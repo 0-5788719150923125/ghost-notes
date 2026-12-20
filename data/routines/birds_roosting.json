@@ -1,3 +1,3 @@
 {"does": "roost", "label": "Birds on the roofs",
-	"blurb": "Birds at rest along the ridges and the wires, looking about; every so often a whole streetful goes up, wheels round once and settles again.",
+	"blurb": "Birds at rest along the ridges and the wires, looking about; every so often a whole streetful goes up, wheels round once and settles again, a few at a time.",
 	"patch": 60.0, "every": 48.0, "aloft": 15.0, "height": 16.0, "wheel": 20.0, "spread": 7.0, "flap": 5.0, "pecks": 0.0}

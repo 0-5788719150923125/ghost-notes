@@ -12,6 +12,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   slope; its heights as an image are its heights in meters; its mesh has a point at every other grid point.
 ## - A course that is a coast has the sea all along one side of it and dry land on the other, its brink a cliff where it has no
 ##   beach (control: the same course with no sea leaves the land as it was).
+## - A river never goes through a mountain: at its foot it has a head, and the mountain over it keeps its height but for a ravine
+##   (control: the river on this side of it is cut to the water through its hills as ever).
 
 
 func _init() -> void:
@@ -22,8 +24,35 @@ func _init() -> void:
 	_wide()
 	_ranges()
 	_coast()
+	_rivers_head()
 	print("landform_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
+
+
+## A river that runs at a great mountain, whose peak it would go through.
+func _rivers_head() -> void:
+	var said := {"shape": "hills", "height": 40, "size": 400, "reach": 14000, "water": {"level": -6},
+		"beyond": {"shape": "massifs", "from": 2000, "full": 5000, "height": 4000, "size": 9000, "share": 0.0,
+			"summit": [9000, 0]}}
+	var river := {"key": "river", "at": [0, 0], "wide": 30, "cut": 9, "ease": 34, "wander": 0}
+	var plain := Landform.of(said, 5, 200.0).shaped([] as Array[Courses.Line])
+	var land := Landform.of(said, 5, 200.0).shaped(Courses.of([river], 5))
+	var deepest := 0.0
+	var wet := 0
+	var tall := 0.0
+	var rises := true
+	for k in 120:
+		var p := Vector2(100.0 * k, 0.0)
+		var h := land.at(p).x
+		if p.x <= 1500.0:
+			wet += int(h < -6.0)
+		tall = maxf(tall, plain.at(p).x)
+		if plain.at(p).x > 400.0:
+			deepest = maxf(deepest, plain.at(p).x - h)
+			rises = rises and h > 300.0
+	_ok(wet == 16, "this side of the mountain it is a river all along (%d of 16)" % wet)
+	_ok(tall > 2000.0 and rises and deepest <= Landform.HEAD.z + 0.1,
+		"a mountain of %.0f keeps its height but for a ravine (%.1f cm at the deepest)" % [tall, deepest])
 
 
 ## The sea on one side of a course, the land on the other.

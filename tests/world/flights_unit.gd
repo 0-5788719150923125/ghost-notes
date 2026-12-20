@@ -630,7 +630,7 @@ func _before_eye() -> void:
 	var kept := Flights.before_eye(alone, fliers, by, SEED, 170.0)
 	_ok(_largest(kept, close) <= 0.14 and _largest(alone, close) > 0.14, "...nor by its own routines, before an eye they pass")
 	# one asked to fly beside the eye: whole in the frame on its own side a while, as large as it is asked to be, then away
-	var row := {"span": Vector2(50.0, 66.0), "side": 1.0, "to": Vector3(0, 8, -60), "size": 0.4}
+	var row := {"span": Vector2(50.0, 66.0), "settled": 52.0, "side": 1.0, "to": Vector3(0, 8, -60), "size": 0.4}
 	var by_it := Flights.beside(shots, row, f, 0, null)
 	var fl: Flights.Flight = by_it.flights[0]
 	var held := 0.0
@@ -645,6 +645,52 @@ func _before_eye() -> void:
 	_ok(held > 3.0 and right and absf(size - 0.4) < 0.12, "beside the eye it is held %.1f s at its side, %.2f of the frame"
 		% [held, size])
 	_ok(fl.at(66.0).distance_to(row["to"]) < fl.at(56.0).distance_to(row["to"]), "...and goes on to its place")
+	_settled(f)
+
+
+# A camera newly come to is seen by itself a while before anything flies into it: one asked for, a crossing, a routine's own.
+func _settled(f: Flights.Flier) -> void:
+	f.seen = 0.0
+	var fliers: Array[Flights.Flier] = [f]
+	var eye := func(t: float) -> EyeShot:
+		var side := float(int(t / 17.5) % 3) * 2.1
+		return EyeShot.of(Vector3(sin(side), 0.4, cos(side)) * 4.0, Vector3(sin(t * 0.02), 0.5, 0.0), 50.0)
+	var spans := PackedVector2Array()
+	for i in 10:
+		spans.append(Vector2(i * 17.5, (i + 1) * 17.5))
+	var shots := ShownShots.new(spans, eye, 9.0 / 16.0)
+	for i in 10:
+		shots.overs.append(2.5 if i > 0 else 0.0)
+	_ok(is_equal_approx(shots.settled(2), 40.5), "a shot dissolved to is settled 3 s after (%.1f)" % shots.settled(2))
+	_ok(ShownShots.new(PackedVector2Array([Vector2(0.0, 6.0)]), eye, 1.0).settled(0) == 1.5, "a short one sooner")
+	var enters := func(settled: float) -> float:
+		var a := Flights.beside(shots, {"span": spans[2], "settled": settled, "side": 1.0, "to": Vector3(0, 8, -60),
+			"size": 0.24}, f, 0, null)
+		var fl: Flights.Flight = a.flights[0]
+		var t := maxf(spans[2].x, a.start)
+		while t < spans[2].y:
+			var s := eye.call(t) as EyeShot
+			if absf(_in_frame(fl.at(t), s).x) - 2.0 * Flights.size_seen(fl.at(t), f.length, s, shots.aspect) * 0.5 < 1.0:
+				return t
+			t += 0.05
+		return INF
+	var asked := float(enters.call(shots.settled(2)))
+	_ok(asked > 40.0 and asked < 42.0 and float(enters.call(37.0)) < 38.0,
+		"one asked to fly beside the eye comes in %.1f s into the shot (control: %.1f not waiting)"
+			% [asked - 35.0, float(enters.call(37.0)) - 35.0])
+	var soon := func(plan: Array[Flights.Appearance]) -> int:
+		return plan.filter(func(a: Flights.Appearance) -> bool: return Flights.too_soon(a, fliers, shots)).size()
+	var without := 0
+	var waiting := 0
+	var flown := 0
+	for s in 6:
+		var alone := Flights.plan(SEED + s, fliers, BOX, 175.0)
+		without += int(soon.call(alone))
+		var shown := Flights.before_eye(alone, fliers, shots, SEED + s, 175.0)
+		waiting += int(soon.call(shown))
+		flown += shown.size()
+	_ok(waiting == 0 and without > 0 and flown >= 6,
+		"nothing comes into a new shot of itself (%d of %d; control: %d as planned)" % [waiting, flown, without])
 
 
 func _largest(plan: Array[Flights.Appearance], eye: Callable) -> float:

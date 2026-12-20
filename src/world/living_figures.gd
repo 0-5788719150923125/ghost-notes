@@ -28,6 +28,8 @@ const SHADER := preload("res://shaders/living_figure.gdshader")
 const GHOST := preload("res://shaders/living_ghost.gdshader")
 ## How many moments of a walk are kept ([Gait]).
 const MOMENTS := 24
+## How many times round its walk is kept for before it comes to the first again, no two alike above the hips ([method _loosened]).
+const ROUNDS := 5
 const MOST := 60
 ## What one kept on the library's figures shelf is one of: its poses and what it does.
 const MADE := "made_person"
@@ -103,6 +105,17 @@ class Doing:
 	var axis := PackedVector3Array()
 	var by := PackedFloat32Array()
 	var beat := PackedVector3Array()       # how long, where in it it begins, how much of it it rests
+
+	func on_the_spot() -> Doing:
+		var out := Doing.new()
+		out.poses = poses
+		out.every = every
+		out.even = even
+		out.joint = joint
+		out.axis = axis
+		out.by = by
+		out.beat = beat
+		return out
 
 
 ## A figure's walk for a crowd of them: its whole skin as one mesh whose points know their bones, and the bones at each moment of
@@ -210,6 +223,7 @@ class Player:
 		behind = by
 
 
+static var _own := {}                  # a figure that is in no file, by the name it was given ([method own])
 static var _figures := {}
 static var _gaits := {}
 static var _lock := Mutex.new()
@@ -354,12 +368,17 @@ func _stand(pl: Player, t: float, length: float) -> void:
 		else:
 			place.origin += place.basis * _slides * (1.0 - smoothstep(0.0, SLIDE, left))
 	elif act.goes > 0.0:
+		if not pl.stepped:
+			since = _ambled(since, pl.seed)
 		var round_by := since * act.goes * pl.size * 0.01 / (_roams * 0.5)
 		place = place * Transform3D(Basis(Vector3.UP, round_by), Vector3(1.0 - cos(round_by), 0.0, sin(round_by)) * _roams * 0.5)
 	place.basis = place.basis * Basis.from_scale(Vector3.ONE * pl.size)
 	pl.bones.transform = place
 	var one := _at(act, since)
-	var two := _at(pl.acts[i - 1], now - pl.from[i - 1]) if k < 1.0 else one
+	var past := now - pl.from[i - 1] if k < 1.0 else 0.0
+	var two := one
+	if k < 1.0:
+		two = _at(pl.acts[i - 1], _ambled(past, pl.seed) if pl.acts[i - 1].goes > 0.0 and not brief else past)
 	pl.bones.set_bone_pose_position(0, (two[0] as Vector3).lerp(one[0], k))
 	var turns: Array[Quaternion] = one[1]
 	var before: Array[Quaternion] = two[1]
@@ -381,15 +400,28 @@ static func _at(act: Doing, since: float) -> Array:
 		return act.poses[0]
 	var u := fposmod(since / act.every, 1.0) * act.poses.size()
 	var i := int(u) % act.poses.size()
-	var f := u - floorf(u) if act.even else smoothstep(0.0, 1.0, u - floorf(u))
+	var f := u - floorf(u) if act.even or act.goes > 0.0 else smoothstep(0.0, 1.0, u - floorf(u))
 	var a: Array = act.poses[i]
 	var b: Array = act.poses[(i + 1) % act.poses.size()]
 	var turns: Array[Quaternion] = []
 	var from: Array[Quaternion] = a[1]
 	var to: Array[Quaternion] = b[1]
+	if act.goes > 0.0 and not act.even:
+		# (what goes on from one pose to the next passes through each with no halt at it, and no corner)
+		var before: Array = act.poses[posmod(i - 1, act.poses.size())]
+		var after: Array = act.poses[(i + 2) % act.poses.size()]
+		for j in from.size():
+			turns.append(from[j].spherical_cubic_interpolate(to[j], before[1][j], after[1][j], f).normalized())
+		return [(a[0] as Vector3).cubic_interpolate(b[0], before[0], after[0], f), turns]
 	for j in from.size():
 		turns.append(from[j].slerp(to[j], f))
 	return [(a[0] as Vector3).lerp(b[0], f), turns]
+
+
+# How long into a walk one is, `since` seconds after it began it: never at quite one pace, each by its own `seed`. Where it has
+# come to and its legs both go by this, so no foot slides.
+static func _ambled(since: float, seed: float) -> float:
+	return since + 0.2 * (sin(since * 0.7 + seed) - sin(seed)) + 0.08 * (sin(since * 1.7 + seed * 3.0) - sin(seed * 3.0))
 
 
 # --- the figures ---------------------------------------------------------------------------------
@@ -428,9 +460,54 @@ static func problems(said: Variant, where: String) -> PackedStringArray:
 	return out
 
 
-## Whether there is a figure [param key]: a file of data/living/, or one kept on the library's figures shelf.
+## The name a figure an episode has of its own goes by ([LivingDesign]): [param kept] is `{from, text}`, the figure it was redrawn
+## from and what it is now, as text, for what is kept as JSON loses the order its joints are in. The same one has the same name.
+static func own(kept: Dictionary) -> String:
+	var from := String(kept.get("from", ""))
+	var text := String(kept.get("text", ""))
+	var key := "own-" + (from + "\n" + text).sha256_text().left(16)
+	if _owned(key).is_empty():
+		var spec := DataPath.record(JSON.parse_string(text))
+		# (one that is no figure of its own is the one it came from, changed)
+		spec["is"] = "" if spec.has("joints") else from
+		_lock.lock()
+		_own[key] = spec
+		_lock.unlock()
+	return key
+
+
+static func _owned(key: String) -> Dictionary:
+	_lock.lock()
+	var got: Dictionary = _own.get(key, {})
+	_lock.unlock()
+	return got
+
+
+## Figure [param key] as its file writes it, what it is one of laid under it.
+static func said(key: String) -> Dictionary:
+	return _raw(key)
+
+
+## One of figure [param key] by itself, doing all it does on the spot ([method tick]).
+static func alone(key: String) -> LivingFigures:
+	var out := LivingFigures.new()
+	out._who = figure(key)
+	var does := {}
+	for k: String in out._who.acts:
+		does[k] = maxf(float((_raw(key)["does"] as Dictionary).get(k, 0.5)), 0.1)
+	# (one that walks is let, and then goes nowhere)
+	out._roams = 1.0
+	out._play(Transform3D.IDENTITY, Color.WHITE, does, Vector2(4.0, 8.0), [0.0, 1.0], 7)
+	for pl in out._players:
+		for i in pl.acts.size():
+			if pl.acts[i].goes > 0.0:
+				pl.acts[i] = pl.acts[i].on_the_spot()
+	return out
+
+
+## Whether there is a figure [param key]: a file of data/living/, one kept on the library's figures shelf, or an episode's own.
 static func known(key: String) -> bool:
-	return _filed(key) or not FigureLibrary.spec_of(key).is_empty()
+	return not _owned(key).is_empty() or _filed(key) or not FigureLibrary.spec_of(key).is_empty()
 
 
 static func _filed(key: String) -> bool:
@@ -439,7 +516,8 @@ static func _filed(key: String) -> bool:
 
 # Figure `key`'s file, what it is one of laid under it; one kept on the shelf is one of [constant MADE].
 static func _raw(key: String) -> Dictionary:
-	var said: Dictionary = DataPath.record(Files.json(FOLDER + key + ".json")) if _filed(key) \
+	var mine := _owned(key)
+	var said: Dictionary = mine if not mine.is_empty() else DataPath.record(Files.json(FOLDER + key + ".json")) if _filed(key) \
 		else {"label": key, "is": MADE, "made": FigureLibrary.spec_of(key), "folder": FigureLibrary.folder_of(key)}
 	var d: Dictionary = Schema.filled(said, FIGURE)
 	if String(d["is"]).is_empty():
@@ -548,20 +626,39 @@ static func digest_of(acts: Dictionary) -> String:
 	return " ".join(out)
 
 
+# The turns of a walk, loosened as people are: the chest swaying, a look to one side now and then, an arm that swings a little
+# more and then a little less. `slow` is how far on it is of all its rounds (TAU the whole). Nothing under the chest is touched,
+# so no foot slides.
+static func _loosened(who: Figure, turns: Array[Quaternion], slow: float) -> void:
+	for i in who.names.size():
+		var side := -1.0 if who.names[i].ends_with("_r") else 1.0
+		match who.names[i].trim_suffix("_l").trim_suffix("_r"):
+			"chest":
+				turns[i] *= Quaternion.from_euler(Vector3(0.018 * sin(slow * 2.0 + 0.7), 0.05 * sin(slow * 3.0), 0.026 * sin(slow
+					+ 1.9)))
+			"head":
+				var looks := smoothstep(0.35, 0.9, sin(slow + 0.6)) * 0.42 - smoothstep(0.6, 0.95, sin(slow * 2.0 + 3.4)) * 0.24
+				turns[i] *= Quaternion.from_euler(Vector3(0.04 * sin(slow * 2.0 + 2.2), looks, 0.03 * sin(slow * 3.0 + 1.0)))
+			"upper_arm", "forearm":
+				var much := 0.16 * sin(slow * 2.0 + side * 1.3) + 0.08 * sin(slow * 3.0 + side)
+				turns[i] = Quaternion.IDENTITY.slerpni(turns[i], 0.9 + much)
+
+
 static func _walked(who: Figure, act: Doing) -> Gait:
 	var out := Gait.new()
-	out.frames = MOMENTS
-	out.goes = act.goes * 0.01 * act.every
+	out.frames = MOMENTS * ROUNDS
+	out.goes = act.goes * 0.01 * act.every * ROUNDS
 	out.tall = who.tall
 	var n := who.names.size()
-	var img := Image.create_empty(n * 3, MOMENTS, false, Image.FORMAT_RGBAF)
-	for f in MOMENTS:
-		var at := float(f) / MOMENTS * act.every
+	var img := Image.create_empty(n * 3, out.frames, false, Image.FORMAT_RGBAF)
+	for f in out.frames:
+		var at := float(f % MOMENTS) / MOMENTS * act.every
 		var now := _at(act, at)
 		var turns: Array[Quaternion] = now[1]
 		turns = turns.duplicate()
 		for m in act.joint.size():
 			turns[act.joint[m]] *= Quaternion(act.axis[m], act.by[m] * sin((at / act.beat[m].x + act.beat[m].y) * TAU))
+		_loosened(who, turns, float(f) / out.frames * TAU)
 		var whole: Array[Transform3D] = []
 		for i in n:
 			var up := who.parent[i]

@@ -22,7 +22,7 @@ const HOWS := {
 	"travel": {"code": 0, "blurb": "Along the lines its layout is laid on (`along`, `rounds`), facing the way it goes."},
 	"rise": {"code": 1, "blurb": "Up from where it stands, growing and thinning out, over and over: smoke, steam, spray."},
 	"turn": {"code": 2, "blurb": "Round and round about its own middle, facing as it stands: a mill's sails, a wheel."},
-	"roost": {"code": 3, "blurb": "At rest where it stands, its wings folded; now and then all of one patch fly up together, wheel round and come back: birds on a roof, on a wire, in a field."},
+	"roost": {"code": 3, "blurb": "At rest where it stands, its wings folded; now and then all of one patch fly up together, wheel round and come down, each in its own time: birds on a roof, on a wire, in a field."},
 }
 ## What a routine of each way of going says ([constant Routines.SCHEMA]).
 const SHAPES := {
@@ -59,7 +59,7 @@ const SHAPES := {
 		"every": {"type": "number", "label": "Every", "min": 6.0, "max": 600.0, "default": 45.0,
 			"blurb": "About how long from one time a patch flies up to the next (seconds)."},
 		"aloft": {"type": "number", "label": "Aloft", "min": 3.0, "max": 60.0, "default": 15.0,
-			"blurb": "How long they are up (seconds)."},
+			"blurb": "How long the last of them are up (seconds): the first are down after little more than half of it."},
 		"height": {"type": "centimeters", "label": "Height", "min": 0.1, "max": 400.0, "default": 18.0,
 			"blurb": "How high over where they sat they go (m)."},
 		"wheel": {"type": "centimeters", "label": "Wheels", "min": 0.1, "max": 400.0, "default": 20.0,

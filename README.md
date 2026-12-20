@@ -14,8 +14,6 @@ _A spectral experience_
 
 **Research:** [Progressive generation](research/progressive_generation.md) - a generator whose vocabulary grows each time it fails to say what someone wanted.
 
-<p align="center"><a href="research/progressive_generation.md"><img src="research/progressive_generation/003_learning_fields_hypothesis.webp" width="130" alt="Learning Fields Hypothesis"></a><br><sub>Learning Fields Hypothesis</sub></p>
-
 <!-- AUTODOC:RESEARCH:END -->
 
 ---
@@ -60,7 +58,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Layers](docs/layers.md) (41 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Making things](docs/making.md) (14 building steps, 7 finishes, 9 ways a tool lays paint, 6 brushes) - what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.
 - [Masking](docs/masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
-- [Pipeline](docs/pipeline.md) (12 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
+- [Pipeline](docs/pipeline.md) (13 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
 - [Props and the library](docs/props.md) (25 shapes, 19 materials, 53 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [Scene catalog](docs/scenes.md) (57 scenes) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Sound](docs/sound.md) (40 instruments, 8 parts, 62 patterns, 19 progressions, 9 scales) - what a note is timed by and heard with: a song from a file, or one composed for the note from its choices and its seed, every instrument synthesized and the note's words sung - and the one mixer all of it plays through.

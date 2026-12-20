@@ -3,8 +3,8 @@ class_name AgentsAtWork
 
 ## AgentsAtWork - the Agents card seen from its other end: on the note's card each role is who does it, here each is what it is
 ## doing. An entry a role ([constant NoteAgents.ROLES]), framed by how it stands, its line what it does now or did last; a click
-## opens it to all there is to read: who does it, what it is at, what waits behind that, and what it did lately - the words it
-## said, the picture it made, why one failed. Nothing is set here.
+## opens it to what it is at, what waits behind that, and what it did lately - the words it said, the picture it made, why one
+## failed. What the role is for and who does it are on hover over its name, the first said in it while it has done nothing. Nothing is set here.
 ##
 ## IT RUNS UPWARD, as a feed does that pushes what is past away from you: an entry's name is at its foot, what it does now stands
 ## over that, and each older thing over the one after it.
@@ -353,21 +353,15 @@ func _fill(role: String, jobs: Array[AgentJobs.Job], now: int) -> void:
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
-	box.add_child(quiet(Registry.blurb(NoteAgents.ROLES, role)))
-	box.add_child(quiet(NoteAgents.said(role)))
+	(_cards[role] as EntryCard).set_tip("%s\n\n%s" % [Registry.blurb(NoteAgents.ROLES, role), NoteAgents.said(role)])
+	if jobs.is_empty():
+		box.add_child(quiet(Registry.blurb(NoteAgents.ROLES, role)))
 	var ended := 0
-	var heading := ""
 	for j in jobs:
-		var over := "Now" if j.state == "running" else "Waiting" if j.state == "queued" else "Lately"
-		if over == "Lately":
+		if j.ended > 0:
 			ended += 1
 			if ended > SHOWN:
 				break
-		if over != heading:
-			heading = over
-			var h := Controls.label(over, LINE_SIZE)
-			h.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0, 0.9))
-			box.add_child(h)
 		box.add_child(_job(j, now))
 	_upward(box)
 
@@ -394,10 +388,14 @@ func _job(j: AgentJobs.Job, now: int) -> Control:
 	(head.get_child(1) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(head)
 	var by := PackedStringArray()
+	# (one at work is its title and what it does: who does it is on hover)
+	if j.state == "running":
+		(head.get_child(1) as Label).tooltip_text = who(j)
+		(head.get_child(1) as Label).mouse_filter = Control.MOUSE_FILTER_PASS
 	if j.ended > 0:
 		by.append(ago(now - j.ended))
 		by.append("took " + Clock.text(float(j.ended - j.started)))
-	if not who(j).is_empty():
+	if j.state != "running" and not who(j).is_empty():
 		by.append(who(j))
 	if not by.is_empty():
 		col.add_child(quiet(" · ".join(by)))

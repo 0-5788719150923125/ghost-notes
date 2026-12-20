@@ -3,6 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## A walk on legs (src/world/legged_walk.gd): a unit of tests/world/world_units_check.gd (`-- --only=legged_walk_unit`)
 ##
 ## - A foot on the ground stays where it is while the body goes on over it (control: one lifted does not).
+## - With `strays` no step is like the last, each foot still held while it stands, and the walk comes round with no seam.
 ## - Each leg keeps its length, thigh and shin, whatever its foot does, and the shin ends at its foot.
 ## - Some feet stand at every moment, on either side.
 ## - A thing with no legs told has no walk; what is of a leg is its bones', and what is of the body the body's.
@@ -45,6 +46,23 @@ func _init() -> void:
 		least = mini(least, stands)
 	_ok(off < 0.05, "its joints hold together at every moment: %.4f" % off)
 	_ok(least >= 3, "never fewer than three feet down: %d" % least)
+	# a walk whose steps are unlike each other: a foot still stays where it is set down, and it comes round with no seam
+	var held := 0.0
+	var unlike := 0.0
+	for k in 8:
+		var ph := LeggedWalk.phase_of(k, 4)
+		for n in LeggedWalk.ROUNDS:
+			var at := float(n) + 1.0 - ph + 0.01
+			var a0 := LeggedWalk.stray_at(k, ph, at, 2.0)
+			held = maxf(held, a0.distance_to(LeggedWalk.stray_at(k, ph, at + LeggedWalk.STANDS - 0.02, 2.0)))
+			unlike = maxf(unlike, a0.distance_to(LeggedWalk.stray_at(k, ph, at + 1.0, 2.0)))
+	_ok(held < 1e-4 and unlike > 0.5, "each step its own, held while the foot stands: %.5f, %.2f" % [held, unlike])
+	var ends := LeggedWalk.bones_at(rest, 0.0, STRIDE, 5.0, 0.5, 0.12)
+	var comes := LeggedWalk.bones_at(rest, float(LeggedWalk.ROUNDS), STRIDE, 5.0, 0.5, 0.12)
+	var seam := 0.0
+	for b in ends.size():
+		seam = maxf(seam, (ends[b] * Vector3(5, 20, 5)).distance_to(comes[b] * Vector3(5, 20, 5)))
+	_ok(seam < 0.01, "its last step leads into its first: %.5f" % seam)
 	var faces := {"verts": PackedVector3Array([Vector3(16, 12, 15), Vector3(17, 12, 15), Vector3(16, 13, 15), Vector3(0, 20, 0),
 		Vector3(1, 20, 0), Vector3(0, 21, 0)]),
 			"normals": PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP,

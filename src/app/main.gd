@@ -486,6 +486,9 @@ func _make_ahead() -> void:
 	ScriptsAhead.ask(ahead)
 	Workers.release(WorkerThreadPool.add_task(func() -> void:
 		((load(THING_LIBRARY) as GDScript).get(&"shelf") as Library).entries(), false, "the props kept"))
+	while not ScriptsAhead.idle():
+		await get_tree().process_frame
+	Workers.release(WorkerThreadPool.add_task(CityStages.hold, false, "the code a city is built by"))
 
 
 ## What any note's panel is made of, by path: the workspaces, every card and what a card holds by name.

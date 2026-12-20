@@ -12,6 +12,10 @@ extends "res://tests/unit_ok_case.gd"
 ## - what stands between is gone over, the ends left as they are, the frame's up never flipped (control: with nothing there it
 ##   goes straight), and no arc made for what a moment of it is under;
 ## - what has no over is gone round (control: straight there it goes through);
+## - the time it needs is the time in which its picture moves no faster than is gentle, the longer the further it goes (control:
+##   in a third of that it rushes).
+## - two shots going round one thing the same way are known for it, and how far a flight between them turns back; told to, it goes
+##   on all the way round, never back (control: two that go opposite ways, or look at two things, are no such pair).
 ## - between shots whose up is not the world's it turns from the one's to the other's.
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=eye_flight_unit`)
@@ -25,6 +29,8 @@ func _init() -> void:
 	_over()
 	_band()
 	_ups()
+	_needs()
+	_all_round()
 	print("eye_flight_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -164,3 +170,43 @@ func _ups() -> void:
 		var p := f.shot(a, b, i / 100.0).transform().basis.get_rotation_quaternion()
 		most = maxf(most, p.angle_to(f.shot(a, b, (i + 1) / 100.0).transform().basis.get_rotation_quaternion()))
 	_ok(most < 0.06, "from one up to another it rolls over evenly, never at once (%.3f rad the most in a step)" % most)
+
+
+func _needs() -> void:
+	var a := _still(EyeShot.of(Vector3(-2.0, 4.1, -5.9), Vector3(0.5, 4.2, -4.3), 60.0))
+	var b := _still(EyeShot.of(Vector3(-6.4, 2.5, -9.8), Vector3(0.4, -0.7, -4.3), 60.0))
+	var near := _still(EyeShot.of(Vector3(-2.2, 4.1, -6.0), Vector3(0.5, 4.2, -4.3), 60.0))
+	var f := EyeFlight.planned(a, b)
+	var secs := f.needs(a, b)
+	# (the fastest it moves, flown in `over` seconds)
+	var fastest := func(over: float) -> float:
+		var most := 0.0
+		for i in 600:
+			var s := f.shot(a.call(0.0), b.call(0.0), i / 600.0)
+			var n := f.shot(a.call(0.0), b.call(0.0), (i + 1) / 600.0)
+			most = maxf(most, s.eye.distance_to(n.eye) / s.eye.distance_to(s.at) + _looks(s).angle_to(_looks(n)))
+		return most * 600.0 / over
+	_ok(float(fastest.call(secs)) < EyeFlight.GENTLE * 1.1, "in the %.1f s it needs it is gentle throughout (%.2f a second)"
+		% [secs, fastest.call(secs)])
+	_ok(float(fastest.call(secs / 3.0)) > EyeFlight.GENTLE * 2.0, "control: in a third of that it rushes")
+	_ok(EyeFlight.planned(a, near).needs(a, near) < secs * 0.2, "a little way needs little time")
+
+
+func _all_round() -> void:
+	# (from `from` degrees round the middle, `by` degrees over the flight, `off` m from it)
+	var going := func(from: float, by: float, off: float, at := Vector3.ZERO) -> Callable:
+		return func(u: float) -> EyeShot:
+			var way := deg_to_rad(from + by * u)
+			return EyeShot.of(at + Vector3(sin(way) * off, off * 0.2, cos(way) * off), at, 50.0)
+	var a: Callable = going.call(-110.0, -20.0, 10.0)
+	var b: Callable = going.call(-50.0, -30.0, 4.0)
+	_ok(EyeFlight.both_round(a, b) == -1 and EyeFlight.both_round(going.call(170.0, 20.0, 10.0), going.call(90.0, 9.0, 4.0)) == 1,
+		"two that go round one thing the same way are known for it, and which way")
+	_ok(EyeFlight.both_round(a, going.call(-50.0, 30.0, 4.0)) == 0 and EyeFlight.both_round(a, going.call(-50.0, 0.0, 4.0)) == 0
+		and EyeFlight.both_round(a, going.call(-50.0, -30.0, 4.0, Vector3(9.0, 0.0, 0.0))) == 0,
+		"control: not two that go opposite ways, one that stays, or two that look at two things")
+	var short := EyeFlight.planned(a, b).turned_back(a, b, -1)
+	var f := EyeFlight.planned(a, b, Callable(), -1)
+	_ok(short > deg_to_rad(20.0), "control: the shorter way turns back (%.0f degrees)" % rad_to_deg(short))
+	_ok(f.turned_back(a, b, -1) == 0.0 and f.round < -PI and f.shot(a.call(1.0), b.call(1.0), 1.0).eye == (b.call(1.0) as EyeShot).eye,
+		"all the way round it never does, and ends in the same shot (%.0f degrees)" % rad_to_deg(f.round))

@@ -175,7 +175,7 @@ of streets is graded too, and stops being cut where the land is steeper than a s
 - How soon a heavy prop's plain drawing hands over to its far shape (`TieredProps.for_weight`): it keeps thousands of triangles down to a
   few dozen pixels, which is most of what a full frame costs over a whole town.
 - The sun in the air (`SunAir`: the Environment's Sun rays and Rainbow, or an episode's `seen.sun_rays`, `seen.rainbow`): how bright the rays
-  stand round Arcadia Bay's castle, and its double rainbow over the bay, whose pass looks west for it.
+  stand round Arcadia Bay's castle, and its rainbow over the bay, whose pass looks west for it.
 - What lives in Arcadia Bay: crows along the ridges and the wires that go up together and settle, rooks in the fields, gulls on
   the bay; deer, a stag and rabbits under the castle (data/living/), a squirrel across the street.
 - Rain and snow at every distance, in Learning Fields' stretches of weather and on the card.

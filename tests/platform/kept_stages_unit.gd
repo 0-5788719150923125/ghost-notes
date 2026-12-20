@@ -7,6 +7,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - what is asked for alone is opened; a stage changed is made with what reads it, and nothing else (control: what it makes is
 ##   another).
 ## - other code opens nothing; code not to be trusted keeps nothing.
+## - a stage whose own code is in doubt is made each time with what reads it, and the others are kept as ever.
 ## - a file cut short, changed, or of something else is made again; the oldest go first past the most.
 ## - a stage that comes to nothing is named and nothing is answered.
 
@@ -65,6 +66,7 @@ func _init() -> void:
 	none.run(_all())
 	_ok(none.opened.is_empty() and none.to_keep() == 0, "with no word for the code nothing is opened and nothing kept")
 	_damaged(truth)
+	_unsure()
 	_pruned()
 	var fails := KeptStages.new("user://plain", "code")
 	fails.add("a", ["a"], [], func(_v: Dictionary) -> Variant: return null)
@@ -153,3 +155,21 @@ func _pruned() -> void:
 		all += FileAccess.get_size(f)
 	g.prune(all - 1)
 	_ok(not FileAccess.file_exists(old) and _files().size() == was - 1, "past the most the oldest goes, and it alone")
+
+
+func _unsure() -> void:
+	var graph := func(doubted: bool) -> KeptStages:
+		var g := KeptStages.new("user://unsure", "code")
+		g.add("land", ["land", "its code"], [], func(_v: Dictionary) -> Variant: return 1)
+		g.add("trees", ["trees", KeptStages.UNSURE if doubted else &"its code"], [], func(_v: Dictionary) -> Variant: return 2)
+		g.add("wood", ["wood", "its code"], ["land", "trees"], func(v: Dictionary) -> Variant: return int(v["land"]) + int(v["trees"]))
+		return g
+	for doubted: bool in [true, false]:
+		for again in 2:
+			var g: KeptStages = graph.call(doubted)
+			var got := g.run(["land", "wood"])
+			g.keep()
+			if again == 0:
+				continue
+			_ok(got["wood"] == 3 and (g.made == (["trees", "wood"] if doubted else [])),
+				"%s: made again %s" % ["one in doubt" if doubted else "CONTROL: none in doubt", g.made])

@@ -13,6 +13,13 @@ class_name EyeFlight
 ## leaves the least in the way, and none where what it would spare is less than the bending costs. How it is at either end is the
 ## two shots' own.
 ##
+## HOW LONG IT NEEDS is its own to say ([method needs]): the picture never moves faster through it than [constant GENTLE], so a
+## flight across a place takes longer than one across a room.
+##
+## TWO SHOTS GOING ROUND ONE THING THE SAME WAY ([method both_round]) are never flown between by turning back ([method
+## turned_back]): who flies it gives it the time in which their own going round carries it there, or has it go on all the way
+## round ([method planned]'s `turns`) where there is time for that ([constant ROUNDING]).
+##
 ## Pure: made once for a change, then a function of the two shots and how far through it is. Test:
 ## tests/motion/eye_flight_unit.gd.
 
@@ -24,6 +31,16 @@ const STEEP := 78.0
 ## own size.
 const ARCS := [0.08, 0.16, 0.28, 0.44]
 const COST := 0.35
+## The fastest a gentle flight moves its picture: how far the eye goes a second, a share of how far off what it looks at is, and
+## how far it turns (radians a second).
+const GENTLE := 0.36
+## ...and the fastest one that goes all the way round moves it: the same thing in the middle of the frame throughout.
+const ROUNDING := 0.52
+## How near each other what two shots look at is for it to be one thing, a share of how far off the nearer is seen from; how far
+## round a shot goes over a flight to be going round it (radians); and how far back a flight may turn unseen (radians).
+const ONE_THING := 0.5
+const GOING := 0.03
+const BACK := 0.035
 
 ## How far round it goes (radians, below 0 the other way), as worked out halfway.
 var round := 0.0
@@ -44,19 +61,22 @@ static func between(a: EyeShot, b: EyeShot) -> EyeFlight:
 
 ## The flight from shot [param a] to [param b], each `(u: float) -> EyeShot` over the flight (0 to 1). [param blocked]
 ## `(from, to) -> bool`: whether something is in the way between two places near each other (none: nothing ever is).
-static func planned(a: Callable, b: Callable, blocked := Callable()) -> EyeFlight:
+## [param turns]: how many times all the way round it goes besides (below 0 the other way).
+static func planned(a: Callable, b: Callable, blocked := Callable(), turns := 0) -> EyeFlight:
 	var out := between(a.call(0.5), b.call(0.5))
+	out.round += TAU * turns
 	if not blocked.is_valid():
 		return out
 	var going: Array[EyeShot] = []
 	var coming: Array[EyeShot] = []
-	for i in STRETCHES + 1:
-		going.append(a.call(i / float(STRETCHES)))
-		coming.append(b.call(i / float(STRETCHES)))
+	var many := STRETCHES * (1 + 2 * absi(turns))
+	for i in many + 1:
+		going.append(a.call(i / float(many)))
+		coming.append(b.call(i / float(many)))
 	var long := going[0].eye.distance_to(coming[-1].eye) + going[0].at.distance_to(coming[-1].at)
 	var best := out._met(going, coming, blocked, 1.0)
 	var level := going[0].up == Vector3.UP and coming[-1].up == Vector3.UP
-	var over := Vector3.UP if level else out.shot(going[STRETCHES / 2], coming[STRETCHES / 2], 0.5).transform().basis.y
+	var over := Vector3.UP if level else out.shot(going[many / 2], coming[many / 2], 0.5).transform().basis.y
 	var aside := (coming[-1].eye - going[0].eye).cross(over).normalized()
 	# (over level ground nothing is gone under)
 	var ways := [over, aside, -aside] if level else [over, aside, -aside, -over]
@@ -74,6 +94,52 @@ static func planned(a: Callable, b: Callable, blocked := Callable()) -> EyeFligh
 				best = met
 				out = tried
 	return out
+
+
+## How long it has to take (s) from shot [param a] to [param b], each as [method planned] takes them, for its picture to move no
+## faster than [constant GENTLE] anywhere along it.
+func needs(a: Callable, b: Callable) -> float:
+	var most := 0.0
+	var was := shot(a.call(0.0), b.call(0.0), 0.0)
+	for i in range(1, STRETCHES + 1):
+		var u := i / float(STRETCHES)
+		var now := shot(a.call(u), b.call(u), u)
+		var off := maxf(minf(was.eye.distance_to(was.at), now.eye.distance_to(now.at)), 0.0001)
+		most = maxf(most, was.eye.distance_to(now.eye) / off + (was.at - was.eye).angle_to(now.at - now.eye))
+		was = now
+	return most * STRETCHES / GENTLE
+
+
+## Which way round both shots [param a] and [param b], each as [method planned] takes them, go round one thing as it is flown
+## (1, or -1 the other way); 0 where they go opposite ways, one stays where it is, or they look at two things.
+static func both_round(a: Callable, b: Callable) -> int:
+	for u: float in [0.0, 1.0]:
+		var s: EyeShot = a.call(u)
+		var n: EyeShot = b.call(u)
+		if s.up != Vector3.UP or n.up != Vector3.UP \
+			or s.at.distance_to(n.at) > ONE_THING * minf(s.eye.distance_to(s.at), n.eye.distance_to(n.at)):
+			return 0
+	var gone := Vector2.ZERO
+	for i in STRETCHES:
+		var u := i / float(STRETCHES)
+		var v := (i + 1) / float(STRETCHES)
+		gone += Vector2(angle_difference(_way(a.call(u)), _way(a.call(v))), angle_difference(_way(b.call(u)), _way(b.call(v))))
+	if absf(gone.x) < GOING or absf(gone.y) < GOING or signf(gone.x) != signf(gone.y):
+		return 0
+	return int(signf(gone.x))
+
+
+## How far it turns back (radians) on its way from shot [param a] to [param b], each as [method planned] takes them, where both
+## go round [param way] ([method both_round]).
+func turned_back(a: Callable, b: Callable, way: int) -> float:
+	var back := 0.0
+	var was := _way(a.call(0.0))
+	for i in range(1, STRETCHES + 1):
+		var u := i / float(STRETCHES)
+		var now := _way(shot(a.call(u), b.call(u), u))
+		back += maxf(-way * angle_difference(was, now), 0.0)
+		was = now
+	return back
 
 
 ## The eye [param u] of the way through its time, from shot [param a] to [param b] as both are then.
@@ -132,13 +198,14 @@ static func _arched(w: float) -> float:
 func _met(going: Array[EyeShot], coming: Array[EyeShot], blocked: Callable, most: float) -> float:
 	var n := 0
 	var was := going[0].eye
-	for i in range(1, STRETCHES + 1):
-		var now := shot(going[i], coming[i], i / float(STRETCHES)).eye
+	var many := going.size() - 1
+	for i in range(1, many + 1):
+		var now := shot(going[i], coming[i], i / float(many)).eye
 		n += int(bool(blocked.call(was, now)))
-		if n > most * STRETCHES:
+		if n > most * many:
 			break
 		was = now
-	return n / float(STRETCHES)
+	return n / float(many)
 
 
 # Which way round what it looks at shot `s` is seen from, and how far over it (radians).

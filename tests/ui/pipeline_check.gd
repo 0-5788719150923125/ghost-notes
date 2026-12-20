@@ -23,10 +23,10 @@ extends "res://tests/check_case.gd"
 ## - One button ([StateButton]): it says where it all stands, under the pointer what a press does, at one width; a press that
 ##   comes as those words change does nothing (control: one that could be read does); stopped work that has not ended is Stopping
 ##   (control: work begun since is Active); with all of it made, Regenerate asks first and makes it again once.
-## - One list, in order: at work, made by itself, made, to look at, not made yet, failed; a row that goes on to another state moves there as the
-##   same control. Each says the group it is of. What is listed is built once: a refresh with the
-##   same rows keeps the same controls - a list built again under a press loses it (control: a new row builds it again). A
-##   section's card freed under it takes the section along.
+## - One list, in order: at work, made by itself, made, to look at, not made yet, failed; a row that goes on to another state
+##   moves there as the same control. Each says the group it is of. What is listed is built once: a refresh with the same rows
+##   keeps the same controls - a list built again under a press loses it (control: a new row builds it again). A section's card
+##   freed under it takes the section along.
 ## - Followed feeds: a signal it follows asks its rows again, one with no arguments as well as one with them (control: a signal
 ##   not followed asks nothing).
 

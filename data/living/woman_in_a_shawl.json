@@ -26,11 +26,11 @@
 					{"points": [[0, 158, -13, 4.6]]}]},
 			{"name": "arms", "form": "arms", "color": "#3f5568"},
 			{"name": "hand", "form": "hand", "color": "#d9ac8a"},
-			{"name": "legs", "form": "legs", "color": "#2c2a2c"},
+			{"name": "legs", "form": "legs", "color": "#3f5568"},
 			{"name": "feet", "form": "feet", "color": "#2b231e"},
 			{"name": "dress", "garment": "robe", "color": "#3f5568", "layer": 1.0, "measures": {"hem": 0.92, "flare": 12.0}},
 			{"name": "shawl", "bones": ["chest", "shoulder_l", "shoulder_r", "neck"], "fit": "body", "mirror": true, "blend": 5,
 				"color": "#a98a52",
-				"strokes": [{"points": [[3, 134, -3, 6.6], [10, 131, -3, 6.6], [16, 124, -2, 6]]},
-					{"points": [[0, 126, -8, 7], [0, 112, -9.5, 5]]},
-					{"points": [[8, 127, 7, 5], [2, 117, 9.5, 4]]}]}]}}
+				"strokes": [{"points": [[3, 134, -3, 7.4], [10, 131.5, -3, 8], [17, 126, -2, 8]]},
+					{"points": [[0, 126, -8, 8.2], [0, 112, -9.5, 6.4]]},
+					{"points": [[10, 130, 3, 7.4], [8, 123, 8.5, 7.4], [2, 114, 11, 6.4]]}]}]}}

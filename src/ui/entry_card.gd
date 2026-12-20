@@ -88,6 +88,11 @@ var selected := false:
 		_style()
 
 
+## What is said over its head on hover.
+func set_tip(tip: String) -> void:
+	_head.tooltip_text = tip
+
+
 ## An entry called [param name], said by [param line] under it, [param tip] on hover.
 func _init(name: String, line := "", tip := "") -> void:
 	var col := Controls.column(4)

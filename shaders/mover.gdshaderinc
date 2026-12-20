@@ -15,18 +15,11 @@ uniform float others_every = 0.5;
 uniform float bob = 0.0;      // meters
 uniform float flap = 0.0;     // beats a second
 uniform float flap_deep = 0.6;
-uniform float height = 0.06;  // meters it rises
 uniform float seconds = 8.0;
 uniform float grow = 2.5;
 uniform vec2 drift = vec2(0.0);
 uniform float rate = 0.1;     // turns a second
-// Of one that roosts: how wide the ground is whose birds go up together, how far they wheel and keep apart (meters), how often and
-// how long (seconds), how many peck at rest, and half its span as made (meters)
-uniform float patch_wide = 0.6;
-uniform float every = 45.0;
-uniform float aloft = 15.0;
-uniform float wheel = 0.2;
-uniform float spread = 0.07;
+// Of one that roosts (its flight: shaders/roost.gdshaderinc, `height` too): how many peck at rest, and half its span as made (meters)
 uniform float pecks = 0.0;
 uniform float half_span = 0.01;
 uniform float far = 60.0;     // meters past which it is not drawn
@@ -97,39 +90,7 @@ vec4 among(int who, float t) {
 		between(a.z, a.w, b.z, b.w, u), mix(a.w, b.w, u));
 }
 
-float dice(float a, float b) {
-	return lcell(int(floor(a)), int(floor(b)), 77u);
-}
-
-// Where one that sits at `home` is at `t`, its own number `mine`; `up` is how much it is in the air by then (0 it sits)
-vec3 roosting(vec3 home, float mine, float t, out float up) {
-	vec2 cell = floor(home.xz / patch_wide);
-	float its = dice(cell.x, cell.y);
-	float round_now = t / every + its;
-	float turn = floor(round_now);
-	float which = dice(cell.x + turn * 131.0, cell.y - turn * 57.0);
-	// (the alarm runs through them from one side, each a moment behind the one before)
-	vec2 middle = (cell + 0.5) * patch_wide;
-	float behind = dot(home.xz - middle, vec2(cos(which * 6.283), sin(which * 6.283))) / patch_wide + 0.7 + mine * 0.5;
-	float lasts = min(aloft, every * 0.8);
-	float s = clamp((fract(round_now) * every - behind * 1.1) / lasts, 0.0, 1.0);
-	// up first and then away, home and then down
-	float high = smoothstep(0.0, 0.3, s) * (1.0 - smoothstep(0.66, 1.0, s));
-	float away = smoothstep(0.04, 0.34, s) * (1.0 - smoothstep(0.62, 0.95, s));
-	up = smoothstep(0.0, 0.03, s) * (1.0 - smoothstep(0.965, 1.0, s));
-	float first = which * 6.28318;
-	float hand = which > 0.5 ? 1.0 : -1.0;
-	float gone = first + hand * 6.28318 * (lasts > 18.0 ? 2.0 : 1.0) * s;
-	vec3 at = vec3(middle.x, 0.0, middle.y) + wheel * (vec3(cos(gone), 0.0, sin(gone)) - vec3(cos(first), 0.0, sin(first)));
-	// its own place in the flock, which rolls through it
-	float a = mine * 47.0 + s * 4.0;
-	float b = fract(mine * 13.7) * 2.0 - 1.0;
-	at += spread * pow(fract(mine * 29.3), 0.4) * vec3(cos(a) * sqrt(1.0 - b * b), b * 0.5, sin(a) * sqrt(1.0 - b * b));
-	vec3 p = home;
-	p.xz = mix(home.xz, at.xz, away);
-	p.y += height * high * (0.85 + 0.15 * sin(s * 19.0)) + at.y * away;
-	return p;
-}
+#include "res://shaders/roost.gdshaderinc"
 
 void vertex() {
 	float packed = INSTANCE_CUSTOM.x;

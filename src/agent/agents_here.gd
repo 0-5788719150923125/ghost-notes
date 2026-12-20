@@ -161,6 +161,7 @@ static func register() -> void:
 	Asking.register_at("turnaround_read", "res://src/agent/turnaround_painter.gd", &"read_again")
 	Asking.register("draft_tools", DraftTools.of)
 	Asking.register_at("scene_talk", "res://src/agent/scene_tools.gd", &"chat")
+	Asking.register_at("living_talk", "res://src/agent/living_tools.gd", &"chat")
 	Asking.register_at("figure_stages", "res://src/agent/figure_tools.gd", &"stages_said")
 
 

@@ -1,3 +1,3 @@
 {"does": "roost", "label": "Birds feeding in a field",
-	"blurb": "A flock down on open ground, pecking about; something startles them and they go up as one, wheel and come down again.",
+	"blurb": "A flock down on open ground, pecking about; something startles them and they go up together, wheel and come down again in ones and twos.",
 	"patch": 120.0, "every": 38.0, "aloft": 17.0, "height": 20.0, "wheel": 30.0, "spread": 10.0, "flap": 5.0, "pecks": 0.75}

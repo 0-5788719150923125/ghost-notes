@@ -1,3 +1,3 @@
 {"does": "steer", "label": "Ambles",
 	"blurb": "As people walk: drawn a little to one side and then the other, and never at quite one pace.", "ahead": [4.0, 11.0],
-	"drifts": 0.35, "corrects": 0.35, "surges": 0.08}
+	"drifts": 0.45, "corrects": 0.35, "surges": 0.12}

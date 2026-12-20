@@ -21,6 +21,49 @@ class_name SoundField
 const PREFIX := "sounds_"
 ## The episode's own rows that are the Environment card's elements ([method with_placed]).
 const PLACED := "environment.elements"
+## ...and the one that has how a hand set what the field itself sounds ([method tuned]): part -> `{on, level}`.
+const TUNED := "environment.heard"
+
+
+## Field [param sound] as a hand has it ([param how], [constant TUNED]): a part not `on` is not heard, one with a `level` that
+## much louder (dB), every layer of it.
+static func tuned(sound: Dictionary, how: Variant) -> Dictionary:
+	if not how is Dictionary or (how as Dictionary).is_empty():
+		return sound
+	var out := sound.duplicate(true)
+	for part: String in sound:
+		var said := DataPath.record((how as Dictionary).get(part))
+		if said.get("on", true) == false:
+			out.erase(part)
+			continue
+		for layer: Dictionary in Soundscape.layers_of(out, part) if said.has("level") else []:
+			layer["volume"] = clampf(float(layer.get("volume", 0.0)) + float(said["level"]), Soundscape.VOLUME.x,
+				Soundscape.VOLUME.y)
+	return out
+
+
+## What an episode whose `distributions.json` is [param file] sounds by itself, beside the Environment card's elements ([param
+## own] its own rows), so that nothing is heard that is listed nowhere: `{part, name, line, on, level}` for each part of its field
+## - but one an element stands in place of - and `{run, name, line, on, level}` for each routine that rings.
+static func listed(file: Variant, seed: int, own: Dictionary = {}) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var how := DataPath.record(own.get(TUNED))
+	var placed := Surroundings.sound_of(Surroundings.sanitize({"elements": own.get(PLACED, [])}))
+	var field := heard_of(file, seed)
+	for part: String in field:
+		if not Soundscape.LAYERS.has(part) or placed.has(part) and part not in Soundscape.LAYERED \
+			and part not in ["creatures", "wind"]:
+			continue
+		var said := DataPath.record(how.get(part))
+		out.append({"part": part, "name": part.capitalize(), "line": String(Soundscape.LAYERS[part]), "on": said.get("on", true)
+			!= false,
+			"level": said.get("level")})
+	var hands: Variant = own.get(Routines.TUNED)
+	for run in Routines.runs_of(file, hands if hands is Dictionary else {}):
+		if run.does == "ring":
+			out.append({"run": run, "name": run.label, "line": String(Routines.row(run.use)["blurb"]), "on": run.on,
+				"level": run.numbers.get("volume")})
+	return out
 
 
 ## The sound tiers [param gives] (a field's) draw with [param seed], salted [param salt], made safe: each tier by its own
@@ -116,9 +159,10 @@ static func heard_of(file: Variant, seed: int, notes := PackedStringArray()) -> 
 ## reading lays it under its voice.
 ##
 ## The bells its routines ring are part of it ([method Routines.bells_of]), as a hand has them in [param own], the episode's own
-## rows ([EpisodeOwn]), and so is what a hand has put round the scene to be heard ([method with_placed]).
-static func place_of(file: Variant, seed: int, own: Dictionary = {}) -> ReadingBed.Place:
-	return Soundscape.place_of({"sound": sounds_of(file, seed, own)}, seed)
+## rows ([EpisodeOwn]), and so is what a hand has put round the scene to be heard ([method with_placed]). In a show [param length]
+## seconds long (0: not known) its insects and its creatures are heard from where the camera is ([Earshot]).
+static func place_of(file: Variant, seed: int, own: Dictionary = {}, length := 0.0) -> ReadingBed.Place:
+	return Soundscape.place_of({"sound": sounds_of(file, seed, own)}, seed, {}, length, Earshot.of(file, seed, length))
 
 
 ## [param sound] with what is heard of the Environment card's [param elements] (an episode's own) laid in it: a layer after the
@@ -145,9 +189,9 @@ static func with_placed(sound: Dictionary, elements: Variant) -> Dictionary:
 
 ## What [method place_of] makes it heard from: its field of sounds, its bells among them.
 static func sounds_of(file: Variant, seed: int, own: Dictionary = {}) -> Dictionary:
-	var sound := heard_of(file, seed)
-	var tuned: Variant = own.get(Routines.TUNED)
-	var bells := Routines.bells_of(Routines.runs_of(file, tuned if tuned is Dictionary else {}), seed)
+	var sound := tuned(heard_of(file, seed), own.get(TUNED))
+	var hands: Variant = own.get(Routines.TUNED)
+	var bells := Routines.bells_of(Routines.runs_of(file, hands if hands is Dictionary else {}), seed)
 	if not bells.is_empty():
 		sound = sound.duplicate(true)
 		sound["bells"] = Soundscape.layers_of(sound, "bells") + bells

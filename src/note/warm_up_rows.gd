@@ -13,6 +13,8 @@ class_name WarmUpRows
 const TITLE := "Getting ready"
 ## How long a kind is still said to be at work once it rests (ms).
 const LINGER := 1500
+## ...and how long it must have rested to be called ready (ms): what is made in pieces is idle between two, not ready.
+const SETTLES := 6000
 
 var _seen := {}                  # kind -> {at: when it was last at work (ms), said}
 
@@ -37,8 +39,11 @@ func made_steps() -> Array:
 
 
 func step_row(kind: String, r: PipelineRow) -> void:
-	r.state = "running" if _going(kind) else "warm"
-	r.said = String(_seen[kind]["said"]) if r.state == "running" else "ready"
+	var lacks := WarmUp.lacks(kind)
+	var settled := Time.get_ticks_msec() - int(_seen[kind]["at"]) >= SETTLES
+	r.state = "running" if _going(kind) else "warm" if lacks.is_empty() and settled else "idle"
+	r.said = String(_seen[kind]["said"]) if r.state == "running" else lacks if not lacks.is_empty() \
+		else "ready" if settled else "between two pieces"
 	r.tip = String(WarmUp.KINDS[kind]["blurb"])
 
 
@@ -62,7 +67,7 @@ func made_stop() -> void:
 	for kind: String in made_steps():
 		WarmUp.stop(kind)
 		if WarmUp.doing(kind).is_empty():
-			_seen[kind]["at"] = -LINGER
+			_seen[kind]["at"] = -SETTLES
 
 
 func _going(kind: String) -> bool:

@@ -75,12 +75,15 @@ var _spans := {}
 var _making := ""                 # the layer whose bands and bubbles are being made now
 var _layers := {}                 # each part's layers heard, by part: the keys of their states (the first is the part's own name)
 var _order: Array = []            # every layer heard, in the order the set hears its parts
+var _earshot: Earshot = null      # what lives there heard from the camera; null: as the field says
 var _crng := 1                    # the creatures' own dice: a creature added changes nothing else in a place
 
 
 ## The synthesizer for [param sound] ([method Soundscape.sanitize]d) with the wind [param wind] and the ride [param ride], at
 ## [param sample_rate], its first sample at show time [param t0], drawn from [param seed] ([method Soundscape._init]).
-func _init(sound: Dictionary, wind: Dictionary, seed: int, sample_rate: int, t0 := 0.0, ride := {}) -> void:
+func _init(sound: Dictionary, wind: Dictionary, seed: int, sample_rate: int, t0 := 0.0, ride := {},
+		earshot: Earshot = null) -> void:
+	_earshot = earshot
 	_sr = float(maxi(8000, sample_rate))
 	_t0 = t0
 	_sound = sound
@@ -166,8 +169,12 @@ static func _pan(p: float, apart := Soundscape.MOST_APART) -> Vector2:
 
 
 ## The ears for a placed sound (the sea, a fire, a stream) at balance [param p] ([constant Soundscape.PLACED_APART]).
-static func _placed(p: float) -> Vector2:
+static func placed_ears(p: float) -> Vector2:
 	return _pan(p, Soundscape.PLACED_APART)
+
+
+static func _placed(p: float) -> Vector2:
+	return placed_ears(p)
 
 
 ## Where a placed sound's moment is heard (a slap, a crackle, a bubble) round balance [param p]: wandering [param wander] degrees'
@@ -1337,6 +1344,7 @@ func _make_insects(st: Dictionary, r: Dictionary, i: Dictionary) -> void:
 	# (none told: as its kind's recipe has it)
 	var rests := float(i.get("rests", r["rest_odds"]))
 	st["rests"] = rests
+	st["name"] = _making
 	if String(r["play"]) == "chirps":
 		_bubbled = true
 		var crickets: Array = []
@@ -1377,7 +1385,9 @@ func _make_insects(st: Dictionary, r: Dictionary, i: Dictionary) -> void:
 ## Crickets: each sings a while, then rests; a chirp is a few short tone pulses, chirp after chirp.
 func _chirps(st: Dictionary, r: Dictionary, t: float) -> void:
 	var strength := float(st["strength"])
+	var body := -1
 	for d: Dictionary in st["crickets"]:
+		body += 1
 		# each sings a while, then rests
 		if t >= float(d["sing"]):
 			d["sing"] = t + _drawn(r["sings"])
@@ -1394,10 +1404,13 @@ func _chirps(st: Dictionary, r: Dictionary, t: float) -> void:
 			d["f_now"] = f
 		var q: Array = d.get("queue", [])
 		var left: Array = []
+		var ears: Vector2 = d["ears"]
+		if _earshot != null and not q.is_empty():
+			ears = _earshot.heard(t, "insects", String(st["name"]), body).ears
 		for at: Variant in q:
 			if t >= float(at):
 				_bubble(float(d.get("f_now", d["f"])), float(r["decay"]), 0.0, float(r["level"]) * strength * float(d["amp"]),
-					d["ears"],
+					ears,
 					float(r["attack"]))
 			else:
 				left.append(at)
@@ -1407,7 +1420,9 @@ func _chirps(st: Dictionary, r: Dictionary, t: float) -> void:
 ## Cicadas: two groups swelling and fading in turn, each a chorus of broad pulsing bands.
 func _chorus(st: Dictionary, r: Dictionary, t: float) -> void:
 	var strength := float(st["strength"])
+	var body := -1
 	for d: Dictionary in st["cicadas"]:
+		body += 1
 		var u := t - float(d["t"])
 		var rise := float(d["rise"])
 		var hold := float(d["hold"])
@@ -1427,8 +1442,11 @@ func _chorus(st: Dictionary, r: Dictionary, t: float) -> void:
 			d["rest"] = _drawn(r["rest"]) * float(st["rests"]) / float(r["rest_odds"])
 		var voices: Array = d["voices"]
 		var gg := float(r["level"]) * strength * g / sqrt(float(voices.size()))
+		var from := Vector2.ONE
+		if _earshot != null and g > 0.0:
+			from = _earshot.heard(t, "insects", String(st["name"]), body).ears
 		for v: Variant in voices:
-			var e: Vector2 = (v as Dictionary)["ears"]
+			var e: Vector2 = (v as Dictionary)["ears"] if _earshot == null else from
 			var b: BlockVoices.Band = (v as Dictionary)["band"]
 			b.gl = gg * e.x
 			b.gr = gg * e.y
@@ -1535,15 +1553,22 @@ func _creatures_block(t: float, dt: float) -> void:
 			var e: Dictionary = q.pop_front()
 			if Soundscape.span_gain(c, float(e["t"])) < 0.5:
 				continue
+			var from: Earshot.Heard = null
+			if _earshot != null:
+				from = _earshot.heard(float(e["t"]), "large" if float(c["size"]) >= Earshot.LARGE else "small",
+					"creature %d" % int(cd["ci"]), int(e["body"]))
+				if from.near <= 0.0:
+					continue
 			if float(e["t"]) + float(e["dur"]) > t and kit.calls.size() < Soundscape.MAX_CALLS:
-				kit.calls.append(_voice_of(c, (cd["bodies"] as Array)[int(e["body"])], e))
+				kit.calls.append(_voice_of(c, (cd["bodies"] as Array)[int(e["body"])], e, from))
 	kit.run_calls(_n)
 
 
 ## A call made ready to sound, from its creature [param c], its body and its moment in the plan [param e]: its recipe's source,
 ## its pitch and formants by the creature's size (formants move less than the pitch: a body's throat is not its voice), its
-## breath, and where it is heard - quieter and duller the further off.
-func _voice_of(c: Dictionary, body: Dictionary, e: Dictionary) -> BlockVoices.Call:
+## breath, and where it is heard - quieter and duller the further off; from the camera, where [param from] says what is heard
+## there.
+func _voice_of(c: Dictionary, body: Dictionary, e: Dictionary, from: Earshot.Heard = null) -> BlockVoices.Call:
 	var v := BlockVoices.Call.new()
 	var kind := String(e["call"])
 	var rs: Dictionary = (_state["creatures"] as Dictionary)["r"]
@@ -1598,9 +1623,9 @@ func _voice_of(c: Dictionary, body: Dictionary, e: Dictionary) -> BlockVoices.Ca
 	var tn := Soundscape.tone_ratio(float(c.get("tone", 0.0)))
 	v.f1 *= tn
 	v.f2 *= tn
-	var near := float(c["near"])
-	var ears := _pan(float(body["side"]))
-	var g := lerpf(float(rs["near"][0]), float(rs["near"][1]), near)
+	var near := float(c["near"]) if from == null else lerpf(float(c["near"]), 1.0, 0.5) * from.near
+	var ears := _pan(float(body["side"])) if from == null else from.ears
+	var g := lerpf(float(rs["near"][0]), float(rs["near"][1]), near if from == null else lerpf(float(c["near"]), 1.0, 0.5))
 	v.gl = ears.x * g
 	v.gr = ears.y * g
 	v.dull = 1.0 - exp(-TAU * minf(lerpf(float(rs["dull"][0]), float(rs["dull"][1]), near), _sr * 0.45) / _sr)

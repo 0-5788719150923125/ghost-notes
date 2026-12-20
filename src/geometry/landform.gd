@@ -524,6 +524,15 @@ static func shaping(courses: Array[Courses.Line]) -> Array[Courses.Line]:
 	return out
 
 
+## Where a river comes from: it is cut to the water as far out as what lies `beyond` stands no higher over it than the first
+## along its line (cm), its gorge closing until the second, and is a ravine as deep as the third from there up, gone
+## [constant RAVINE_RUN] further on - so it comes down off a mountain and never through one.
+const HEAD := Vector3(45.0, 170.0, 16.0)
+const RAVINE_RUN := 2600.0
+## How narrow the ravine is beside the river (a share), and how far apart the places its head is looked for are (cm).
+const RAVINE := 0.4
+const HEAD_STEP := 50.0
+
 ## How high a land stands before its mountains and its roads: worked from what it is told, a place at a time ([method at]).
 class Shaped:
 	extends RefCounted
@@ -560,7 +569,40 @@ class Shaped:
 			if c.is_coast():
 				_coasts.append(c)
 			else:
-				_told.append([c, float(c.spec["wide"]) * 0.5, float(c.spec["ease"]), float(c.spec["rise"]), float(c.spec["cut"])])
+				_told.append([c, float(c.spec["wide"]) * 0.5, float(c.spec["ease"]), float(c.spec["rise"]), float(c.spec["cut"]),
+					_heads(c) if _past != null and float(c.spec["cut"]) > 0.0 else []])
+
+	# How high what lies beyond stands at `p` (cm).
+	func _beyond_at(p: Vector2) -> float:
+		var beyond: Dictionary = _spec["beyond"]
+		var up := smoothstep(float(beyond["from"]), float(beyond["full"]), p.length())
+		return _past.at(p / float(beyond["size"])) * float(beyond["height"]) * up if up > 0.0 else 0.0
+
+	# Where river `c` begins to close and is closed, each way along it from its middle (cm): [Vector2 back, Vector2 on].
+	func _heads(c: Courses.Line) -> Array:
+		var out: Array = []
+		for dir: float in [-1.0, 1.0]:
+			var head := Vector2(INF, INF)
+			var s := 0.0
+			while s < Courses.REACH:
+				var tall := _beyond_at(c.point(s * dir)) - _level
+				if tall > HEAD.x and head.x == INF:
+					head.x = s
+				if tall > HEAD.y:
+					head.y = maxf(s, head.x + 200.0)
+					break
+				s += HEAD_STEP
+			out.append(head)
+		return out
+
+	# How much of river `c` there is at `p`, its heads `heads`: 1 the river, 0 its ravine; and how deep the ravine is there (cm).
+	static func _running(c: Courses.Line, heads: Array, p: Vector2) -> Vector2:
+		var s := c.along(p)
+		var head: Vector2 = heads[0 if s < 0.0 else 1]
+		if head.y == INF:
+			return Vector2(1.0, 0.0)
+		return Vector2(1.0 - smoothstep(head.x, head.y, absf(s)),
+			HEAD.z * (1.0 - smoothstep(head.y, head.y + RAVINE_RUN, absf(s))))
 
 	## How high it stands at [param p] (cm), and how much of its own ground is left there by the courses through it (0 to 1).
 	func at(p: Vector2) -> Vector2:
@@ -585,10 +627,7 @@ class Shaped:
 			h = h * (1.0 + rise * 0.5) + rise * height * far
 		h *= smoothstep(_flat, _flat + _ease, r)
 		if _past != null:
-			var beyond: Dictionary = _spec["beyond"]
-			var up := smoothstep(float(beyond["from"]), float(beyond["full"]), r)
-			if up > 0.0:
-				h += _past.at(p / float(beyond["size"])) * float(beyond["height"]) * up
+			h += _beyond_at(p)
 		for m: Dictionary in _spec.get("mounds", []):
 			var off := p.distance_to(m["at"]) / (float(m["size"]) * 0.5)
 			if off < 1.0:
@@ -601,8 +640,16 @@ class Shaped:
 			var aside := absf(line.aside(p))
 			if aside > half + ease_out:
 				continue
+			var runs := _running(line, c[5], p) if not (c[5] as Array).is_empty() else Vector2(1.0, 0.0)
+			if runs.x < 1.0:
+				half *= lerpf(RAVINE, 1.0, runs.x)
 			# (how much of its own ground is left there)
 			var own := smoothstep(half, half + ease_out, aside)
+			if runs.x < 1.0:
+				var bed := minf(h, _level - float(c[4]))
+				h -= lerpf(minf(runs.y, h - bed), h - bed, runs.x) * (1.0 - own)
+				left = minf(left, lerpf(1.0, own, maxf(runs.x, runs.y / HEAD.z * 0.5)))
+				continue
 			left = minf(left, own)
 			h += float(c[3]) * (1.0 - own)
 			if float(c[4]) > 0.0:
@@ -922,20 +969,24 @@ func slope_at(x: float, z: float) -> float:
 ## The land's heights as an image (meters, one float a pixel, [constant GRID] to a side, evenly spaced), for fog to lie on: what
 ## [method rect_m] covers.
 ##
-## Where water lies it is the water's height: fog lies on a river, never down in its bed.
+## Where water lies it is the water's height: fog lies on a river, never down in its bed. A crater is dry however deep it goes
+## ([method wet_at]), and is its own floor's.
 func image() -> Image:
 	var data := PackedFloat32Array()
 	var water := float((spec["water"] as Dictionary)["level"]) if spec.has("water") else -INF
 	if wind <= 0.0:
 		data.resize(heights.size())
 		for i in heights.size():
-			data[i] = maxf(heights[i], water) * 0.01
+			var wet := heights[i] < water and (torn.is_empty() or torn_at(_lines[i % grid], _lines_z[i / grid]) == null)
+			data[i] = (water if wet else heights[i]) * 0.01
 	else:
 		data.resize(GRID * GRID)
 		for j in GRID:
 			for i in GRID:
-				data[j * GRID + i] = maxf(height_at(near * (2.0 * float(i) / float(GRID - 1) - 1.0),
-					near * (2.0 * float(j) / float(GRID - 1) - 1.0)), water) * 0.01
+				var x := near * (2.0 * float(i) / float(GRID - 1) - 1.0)
+				var z := near * (2.0 * float(j) / float(GRID - 1) - 1.0)
+				var h := height_at(x, z)
+				data[j * GRID + i] = (water if h < water and torn_at(x, z) == null else h) * 0.01
 	return Image.create_from_data(GRID, GRID, false, Image.FORMAT_RF, data.to_byte_array())
 
 

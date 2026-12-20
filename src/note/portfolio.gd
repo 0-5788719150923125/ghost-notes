@@ -185,28 +185,40 @@ static func _between(text: String, from: String, to: String, what: String) -> St
 	return text.substr(0, a) + ("\n\n%s\n\n" % what if not what.is_empty() else "\n") + text.substr(text.find(to, a))
 
 
-# The latest side by side, a row of them and a row for each thing any of them has a number of.
+# The latest side by side, a row of them and a row for each thing any of them has a number of: in HTML, where a picture narrower
+# than the one beside it stands at the top of its cell, as no markdown table has it.
 static func _latest(pieces: Array[Dictionary], folder: String) -> String:
 	if pieces.is_empty():
 		return ""
-	var rows: Array[PackedStringArray] = [PackedStringArray([""]), PackedStringArray(), PackedStringArray([""]),
-		PackedStringArray([""])]
+	var titles := PackedStringArray([""])
+	var pictures := PackedStringArray([""])
+	var said := PackedStringArray([""])
 	var whats := PackedStringArray()
 	for p in pieces:
 		for what: String in p.get("facts", {}):
 			if not whats.has(what):
 				whats.append(what)
-		rows[0].append(_cell(String(p["title"])))
-		rows[2].append(_picture(p, folder, roundi(LATEST_WIDE * (1.0 - LATEST_STEP * (rows[2].size() - 1)))))
-		rows[3].append(_cell(String(p["line"])))
-	for _i in pieces.size() + 1:
-		rows[1].append("---")
+		pictures.append(_picture(p, folder, roundi(LATEST_WIDE * (1.0 - LATEST_STEP * (titles.size() - 1)))))
+		titles.append(_plain(String(p["title"])))
+		said.append(_plain(String(p["line"])))
+	var rows := PackedStringArray([_row(titles, "th"), _row(pictures), _row(said)])
 	for what in whats:
-		var row := PackedStringArray([what])
+		var row := PackedStringArray([_plain(what)])
 		for p in pieces:
-			row.append(_cell(String((p.get("facts", {}) as Dictionary).get(what, ""))))
-		rows.append(row)
-	return _table(rows)
+			row.append(_plain(String((p.get("facts", {}) as Dictionary).get(what, ""))))
+		rows.append(_row(row))
+	return "<table>\n%s\n</table>" % "\n".join(rows)
+
+
+static func _row(cells: PackedStringArray, kind := "td") -> String:
+	var out := ""
+	for c in cells:
+		out += "<%s%s>%s</%s>" % [kind, "" if kind == "th" else " valign=\"top\"", c, kind]
+	return "<tr>%s</tr>" % out
+
+
+static func _plain(text: String) -> String:
+	return text.replace("\n", " ").xml_escape()
 
 
 # The rest, some to a row, under a heading of their own.

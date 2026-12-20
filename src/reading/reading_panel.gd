@@ -522,7 +522,8 @@ func _build_panel() -> void:
 	# ...and what the app makes by itself so Play never waits ([WarmUp]), the voice ahead first
 	_pipeline.add(WarmUpRows.section())
 	WarmUp.offer("voice", _stream.warming, _stream.hold_ahead)
-	WarmUp.offer("show", func() -> String: return "being built" if Spectrum.being_built() else "")
+	WarmUp.offer("show", func() -> String: return "being built" if Spectrum.being_built() else "", Callable(),
+		func() -> String: return "" if Spectrum.timed() and Spectrum.scrub_length() > 0.0 else "not built yet: Play builds it")
 	WarmUp.offer("model", func() -> String: return "starting" if _host != null and _host.is_starting() else "")
 	_pipeline.follow_note(_doc, things)
 	_pipeline.follow(Settings.changed)

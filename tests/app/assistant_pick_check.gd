@@ -25,6 +25,7 @@ const App := preload("res://tests/app_reach.gd")
 
 var _fails: Array = []
 var _line: Label
+var _assistant: Assistant
 var _card: AgentsCard
 var _pick: AgentPick
 
@@ -43,6 +44,7 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while env._rows.is_empty() and Time.get_ticks_msec() - t0 < 30000:
 		await get_tree().process_frame
+	_assistant = chrome.assistant
 	_line = (chrome.assistant as Assistant)._backend_row
 	(chrome.assistant as Assistant)._set_expanded(true)
 	_card = AgentsCard.for_note({"attached": [], "blocks": {}})
@@ -50,7 +52,8 @@ func _run() -> void:
 	_pick = _card.row("assistant")
 	for _i in 4:
 		await get_tree().process_frame
-	_ok(_line != null and _line.is_visible_in_tree(), "the Assistant's panel says who runs a note")
+	_ok(_line != null and _line.is_visible_in_tree() == not AssistantBackends.gap().is_empty(),
+		"the Assistant's panel has a line where none runs a note, and only there")
 	_ok(_pick != null and _pick.is_visible_in_tree(), "the Agents card has the assistant's row")
 	if _line == null or _pick == null:
 		return _report()
@@ -69,6 +72,7 @@ func _run() -> void:
 		_ok(tip.contains(AssistantBackends.label(k).replace(" ", "\u00a0")), "the tooltip lists the supported %s"
 			% AssistantBackends.label(k))
 	_ok(tip.contains("Install one or several of them"), "the tooltip suggests installing one or several")
+	_ok(_line.is_visible_in_tree(), "...and it is there to see")
 	var own: EntryCard = (chrome.assistant as Assistant)._work.card("assistant")
 	_ok(own.line_label.text == _line.text or (chrome.assistant as Assistant)._entries.is_empty(),
 		"...and so does the Assistant's own entry, at the foot")
@@ -106,6 +110,8 @@ func _state(label: String) -> void:
 		_ok(AssistantBackends.choice() == k, "%s: the choice '%s' is kept as chosen" % [label, k])
 		_ok(AssistantBackends.runnable() == (k if usable else ""),
 			"%s: chosen '%s', the assistant that runs is '%s'" % [label, k, AssistantBackends.runnable()])
+		_ok(_line.visible != usable and (_assistant._work.card("assistant") as EntryCard)._head.tooltip_text == _line.tooltip_text,
+			"%s: chosen '%s', the line shows only where none runs, and the name says it on hover" % [label, k])
 		_ok(AssistantBackends.gap().is_empty() == usable, "%s: chosen '%s', the reason is '%s'"
 			% [label, k, AssistantBackends.gap()])
 		_ok(_line.text.contains(AssistantBackends.label(k)) == usable, "%s: chosen '%s', the line says '%s'"

@@ -480,7 +480,7 @@ static func describe(working := false) -> String:
 	for k: Variant in MATERIALS:
 		lines.append("- %s: %s" % [k, String((MATERIALS[k] as Dictionary)["about"])])
 	lines.append("")
-	lines.append("SURFACE: what a material is like to the touch, worked all over it (on every kind but clear glass and crystal). `texture` names a relief from the list below, or a texture kept in the library by its name; `bumps` 0-1 how deep it is (0.5 when left out: 0.2 faint, 1 coarse); `texture_size` its features' size in centimeters (each texture's own when left out). Its hollows come out rougher and a little darker. `mottle` 0-1 is how unevenly it is polished: soft patches `grain` centimeters across, some duller and some glossier - few real surfaces shine evenly, so stone, wood, leather, bone and old metal want 0.2-0.5. To make a thing less shiny, lower its polish; to make it rough to the touch, give it a texture; for both, both. `weather` 0-1 is how long it has stood out of doors: broad patches bleached and stained toward `color2`, streaks run down its walls, its foot dark with damp - 0.3 to 0.6 for what is built outside. Textures:")
+	lines.append("SURFACE: what a material is like to the touch, worked all over it (on every kind but clear glass and crystal). `texture` names a relief from the list below, or a texture kept in the library by its name; `bumps` 0-1 how deep it is (0.5 when left out: 0.2 faint, 1 coarse); `texture_size` its features' size in centimeters (each texture's own when left out). Its hollows come out rougher and a little darker. `mottle` 0-1 is how unevenly it is polished: soft patches `grain` centimeters across, some duller and some glossier - few real surfaces shine evenly, so stone, wood, leather, bone and old metal want 0.2-0.5. To make a thing less shiny, lower its polish; to make it rough to the touch, give it a texture; for both, both. `weather` 0-1 is how long it has stood out of doors: broad patches bleached and stained toward `color2`, streaks run down its walls, its foot dark with damp - 0.3 to 0.6 for what is built outside. `odd_stones`, on bricks, rubble or ashlar, is one or two colors a few of its stones are instead, here and there as in a wall mended over the years, and `odd_share` how many (0.05 when left out: 0.03 hardly any, 0.15 a patchwork). Textures:")
 	for k: Variant in TEXTURES:
 		lines.append("- %s: %s (features %s cm)"
 			% [k, String((TEXTURES[k] as Dictionary)["about"]), str(float((TEXTURES[k] as Dictionary)["size"]))])
@@ -558,6 +558,10 @@ static func sanitize(spec: Dictionary, palette: Array) -> Dictionary:
 	return {"idea": _text(spec.get("idea", ""), 600), "things": things, "materials": mats}
 
 
+## The textures laid of stones that can have odd ones among them (a material's `odd_stones`, at most two colors, and `odd_share`).
+const LAID_STONES := ["bricks", "rubble", "ashlar"]
+
+
 static func sanitize_material(m: Variant, fallback: String) -> Dictionary:
 	var d: Dictionary = m if m is Dictionary else {}
 	var kind := word(d.get("kind"), "").strip_edges().to_lower()
@@ -590,6 +594,13 @@ static func sanitize_material(m: Variant, fallback: String) -> Dictionary:
 	var weather := _num(d.get("weather"), 0.0, 0.0, 1.0)
 	if weather > 0.0:
 		out["weather"] = weather
+	if LAID_STONES.has(String(out.get("texture", ""))) and d.get("odd_stones") is Array:
+		var odd: Array = []
+		for c2: Variant in (d["odd_stones"] as Array).slice(0, 2):
+			odd.append(_color(c2, c))
+		if not odd.is_empty():
+			out["odd_stones"] = odd
+			out["odd_share"] = _num(d.get("odd_share"), 0.05, 0.0, 0.3)
 	return out
 
 
@@ -2603,6 +2614,11 @@ static func material(m: Dictionary, orn: Variant, girth: float, height: float, s
 		mat.set_shader_parameter("tex_relief", depth * size * 0.01 * float(row.get("deep", TEX_OWN_DEEP)))
 	mat.set_shader_parameter("mottle", float(m.get("mottle", 0.0)))
 	mat.set_shader_parameter("weather", float(m.get("weather", 0.0)))
+	if m.has("odd_stones"):
+		var odd: Array = m["odd_stones"]
+		mat.set_shader_parameter("odd_share", float(m["odd_share"]))
+		mat.set_shader_parameter("odd_a", Color.html(String(odd[0])))
+		mat.set_shader_parameter("odd_b", Color.html(String(odd[-1])))
 	var o: Dictionary = orn if orn is Dictionary else {}
 	var own := not o.is_empty() and String(o["kind"]) == "own"
 	# an ornament or a texture of its own is drawn by a variant of the shader, its body written in ([Ornaments])

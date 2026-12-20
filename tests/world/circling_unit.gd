@@ -21,7 +21,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   out of it, clear at its end (control: a cut lays nothing over it and nothing goes dark).
 ## - one that flies goes from the one shot to the other with no jump, round what both look at and past the towers between ([method
 ##   CirclingPart.flown]; control: the same towers are met where it is not told of them), and is there before the change after
-##   it begins, however long it is told to take.
+##   it begins, however long it is told to take; told too short a time it takes longer, to be gentle, never past half the turn
+##   it flies into, nor longer than the story leaves it (control: one told long enough takes what it is told).
+## - between two that go the same way round one thing it never turns back: it takes the time their own way round needs, or goes on
+##   all the way round where the turn is long enough for that (control: two that go opposite ways are flown between as they were).
 ## - a story that moves ([method Cameras.story_turns]) takes a turn there over another part of the place, and over the same part
 ##   when it comes back; it is come to about as its people speak, however long the camera before takes over a drawn turn, and
 ##   never slower than that camera (control: one that stays put is seen by the very turns and shots it was without, to the frame).
@@ -39,6 +42,7 @@ func _init() -> void:
 	_street()
 	_turned()
 	_flown()
+	_kept_round()
 	_story()
 	print("circling_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -254,7 +258,8 @@ func _flown() -> void:
 	var most := 0.0
 	var near := INF
 	var held := true
-	for i in range(1, 181):
+	var secs := takes[0].glide
+	for i in range(1, int((secs + 2.0) * 30.0)):
 		var s: EyeShot = eye.call(49.0 + i / 30.0)
 		var was: EyeShot = eye.call(49.0 + (i - 1) / 30.0)
 		most = maxf(most, s.eye.distance_to(was.eye))
@@ -263,14 +268,14 @@ func _flown() -> void:
 	_ok(most < 0.35 and held and near > 4.0, "flying it never jumps, round what both look at (%.3f m a frame at most, %.2f m off)"
 		% [most, near])
 	# (a tower on the way round)
-	var mid: EyeShot = eye.call(52.0)
+	var mid: EyeShot = eye.call(50.0 + secs * 0.5)
 	var low := PackedVector3Array([Vector3(mid.eye.x - 0.2, 0.0, mid.eye.z - 0.2)])
 	var high := PackedVector3Array([Vector3(mid.eye.x + 0.2, 3.0, mid.eye.z + 0.2)])
 	var sky := Skyline.of(low, high, AABB(Vector3(-7.0, 0.0, -7.0), Vector3(14.0, 3.0, 14.0)), 0.0)
 	var tower := AABB(low[0], high[0] - low[0])
 	var met := func() -> int:
 		var n := 0
-		for i in 121:
+		for i in int(secs * 30.0) + 1:
 			n += int(tower.has_point((eye.call(50.0 + i / 30.0) as EyeShot).eye))
 		return n
 	var blind: int = met.call()
@@ -293,6 +298,65 @@ func _flown() -> void:
 	_ok(float(jump.call()) < 0.05 and before > 1.0,
 		"it is there before the next change begins (control: cut off, it jumps %.1f m)"
 		% before)
+	# (a time too short for how far it goes)
+	var over := func(told: float, next: float, most: float) -> float:
+		var ways := [(list[0] as Dictionary).merged({"glide": told}, true), list[1],
+			way.call(next, Vector3(0.0, 4.0, 5.0), Vector3(1.0, 4.0, 5.0), at)]
+		var when := Cameras.turn_starts(ways, 100.0, 3)
+		var each: Array[CirclingPart.Taken] = CirclingPart.taken(ways, 3, BOX, [])
+		each[0].over_most = most
+		CirclingPart.timed(each, when, 100.0)
+		CirclingPart.flown(each, when, BOX)
+		return each[0].glide
+	var free: float = over.call(1.0, 0.95, INF)
+	_ok(free > 4.0 and float(over.call(free + 3.0, 0.95, INF)) == free + 3.0,
+		"told 1 s it takes the %.1f s it needs (control: told longer, as told)" % free)
+	_ok(absf(float(over.call(1.0, 0.6, INF)) - 5.0) < 0.001 and absf(float(over.call(1.0, 0.95, 1.5)) - 1.5) < 0.001,
+		"never past half the turn it flies into, nor than the story leaves it")
+
+
+func _kept_round() -> void:
+	# (two ways round a castle, in meters as a place writes them; the second as it is, or the other way)
+	var castle := {"key": "castle", "path": [[-860, 470, 420], [-1120, 560, -130], [-960, 660, -860]], "look": [60, 470, -430], "from": 0.0,
+		"transition": "fly", "glide": 3.5}
+	var near := {"key": "near", "path": [[-345, 452, -170], [-262, 418, -300], [-212, 404, -440], [-205, 412, -590]], "look": [55, 424, -430],
+		"from": 0.5, "transition": "fly", "glide": 3.5}
+	# (how long the flight takes, how far back and how far in all it goes round, and the fastest, in degrees)
+	var flown := func(second: Dictionary, length: float) -> Array:
+		var of := Passes.of({"only": true, "ways": [castle, second]}, [] as Array[RoundForm])
+		var list: Array = of["list"]
+		var starts := Cameras.turn_starts(list, length, 3)
+		var takes := CirclingPart.taken(list, 3, BOX, [])
+		CirclingPart.timed(takes, starts, length)
+		CirclingPart.flown(takes, starts, BOX)
+		var back := 0.0
+		var all := 0.0
+		var most := 0.0
+		var was := NAN
+		for i in int(takes[0].glide * 30.0) + 1:
+			var s := CirclingPart.seen(length * 0.5 + i / 30.0, list, length, 3, BOX, takes, 2.6, starts).shot
+			var way := atan2(s.eye.x - s.at.x, s.eye.z - s.at.z)
+			if not is_nan(was):
+				var by := rad_to_deg(angle_difference(was, way))
+				back += maxf(by, 0.0)
+				all += by
+				most = maxf(most, absf(by) * 30.0)
+			was = way
+		return [takes[0].glide, back, all, most]
+	var a: Array = flown.call(near, 38.0)
+	_ok(float(a[1]) < 2.5 and float(a[0]) <= 19.0 and float(a[2]) > -90.0 and float(a[3]) < 8.0,
+		"both going left it goes on left, slowly (%.1f s, %.1f degrees back, %.0f in all, %.1f a second at most)" % a)
+	# (seen from further on, where no time they have brings the one round to the other)
+	var ahead := near.merged({"path": [[100, 452, 10], [-60, 452, 0], [-200, 452, -60]]}, true)
+	var b: Array = flown.call(ahead, 160.0)
+	_ok(float(b[1]) < 2.5 and float(b[2]) < -180.0 and float(b[3]) < 20.0,
+		"where there is time for it, all the way round (%.1f s, %.1f degrees back, %.0f in all, %.1f a second at most)" % b)
+	var c: Array = flown.call(ahead, 20.0)
+	_ok(float(c[0]) <= 5.01 and float(c[2]) > 0.0, "with no time for either it goes the shorter way (%.1f s, %.0f degrees)"
+		% [c[0], c[2]])
+	var other := near.merged({"path": [[-205, 412, -590], [-212, 404, -440], [-262, 418, -300], [-345, 452, -170]]}, true)
+	var d: Array = flown.call(other, 38.0)
+	_ok(float(d[0]) <= 9.51, "control: into one going the other way it takes no more than it did (%.1f s)" % d[0])
 
 
 func _story() -> void:

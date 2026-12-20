@@ -25,7 +25,7 @@ Source: [src/ui/pipeline_card.gd](../src/ui/pipeline_card.gd)
 
 ## Where a row stands
 
-`PipelineRow.STATES` in [src/note/pipeline_row.gd](../src/note/pipeline_row.gd), 12 rows.
+`PipelineRow.STATES` in [src/note/pipeline_row.gd](../src/note/pipeline_row.gd), 13 rows.
 
 | Key | Name | What it is |
 | --- | --- | --- |
@@ -37,6 +37,7 @@ Source: [src/ui/pipeline_card.gd](../src/ui/pipeline_card.gd)
 | `missing` | Not made | Nothing made yet. |
 | `none` | Nothing to make | This note has nothing here to make: left out of the count. |
 | `on_demand` | On demand | Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count. |
+| `idle` | Idle | The app makes it by itself, piece by piece, and is between two or has not begun: not ready yet, and left out of the count. |
 | `warm` | Ready | Made ahead by the app itself so Play need not wait (`WarmUp`): left out of the count. |
 | `found` | Found | Something a check found wrong in what was made (the show audit): its ▶ shows it. |
 | `unplaced` | Not in the place | Made as the plan asks, and the episode's place was laid out with none of it: the step that lays the place out puts it there when it is made again. |

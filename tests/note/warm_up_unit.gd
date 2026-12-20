@@ -45,6 +45,19 @@ func _init() -> void:
 	_ok(voice.stopped == 1 and r.state == "warm" and not s.busy(), "stopped, it is at rest at once, its row kept")
 	_ok(not PipelineRow.counted(r.state) and not s.missing() and not s.walked() and s.remakes().is_empty(),
 		"it is in no tally, and nothing Generate makes or waits for")
+	var lacks := ["not built yet"]
+	voice.says = "being built"
+	WarmUp.offer("voice", voice.doing, voice.stop, func() -> String: return String(lacks[0]))
+	s.tick()
+	s.stop()
+	r = s.rows()[0]
+	_ok(r.state != "warm" and r.said == "not built yet", "at rest is not ready: one with something still to make says so")
+	lacks[0] = ""
+	((s.maker as WarmUpRows)._seen["voice"] as Dictionary)["at"] = Time.get_ticks_msec() - WarmUpRows.LINGER - 100
+	_ok((s.rows()[0] as PipelineRow).state == "idle", "between two pieces it is idle")
+	((s.maker as WarmUpRows)._seen["voice"] as Dictionary)["at"] = Time.get_ticks_msec() - WarmUpRows.SETTLES
+	r = s.rows()[0]
+	_ok(r.state == "warm", "...and is ready once it has none (control)")
 	voice.says = "again"
 	voice = null
 	_ok(WarmUp.doing("voice").is_empty(), "one whose object is gone is at rest")

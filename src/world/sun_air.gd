@@ -34,14 +34,15 @@ const RAY_FIELDS := {
 const BOW_FIELDS := {
 	"strength": {"label": "Strength", "blurb": "How bright the rainbow is.", "type": "fraction", "default": 0.5,
 		"roll": [0.35, 0.65, 0.01]},
-	"second": {"label": "Second bow", "blurb": "How much of a second shows outside it, its colors the other way about.",
-		"type": "fraction", "default": 0.5, "roll": [0.2, 0.8, 0.01]},
+	"second": {"label": "Second bow",
+		"blurb": "How much of a second shows outside it, its colors the other way about: 0, one rainbow alone.",
+		"type": "fraction", "default": 0.0},
 	"wide": {"label": "Width", "blurb": "How wide its band of colors is, times a real one's.", "type": "times", "min": 0.3,
 		"default": 1.0},
 	"patchy": {"label": "In patches", "blurb": "How much of it is missing here and there, coming and going.", "type": "fraction",
 		"default": 0.4, "roll": [0.2, 0.6, 0.01]},
-	"rain": {"label": "How far off", "blurb": "How far off its rain falls, times 1 km: what is nearer stands before it.",
-		"type": "times", "min": 0.05, "max": 10.0, "default": 1.0},
+	"rain": {"label": "How far off", "blurb": "How far off its rain falls, times 1 km: what is nearer stands before it, so past a town's far edge it comes down beyond the town.",
+		"type": "times", "min": 0.05, "max": 10.0, "default": 2.0},
 }
 
 

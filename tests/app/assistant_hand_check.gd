@@ -45,9 +45,9 @@ func _run() -> void:
 	var pid := int(e.pid)
 
 	var from := Time.get_ticks_msec()
-	while (not e.get("log") is AgentLog or (e.log as AgentLog).lines.is_empty()) and Time.get_ticks_msec() - from < 10000:
+	while (not e.get("log") is AgentLog or (e.log as AgentLog).steps.is_empty()) and Time.get_ticks_msec() - from < 10000:
 		await get_tree().process_frame
-	_ok((e.log as AgentLog).lines.size() == 1 and FileAccess.get_file_as_string(dir.path_join("0002.assistant.json")).contains(
+	_ok((e.log as AgentLog).steps.size() == 2 and FileAccess.get_file_as_string(dir.path_join("0002.assistant.json")).contains(
 		"The hills are level."), "what it says is kept as it is said")
 	before.hold = false
 	_ok(before.is_busy() and before.can_hand(), "a run under way holds nothing up")
@@ -65,7 +65,7 @@ func _run() -> void:
 	_ok(absi(Time.get_ticks_msec() - int(now.started_at) - 65000) < 8000, "...for as long as it had")
 	await _frames(5)
 	var log: AgentLog = now.log
-	_ok(log.lines.size() == 1 and log.lines[0].text == "The hills are level." and log.lines[0].tally() == "changed hills.gd"
+	_ok(log.steps.size() == 2 and log.steps[0].text == "The hills are level." and log.steps[1].words() == "Edited hills.gd"
 		and log.doing == "Changing hills.gd",
 		"what it had said is there once, with what it did (%s)" % str(log.told()))
 	_ok(bool(now.expanded) and String(_entry(fresh, 1).get("draft_followup", "")) == "and the hills",

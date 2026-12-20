@@ -20,16 +20,17 @@ const KINDS := {
 	"screens": {"label": "Screens", "blurb": "What a screen in the show plays, read once and kept."},
 }
 
-static var _offers := {}         # kind -> {doing: Callable, stop: Callable}
+static var _offers := {}         # kind -> {doing: Callable, stop: Callable, lacks: Callable}
 
 
 ## Work of kind [param kind] ([constant KINDS]) offered: [param doing] `() -> String` says what it is doing, "" at rest, and
-## [param stop] ends it, where it can be. A kind offered again is the newest's.
-static func offer(kind: String, doing: Callable, stop := Callable()) -> void:
+## [param stop] ends it, where it can be. [param lacks] `() -> String` says what there still is to make while nothing is being
+## made, "" once it is all there: at rest is not ready. A kind offered again is the newest's.
+static func offer(kind: String, doing: Callable, stop := Callable(), lacks := Callable()) -> void:
 	if not KINDS.has(kind):
 		push_error("WarmUp: no kind called '%s'" % kind)
 		return
-	_offers[kind] = {"doing": doing, "stop": stop}
+	_offers[kind] = {"doing": doing, "stop": stop, "lacks": lacks}
 	WorkWatch.moved()
 
 
@@ -42,6 +43,12 @@ static func doing(kind: String) -> String:
 		_offers.erase(kind)
 		return ""
 	return String(ask.call())
+
+
+## What [param kind] has still to make, "" where it is ready.
+static func lacks(kind: String) -> String:
+	var ask: Callable = _offers[kind]["lacks"] if _offers.has(kind) else Callable()
+	return String(ask.call()) if ask.is_valid() else ""
 
 
 ## Whether [param kind] can be ended.

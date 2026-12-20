@@ -20,7 +20,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Layers](layers.md) (41 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Making things](making.md) (14 building steps, 7 finishes, 9 ways a tool lays paint, 6 brushes) - what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.
 - [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
-- [Pipeline](pipeline.md) (12 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
+- [Pipeline](pipeline.md) (13 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
 - [Props and the library](props.md) (25 shapes, 19 materials, 53 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [Scene catalog](scenes.md) (57 scenes) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Sound](sound.md) (40 instruments, 8 parts, 62 patterns, 19 progressions, 9 scales) - what a note is timed by and heard with: a song from a file, or one composed for the note from its choices and its seed, every instrument synthesized and the note's words sung - and the one mixer all of it plays through.
@@ -856,6 +856,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`dressed_top.gd`](../src/world/dressed_top.gd) **DressedTop** - a top with things set out on it round what is worked there
 - [`dried_ring.gd`](../src/world/dried_ring.gd) **DriedRing** - the ring a wet foot leaves as it dries
 - [`drifts.gd`](../src/world/drifts.gd) **Drifts** - what the wind carries
+- [`earshot.gd`](../src/world/earshot.gd) **Earshot** - what lives near the ground heard from where the camera is
 - [`effects.gd`](../src/world/effects.gd) **Effects** - air that moves and light that bursts
 - [`environment_card.gd`](../src/world/environment_card.gd) **EnvironmentCard** - the Environment
 - [`environment_library.gd`](../src/world/environment_library.gd) **EnvironmentLibrary** - elements of an environment kept to use on any note (`Surroundings`)
@@ -939,6 +940,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`ink.gd`](../src/world/ink.gd) **Ink** - a formula written by hand, as a function of time
 - [`ink_picture.gd`](../src/world/ink_picture.gd) **InkPicture** - THE ONE WAY INK BECOMES VISIBLE. What is written is drawn once, off the app's thread and off the tree, into a picture that says of each point how much ink is on it, which write put it there and when ...
 - [`instanced_props.gd`](../src/world/instanced_props.gd) **InstancedProps** - one built prop drawn many times at once
+- [`kerbside.gd`](../src/world/kerbside.gd) **Kerbside** - how high the paved roads of a world (`RoadStrips`) lie where things stand on them and beside them
 - [`laid_book_part.gd`](../src/world/laid_book_part.gd) **LaidBookPart** - a bound book lying open on a dressed top (`TopPart`)
 - [`laid_flat.gd`](../src/world/laid_flat.gd) **LaidFlat** - a few flat things of one size laid out to be looked at, as a row of `data/lays/` (`SCHEMA`) says they are
 - [`laid_top.gd`](../src/world/laid_top.gd) **LaidTop** - a crowded top built whole from its layout recipe (`data/layouts/`, `Layout`) and a number
@@ -967,6 +969,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`liquid_state.gd`](../src/world/liquid_state.gd) **LiquidState** - a liquid as a bake steps it (`WorkPhysics._liq`)
 - [`lit_row.gd`](../src/world/lit_row.gd) **LitRow** - a plain light as a row (`SCHEMA`)
 - [`live_view_part.gd`](../src/world/live_view_part.gd) **LiveViewPart** - the world seen live by a second camera, for a screen that shows it
+- [`living_design.gd`](../src/world/living_design.gd) **LivingDesign** - one of an episode's living figures (`LivingFigures`) as a card pictures it, shows it whole and has it redrawn
 - [`living_figures.gd`](../src/world/living_figures.gd) **LivingFigures** - figures that do things where a distribution's row stood them
 - [`living_rows.gd`](../src/world/living_rows.gd) **LivingRows** - what lives in the open episode's place, listed on the Agents card (`AgentsCard`)
 - [`loose_part.gd`](../src/world/loose_part.gd) **LoosePart** - a free part that lies loose (`WorkPhysics`)
@@ -1261,7 +1264,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`acts_told.gd`](../src/agent/acts_told.gd) **ActsTold** - what is done and said in a show as an agent is told it
 - [`agent_backend.gd`](../src/agent/agent_backend.gd) **AgentBackend** - what `AgentJobs` asks of every agent that runs a job, a writer (`TextGen`) or a painter (`ImageGen`)
 - [`agent_jobs.gd`](../src/agent/agent_jobs.gd) **AgentJobs** - every piece of writing and painting ghost asks an AI for, in one queue
-- [`agent_log.gd`](../src/agent/agent_log.gd) **AgentLog** - what an agent said and did over its runs, as a list a person reads (`AgentLogView`)
+- [`agent_log.gd`](../src/agent/agent_log.gd) **AgentLog** - what an agent said and did over its runs, as the steps a person reads (`AgentLogView`), in the order they came
 - [`agent_log_view.gd`](../src/agent/agent_log_view.gd) **AgentLogView** - an `AgentLog` on a panel
 - [`agent_pick.gd`](../src/agent/agent_pick.gd) **AgentPick** - who does one role, as one row
 - [`agent_resume.gd`](../src/agent/agent_resume.gd) **AgentResume** - durable progress for interrupted authoring tools
@@ -1283,6 +1286,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`figure_compare.gd`](../src/agent/figure_compare.gd) **FigureCompare** - a 3D figure measured against its character's painted turnaround (`Turnaround`, data/turnaround.json)
 - [`figure_tools.gd`](../src/agent/figure_tools.gd) **FigureTools** - what a designer can do to one 3D figure's spec while it works on it with the author (`WriterChat`, `FigureDesign`)
 - [`image_gen.gd`](../src/agent/image_gen.gd) **ImageGen** - who paints the pictures
+- [`living_tools.gd`](../src/agent/living_tools.gd) **LivingTools** - what a designer can do to one of an episode's living figures while it talks it over with its author (`LivingRows`, `LivingDesign`)
 - [`note_agents.gd`](../src/agent/note_agents.gd) **NoteAgents** - who does each job agents do for a note, by role (`ROLES`), and the choice the note open makes for each
 - [`ornament_tools.gd`](../src/agent/ornament_tools.gd) **OrnamentTools** - what a designer can do to one ornament's or texture's code while it works on it with the author (`WriterChat`, `OrnamentDesign`)
 - [`painted_told.gd`](../src/agent/painted_told.gd) **PaintedTold** - what is painted as an agent is told it

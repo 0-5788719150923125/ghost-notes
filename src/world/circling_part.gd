@@ -18,8 +18,9 @@ class_name CirclingPart
 ##
 ## A camera takes over from the one before it by its Transition over its Transition over ([method seen]): dissolving, the shot
 ## before drawn by a camera of its own in the same world and laid over the stage, fading ([constant OVER_LAYER]; drawn only while
-## it shows); flown there in one unbroken move past what stands between ([EyeFlight], [method flown]); or through black. Each
-## camera's tilt-shift sheet is on a layer of its own, left out of the other's.
+## it shows); flown there in one unbroken move past what stands between ([EyeFlight], [method flown]), taking longer than it says
+## where that would rush the picture ([constant FLIGHT_SHARE]); or through black. Each camera's tilt-shift sheet is on a layer of
+## its own, left out of the other's.
 ##
 ## A pure function of show time ([method seen]): a render, a scrub and the live show see one shot at one moment. Which
 ## district and which street, and how far either way a turn is drawn, are the episode's number's - each entry taken once as the
@@ -69,6 +70,12 @@ const OVER_LAYER := -1
 ## How a camera takes over from the one before it, by its `transition`.
 enum Change { DISSOLVE, FLY, BLACK }
 const CHANGES := {"dissolve": Change.DISSOLVE, "fly": Change.FLY, "black": Change.BLACK}
+## The most of the turn it flies into that a flight takes to be gentle ([method EyeFlight.needs]), where it says less, and how
+## often its time is worked out anew, the shots at either end going on for longer as it does.
+const FLIGHT_SHARE := 0.5
+const FLIGHT_TRIES := 3
+## How many longer times are tried, up to the whole of that turn, for a flight that would turn back ([method _kept_round]).
+const FLIGHT_LONGER := 12
 
 var _mini: MiniatureSheet = null
 ## The shot a dissolve fades away: its viewport (the stage's world, drawn only while it shows), camera and sheet, and where it
@@ -142,6 +149,8 @@ class Taken:
 	## How long its turn is seen, its hand-over with it (s): what a pass goes its whole way in ([method timed]).
 	var lasts := 60.0
 	var glide := 0.0
+	## The longest its hand-over may take, whatever a flight needs (s): where the story moves ([member Cameras.Turns.overs]).
+	var over_most := INF
 	var change := Change.FLY
 	## How it flies to the next, where it does ([method flown]).
 	var flight: EyeFlight = null
@@ -513,6 +522,7 @@ static func taken_at(turns: Cameras.Turns, places: int, seed: int, box: AABB, st
 			seed,
 			box, streets, width))
 		if i > 0:
+			out[i - 1].over_most = turns.overs[i]
 			out[i - 1].glide = minf(out[i - 1].glide, turns.overs[i])
 	return out
 
@@ -529,9 +539,11 @@ static func timed(takes: Array[Taken], starts: Array, length: float) -> void:
 		k.lasts = maxf((float((starts[i + 1] as Array)[0]) + k.glide if i + 1 < starts.size() else length) - float(at[0]), 1.0)
 
 
-## Each of [param takes] that flies to the next told how ([EyeFlight]), over the land [param land] and the roofs of [param sky]
-## (either null for none; with [param band] a ribbon's, which is flown round, [method Skyline.meets]); the rest as [method seen]
-## takes them.
+## Each of [param takes] that flies to the next told how ([EyeFlight]) and given the time it needs to be gentle, as far as the
+## turn it flies into ([constant FLIGHT_SHARE]) and the story leave it ([method timed] first), never turning back between two that
+## go the same way round one thing while there is time not to ([method _kept_round]), over the land [param land] and the
+## roofs of [param sky] (either null for none; with [param band] a ribbon's, which is flown round, [method Skyline.meets]); the
+## rest as [method seen] takes them.
 static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, far := false, land: Landform = null,
 		sky: Skyline = null, band := false) -> void:
 	for i in range(1, starts.size()):
@@ -547,9 +559,47 @@ static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, f
 			return sky != null and b.y < sky.ground + (sky.top_at(b.x, b.z) - sky.ground) * SPIRES
 		if band:
 			blocked = func(a: Vector3, b: Vector3) -> bool: return sky != null and sky.meets(a, b, OVER_FLOWN)
-		going.flight = EyeFlight.planned(
-			func(u: float) -> EyeShot: return of_taken(since + u * going.glide, was, going, box, width, far, land),
-			func(u: float) -> EyeShot: return of_taken(since + u * going.glide, since, next, box, width, far, land), blocked)
+		var leaving := func(u: float) -> EyeShot: return of_taken(since + u * going.glide, was, going, box, width, far, land)
+		var coming := func(u: float) -> EyeShot: return of_taken(since + u * going.glide, since, next, box, width, far, land)
+		going.flight = EyeFlight.planned(leaving, coming, blocked)
+		var until := float((starts[i + 1] as Array)[0]) if i + 1 < starts.size() else since + next.lasts
+		var room := minf((until - since) * FLIGHT_SHARE, going.over_most)
+		for _n in FLIGHT_TRIES:
+			var longer := minf(going.flight.needs(leaving, coming), room)
+			if longer <= going.glide * 1.02:
+				break
+			_hand_over(going, longer)
+			going.flight = EyeFlight.planned(leaving, coming, blocked)
+		_kept_round(going, leaving, coming, blocked, minf(until - since, going.over_most))
+
+
+# Camera `k` handing over in `secs`, seen for as much longer or less.
+static func _hand_over(k: Taken, secs: float) -> void:
+	k.lasts += secs - k.glide
+	k.glide = secs
+
+
+# The flight of `going` from shot `leaving` to `coming` (each over its hand-over as it then is) kept from turning back where both
+# go the same way round one thing: given the least time, up to `most` (s), in which their own going round carries it there; else,
+# where `most` is time enough for it, flown on all the way round; else left as it is.
+static func _kept_round(going: Taken, leaving: Callable, coming: Callable, blocked: Callable, most: float) -> void:
+	var way := EyeFlight.both_round(leaving, coming)
+	if way == 0 or going.flight.turned_back(leaving, coming, way) <= EyeFlight.BACK:
+		return
+	var told := going.glide
+	for k: int in range(1, (FLIGHT_LONGER if most > told else 0) + 1):
+		_hand_over(going, lerpf(told, most, float(k) / FLIGHT_LONGER))
+		if EyeFlight.between(leaving.call(0.5), coming.call(0.5)).turned_back(leaving, coming, way) <= EyeFlight.BACK:
+			going.flight = EyeFlight.planned(leaving, coming, blocked)
+			return
+	# (as long as it can be, and sooner where it need not)
+	var round := EyeFlight.planned(leaving, coming, Callable(), way)
+	var secs := round.needs(leaving, coming) * EyeFlight.GENTLE / EyeFlight.ROUNDING
+	if most < told or secs > most:
+		_hand_over(going, told)
+		return
+	_hand_over(going, maxf(secs, told))
+	going.flight = EyeFlight.planned(leaving, coming, blocked, way)
 
 
 ## The cameras of [param list] that see a world with the ways through it [param passes] ([method Passes.of]), hung on a ribbon or
@@ -871,9 +921,10 @@ func after_advance(_delta: float) -> void:
 			_shown.fading = func(at: float) -> EyeShot:
 				return CirclingPart.seen(at, by, long, drawn, box, takes, wide, starts, far, land).away
 			for i in _starts.size():
+				_shown.overs.append(_takes[int((_starts[i - 1] as Array)[1])].glide if i > 0 else 0.0)
 				var entry := _takes[int((_starts[i] as Array)[1])].entry
 				if entry.has("flown"):
-					_shown.beside.append((entry["flown"] as Dictionary).merged({"span": spans[i]}))
+					_shown.beside.append((entry["flown"] as Dictionary).merged({"span": spans[i], "settled": _shown.settled(i)}))
 			for i in range(1, _starts.size()):
 				var going := _takes[int((_starts[i - 1] as Array)[1])]
 				if going.change != Change.FLY or going.glide <= 0.0:

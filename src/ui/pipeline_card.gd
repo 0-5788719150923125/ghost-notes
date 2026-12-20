@@ -26,9 +26,10 @@ class_name PipelineCard
 ## THE TALLY ON ITS BAR COUNTS EACH ROW ONCE, in the color it is listed in ([constant PipelineRow.TALLY]): made, to look at,
 ## failed, being made, not made yet; one there is none of is left out, and each says under the pointer which rows it is.
 ##
-## ONE LIST, with no headings in it: what is being made first, then what the app made by itself, then all that is made, what
-## there is to look at, what is not made yet, and what failed at the foot ([constant ORDER]), each in the order it is made in. Which section or group a
-## row is of is said on it, small, where there is more than one. It is never put in order again under the pointer.
+## ONE LIST, with no headings in it: what is being made first, then what the app made by itself, then all that is made, what there
+## is to look at, what is not made yet, and what failed at the foot ([constant ORDER]), each in the order it is made in. Which
+## section or group a row is of is said on it, small, where there is more than one. It is never put in order again under the
+## pointer.
 ##
 ## Generate: every section's missing work, top to bottom, each waiting for the one before ([method generate]): the words first,
 ## then what is made from them. Regenerate ([method regenerate]) is the same walk with each section's own made again at its turn,
@@ -38,7 +39,8 @@ class_name PipelineCard
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
 const BLURB := "Everything agents and tools make for this note, in one list. The button says what is going on, and what a press does when you point at it. A row's ⟳ makes that one thing again."
 ## Where a row stands in the list by its state, the lower first; one not here is with those that are made.
-const ORDER := {"running": 0, "queued": 0, "warm": 1, "made": 2, "missing": 4, "stale": 3, "unplaced": 3, "left_over": 3,
+const ORDER := {"running": 0, "queued": 0, "warm": 1, "idle": 1, "made": 2, "missing": 4, "stale": 3, "unplaced": 3,
+	"left_over": 3,
 	"found": 3,
 	"failed": 5}
 ## How tall the picture of an opened row's thing is.
@@ -702,7 +704,8 @@ func _add_row(section: PipelineSection, it: PipelineRow, of: String) -> void:
 	e.toggled.connect(func(on: bool) -> void:
 		_opened[at] = on
 		_show_line(at))
-	_rows[at] = {"section": section, "row": it, "glyph": glyph, "working": working, "name": name_l, "text": text, "redo": redo, "make": make,
+	_rows[at] = {"section": section, "row": it, "glyph": glyph, "working": working, "name": name_l, "text": text, "redo": redo,
+		"make": make,
 		"line": e, "lock": lock_b,
 		"edit": edit_b, "entry": e}
 	if e.open:

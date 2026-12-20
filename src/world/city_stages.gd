@@ -15,6 +15,9 @@ class_name CityStages
 ##   worked from where everything stands: boxes, glow, skyline, streets, how many.
 ## The show's clock ([ShowState]), the air and the sky are worked each time: quicker than opened.
 ##
+## A SCRIPT CHANGED REMAKES THE KINDS OF STAGE IT MAKES ([constant CALLS_NONE]): how copies are drawn leaves the land, the cliffs,
+## the props and where everything stands as they were.
+##
 ## HOW MANY COPIES THERE IS ROOM FOR is the one thing a row reads of every row before it. It is taken for its own `most` and
 ## checked after ([method _crowded]); a city so full that it is not is worked again with each row reading all before it.
 ##
@@ -26,19 +29,76 @@ const MOST_BYTES := 1024 * 1024 * 1024
 const FROM := "res://src/world/city_stages.gd"
 const MAKERS := ["DistributedPart", "Distribution", "InstancedProps", "TieredProps", "WorldTiers", "Props", "PropBuilds",
 	"PropMakes", "PropPart", "CutSolid", "FaceWords", "Motions", "MeshFaces", "MadeOf", "ScenePack", "SlabGround", "Movers",
-		"Bridging", "LevelGround", "Gathered", "Crags", "WallSpots", "HungCloth", "LineNet", "HungLines", "Grades", "Traffic",
+		"Bridging", "LevelGround", "Kerbside", "Gathered", "Crags", "WallSpots", "HungCloth", "LineNet", "HungLines", "Grades", "Traffic",
 			"MadeFigure", "WaysDrawn",
 			"Squares", "Approaches",
 		"Rides", "FormsDrawn", "RowLights", "Wanders", "Passes", "LivingFigures", "Cycled",
 	"RoadStrips", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights", "SkyField", "SkyLook", "AirField", "Routines"]
 const BESIDE := ["Rules", "Library", "ThingLibrary", "OrnamentLibrary", "Files", "FileWatch", "Workers", "Settings", "KeptStages",
-	"CodeStamp", "DistributionsCard", "RoutinesCard", "CrowdCard", "Format", "FormatPart", "ShowFeed", "Episode", "EpisodePlan"]
+	"CodeStamp", "SunAir", "Cloudscape", "PlacedRows", "LivingRows", "DistributionsCard", "RoutinesCard", "CrowdCard", "Format",
+		"FormatPart", "ShowFeed", "Episode", "EpisodePlan"]
+
+## What draws copies that stand, and nothing else: no stage but `drawn` calls one of these.
+const DRAW := ["TieredProps", "WorldTiers", "Movers", "Traffic", "LeggedWalk", "RowLights", "Wanders", "Cycled", "CityLights",
+	"LivingFigures", "MadeFigure"]
+## What lies under everything, or is worked from where it all stands.
+const UNDER := ["Undergrowth", "GroundEyes", "AxisSuns", "FormsDrawn", "FarShade", "Skyline", "SlabGround"]
+## What builds props.
+const BUILD := ["Props", "PropBuilds", "PropMakes", "PropPart", "CutSolid", "InstancedProps", "HungCloth", "LineNet", "HungLines",
+	"WallSpots", "Motions", "FaceWords", "Rides"]
+## A KIND OF STAGE IS KEYED BY THE CODE THAT MAKES IT: each kind (the first word of what it is made from) -> the classes it calls
+## nothing of, left out of its stamp. What is not named here is in every stage's, so a class left off costs a stage made again,
+## and one named wrongly would open an old one: name one only where no function of that kind's reaches it but to check what is
+## written. A stage reads others by their keys, so what it has of them is in its own already.
+const CALLS_NONE := {
+	"member": [DRAW, UNDER], "row": [DRAW, UNDER], "reach": [DRAW, UNDER],
+	"land": [DRAW, UNDER, BUILD], "far": [DRAW, UNDER, BUILD], "crags": [DRAW, UNDER, BUILD],
+	"drawn": [UNDER]}
 
 ## The most workers a city is built by (0: as many as there is room for).
 static var threads := 0
 ## What stands for the code in every key ("" the code itself): a test's, whose scripts may be saved while it runs.
 static var code_said := ""
 static var _code := CodeStamp.new(FROM, MAKERS, BESIDE)
+static var _codes := _stamps()         # kind of stage -> its own code's stamp
+
+
+## The stamp of each kind of stage that has one of its own ([constant CALLS_NONE]).
+static func _stamps() -> Dictionary[String, CodeStamp]:
+	var out: Dictionary[String, CodeStamp] = {}
+	for kind: String in CALLS_NONE:
+		out[kind] = CodeStamp.new(FROM, makers_of(kind), beside_of(kind))
+	return out
+
+
+## What the stamp of stages of [param kind] holds down through, and what it leaves out ([CodeStamp]).
+static func makers_of(kind: String) -> Array:
+	var none := beside_of(kind)
+	return MAKERS.filter(func(c: String) -> bool: return not none.has(c))
+
+
+static func beside_of(kind: String) -> Array:
+	var out: Array = BESIDE.duplicate()
+	for some: Array in CALLS_NONE.get(kind, []):
+		out.append_array(some)
+	return out
+
+
+## What a stage is made from ([param from], its kind first) with the code that makes its kind.
+static func _by_code(from: Array) -> Array:
+	if not code_said.is_empty():
+		return from
+	var stamp: CodeStamp = _codes.get(String(from[0]), _code)
+	var code := stamp.now()
+	return from + [code if not code.is_empty() else KeptStages.UNSURE]
+
+
+## The code this process runs taken note of, once its scripts are loaded, so that what is saved in the tree after leaves what it
+## keeps its own ([CodeStamp]). A worker's.
+static func hold() -> void:
+	_code.now()
+	for kind: String in _codes:
+		_codes[kind].now()
 
 
 ## One world being built: what [method DistributedPart.built] was handed, and what is worked from it before any stage.
@@ -98,7 +158,7 @@ static func built(said: Array, adds: Array, makes: Dictionary, role: String, tie
 
 
 static func store() -> KeptStages:
-	var g := KeptStages.new(DIR, _code.now() if code_said.is_empty() else code_said)
+	var g := KeptStages.new(DIR, code_said if not code_said.is_empty() else "by kind")
 	g.most = MOST_BYTES
 	# (with no display, the engine's stand-in for a rendering server loses count of what two threads make at once)
 	g.threads = threads if not DisplayServer.get_name() == "headless" else 1
@@ -124,12 +184,12 @@ static func _run(worlds: Array[World]) -> Dictionary:
 	var first: Array = []
 	for w in worlds:
 		for vk: String in w.members:
-			g.add("%smember:%s" % [w.at, vk], ["member", vk, w.seed, w.members[vk]], [], _member.bind(w, vk))
+			g.add("%smember:%s" % [w.at, vk], _by_code(["member", vk, w.seed, w.members[vk]]), [], _member.bind(w, vk))
 		if not w.land_spec.is_empty() and float(w.land_spec.get("flat", 0.0)) <= 0.0 and w.ribbon == null:
 			# (the city is what its own layouts stood: a wood over every tile is not where it ends)
 			var own := w.rows.filter(func(r: Dictionary) -> bool: return (r.get("tiles", []) as Array).is_empty())
 			_rows(g, w, "flat:", own, false)
-			g.add(w.at + "reach", ["reach"], own.map(func(r: Dictionary) -> String: return w.at + "flat:" + String(r["key"])),
+			g.add(w.at + "reach", _by_code(["reach"]), own.map(func(r: Dictionary) -> String: return w.at + "flat:" + String(r["key"])),
 				func(v: Dictionary) -> float: return DistributedPart.city_reach(_placed(v, w.at + "flat:", own)))
 			first.append(w.at + "reach")
 	var reach: Dictionary = g.run(first) if not first.is_empty() else {}
@@ -146,15 +206,15 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 	var band: Variant = (world as Dictionary).get("ribbon") if w.ribbon != null else null
 	var paved: Variant = (w.file as Dictionary).get("roads") if w.file is Dictionary else null
 	var courses: Variant = (w.file as Dictionary).get("courses") if w.file is Dictionary else null
-	g.add(w.at + "land", ["land", w.land_spec, w.seed, reach, w.tiles, courses, band, paved, _grown_rows(w, paved)], [],
+	g.add(w.at + "land", _by_code(["land", w.land_spec, w.seed, reach, w.tiles, courses, band, paved, _grown_rows(w, paved)]), [],
 		_land.bind(w, band, reach, paved))
-	g.add(w.at + "far", ["far"], [w.at + "land"], func(v: Dictionary) -> Array[Mesh]:
+	g.add(w.at + "far", _by_code(["far"]), [w.at + "land"], func(v: Dictionary) -> Array[Mesh]:
 		var land: Landform = v[w.at + "land"]["land"]
 		var out: Array[Mesh] = []
 		if land != null and land.ranges != null:
 			out = land.ranges.meshes(land, v[w.at + "land"]["ribbon"])
 		return out)
-	g.add(w.at + "crags", ["crags", courses], [w.at + "land"], func(v: Dictionary) -> Array[Mesh]:
+	g.add(w.at + "crags", _by_code(["crags", courses]), [w.at + "land"], func(v: Dictionary) -> Array[Mesh]:
 		var land: Landform = v[w.at + "land"]["land"]
 		var steep := DistributedPart.crags_of(land, w.courses, v[w.at + "land"]["ribbon"])
 		var out: Array[Mesh] = []
@@ -162,7 +222,7 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 			out = steep.meshes(land)
 		return out)
 	if not w.forms.is_empty():
-		g.add(w.at + "forms", ["forms", (world as Dictionary)["forms"], w.seed], [],
+		g.add(w.at + "forms", _by_code(["forms", (world as Dictionary)["forms"], w.seed]), [],
 			func(_v: Dictionary) -> Dictionary: return {"nodes": FormsDrawn.nodes(w.forms)})
 	_rows(g, w, "row:", w.rows, true)
 	var all: Array = [w.at + "land"]
@@ -179,17 +239,17 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 		if row.get("cycle") is Dictionary:
 			out.append_array(_members_of(w, row))
 		g.add(w.at + "drawn:" + key,
-			["drawn", w.tiers, w.tiles, w.seed, row,
-			LivingFigures.digest_of(DataPath.record(row.get("acts")))],
+			_by_code(["drawn", w.tiers, w.tiles, w.seed, row,
+			LivingFigures.digest_of(DataPath.record(row.get("acts")))]),
 			[w.at + "row:" + key, w.at + "land"]
 			+ _members_of(w, row) + _crossings(w, row).map(func(r: Dictionary) -> String: return w.at + "row:" + String(r["key"])),
 				_drawn.bind(w, row))
-	g.add(w.at + "ground", ["ground", w.sky, paved, w.seed, courses], all + [w.at + "crags"], _ground.bind(w, paved))
+	g.add(w.at + "ground", _by_code(["ground", w.sky, paved, w.seed, courses]), all + [w.at + "crags"], _ground.bind(w, paved))
 	if w.ribbon == null and not w.land_spec.is_empty():
-		g.add(w.at + "shade", ["shade", FarShade.PX], all, func(v: Dictionary) -> Dictionary:
+		g.add(w.at + "shade", _by_code(["shade", FarShade.PX]), all, func(v: Dictionary) -> Dictionary:
 			return FarShade.of(v[w.at + "land"]["land"], _placed(v, w.at + "row:", w.rows)))
 		out.append(w.at + "shade")
-	g.add(w.at + "seen", ["seen", world, w.tiles, DistributedPart.look_of(w.file)], all, _seen.bind(w))
+	g.add(w.at + "seen", _by_code(["seen", world, w.tiles, DistributedPart.look_of(w.file)]), all, _seen.bind(w))
 	return out
 
 
@@ -203,7 +263,8 @@ static func _rows(g: KeptStages, w: World, as_named: String, rows: Array, on_lan
 		needs.append_array(_members_of(w, row))
 		for k in reads:
 			needs.append(w.at + as_named + k)
-		g.add(w.at + as_named + key, ["row", row, w.seed, on_land, w.rows_read], needs, _place.bind(w, as_named, row, reads,
+		g.add(w.at + as_named + key, _by_code(["row", row, w.seed, on_land, w.rows_read]), needs,
+			_place.bind(w, as_named, row, reads,
 			on_land))
 		before.append(key)
 
@@ -346,6 +407,7 @@ static func _member(_v: Dictionary, w: World, vk: String) -> Dictionary:
 	var out := _slim(b, String(thing.get("name", "")))
 	if LevelGround.built(of["materials"]):
 		out["built"] = true
+		out["door"] = Kerbside.door_of(out["size"], out["copied"])
 	if bridge != null:
 		out["bridge"] = bridge
 	if holds.size() > 0:
@@ -385,6 +447,7 @@ static func _place(v: Dictionary, w: World, as_named: String, row: Dictionary, r
 		before.grown = v[w.at + "land"]["grown"]
 		before.bores = _bores(v, w)
 		before.forms = w.forms
+		before.paved = (w.file as Dictionary).get("roads") if w.file is Dictionary else null
 	for k in reads:
 		before.take(v[w.at + as_named + k])
 	var boxes := {}
@@ -394,6 +457,7 @@ static func _place(v: Dictionary, w: World, as_named: String, row: Dictionary, r
 			boxes[vk] = m["size"]
 			if m.has("built"):
 				boxes[LevelGround.TOLD + vk] = true
+				boxes[Kerbside.DOOR + vk] = m["door"]
 			if m.has("bridge"):
 				boxes[Bridging.TOLD + vk] = m["bridge"]
 			if m.has("fronts"):

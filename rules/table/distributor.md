@@ -255,12 +255,15 @@ Make the streets wide enough for what drives there: two ways of one lane with a 
 + `park`) across. What drives is a row laid `along` the streets with a routine that travels, its `lane` and `park` the roads'
 own, so that each keeps to its side and its lane. What stands parked is a row of its own, `along` the same streets with
 `edge` true and its `side` just inside the kerb, most places left empty by its `keep`, and only where the street is
-`wide` enough. Where slow things share a road with quick ones, give the slow members a lower `goes` and the routine `passes`: the
+`wide` enough. What stands by a road stands at the height of its paving by itself, whatever the land under it does: a building
+whose front faces one opens its door on the pavement, or on a paved way laid to it where it is set back up to 3 m, and a lamp, a
+pole or a parked car stands on top. Give none of them a `lift` for it. Name a building's door `door`, at its front. Where slow things share a road with quick ones, give the slow members a lower `goes` and the routine `passes`: the
 quick ones come up behind, wait, and go by when the other lane is clear. Lamps and trees go past the kerb, `edge` true and `side` above 0.
 
 ROUTINES are what goes on over and over, the whole episode long, each written once and used by its key. The file's `routines`
 is a list of runs, `{"use": "<a routine>", "of": "<a row's key>", "with": {...}}`: `of` the row whose copies do it (left out by
-one that belongs to the place, as bells do), `with` any of its numbers changed for this run. What one may do:
+one that belongs to the place, as bells do), `with` any of its numbers changed for this run. Bells ring the whole episode through, so
+ring them only where a tower of the place holds bells and the direction wants them heard. What one may do:
 {{#each routine_does}}
 - `{{key}}`: {{what}} {{fields}}
 {{/each}}
@@ -315,7 +318,11 @@ one with the layout `form`, its copies standing out from it, or in from the wall
 {{/each}}
 WAYS THROUGH, `world.passes`, where what matters is not seen from over the place: `{"only": true | false, "ways": [...]}`, four to six of
 them, each taking its turn from its `from`. Keep each slow, its path clear of everything that stands, and with one thing to look at. Two in a row that look at the same thing
-never dissolve into each other, which reads as a jump: the first flies to the second (its `transition`):
+never dissolve into each other, which reads as a jump: the first flies to the second (its `transition`). A way flown to opens well back and wide,
+so the camera draws out gently before it goes in. What the place is known
+for is held back, seen first about a third of the way in, and nothing before it gives it away: open looking away from it, backing in
+over the country round the place, and let the ways before it look across the place or low along the ground with it out of frame.
+With `only` true its crickets and birds are heard from the camera too, so a few of its ways go low among them:
 {{#each pass_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
@@ -396,7 +403,7 @@ AIR, `"<a field of air>"`:
 
 Or tiers written for this place, each some elements of the air by kind. Fog that should be heavy says the `most` it may hide, 0.6
 to 0.85 (one that does not is thinned under a sky); a morning's lies low over water and in the hollows (`low_fog`, `follows` 0 over a
-sea, 0.7 over land) and thick in its patches. Rain or snow all round the eye is `falling`: `{"what": "rain" | "snow", "amount" 0-1,
+sea, 0.7 over land) and thick in its patches; it falls into a crater by itself and pools on its floor. Rain or snow all round the eye is `falling`: `{"what": "rain" | "snow", "amount" 0-1,
 "near", "middle" and "far" 0-1 (drops close by, the air over the streets, curtains closing in), "patches" 0-1}`.
 
 SKIES, `"skies": [...]` beside them in `seen`: whole skies of cloud, each out to the horizon at a scale of its own, hung one behind

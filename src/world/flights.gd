@@ -19,7 +19,7 @@ class_name Flights
 ## the city, past where a camera circling it stands, and every leaving ends there.
 ##
 ## A world may be wider than any eye sees, so where the shots are known ahead some appearances are a crossing of the frame itself
-## ([method before_eye]).
+## ([method before_eye]). None comes into a shot before the eye has had it to itself a while ([method ShownShots.settled]).
 ##
 ## A flight ([Flight]) is a curve through waypoints in time - Hermite, its velocity at each waypoint the mean of the chords either
 ## side weighted by their times, so neither speed nor heading ever jumps - each leg timed by the pace it is flown at; or another's
@@ -443,6 +443,9 @@ const FAR_OFTENER := 2.0
 ## How often its size in the frame is asked over an appearance (s), and how far past the frame's sides still counts (half widths).
 const SIZED_EVERY := 0.5
 const SIZED_PAST := 1.3
+## How large in the frame a flier is noticed as it comes into it, and how often that is asked while a shot is new (s).
+const NOTICED := 0.06
+const NOTICED_EVERY := 0.2
 ## How many ways a crossing is tried before that stretch of the show goes without.
 const SHOWN_TRIES := 160
 ## One kept far off comes in from this much past the frame's side, its way free to climb, sink and come nearer between these
@@ -455,7 +458,8 @@ const FAR_DEEP := Vector2(0.85, 1.9)
 ## one side and out at the other, as large in it as [constant SHOWN_SIZE] says - wherever the eye is, so a world too wide to meet
 ## anything in by chance still shows what flies over it. At least one a show, and as often as they come ([constant SHOWN_ONE_IN]),
 ## spread over its [param length] seconds, drawn by [param seed]; never through what stands ([param sky], null for none). One kept
-## at a distance ([member Flier.seen]) has no appearance that would bring it nearer.
+## at a distance ([member Flier.seen]) has no appearance that would bring it nearer, and none has one that comes into a shot still
+## new ([method ShownShots.settled]).
 static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: ShownShots, seed: int, length: float,
 		sky: Skyline = null) -> Array[Appearance]:
 	var rate := 0.0
@@ -468,6 +472,7 @@ static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: Sho
 		return plan
 	var many := maxi(clampi(roundi(length * rate / SHOWN_ONE_IN), 1, SHOWN_MOST) - shots.beside.size(), 0)
 	var out := plan.filter(func(a: Appearance) -> bool: return not _too_near(a, fliers, shots) and not _through(a, fliers, sky))
+	out = out.filter(func(a: Appearance) -> bool: return not too_soon(a, fliers, shots))
 	var asked: Array[Appearance] = []
 	for row in shots.beside:
 		var r := RandomNumberGenerator.new()
@@ -491,7 +496,7 @@ static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: Sho
 		for _n in SHOWN_TRIES:
 			var lead := _leader(r, fliers)
 			var a := _crossing(shots, part, fliers[lead], lead, r, sky)
-			if a == null or not clear_of.call(a) or most > 0.0 and _largest(a, fliers, shots) > most:
+			if a == null or not clear_of.call(a) or too_soon(a, fliers, shots) or most > 0.0 and _largest(a, fliers, shots) > most:
 				continue
 			out = out.filter(func(b: Appearance) -> bool: return b.end < a.start or b.start > a.end)
 			out.append(a)
@@ -502,28 +507,42 @@ static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: Sho
 
 
 ## Flier [param f] (the [param k]th) beside the eye of [param shots] through the shot [param row] names ([member
-## ShownShots.beside]): in from its side, held a while where the frame shows it whole, going as the eye goes, then down and away
+## ShownShots.beside]): in from its side once the shot is settled, held a while where the frame shows it whole, going as the eye goes, then down and away
 ## toward its place, over what stands ([param sky], null for none).
 static func beside(shots: ShownShots, row: Dictionary, f: Flier, k: int, sky: Skyline) -> Appearance:
 	const STEPS := 20
-	# (in by this much of the shot, and gone on from this much; where it is held, in half widths and half heights)
+	# (in by this much of its way, and gone on from this much; where it is held, in half widths and half heights)
 	const HELD := Vector2(0.36, 0.56)
+	# (the most of the shot it takes from the frame's side to where it is held, and of what is left of the shot then)
+	const COMES := Vector2(0.25, 0.4)
 	const HOLDS := Vector2(0.34, 0.3)
 	var span: Vector2 = row["span"]
 	var side := float(row["side"])
 	var to: Vector3 = row["to"]
+	var enters := float(row["settled"])
+	# (how much of its way in is still out of the frame: its nose at the side at the end of that)
+	var hidden := 0.0
+	while hidden < HELD.x * 0.9:
+		var off := _aside(hidden / HELD.x)
+		if HOLDS.x + 1.35 * off - float(row["size"]) / (1.0 + 0.5 * off) <= 1.0:
+			break
+		hidden += 0.005
+	var comes := minf(minf((span.y - span.x) * COMES.x, (span.y - enters) * COMES.y),
+		(enters - span.x) * (HELD.x - hidden) / maxf(hidden, 0.01))
+	var held := enters + comes
+	var begins := held - comes * HELD.x / (HELD.x - hidden)
 	var flight := Flight.new()
 	for j in STEPS + 1:
-		var u := float(j) / STEPS
-		var at := lerpf(span.x, span.y, u)
+		var at := lerpf(begins, span.y, float(j) / STEPS)
+		var u := HELD.x * (at - begins) / (held - begins) if at < held else lerpf(HELD.x, 1.0, (at - held) / (span.y - held))
 		var s := shots.eye.call(clampf(at, span.x + 0.01, span.y - 0.01)) as EyeShot
 		var wide := wide_of(s, shots.aspect)
-		var away := 1.0 - u / HELD.x if u < HELD.x else 0.0
-		away = away * away * (1.5 - 0.5 * away)
+		var away := _aside(u / HELD.x)
 		var deep := f.length / (float(row["size"]) * 2.0 * wide) * (1.0 + 0.5 * away)
-		var rock := sin(u * TAU * 1.5)
+		var rocked := (at - span.x) / (span.y - span.x) * TAU
+		var rock := sin(rocked * 1.5)
 		var p := s.transform() * Vector3(side * (HOLDS.x + 1.35 * away + 0.05 * rock) * wide * deep,
-			(HOLDS.y + 0.25 * away + 0.04 * sin(u * TAU * 2.3)) * wide / shots.aspect * deep, -deep)
+			(HOLDS.y + 0.25 * away + 0.04 * sin(rocked * 2.3)) * wide / shots.aspect * deep, -deep)
 		var gone := maxf(u - HELD.y, 0.0) / (1.0 - HELD.y)
 		p = p.lerp(to, gone * gone * (2.0 - gone))
 		if sky != null:
@@ -537,14 +556,52 @@ static func beside(shots: ShownShots, row: Dictionary, f: Flier, k: int, sky: Sk
 		flight.vels[j] = (flight.points[b] - flight.points[a]) / (flight.times[b] - flight.times[a])
 	_bend_through(flight)
 	flight.tracks = PackedStringArray(["beside"])
-	flight.track_times = PackedFloat32Array([span.x])
+	flight.track_times = PackedFloat32Array([begins])
 	flight.gone = span.y + 3.0
 	var out := Appearance.new()
 	out.routine = "beside"
-	out.start = span.x - 1.0
+	out.start = begins - 1.0
 	out.end = flight.gone
 	out.flights[k] = flight
 	return out
+
+
+# How far aside of where it is held one beside the eye still is (1 to 0), `x` of its way in gone: easing to it.
+static func _aside(x: float) -> float:
+	var left := clampf(1.0 - x, 0.0, 1.0)
+	return left * left * (1.5 - 0.5 * left)
+
+
+## Whether any of [param fliers] comes into the frame of [param shots] in [param a] while a shot is still new ([method
+## ShownShots.settled]), large enough to be noticed; one the eye had in view already only goes on.
+static func too_soon(a: Appearance, fliers: Array[Flier], shots: ShownShots) -> bool:
+	for k: int in a.flights:
+		var flight := a.flights[k] as Flight
+		var long := fliers[k].length
+		for i in shots.spans.size():
+			var until := minf(shots.settled(i), minf(flight.gone, a.end))
+			var t := maxf(shots.spans[i].x, maxf(a.start, 0.0))
+			if t >= until:
+				continue
+			var was := t > a.start and t > 0.05 and _noticed(flight, long, shots, t - 0.05)
+			while t < until:
+				var now := _noticed(flight, long, shots, t)
+				if now and not was:
+					return true
+				was = now
+				t += NOTICED_EVERY
+	return false
+
+
+# Whether `flight`'s flier, `long` (m), is in the frame at `t` (s) and large enough there to be noticed.
+static func _noticed(flight: Flight, long: float, shots: ShownShots, t: float) -> bool:
+	var s := shots.eye.call(t) as EyeShot
+	var p := flight.at(t)
+	if size_seen(p, long, s, shots.aspect) < NOTICED:
+		return false
+	var q := s.transform().affine_inverse() * p
+	var wide := wide_of(s, shots.aspect)
+	return q.z >= 0.0 or absf(q.x) < -q.z * wide + long * 0.5 and absf(q.y) < -q.z * wide / shots.aspect + long * 0.5
 
 
 # Whether any of [param fliers] would fly through the band of a world bent onto one ([method Skyline.meets]) in [param a].
@@ -621,9 +678,8 @@ static func _crossing(shots: ShownShots, part: Vector2, f: Flier, k: int, r: Ran
 	var past := FAR_PAST if f.seen > 0.0 else SHOWN_PAST
 	var own_time := past * f.length / size / maxf(f.speed, 0.02)
 	var least := clampf(own_time * 0.5, SHOWN_TIME.x, SHOWN_TIME.x * SHOWN_SIZE / size) if f.seen > 0.0 else SHOWN_TIME.x
-	for s in shots.spans:
-		# (a shot still coming out of the one before it is not yet its own)
-		var own := Vector2(maxf(s.x + 1.0, part.x), minf(s.y, part.y))
+	for i in shots.spans.size():
+		var own := Vector2(maxf(shots.settled(i), part.x), minf(shots.spans[i].y, part.y))
 		if own.y - own.x >= least:
 			fits.append(own)
 			weights.append(own.y - own.x)

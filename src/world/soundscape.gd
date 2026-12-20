@@ -525,18 +525,20 @@ static func of_table(table: Dictionary, seed: int) -> Dictionary:
 
 ## Where a set described as [param table] is heard from [param seed] ([method of_table]), as a reading lays it under its voice.
 ## ([param _own], the episode's own rows, say nothing of a set's.) Keyed by what is heard, never by the file: a prop set aside or
-## a cloth changed is the same place.
-static func place_of(table: Variant, seed: int, _own: Dictionary = {}) -> ReadingBed.Place:
+## a cloth changed is the same place. [param earshot]: what lives there heard from the camera ([Earshot]), null for none.
+static func place_of(table: Variant, seed: int, _own: Dictionary = {}, _length := 0.0, earshot: Earshot = null) \
+		-> ReadingBed.Place:
 	var made := of_table(table as Dictionary, seed) if table is Dictionary else {}
 	# (the wind's eddies are a noise made from the seed: as an object they would be told by an id, another at every launch)
 	var told := made.duplicate()
 	if told.get("wind") is Dictionary:
 		told["wind"] = (told["wind"] as Dictionary).duplicate()
 		(told["wind"] as Dictionary).erase("eddies")
-	var place := ReadingBed.Place.new("table|%s" % JSON.stringify([told, seed]).sha256_text().left(16))
+	var place := ReadingBed.Place.new("table|%s" % JSON.stringify([told, seed]).sha256_text().left(16)
+		+ ("|from " + earshot.key if earshot != null else ""))
 	if not made.is_empty() and not (made["sound"] as Dictionary).is_empty():
 		place.make = func(rate: int, t0: float) -> SoundBed:
-			return Soundscape.new(made["sound"], made["wind"], seed, rate, t0, made["ride"])
+			return Soundscape.new(made["sound"], made["wind"], seed, rate, t0, made["ride"], earshot)
 	return place
 
 
@@ -751,8 +753,9 @@ var _duck := 0.0
 ## [param wind] ([method Winds.plan], or `{}`) and the ride [param ride] ([method Rides.plan], or `{}`), at
 ## [param sample_rate], its first sample at show time [param t0]. [param seed] makes the same place sound
 ## the same every time it is played.
-func _init(sound: Dictionary, wind: Dictionary, seed: int, sample_rate: int, t0 := 0.0, ride := {}) -> void:
-	_synth = SynthPlace.new(sound, wind, seed, sample_rate, t0, ride)
+func _init(sound: Dictionary, wind: Dictionary, seed: int, sample_rate: int, t0 := 0.0, ride := {},
+		earshot: Earshot = null) -> void:
+	_synth = SynthPlace.new(sound, wind, seed, sample_rate, t0, ride, earshot)
 
 
 ## Whether there is anything to hear.

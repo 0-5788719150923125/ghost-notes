@@ -12,6 +12,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - What a hand puts round the scene is heard in the place: a sea beside the field's sounds, its insects in place of the field's
 ##   (control: an element set aside changes nothing), and the field keeps its own wind.
 ## - Static, a hum, drips and creaks are heard: a place of each alone makes sound (control: a place of nothing makes no bed).
+## - NOTHING IS HEARD THAT IS NOT LISTED: every part a place sounds is an element's, a part of the field listed, or a listed
+##   routine's; one set aside is not heard, and one set louder is (control: the rest as they were).
 
 
 func _init() -> void:
@@ -21,6 +23,7 @@ func _init() -> void:
 	_heard()
 	_placed()
 	_sounding()
+	_listed()
 	print("sound_field_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -130,3 +133,23 @@ func _sounding() -> void:
 		unsteady.append(off / maxf(mean, 1e-9))
 	_ok(unsteady[1] < unsteady[0], "800 winds are steadier than 2: %.3f beside %.3f" % [unsteady[1], unsteady[0]])
 	_ok(Soundscape.place_of({"sound": {}}, 2).bed(22050, 0.0) == null, "THE CONTROL: a place of nothing makes no bed")
+
+
+func _listed() -> void:
+	var file := {"distributions": [], "routines": [{"use": "great_bells"}], "heard": {"sounds": "sounds_night"}}
+	for seed: int in 6:
+		var names := SoundField.listed(file, seed).map(func(r: Dictionary) -> String: return "bells" if r.has("run") else String(r["part"]))
+		var unsaid := SoundField.sounds_of(file, seed).keys().filter(func(k: String) -> bool:
+			return Soundscape.LAYERS.has(k) and not names.has(k))
+		_ok(unsaid.is_empty() and names.has("bells"), "all that is heard is listed, its bells too (%s; not: %s)"
+			% [names, unsaid])
+	var was := SoundField.sounds_of(file, 1)
+	var first: String = SoundField.listed(file, 1)[0]["part"]
+	var off := SoundField.sounds_of(file, 1, {SoundField.TUNED: {first: {"on": false}}})
+	_ok(was.has(first) and not off.has(first) and off.size() == was.size() - 1, "%s set aside is not heard, the rest is" % first)
+	var loud := SoundField.sounds_of(file, 1, {SoundField.TUNED: {first: {"level": 6.0}}})
+	var at := func(s: Dictionary) -> float: return float((Soundscape.layers_of(s, first)[0] as Dictionary).get("volume", 0.0))
+	_ok(is_equal_approx(at.call(loud), at.call(was) + 6.0), "...and louder by what it is set")
+	var ring := SoundField.listed(file, 1).filter(func(r: Dictionary) -> bool: return r.has("run"))
+	var key: String = (ring[0]["run"] as Routines.Run).key
+	_ok(not SoundField.sounds_of(file, 1, {Routines.TUNED: {key: {"on": false}}}).has("bells"), "a bell set aside does not ring")

@@ -1026,8 +1026,7 @@ def layout_block(link_prefix: str = "") -> List[str]:
 
 
 def research_block() -> str:
-    """The README's way to the papers of research/: each by its name and what it claims (its first words in italics), under it
-    the newest piece its portfolio has a picture of, small, the same one its page shows first ([Portfolio])."""
+    """The README's way to the papers of research/: each by its name and what it claims (its first words in italics)."""
     out = []
     for paper in sorted((ROOT / "research").glob("*.md")):
         text_ = paper.read_text()
@@ -1036,12 +1035,6 @@ def research_block() -> str:
         href = f"research/{paper.name}"
         said = " ".join(claim.group(1).split()).rstrip(".") if claim else ""
         out.append(f"**Research:** [{title.group(1) if title else paper.stem}]({href})" + (f" - {said}." if said else ""))
-        kept = paper.with_suffix("") / "portfolio.json"
-        pieces = json.loads(kept.read_text())["pieces"] if kept.exists() else []
-        if pieces:
-            last = pieces[-1]
-            out.append(f'<p align="center"><a href="{href}"><img src="research/{paper.stem}/{last["file"]}" width="130" '
-                       f'alt="{last["title"]}"></a><br><sub>{last["title"]}</sub></p>')
     return "\n\n".join(out)
 
 

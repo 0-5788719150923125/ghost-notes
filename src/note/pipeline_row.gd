@@ -23,6 +23,8 @@ const STATES := {
 	"none": {"label": "Nothing to make", "glyph": "–", "blurb": "This note has nothing here to make: left out of the count."},
 	"on_demand": {"label": "On demand", "glyph": "○",
 		"blurb": "Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count."},
+	"idle": {"label": "Idle", "glyph": "○",
+		"blurb": "The app makes it by itself, piece by piece, and is between two or has not begun: not ready yet, and left out of the count."},
 	"warm": {"label": "Ready", "glyph": "●",
 		"blurb": "Made ahead by the app itself so Play need not wait ([WarmUp]): left out of the count."},
 	"found": {"label": "Found", "glyph": "⚠", "tally": "look",

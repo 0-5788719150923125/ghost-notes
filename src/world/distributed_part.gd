@@ -662,6 +662,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 		boxes[vk] = b["size"]
 		if LevelGround.built(sp["materials"]):
 			boxes[LevelGround.TOLD + vk] = true
+			boxes[Kerbside.DOOR + vk] = Kerbside.door_of(b["size"], InstancedProps.meshes_of(b))
 		if v.has("crosses"):
 			boxes[Bridging.TOLD + vk] = Bridging.told_of(b["size"], InstancedProps.meshes_of(b), thing.get("bridge"))
 		var holds := LineNet.holds_of(thing.get("holds"), b)
@@ -684,7 +685,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 		ribbon.sides = land.sides(ribbon.from, ribbon.to, Ribbon.SIDES)
 	var forms := RoundForm.of((world as Dictionary).get("forms") if world is Dictionary and problems.is_empty() else null, seed)
 	var placed := Distribution.work(rows, boxes, seed, land, tiles, thin, sets, courses, ribbon.strip() if ribbon != null
-		else Rect2(), grown, grades.bores, forms)
+		else Rect2(), grown, grades.bores, forms, (file as Dictionary).get("roads") if file is Dictionary else null)
 	if ribbon != null:
 		for i in placed.size():
 			for vk: String in placed[i].copies:

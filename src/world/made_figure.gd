@@ -17,6 +17,8 @@ class_name MadeFigure
 
 ## How much of its end is eased into its beginning.
 const SEAM := 0.3
+## How far the shoulders of one hang from where they are modeled, level (radians); the arms hang as they did.
+const SLOPES := 0.3
 
 
 ## Figure [param d] (a file of data/living/ with what it `is` under it): its spec `made`, some of its pieces left out
@@ -63,6 +65,10 @@ static func _posed(who: LivingFigures.Figure, turns: Dictionary, rest: Dictionar
 	var all := turns.duplicate()
 	for hand: String in ["hand_l", "hand_r"]:
 		all.merge(FigureBody.hand_turns("relaxed", hand))
+	for side: String in ["_l", "_r"]:
+		var down := Quaternion(Vector3.BACK, -SLOPES if side == "_l" else SLOPES)
+		all["shoulder" + side] = (all.get("shoulder" + side, Quaternion.IDENTITY) as Quaternion) * down
+		all["upper_arm" + side] = down.inverse() * (all.get("upper_arm" + side, Quaternion.IDENTITY) as Quaternion)
 	var own: Array[Quaternion] = []
 	for nm in who.names:
 		own.append(all.get(nm, Quaternion.IDENTITY))

@@ -8,7 +8,11 @@ class_name FogLayers
 ##
 ## A layer lies on a floor - its region's ([method Effects._info]), raised by `lift` - and where its host hands a land (`stage`
 ## `land`: `{image, rect, low, high}`, its heights in meters over a rectangle, [Landform]) it rides that land as far as `follows`
-## says: 1 a sheet over hill and hollow alike, 0 a level the hills rise out of; land sunk under its region's floor it fills. It
+## says: 1 a sheet over hill and hollow alike, 0 a level the hills rise out of. FOG FALLS INTO A HOLE: where the land is sunk under
+## its region's floor a layer that lies on it fills a shallow hollow level and sinks into a deep one, lying on its floor about
+## [constant POOL] of its own depths deep ([method sunk]) with a thin haze from there up to the rim ([constant HAZE]), its
+## patches closed up ([constant CLOSED]); one hung
+## over the land (its `lift`) stays where it hangs. It
 ## thins toward its top as `settle` says ([method Effects.fog_layer]), is cut into patches and swirls by its curve ([constant
 ## Effects.FOG_SHAPES]), drawn into falling streaks by `fall` (rain seen from far off), carried by its own gusting wind ([method
 ## Effects.fog_run]) and fades past its `reach` (none: as far as the land or its region goes). It is seen in its color under the
@@ -39,6 +43,15 @@ const LATTICE := 32
 static var _lattice: ImageTexture3D = null
 ## How far a line of sight that meets nothing is followed (m).
 const FAR := 60.0
+## How deep fog pools in a hole far deeper than it, in its own depths; and how much hangs in the hole over the pool, a share of
+## the layer at its thickest, spread however far it is up to the rim.
+const POOL := 2.5
+const HAZE := 0.05
+## How thick a pool is, a share of the layer at its thickest: deeper and with fewer gaps, it hides up to about twice what the layer
+## does, and what stands on the floor still shows.
+const THINNED := 0.07
+## How much of the gaps between its patches close where it has pooled.
+const CLOSED := 0.7
 ## A layer's fastest own wind (m/s, at `wind` 1).
 const WIND := 0.08
 ## What a layer can be told, each `Vector3(default, least, most)`: how far above its floor it lies (m) and how high it reaches
@@ -152,6 +165,10 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 	mat.set_shader_parameter("lattice_size", float(LATTICE))
 	mat.set_shader_parameter("count", n)
 	mat.set_shader_parameter("steps", STEPS)
+	mat.set_shader_parameter("pool", POOL)
+	mat.set_shader_parameter("haze", HAZE)
+	mat.set_shader_parameter("thinned", THINNED)
+	mat.set_shader_parameter("closed", CLOSED)
 	mat.set_shader_parameter("far_reach", FAR)
 	mat.set_shader_parameter("band", band)
 	mat.set_shader_parameter("cover", cover)
@@ -275,6 +292,21 @@ static func thickest(density: float, height: float, settle: float, shape: String
 	var hides := 0.95 * clampf(density, 0.0, 1.0)
 	return -log(1.0 - hides) / maxf(height, 0.005) / Effects.fog_profile(settle) \
 		/ float((Effects.FOG_SHAPES[shape] as Dictionary)["fill"])
+
+
+## How far a layer [param height] deep (m), its floor [param lift] over its region's, sinks where the land lies [param hollow]
+## under that (m): next to nothing in a shallow hollow, which it fills, and in a deep one all but [constant POOL] of its depths.
+## The less of it the higher it hangs, none from its own depth up; what falls as streaks by [param fall] is not lying there.
+static func sunk(hollow: float, height: float, lift := 0.0, fall := 0.0) -> float:
+	if hollow <= 0.0:
+		return 0.0
+	var pool := POOL * maxf(height, 0.005)
+	return (hollow - pool * (1.0 - exp(-hollow / pool))) * lies(height, lift) * (1.0 - fall)
+
+
+## How much a layer [param height] deep whose floor is [param lift] over its region's (m) lies on the land: 1 on it, 0 hung over it.
+static func lies(height: float, lift: float) -> float:
+	return 1.0 - smoothstep(0.0, maxf(height, 0.005), lift)
 
 
 ## The shader's thickness of a layer at [param up] of its height (0 its floor, 1 its top; below 0 a hollow under the level it

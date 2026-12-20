@@ -12,8 +12,10 @@ const FILE := {"distributions": [
 	{"key": "boats", "members": [{"thing": "member"}], "layout": {"use": "one"}},
 	{"key": "crows", "members": [{"thing": "member"}], "layout": {"use": "one"}},
 	{"key": "gulls", "members": [{"thing": "member"}], "layout": {"use": "one"}},
-	{"key": "deer", "members": [{"thing": "figure_room"}], "layout": {"use": "one"}, "acts": {"figure": "deer", "does": {"grazes": 2}}}],
-	"routines": [{"use": "river_traffic", "of": "boats"}, {"use": "birds_roosting", "of": "crows"}, {"use": "birds_wheeling", "of": "gulls"}]}
+	{"key": "deer", "members": [{"thing": "figure_room"}], "layout": {"use": "one"},
+		"acts": {"figure": "deer", "does": {"grazes": 2}}}],
+	"routines": [{"use": "river_traffic", "of": "boats"}, {"use": "birds_roosting", "of": "crows"},
+		{"use": "birds_wheeling", "of": "gulls"}]}
 
 
 func _init() -> void:

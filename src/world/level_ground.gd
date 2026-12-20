@@ -9,7 +9,7 @@ class_name LevelGround
 ## A spot is as good a place as the one it left: dry, no nearer a course than it was unless clear of it, on the same side of a
 ## crater's rim, and no other of its row there.
 ##
-## WHAT MUST: every copy whose thing is built ([method built]: nothing of it grows), of a row laid over open ground with no
+## WHAT MUST: every copy whose thing is built ([method built]: it does not grow), of a row laid over open ground with no
 ## thought of it ([constant OPEN]), and any row that writes `level` ([constant Distribution.ROW]). What is laid along a street or
 ## a wall, on a plot, or goes about stands where that put it.
 ##
@@ -51,14 +51,21 @@ static func of(row: Dictionary, on_land: Landform, lines: Array[Courses.Line]) -
 	return out
 
 
-## Whether a thing of materials [param materials] is built: none of them grows.
+## Whether a thing of materials [param materials] is built. What grows is made of `plant` and at most one kind of thing beside it:
+## a trunk's wood, the earth of a bed. Walls, doors and windows under a roof of thatch are built.
 static func built(materials: Variant) -> bool:
 	if not materials is Dictionary:
 		return false
+	var grows := false
+	var beside := {}
 	for m: Variant in (materials as Dictionary).values():
-		if m is Dictionary and String((m as Dictionary).get("kind", "")) == "plant":
-			return false
-	return not (materials as Dictionary).is_empty()
+		if m is Dictionary:
+			var kind := String((m as Dictionary).get("kind", ""))
+			if kind == "plant":
+				grows = true
+			else:
+				beside[kind] = true
+	return not (materials as Dictionary).is_empty() and (not grows or beside.size() > 1)
 
 
 ## How far the ground falls under a footprint [param w] by [param d] (cm) at [param at], turned [param yaw] degrees, a share of

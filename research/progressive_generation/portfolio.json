@@ -2,7 +2,7 @@
 	"pieces": [
 		{
 			"facts": {
-				"Copies placed": "about 7,800",
+				"Copies placed": "about 7,700",
 				"Rows written": "13 KB"
 			},
 			"file": "001_dystopia.webp",
@@ -17,8 +17,8 @@
 		},
 		{
 			"facts": {
-				"Copies placed": "about 79,600",
-				"Rows written": "79 KB"
+				"Copies placed": "about 91,200",
+				"Rows written": "91 KB"
 			},
 			"file": "002_arcadia_bay.webp",
 			"from": {

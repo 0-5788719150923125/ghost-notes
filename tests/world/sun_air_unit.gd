@@ -3,6 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## Sun rays and rainbows (src/world/sun_air.gd): a unit of tests/world/world_units_check.gd (`-- --only=sun_air_unit`)
 ##
 ## - The Environment's two are read with their dials, one set aside is not (the control), and the shader is told them.
+## - A rainbow nobody dialed is one alone, its rain past a town's far edge, however it is rolled; a second is asked for.
 ## - A rainbow stands over the land only under a low sun.
 ## - What an episode says of them is read as the card's is, and what it may not say is said.
 ## - A format that shows them has the part they name.
@@ -24,6 +25,12 @@ func _init() -> void:
 	SunAir.tell(mat, {}, bow, 0.1)
 	_ok(float(mat.get_shader_parameter("rays")) == 0.0 and float(mat.get_shader_parameter("bow")) == 0.7,
 		"rays taken off are none")
+	for seed in range(1, 21):
+		var plain := Surroundings.sanitize({"elements": [{"kind": "rainbow", "seed": seed}]})
+		var dials := SunAir.dials_of(plain, SunAir.BOW)
+		_ok(float(dials["second"]) == 0.0 and float(dials["rain"]) >= 1.5, "one alone, far off, rolled from %d" % seed)
+	_ok(float(SunAir.said({"rainbow": {}})["rainbow"]["second"]) == 0.0, "an episode's is one alone")
+	_ok(float(SunAir.said({"rainbow": {"second": 0.6}})["rainbow"]["second"]) == 0.6, "CONTROL: a second asked for is there")
 	var look := SkyLook.new()
 	look.sun_height = deg_to_rad(8.0)
 	_ok(absf(SunAir.bow_top(look) - 34.4) < 0.01, "a low sun's stands high: %.1f" % SunAir.bow_top(look))

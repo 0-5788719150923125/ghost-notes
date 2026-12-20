@@ -6,6 +6,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A layer of a density hides that share of what is under it looked straight down through its depth, whatever its depth and
 ##   however low it lies (control: twice as deep at one thickness hides more).
 ## - Its thickness is whole below its floor (a hollow it fills), none over its top and past its reach.
+## - Fog on the land fills a shallow hollow level, and sinks into a deep hole to lie on its floor a few of its depths deep, the
+##   same however deep the hole (control: a layer hung over the land, and a falling one, sink nowhere).
 ## - Built, it is one node drawing every layer, its heights spanning the land it rides; its wind carries it as the show goes
 ##   (control: still air carries it nowhere); the Environment's Low fog, Clouds and Showers become layers.
 
@@ -14,6 +16,7 @@ func _init() -> void:
 	_sanitized()
 	_hides()
 	_profile()
+	_sinks()
 	_built()
 	print("fog_layers_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -52,6 +55,22 @@ func _profile() -> void:
 		and FogLayers.thick(10.0, 0.3, 0.7, 1.0, 0.0) == 0.0 and FogLayers.thick(10.0, 0.9, 0.9)
 			< FogLayers.thick(10.0, 0.1, 0.9),
 		"whole below its floor, none over its top or past its reach, thinner toward its top")
+
+
+func _sinks() -> void:
+	_ok(FogLayers.sunk(0.0, 0.13) == 0.0 and FogLayers.sunk(0.05, 0.13) < 0.005,
+		"level ground and a shallow hollow: it lies level (%.4f m)" % FogLayers.sunk(0.05, 0.13))
+	var pools: Array[float] = []
+	for hollow: float in [2.0, 5.0]:
+		pools.append(hollow - FogLayers.sunk(hollow, 0.13))
+	_ok(absf(pools[0] - FogLayers.POOL * 0.13) < 0.01 and absf(pools[1] - pools[0]) < 0.01,
+		"a deep hole: it lies %.2f m over its floor, however deep" % pools[0])
+	var falls := true
+	for i in 100:
+		falls = falls and FogLayers.sunk(float(i + 1) * 0.05, 0.13) >= FogLayers.sunk(float(i) * 0.05, 0.13)
+	_ok(falls, "never less for a deeper one")
+	_ok(FogLayers.sunk(2.0, 0.13, 0.4) == 0.0 and FogLayers.sunk(2.0, 0.13, 0.0, 1.0) == 0.0,
+		"THE CONTROL: hung over the land, or falling, it sinks nowhere")
 
 
 func _built() -> void:

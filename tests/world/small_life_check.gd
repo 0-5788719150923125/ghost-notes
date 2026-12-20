@@ -13,6 +13,9 @@ extends "res://tests/probe_case.gd"
 ## - a high camera sees no squirrel;
 ## - a flock is the same picture at one moment whenever it is come to, more of them cover more, and one that splits is at times
 ##   far wider than one that never does;
+## - a flock at rest (shaders/roost.gdshaderinc, as [Movers] hands it its numbers) goes up at one alarm and comes down each bird
+##   in its own time, however close together they sit, and all are down before the next alarm (control: birds that share one
+##   number and one place come down as one);
 ## - on a ribbon, from a camera laid on it as it is, a squirrel, a beetle and static are where they would be on the level ground
 ##   it was bent from, upside down on a loop too, and none is past its edge (control: another stretch has others);
 ## - on a slab with no land they stand at its top and none is past its end (control: told of no end, there are).
@@ -68,6 +71,7 @@ func _run() -> void:
 		await _creatures(kind)
 	await _static()
 	await _flock()
+	await _roost()
 	await _ribbon()
 	await _slab()
 	print("small_life_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -293,6 +297,105 @@ func _alike(a: Image, b: Image, give := 12) -> float:
 					break
 			met += int(found)
 	return float(met) / float(maxi(all, 1))
+
+
+## Whether each of [constant BIRDS] birds (across) is up at each moment of one round (down), as the shader of a flock at rest has it:
+## [param ground] (m) the side of the ground they sit on, 0 all in one place and of one number.
+const BIRDS := 128
+const MOMENTS := 1024
+const ROOST := """shader_type canvas_item;
+#include "res://shaders/roost.gdshaderinc"
+uniform float ground = 16.0;
+void fragment() {
+	int who = int(FRAGCOORD.x);
+	float mine = ground > 0.0 ? lcell(who, 1, 5u) : 0.5;
+	vec3 home = vec3(patch_wide * 0.4 + lcell(who, 2, 5u) * ground, 0.0, patch_wide * 0.3 + lcell(who, 3, 5u) * ground);
+	float up;
+	roosting(home, mine, (3.0 - dice(0.0, 0.0) + UV.y) * every, up);
+	COLOR = vec4(vec3(up), 1.0);
+}
+"""
+
+
+func _rounds(row: Dictionary, ground: float) -> Image:
+	var view := SubViewport.new()
+	view.size = Vector2i(BIRDS, MOMENTS)
+	view.disable_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = ROOST
+	mat.set_shader_parameter("ground", ground * 0.01)
+	for k: String in ["every", "aloft"]:
+		mat.set_shader_parameter(k, float(row[k]))
+	for k: String in ["height", "wheel", "spread"]:
+		mat.set_shader_parameter(k, float(row[k]) * 0.01)
+	mat.set_shader_parameter("patch_wide", float(row["patch"]) * 0.01)
+	var all := ColorRect.new()
+	all.size = Vector2(BIRDS, MOMENTS)
+	all.material = mat
+	view.add_child(all)
+	add_child(view)
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	var img := view.get_texture().get_image()
+	view.queue_free()
+	return img
+
+
+## When each bird of [param img] leaves and when it is down (s), in order, rounds of [param every] seconds: `[left, down]`.
+func _left_and_down(img: Image, every: float) -> Array[PackedFloat32Array]:
+	var left := PackedFloat32Array()
+	var down := PackedFloat32Array()
+	for x in BIRDS:
+		var first := -1
+		var last := -1
+		for y in MOMENTS:
+			if img.get_pixel(x, y).r > 0.5:
+				first = y if first < 0 else first
+				last = y
+		left.append(float(first) / MOMENTS * every)
+		down.append(float(last) / MOMENTS * every)
+	left.sort()
+	down.sort()
+	return [left, down]
+
+
+## The most of [param moments] (in order) within a second of one another, as a share.
+func _at_once(moments: PackedFloat32Array) -> float:
+	var most := 0
+	for i in moments.size():
+		var k := i
+		while k < moments.size() and moments[k] < moments[i] + 1.0:
+			k += 1
+		most = maxi(most, k - i)
+	return float(most) / moments.size()
+
+
+func _roost() -> void:
+	# (and one whose rounds follow as close as a routine may ask)
+	var rows := {"hurried": {"every": 6.0, "aloft": 15.0, "patch": 120.0, "height": 20.0, "wheel": 30.0, "spread": 10.0}}
+	for use: String in ["birds_feeding", "birds_roosting"]:
+		rows[use] = JSON.parse_string(FileAccess.get_file_as_string("res://data/routines/%s.json" % use))
+	for use: String in rows:
+		var row: Dictionary = rows[use]
+		var every := float(row["every"])
+		var img: Image = await _rounds(row, 16.0)
+		var told := _left_and_down(img, every)
+		var settled := true
+		for x in BIRDS:
+			settled = settled and img.get_pixel(x, MOMENTS - 1).r < 0.1
+		_ok(told[0][0] >= 0.0 and settled, "%s: all go up, and all are down before the next alarm" % use)
+		if use == "hurried":
+			continue
+		var took := told[0][BIRDS - 1] - told[0][0]
+		var over := told[1][BIRDS * 9 / 10] - told[1][BIRDS / 10]
+		print("  %s: off within %.1f s, down over %.1f s (the middle eight tenths), at most %.0f%% in one second"
+			% [use, took, over, _at_once(told[1]) * 100.0])
+		_ok(took > 0.5 and took < 3.5, "%s: one alarm puts them all up, not at one instant (%.1f s)" % [use, took])
+		_ok(over > 2.5 and _at_once(told[1]) < 0.4, "%s: they come down each in its own time (%.1f s)" % [use, over])
+		var one := _left_and_down(await _rounds(row, 0.0), every)
+		_ok(_at_once(one[1]) == 1.0, "THE CONTROL: %s of one number in one place come down as one" % use)
 
 
 func _ribbon() -> void:

@@ -9,13 +9,16 @@ class_name ShownShots
 var spans := PackedVector2Array()
 ## `(t: float) -> EyeShot`: the eye at show time `t`.
 var eye := Callable()
+## How long the shot before takes to hand over to each of [member spans] (s, in their order; none told: at once).
+var overs := PackedFloat32Array()
 ## The frame's width over its height.
 var aspect := 9.0 / 16.0
 ## When the eye is somewhere else at once (s, in order): a cut, a dissolve's beginning, the middle of a change through black.
 var cuts := PackedFloat32Array()
 ## `(t: float) -> EyeShot`: the shot a dissolve still fades away at show time `t`, null where none does.
 var fading := Callable()
-## What is asked to fly beside the eye in a shot: `{span, side, to, size}` each, its shot (s), the side of the frame it comes in
+## What is asked to fly beside the eye in a shot: `{span, settled, side, to, size}` each, its shot (s), when it may come into it
+## ([method settled]), the side of the frame it comes in
 ## from (1 the right), where it goes on toward (m) and how much of the frame's width it is long ([method Flights.beside]).
 var beside: Array[Dictionary] = []
 
@@ -24,6 +27,20 @@ func _init(over: PackedVector2Array, seen_by: Callable, frame: float) -> void:
 	spans = over
 	eye = seen_by
 	aspect = frame
+
+
+## How long a shot is seen by itself once the one before has wholly handed over to it (s), and the most of what is left of it
+## then that this takes.
+const ALONE := 3.0
+const ALONE_SHARE := 0.25
+
+
+## When shot [param i] has been seen by itself long enough for something to come into it (s): nothing that flies enters a shot
+## still being taken in.
+func settled(i: int) -> float:
+	var span := spans[i]
+	var own := minf(span.x + (overs[i] if i < overs.size() else 0.0), span.y)
+	return own + minf(ALONE, (span.y - own) * ALONE_SHARE)
 
 
 ## Where the eye was over the [param seconds] before show time [param t], [param many] places evenly, the latest first. One that

@@ -48,7 +48,7 @@ const WAY := {"type": "record", "fields": {
 	"transition": {"type": "choice", "options": ["dissolve", "fly", "black"], "default": "dissolve",
 		"blurb": "How it hands over to the way after it: `fly`, the camera itself going from the one to the other in one unbroken move, past what stands between - wherever the two look at the same thing or the next begins near where this one ends, through open air; `dissolve`, the one fading into the other, for another place altogether; `black`, for another part of the story, or into or out of somewhere closed."},
 	"glide": {"type": "seconds", "max": 20.0, "default": 2.5,
-		"blurb": "How long that takes (s); 0 a cut. A flight is as quick as this is short."},
+		"blurb": "How long that takes (s); 0 a cut. A flight takes longer where this would rush it: up to half the turn of the way it flies to, that way's path going on meanwhile, so one flown to begins well back and wide. Where the two go the same way round one thing it keeps on that way round, taking up to the whole of that turn."},
 	"lens": {"type": "degrees", "min": 8.0, "max": 100.0, "default": 62.0,
 		"blurb": "How much it takes in, across the frame's short side."},
 	"miniature": {"type": "fraction", "default": 0.0,
@@ -238,12 +238,17 @@ static func _line(w: Dictionary, forms: Array[RoundForm], ground: Landform, stre
 	return out
 
 
+## How far along its line a pass is (0 to 1), [param gone] (0 to 1) of the way through its turn.
+static func eased(gone: float) -> float:
+	var x := clampf(gone, 0.0, 1.0)
+	return lerpf(x, x * x * (3.0 - 2.0 * x), 0.6)
+
+
 ## The shot of pass [param entry] ([method of]) [param gone] (0 to 1) of the way through its turn: at its place, gently away and
 ## gently there.
 static func shot(gone: float, entry: Dictionary) -> EyeShot:
 	var line: PackedVector3Array = entry["line"]
-	var x := clampf(gone, 0.0, 1.0)
-	x = lerpf(x, x * x * (3.0 - 2.0 * x), 0.6)
+	var x := eased(gone)
 	var eye := _on(line, x)
 	var at: Vector3
 	if entry.has("look"):

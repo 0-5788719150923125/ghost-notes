@@ -9,6 +9,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - `keep` drops points; a law that does not read, a member not of the city and a row stood on before it is written are said
 ##   (control: the fixture as written has no problem).
 ## - variants: each its warps drawn, stratified (the first variant's taper least, the last's most).
+## - pieces laid end to end over a hill meet, top and foot, at every joint (control: the same pieces too short to meet stand level).
 ## - the same rows and seed give the same copies, another seed others.
 
 const TOWER_BOX := AABB(Vector3(-0.05, 0.0, -0.05), Vector3(0.1, 0.3, 0.1))
@@ -38,6 +39,8 @@ func _init() -> void:
 	_variants()
 	_same()
 	_clear()
+	_off_the_track()
+	_end_to_end()
 	_as_written()
 	print("distribution_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -214,6 +217,72 @@ func _clear() -> void:
 	_ok((placed[1] as Distribution.Placed).count() > 50 and int(near.call(placed)) == 0, "trees leave the lanes clear (%d on one)"
 		% int(near.call(placed)))
 	_ok(int(near.call(without)) > 0, "control: told nothing they do not")
+
+
+# A track over hills: the end of each piece is at the height of the next one's beginning, and posts stay plumb.
+func _end_to_end() -> void:
+	var land := Landform.of({"shape": "hills", "height": 40, "size": 120, "reach": 800}, 5, 200.0)
+	var box := AABB(Vector3(-0.775, 0.0, -0.75), Vector3(1.55, 0.26, 1.5))
+	var steps: Array[float] = []
+	var plumb := true
+	for deep: String in ["step", "step * 0.5"]:
+		var rows := Distribution.rows_of({"distributions": [{"key": "track", "members": [{"thing": "member"}],
+			"layout": {"use": "along", "points": [[-150, 20], [150, -40]], "at": "between", "spacing": 3},
+			"law": [{"name": "w", "formula": "3.1"}, {"name": "h", "formula": "0.5"}, {"name": "d", "formula": deep}]}]})
+		var key := Distribution.variant_key("member", 0, "track")
+		var placed := Distribution.work(rows, {key: box}, 7, land)
+		var worst := 0.0
+		var all: Array[Transform3D] = (placed[0].copies[key] as InstancedProps.Copies).xforms
+		for j in all.size() - 1:
+			worst = maxf(worst, absf((all[j] * Vector3(0.0, 0.0, 0.75)).y - (all[j + 1] * Vector3(0.0, 0.0, -0.75)).y) * 100.0)
+			plumb = plumb and Vector2(all[j].basis.y.x, all[j].basis.y.z).length() < 0.0001
+		_ok(all.size() > 90, "the track is laid over the hills (%d pieces)" % all.size())
+		steps.append(worst)
+	_ok(steps[0] < 0.02, "each piece meets the next at one height (%.3f cm at the worst)" % steps[0])
+	_ok(steps[1] > 0.2, "control: pieces that do not reach each other stand level, a step between them (%.3f cm)" % steps[1])
+	_ok(plumb, "what stands up on them stays plumb")
+
+
+# What is built stands clear of a road or a track with the whole of its ground, though its law asks only for its middle (control:
+# the same row as what grows, which may lean over it); what is laid across the road stays.
+func _off_the_track() -> void:
+	var file := {"courses": [{"key": "railway", "through": [[-200, 10], [200, -30]], "road": 4.4}], "distributions": [
+		{"key": "gates", "members": [{"thing": "member_2"}], "layout": {"use": "along", "of": "railway", "spacing": 20}},
+		{"key": "barns", "members": [{"thing": "member"}], "layout": {"use": "scatter", "size": [300, 120], "spacing": 14},
+			"law": [{"name": "keep", "formula": "step(1.5, lane)"}, {"name": "turn", "formula": "r4 * 360"}]}]}
+	_ok(Distribution.problems(file).is_empty(), "a railway and barns are taken (%s)" % "; ".join(Distribution.problems(file)))
+	var rows := Distribution.rows_of(file)
+	var courses := Courses.of(file["courses"], 7)
+	var barn := Distribution.variant_key("member", 0, "barns")
+	var gate := Distribution.variant_key("member_2", 0, "gates")
+	var boxes := {barn: AABB(Vector3(-0.07, 0.0, -0.04), Vector3(0.14, 0.09, 0.08)),
+		gate: AABB(Vector3(-0.04, 0.0, -0.01), Vector3(0.08, 0.06, 0.02)), LevelGround.TOLD + gate: true}
+	var on_it := func(p: Distribution.Placed) -> int:
+		var n := 0
+		for j in p.count():
+			# (a point every half centimeter of its ground, asked of the railway itself)
+			var met := false
+			for a in 29:
+				for b in 17:
+					var q := p.at[j] + Vector2((a / 28.0 - 0.5) * p.size[j].x, (b / 16.0 - 0.5) * p.size[j].z).rotated(
+						-deg_to_rad(p.yaw[j]))
+					met = met or absf(courses[0].aside(q)) < 2.2 + Distribution.OFF_EDGE - 0.1
+			n += 1 if met else 0
+		return n
+	var grows := Distribution.work(rows, boxes, 7, null, 0, [], {}, courses)
+	boxes[LevelGround.TOLD + barn] = true
+	var built := Distribution.work(rows, boxes, 7, null, 0, [], {}, courses)
+	_ok(int(on_it.call(grows[1])) > 0, "control: what is not built lies over the railway or against it (%d)"
+		% int(on_it.call(grows[1])))
+	_ok(int(on_it.call(built[1])) == 0 and built[1].count() > 60, "no barn lies on the railway or against it (%d of %d)"
+		% [int(on_it.call(built[1])), built[1].count()])
+	_ok(grows[1].count() - built[1].count() <= int(on_it.call(grows[1])) + 4, "...and only those on it are left out (%d)"
+		% (grows[1].count() - built[1].count()))
+	_ok(built[0].count() == grows[0].count() and built[0].count() > 5, "what is laid along the railway stays on it")
+	var mills := {"key": "mills", "layout": {"use": "scatter"}}
+	_ok(Distribution.reads_of(mills, PackedStringArray(["city", "wood"]), [{"key": "city", "layout": {"use": "grown"}},
+		{"key": "wood", "layout": {"use": "scatter"}}, mills]) == PackedStringArray(["city"]),
+		"what is kept off streets reads the rows that cut them, and no others")
 
 
 # What an agent writes and means is taken: a term of its own named as a constant is, and tiles on a row that follows another.

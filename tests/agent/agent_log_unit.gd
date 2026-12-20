@@ -5,12 +5,13 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ##   a unit of tests/agent/agent_units_check.gd (`-- --only=agent_log_unit`)
 ##
-## - Each message is kept whole, timed from its run's start, with what was done after it counted in words.
+## - Each message is kept whole, timed from its run's start, and each thing done is a step after it, in order.
+## - The same thing done again is one step (control: what another kind of thing stands between is two).
 ## - What it is doing is the call under way, "Thinking" once all are answered (control: one of two answered is not).
 ## - A command is told by its description, else by what it does, and never shown itself.
-## - A handed-off agent's words are left out and its acts counted.
+## - A handed-off agent's words are left out and its acts told.
 ## - Kept as data and read again, it is the same.
-## - The view adds a row a message, the newest first, and leaves out the one that is shown elsewhere.
+## - The view shows the last five, the newest at the foot, the one under way in its own color; a click stands one whole.
 
 
 func _init() -> void:
@@ -52,13 +53,18 @@ func _read() -> void:
 		log.read("claude_cli", _event("02:00", [_use("Edit", {"file_path": "/a/" + f})]))
 	log.read("claude_cli", _event("02:10", [_text("a helper's own words"), _use("Grep", {"pattern": "x"})],
 		{"parent_tool_use_id": "t"}))
-	_ok(log.lines.size() == 2 and log.lines[1].text == long and log.lines[1].at == 70,
-		"kept whole, timed from the run's start, a handed-off agent's words left out")
-	_ok(log.lines[0].tally() == "read a file" and log.lines[1].tally()
-		== "changed props.gd, rocks.gd, looked at a picture, read a file, searched once",
-		"what was done after each is counted (%s)" % log.lines[1].tally())
+	var words := log.steps.map(func(st: AgentLog.Step) -> String: return st.words())
+	_ok(words == ["Read CLAUDE.md", long, "Read rocks.gd", "Looked at a picture", "Edited props.gd, rocks.gd", "Searched for “x”"]
+		and log.steps[1].at == 70, "kept in order, a message whole, one thing done again one step (%s)" % str(words))
+	log.read("claude_cli", _event("02:20", [_use("Edit", {"file_path": "/a/props.gd"})]))
+	_ok(log.steps[-1].words() == "Edited props.gd" and log.steps.size() == 7, "THE CONTROL: what stands between makes two of them")
+	log.read("claude_cli", _event("02:30", [_use("WebSearch", {"query": "tides"}), _use("WebFetch", {"url": "https://a.org/x"}),
+		_use("Bash", {"command": "ls", "description": "Find the rocks"}), _use("Bash", {"command": "ls"}), _use("Grep", {"pattern": "y"})]))
+	words = log.steps.slice(7).map(func(st: AgentLog.Step) -> String: return st.words())
+	_ok(words == ["Searched the web for “tides”", "Read a.org", "Find the rocks", "Searched the files 2 times"],
+		"the web, and a command in its own words alone (%s)" % str(words))
 	log.ask("and the hills")
-	_ok(log.lines[-1].who == AgentLog.YOU and log.latest() == "Changing props.gd", "what the person said is not its latest")
+	_ok(log.steps[-1].who == AgentLog.YOU and log.latest() == "Searching for “y”", "what the person said is not its latest")
 	var again := AgentLog.of(JSON.parse_string(JSON.stringify(log.told())))
 	_ok(JSON.stringify(again.told()) == JSON.stringify(log.told()), "kept and read again, it is the same")
 
@@ -86,40 +92,35 @@ func _commands() -> void:
 func _view() -> void:
 	var log := AgentLog.new()
 	log.begin()
-	log.read("claude_cli", _event("00:00", [_text("one")]))
 	var view := AgentLogView.new()
 	view.tell(log, true)
-	log.read("claude_cli", _event("01:05", [_text("two"), _use("Edit", {"file_path": "/a/b.gd"})]))
-	var kept := view._rows[0]
+	_ok(view.shown() == PackedStringArray(["Starting"]), "before anything is done: starting")
+	log.read("claude_cli", _event("00:00", [_text("one")]))
+	log.read("claude_cli", _event("01:05", [_text("two\nlines"), _use("Edit", {"file_path": "/a/b.gd"})]))
 	view.tell(log, true)
-	_ok(view.count() == 2 and view._rows[0] == kept and kept.get_index() < view._rows[1].get_index()
-		and _words(view._rows[1]) == "1:05|two|changed b.gd", "a row is added under those there (%s)" % _words(view._rows[1]))
-	_ok((view.get_child(-1) as Label).text.begins_with("▸ Changing b.gd") and (view.get_child(-1) as Label).visible,
-		"what it does now is the foot")
-	view.tell(log, false, "two")
-	_ok(view.count() == 1 and not (view.get_child(-1) as Label).visible and not view._rows[1].visible and view.being_read() == 0,
-		"at rest, the answer shown elsewhere is not said twice")
+	_ok(view.shown() == PackedStringArray(["one", "two lines", "Edited b.gd"]), "the newest is the foot (%s)" % str(view.shown()))
+	_ok(_color(view, -1) == AgentLogView.NOW and _color(view, -2) != AgentLogView.NOW, "what is under way has its color, alone")
+	log.answered()
+	view.tell(log, true)
+	_ok(_color(view, -1) != AgentLogView.NOW, "THE CONTROL: answered, it has not")
 	for i in 28:
-		log.read("claude_cli", _event("02:%02d" % i, [_text("word ".repeat(200))]))
+		log.read("claude_cli", _event("02:%02d" % i, [_text("word %d" % i)]))
 	view.tell(log, true)
-	var lines := func() -> int: return view._words.reduce(func(n: int, l: Label) -> int:
-		return n + (l.max_lines_visible if (l.get_parent().get_parent() as Control).visible else 0), 0)
-	var most := int(AgentLogView.FALLS.reduce(func(n: int, f: Dictionary) -> int: return n + int(f["lines"]), 0))
-	_ok(view.being_read() == 29 and int(lines.call()) == most and view._before.visible and view._before.text == "25 before"
-		and not view._after.visible, "of thirty, the newest stands whole, four fall away from it and the rest are a line")
-	view.read(14)
-	_ok(int(lines.call()) == most * 2 - int(AgentLogView.FALLS[0]["lines"]) and view._words[14].max_lines_visible
-		== int(AgentLogView.FALLS[0]["lines"]) and view._after.text == "11 after" and view._before.text == "10 before",
-		"one in the middle read: as many lines whichever it is, and those past them both ways")
-	log.read("claude_cli", _event("03:00", [_text("three")]))
+	_ok(view.shown() == PackedStringArray(["word 23", "word 24", "word 25", "word 26", "word 27"]), "of many, the last five")
+	var press := InputEventMouseButton.new()
+	press.pressed = true
+	press.button_index = MOUSE_BUTTON_LEFT
+	view._clicked(press, 3)
+	_ok(view._rows[3].max_lines_visible == -1 and view._rows[4].max_lines_visible == 1, "a click stands one whole, alone")
+	log.read("claude_cli", _event("03:00", [_text("new")]))
 	view.tell(log, true)
-	_ok(view.being_read() == 14, "what comes meanwhile does not take it away")
-	view.read(30)
-	log.read("claude_cli", _event("03:10", [_text("four")]))
-	view.tell(log, true)
-	_ok(view.being_read() == 31, "THE CONTROL: the newest read, the next one is followed")
+	_ok(view._rows[2].max_lines_visible == -1 and view._rows[3].max_lines_visible == 1, "...and it stays so as more comes")
+	view.free()
+	view = AgentLogView.new(1)
+	view.tell(log, false)
+	_ok(view.shown() == PackedStringArray(["new"]), "one line where one is asked for")
 	view.free()
 
 
-static func _words(n: Node) -> String:
-	return "|".join(n.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+static func _color(view: AgentLogView, i: int) -> Color:
+	return view._rows[i].get_theme_color("font_color")

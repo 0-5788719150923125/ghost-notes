@@ -255,7 +255,7 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	entry.started_at = Time.get_ticks_msec()
 	entry.read_offset = 0
 	_log(entry).begin()
-	entry.log_from = _log(entry).lines.size()
+	entry.log_from = _log(entry).steps.size()
 	var base := ProjectSettings.globalize_path(_feedback_dir())
 	entry.out_path = "%s/%04d.out.json" % [base, int(entry.index)]
 	entry.err_path = "%s/%04d.err.log" % [base, int(entry.index)]
@@ -357,11 +357,9 @@ func _tell_running() -> void:
 		if String(e.status) != "running" or not is_instance_valid(e.get("_row")):
 			continue
 		(e._title as Button).text = _title(e)
+		(e._title as Button).tooltip_text = _title_tip(e)
 		if is_instance_valid(e.get("_view")):
 			(e._view as AgentLogView).tell(_log(e), true)
-			(e._time as Label).text = _time_of(e)
-		elif is_instance_valid(e.get("_latest")):
-			(e._latest as Label).text = _log(e).latest()
 
 
 ## What [param entry]'s agent has said and done.
@@ -524,9 +522,9 @@ func take_on(told: Dictionary) -> void:
 			"err_path": String(r["err"]), "read_offset": 0, "started_at": Time.get_ticks_msec() - int(r["for"]),
 			"code_mtime": float(r["code"])}, true)
 		#its stream is read again from its start, so what it said so far is
-		_log(e).begin()
 		e.log_from = int(r.get("said", 0))
-		_log(e).lines.resize(mini(int(e.log_from), _log(e).lines.size()))
+		_log(e).steps.resize(mini(int(e.log_from), _log(e).steps.size()))
+		_log(e).begin()
 		_running_count += 1
 		_save_entry(e)
 	for i: Variant in told.get("open", []):
@@ -863,6 +861,7 @@ func _tell_own(running: int, queued: int) -> void:
 	if own.open and not _entries.is_empty():
 		line = _backend_row.text if not AssistantBackends.gap().is_empty() else ""
 	_work.tell("assistant", how, line)
+	own.set_tip(_backend_row.tooltip_text)
 	own.line_label.tooltip_text = ""
 
 
@@ -1012,8 +1011,7 @@ func _build_row(entry: Dictionary) -> Control:
 	head.add_child(glyph)
 	toggle.text = _title(entry)
 	entry._title = toggle
-	if String(entry.get("from", "")) == "agent":
-		toggle.tooltip_text = "Reported by an agent about what its tools could not do. Send hands it to the Assistant."
+	toggle.tooltip_text = _title_tip(entry)
 	toggle.add_theme_color_override("font_color", _title_color(entry.status))
 	toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1030,21 +1028,20 @@ func _build_row(entry: Dictionary) -> Control:
 		if entry.expanded:
 			_bring_in(entry["_row"]))
 	head.add_child(toggle)
+	if String(entry.status) == "running":
+		head.add_child(Controls.button("⏸", "Interrupt: halt this run now, so you can add context and resume it",
+			func() -> void: _interrupt_entry(entry)))
 
 	var del := Controls.button("✕", "Delete this feedback + conversation", func() -> void: _delete_entry(entry))
 	del.custom_minimum_size = Vector2(28, 0) # guaranteed footprint regardless of the toggle's width
 	head.add_child(del)
 
 	entry._view = null
-	entry._latest = null
 	if entry.expanded:
 		col.add_child(_build_body(entry))
 		col.move_child(head, -1)
 	elif String(entry.status) == "running":
-		entry._latest = _dim_label(_log(entry).latest())
-		(entry._latest as Label).max_lines_visible = 2
-		(entry._latest as Label).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		col.add_child(entry._latest)
+		_add_log(col, entry, 1)
 		col.move_child(head, -1)
 	return row
 
@@ -1061,15 +1058,25 @@ func _title(entry: Dictionary) -> String:
 	return "#%04d  %s%s" % [int(entry.index), "agent: " if String(entry.get("from", "")) == "agent" else "", preview]
 
 
+## The whole note, and how long it has been at work.
+static func _title_tip(entry: Dictionary) -> String:
+	var out := PackedStringArray([String(entry.query)])
+	if String(entry.get("from", "")) == "agent":
+		out.append("Reported by an agent about what its tools could not do. Send hands it to the Assistant.")
+	if String(entry.status) == "running":
+		out.append(_time_of(entry))
+	return "\n\n".join(out)
+
+
 static func _time_of(entry: Dictionary) -> String:
 	return "At work for " + Clock.text((Time.get_ticks_msec() - int(entry.get("started_at", Time.get_ticks_msec()))) / 1000.0)
 
 
-## What [param entry]'s agent said and did, under its note; [param shown] is its answer, which stands by itself.
-func _add_log(body: Control, entry: Dictionary, shown := "") -> void:
-	var view := AgentLogView.new()
-	view.tell(_log(entry), String(entry.status) == "running", shown)
-	if view.count() == 0 and String(entry.status) != "running":
+## The last [param most] things [param entry]'s agent said and did, over its title.
+func _add_log(body: Control, entry: Dictionary, most := AgentLogView.SHOWN) -> void:
+	var view := AgentLogView.new(most)
+	view.tell(_log(entry), String(entry.status) == "running")
+	if view.shown().is_empty():
 		view.free()
 		return
 	entry._view = view
@@ -1078,10 +1085,6 @@ func _add_log(body: Control, entry: Dictionary, shown := "") -> void:
 
 func _build_body(entry: Dictionary) -> Control:
 	var body := Controls.column(4)
-
-	var query_lbl := FoldedWords.new(String(entry.query), 4)
-	query_lbl.add_theme_color_override("font_color", Color(0.85, 0.9, 1.0, 0.9))
-	body.add_child(query_lbl)
 
 	match String(entry.status):
 		"orphaned":
@@ -1098,15 +1101,8 @@ func _build_body(entry: Dictionary) -> Control:
 			body.add_child(_dim_label(String(entry.error_text)))
 			body.add_child(_build_resume_row(entry))
 		"running":
-			# (over the log: what it is at now is the last thing over its title)
-			entry._time = _dim_label(_time_of(entry))
-			var going := _build_interrupt_row(entry)
-			(entry._time as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			going.add_child(entry._time)
-			body.add_child(going)
 			_add_log(body, entry)
 		"done":
-			_add_log(body, entry, String(entry.response))
 			var resp := FoldedWords.new(String(entry.response), 14)
 			body.add_child(resp)
 			#Claude reports dollars; Codex reports tokens and no price. An entry saved before `usage` existed
@@ -1118,7 +1114,7 @@ func _build_body(entry: Dictionary) -> Control:
 			for k: Variant in ["model", "effort"]:
 				if not String(entry.get(k, "")).is_empty():
 					ran.append(String(entry[k]))
-			body.add_child(_dim_label("%s · %s" % [", ".join(ran), usage]))
+			resp.tooltip_text = "%s · %s" % [", ".join(ran), usage]
 			body.add_child(_build_followup_row(entry))
 		_:
 			var err := FoldedWords.new(String(entry.error_text), 8)
@@ -1200,14 +1196,6 @@ func _interrupt_entry(entry: Dictionary) -> void:
 	Subprocess.stop(int(entry.pid))
 
 
-func _build_interrupt_row(entry: Dictionary) -> Control:
-	var row := HBoxContainer.new()
-	var stop := Controls.button("⏸  Interrupt", "Halt this run now so you can add context and resume it",
-		func() -> void: _interrupt_entry(entry))
-	row.add_child(stop)
-	return row
-
-
 ## Resume an interrupted run: re-queue it against its saved session_id so --resume picks up the same
 ## session (see _dispatch). An optional typed note is folded into the resume prompt (rules/agents/assistant.md's `resume`);
 ## blank falls back to the plain "pick up where you left off" prompt.
@@ -1282,7 +1270,7 @@ const ASSIST_TIP := "Feedback left with ` gets handed to the assistant, one-shot
 const INSTALL_HINT := ("Install one or several of them, then press rescan in the Setup panel "
 	+ "(⚙). Click an agent's row there for the command that installs it.")
 
-## Who runs a note, as a line under the head: chosen on any note's Agents card ([NoteAgents], `[assistant]` in ghost.cfg), so a
+## Why no note would be run, as a line over them; who runs one is said on hover over the Assistant's name: chosen on any note's Agents card ([NoteAgents], `[assistant]` in ghost.cfg), so a
 ## Masking session, which has no note's cards, runs the one chosen there.
 var _backend_row: Label            # the line, measured by _resize_panel
 
@@ -1331,4 +1319,6 @@ func _refresh_backend_pick() -> void:
 	else:
 		_backend_row.text = NoteAgents.said("assistant")
 		_backend_row.tooltip_text = "%s\n\n%s" % [_backend_row.text, ASSIST_TIP]
-	_backend_row.add_theme_color_override("font_color", COL_USES if not gap.is_empty() else Color(0.55, 0.62, 0.75))
+	_backend_row.add_theme_color_override("font_color", COL_USES)
+	_backend_row.visible = not gap.is_empty()
+	_work.card("assistant").set_tip(_backend_row.tooltip_text)

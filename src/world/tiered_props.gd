@@ -38,8 +38,8 @@ const FEW := 60
 ## How many triangles a plain drawing is brought near.
 const PLAIN_MOST := 260
 ## A prop of more triangles than this is HEAVY: it is drawn whole only while it is seen large enough for them to be seen ([method
-## for_weight]), and its plain drawing, which then takes over nearer, keeps a tenth of them, up to [constant PLAIN_HEAVY], and is itself handed over
-## sooner the more it keeps.
+## for_weight]), and its plain drawing, which then takes over nearer, keeps a tenth of them, up to [constant PLAIN_HEAVY], and is
+## itself handed over sooner the more it keeps.
 const HEAVY := 1500
 const PLAIN_HEAVY := 2600
 ## ...and fewer of it are drawn together ([method crowd_of]), never fewer than this: each square is a draw of its own.
@@ -651,8 +651,8 @@ static func for_weight(tiers: Dictionary, triangles: int) -> Dictionary:
 	return out
 
 
-## How many copies of a prop of [param triangles] may be together before they are cut apart, where [param crowd] of a light one may:
-## about as many triangles as those have, for all of a square is drawn as its nearest copy is.
+## How many copies of a prop of [param triangles] may be together before they are cut apart, where [param crowd] of a light one
+## may: about as many triangles as those have, for all of a square is drawn as its nearest copy is.
 static func crowd_of(crowd: int, triangles: int) -> int:
 	return crowd if triangles <= HEAVY else maxi(roundi(float(crowd) * HEAVY / float(triangles)), mini(crowd, CROWD_LEAST))
 

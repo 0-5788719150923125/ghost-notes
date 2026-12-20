@@ -50,7 +50,7 @@ const KINDS := {
 		"blurb": "God rays: the sun coming through gaps in the clouds far off, in shafts that open from it, cut by what stands before it. Seen looking toward the sun.",
 		"group": "light", "one": true, "host": "sun_air"},
 	"rainbow": {"label": "Rainbow",
-		"blurb": "A rainbow standing opposite the sun, in rain some way off, and a fainter second outside it. Seen with the sun behind, and only while it is low.",
+		"blurb": "A rainbow standing opposite the sun, in rain some way off. Seen with the sun behind, and only while it is low.",
 		"group": "light", "one": true, "host": "sun_air"},
 	"fireworks": {"label": "Fireworks",
 		"blurb": "Fireworks over a city now and then: one or two shells sent up every so often from its streets, and once in a while a short volley of many - peonies, chrysanthemums trailing sparks, rings, drooping golden willows and crossettes - each lighting the city beneath it for a moment.",

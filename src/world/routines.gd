@@ -35,7 +35,7 @@ const DOES := {
 	"turn": {"label": "Turns", "on": "row",
 		"blurb": "The row's copies go round and round about their own middles where they stand: a mill's sails, a wheel."},
 	"roost": {"label": "Roosts", "on": "row",
-		"blurb": "The row's copies sit where they stand, and now and then all of one patch fly up together, wheel round and settle again: birds on roofs, on wires, in a field."},
+		"blurb": "The row's copies sit where they stand, and now and then all of one patch fly up together, wheel round and settle again, each in its own time: birds on roofs, on wires, in a field."},
 	"wake": {"label": "Wakes", "on": "row",
 		"blurb": "The row's lights come on one by one (its `glow`, what of its things shines, its windows), each at a moment of its own."},
 	"grow": {"label": "Grows", "on": "row",
@@ -97,6 +97,8 @@ const RUN := {"type": "record", "fields": {
 ## How a hand has a run (`distributions.json` left as written): off, another routine that does the same, numbers of its own, or a
 ## run the episode has not (`added`, with its `use` and `of`).
 const TUNED := "routines.rows"
+## The block of a document a format reads them in ([RoutinesCard]).
+const BLOCK := "routines"
 
 
 ## A run worked out: the routine it is ([member use]), the row it is run on ([member of], "" none), and every number of it.

@@ -41,7 +41,8 @@ static func lives(row: Dictionary, runs: Array[Routines.Run]) -> bool:
 	if not String(DataPath.record(row.get("acts")).get("figure", "")).is_empty():
 		return true
 	return runs.any(func(run: Routines.Run) -> bool:
-		return run.rows.has(String(row["key"])) and (run.does == "roost" or run.does == "travel" and float(run.numbers.get("flap", 0.0)) > 0.0))
+		return run.rows.has(String(row["key"])) \
+			and (run.does == "roost" or run.does == "travel" and float(run.numbers.get("flap", 0.0)) > 0.0))
 
 
 ## The rows of [param file] that live ([param living]), or those that do not.
@@ -74,18 +75,28 @@ func dir() -> String:
 	return feed.folder() if feed != null else ""
 
 
-## How the open episode's rows are tuned: row key -> its [constant ROW] values and its `colors`, what is left out as laid.
+## How the open episode's rows are tuned: row key -> its [constant ROW] values, its `colors` and the `figure` redrawn for it
+## ([LivingDesign]), what is left out as laid.
 func tuning() -> Dictionary:
-	var rows: Variant = EpisodeOwn.read(dir()).get("rows")
+	return tuning_in(dir())
+
+
+static func tuning_in(at: String) -> Dictionary:
+	var rows: Variant = EpisodeOwn.read(at).get("rows")
 	var t: Variant = (rows as Dictionary).get(OWN_ROW) if rows is Dictionary else null
 	return (t as Dictionary).duplicate(true) if t is Dictionary else {}
 
 
 func _tune(row: String, k: String, v: Variant, default: Variant) -> void:
-	var at := dir()
+	tune(dir(), row, k, v, default)
+	tell.call()
+
+
+## Value [param k] of row [param row] of the episode in folder [param at] set to [param v], let go where it is [param default].
+static func tune(at: String, row: String, k: String, v: Variant, default: Variant = null) -> void:
 	if at.is_empty():
 		return
-	var all := tuning()
+	var all := tuning_in(at)
 	var mine: Dictionary = all.get(row, {}) if all.get(row) is Dictionary else {}
 	if v == null or v == default:
 		mine.erase(k)
@@ -105,7 +116,6 @@ func _tune(row: String, k: String, v: Variant, default: Variant) -> void:
 	var err := EpisodeOwn.write(at, own)
 	if not err.is_empty():
 		push_warning("ghost: PlacedRows - %s" % err)
-	tell.call()
 
 
 func file() -> Dictionary:
@@ -122,12 +132,17 @@ static func _parsed(path: String) -> Variant:
 	return TrueLengths.read(path)
 
 
-## The entry of row [param row] on a card: its line ([param line], "" how it is laid), and its form as it is opened.
-func entry(row: Dictionary, sets: Dictionary, scale: float, line := "") -> EntryCard:
+## The entry of row [param row] on a card: its line ([param line], "" how it is laid), and its form as it is opened, under what
+## [param over] makes (`() -> Control`), where it is given.
+func entry(row: Dictionary, sets: Dictionary, scale: float, line := "", over := Callable()) -> EntryCard:
 	var key := String(row["key"])
 	var e := EntryCard.of(Entry.new("row:" + key, String(row["label"]) if not String(row["label"]).is_empty() else key,
-		row_line(row, scale) if line.is_empty() else line, "One of the episode's distributions: copies laid out and each made its own."), open)
-	e.fill_on_open(func() -> void: e.options.add_child(_row_form(row, sets)))
+		row_line(row, scale) if line.is_empty() else line,
+			"One of the episode's distributions: copies laid out and each made its own."), open)
+	e.fill_on_open(func() -> void:
+		if over.is_valid():
+			e.options.add_child(over.call())
+		e.options.add_child(_row_form(row, sets)))
 	return e
 
 

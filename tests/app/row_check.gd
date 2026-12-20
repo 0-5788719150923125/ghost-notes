@@ -183,8 +183,8 @@ func _one_at_a_time(ch: Chrome) -> void:
 	ast_btn.pressed.emit()
 	await _frames(3)
 	_ok(_open(ch) == ["assistant"], "💬 opens the Assistant and closes the rest (%s)" % str(_open(ch)))
-	_ok((ch.assistant as Assistant)._backend_row != null and (ch.assistant as Assistant)._backend_row.is_visible_in_tree(),
-		"the Assistant's panel says which assistant runs")
+	_ok((ch.assistant as Assistant)._backend_row != null and (ch.assistant as Assistant)._backend_row.is_visible_in_tree()
+		== not AssistantBackends.gap().is_empty(), "the Assistant's panel says why none runs, where none does")
 	env_btn.pressed.emit()
 	await _frames(2)
 	_ok(_open(ch) == ["environment"], "⚙ again closes the Assistant (%s)" % str(_open(ch)))

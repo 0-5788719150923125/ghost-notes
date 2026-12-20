@@ -18,11 +18,17 @@ class_name EnvironmentSection
 
 const GROUPS := [
 	{"key": "here", "label": "Round the scene", "tip": "What is round the scene: its light, shafts of light, what drifts in its air, what is heard. Roll draws another of one; a property you set stays."},
+	{"key": "place", "label": "Heard from the place",
+		"tip": "What this episode's place sounds by itself: the field of sounds it was given, and the bells its routines ring."},
 	{"key": "props", "label": "Its props' lights and sounds", "tip": "How strongly each thing on the Props card that throws light throws it, and how loud each that makes a sound of its own is."},
 ]
 ## The facet each kind of thing on the Props card has its row by ([method EnvironmentCard.things]): what throws light, what is
 ## heard.
 const FACET_OF := {"lit": "light", "heard": "heard"}
+## How the key of a sound of the place's own begins ([method EnvironmentCard.sounds_here]), and what is set on one.
+const PLACE := "place:"
+const LEVEL := {"level": {"type": "level", "label": "Level", "min": -30.0, "default": 0.0,
+	"blurb": "How loud it is over how it was made (dB). It is laid into the voice's take, so a change makes the take again."}}
 const KEPT_SHELF := {"key": "kept", "label": "Yours",
 	"tip": "Every element your notes and episodes used, by its name: the newest of each, to use on any note."}
 ## The most pictures held.
@@ -128,6 +134,13 @@ func rows() -> Array:
 		if on is bool:
 			out[-1]["locked"] = on
 			out[-1]["lock_tip"] = PropSection.lock_tip(bool(on), false, "draws it again")
+	var here := card.sounds_here()
+	for i in here.size():
+		out.append({"key": PLACE + str(i), "name": here[i]["name"], "line": here[i]["line"], "group": "place",
+			"on": here[i]["on"],
+			"on_tip": "Ticked, it is heard; unticked, it is not.", "fields": LEVEL,
+			"values": {"level": here[i]["level"]} if here[i]["level"] != null else {},
+			"remove_off": "The episode was laid out with it: untick Used and it is not heard."})
 	_prop_locks = {}
 	for kind: String in FACET_OF:
 		for t: Dictionary in card.things(kind):
@@ -164,6 +177,8 @@ static func facet_row(facet: String, t: Dictionary, store: Things) -> Dictionary
 
 
 func set_on(key: String, on: bool) -> String:
+	if key.begins_with(PLACE):
+		return card.set_sound_here(int(key.trim_prefix(PLACE)), "on", on)
 	var i := _index(key)
 	return card.set_off(i, not on) if i >= 0 else "nothing here sets that aside"
 
@@ -176,6 +191,8 @@ func remove(key: String) -> String:
 func set_field(key: String, field: String, value: Variant) -> String:
 	if card == null:
 		return "nothing here is tuned"
+	if key.begins_with(PLACE):
+		return card.set_sound_here(int(key.trim_prefix(PLACE)), field, value)
 	var i := _index(key)
 	if i >= 0:
 		return card.set_field(i, field, value)

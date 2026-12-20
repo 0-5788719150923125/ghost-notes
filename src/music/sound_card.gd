@@ -391,14 +391,12 @@ func source() -> String:
 
 ## The words of each stream laid under the reading, as subtitles show them ([member Subtitles.document]'s `captions`): `[{who,
 ## file, start, into, loop, length, level}]` - its title, the file of its words ([method MediaFeed.words_of]), when it comes in,
-## how far into itself, whether it loops, its length and its Level. A stream whose words are not heard yet is left out, and one
-## told `subtitles: false`.
+## how far into itself, whether it loops, its length and its Level. Only those told `subtitles: true`, once their words are heard.
 func captions() -> Array:
 	var out: Array = []
 	for i in songs().size():
 		var song: Dictionary = songs()[i]
-		# a stream told `subtitles: false` is heard, never shown
-		if String(song.get("kind", "")) != "stream" or not bool(song.get("subtitles", true)):
+		if not _subtitled(song):
 			continue
 		var address := String(song.get("address", ""))
 		var file := MediaFeed.words_of(address)
@@ -409,6 +407,11 @@ func captions() -> Array:
 			"start": float(song.get("start", 0.0)), "into": float(song.get("into", 0.0)), "loop": bool(song.get("loop", false)),
 			"length": float(about.get("length", 0.0)), "level": under_level(i)})
 	return out
+
+
+# Whether [param song] is a stream whose words the subtitles may show: only one told to.
+static func _subtitled(song: Dictionary) -> bool:
+	return String(song.get("kind", "")) == "stream" and bool(song.get("subtitles", false))
 
 
 ## The songs laid under what else times the note (a Voice reading it, [SongUnder]): `[{index, path, start, into, loop, level,
@@ -835,9 +838,24 @@ func _take_address(i: int, t: String) -> void:
 			_say(why[0].to_upper() + why.substr(1) + ".")
 
 
-## Stream [param i] in the crowd or not, and where it stands there ([constant CROWD_ROWS]).
+## Stream [param i] with its words among the subtitles or not, then in the crowd or not, and where it stands there ([constant
+## CROWD_ROWS]).
 func _crowd_rows(i: int, row: Dictionary) -> VBoxContainer:
 	var box := Controls.column(4)
+	var shown := Button.new()
+	shown.toggle_mode = true
+	shown.focus_mode = Control.FOCUS_NONE
+	shown.tooltip_text = "Its words may be one of the voices the subtitles show, where the Look's subtitles show voices: those heard most, by how long and how loud. They are heard once, on this computer. Off, it is heard and never shown."
+	Card.toggle_look(shown, &"sound", "Show its words")
+	Card.put_toggle(shown, _subtitled(songs()[i]))
+	shown.toggled.connect(func(on: bool) -> void:
+		if on:
+			songs()[i]["subtitles"] = true
+		else:
+			(songs()[i] as Dictionary).erase("subtitles")
+		_changed())
+	_row("Subtitles", box).add_child(shown)
+	row["subtitles"] = shown
 	var r := _row("Crowd", box)
 	var crowd := Button.new()
 	crowd.toggle_mode = true
@@ -901,8 +919,9 @@ func _look_at_streams() -> void:
 		else:
 			if _in_crowd(song):
 				PlacedSound.begin(kept, song, PlacedSound.path_for(kept, song))
-			# ...and its words heard, for subtitles to show
-			MediaFeed.hear(address)
+			# ...and its words heard, where subtitles are to show them
+			if _subtitled(song):
+				MediaFeed.hear(address)
 		said.append(_path_of(song) + "|" + (_stream_said(song) if _path_of(song).is_empty() else "")
 			+ "|" + MediaFeed.words_of(address))
 	var now := "\n".join(said)
