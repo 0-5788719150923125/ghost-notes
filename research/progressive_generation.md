@@ -46,14 +46,23 @@ in the piece and nothing is learned from it.
 
 From Rising High, whose city engine is dated 2026-12-16:
 
-| Episode | Rows written | Copies placed |
-| --- | --- | --- |
-| Dystopia | 13 KB | about 11,300 |
-| Arcadia Bay | 55 KB | about 70,600 |
+<!-- portfolio: latest -->
+
+|  | Dystopia | Arcadia Bay | Learning Fields Hypothesis |
+| --- | --- | --- | --- |
+|  | <a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="200" alt="Dystopia"></a> | <a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="200" alt="Arcadia Bay"></a> | <a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="200" alt="Learning Fields Hypothesis"></a> |
+|  | A night city as a lit model, circled from above. 0:30, seed 671212 | The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507 | A delta town on a ribbon of land. 1:28, seed 368564 |
+| Rows written | 13 KB | 69 KB | 51 KB |
+| Copies placed | about 7,800 | about 75,000 | about 26,000 |
+
+<!-- /portfolio: latest -->
+
+The latest three, each a frame of its episode as the engine draws it; a click opens one whole. Earlier ones are at the foot of
+this paper.
 
 - The first two episodes are a cyberpunk city and a medieval bay, from one engine. The third is a world on a ribbon.
 - All three use the layouts `along`, `on` and `scatter`. Arcadia Bay and Learning Fields also share `crossing`.
-- Dystopia's 11,283 copies are 43 draws, and take 5.4 ms of a consumer graphics card at 1080x1920.
+- An earlier build of Dystopia, of 11,283 copies, was 43 draws and took 5.4 ms of a consumer graphics card at 1080x1920.
 
 **What does not support it yet.** Engine code has not slowed down. The commits that touched the city add from under a
 hundred lines of engine to nearly twenty thousand each, with no fall from first to last. They hold other work too, so the figure
@@ -109,3 +118,11 @@ work goes.
 - Seven places are drawn and waiting to be generated. They are the first test: how much engine each still needs.
 - Praxis's paper builder (`praxis/pillars`) writes to its own repository's `research/` folder only. Using it here needs that
   folder, and the outlines and prose beside it, to be settings. Worth doing once there are numbers to print.
+
+## The work
+
+Procedural generation: you just [do the work](https://www.youtube.com/playlist?list=PLo0taTB2jq8PLSv1L6cXMURJ4LeQwaGh9).
+
+That is all a procedure is. The steps, in their order, each one done before the next. The way to good and efficient code is the
+same, and it is not a secret, only long. What most attempts run out of is not ideas but staying power, and step 4 above is
+nothing except going back, again, to where the fix belongs.
