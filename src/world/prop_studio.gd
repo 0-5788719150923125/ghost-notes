@@ -390,8 +390,8 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 ## Thing [param thing] built of [param materials] whole, to be looked at and turned ([PropViewer]): `{node, box, size, rig}` - its
 ## node with its flames and its lights lit ([PropRig], as its scene plays it at rest) and what is in it a liquid, level and
 ## sloshing as it is turned ([PropLiquids]), at its own scale, out of any tree; its bounds there; its true size as a person is
-## shown it ([method ThingLibrary.size_said]). {} where nothing can be built. Built on a worker, seeded by [param h] as its picture is. `rig` works its parts
-## ([PropRig]): posed at a second of the video, each part that runs is where the video has it.
+## shown it ([method ThingLibrary.size_said]). {} where nothing can be built. Built on a worker, seeded by [param h] as its
+## picture is. `rig` works its parts ([PropRig]): posed at a second of the video, each part that runs is where the video has it.
 static func model(thing: Dictionary, materials: Dictionary, h: String, dress := Callable()) -> Dictionary:
 	var got := await _built(thing, materials, h)
 	if got.is_empty() or not ((got["built"] as Dictionary).get("node") is Node3D):

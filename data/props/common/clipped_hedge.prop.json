@@ -1,0 +1,6 @@
+{
+	"line": "A length of hedge clipped square, its top a little rounded, along x: 100 long, 30 deep and 60 tall as made. Set them end to end. Parts, made nearly white: leaves.",
+	"materials": {"leaves": {"kind": "plant", "color": "#ffffff", "color2": "#a8b09a", "bumps": 0.9, "grain": 4, "mottle": 0.5}},
+	"name": "a length of clipped hedge",
+	"thing": {"name": "length of clipped hedge",
+		"parts": [{"shape": "box", "material": "leaves", "size": [101, 60, 30], "at": [0, 0, 0], "turn": [0, 0, 0], "round": 5}]}}

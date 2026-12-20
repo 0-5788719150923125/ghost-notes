@@ -67,6 +67,23 @@ func _init() -> void:
 	_ok(is_nan(WallSpots.roof_at(r, 0, Vector2(1.8, -1), 1.0)), "nor past the edge")
 	_ok(not is_nan(WallSpots.roof_at(s, 0, Vector2.ZERO, 1.0)), "THE CONTROL: told of no roofs, it is level all over")
 
+	# a gable roof whose line runs down x, 6 up at its middle and 3 at its eaves
+	var gable := PackedVector3Array()
+	for z: float in [-2.0, 2.0]:
+		gable.append_array([Vector3(-2, 3, z), Vector3(2, 3, z), Vector3(2, 6, 0), Vector3(-2, 3, z), Vector3(2, 6, 0),
+			Vector3(-2, 6, 0)])
+	var gabled := told.duplicate()
+	gabled.append_array(WallSpots.tops(gable, AABB(Vector3(-2, 0, -2), Vector3(4, 6, 4))))
+	var crest := WallSpots.ridge(gabled)
+	var along := 0.0
+	var aside := 0.0
+	for p in crest:
+		along = maxf(along, absf(p.x))
+		aside = maxf(aside, absf(p.z))
+	_ok(crest.size() >= 3 and along > 0.2 and aside < 0.1, "a gable's ridge is its line alone (%d, %.2f along, %.2f aside)"
+		% [crest.size(), along, aside])
+	_ok(WallSpots.ridge(told).is_empty(), "THE CONTROL: told of no roof, it has no ridge")
+
 	var spec := {"of": "h", "side": "front", "count": [2.0, 2.0], "up": [4.0, 5.0], "along": [-0.8, 0.8], "room": [0.5, 0.5],
 		"open": 0.0}
 	var high := WallSpots.on_walls(spec, s, 7)

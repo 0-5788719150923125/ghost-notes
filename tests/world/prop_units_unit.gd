@@ -45,22 +45,27 @@ func _kept() -> void:
 	var refined := ThingLibrary.hash_of(_tower(60.0), STONE)
 	_ok(i == 1 and ThingLibrary.unit_of(refined) == 1.0, "a refine of it is as large in life: %s" % ThingLibrary.unit_of(refined))
 	_ok(ThingLibrary.use_version("tower", 1).is_empty() and float(ThingLibrary.read("tower")["unit"]) == 1.0, "...and used")
-	_ok(ThingLibrary.rename("tower", "keep", "a keep").is_empty() and ThingLibrary.unit_of(h) == 1.0, "...and so is each of it renamed")
+	_ok(ThingLibrary.rename("tower", "keep", "a keep").is_empty() and ThingLibrary.unit_of(h) == 1.0,
+		"...and so is each of it renamed")
 	var path := ProjectSettings.globalize_path(ROOT.path_join("handed.prop.json"))
 	_ok(ThingLibrary.export_to("keep", path).is_empty() and ThingLibrary.remove("keep").is_empty()
 		and ThingLibrary.unit_of(refined) == ThingLibrary.LIFE, "it is handed on and taken off the shelf")
-	_ok(ThingLibrary.import_from(path) == "keep" and ThingLibrary.unit_of(refined) == 1.0, "...and the file brings it back as large")
+	_ok(ThingLibrary.import_from(path) == "keep" and ThingLibrary.unit_of(refined) == 1.0,
+		"...and the file brings it back as large")
 	ThingLibrary.keep(_tower(20.0), STONE, "a tower")
 	ThingLibrary.keep(_tower(30.0), STONE, "another", "", "", 3.0)
 	ThingLibrary.keep(_tower(35.0), STONE, "a toy")
 	_ok(ThingLibrary.unit_of(ThingLibrary.hash_of(_tower(30.0), STONE)) == 3.0, "one designed under its name says its own")
-	_ok(ThingLibrary.unit_of(ThingLibrary.hash_of(_tower(35.0), STONE)) == ThingLibrary.LIFE, "...and one that says nothing is as drawn")
+	_ok(ThingLibrary.unit_of(ThingLibrary.hash_of(_tower(35.0), STONE)) == ThingLibrary.LIFE,
+		"...and one that says nothing is as drawn")
 
 
 func _shipped() -> void:
-	_ok(is_equal_approx(PropMakes.life_of("lighthouse"), 30.0), "a lighthouse is drawn small: %s" % PropMakes.life_of("lighthouse"))
+	_ok(is_equal_approx(PropMakes.life_of("lighthouse"), 30.0), "a lighthouse is drawn small: %s"
+		% PropMakes.life_of("lighthouse"))
 	_ok(PropMakes.life_of("barrel") == 1.0, "a barrel is drawn life size")
 	var h := String(PropMakes.shipped("res://data/props/common/lighthouse.prop.json")["hash"])
 	var said := ThingLibrary.size_said(h, "62 x 135 x 44 cm")
 	_ok(said == "18.6 x 40.5 x 13.2 m", "...and shown 40 m tall: %s" % said)
-	_ok(float((PropMakes.ROLES["member"] as Dictionary)["unit"]) == 1.0, "what is designed for a place is a centimeter to the meter")
+	_ok(float((PropMakes.ROLES["member"] as Dictionary)["unit"]) == 1.0,
+		"what is designed for a place is a centimeter to the meter")

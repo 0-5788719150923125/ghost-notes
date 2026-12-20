@@ -517,7 +517,7 @@ const TOOLS := [
 			"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"],
 		"no_version": true,
 		"tier": TIER_EXTRA,
-		"used_for": "TikTok's own upload page, opened in a window of Ghost Notes' own with the video and caption filled in, for "
+		"used_for": "The browser behind the globe at the bottom right, where signing in to YouTube and TikTok opens too, and TikTok's own upload page, opened in a window of Ghost Notes' own with the video and caption filled in, for "
 			+ "you to look over and post. It runs on a profile kept apart from your own browser's, so you sign in there once.",
 		"install": {
 			"linux": "sudo pacman -S chromium   ·   sudo apt install chromium   ·   sudo dnf install chromium",

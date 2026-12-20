@@ -51,7 +51,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   Distributions card sets it (`DistributionsCard`, `CrowdCard`, `CrowdMix`: Level, Spread, Duck, a level per tier, which crowd, Roll), some of it walking by or coming and going
   (`CrowdMoves`), a corpus said by the episode's crowd among its lines; next, the crowd by ear, heard from where it stands,
   chapters.
-- **True size** (true_size.md) - places and what is in the air are stored as they truly are and shown in the unit that suits them; left: a prop's own `unit`, known sizes told to agents, and places within places.
+- **True size** (true_size.md) - places and what is in the air are stored as they truly are, a prop says how much one of its centimeters is, and all are shown in the unit that suits them; left: agents' words for tabletops, a tabletop's own lengths, and places within places.
 - **City** (distributions.md) - many of a few props placed by layouts and laws, drawn by instancing, circled from above
   (`data/formats/city.json`, `DistributedPart`, `CirclingPart`), heard in a field of sounds (`SoundField`), seen through its air
   and standing on its land (`AirField`, `Landform`, fog in layers `FogLayers`), seen in turns (overhead, a district, a street:
@@ -61,6 +61,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   ribbon with another seen through its back (`Ribbon`, `ThroughPart`), its stretches each with a weather (`Climes`: rain, wind and storms next, as weather is where the shows are going); what goes on in a place over and over is its Routines
   card's (`Routines`, data/routines/); six more places drawn and unjudged, one of them in another's place (`SharedPlace`); then `path`, light that spills,
   windows of a member's own, and a place through time - broken, held still, run back, grown again (place_through_time.md).
+- **One Day** (one_day.md) - an idea: a series rolled from the date by rules alone, rendered and published by the build, and the same
+  rolls played live as a game everyone is in together; first, whether a build machine can draw a place at all.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `TopPart`, `LaidBookPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
   the block's thickness and its section - the gutter, a thick book open near an end (`BoundSection`) - the leaves going over
@@ -102,6 +104,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   Whisper for the voices reveal (`MediaFeed.hear`, `Subtitles` `voices`), judged in a video; the chorus by
   ear, as a cast of singers; lyrics aligned by Whisper; a piano roll on the Timeline; a key's mode;
   the band by ear; sound effects judged by ear.
+- **Video** - the Video card and a web address on a desk's screen (`FilmOver`, `FilmFiles`, `ScreenFilm`) judged by eye in a real
+  episode; a video's words heard as a stream's are (`MediaFeed.hear`); one placed in a part of the frame rather than all of it.
 - **Voices** - Manzanita by ear; delivery tuned by ear, with `{breath}`, `{sigh}` and `{um}` between words and the `energy`,
   `creak` and `smile` axes; varied sentence ends; the whisper revisited; the formant voice by ear.
 - **The actor** - the splat head's fit; more of their videos; a likeness exported and watched; a disclosure line on the title
@@ -113,9 +117,14 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   way a drawing faces, one scene of the pilot, the head apart, two sets of mouths, the same in the Animation format.
 - **Small agents** (small_agents.md) - built, unjudged: low-poly agents on the Agents card like Props, rolled and refined,
   flying chained routines (`Flights`); the City's dragons are the first; walking and a second maker next.
+- **Knowing the camera** - a row turns its front to a way's eye (`faces`) and a figure its head to an eye come near (`notices`); open:
+  a face that changes as it is looked at (a glance, a held look, a look away), each character's own, in the cartoon as in a city.
 - **3D characters** (figures_3d.md, figure_modeling.md) - put away and kept: the tools stay, their entry points hidden behind
   `FigureLibrary.offered()`; no new work until held paintings are judged.
-- **Upload** - TikTok's own page filled for the author (`tiktok_page.gd`), tried on a stand-in and its login alone: to be tried on the real upload page, signed in; a playlist made from the card.
+- **Upload** - TikTok's own page filled for the author (`tiktok_page.gd`), tried on a stand-in and its login alone: to be tried on the real upload page, signed in; a playlist made from the card. The steps that make a Google client (`GoogleSetup`) to be tried against Google's real
+  pages, above all whether Personal mode lets YouTube's scopes through.
+- **Pages of the story** - an idea: made-up sites under made-up endings, opened in ghost's browser as part of a show. A small server
+  on this machine answers for them, on a profile of its own with no sign-in in it; each site an invention, never a likeness of a real one.
 - **Streaming and V-tubing** (streaming.md) - ideas: the stage out to OBS, a camera keyed over a scene, scenes as loopable
   backgrounds, a tracked avatar, an AI avatar talking with a chat.
 - **Shipping** (shipping.md) - a desktop build that runs everything; Steam; nothing from upstream until a week old; helpers in a
@@ -125,6 +134,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **Computing faster** (compute.md) - measure a frame first.
 - **Faster tests** (tests.md) - the long sweeps cut to the least that holds, the impure mid-size tests as units, a lower floor
   for the test cache.
+- **Symbolic rules, and tests nobody waits for** (symbolic.md) - a report: a rule's limits as laws, taste kept as prose; stale tests run in the
+  background on a frozen copy, passes kept by content.
 - **Legible code** (legibility.md) - tests for a script, `docs.py --who`, a headless profiler and CLAUDE.md as a map built;
   next: `dist/` out of the editor's scan and Godot's language server tried, shapes typed at their producer, `world/` split,
   lifecycles as states.
@@ -168,7 +179,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
       Only a table show gives its upload a description and tags; a reading or a song goes up with its title alone.
 
 - [ ] **One repository, every platform**
-      Notes taken in from other machines by themselves, then a phone and a browser connected to the same repository ([sync.md](sync.md)).
+      A phone is joined to the desktop's repository; to try on a device, then a second desktop and a browser ([sync.md](sync.md)).
 
 - [ ] **The same show in another key**
       Whether a song moved to another key should play the same show: a key shift rotates the chroma, and only a shift-invariant

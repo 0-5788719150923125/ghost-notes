@@ -165,6 +165,8 @@ func _stand(world: Dictionary) -> void:
 	sky.shine_on(_light)
 	sky.draw(_sky_mat, hash([_seed, "through"]))
 	_state = world.get("state") as ShowState
+	if _state != null:
+		_state.cast_by(_light)
 	if format.world_root != null:
 		for n in format.world_root.find_children("Back", "MeshInstance3D", true, false):
 			var mat := (n as MeshInstance3D).material_override as ShaderMaterial

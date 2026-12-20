@@ -6,6 +6,8 @@
 //   2: how far across one is (m), which clouds (a whole number), how high the land's water lies (m), how much of the show is gone
 //   3: the wind (its way over the ground, x and z, as long as it blows hard: 0 to 1), 1 where a scene has one (cloth_wind.gdshaderinc)
 //   4: how far each of four bells has swung (rad)
+//   5: how far the sun's own slant carries a shadow for each meter of height (x, z), how far off its shadow maps reach (m)
+//   6: how much light the sun gives beside what the sky does (rgb)
 #include "res://shaders/climes.gdshaderinc"
 
 uniform sampler2D show_state : filter_nearest, repeat_disable, hint_default_black;
@@ -24,6 +26,10 @@ void swing_by(vec4 hung, float own, inout vec3 v, inout vec3 n) {
 	v.yz = m * (v.yz - hung.yz) + hung.yz;
 	n.yz = m * n.yz;
 }
+
+// How high everything stands seen from above (m, [FarShade]), over a rectangle of the world (m: its corner, its size); none: no width
+uniform sampler2D stands_map : filter_linear_mipmap, repeat_disable;
+uniform vec4 stands_rect = vec4(0.0);
 
 float show_clock() {
 	return texelFetch(show_state, ivec2(0, 0), 0).x;
@@ -118,7 +124,47 @@ vec3 climed_built(vec3 c, vec3 w, float lies) {
 	return climed_on(c, w, min(lies * 1.5, 1.0), 0.06);
 }
 
-// A color in what light the clouds leave it: the sky still lights the shade, cooler than the sun does.
-vec3 clouded(vec3 c, vec3 w) {
-	return c * mix(vec3(1.0), vec3(0.3, 0.35, 0.46), cloud_over(w));
+// How much of the sun what stands between it and `w` (m) keeps off it, 0 to 1, where the sun's own shadow maps no longer say: the
+// more of it the farther off it is (`off`, m before the camera), a patch sooner, another later.
+float far_shade(vec3 w, float off) {
+	vec4 s = texelFetch(show_state, ivec2(5, 0), 0);
+	if (stands_rect.z <= 0.0 || s.z <= 0.0 || off < s.z * 0.25) {
+		return 0.0;
+	}
+	float scattered = lnoise(w.xz / 0.9, 171u) * 0.6 + lnoise(w.xz / 0.21, 173u) * 0.4;
+	float from = s.z * (0.3 + 0.35 * scattered);
+	float mine = smoothstep(from, from + s.z * 0.35, off);
+	float run = length(s.xy);
+	if (mine <= 0.0 || run < 0.01) {
+		return 0.0;
+	}
+	vec2 way = s.xy / run;
+	float px = stands_rect.z / float(textureSize(stands_map, 0).x);
+	float shade = 0.0;
+	float d = px * 2.2;
+	for (int i = 0; i < 14; i++) {
+		vec2 uv = (w.xz + way * d - stands_rect.xy) / stands_rect.zw;
+		if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
+			break;
+		}
+		// (the farther along, the more of the ground each look has to speak for)
+		float top_there = textureLod(stands_map, uv, log2(max(d * 0.28 / px, 1.0))).r;
+		shade = max(shade, smoothstep(0.0, 0.006 + d * 0.045, top_there - w.y - d / run));
+		d *= 1.5;
+	}
+	return shade * mine;
 }
+
+// A color in what light the clouds and what stands far off leave it: the sky still lights the shade, cooler than the sun does. `off`
+// is how far before the camera it is (m), `faces` the way it faces in the world.
+vec3 clouded_from(vec3 c, vec3 w, float off, vec3 faces) {
+	c *= mix(vec3(1.0), vec3(0.3, 0.35, 0.46), cloud_over(w));
+	float shade = far_shade(w, off);
+	if (shade > 0.0) {
+		vec2 s = texelFetch(show_state, ivec2(5, 0), 0).xy;
+		float falls = max(dot(faces, normalize(vec3(s.x, 1.0, s.y))), 0.0);
+		c *= mix(vec3(1.0), 1.0 / (1.0 + texelFetch(show_state, ivec2(6, 0), 0).rgb * falls), shade);
+	}
+	return c;
+}
+#define clouded(c, w) clouded_from(c, w, -VERTEX.z, normalize(mat3(INV_VIEW_MATRIX) * NORMAL))

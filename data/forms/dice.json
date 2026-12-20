@@ -1,0 +1,10 @@
+{
+	"place": {"label": "Place", "blurb": "The point on the globe its producer was handed to start from.", "type": "text",
+		"default": "", "at": ["place"]},
+	"year": {"label": "Year", "blurb": "The year it was handed.", "type": "text", "default": "", "at": ["year"]},
+	"hour": {"label": "Hour", "blurb": "The hour of the day it was handed, 0 to 23.", "type": "text", "default": "",
+		"at": ["hour"]},
+	"hue": {"label": "Hue", "blurb": "The color it was handed, in degrees round the wheel: 0 red, 120 green, 240 blue.",
+		"type": "degrees", "default": 0.0, "at": ["hue"]},
+	"direction": {"label": "Direction", "blurb": "Which of twelve ways to go it was handed.", "type": "text", "default": "",
+		"at": ["direction"]}}

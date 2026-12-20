@@ -5,8 +5,9 @@ class_name OutOfSight
 ## taskbar or switcher, the keyboard left with whoever had it. It goes on drawing at its full rate, as a minimized one does not.
 ##
 ## KWin puts a window that asks for a place off the screens at their corner, with the keyboard and a taskbar entry, so there it is
-## KWin itself that is told, by a script of its own ([method hide] before the window is up, so it is never seen). Elsewhere the
-## window's own asking ([Boot]) is all there is.
+## KWin itself that is told, by a script of its own. A program started through [method behind] has KWin told before it begins, so
+## no window of it is ever seen; [method hide] tells it of one running already. Elsewhere the window's own asking ([Boot]) is all
+## there is.
 ##
 ## THE SCRIPTS ARE RUN BY `start`, WHICH RUNS WHATEVER IS LOADED AND NOT YET RUNNING, never by number: KWin gives a number again
 ## once a script is unloaded, and the wrong one answers.
@@ -46,9 +47,28 @@ const SHOW := """for (const w of workspace.windowList()) if (w.pid === %d) {
 const CALL := "busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting "
 
 
+## A shell that has its own number put in the script ($1 its folder), KWin told, and then becomes the program: the number is the
+## program's, whose window KWin knows before there is one.
+const BEHIND := """d="$1"; shift; sed "s/@PID@/$$/g" "$d/hide.js" > "$d/hide_$$.js"
+for c in "loadScript ss $d/hide_$$.js ghost_hide_$$" start; do
+	busctl --user --timeout=3 call org.kde.KWin /Scripting org.kde.kwin.Scripting $c >/dev/null 2>&1
+done
+exec "$@"
+"""
+
+
 ## Whether the windows here are KWin's to place.
 static func here() -> bool:
 	return OS.get_name() == "Linux" and OS.get_environment("XDG_CURRENT_DESKTOP").contains("KDE")
+
+
+## The program and arguments [param argv] as they are started for its windows to be out of sight from before the first is up; the
+## number it is started under is its own. [param dir] (no space in its name) holds the script.
+static func behind(argv: PackedStringArray, dir: String) -> PackedStringArray:
+	if not here() or dir.contains(" "):
+		return argv
+	Files.write_text(dir.path_join("hide.js"), HIDE.replace("%d", "@PID@"))
+	return PackedStringArray(["sh", "-c", BEHIND, "sh", dir]) + argv
 
 
 ## The windows of process [param pid] are out of sight from now on, one not up yet as it comes up. [param dir] holds the script.

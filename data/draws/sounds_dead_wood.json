@@ -37,10 +37,10 @@
 				"one_of": [[null, 1],
 					[
 						{"kind": "crickets",
-							"strength": {"roll": [0.08, 0.2]},
+							"strength": {"roll": [0.15, 0.32]},
 							"amount": {"roll": [0.0, 0.15]},
 							"pitch": {"roll": [0.3, 0.5]},
-							"pace": {"roll": [0.2, 0.4]}}, 2]]}},
+							"pace": {"roll": [0.2, 0.4]}, "rests": 0}, 2]]}},
 		"life": {
 			"creatures": [
 				{"name": "an owl",

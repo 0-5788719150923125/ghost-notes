@@ -335,7 +335,7 @@ func _build_sound(box: VBoxContainer) -> void:
 	_slot_form(box, rows)
 	for k: Variant in ["pace", "double"]:
 		_show_slot_row(k, false)
-		# Shown where the script can carry the mark, by its Copies card's mode (never its settings section: a table's is
+		# Shown where the script can carry the mark, by its Episodes card's mode (never its settings section: a table's is
 		# "cards", which offers nothing): a panel whose palette has no hesitation mark keeps the value on the voice and
 		# shows no row.
 	_show_slot_row("hesitate", ScriptMarks.for_mode(panel.script_mode()).has("hesitation"))

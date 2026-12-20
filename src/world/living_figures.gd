@@ -10,6 +10,9 @@ class_name LivingFigures
 ## the way its joints lie, its length kept, so a pose is drawn and never an angle worked out. An ACT is a pose, or several gone
 ## through, with small MOVES over it: a breath, a tail, the legs of a walk.
 ##
+## Or it is one of the figure tools' ([MadeFigure]), `made` as they write one: its poses and what it does are then its class's.
+## One kept on the library's figures shelf is a figure here by its name there.
+##
 ## A row that goes about ([Movers], a routine that travels) is drawn by instancing, however many there are: its figure's walk is
 ## worked once as a picture of its bones ([Gait]) and the shader has each copy at its own place in it.
 ##
@@ -26,6 +29,8 @@ const GHOST := preload("res://shaders/living_ghost.gdshader")
 ## How many moments of a walk are kept ([Gait]).
 const MOMENTS := 24
 const MOST := 60
+## What one kept on the library's figures shelf is one of: its poses and what it does.
+const MADE := "made_person"
 ## How long one goes from a pose to the next, and how long one takes to slide in and out of sight (s).
 const EASE := 1.6
 const SLIDE := 0.9
@@ -33,9 +38,16 @@ const SLIDE := 0.9
 const LONG := 900.0
 ## How far off one is still moved, in its own heights.
 const NEAR := 160.0
+## How near the camera is when it is noticed wholly and when not at all, in heights of the one who does; and how far a neck turns,
+## aside and up or down (radians).
+const NOTICE := Vector2(4.0, 14.0)
+const NECK := Vector2(1.15, 0.6)
 
 const SCHEMA := {"type": "record", "blurb": "For a row whose copies are living figures that do things, its one member `figure_room` standing in for them: each 1 high and wide as `size` says.", "fields": {
 	"figure": {"type": "key", "required": true, "blurb": "Who they are."},
+	"with": {"type": "list", "of": {"type": "key"}, "default": [],
+		"blurb": "For a row that goes about: who walks beside each, a figure each, at the same pace all the way: two people out together."},
+	"company": {"type": "fraction", "default": 1.0, "blurb": "`with`: how many of them have that company; the rest walk alone."},
 	"does": {"type": "data",
 		"blurb": "What they do, `{act: how often}`: each copy goes from one to another of these. Left out: the figure's own."},
 	"each": {"type": "vec2", "default": [14.0, 40.0], "blurb": "How long one keeps at an act, the least and the most (s)."},
@@ -44,6 +56,7 @@ const SCHEMA := {"type": "record", "blurb": "For a row whose copies are living f
 	"ghost": {"type": "fraction", "default": 0.0, "blurb": "How much of a ghost each is: 0 solid, 1 a pale light at its edges, seen through, gone from the knees down and now and then altogether."},
 	"roams": {"type": "centimeters", "max": 400.0, "default": 0.0,
 		"blurb": "How wide a round one walks when it walks, back to its own place (m; 0: it never leaves it)."},
+	"notices": {"type": "fraction", "default": 0.0, "blurb": "How much one notices the camera when it comes near: 0 not at all, as if nobody were watching; 0.5 a glance aside; 1 its head turned full to it as it passes."},
 	"shown": {"type": "list", "of": {"type": "vec2"}, "default": [], "blurb": "When they are there to be seen, [from, to] each in shares of the show, the first copy the first one and so on: for one somebody may or may not notice. None: always."},
 	"slides": {"type": "vec3", "length": true, "default": [0.0, 0.0, 0.0], "blurb": "Where one comes out from as it is first seen and goes back to, from its place (m: to its left, up, forward): from behind a tree."}}}
 
@@ -55,11 +68,15 @@ const FIGURE := {"type": "record", "fields": {
 	"joints": {"type": "data", "blurb": "`{name: [parent, x, y, z]}` as it stands (m, +z the way it faces), parents first; one named *_r has its other side made. A name no piece hangs from ends the one before it."},
 	"skin": {"type": "data", "default": [],
 		"blurb": "Its skin, a `sculpt` each: `{strokes, blend, fine, mirror, color, give, tip, spots: [{at, r, color}]}`."},
+	"made": {"type": "data", "default": {},
+		"blurb": "A 3D figure it is, as the figure tools write one (its joints and pieces), in place of `joints`, `skin` and `worn`."},
+	"colors": {"type": "data", "default": {}, "blurb": "`made`: pieces of it in another color, `{piece: \"#rrggbb\"}`."},
+	"without": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "`made`: pieces of it left out."},
 	"worn": {"type": "data", "default": [],
 		"blurb": "Parts fixed to a joint: `{joint, color, gloss, mirror, part: a prop's part}`."},
 	"poses": {"type": "data", "default": {},
 		"blurb": "`{name: {joint: [x, y, z], roll: degrees, lift: m}}`: only the joints that are elsewhere than as it stands."},
-	"acts": {"type": "data", "default": {}, "blurb": "`{name: {poses: [...], every: s, goes: m/s, moves: [{joint, by: [x, y, z] degrees, every: s, at: 0-1, rests: 0-1}]}}`."},
+	"acts": {"type": "data", "default": {}, "blurb": "`{name: {poses: [...], every: s, goes: m/s, moves: [{joint, by: [x, y, z] degrees, every: s, at: 0-1, rests: 0-1}]}}`. One of a figure that is `made` may be a `take`, an action of data/figures/actions.json gone round and round, by its `seed`."},
 	"does": {"type": "data", "default": {}, "blurb": "What it does where a row does not say, `{act: how often}`."}}}
 
 
@@ -81,6 +98,7 @@ class Doing:
 	var poses: Array = []
 	var every := 0.0
 	var goes := 0.0
+	var even := false                      # its poses are moments of one move, gone through without easing at each
 	var joint := PackedInt32Array()
 	var axis := PackedVector3Array()
 	var by := PackedFloat32Array()
@@ -98,12 +116,18 @@ class Gait:
 	var tall := 1.0
 	var surface := []
 	var image: Image = null
+	## Whether every face is one bone's, as a machine's are: each bone's are then made fewer by themselves, or a face would come
+	## to stretch from one leg to the next.
+	var rigid := false
 
 	## Its skin with no more than about [param most] triangles: what a crowd is drawn with.
 	func fewer(most: int) -> ArrayMesh:
 		var arrays: Array = (surface[1] as Array).duplicate()
-		if (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() <= most * 3:
+		var all := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+		if all.size() <= most * 3:
 			return mesh
+		if rigid:
+			return _fewer_each(arrays, all, float(most * 3) / all.size())
 		var made := ImporterMesh.new()
 		made.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", int(surface[2]))
 		made.generate_lods(60.0, 25.0, [])
@@ -114,6 +138,54 @@ class Gait:
 			arrays[Mesh.ARRAY_INDEX] = made.get_surface_lod_indices(0, k)
 			if (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() <= most * 3:
 				break
+		var out := ArrayMesh.new()
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, int(surface[2]))
+		MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, int(surface[2])])
+		return out
+
+	func _only(arrays: Array, idx: PackedInt32Array) -> Array:
+		var own := []
+		own.resize(Mesh.ARRAY_MAX)
+		var verts := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var index := PackedInt32Array()
+		for i in idx:
+			index.append(verts.size())
+			verts.append((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)[i])
+			normals.append((arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)[i])
+		own[Mesh.ARRAY_VERTEX] = verts
+		own[Mesh.ARRAY_NORMAL] = normals
+		own[Mesh.ARRAY_INDEX] = index
+		return own
+
+	func _fewer_each(arrays: Array, all: PackedInt32Array, share: float) -> ArrayMesh:
+		var of: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM1]
+		var by := {}
+		for t in range(0, all.size(), 3):
+			var b := int(of[all[t] * 4])
+			var mine: PackedInt32Array = by.get(b, PackedInt32Array())
+			mine.append_array(all.slice(t, t + 3))
+			by[b] = mine
+		var kept := PackedInt32Array()
+		for b: int in by:
+			var idx: PackedInt32Array = by[b]
+			# (its points alone, or one of another bone's lying on one of its own is taken for it)
+			var own := _only(arrays, idx)
+			var made := ImporterMesh.new()
+			made.add_surface(Mesh.PRIMITIVE_TRIANGLES, own)
+			made.generate_lods(60.0, 25.0, [])
+			var best := idx
+			for k in made.get_surface_lod_count(0):
+				var next := PackedInt32Array()
+				for i in made.get_surface_lod_indices(0, k):
+					next.append(idx[i])
+				if next.size() < maxf(idx.size() * share * 0.6, 36.0):
+					break
+				best = next
+				if next.size() <= idx.size() * share:
+					break
+			kept.append_array(best)
+		arrays[Mesh.ARRAY_INDEX] = kept
 		var out := ArrayMesh.new()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, int(surface[2]))
 		MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, int(surface[2])])
@@ -145,6 +217,8 @@ static var _lock := Mutex.new()
 var _who: Figure = null
 var _players: Array[Player] = []
 var _roams := 0.0
+var _notices := 0.0
+var _head := -1
 var _slides := Vector3.ZERO
 var _ghost: ShaderMaterial = null
 
@@ -159,6 +233,8 @@ static func of(p: Distribution.Placed, row: Dictionary, seed: int) -> LivingFigu
 	out.name = "%s acting" % p.key
 	out._who = who
 	out._roams = float(d["roams"]) * 0.01
+	out._notices = float(d["notices"])
+	out._head = who.names.find("head")
 	if float(d["ghost"]) > 0.0:
 		out._ghost = ShaderMaterial.new()
 		out._ghost.shader = GHOST
@@ -227,6 +303,8 @@ func _play(at: Transform3D, tint: Color, does: Dictionary, each: Vector2, shown:
 	skin.extra_cull_margin = _who.tall
 	pl.bones.add_child(skin)
 	skin.skeleton = NodePath("..")
+	# (one too far off to be moved still stands in its place)
+	pl.bones.transform = pl.home * Transform3D(Basis.from_scale(Vector3.ONE * pl.size), Vector3.ZERO)
 	add_child(pl.bones)
 	_players.append(pl)
 
@@ -238,6 +316,26 @@ func tick(t: float, share: float, eye: Vector3, length: float) -> void:
 		pl.bones.visible = there
 		if there and eye.distance_to(pl.home.origin) < _who.tall * pl.size * NEAR:
 			_stand(pl, t, length)
+			if _notices > 0.0 and _head >= 0:
+				_notice(pl, eye)
+
+
+# One's head turned to the camera at [param eye] as far as it notices it and a neck goes: more the nearer it is, and none to one
+# behind its back.
+func _notice(pl: Player, eye: Vector3) -> void:
+	var body := pl.bones.transform
+	var to := (body.affine_inverse() * eye) - pl.bones.get_bone_global_pose(_head).origin
+	var aside := atan2(to.x, to.z)
+	var up := atan2(to.y, Vector2(to.x, to.z).length())
+	var near := 1.0 - smoothstep(NOTICE.x, NOTICE.y, eye.distance_to(body.origin) / (_who.tall * pl.size))
+	var much := _notices * near * (1.0 - smoothstep(NECK.x, PI, absf(aside)))
+	if much <= 0.0:
+		return
+	var turned := Quaternion(Vector3.UP, clampf(aside, -NECK.x, NECK.x)) * Quaternion(Vector3.RIGHT, -clampf(up, -NECK.y, NECK.y))
+	# (from the way the body faces, whatever its own joints do under it)
+	var above := _who.parent[_head]
+	var base := pl.bones.get_bone_global_pose(above).basis.get_rotation_quaternion() if above >= 0 else Quaternion.IDENTITY
+	pl.bones.set_bone_pose_rotation(_head, pl.bones.get_bone_pose_rotation(_head).slerp(base.inverse() * turned, much))
 
 
 func _stand(pl: Player, t: float, length: float) -> void:
@@ -283,7 +381,7 @@ static func _at(act: Doing, since: float) -> Array:
 		return act.poses[0]
 	var u := fposmod(since / act.every, 1.0) * act.poses.size()
 	var i := int(u) % act.poses.size()
-	var f := smoothstep(0.0, 1.0, u - floorf(u))
+	var f := u - floorf(u) if act.even else smoothstep(0.0, 1.0, u - floorf(u))
 	var a: Array = act.poses[i]
 	var b: Array = act.poses[(i + 1) % act.poses.size()]
 	var turns: Array[Quaternion] = []
@@ -304,7 +402,7 @@ static func told() -> Array:
 		if f.get_extension() == "json":
 			var d := _raw(f.get_basename())
 			# (one with no skin is what others are made on)
-			if (d["skin"] as Array).is_empty() and (d["worn"] as Array).is_empty():
+			if (d["skin"] as Array).is_empty() and (d["worn"] as Array).is_empty() and (d["made"] as Dictionary).is_empty():
 				continue
 			out.append({"key": f.get_basename(), "blurb": d["blurb"],
 				"acts": ", ".join(PackedStringArray((d["acts"] as Dictionary).keys()))})
@@ -317,8 +415,11 @@ static func problems(said: Variant, where: String) -> PackedStringArray:
 	if not out.is_empty() or not said is Dictionary:
 		return out
 	var key := String((said as Dictionary).get("figure", ""))
-	if not ResourceLoader.exists(FOLDER + key + ".json") and not FileAccess.file_exists(FOLDER + key + ".json"):
-		out.append("%s.figure: there is no figure \"%s\" (%s)" % [where, key, ", ".join(PackedStringArray(told().map(func(d: Dictionary) -> String: return d["key"])))])
+	for k: String in [key] + ((said as Dictionary).get("with", []) as Array):
+		if not known(k):
+			out.append("%s: there is no figure \"%s\" (%s)" % [where, k, ", ".join(PackedStringArray(told().map(
+				func(d: Dictionary) -> String: return d["key"])))])
+	if not out.is_empty():
 		return out
 	var acts: Dictionary = _raw(key)["acts"]
 	for a: Variant in DataPath.record((said as Dictionary).get("does")):
@@ -327,16 +428,31 @@ static func problems(said: Variant, where: String) -> PackedStringArray:
 	return out
 
 
-# Figure `key`'s file, what it is one of laid under it.
+## Whether there is a figure [param key]: a file of data/living/, or one kept on the library's figures shelf.
+static func known(key: String) -> bool:
+	return _filed(key) or not FigureLibrary.spec_of(key).is_empty()
+
+
+static func _filed(key: String) -> bool:
+	return ResourceLoader.exists(FOLDER + key + ".json") or FileAccess.file_exists(FOLDER + key + ".json")
+
+
+# Figure `key`'s file, what it is one of laid under it; one kept on the shelf is one of [constant MADE].
 static func _raw(key: String) -> Dictionary:
-	var d: Dictionary = Schema.filled(DataPath.record(Files.json(FOLDER + key + ".json")), FIGURE)
+	var said: Dictionary = DataPath.record(Files.json(FOLDER + key + ".json")) if _filed(key) \
+		else {"label": key, "is": MADE, "made": FigureLibrary.spec_of(key), "folder": FigureLibrary.folder_of(key)}
+	var d: Dictionary = Schema.filled(said, FIGURE)
 	if String(d["is"]).is_empty():
 		return d
 	var under := _raw(String(d["is"])).duplicate()
 	for k: String in ["skin", "worn"]:
 		under[k] = (under[k] as Array) + (d[k] as Array)
-	for k: String in ["poses", "acts"]:
+	for k: String in ["poses", "acts", "colors"]:
 		under[k] = (under[k] as Dictionary).merged(d[k] as Dictionary, true)
+	under["without"] = (under["without"] as Array) + (d["without"] as Array)
+	if not (d["made"] as Dictionary).is_empty():
+		under["made"] = d["made"]
+		under["folder"] = d.get("folder", "")
 	for k: String in ["label", "blurb"]:
 		under[k] = d[k]
 	if not (d["does"] as Dictionary).is_empty():
@@ -349,9 +465,10 @@ static func figure(key: String) -> Figure:
 	_lock.lock()
 	var got: Figure = _figures.get(key)
 	_lock.unlock()
-	if got != null or not FileAccess.file_exists(FOLDER + key + ".json") and not ResourceLoader.exists(FOLDER + key + ".json"):
+	if got != null or not known(key):
 		return got
-	got = _built(_raw(key))
+	var said := _raw(key)
+	got = _built(said) if (said["made"] as Dictionary).is_empty() else MadeFigure.built(said)
 	_lock.lock()
 	_figures[key] = got
 	_lock.unlock()
@@ -371,22 +488,26 @@ static func _built(d: Dictionary) -> Figure:
 		out.poses[nm] = _posed(out, d["poses"][nm])
 	out.poses["stand"] = out.poses.get("stand", _posed(out, {}))
 	for nm: String in d["acts"]:
-		var a: Dictionary = d["acts"][nm]
-		var act := Doing.new()
-		for ps: Variant in a.get("poses", ["stand"]):
-			act.poses.append(out.poses[String(ps)])
-		act.every = maxf(float(a.get("every", 4.0)), 0.1)
-		act.goes = float(a.get("goes", 0.0))
-		for m: Dictionary in a.get("moves", []):
-			var by: Array = m["by"]
-			var turn := Vector3(float(by[0]), float(by[1]), float(by[2]))
-			act.joint.append(out.names.find(String(m["joint"])))
-			act.axis.append(turn.normalized())
-			act.by.append(deg_to_rad(turn.length()))
-			act.beat.append(Vector3(maxf(float(m.get("every", 4.0)), 0.05), float(m.get("at", 0.0)), float(m.get("rests", 0.0))))
-		out.acts[nm] = act
-	out.mesh = _simpler_far_off(_skinned(out, d))
+		out.acts[nm] = doing(out, d["acts"][nm])
+	out.mesh = simpler_far_off(_skinned(out, d))
 	return out
+
+
+## Act [param a] as a figure's file writes one, of figure [param who], whose poses are worked.
+static func doing(who: Figure, a: Dictionary) -> Doing:
+	var act := Doing.new()
+	for ps: Variant in a.get("poses", ["stand"]):
+		act.poses.append(who.poses[String(ps)])
+	act.every = maxf(float(a.get("every", 4.0)), 0.1)
+	act.goes = float(a.get("goes", 0.0))
+	for m: Dictionary in a.get("moves", []):
+		var by: Array = m["by"]
+		var turn := Vector3(float(by[0]), float(by[1]), float(by[2]))
+		act.joint.append(who.names.find(String(m["joint"])))
+		act.axis.append(turn.normalized())
+		act.by.append(deg_to_rad(turn.length()))
+		act.beat.append(Vector3(maxf(float(m.get("every", 4.0)), 0.05), float(m.get("at", 0.0)), float(m.get("rests", 0.0))))
+	return act
 
 
 ## Figure [param key]'s walk - the first of its acts that goes anywhere - worked once; null where it has none.
@@ -411,7 +532,20 @@ static func gait(key: String) -> Gait:
 
 ## What figure [param key] is made of, as a short digest: what is kept of a place with one in it is kept for this one.
 static func digest(key: String) -> String:
-	return JSON.stringify(_raw(key)).sha256_text().left(12) if FileAccess.file_exists(FOLDER + key + ".json") else ""
+	if key.is_empty() or not known(key):
+		return ""
+	var said := _raw(key)
+	var takes: Array = (said["acts"] as Dictionary).values().map(func(a: Dictionary) -> Dictionary:
+		return FigureActions.row_of(String(a["take"])) if a.has("take") else {})
+	return JSON.stringify([said, takes]).sha256_text().left(12)
+
+
+## ...and what all of a row's [param acts] are made of, whoever walks beside them too.
+static func digest_of(acts: Dictionary) -> String:
+	var out := PackedStringArray([digest(String(acts.get("figure", "")))])
+	for k: Variant in acts.get("with", []):
+		out.append(digest(String(k)))
+	return " ".join(out)
 
 
 static func _walked(who: Figure, act: Doing) -> Gait:
@@ -448,7 +582,7 @@ static func _walked(who: Figure, act: Doing) -> Gait:
 	var much := PackedFloat32Array()
 	var index := PackedInt32Array()
 	for s in who.mesh.get_surface_count():
-		var a := who.mesh.surface_get_arrays(s)
+		var a := MadeOf.arrays(who.mesh, s)
 		var first := verts.size()
 		verts.append_array(a[Mesh.ARRAY_VERTEX])
 		normals.append_array(a[Mesh.ARRAY_NORMAL])
@@ -559,17 +693,17 @@ static func _skinned(who: Figure, d: Dictionary) -> ArrayMesh:
 	return mesh
 
 
-# Prop part `part` added to `mesh`, colored as `said` says, its points following `follows`; `side` -1 its mirror image.
-# Mesh `mesh` with simpler drawings of each of its surfaces, which the engine takes to as it is seen smaller.
-static func _simpler_far_off(mesh: ArrayMesh) -> ArrayMesh:
+## Mesh [param mesh] with simpler drawings of each of its surfaces, which the engine takes to as it is seen smaller.
+static func simpler_far_off(mesh: ArrayMesh) -> ArrayMesh:
 	var made := ImporterMesh.new()
 	for s in mesh.get_surface_count():
-		made.add_surface(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(s), [], {}, mesh.surface_get_material(s), "",
+		made.add_surface(Mesh.PRIMITIVE_TRIANGLES, MadeOf.arrays(mesh, s), [], {}, mesh.surface_get_material(s), "",
 			Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	made.generate_lods(60.0, 25.0, [])
 	return made.get_mesh()
 
 
+# Prop part `part` added to `mesh`, colored as `said` says, its points following `follows`; `side` -1 its mirror image.
 static func _surface(mesh: ArrayMesh, part: Dictionary, said: Dictionary, follows: Callable, side := 1.0) -> void:
 	part["material"] = "m"
 	var safe := Props.sanitize({"things": [{"name": "part", "parts": [part]}],
@@ -581,7 +715,7 @@ static func _surface(mesh: ArrayMesh, part: Dictionary, said: Dictionary, follow
 	var base := Color.html(String(said.get("color", "#b08a5a"))).srgb_to_linear()
 	var spots: Array = said.get("spots", [])
 	for m: Dictionary in InstancedProps.meshes_of(built):
-		var arrays := (m["mesh"] as Mesh).surface_get_arrays(0)
+		var arrays := MadeOf.arrays(m["mesh"] as Mesh, 0)
 		var xf: Transform3D = m["xform"]
 		if side < 0.0:
 			xf = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * xf
@@ -616,16 +750,23 @@ static func _surface(mesh: ArrayMesh, part: Dictionary, said: Dictionary, follow
 		out[Mesh.ARRAY_WEIGHTS] = w[1]
 		out[Mesh.ARRAY_INDEX] = index
 		out[Mesh.ARRAY_CUSTOM0] = rest
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {},
-			Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		var mat := ShaderMaterial.new()
-		mat.shader = SHADER
-		mat.set_shader_parameter("hair", float(said.get("hair", 0.0)))
-		mat.set_shader_parameter("gloss", float(said.get("gloss", 0.0)))
-		mat.set_shader_parameter("glow", float(said.get("glow", 0.0)))
-		mat.set_shader_parameter("tinted", 1.0 if bool(said.get("tinted", false)) else 0.0)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+		add_surface(mesh, out, said)
 	(built["node"] as Node).free()
+
+
+## Surface [param arrays] added to [param mesh], drawn as [param said] says (a `skin` or `worn` of a figure's file): its points
+## where they are at rest in CUSTOM0.
+static func add_surface(mesh: ArrayMesh, arrays: Array, said: Dictionary) -> void:
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+		Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	MadeOf.tell_surface(mesh, mesh.get_surface_count() - 1, arrays)
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter("hair", float(said.get("hair", 0.0)))
+	mat.set_shader_parameter("gloss", float(said.get("gloss", 0.0)))
+	mat.set_shader_parameter("glow", float(said.get("glow", 0.0)))
+	mat.set_shader_parameter("tinted", 1.0 if bool(said.get("tinted", false)) else 0.0)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 
 
 static func _spotted(p: Vector3, base: Color, spots: Array) -> Color:

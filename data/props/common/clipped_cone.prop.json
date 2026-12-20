@@ -1,0 +1,11 @@
+{
+	"line": "An evergreen clipped to a tall cone on a short trunk: 40 across and 120 tall as made. Parts, made nearly white: leaves; trunk its own.",
+	"materials": {"leaves": {"kind": "plant", "color": "#ffffff", "color2": "#a8b09a", "bumps": 0.9, "grain": 4, "mottle": 0.5},
+		"trunk": {"kind": "wood", "color": "#4a3a2a"}}, "name": "a clipped evergreen cone",
+	"thing": {"name": "clipped evergreen cone",
+		"parts": [
+			{"shape": "lathe", "material": "trunk",
+				"profile": [[0, 0], [3, 0], [2.6, 14], [0, 14]], "at": [0, 0, 0], "turn": [0, 0, 0], "sides": 8},
+			{"shape": "lathe", "material": "leaves",
+				"profile": [[0, 9], [17, 10], [20, 15], [19, 24], [13, 60], [7, 94], [2, 116], [0, 120]], "at": [0, 0, 0],
+				"turn": [0, 0, 0], "sides": 14}]}}

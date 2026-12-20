@@ -338,7 +338,7 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
   and the printer (`Counted` and `CountPart`, `PrintedLines`, both parts in `world/`, D4-clock_and_printer.md); the radar
   (`Swept`, `Callout`, its part `SweepPart` in `world/`, D4-radar.md, D4-radar_part.md); the receiver (`RadioBand`, its part in `world/`, D4-receiver.md); the terminal (`MenuProgram`, `Typist`, `Redacted`, its part `ProgramPart` in `world/`, D4-terminal_program.md, D4-terminal_part.md).
   The phones (`Handled`, `Keypad`, `SmallScreen`, `StoryTime`, `CalledOn`, its part `HandsetPart` in `world/`, D4-phones.md, D4-phone_screens.md,
-  D4-handset_part.md). LEFT: `screen_plays` (250; in `world/`, to be cut down to `NestedShow` and `ScreenFilm` with its lookup as rows).
+  D4-handset_part.md). LEFT: `screen_plays` (in `world/`, its notes alone now, a video's file being `FilmFiles`'; to be cut down to `NestedShow`).
 - [x] **D5 - printed faces**: `card_faces` (1,439, to 718). Its frames and ornaments are rows on `Trim` along `Outlines`, its type rows on
   `TypeColumn` (dist/migration_reports/D5-card_faces.md). What is left is the card itself, with C7.
 - [x] **D6 - the tablet**: `tablet_part` (1,498; gone: `Browsed`, its part `BrowsedPart` in `world/`, dist/migration_reports/D6-browsed_part.md);

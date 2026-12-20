@@ -16,8 +16,9 @@ class_name Layouts
 ##
 ## `walls` and `across` are on the walls of what another distribution stood ([WallSpots]).
 ##
-## `on` (points on the things another distribution stood), `along` a distribution's streets or a course ([Courses]), `crossing`
-## and `rounds` are worked by [Distribution], which has what they are laid on; [method points] makes every other.
+## `on` (points on the things another distribution stood), `along` a distribution's streets or a course ([Courses]), `spans`
+## ([Spans]), `crossing` and `rounds` are worked by [Distribution], which has what they are laid on; [method points] makes every
+## other.
 ##
 ## Pure, and the same points from the same numbers and seed on any machine ([method Roll.rng]).
 ##
@@ -161,7 +162,8 @@ const REGISTRY := {
 		"blurb": "Rows and columns at an even step, over the region: a board's chips, a field's plants, a parade.",
 		"fields": {"size": {"type": "vec2", "length": true, "required": true, "blurb": "How wide and deep the grid is (m)."},
 			"at": {"type": "vec2", "length": true, "default": [0.0, 0.0], "blurb": "Where its middle is (m)."},
-			"step": {"type": "vec2", "length": true, "required": true, "blurb": "How far apart two columns and two rows are (m)."},
+			"step": {"type": "vec2", "length": true, "required": true,
+				"blurb": "How far apart two columns and two rows are (m)."},
 			"jitter": {"type": "fraction", "default": 0.0,
 				"blurb": "How far each point strays from its place, a share of a step."},
 			"shape": {"type": "choice", "options": ["rect", "disc"], "default": "rect",
@@ -230,7 +232,8 @@ const REGISTRY := {
 			"step": "How far it is to the next point along the line (m): a piece this deep meets the next."}},
 	"grown": {"label": "Grown city",
 		"blurb": "A city as it grows by itself over hundreds of years: high streets out from its hearts and round them, lanes between, close together in the middle and farther apart the farther out, hugging the wall, the river or the slope they come to, and plots shoulder to shoulder along both sides of every one, each facing its street. A point is a plot's middle, its lot its size. What lies behind the plots is open: yards, gardens.",
-		"fields": {"size": {"type": "vec2", "length": true, "required": true, "blurb": "How wide and deep the ground it may grow over is (m)."},
+		"fields": {"size": {"type": "vec2", "length": true, "required": true,
+			"blurb": "How wide and deep the ground it may grow over is (m)."},
 			"at": {"type": "vec2", "length": true, "default": [0.0, 0.0], "blurb": "Where the middle of that ground is (m)."},
 			"where": {"type": "text", "default": "",
 				"blurb": "Where a street may run: a formula over `x`, `z`, `away`, `ground`, `slope`, `wet`, `seed` and the courses' names, above 0.5 where one may (`step(wall, -5) * step(slope, 0.6)`)."},
@@ -295,7 +298,8 @@ const REGISTRY := {
 			"at": {"type": "vec2", "length": true, "default": [0.0, 0.0], "blurb": "Where they go round, with none named (m)."},
 			"count": {"type": "vec2", "default": [1.0, 1.0],
 				"blurb": "The least and most loops round each (a fraction is a chance of one more)."},
-			"radius": {"type": "vec2", "length": true, "default": [20.0, 60.0], "blurb": "How far out they go, the least and the most (m)."},
+			"radius": {"type": "vec2", "length": true, "default": [20.0, 60.0],
+				"blurb": "How far out they go, the least and the most (m)."},
 			"up": {"type": "vec2", "length": true, "default": [15.0, 40.0],
 				"blurb": "How high over the ground there, the least and the most (m)."},
 			"spacing": {"type": "centimeters", "min": 0.05, "required": true,
@@ -331,6 +335,8 @@ const REGISTRY := {
 		"names": {"ring": "Which ring, 0 the innermost to 1 the outermost.",
 			"edge": "How far the point is from the nearer road (m)."}},
 	"form": RoundForm.LAYOUT,
+	"flowing": Flowing.LAYOUT,
+	"spans": Spans.LAYOUT,
 	"shelves": {"label": "Shelves of a crater",
 		"blurb": "Places along the shelves of a crater's walls (the land's `torn`), each facing the crater's middle: houses with their backs to the rock, a rail or lamps along the edge. Each shelf has a lane along its edge that `along` follows.",
 		"fields": {"which": {"type": "whole", "min": 0, "max": TornLand.MOST - 1, "default": 0,
@@ -346,8 +352,13 @@ const REGISTRY := {
 			"deep": {"type": "centimeters", "max": 200.0, "default": 0.0,
 				"blurb": "How deep a plot is at the most (m; 0: all the shelf has room for)."},
 			"side": {"type": "choice", "options": ["back", "front"], "default": "back",
-				"blurb": "`back` against the wall behind the shelf, `front` along its edge, over the drop."}},
-		"names": {"shelf": "Which shelf, 0 the highest to 1 the lowest.", "out": "How far round the crater, 0 to 1.",
+				"blurb": "`back` against the wall behind the shelf, `front` along its edge, over the drop."},
+			"off": {"type": "centimeters", "max": 200.0, "default": 0.0,
+				"blurb": "How far off the wall behind it a plot's back stands (m): what is built before something else along the same wall."},
+			"storeys": {"type": "whole", "min": 1, "max": 40, "default": 1,
+				"blurb": "How many places stand straight over one another at each, so a sheer wall (a crater of one shelf, its `floor` 0.9) is faced from its foot to its rim and leans nowhere: the law lifts each by its `storey`, `lift` = `storey * 27` with an `h` of 27."}},
+		"names": {"shelf": "Which shelf, 0 the highest to 1 the lowest.",
+			"storey": "Which storey it is, 0 the one that stands on the shelf.", "out": "How far round the crater, 0 to 1.",
 			"room": "How wide the shelf is there (m)."}},
 	"along": {"label": "Along",
 		"blurb": "Points at an even step along lines: the `points` written, or the streets of the distribution `of` names - lamps down a road, trees along a river. Each faces along its line; on either side a `turn` of 90 faces it toward the line, of -90 away - a stall to its street.",
@@ -366,16 +377,20 @@ const REGISTRY := {
 				"blurb": "How many of its points are left out, here and there and each side by itself: 0.6 the lamps of an old street, 0 a runway's."},
 			"stray": {"type": "vec2", "length": true, "default": [0.0, 0.0],
 				"blurb": "How far a point may stray from its place, [along the line, away from it] (m): most a little, a few far, nearer the wall beside them."},
+			"bunches": {"type": "vec2", "length": true, "default": [0.0, 0.0],
+				"blurb": "Points only in bunches, [how far apart two are, how wide one is] (m), each drawn anew, and the line bare between: rocks off a coast, boulders under a cliff, reeds in stands - whatever nobody set out. [0, 0]: all along it."},
 			"closed": {"type": "toggle", "default": false,
 				"blurb": "Whether the line written comes back to its first point: a wall all round."}},
 		"names": {"out": "How far along its line, 0 to 1.", "line": "Which line, 0 to 1.",
 			"step": "How far it is to the next point along the line (m).",
-			"wide": "How wide the street or road it is laid on is (m; 0 where nothing says): `step(2, wide)` in `keep` leaves out the narrow lanes."}},
+			"wide": "How wide the street or road it is laid on is (m; 0 where nothing says): `step(2, wide)` in `keep` leaves out the narrow lanes.",
+			"bunch": "With `bunches`: which bunch it is in, a draw 0 to 1 the same for all of one: how far out they lie, how large they are.",
+			"amid": "With `bunches`: how near its bunch's middle, 0 its edge to 1: the tallest stand there."}},
 	"on": {"label": "On",
 		"blurb": "Points on the things another distribution stood: on their tops, up their sides, at their feet - the lights on a city's roofs and ledges, birds on the trees.",
 		"fields": {"of": {"type": "key", "required": true, "blurb": "The distribution they stand on, written before this one."},
-			"where": {"type": "choice", "options": ["top", "side", "foot", "round", "rim"], "default": "top",
-				"blurb": "On top of each, somewhere up its sides, or on the ground at its foot; `round` all round it on the ground, `out` from its sides, a point every `spacing`, each facing along its side - a garden's fence, a hedge; `rim` the same round the edge of its top - battlements."},
+			"where": {"type": "choice", "options": ["top", "ridge", "side", "foot", "middle", "round", "rim"], "default": "top",
+				"blurb": "On top of each, along the highest line of its roof (`ridge`: birds in a row there, snow, finials), somewhere up its sides, or on the ground at its foot; `middle` at its own middle, its foot where the thing's is, for a part of it drawn apart - a mill's sails; `round` all round it on the ground, `out` from its sides, a point every `spacing`, each facing along its side - a garden's fence, a hedge; `rim` the same round the edge of its top - battlements."},
 			"count": {"type": "vec2", "default": [1.0, 1.0],
 				"blurb": "The least and most points on each thing, drawn for each (a fraction is a chance of one more); `round` and `rim`: a chance, 0 to 1, that a thing has them at all, drawn between the two."},
 			"room": {"type": "centimeters", "max": 100.0, "default": 0.0,
@@ -503,6 +518,8 @@ static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array 
 			_spiral(spec, seed, out)
 		"rings":
 			_rings(spec, seed, out)
+		"flowing":
+			Flowing.lay(spec, seed, out)
 		"along":
 			var pts := PackedVector2Array()
 			for p: Variant in spec.get("points", []):
@@ -579,9 +596,51 @@ static func _only(from: Points, kept: PackedInt32Array) -> Points:
 	return out
 
 
-## Points [param from] along a line, some left out and the rest strayed as [param spec] says (`along`'s `gaps` and `stray`), by
-## [param seed].
+## Points [param from] along lines, those kept that lie in bunches as [param spec] says (`along`'s `bunches`), by [param seed]:
+## each side of each line has its own, and each point is told which it is in and how near its middle.
+static func bunched(from: Points, spec: Dictionary, seed: int) -> Points:
+	var apart := _v2(spec, "bunches", Vector2.ZERO)
+	if apart.x <= 0.0 or apart.y <= 0.0 or from.count() == 0:
+		return from
+	var out_by := from.named("out")
+	var which := from.named("line")
+	# (a point each side of the line, one after the other, or one on it)
+	var sides := 2 if from.count() > 1 and out_by[0] == out_by[1] and which[0] == which[1] else 1
+	var kept := PackedInt32Array()
+	var bunch := PackedFloat32Array()
+	var amid := PackedFloat32Array()
+	bunch.resize(from.count())
+	amid.resize(from.count())
+	for side in sides:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash([seed, "bunched", side])
+		var gone := 0.0
+		var middle := 0.0
+		var half := 0.0
+		var own := 0.0
+		for i in range(side, from.count(), sides):
+			var begins := i < sides or which[i] != which[i - sides] or out_by[i] < out_by[i - sides]
+			gone = 0.0 if begins else gone + from.at[i].distance_to(from.at[i - sides])
+			while begins or gone > middle + half:
+				middle = dice.randf() * apart.x if begins else middle + half + dice.randf_range(0.35, 1.65) * apart.x
+				half = apart.y * dice.randf_range(0.2, 0.8)
+				middle += 0.0 if begins else half
+				own = dice.randf()
+				begins = false
+			if absf(gone - middle) <= half:
+				kept.append(i)
+				bunch[i] = own
+				amid[i] = 1.0 - absf(gone - middle) / half
+	kept.sort()
+	from.names["bunch"] = bunch
+	from.names["amid"] = amid
+	return _only(from, kept)
+
+
+## Points [param from] along a line, some left out and the rest strayed as [param spec] says (`along`'s `bunches`, `gaps` and
+## `stray`), by [param seed].
 static func strayed(from: Points, spec: Dictionary, seed: int) -> Points:
+	from = bunched(from, spec, seed)
 	var gaps := float(spec.get("gaps", 0.0))
 	var stray := _v2(spec, "stray", Vector2.ZERO)
 	if gaps <= 0.0 and stray == Vector2.ZERO:
@@ -1167,6 +1226,8 @@ static func shelves(spec: Dictionary, torn: TornLand) -> Points:
 	var lane := float(spec.get("lane", 2.0))
 	var most := float(spec.get("deep", 0.0))
 	var front := String(spec.get("side", "back")) == "front"
+	var off := float(spec.get("off", 0.0))
+	var storeys := maxi(int(spec.get("storeys", 1)), 1)
 	var half := float(torn.spec["size"]) * 0.5 * (1.0 + TornLand.STRAYS)
 	out.extent = Rect2(torn.middle - Vector2.ONE * half, Vector2.ONE * half * 2.0)
 	out.winding = true
@@ -1184,18 +1245,20 @@ static func shelves(spec: Dictionary, torn: TornLand) -> Points:
 			out.street_wide.append(lane)
 		var n := maxi(roundi(round / spacing), 1)
 		for i in n:
-			if out.count() >= MOST:
+			if out.count() + storeys > MOST:
 				return out
 			var a := TAU * (float(i) + 0.5 * float(k % 2)) / float(n)
 			var lies := torn.shelf(k, a)
 			var room := lies.y - lies.x
-			var deep := maxf(room - lane - IN * 2.0, 0.1)
+			var deep := maxf(room - lane - off - IN * 2.0, 0.1)
 			deep = minf(deep, most) if most > 0.0 else deep
 			var d := Vector2(cos(a), sin(a))
-			var at := d * (lies.x + IN if front else lies.y - IN - deep * 0.5)
-			out.add(torn.middle + at, Vector2(maxf(spacing - float(spec.get("gap", 0.1)), 0.05), deep),
-				rad_to_deg(atan2(-d.x, -d.y)),
-					{"shelf": float(k) / float(maxi(last, 1)), "out": float(i) / float(n), "room": room})
+			var at := d * (lies.x + IN if front else lies.y - IN - off - deep * 0.5)
+			for storey in storeys:
+				out.add(torn.middle + at, Vector2(maxf(spacing - float(spec.get("gap", 0.1)), 0.05), deep),
+					rad_to_deg(atan2(-d.x, -d.y)),
+						{"shelf": float(k) / float(maxi(last, 1)), "out": float(i) / float(n), "room": room,
+							"storey": float(storey)})
 	return out
 
 

@@ -80,7 +80,8 @@ func _on_export_path(out_path: String) -> void:
 	var args := Subprocess.own_log("mask_render") + Boot.project_args() + PackedStringArray([
 		"--write-movie", _avi, "--fixed-fps", "25",
 		"--", "--mask-render", editor._session_path])
-	editor._render_pid = Subprocess.start(exe, args, "mask render")
+	var held := Background.within(PackedStringArray([exe]) + args)
+	editor._render_pid = Subprocess.start(held[0], held.slice(1), "mask render")
 	if editor._render_pid > 0:
 		editor._render_state = "rendering"
 		editor._set_status("⏺  Rendering %d×%d…" % [rsz.x, rsz.y])

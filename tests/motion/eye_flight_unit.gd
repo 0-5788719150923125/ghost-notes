@@ -1,0 +1,166 @@
+extends "res://tests/unit_ok_case.gd"
+
+## eye_flight_unit - the eye's one unbroken move from a shot into another ([EyeFlight]). It holds:
+##
+## - it begins as the one shot and ends as the other, both going on meanwhile, with no jump in where it is, which way it looks or
+##   how fast it goes at either end, however short (control: a cut between the two is a jump);
+## - between two shots of one thing it goes round it, looking at it all the while, never nearer than the nearer of the two
+##   (control: a straight line between them passes close by it);
+## - its frame never turns faster than the two shots differ, eased, however far apart what they look at is;
+## - shots that face opposite ways and drift past it are flown between one way round (control: the shorter way round, asked anew
+##   each moment, turns back on itself);
+## - what stands between is gone over, the ends left as they are, the frame's up never flipped (control: with nothing there it
+##   goes straight), and no arc made for what a moment of it is under;
+## - what has no over is gone round (control: straight there it goes through);
+## - between shots whose up is not the world's it turns from the one's to the other's.
+##
+##   a unit of tests/motion/motion_units_check.gd (`-- --only=eye_flight_unit`)
+
+
+func _init() -> void:
+	_ends()
+	_round()
+	_turns()
+	_opposite()
+	_over()
+	_band()
+	_ups()
+	print("eye_flight_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	quit(0 if _fails == 0 else 1)
+
+
+static func _still(s: EyeShot) -> Callable:
+	return func(_u: float) -> EyeShot: return s
+
+
+# A shot drifting by `by` over the flight.
+static func _drift(eye: Vector3, at: Vector3, by: Vector3) -> Callable:
+	return func(u: float) -> EyeShot: return EyeShot.of(eye + by * u, at, 40.0)
+
+
+static func _looks(s: EyeShot) -> Vector3:
+	return (s.at - s.eye).normalized()
+
+
+func _ends() -> void:
+	var a := _drift(Vector3(-9.0, 6.0, -8.0), Vector3(0.5, 4.0, -4.0), Vector3(1.0, 0.0, -1.0))
+	var b := _drift(Vector3(-3.0, 4.0, -1.5), Vector3(0.5, 4.0, -4.0), Vector3(0.5, 0.0, -0.5))
+	var f := EyeFlight.planned(a, b)
+	var e := 1.0 / 2000.0
+	var gap := 0.0
+	for at: Array in [[a, 0.0, e], [b, 1.0, -e]]:
+		var own: EyeShot = (at[0] as Callable).call(at[1])
+		var own_next: EyeShot = (at[0] as Callable).call(float(at[1]) + float(at[2]))
+		var u := float(at[1]) + float(at[2])
+		var s := f.shot(a.call(u), b.call(u), u)
+		gap = maxf(gap, ((s.eye - own.eye) - (own_next.eye - own.eye)).length() / e)
+		gap = maxf(gap, _looks(s).angle_to(_looks(own_next)) / e)
+	_ok(gap < 0.02, "at either end it is the shot's own, going as it goes (%.4f off its speed)" % gap)
+	var most := 0.0
+	var was := f.shot(a.call(0.0), b.call(0.0), 0.0)
+	for i in range(1, 76):
+		var u := i / 75.0
+		var s := f.shot(a.call(u), b.call(u), u)
+		most = maxf(most, s.eye.distance_to(was.eye))
+		was = s
+	var cut := (a.call(0.0) as EyeShot).eye.distance_to((b.call(0.0) as EyeShot).eye)
+	_ok(most < cut * 0.05 and cut > 5.0, "over 75 frames no frame is a jump (%.3f m the most; a cut, %.1f)" % [most, cut])
+
+
+func _round() -> void:
+	var a := EyeShot.of(Vector3(-4.0, 2.0, 0.6), Vector3.ZERO, 50.0)
+	var b := EyeShot.of(Vector3(3.0, 1.0, 0.4), Vector3.ZERO, 60.0)
+	var f := EyeFlight.between(a, b)
+	var near := INF
+	var straight := INF
+	var held := true
+	for i in 51:
+		var s := f.shot(a, b, i / 50.0)
+		near = minf(near, s.eye.length())
+		straight = minf(straight, a.eye.lerp(b.eye, i / 50.0).length())
+		held = held and _looks(s).dot(-s.eye.normalized()) > 0.99999
+	_ok(held and near > b.eye.length() - 0.001, "round one thing it looks at it all the way, no nearer than it was (%.2f m)"
+		% near)
+	_ok(straight < b.eye.length() * 0.7, "control: straight there it would pass %.2f m from it" % straight)
+
+
+func _turns() -> void:
+	var most := 0.0
+	for pair: Array in [
+			[EyeShot.of(Vector3(0, 8, 6), Vector3.ZERO, 30.0),
+				EyeShot.of(Vector3(0.3, 0.04, 0.2), Vector3(0.6, 0.05, 0.2), 52.0)],
+			[EyeShot.of(Vector3(1, 0.3, 11), Vector3(1, 0.2, 9), 58.0),
+				EyeShot.of(Vector3(-11, 0.7, 9), Vector3(-3, 0.2, 2.7), 58.0)],
+			[EyeShot.of(Vector3(2, 1, 0), Vector3(1.9, 1, 0), 58.0), EyeShot.of(Vector3(-2, 1, 0.1), Vector3(-9, 1, 0), 58.0)]]:
+		var f := EyeFlight.between(pair[0], pair[1])
+		var yaw := absf(f.round)
+		var whole := yaw + absf(asin(_looks(pair[0]).y) - asin(_looks(pair[1]).y))
+		for i in 200:
+			var by := _looks(f.shot(pair[0], pair[1], i / 200.0)).angle_to(_looks(f.shot(pair[0], pair[1], (i + 1) / 200.0)))
+			most = maxf(most, by * 200.0 / maxf(whole, 0.001))
+	_ok(most < 1.9, "the frame turns no faster than the shots differ, eased (%.2f of it at the quickest)" % most)
+
+
+func _opposite() -> void:
+	# (a half turn apart to begin with, a little more than that by the end)
+	var a := _still(EyeShot.of(Vector3(0, 1, 5), Vector3.ZERO, 40.0))
+	var b := func(u: float) -> EyeShot: return EyeShot.of(Vector3(sin(PI - 0.2 + 0.4 * u) * 5.0, 1.0, cos(PI - 0.2 + 0.4 * u) * 5.0),
+		Vector3.ZERO, 40.0)
+	var f := EyeFlight.planned(a, b)
+	var jump := 0.0
+	var anew := 0.0
+	for i in range(1, 201):
+		var u := i / 200.0
+		var v := (i - 1) / 200.0
+		jump = maxf(jump, f.shot(a.call(u), b.call(u), u).eye.distance_to(f.shot(a.call(v), b.call(v), v).eye))
+		anew = maxf(anew, EyeFlight.between(a.call(u), b.call(u)).shot(a.call(u), b.call(u), u).eye.distance_to(
+			EyeFlight.between(a.call(v), b.call(v)).shot(a.call(v), b.call(v), v).eye))
+	_ok(jump < 0.3, "between opposite ways it goes one way round (%.3f m the most in a step)" % jump)
+	_ok(anew > 3.0, "control: the way round asked anew each moment jumps %.1f m" % anew)
+
+
+func _over() -> void:
+	var a := _still(EyeShot.of(Vector3(-5, 1, 0), Vector3(-3, 0.8, 0), 50.0))
+	var b := _still(EyeShot.of(Vector3(5, 1, 0), Vector3(7, 0.8, 0), 50.0))
+	var ridge := func(x: float, _z: float) -> float: return 3.0 * exp(-x * x / 2.0)
+	var under := func(high: Callable) -> Callable:
+		return func(_p: Vector3, q: Vector3) -> bool: return q.y < float(high.call(q.x, q.z))
+	var f := EyeFlight.planned(a, b, under.call(ridge))
+	var clear := INF
+	var up := true
+	for i in 101:
+		var s := f.shot(a.call(0.0), b.call(0.0), i / 100.0)
+		clear = minf(clear, s.eye.y - float(ridge.call(s.eye.x, s.eye.z)))
+		up = up and s.transform().basis.y.y > 0.1
+	_ok(clear > -0.02 and up, "a ridge between is gone over, right way up (%.2f m over it at the least)" % clear)
+	_ok(f.shot(a.call(0.0), b.call(0.0), 1.0).eye == Vector3(5, 1, 0) and f.arc.y > 1.5, "...from the one shot into the other")
+	var none := EyeFlight.planned(a, b, under.call(func(_x: float, _z: float) -> float: return 0.0))
+	_ok(none.arc == Vector3.ZERO, "control: over open ground it goes straight there")
+	var deep := EyeFlight.planned(a, b, under.call(func(x: float, _z: float) -> float: return 9.0 if x < -4.9 else 0.0))
+	_ok(deep.arc == Vector3.ZERO, "what only its first moment is under is not worth an arc")
+
+
+func _band() -> void:
+	var a := _still(EyeShot.of(Vector3(-5, 0, 0), Vector3(-5, 0, -3), 50.0))
+	var b := _still(EyeShot.of(Vector3(5, 0, 0), Vector3(5, 0, -3), 50.0))
+	var wall := AABB(Vector3(-0.5, -90.0, -1.0), Vector3(1.0, 180.0, 2.0))
+	var through := func(f: EyeFlight) -> int:
+		var n := 0
+		for i in 101:
+			n += int(wall.has_point(f.shot(a.call(0.0), b.call(0.0), i / 100.0).eye))
+		return n
+	var f := EyeFlight.planned(a, b, func(p: Vector3, q: Vector3) -> bool: return wall.intersects_segment(p, q) != null)
+	_ok(int(through.call(f)) == 0, "what has no over is gone round")
+	_ok(int(through.call(EyeFlight.between(a.call(0.5), b.call(0.5)))) > 0, "control: straight there it goes through")
+
+
+func _ups() -> void:
+	var a := EyeShot.of(Vector3(0, 1, 0), Vector3(0, 0.5, -2), 50.0)
+	var b := EyeShot.of(Vector3(3, 4, -3), Vector3(2, 4.5, -5), 50.0)
+	b.up = Vector3.RIGHT
+	var f := EyeFlight.between(a, b)
+	var most := 0.0
+	for i in 100:
+		var p := f.shot(a, b, i / 100.0).transform().basis.get_rotation_quaternion()
+		most = maxf(most, p.angle_to(f.shot(a, b, (i + 1) / 100.0).transform().basis.get_rotation_quaternion()))
+	_ok(most < 0.06, "from one up to another it rolls over evenly, never at once (%.3f rad the most in a step)" % most)

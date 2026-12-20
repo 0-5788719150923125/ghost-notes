@@ -35,6 +35,8 @@ class Copies:
 	## A copy's that moves ([Movers]): which line it follows and how far along it it begins (0 to 1), and how far over it (cm).
 	var on := PackedVector2Array()
 	var lift := PackedFloat32Array()
+	## Where these are some of another's ([method take]): which of that one's each is.
+	var which := PackedInt32Array()
 
 	func count() -> int:
 		return xforms.size()
@@ -46,6 +48,7 @@ class Copies:
 	## Copy [param i] of [param from] added to these.
 	func take(from: Copies, i: int) -> void:
 		add(from.xforms[i], from.tint[i], from.glow[i], from.own[i], from.lit[i])
+		which.append(from.which[i] if i < from.which.size() else i)
 		for k: Variant in from.parts:
 			paint(String(k), (from.parts[k] as PackedColorArray)[i])
 
@@ -72,6 +75,8 @@ const BELLS := {"bell": true}
 ## ...and of those that are a mass of leaves ([method is_leaves]).
 const LEAVES := {"leaves": true, "leaf": true, "foliage": true, "canopy": true, "needles": true}
 const STRIDE := 16
+## The metadata of a drawing of some of a row's copies: which of the row's each is, in its order ([member Copies.which]).
+const WHICH := &"which"
 
 
 ## The MultiMesh buffer for [param copies], each transform after [param inner] (where a mesh stands in its prop): row by row of
@@ -152,6 +157,7 @@ static func is_bell(part: String) -> bool:
 
 ## Material [param mat] of mesh [param m] ([method meshes_of]) told where it hangs from, the middle of its top, if it is a bell.
 static func hang(mat: ShaderMaterial, m: Dictionary) -> void:
+	mat.set_shader_parameter("grows_from", (m["xform"] as Transform3D).affine_inverse().origin)
 	if not is_bell(m["name"]):
 		return
 	var box := (m["mesh"] as Mesh).get_aabb()

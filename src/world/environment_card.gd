@@ -325,6 +325,14 @@ func add(el: Dictionary) -> String:
 	return _changed()
 
 
+## Another of element [param i], with all that is set on it and a number of its own, at the list's end: the same thing again at
+## another scale, another way off.
+func duplicate_of(i: int) -> String:
+	var el: Dictionary = ((_spec["elements"] as Array)[i] as Dictionary).duplicate(true)
+	el["seed"] = Roll.fresh()
+	return add(el)
+
+
 ## Element [param i] taken away (its padlock with it).
 func remove(i: int) -> String:
 	var own := _locks_without(EpisodeOwn.read(_episode), i) if not _episode.is_empty() else {}

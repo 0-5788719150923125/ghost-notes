@@ -68,7 +68,7 @@ func take() -> String:
 	return ""
 
 
-## The episode's steps as they stood before, to be put back (the Copies card's Restore, Ctrl+Z): newest first,
+## The episode's steps as they stood before, to be put back (the Episodes card's Restore, Ctrl+Z): newest first,
 ## `[{at (unix seconds), said, key, id, text?}]` (`id` the version's own, the same while it is kept; `text` one that is words,
 ## which the history has too) - none for an episode that keeps
 ## no versions.

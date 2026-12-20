@@ -251,18 +251,18 @@ static func _picture(i: Image) -> Dictionary:
 	return {"size": i.get_size(), "mips": i.has_mipmaps(), "format": i.get_format(), "data": i.get_data()}
 
 
-## The properties class [param cls] stores, each with its value where nothing was set.
+## The properties class [param cls] stores, each with its value where nothing was set. Found under the lock: the engine keeps the
+## defaults it finds in one map it does not guard, and two threads asking at once crash it.
 static func _props_of(cls: String) -> Array:
 	_lock.lock()
 	var out: Variant = _props.get(cls)
-	_lock.unlock()
 	if out is Array:
+		_lock.unlock()
 		return out
 	var rows: Array = []
 	for p: Dictionary in ClassDB.class_get_property_list(cls):
 		if int(p["usage"]) & PROPERTY_USAGE_STORAGE and not String(p["name"]) in NOT_TOLD:
 			rows.append([StringName(p["name"]), ClassDB.class_get_property_default_value(cls, p["name"])])
-	_lock.lock()
 	_props[cls] = rows
 	_lock.unlock()
 	return rows

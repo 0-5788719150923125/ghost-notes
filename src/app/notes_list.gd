@@ -90,6 +90,11 @@ func _build() -> void:
 	_editor.actions.add_child(bin)
 
 
+## Whether somebody is writing here: a note open in its card, or a search.
+func in_use() -> bool:
+	return _editor.visible or not _grid.search.text.is_empty()
+
+
 ## NEW: a note with nothing attached, made in the default folder and opened in its card, its title and words
 ## written there ([NoteEditor]).
 func new_note() -> void:

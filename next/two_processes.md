@@ -44,7 +44,11 @@ worst), on threads at both ends, while an export runs. Read off the graphics car
 4. **What is done on the picture** - done: the look-over, a thing picked, the free look, the set from above.
 5. **The rest that holds the front up**, found by a watch on its own frames: whatever in it takes over 30 ms goes to a worker or to
    the stage.
-6. **New code without a restart** - done: F5 puts a fresh window and its stage in the place of both ([Successor]), since a fresh
+6. **New code without a restart** - by F5; by itself paused (`Successor.BY_ITSELF`). Next: with the graphics card free, run
+   `tests/app/stage_process_check.gd` and `tests/app/out_of_sight_probe.sh` with a real city, time the swap, and set it true. The
+   fresh app gives way until it takes the place ([Background], niceness; [method StageFront.seldom], the card), an Assistant run
+   goes on across it, and a copy is checked only for what changed (`scripts/steady_changed.py`). When on, the open app notices changed code ([NewCode]), has a copy of the checkout made and checked
+   (`scripts/steady.sh`), and is replaced by one run from it at a quiet moment, its progress shown all the way; F5 does it at once. It puts a fresh window and its stage in the place of both ([Successor]), since a fresh
    stage alone would leave the panels on the old code. The Graphics panel keeps the choice of one process: that way of running is
    kept for where no process can be started, so it costs nothing to offer.
 
@@ -55,7 +59,10 @@ runs in the front as it does now. An export is a process of its own already.
 
 ## What is not settled
 
-- One graphics card draws both. The stage draws 60 pictures a second at most.
+- One graphics card draws every Ghost Notes open, held to 85% of its time between them and shared by what each is for
+  ([CardShare]: the one in use before an export, an export before a probe, one waiting its turn last); what one starts has 60% of the
+  machine's memory at most ([method Background.within]). The stage draws 60 pictures a second at most, and a show that stands still
+  five.
 - The window the stage draws in is a display of its own on Linux (`xvfb-run`); on Windows and macOS a few pixels off the screens,
   tried on neither.
 - Two voice hosts: the window's for auditions and the takes kept, the stage's for what is said live. Each holds its model in memory.

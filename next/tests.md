@@ -4,7 +4,8 @@
 `tests/unit_case.gd`, `tests/run_units.gd`). A test that sweeps whole scenarios says `## Tier: scenario` and runs with
 `--scenario` (CI) or `--for` its own folder. A test's `_ok` and `_fails` come from its base (`tests/check_case.gd`,
 `tests/probe_case.gd`, `tests/unit_ok_case.gd`). `scripts/check.sh` skips a test while nothing its traced run read has
-changed since it passed (`scripts/test_cache.py`, `dist/test_cache/`, `--full` to run anyway).
+changed since it passed (`scripts/test_cache.py`, `dist/test_cache/`, `--full` to run anyway). `scripts/green.py watch` runs the
+stale ones behind the work, on a frozen copy of the checkout, and says only what fails.
 
 ## Next
 

@@ -20,7 +20,7 @@
 							"strength": {"roll": [0.2, 0.5]},
 							"amount": {"roll": [0.1, 0.4]},
 							"pitch": {"roll": [0.3, 0.7]},
-							"pace": {"roll": [0.3, 0.6]}}, 3]]},
+							"pace": {"roll": [0.3, 0.6]}, "rests": 0}, 3]]},
 			"creatures": {
 				"one_of": [[null, 2],
 					[

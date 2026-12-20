@@ -129,7 +129,8 @@ func _length() -> void:
 	root.add_child(form)
 	var edits: Array = []
 	form.edited.connect(func(k: String, v: Variant) -> void: edits.append([k, v]))
-	form.show_fields({"tall": {"label": "Height", "type": "length", "min": 0.0, "max": 100000.0, "default": 450.0}}, {"tall": 14.0})
+	form.show_fields({"tall": {"label": "Height", "type": "length", "min": 0.0, "max": 100000.0, "default": 450.0}},
+		{"tall": 14.0})
 	var box: LineEdit = _first(form, "LineEdit")
 	var read := func(words: String) -> void:
 		box.text = words

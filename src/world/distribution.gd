@@ -72,6 +72,8 @@ class Placed:
 	## What each copy that stands on a footing has under it: a box as wide, from the lowest land under it to its own foot
 	## ([constant ROW] `footing`).
 	var footing: InstancedProps.Copies = null
+	## The ground made round each copy ([constant Aprons.SCHEMA], filled), {} for none.
+	var apron := {}
 	## Whether its copies move: they are no part of what stands.
 	var moving := false
 	## Whether it stands on a torn piece of the land, over what is under it ([method Landform.aboard]).
@@ -138,8 +140,10 @@ const HANDED := {
 	"tile": "how many tiles out from the middle one it is (0 in it)",
 	"lane": "how far it is from the edge of the nearest street or lane a row before it cut (m, below 0 on it; 999 where none is near)",
 	"clear": "how far it is from the side of the nearest thing a row before it stood (m, below 0 inside it; 999 where none is near): `step(1, clear)` in `keep` leaves room round what stands",
-	"wet": "how deep it is under the land's water (m, below 0 dry; -999 where there is no water)",
+	"wet": "how deep it is under the land's water (m, below 0 dry; -999 where there is no water), where the layout put it: before `dx` and `dz`",
 	"off_rim": "how far it is outside the nearest crater's rim (m, below 0 in the crater; 999 where the land is not torn): `step(6, off_rim)` in `keep` leaves a crater open",
+	"gather": "how thick what grows is gathered there, 0 open ground to 1 the thick of a stand: the same for every row and for the ground's paint and grass, so trees, bushes and scrub that read it stand together (how far apart the stands are: `seen.land.paint.gather`)",
+	"stand": "which stand it is in, 0 to 1, the same all through it: what kind grows there (`pick` by it), how old it is",
 }
 ## How near a lane or a thing is looked for ([constant HANDED] `lane`, `clear`): past it the name is [constant NOT_NEAR] (cm).
 const NEAR_MOST := 24.0
@@ -179,6 +183,8 @@ const MEMBER := {"type": "record", "fields": {
 	"share": {"type": "number", "min": 0.0, "max": 100.0, "default": 1.0,
 		"blurb": "How much of the row it takes beside the others."},
 	"variants": {"type": "whole", "min": 1, "max": VARIANTS_MOST, "default": 1, "blurb": "How many variants of it are built."},
+	"goes": {"type": "number", "min": 0.05, "max": 4.0, "default": 1.0,
+		"blurb": "How fast it goes beside its row's routine, where that minds the others (`passes`): 0.4 a walker the rest have to pass."},
 	"warps": {"type": "list", "default": [], "of": {"type": "data"},
 		"blurb": "Warps added after the thing's own in each variant ([Deforms]), a number written `{\"roll\": [lo, hi]}` drawn for each."}}}
 const LAW_TERM := {"type": "record", "fields": {
@@ -187,6 +193,8 @@ const LAW_TERM := {"type": "record", "fields": {
 const ROW := {"type": "record", "fields": {
 	"key": {"type": "key", "required": true, "blurb": "The row's name, by which a row after it stands on it."},
 	"label": {"type": "text", "default": "", "blurb": "What it is called, in words."},
+	"labels": {"type": "list", "of": {"type": "key"}, "default": [],
+		"blurb": "What kind of thing it is, in labels of your own (\"driving\", \"on_foot\"), so a routine may be run on every row that has one."},
 	"members": {"type": "list", "required": true, "of": MEMBER, "blurb": "The props it copies."},
 	"layout": {"type": "data", "required": true, "blurb": "Where the points go ([Layouts])."},
 	"law": {"type": "list", "default": [], "of": LAW_TERM, "blurb": "How each copy differs."},
@@ -197,6 +205,12 @@ const ROW := {"type": "record", "fields": {
 		"blurb": "Its parts colored apart: a part's name -> the set of colors it is drawn from ([ColorSets])."},
 	"aboard": {"type": "toggle", "default": false,
 		"blurb": "Where the land is `torn`, whether its copies stand on the piece that hangs over the crater and not on the ground under it. What is laid on such a row is aboard by itself."},
+	"overhangs": {"type": "toggle", "default": false,
+		"blurb": "Where the land is `torn`, whether its copies may stand across an edge, the crater's or the piece's, where nothing else does: water going over it, a bridge's end."},
+	"faces": {"type": "record", "blurb": "Copies turned to one of the cameras, their fronts to it whatever way their layout has them: a castle's gate to the shot it is seen in. Its law's `turn` is from there.", "fields": {
+		"camera": {"type": "key", "required": true, "blurb": "Which way through the place (`world.passes`) it is seen from."},
+		"at": {"type": "fraction", "default": 0.5, "blurb": "How far along that way the camera is that it is turned to."},
+		"path": {"type": "list", "length": true, "of": {"type": "data"}, "blurb": "The way itself, written as a way's `path`, where this place has none of that name: a thing that goes on facing where another episode's camera stood."}}},
 	"footing": {"type": "record", "blurb": "For what is built on uneven ground: each copy stands level with the land at its front, so its door opens on the ground, and the gap under its other sides is walled down to the land below them. Left out, a copy stands at the lowest land under it, and a slope buries its uphill side.", "fields": {
 		"texture": {"type": "choice", "options": ["rubble", "ashlar", "bricks", "planks"], "default": "rubble",
 			"blurb": "What it is built of."},
@@ -205,6 +219,11 @@ const ROW := {"type": "record", "fields": {
 		"color": {"type": "key", "default": "",
 			"blurb": "The set of colors it is drawn from ([ColorSets]); none: plain gray stone."},
 		"wider": {"type": "centimeters", "max": 5.0, "default": 0.12, "blurb": "How far it stands out past the walls (m)."}}},
+	"level": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0,
+		"blurb": "For what must stand level: the most the ground may fall from one side of a copy to the other, a share of how wide it is (0.1 nearly flat). A copy on steeper ground goes to the nearest level spot, and is left out where there is none. Left out, what is built still looks for ground that falls no more than a third, and stands at the levelest there is ([LevelGround])."},
+	"apron": Aprons.SCHEMA,
+	"only_on": {"type": "choice", "options": ["any", "land", "water"], "default": "any",
+		"blurb": "What it has to stand on where it comes to stand, moved by its law (`dx`, `dz`) and all: `water` a stack off a cliff, never one on the next headland; `land` what has no business afloat."},
 	"shadows": {"type": "toggle", "default": true, "blurb": "Whether its copies cast shadows."},
 	"light": RowLights.SCHEMA,
 	"wanders": Wanders.SCHEMA,
@@ -251,7 +270,14 @@ const SCHEMA := {"type": "record", "fields": {
 		"air": {"type": "data", "blurb": "A field of air's key, or tiers of the elements it gives written for it."},
 		"land": {"type": "data", "blurb": "A land field's key, or a land written for it ({shape, height, size, ...})."},
 		"clouds": {"type": "data", "blurb": "How its billowing clouds are, where the Environment card does not say ([constant Surroundings.CUMULUS_FIELDS])."},
-		"fireworks": {"type": "data", "blurb": "How its fireworks are, where the Environment card does not say ([constant Surroundings.FIREWORK_FIELDS])."},
+		"sun_rays": {"type": "data",
+			"blurb": "God rays through the gaps in its clouds, their dials, where the Environment card has none ([method SunAir.said])."},
+		"rainbow": {"type": "data",
+			"blurb": "A rainbow opposite its sun, its dials, where the Environment card has none ([method SunAir.said])."},
+		"skies": {"type": "data",
+			"blurb": "The whole skies of cloud over it, a list, where the Environment card has none ([method Cloudscape.said])."},
+		"fireworks": {"type": "data",
+			"blurb": "How its fireworks are, where the Environment card does not say ([constant Surroundings.FIREWORK_FIELDS])."},
 		"city_lights": {"type": "data", "blurb": "How its city's lights are, where the Environment card does not say ([constant Surroundings.CITY_LIGHT_FIELDS])."},
 		"sky": {"type": "data", "blurb": "A sky's key, or one written for it ([SkyField]); none: the dark."},
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}}}}
@@ -358,6 +384,9 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 			if m.get("massing") != null:
 				out.append_array(Schema.problems(m["massing"], Massing.SCHEMA, "%s.%s.massing" % [at, m["thing"]]))
 			out.append_array(Deforms.problems(_drawn_warps(m.get("warps", []) as Array, 0.5)).duplicate())
+		if row.get("faces") is Dictionary and Passes.faced_way(row["faces"], (file as Dictionary).get("world")).is_empty():
+			out.append("%s.faces: \"%s\" is no way of world.passes with a `path`"
+				% [at, (row["faces"] as Dictionary).get("camera", "")])
 		if bool(row.get("aboard", false)) or use == "shelves":
 			var ground: Variant = ((file as Dictionary).get("seen", {}) as Dictionary).get("land") \
 				if (file as Dictionary).get("seen") is Dictionary else null
@@ -375,8 +404,13 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 	if looks is Dictionary:
 		out.append_array(AirField.problems((looks as Dictionary).get("air")))
 		out.append_array(AirField.land_problems((looks as Dictionary).get("land")))
+		var grounds: Variant = DataPath.at(looks, ["land", "grounds"])
+		if grounds is Array:
+			out.append_array(Aprons.problems(grounds, "seen.land.grounds"))
 		out.append_array(SkyField.problems((looks as Dictionary).get("sky")))
 		out.append_array(Cumulus.problems((looks as Dictionary).get("clouds")))
+		out.append_array(Cloudscape.problems((looks as Dictionary).get("skies")))
+		out.append_array(SunAir.problems(looks))
 	return out
 
 
@@ -384,10 +418,27 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 static func rows_of(file: Variant) -> Array:
 	if not (file is Dictionary) or not ((file as Dictionary).get("distributions") is Array):
 		return []
-	return ((Schema.filled(file, SCHEMA) as Dictionary)["distributions"] as Array)
+	return colored((Schema.filled(file, SCHEMA) as Dictionary)["distributions"] as Array)
 
 
-## [param rows] tuned as [param how] says, by their keys ([constant DistributionsCard.ROW]): shown or not, how many of its copies,
+## [param rows] with no part left bare that another of them colors: a thing's parts are made white for their places to color
+## ([constant ROW] `colors`), so a part a row says nothing of takes the set the first row to color that thing's gives it. A row
+## tinted whole (`palette`) is as it says.
+static func colored(rows: Array) -> Array:
+	var said := {}                    # a thing -> its parts -> the set each is drawn from
+	for row: Dictionary in rows:
+		var own: Dictionary = row.get("colors", {})
+		for m: Dictionary in row["members"]:
+			said[m["thing"]] = (said.get(m["thing"], {}) as Dictionary).merged(own)
+	return rows.map(func(row: Dictionary) -> Dictionary:
+		var all := (row.get("colors", {}) as Dictionary).duplicate()
+		if not (row.get("palette", []) as Array).is_empty() or (row["members"] as Array).size() != 1 or not all.is_empty():
+			return row
+		all.merge(said[((row["members"] as Array)[0] as Dictionary)["thing"]] as Dictionary)
+		return row.merged({"colors": all}, true) if not all.is_empty() else row)
+
+
+## [param rows] tuned as [param how] says, by their keys ([constant PlacedRows.ROW]): shown or not, how many of its copies,
 ## how large, how bright, and its parts' sets of colors - each a hand's, over what the episode wrote. [method work] reads it
 ## (`tuned`).
 static func tuned(rows: Array, how: Dictionary) -> Array:
@@ -463,7 +514,7 @@ static func variants_of(rows: Array) -> Dictionary:
 	for row: Dictionary in rows:
 		var lay: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
 		if String(lay.get("use", "")) in ["walls", "across", "strung"] \
-				or String(lay.get("use", "")) == "on" and lay.has("room"):
+				or String(lay.get("use", "")) == "on" and (lay.has("room") or String(lay.get("where", "")) == "ridge"):
 			hung_on[String(lay.get("of", ""))] = true
 	for row: Dictionary in rows:
 		for m: Dictionary in row["members"]:
@@ -627,6 +678,8 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 		round_them = Detours.of(pts.streets, lay_wide, _in_the_way(before.rows, lay_wide))
 		pts.streets = round_them.streets
 		placed.bent = not round_them.bends.is_empty()
+	if row.get("apron") is Dictionary:
+		placed.apron = Schema.filled(row["apron"], Aprons.SCHEMA)
 	placed.streets = pts.streets
 	placed.winding = pts.winding
 	placed.street_wide = pts.street_wide
@@ -641,8 +694,10 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 	var use := String(lay_of.get("use", ""))
 	var at_foot := use == "walls" and Layouts._v2(lay_of, "up", Vector2.ZERO) == Vector2.ZERO
 	var around := use == "on" and String(lay_of.get("where", "")) == "round" or at_foot
-	var grounded := land != null and (not use in ["on", "walls", "across", "on_lines", "form"] or around)
+	var grounded := land != null and (not use in ["on", "walls", "across", "on_lines", "form", "spans"] or around)
 	var broken := grounded and not land.torn.is_empty() and not placed.moving
+	var only := String(row.get("only_on", "any")) if land != null and land.spec.has("water") else "any"
+	var level_of_water := float((land.spec["water"] as Dictionary).get("level", 0.0)) if only != "any" else 0.0
 	var fronts_at := {}
 	var holds_at := {}
 	var made := Terms.compile(_terms_of(row), before.names)
@@ -674,12 +729,14 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 			apart.append([String(part), cs, slots.find(term), String(part).hash()])
 	var stood_on: Footing = Footing.new(row["footing"], sets) if grounded and row.get("footing") is Dictionary \
 		and not placed.moving else null
+	var level := LevelGround.of(row, land, courses) if grounded else null
 	var asks_lane := _asks(row, "lane")
 	var asks_clear := _asks(row, "clear")
 	if asks_lane:
 		before.lay_lanes()
 	if asks_clear:
 		before.lay_things()
+	var faced := Layouts._v2(row, "faced", Vector2.INF)
 	var ext := pts.extent
 	var half := ext.size * 0.5
 	var mid := ext.get_center()
@@ -733,6 +790,8 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 		var d := maxf(_read(row_v, reads, "d", own.z * by), 0.001) * sz * (bulk if not stepped else 1.0)
 		var yaw := pts.yaw[i] + _read(row_v, reads, "turn", 0.0)
 		var at := p + Vector2(_read(row_v, reads, "dx", 0.0), _read(row_v, reads, "dz", 0.0))
+		if faced != Vector2.INF:
+			yaw += rad_to_deg(atan2(faced.x - at.x, faced.y - at.y)) - pts.yaw[i]
 		if open != null and open.holds(at, open_by):
 			continue           # (what lines a street leaves the squares clear; what stands beside it may stand at their edge)
 		if use == "walls":
@@ -740,9 +799,15 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 			var out_by := deg_to_rad(pts.yaw[i])
 			var turned := deg_to_rad(yaw) - out_by
 			at += Vector2(sin(out_by), cos(out_by)) * (absf(cos(turned)) * d + absf(sin(turned)) * w) * 0.5
+		if level != null:
+			at = level.spot(at, w, d, yaw, bool(boxes.get(LevelGround.TOLD + vk, false)))
+			if at == Vector2.INF:
+				continue           # (no level ground near it)
+		if only != "any" and not _all_on(land, at, w, d, yaw, level_of_water, only == "water"):
+			continue
 		if round_them != null and round_them.meets(at, Vector2(w, d), deg_to_rad(yaw)):
 			continue           # (a street bends over this ground)
-		if broken and land.misplaced(at, w, d, yaw):
+		if broken and not bool(row.get("overhangs", false)) and land.misplaced(at, w, d, yaw):
 			continue           # (across a crater's rim, or the edge of a shelf)
 		var span: Bridging.Span = null
 		var spanned := Transform3D.IDENTITY
@@ -1041,6 +1106,10 @@ class Points:
 			v[22] = Distribution._thing_near(p, things, sides) if things != null else Distribution.NOT_NEAR
 			v[23] = land.wet_at(p.x, p.y) if land != null and _asked[23] != 0 else Landform.DRY
 			v[24] = land.off_rim(p.x, p.y) if land != null and _asked[24] != 0 else Landform.NO_SHORE
+			if _asked[25] != 0 or _asked[26] != 0:
+				var g := Gathered.at(p, land.gather() if land != null else Gathered.SIZE)
+				v[25] = g.x
+				v[26] = g.y
 			for c in courses.size():
 				if _asked[first_course + c * 2] != 0:
 					v[first_course + c * 2] = courses[c].aside(p)
@@ -1060,6 +1129,16 @@ class Points:
 
 ## How far out (tiles) a road along a course is told to what stands near it.
 const ROADS_MOST := 8
+
+
+# Whether the whole of a footprint [param w] by [param d] at [param at], turned [param yaw] degrees, is under water at [param
+# level] ([param under]), or the whole of it over.
+static func _all_on(land: Landform, at: Vector2, w: float, d: float, yaw: float, level: float, under: bool) -> bool:
+	for corner: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+		var p := at + (corner * Vector2(w, d) * 0.5).rotated(-deg_to_rad(yaw))
+		if (land.height_at(p.x, p.y) < level) != under:
+			return false
+	return true
 
 
 static func _named_at(pts: Layouts.Points, name: String, i: int) -> float:
@@ -1223,7 +1302,8 @@ static func _named(code: Array, name: String) -> bool:
 	return false
 
 
-# How many times its own size [w, h, d] (cm) a copy is that its law says some of: as many as it says, on the whole. 1 with none said.
+# How many times its own size [w, h, d] (cm) a copy is that its law says some of: as many as it says, on the whole. 1 with none
+# said.
 static func _in_proportion(row_v: PackedFloat64Array, reads: Dictionary, own: Vector3) -> float:
 	var sum := 0.0
 	var n := 0
@@ -1306,6 +1386,12 @@ static func _points(row: Dictionary, by_key: Dictionary, seed: int, rings := Lay
 			lay.get("holes", []) as Array)
 	elif use == "form":
 		pts = RoundForm.points(lay, RoundForm.named(forms, String(lay["of"])), seed)
+	elif use == "spans":
+		# (drawn by what they join, so each row laid on them has the same)
+		pts = Spans.points(lay, Spans.ways(lay, of.at, of.bottom, of.size, hash([of.key, of.count()])) if of != null
+			else [] as Array[Spans.Way],
+			land.height_at if land != null else func(_x: float, _z: float) -> float: return 0.0)
+		pts = Layouts.without_holes(pts, lay.get("holes", []) as Array)
 	elif use == "rounds":
 		pts = Layouts.rounds(lay, _round_what(lay, of, land), seed)
 	elif use == "along" and of != null:
@@ -1456,6 +1542,7 @@ static func _site(lay: Dictionary, courses: Array[Courses.Line], land: Landform,
 	var slots := names.duplicate()
 	slots.append("may")
 	var run := Terms.fast(made["code"], slots)
+	var gathers := where.contains("gather") or where.contains("stand")
 	s.across = ceili(size.x / s.cell)
 	var deep := ceili(size.y / s.cell)
 	s.open.resize(s.across * deep)
@@ -1474,6 +1561,10 @@ static func _site(lay: Dictionary, courses: Array[Courses.Line], land: Landform,
 				v[18] = land.slope_at(p.x, p.y)
 				v[23] = land.wet_at(p.x, p.y)
 				v[24] = land.off_rim(p.x, p.y)
+			if gathers:
+				var g := Gathered.at(p, land.gather() if land != null else Gathered.SIZE)
+				v[25] = g.x
+				v[26] = g.y
 			for c in courses.size():
 				v[first + c * 2] = courses[c].aside(p)
 				v[first + c * 2 + 1] = courses[c].along(p)
@@ -1494,6 +1585,10 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 	var dice := Roll.rng(seed, "on")
 	var room := float(lay.get("room", 0.0)) if where == "top" else 0.0
 	var stood := of.walls() if room > 0.0 else null
+	var ridges: Array[PackedVector3Array] = []
+	if where == "ridge":
+		for told in of.fronts:
+			ridges.append(WallSpots.ridge(told))
 	var lo := Vector2(INF, INF)
 	var hi := -lo
 	for j in of.count():
@@ -1522,6 +1617,16 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 						if is_nan(roof):
 							continue
 						base = of.bottom[j] + roof
+				"ridge":
+					var line := ridges[of.front[j]] if j < of.front.size() and of.front[j] < ridges.size() \
+						else PackedVector3Array()
+					if line.is_empty():
+						continue
+					var spot := line[dice.randi() % line.size()]
+					local = Vector2(spot.x * sz.x, spot.z * sz.z)
+					base += spot.y * sz.y
+				"middle":
+					pass
 				"side":
 					var s := dice.randi_range(0, 3)
 					var along := (dice.randf() - 0.5) * 0.9

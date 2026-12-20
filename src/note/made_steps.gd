@@ -129,6 +129,7 @@ func _row_of(step: String) -> PipelineRow:
 	var key := _row_key(step)
 	var row: Dictionary = step_rows.get(key, {})
 	var r := PipelineRow.new(step, String(row.get("label", step)), String(row.get("group", "")))
+	r.about = about(String(row.get("blurb", "")), step)
 	maker.call(&"step_row", step, r)
 	var going := r.state == "running" or r.state == "queued"
 	if going:
@@ -151,6 +152,13 @@ func _row_of(step: String) -> PipelineRow:
 		r.edit_tip = Rules.fill(String(row["edit"]), {"label": r.label})
 		r.edit = Callable(maker, &"step_edit").bind(step)
 	return r
+
+
+## What a row says a step is ([param blurb]), the K of a step made once each of something as [param step] has it.
+static func about(blurb: String, step: String) -> String:
+	if not step.contains(":"):
+		return blurb
+	return RegEx.create_from_string("\\bK\\b").sub(blurb, step.get_slice(":", step.get_slice_count(":") - 1), true)
 
 
 ## Whether Generate makes the step on [param r] (its step's row [param row]): not made, failed, or stale where its row does not

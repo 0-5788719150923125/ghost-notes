@@ -31,7 +31,7 @@ class_name ScriptMarks
 ##            ends up in the fill is left selected so typing replaces it.
 ##   line     "own": the mark goes on a line of its own; "start": at the head of the line;
 ##            "" anywhere
-##   modes    the Copies cards that offer it, by their workspace's mode ([method Components.script_mode]:
+##   modes    the Episodes cards that offer it, by their workspace's mode ([method Components.script_mode]:
 ##            "generative", "table"), or "song" - a note with a Sound, whose words are its lyrics ([Lyrics])
 ##   blurbs   optional, {mode: blurb}: what it does in a panel where that differs ([method blurb])
 ##   within   optional, a key of [constant REGIONS]: colored only inside that section of the script
@@ -759,7 +759,7 @@ const REGISTRY := {
 	"play_screen": {
 		"label": "A note or a video on a screen",
 		"group": "dispatch",
-		"blurb": "Dispatch desk: a film on one of the desk's screens - terminal, feed, satellite or tv: another note by its title, its own show played live inside the desk (its scenes, its song), or a video file by its path - its picture on the glass and its sound in the room. Marks after it in the same silence happen while it plays, and the voice waits for the rest of it. (terminal, mono) shows it in the screen's own phosphor.",
+		"blurb": "Dispatch desk: a film on one of the desk's screens - terminal, feed, satellite or tv: another note by its title, its own show played live inside the desk (its scenes, its song), or a video by its file's path or its address (a page's on YouTube and the many sites like it, fetched once and kept) - its picture on the glass and its sound in the room. Marks after it in the same silence happen while it plays, and the voice waits for the rest of it. (terminal, mono) shows it in the screen's own phosphor.",
 		"before": "<!-- play (terminal): ", "fill": "ERROR ME FOUND", "after": " -->", "line": "own",
 		"modes": ["generative"],
 		"pattern": "<!--\\s*play\\s*\\(\\s*(?:terminal|feed|satellite|tv)\\s*(?:,[^)]*)?\\)\\s*:[^>]*-->",

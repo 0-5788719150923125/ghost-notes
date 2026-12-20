@@ -44,6 +44,54 @@ static var _running := {}
 ## id -> {ok, text, path, error, kind, label}, once ended, until forgotten.
 static var _ended := {}
 static var _seq := 0
+
+## Who a job is for where its spec names no `role`, by its kind: a role of [NoteAgents].
+const KIND_ROLE := {"text": "writer", "image": "painter"}
+## How many ended jobs are remembered ([method lately]), and how much of what one said.
+const LATELY := 40
+const SAID_MOST := 600
+## Where they are kept, so a restart still says what was done: `{jobs: [Job.to_dict, ...]}`, newest first.
+const LATELY_PATH := "user://agents_lately.json"
+static var lately_path := LATELY_PATH
+static var _lately: Array[Job] = []
+static var _lately_read := ""    # the file [member _lately] was read from
+
+
+## One job as a person is told of it ([method going], [method lately]).
+class Job:
+	extends RefCounted
+	var id := ""
+	## Its role, a key of [constant NoteAgents.ROLES].
+	var role := "writer"
+	var label := ""
+	var agent := ""
+	var model := ""
+	var effort := ""
+	## "queued", "running", "done" or "failed".
+	var state := ""
+	## When its run began and ended, unix seconds; 0 for not yet.
+	var started := 0
+	var ended := 0
+	var error := ""
+	## What its agent said between its tool calls, and where it said nothing, how its answer began.
+	var said := ""
+	## The picture it made, "" for none.
+	var picture := ""
+	## What it told the author it could not do ([method reports_said]).
+	var reports := ""
+
+	func to_dict() -> Dictionary:
+		return {"id": id, "role": role, "label": label, "agent": agent, "model": model, "effort": effort, "state": state,
+			"started": started, "ended": ended, "error": error, "said": said, "picture": picture, "reports": reports}
+
+	static func from_dict(d: Dictionary) -> Job:
+		var j := Job.new()
+		for k: String in j.to_dict():
+			if typeof(d.get(k)) == TYPE_FLOAT and k in ["started", "ended"]:
+				j.set(k, int(d[k]))
+			elif d.get(k) is String and not k in ["started", "ended"]:
+				j.set(k, d[k])
+		return j
 ## The test/tool seam: -1 = ask Settings, 0 = writable, 1 = read-only.
 static var _forced_read_only := -1
 
@@ -97,6 +145,7 @@ static func clear_outputs(job: Dictionary) -> String:
 ##              into its job directory ([method paint_target]) and the picture is moved here whole
 ##   lane     - optional: jobs sharing a lane run one at a time, in order
 ##   label    - optional: a few words for logs and status lines
+##   role     - optional: the note's role that does it ([NoteAgents]); by its kind where it is not said ([constant KIND_ROLE])
 ##   tools_url - text only, optional: the [AgentTools] endpoint whose tools the writer may call
 ##   session  - text only, optional: `{id, resume}`, the CLI conversation the run keeps ([TextGen]); its outcome
 ##              then names the session (`session`) and what it cost (`usage`)
@@ -266,18 +315,91 @@ static func cancel(id: String) -> void:
 	for i in _queue.size():
 		if String((_queue[i] as Dictionary)["id"]) == id:
 			_queue.remove_at(i)
-			_ended[id] = {"ok": false, "error": "cancelled", "text": "", "path": ""}
+			_end(id, {}, {"ok": false, "error": "cancelled", "text": "", "path": ""})
 			return
 	if _running.has(id):
-		Subprocess.stop(int((_running[id] as Dictionary)["pid"]))
-		(_running[id] as Dictionary)["ended"] = true
+		var job: Dictionary = _running[id]
+		Subprocess.stop(int(job["pid"]))
+		job["ended"] = true
 		_running.erase(id)
-		_ended[id] = {"ok": false, "error": "cancelled", "text": "", "path": ""}
+		_end(id, job, {"ok": false, "error": "cancelled", "text": "", "path": ""})
 
 
 ## Jobs waiting or running.
 static func busy() -> int:
 	return _queue.size() + _running.size()
+
+
+# --- what a person is told of them ----------------------------------------------------------------
+
+## The jobs running, oldest first, then those waiting, in their order.
+static func going() -> Array[Job]:
+	var out: Array[Job] = []
+	for job: Dictionary in _running.values():
+		out.append(_told(job, "running"))
+	for job: Dictionary in _queue:
+		out.append(_told(job, "queued"))
+	return out
+
+
+## The jobs that ended, newest first, the last [constant LATELY] of them: this session's and those before it. One withdrawn while
+## it waited did nothing, and is none of them.
+static func lately() -> Array[Job]:
+	if _lately_read != lately_path:
+		_lately_read = lately_path
+		_lately = []
+		var kept: Variant = Files.json(lately_path)
+		var rows: Variant = (kept as Dictionary).get("jobs") if kept is Dictionary else null
+		if rows is Array:
+			for d: Variant in rows:
+				if d is Dictionary:
+					_lately.append(Job.from_dict(d))
+	return _lately
+
+
+static func _told(job: Dictionary, as_state: String) -> Job:
+	var j := Job.new()
+	j.id = String(job.get("id", ""))
+	j.role = String(job.get("role", KIND_ROLE.get(String(job.get("kind", "")), "writer")))
+	j.label = String(job.get("label", ""))
+	j.agent = String(job.get("backend", ""))
+	j.model = String(job.get("model", ""))
+	j.effort = String(job.get("effort", ""))
+	j.state = as_state
+	j.started = int(job.get("started", 0))
+	return j
+
+
+# Job [param id] over with [param out] as its outcome, remembered where it ran ([param job]; {} for one that never did).
+static func _end(id: String, job: Dictionary, out: Dictionary) -> void:
+	_ended[id] = out
+	if job.is_empty():
+		return
+	var j := _told(job, "done" if bool(out["ok"]) else "failed")
+	j.ended = int(Time.get_unix_time_from_system())
+	j.error = String(out.get("error", ""))
+	j.picture = String(out.get("path", ""))
+	j.reports = reports_said(out.get("reports", []) as Array)
+	var now: Variant = job.get("_now")
+	var lines: Array = (now as Dictionary).get("said", []) if now is Dictionary else []
+	j.said = _opening("\n".join(PackedStringArray(lines)), String(out.get("text", "")))
+	var all := lately()
+	all.push_front(j)
+	if all.size() > LATELY:
+		all.resize(LATELY)
+	if Files.authors_writable() or lately_path != LATELY_PATH:      # (a test's own file)
+		Files.write_json(lately_path, {"jobs": all.map(func(a: Job) -> Dictionary: return a.to_dict())})
+
+
+# What a job said, [param between] its calls or else its [param answer] where that is words rather than data, to
+# [constant SAID_MOST].
+static func _opening(between: String, answer: String) -> String:
+	var t := between.strip_edges()
+	if t.is_empty():
+		t = answer.strip_edges()
+		if t.left(1) in ["{", "[", "`", "<"] or t.begins_with("---"):
+			return ""
+	return t if t.length() <= SAID_MOST else t.left(SAID_MOST).strip_edges() + "…"
 
 
 ## Notice what ended, start what fits - and answer the tools jobs are calling.
@@ -292,8 +414,8 @@ static func pump() -> void:
 				Subprocess.stop(pid)
 				job["ended"] = true
 				_running.erase(id)
-				_ended[id] = {"ok": false, "text": "", "path": "", "label": job.get("label", ""),
-					"error": "timed out after %d s" % limit}
+				_end(id, job, {"ok": false, "text": "", "path": "", "label": job.get("label", ""),
+					"error": "timed out after %d s" % limit})
 			continue
 		Subprocess.forget(pid)
 		var next := int((job["gen"] as AgentBackend).advance(job))
@@ -301,7 +423,7 @@ static func pump() -> void:
 			job["pid"] = next
 			continue
 		_running.erase(id)
-		_ended[id] = _land(job)
+		_end(id, job, _land(job))
 	if read_only():
 		return
 	while true:
@@ -344,7 +466,7 @@ static func _start(job: Dictionary) -> void:
 	job["started"] = int(Time.get_unix_time_from_system()) - 1
 	var stale := clear_outputs(job)
 	if not stale.is_empty():
-		_ended[id] = {"ok": false, "text": "", "path": "", "label": job.get("label", ""), "error": stale}
+		_end(id, job, {"ok": false, "text": "", "path": "", "label": job.get("label", ""), "error": stale})
 		return
 	var gen: AgentBackend = null
 	if String(job["kind"]) == "text":
@@ -354,8 +476,8 @@ static func _start(job: Dictionary) -> void:
 	job["gen"] = gen
 	var pid: int = gen.start(job)
 	if pid <= 0:
-		_ended[id] = {"ok": false, "text": "", "path": "", "label": job.get("label", ""),
-			"error": String(gen.failure(job))}
+		_end(id, job, {"ok": false, "text": "", "path": "", "label": job.get("label", ""),
+			"error": String(gen.failure(job))})
 		return
 	job["pid"] = pid
 	_running[id] = job

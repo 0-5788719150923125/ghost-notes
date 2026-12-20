@@ -21,7 +21,7 @@ A row's `script` is the path of the script that builds the component's card, loa
 
 Static and free of autoload names, like `Capabilities`, so a test can read it under `--script`.
 
-Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (22 components, 2 slots, 4 workspaces).
+Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (24 components, 2 slots, 4 workspaces).
 
 ## Slots
 
@@ -49,8 +49,6 @@ By family - the color a component's card, chip and marks are drawn in.
 
 ### Text
 
-- **Copies** (`copies`) - The note's words: its own, and every markdown file in the folder beside it - each read its own way: as the script a voice reads, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.
-  - gives text; kept in `copies:`
 - **Direction** (`direction`) - Where to take what is made next: every agent making the next episode is told it first. The note's own words stay as you wrote them.
   - asks for `agent:writer`; kept in `direction:`
 - **Intro & outro** (`bookends`) - Seconds held before the first word and after the last, and how the show opens.
@@ -58,6 +56,8 @@ By family - the color a component's card, chip and marks are drawn in.
 
 ### Producer
 
+- **Episodes** (`copies`) - Everything the note is told to do, an entry each: its own words, every markdown file in the folder beside it, and the episodes agents make - each read its own way: as the script a voice reads, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.
+  - gives text; kept in `copies:`
 - **Table** (`table`) - Agents plan, build, paint and write a show's episodes, one beat at a time, and a voice reads them - at a table, a desk or the studio. The note's words are the brief they all work from.
   - needs text; gives text, picture, moments, episode; brings Voice, Format, Environment, Camera, Sound; asks for `forward_plus`, `subprocess`, `agent:writer`, `agent:painter`; kept in `table:`
 - **Cartoon** (`cartoon`) - A cartoon made from drawings: each character a puppet rigged from its maker's drawing, each set painted in their style, and the shots written by a director agent - played silent, mouths moving as they talk.
@@ -96,6 +96,8 @@ By family - the color a component's card, chip and marks are drawn in.
   - needs audio; gives picture, moments; asks for `forward_plus`
 - **Pictures** (`illustrations`) - The note's pictures: painted by an agent from the image marks in its words, imported from a file, or made by a show's agents for its episode.
   - needs text; gives picture; comes with Format, Table; asks for `forward_plus`; kept in `illustrations:`
+- **Video** (`video`) - Videos over the whole frame, under the words: paste the address of a video's page or a stream, or pick a file. Alone, the first is the show, with its own sound; beside a voice or a song, each comes in when you say and plays as long as you say.
+  - gives picture, audio; asks for `forward_plus`, `subprocess`, `ffmpeg`, `python:download`; kept in `video:`
 - **Reference** (`reference`) - What an episode is planned from and its agents come back to: the story's beats as storyboard panels, its characters as model sheets, its places, and anything else you add - each with words and painted pictures.
   - asks for `agent:painter`; kept in `references:`
 - **Actor** (`actor`) - An actor reads the note in their own room, learned from their own videos - their look, motion, face and voice, every pixel their own.
@@ -124,6 +126,11 @@ By family - the color a component's card, chip and marks are drawn in.
   - needs picture; asks for `forward_plus`; kept in `look:`
 - **Masks** (`masks`) - Chroma-key effects over a clip: markers, tracks and renders.
   - needs picture; brings Clip; asks for `forward_plus`, `subprocess`, `ffmpeg`
+
+### Research
+
+- **Research** (`research`) - Keeps pictures of this note's shows for a paper: one of each episode, taken by itself as it plays, and any you take - added to the portfolio at the paper's foot, and never taken out of it here.
+  - needs picture; asks for `forward_plus`; kept in `research:`
 
 ### Publish
 

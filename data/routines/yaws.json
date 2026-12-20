@@ -1,0 +1,3 @@
+{"does": "steer", "label": "Yaws",
+	"blurb": "As a boat holds a course: far off its line by slow degrees, and far in coming back to it.", "ahead": [40.0, 110.0],
+	"drifts": 2.2, "corrects": 0.3, "surges": 0.06}

@@ -4,6 +4,8 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - every form stands on its ground, fills near its size and no more than its raggedness past it, and is mostly sprays, each
 ##   tagged apart from its core; every normal is a unit, most facing out.
+## - a fir's sprays are told as needles and no other form's are, and the shader that cuts leaves out of them (foliage.gdshaderinc)
+##   has the crown's own numbers for that and for a sheet's width.
 ## - one seed is one crown. Control: another seed is another.
 
 
@@ -26,7 +28,15 @@ func _init() -> void:
 		_ok(long == 0 and out > c.verts.size() * 0.8, "%s: its normals face out (%d of %d)" % [form, out, c.verts.size()])
 		_ok(sprays == 300 * 6 and c.verts.size() - sprays < 600, "%s: %d points of sprays, %d of core" % [form, sprays,
 			c.verts.size() - sprays])
+		var needles := 0
+		for t in c.uv:
+			needles += 1 if t.x >= Crown.NEEDLES else 0
+		_ok(needles == (sprays if form == "cone" else 0), "%s: %d points of needles" % [form, needles])
 		_ok(c.uv.size() == c.verts.size() and c.uv2.size() == c.verts.size(), "%s: every point told" % form)
+	var shader := FileAccess.get_file_as_string("res://shaders/foliage.gdshaderinc")
+	_ok(shader.contains("const float NEEDLES = %.1f;" % Crown.NEEDLES)
+		and shader.contains("const float SHEET_ACROSS = %.2f;" % Crown.SHEET_ACROSS),
+			"the shader lays leaves by the same numbers")
 	_ok(_made("round", Vector3.ONE * 0.1, 5).verts == _made("round", Vector3.ONE * 0.1, 5).verts, "one seed is one crown")
 	_ok(_made("round", Vector3.ONE * 0.1, 5).verts != _made("round", Vector3.ONE * 0.1, 6).verts,
 		"the control: another is another")

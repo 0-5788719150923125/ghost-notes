@@ -8,7 +8,7 @@ own number a copy). The City is one of Table's formats (`data/formats/city.json`
 (`member`, `member_2`... designed as any prop is), the `distribution` step writes where they go (`rules/table/distributor.md`,
 shown the look pictures), `DistributedPart` builds the whole on a worker and `CirclingPart` circles it from high above as a
 tilt-shift photograph of a model; its reader is told the show is a city seen from above (`rules/table/city.md`). The first
-show is Rising High (the note's folder keeps the brief, the rulings and the reference); its first episode is the agents' own
+show is Falling High (its first two episodes went up as Rising High; the note's folder keeps the brief, the rulings and the reference); its first episode is the agents' own
 city of about 11,000 copies. `tests/world/city_look_probe.gd` draws a fixture city written as a designer writes one (named
 parts, a glass light), or an episode's own files (`--dir`). The camera frames the box most copies stand in
 (`DistributedPart.most_stand_in`), never a ground far wider than the city; a copy draws every part at rest, a see-through one
@@ -31,7 +31,8 @@ each cost taken away in turn.
 (`heard.sounds`, the distributor choosing from data/draws/ `sounds_rain`, `sounds_river`, `sounds_night`, `sounds_harbor`,
 `sounds_static`, or tiers of its own), else one drawn by its number; each field's tiers drawn by their own generators, a part some
 episodes have and others not, every number a roll in a sane range, played by `Soundscape` (static and a city's hum among its
-parts). A busy field (wind, rain, a gutter, a hum) costs about a third of a worker core, rendered ahead.
+parts). What a hand puts on the Environment card is heard there too, beside the field's own or in its place; every sound there
+may begin at a moment and last so long, and insects rest as much as they are told. A busy field (wind, rain, a gutter, a hum) costs about a third of a worker core, rendered ahead.
 
 **Seen through and stood on.** What a city is seen through and stands on is its distributions' `seen`, chosen by the
 distributor: its air one of the fields of data/draws/ `air_*` (low fog, fog banks, rain, clouds below, a clear night) or tiers of
@@ -41,7 +42,7 @@ heightfield (`Landform`) level over the city's core, its outskirts climbing it, 
 footprint and a law reading `ground` and `slope`. Low fog, clouds and showers are layers of the air (`FogLayers`): each line of
 sight marched through horizontal layers on the screen, past the miniature's sheet, a layer riding the land as far as its
 `follows` says, cut into patches and swirls, carried by its own wind and lit from below by the city's glow (its lights splatted
-into a low texture from above). Rising High's first episode has no `seen` and is drawn low fog by its number on level ground.
+into a low texture from above). Falling High's first episode has no `seen` and is drawn low fog by its number on level ground.
 The fog costs about 1.5 ms of the graphics card at 1080x1920 (its noise one fetch of a lattice of random numbers, as many steps
 as a layer's depth is crossed); the land, a second pass of the layouts to find the city's reach.
 
@@ -61,7 +62,7 @@ buildings' upright faces by each window's own number (floors of 1.2 cm, whole fl
 running down the streets, every number rolled in a range by the element's seed.
 
 **A world of tiles.** A place may go on past its own tile: `world.tiles` says how many tiles of 250 cm out, chosen by the
-distributor (0, the one place in the dark, as Rising High's first city). What is laid over tiles (`scatter` and `fields` with a
+distributor (0, the one place in the dark, as Falling High's first city). What is laid over tiles (`scatter` and `fields` with a
 row's `tiles`) is worked from the world's own squares and one seed, so no tile is another again and nothing ends at an edge
 (`Tiles`); the land is one wide heightfield with mounds, another land beyond, and its ground painted (`Landform`); a village's
 lanes wind out from a green with plots along them (`lanes`). Far things are drawn by tiers of data/tiers/`land.json`: whole,
@@ -84,11 +85,17 @@ picture every material reads). A sky may become another over its show (`later`).
 
 **A coast.** A course with a `sea` has the land fall away under the water on that side of it, in cliffs and coves (`Landform`).
 
+**The sea.** Where a land's water has a `swell`, its long waves are solved once over the land they run in on (`Swell`: the mild-slope
+equation, parabolic, marched in and back; two trains, so they come in sets) and known at any moment from the show's clock: bent round
+headlands, spilling over shoals, thrown back by cliffs, quiet in a bay's lee. The water rises and falls by it, is white where it
+breaks, and is thrown up the rocks it strikes (`SurfSpray`).
+
 **One place, two episodes.** An episode whose plan says `set_in` stands in another's place, and adds and leaves out what it says
 (`SharedPlace`).
 
 **Ways through it.** `world.passes` writes the camera's own ways (`Passes`): along a path, down the laid street nearest a place, round a
-form, each taking over where it says.
+form, each taking over where it says, by its own `transition`: two in a row that look at one thing fly from the one to the other
+(`EyeFlight`).
 
 **Things that move and live there.** A row's `cycle` takes its copies through the same moves over and over (`Cycled`); figures stand,
 lie, wander and do their `acts` (`LivingFigures`, `Wanders`), many at once in fewer faces.
@@ -97,6 +104,9 @@ lie, wander and do their `acts` (`LivingFigures`, `Wanders`), many at once in fe
 (travel, rise, turn, wake, ring, or fly, the small agents'), and its numbers. A file's `routines` runs them on its rows by
 key; the Routines card lists them, each on or off, changed for another of its kind or tuned, and "+ Add" offers what each row can
 do. What moves is drawn by the clock on the graphics card alone (`Movers`); bells are struck by `StruckBell`.
+What travels may be steered by a second one (`Traffic`, `does: steer`): a point picked a way ahead, a long arc to it, a correction. One
+run may be for every row with a label (`labels`, `labeled`). A row of figures walks the same way, some of them with company
+(`MadeFigure`: a person of the 3D figure pipeline in a few thousand triangles).
 
 **A ribbon.** `world.ribbon` lays the whole place on a band bent through space (`Ribbon`): everything is worked as on level
 ground and bent after, land and water by their shaders, copies by their transforms. Its back is a grate that a second world, the
@@ -110,6 +120,9 @@ land's grid is closest at its middle (`Landform` `open`), and a bridge is fitted
 sets and palette, an entry each.
 
 ## Next
+- Water that flows: a river's current from its bed (shallow water, solved once and steady, as the swell is), a fall, the wash a
+  boat leaves; and water that answers what moves in it, which needs stepping through time and so a cache by the show's clock.
+- The swell carrying what floats: boats and buoys riding it (`Swell.at`), the wet of each wave left on the rock it ran up.
 - Detail by the camera's path, once a city's triangles bind (about 2 million on this card): the camera's way is known before
   Play, so each copy's largest size on screen over the whole show is worked out with the build, and a copy never seen larger than
   a few pixels draws as a box in its make's colors, with no shadow; what the miniature sheet blurs needs no more. The many
@@ -156,6 +169,23 @@ deeper than a cutting, and climb what is steeper. A ribbon's grid
 of streets is graded too, and stops being cut where the land is steeper than a street goes. A road never goes round a hill.
 
 ## The author's to judge
+
+- Skies of cloud (the Environment's Cloudscape, data/cloudscapes/): five kinds, three of them over Arcadia Bay; what each costs a
+  frame at full size beside a whole city. They cast no shadow on the land yet, only the sky's own pattern does.
+- How soon a heavy prop's plain drawing hands over to its far shape (`TieredProps.for_weight`): it keeps thousands of triangles down to a
+  few dozen pixels, which is most of what a full frame costs over a whole town.
+- The sun in the air (`SunAir`: the Environment's Sun rays and Rainbow, or an episode's `seen.sun_rays`, `seen.rainbow`): how bright the rays
+  stand round Arcadia Bay's castle, and its double rainbow over the bay, whose pass looks west for it.
+- What lives in Arcadia Bay: crows along the ridges and the wires that go up together and settle, rooks in the fields, gulls on
+  the bay; deer, a stag and rabbits under the castle (data/living/), a squirrel across the street.
+- Rain and snow at every distance, in Learning Fields' stretches of weather and on the card.
+- A multitude of winds under Arcadia Bay, and its surf.
+- The city of gold on Arcadia Bay's hanging ground (`dist/gold/city.py` writes it): where the gold takes over from the dark stone, the
+  creepers climbing and the red flowers opening through the show, the roots under it, the castle facing its vista, the one
+  great mountain and the hills.
+- Wetware (episode 4): the hall of brains, its low aisle between the racks, the roof from outside.
+- The ghost's visits while a show plays (`GhostVisit`, `--ghost-visit` for one at once): how rare, how long, how far behind the cards. On a phone
+  (`PhoneGhost`): how rare, how dim through a card, and how he runs on a real device.
 - Seven places drawn by hand, each in its own light: Arcadia Bay's way in from the country and its coast, Arkham, Savannah Cabanas,
   Panopticon, Innerstanding, Vitamin R, Tre of Life, and U-TOE-PIA with nobody speaking.
 - The ways: how large the squares are (a `grown` city's `squares`), how deep a road is cut before it has a tunnel (`Grades.CUT`), the
@@ -163,13 +193,19 @@ of streets is graded too, and stops being cut where the land is steeper than a s
 - The suns down a ribbon's coil (`world.ribbon.suns`, [AxisSuns]): their size, their color, how far apart, how brightly they light the ground.
 - The inked world and the lens flare (the Look card's Ink contours, Ink hatching, Ink and Lens flare; `WorldLook`): how heavy, how close,
   how far up the flare's dial; a Miniature's blur lies under the ink, so with much of it the color runs past the lines.
+- Leaves cut at the pixel (`Crown`, shaders/foliage.gdshaderinc): how fine they are (its `LEAF_PX`), how ragged a fir's boughs, how dark
+  a crown is inside. Next, the same for grass and moss on the land, whose blades are still geometry.
 - What grows close to the ground (`Undergrowth`): how thick, how tall, its flowers, on level land and along a ribbon.
 - The camera going with the story (`StoryPlaces`, `Cameras.story_turns`): which camera a new pair gets, and how quickly it
   comes to them.
+- A flight from one shot to the next (the Camera card's "Fly there", `EyeFlight`): how quick, how far it bends past what stands between.
 - Episodes of one, two or three small stories (data/draws/vignettes.json): how often each is drawn, whether they cross.
 - "Learning Fields Hypothesis": the other world's street through the grate (how bright, how thick the bars, how fast it goes by), the rides along the ribbon, the stars.
 - Arcadia Bay at dawn: how dark it begins, the lamps and windows waking, the traffic, the bells' loudness.
-- The routines as they come: how fast carts and boats go, how thick the smoke.
+- The routines as they come: how fast carts and boats go, how thick the smoke, how far a driver drifts (`drives_by_hand`).
+- Arcadia Bay's street: the two walking toward us, the spiders beside them, the sign to Falling; how rough its roads are (the roads'
+  `rough`), the stones beside them, the railway and its train (no smoke yet: what rises cannot travel); the lawn, beds and springs round
+  the castle's golden quarter, their water going over the edge.
 - The second episode: the village, its colors and stone, the land out to the mountains, the sky; how much the miniature's blur
   hides of the far land.
 - The Distributions card: whether the crowd, the rows, the small agents and the colors belong together as they are laid out.
@@ -180,7 +216,7 @@ of streets is graded too, and stops being cut where the land is steeper than a s
 - Whether the voices over a city hold for just under three minutes (a Short).
 - The low fog over the first city and the plain past it: how thick, how pale, how much the city's glow lights it; the hills
   as the distributor chooses them; how much it rolls, and its Most hidden (0.6) from the district and the street.
-- City lights on Rising High: the flicker, the windows' size and glow in the street, the beams' speed and count; the overhead
+- City lights on Falling High: the flicker, the windows' size and glow in the street, the beams' speed and count; the overhead
   camera's ease and descent (Eases in 25 s, Nearer 0.2, Lower 0.35 over 90 s).
 
 **Left for a render.** An export could draw every copy at its nearest tier however far off it stands, paying in time for what live

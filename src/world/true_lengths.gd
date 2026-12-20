@@ -23,13 +23,14 @@ const PASSES := 3
 
 
 ## What of a land's words ([Landform]) is a length: its own, then each part's.
-const LAND := {"": ["height", "size", "flat", "reach"], "beyond": ["height", "size", "from", "full"],
+const LAND := {"": ["height", "size", "flat", "reach"], "beyond": ["height", "size", "from", "full", "summit"],
 	"mounds": ["at", "size", "height"], "torn": ["at", "size", "deep", "piece", "up", "thick", "hill"],
-	"paint": ["broad", "high_from", "path_width", "field_size", "field_from", "field_to"],
-	"rims": ["height", "wide", "size", "long"], "water": ["level", "murk"]}
+	"paint": ["broad", "gather", "high_from", "path_width", "field_size", "field_from", "field_to"],
+	"rims": ["height", "wide", "size", "long"], "water": ["level", "murk", "swell"], "grounds": ["at", "size"]}
 
 
-## What a place says of an Environment element of a kind with true lengths ([constant Surroundings.STAGE]): its `seen` key, the kind.
+## What a place says of an Environment element of a kind with true lengths ([constant Surroundings.STAGE]): its `seen` key, the
+## kind.
 const SHOWN := {"clouds": "cumulus", "fireworks": "fireworks", "city_lights": "city_lights"}
 
 
@@ -178,7 +179,8 @@ static func _row(row: Dictionary, file: Dictionary, cm: float, m: float, back: b
 	if strung:
 		return out
 	if says == 0 and not said.has("size") and not Resized.is_one(m):
-		out["law"] = (out["law"] as Array if out.get("law") is Array else []) + [{"name": "size", "formula": Measure.number(Measure.rounded(m))}]
+		out["law"] = (out["law"] as Array if out.get("law") is Array else []) \
+			+ [{"name": "size", "formula": Measure.number(Measure.rounded(m))}]
 	elif says in [1, 2]:
 		# (a place's file that names no unit has the rest go in proportion to what the law says, the model's 0)
 		out["unit"] = Measure.rounded(float(row.get("unit", 1.0 if back else 0.0)) * m)
@@ -205,8 +207,9 @@ static func lengths_of(row: Dictionary, file: Dictionary, cm: float) -> Dictiona
 
 
 ## Law [param terms] with its names [param by] times what they were, its own lengths ([constant Distribution.READ_LENGTHS]) to be
-## [param cm] times theirs and its `size` [param size] times. A term its author named is a length or a bare number, whichever leaves the law with fewest numbers
-## written into it. A term that does not read is left as it is: the law's own check says what is wrong.
+## [param cm] times theirs and its `size` [param size] times. A term its author named is a length or a bare number, whichever
+## leaves the law with fewest numbers written into it. A term that does not read is left as it is: the law's own check says what
+## is wrong.
 static func law(terms: Array, by: Dictionary, cm: float, size := 1.0) -> Array:
 	if Resized.is_one(cm) and Resized.is_one(size):
 		return terms

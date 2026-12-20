@@ -173,6 +173,34 @@ static func roof_at(of: Stood, j: int, local: Vector2, room: float) -> float:
 	return most if most - least <= LEVEL else NAN
 
 
+## Places along the highest line of the roof of a thing whose fronts are [param told]: `(across, high, deep)` each, shares of its
+## box from its middle, its height from its foot. A square higher than those on both sides of it, one way or the other, is on
+## that line, and so is one that stands at the thing's whole height. None where nothing is told.
+static func ridge(told: PackedFloat32Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var from := (SIDES * UP) * ALONG
+	if told.size() < from + TOPS * TOPS:
+		return out
+	var high := func(u: int, v: int) -> float:
+		return told[from + v * TOPS + u] if u >= 0 and v >= 0 and u < TOPS and v < TOPS else NONE
+	for v in TOPS:
+		for u in TOPS:
+			var h: float = high.call(u, v)
+			if h < 0.5:
+				continue
+			for way: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+				var a: float = high.call(u - way.x, v - way.y)
+				var b: float = high.call(u + way.x, v + way.y)
+				if a == NONE or b == NONE or h < a or h < b or is_equal_approx(a, h) and is_equal_approx(b, h) and h < 0.98:
+					continue
+				# (its line runs nearer the higher of the two)
+				var off := clampf((b - a) / maxf(2.0 * (h - minf(a, b)), 1e-4), -0.5, 0.5)
+				var at := (Vector2(u, v) + Vector2.ONE * 0.5 + Vector2(way) * off) / TOPS - Vector2.ONE * 0.5
+				out.append(Vector3(at.x, h, at.y))
+				break
+	return out
+
+
 # The way side [param s] faces in the thing's own x and z.
 static func _way(s: int) -> Vector2:
 	return [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)][s]

@@ -93,7 +93,7 @@ static func _laid(under: Dictionary, file: Dictionary, gone: Array) -> Dictionar
 		if left.has(of) and not own.has(of):
 			left[String(r["key"])] = true
 		if not left.has(String(r["key"])):
-			stays.append(r)
+			stays.append(_facing_there(r, under.get("world")))
 	var lost := func(of: Variant) -> bool: return left.has(str(of)) and not own.has(str(of))
 	out["distributions"] = _over(stays, out.get("distributions", []))
 	for list: String in ["courses", "routines"]:
@@ -121,6 +121,15 @@ static func _laid(under: Dictionary, file: Dictionary, gone: Array) -> Dictionar
 		roads["of"] = (roads["of"] as Array).filter(func(k: Variant) -> bool: return not lost.call(k))
 		out["roads"] = roads
 	return out
+
+
+# Row `r` of a place whose `world` is `world`, its `faces` bringing the way it is turned to: it stands as it stands there,
+# whatever cameras the episode laid over it has.
+static func _facing_there(r: Dictionary, world: Variant) -> Dictionary:
+	if not r.get("faces") is Dictionary:
+		return r
+	var way := Passes.faced_way(r["faces"], world)
+	return r if way.is_empty() else r.merged({"faces": (r["faces"] as Dictionary).merged({"path": way["path"]})}, true)
 
 
 # List `under` with each of `over` in the place of the one of its key, or after them all.

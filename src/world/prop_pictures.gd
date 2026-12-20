@@ -109,8 +109,8 @@ func image(h: String) -> Variant:
 	return _images.get(h)
 
 
-## Prop [param h]'s true size as a person is shown it ([method ThingLibrary.size_said]), from what its picture measured: "" until it
-## is taken.
+## Prop [param h]'s true size as a person is shown it ([method ThingLibrary.size_said]), from what its picture measured: "" until
+## it is taken.
 func size_of(h: String) -> String:
 	return ThingLibrary.size_said(h, String(_sizes[h])) if _sizes.has(h) else ""
 

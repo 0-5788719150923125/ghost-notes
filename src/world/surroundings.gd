@@ -43,6 +43,15 @@ const KINDS := {
 	"cumulus": {"label": "Billowing clouds",
 		"blurb": "Great billowing clouds heaped over a city seen from above, flat-bottomed and towering, drifting on one wind: lit by the moon on their tops and by the city's lights on their bellies, their shadows passing over the streets, the middle of the city kept clearer.",
 		"group": "light", "one": true, "host": "cumulus"},
+	"cloudscape": {"label": "Cloudscape",
+		"blurb": "A whole sky of cloud out to the horizon, at whatever scale: fair heaps, thunderheads kilometers tall, a broken deck, long rows, high ice. Add several, each its own kind and size, and they hang one behind another.",
+		"group": "light", "one": false, "host": "cloudscape"},
+	"sun_rays": {"label": "Sun rays",
+		"blurb": "God rays: the sun coming through gaps in the clouds far off, in shafts that open from it, cut by what stands before it. Seen looking toward the sun.",
+		"group": "light", "one": true, "host": "sun_air"},
+	"rainbow": {"label": "Rainbow",
+		"blurb": "A rainbow standing opposite the sun, in rain some way off, and a fainter second outside it. Seen with the sun behind, and only while it is low.",
+		"group": "light", "one": true, "host": "sun_air"},
 	"fireworks": {"label": "Fireworks",
 		"blurb": "Fireworks over a city now and then: one or two shells sent up every so often from its streets, and once in a while a short volley of many - peonies, chrysanthemums trailing sparks, rings, drooping golden willows and crossettes - each lighting the city beneath it for a moment.",
 		"group": "light", "one": true, "host": "fireworks"},
@@ -87,6 +96,9 @@ const KINDS := {
 	"embers": {"label": "Embers", "blurb": "Sparks rising from somewhere below, flickering, winking out.",
 		"group": "air", "one": false,
 			"effect": {"kind": "motes", "look": "ember", "where": "far", "count": 10, "glow": 0.7, "speed": 0.5}},
+	"falling": {"label": "Rain and snow",
+		"blurb": "Rain or snow at every distance from the eye at once: drops close by, the air full of them over the streets, and whole curtains of it far off, thick here and thin there. Add several, each at a scale of its own.",
+		"group": "air", "one": false, "host": "falling"},
 	"snow": {"label": "Snow", "blurb": "Flakes falling slowly, drifting as they fall - snow, ash, pollen.",
 		"group": "air", "one": false,
 			"effect": {"kind": "motes", "look": "snow", "where": "room", "count": 22, "glow": 0.4, "speed": 0.35}},
@@ -113,6 +125,9 @@ const KINDS := {
 		"part": "drips", "spec": {"size": 0.4, "often": 0.4, "distance": 0.4}},
 	"creaks": {"label": "Creaks", "blurb": "Wood, rope, ice or a rind giving under a weight, now and then.", "group": "sound",
 		"one": false, "part": "creaks", "spec": {"size": 0.5, "often": 0.4, "distance": 0.4}},
+	"throng": {"label": "A multitude", "blurb": "Hundreds of winds, rains or stands of leaves heard at once, from near to far: a whole country's wind beside one room's.",
+		"group": "sound",
+		"one": false, "part": "throng", "spec": {"kind": "winds", "many": 200.0, "size": 0.5, "distance": 0.5}},
 	"works": {"label": "Machines", "blurb": "Machines keeping time: ticks, clacks, thuds and steam on one beat.",
 		"group": "sound",
 		"one": false, "part": "works", "spec": {"size": 0.5, "beat": 2.0, "distance": 0.4}},
@@ -349,6 +364,61 @@ const CUMULUS_FIELDS := {
 		"blurb": "Where what falls is snow: 0 nowhere, 0.5 over land as high as its own snow lies, 1 everywhere; rain elsewhere.",
 		"type": "fraction", "default": 0.5},
 }
+## What rain or snow at every distance can be told ([FallingPart], [Falling]), its lengths true meters.
+const FALLING_FIELDS := {
+	"what": {"label": "What falls", "blurb": "Rain or snow.", "type": "choice", "options": ["rain", "snow"],
+		"labels": {"rain": "Rain", "snow": "Snow"}, "default": "rain"},
+	"amount": {"label": "How hard", "blurb": "How hard it comes down: 0.1 a few drops, 1 a downpour.", "type": "fraction",
+		"default": 0.5,
+		"roll": [0.35, 0.7, 0.05]},
+	"near": {"label": "Close by", "blurb": "How much of it is drops close to the eye, across the whole picture.",
+		"type": "fraction",
+		"default": 0.5},
+	"middle": {"label": "Over the streets", "blurb": "How much of it fills the air over what is near.", "type": "fraction",
+		"default": 0.6},
+	"far": {"label": "Far off", "blurb": "How much it closes in with distance, as curtains that hide what is behind them.",
+		"type": "fraction",
+		"default": 0.55},
+	"scale": {"label": "Scale", "blurb": "How large its drops are, times true ones: 3 great wet flakes.", "type": "times",
+		"min": 0.2,
+		"max": 8.0, "default": 1.0},
+	"speed": {"label": "Speed", "blurb": "How fast it falls, times rain's or snow's own.", "type": "times", "min": 0.05,
+		"default": 1.0},
+	"patches": {"label": "Patches", "blurb": "How patchy its curtains are: 0 everywhere alike, 1 a few far apart.",
+		"type": "fraction",
+		"default": 0.45, "roll": [0.3, 0.6, 0.05]},
+	"patch": {"label": "Patch size", "blurb": "How wide a curtain is.", "type": "number", "min": 20.0, "max": 8000.0,
+		"step": 10.0,
+		"length": "m", "default": 600.0, "roll": [350.0, 900.0, 50.0]},
+	"reach": {"label": "Reaches", "blurb": "How far off its last curtain is.", "type": "number", "min": 200.0, "max": 20000.0,
+		"step": 50.0,
+		"length": "m", "default": 2500.0},
+	"strays": {"label": "Strays", "blurb": "How much each wanders from the others on its way down.", "type": "fraction",
+		"default": 0.5},
+}
+## What a sky of cloud can be told ([CloudscapePart], [Cloudscape]): which kind, and how that kind's own size, height and cover
+## are changed.
+const CLOUDSCAPE_FIELDS := {
+	"shape": {"label": "Kind", "blurb": "What kind of sky it is (data/cloudscapes/): how its clouds stand, pile and billow.",
+		"type": "choice", "options": ["towers"], "default": "towers"},
+	"scale": {"label": "Scale",
+		"blurb": "How large its clouds are, times that kind's own size in life: 0.2 small puffs, 3 clouds that fill the sky.",
+		"type": "times", "min": 0.05, "max": 12.0, "default": 1.0, "roll": [0.8, 1.3]},
+	"cover": {"label": "Cover", "blurb": "How much of the sky they cover, times its kind's own.", "type": "times", "min": 0.0,
+		"max": 3.0, "default": 1.0, "roll": [0.85, 1.15]},
+	"height": {"label": "Height", "blurb": "How high their bases are, times its kind's own.", "type": "times", "min": 0.05,
+		"max": 8.0, "default": 1.0, "roll": [0.9, 1.15]},
+	"density": {"label": "Solid", "blurb": "How solid they are, times cloud's own: 0.2 a veil.", "type": "times", "min": 0.02,
+		"default": 1.0},
+	"billow": {"label": "Billows", "blurb": "How much they heap into rounded billows, times its kind's own.", "type": "times",
+		"min": 0.0, "max": 2.5, "default": 1.0, "roll": [0.9, 1.15]},
+	"bright": {"label": "Bright", "blurb": "How bright the light on them is, times the sky's own.", "type": "times", "min": 0.0,
+		"max": 3.0, "default": 1.0},
+	"drift": {"label": "Drift", "blurb": "How fast they go of themselves, over what the wind carries them.", "type": "speed",
+		"default": 12.0, "roll": [6.0, 20.0, 1.0]},
+	"turn": {"label": "Direction (°)", "blurb": "Which way they go, and which way rows and veils are drawn out.", "type": "angle",
+		"default": 0.0, "roll": [-180.0, 180.0, 5.0]},
+}
 ## What fireworks can be told ([FireworksPart], [Fireworks]): which show of them (data/fireworks/), how often a shell or two goes
 ## up and how often a volley of many, how many in a volley, the band they burst in, how wide a burst opens and how bright, the
 ## colors they draw from (a palette of the show's) and whether a burst lights the city beneath it. The shows and palettes offered
@@ -495,7 +565,8 @@ const FOG_FIELDS := {
 	"patch": {"label": "Patch size", "blurb": "How big each patch is.", "type": "number", "length": "m", "min": 0.2, "max": 8.0,
 		"default": 1.5,
 		"roll": [0.8, 3.0, 0.1]},
-	"grain": {"label": "Swirls", "blurb": "How big its swirls and billows are.", "type": "number", "length": true, "min": 3.0, "max": 200.0,
+	"grain": {"label": "Swirls", "blurb": "How big its swirls and billows are.", "type": "number", "length": true, "min": 3.0,
+		"max": 200.0,
 		"default": 30.0, "roll": [15.0, 60.0, 1.0]},
 	"activation": {"label": "Activation", "blurb": "The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds like poured smoke.",
 		"type": "choice", "default": "smooth", "roll": ["smooth", "billows", "wisps"]},
@@ -532,9 +603,11 @@ const FOG_FIELDS := {
 const LAYER_FIELDS := {
 	"density": {"label": "Density", "blurb": "How much it hides of what is under it, looked straight down through.",
 		"type": "fraction", "default": 0.6},
-	"lift": {"label": "Above the ground", "blurb": "How far above the ground it lies: 0 on it.", "type": "number", "length": "m", "min": 0.0,
+	"lift": {"label": "Above the ground", "blurb": "How far above the ground it lies: 0 on it.", "type": "number", "length": "m",
+		"min": 0.0,
 		"max": 10.0, "default": 0.0},
-	"height": {"label": "Depth", "blurb": "How deep it is, from its floor to its top.", "type": "number", "length": true, "min": 0.5,
+	"height": {"label": "Depth", "blurb": "How deep it is, from its floor to its top.", "type": "number", "length": true,
+		"min": 0.5,
 		"max": 400.0, "default": 8.0},
 	"settle": {"label": "Low lying",
 		"blurb": "How it lies: 0 as thick at its top as at its floor; 1 thick at its floor and thinning fast above it.",
@@ -670,7 +743,10 @@ const SOUND_FIELDS := {
 		"pitch": {"label": "Pitch", "blurb": "How high they sing.", "type": "fraction", "default": 0.5,
 			"roll": [0.3, 0.7, 0.05]},
 		"pace": {"label": "Pace", "blurb": "How quickly each chirps, or the chorus swells and fades.", "type": "fraction",
-			"default": 0.5, "roll": [0.3, 0.7, 0.05]}},
+			"default": 0.5, "roll": [0.3, 0.7, 0.05]},
+		"rests": {"label": "Rests",
+			"blurb": "How much of the time each falls quiet: 0 they sing all the way through, 1 each stops after every song.",
+			"type": "fraction", "default": 0.0}},
 	"stream": {"size": {"label": "Size", "blurb": "How much water runs.", "type": "fraction", "roll": [0.25, 0.5, 0.05]},
 		"distance": {"label": "Distance", "blurb": "How far off it runs.", "type": "fraction", "roll": [0.4, 0.8, 0.05]},
 		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 90.0},
@@ -683,6 +759,17 @@ const SOUND_FIELDS := {
 		"lag": HEARD_LAG},
 	"hum": {"size": {"label": "Size", "blurb": "How much of a city is humming.", "type": "fraction", "roll": [0.3, 0.6, 0.05]},
 		"distance": {"label": "Distance", "blurb": "How far off it is.", "type": "fraction", "roll": [0.6, 0.95, 0.05]},
+		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 0.0},
+		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 1.0, "roll": [0.7, 1.0, 0.05]},
+		"lag": HEARD_LAG},
+	"throng": {"sort": {"label": "Of", "blurb": "What there are so many of.", "type": "choice", "roll": ["winds", "leaves"]},
+		"many": {"label": "How many",
+			"blurb": "How many of them there are: 5 are told apart, 500 run together into one great breath.",
+			"type": "number", "min": 2.0, "max": 1000.0, "step": 1.0, "default": 200.0},
+		"size": {"label": "Size", "blurb": "How hard they blow or fall.", "type": "fraction", "roll": [0.35, 0.65, 0.05]},
+		"distance": {"label": "Distance",
+			"blurb": "How far off they are on the whole: the near ones nearer, the far ones farther.",
+			"type": "fraction", "roll": [0.35, 0.8, 0.05]},
 		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 0.0},
 		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 1.0, "roll": [0.7, 1.0, 0.05]},
 		"lag": HEARD_LAG},
@@ -755,6 +842,12 @@ const OWN_LEVEL := {"wind": 0.6, "ride": 1.0}
 const VOLUME_FIELD := {"label": "Level",
 	"blurb": "How loud it is, over how it is made (dB): 0 as it is, below quieter, above louder.",
 	"type": "number", "min": -30.0, "max": 30.0, "default": 0.0}
+## When a sound is heard, every sound's: never drawn, the whole show until set ([constant Soundscape.SPAN_MOST]).
+const STARTS_FIELD := {"label": "Begins at", "blurb": "How many seconds into the show it comes in: 0 from the top.",
+	"type": "number", "min": 0.0, "max": 600.0, "step": 0.5, "suffix": " s", "default": 0.0}
+const LASTS_FIELD := {"label": "Lasts",
+	"blurb": "How many seconds it is heard for, from when it comes in: 0 the rest of the show.",
+	"type": "number", "min": 0.0, "max": 600.0, "step": 0.5, "suffix": " s", "default": 0.0}
 ## How dark or bright a sound is over how it is made, every sound's: every filter, ring and resonance of it moved down or up
 ## together ([constant Soundscape.TONE_OCTAVES] at either end); never drawn, 0 until set.
 const TONE_FIELD := {"label": "Tone",
@@ -950,6 +1043,21 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 		(out["shape"] as Dictionary)["options"] = kinds
 		(out["shape"] as Dictionary)["labels"] = labels
 		return out
+	if kind == "falling":
+		return FALLING_FIELDS.duplicate(true)
+	if kind == SunAir.RAYS:
+		return SunAir.RAY_FIELDS.duplicate(true)
+	if kind == SunAir.BOW:
+		return SunAir.BOW_FIELDS.duplicate(true)
+	if kind == "cloudscape":
+		var out := CLOUDSCAPE_FIELDS.duplicate(true)
+		var kinds := Array(Data.keys("cloudscapes"))
+		var labels := {}
+		for k: Variant in kinds:
+			labels[k] = String(Data.read("cloudscapes", String(k)).get("label", k))
+		(out["shape"] as Dictionary)["options"] = kinds
+		(out["shape"] as Dictionary)["labels"] = labels
+		return out
 	if kind == "fireworks":
 		return Fireworks.offered(FIREWORK_FIELDS.duplicate(true))
 	if kind == "shafts":
@@ -1016,6 +1124,9 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 		var out: Dictionary = (SOUND_FIELDS.get(part, {}) as Dictionary).duplicate(true)
 		out["volume"] = VOLUME_FIELD.duplicate()
 		out["tone"] = TONE_FIELD.duplicate()
+		if not out.has("first"):
+			out["starts"] = STARTS_FIELD.duplicate()
+		out["lasts"] = LASTS_FIELD.duplicate()
 		var spec: Dictionary = row["spec"]
 		for k: Variant in out:
 			var f: Dictionary = out[k]
@@ -1037,7 +1148,7 @@ static func _heard_table(part: String, field: String) -> Dictionary:
 		"through":
 			return Soundscape.THROUGH
 		"sort":
-			return Soundscape.INSECTS if part == "insects" else Soundscape.WATERS
+			return Soundscape.INSECTS if part == "insects" else (Soundscape.THRONGS if part == "throng" else Soundscape.WATERS)
 	return {}
 
 
@@ -1331,6 +1442,8 @@ static func named(spec: Dictionary, name: String) -> PackedInt32Array:
 static func effects_of(spec: Dictionary, fog: Color, near := 1.0, places: Array = []) -> Array:
 	var raw: Array = []
 	for el: Dictionary in in_use(spec, "air"):
+		if not hosted(String(el["kind"])).is_empty():
+			continue
 		var v := values_of(el)
 		var fx: Dictionary = ((KINDS[String(el["kind"])] as Dictionary)["effect"] as Dictionary).duplicate(true)
 		# a host's own words first (a table's), then its properties over them; where it is, only where this host has that place
@@ -1442,7 +1555,8 @@ static func lamp_of(spec: Dictionary, share: float) -> float:
 ## Whether fog of any kind is in use in [param spec]: a bank of haze, or a fog.
 static func hazy(spec: Dictionary) -> bool:
 	return in_use(spec, "air").any(func(el: Dictionary) -> bool:
-		return String(((KINDS[String(el["kind"])] as Dictionary)["effect"] as Dictionary)["kind"]) == "fog")
+		return hosted(String(el["kind"])).is_empty() \
+			and String(((KINDS[String(el["kind"])] as Dictionary)["effect"] as Dictionary)["kind"]) == "fog")
 
 
 ## The volumetric fog a scene's environment [param env] wants for what [param spec] chooses: on where a bank of haze or a fog lies
@@ -1536,6 +1650,20 @@ static func line_of(el: Dictionary) -> String:
 			return "%d clouds, %s wide, their bases %s up%s" % [int(v["count"]), Measure.said(float(v["size"])),
 				Measure.said(float(v["height"])), (", drifting" if float(v["drift"]) > 0.0 else "")
 					+ (", rain or snow under some" if float(v.get("falls", 0.0)) > 0.0 else "")]
+		"falling":
+			return "%s, %s, closing in by %s" % [String(v["what"]), ("a few drops" if float(v["amount"]) < 0.2 else
+				("light" if float(v["amount"]) < 0.45 else ("steady" if float(v["amount"]) < 0.75 else "heavy"))),
+				Measure.said(float(v["reach"]) * 100.0)]
+		"cloudscape":
+			var sky := Cloudscape.stands(v, 0)
+			return "%s, about %s km across, %s km up" % [String(sky.kind["label"]).to_lower(), str(snappedf(sky.size, 0.1)),
+				str(snappedf(sky.height, 0.1))]
+		"sun_rays":
+			return "%s, each about %s wide" % ["a few" if float(v["gaps"]) < 0.35 else ("many" if float(v["gaps"]) < 0.65
+				else "most of the sun"), Measure.said(float(v["wide"]) * SunAir.GAPS_KM * 1000.0)]
+		"rainbow":
+			return "%s, %s off" % ["two, one outside the other" if float(v["second"]) > 0.1 else "one",
+				Measure.said(float(v["rain"]) * SunAir.RAIN_KM * 1000.0)]
 		"fireworks":
 			return "a shell or two about every %d s, a volley of %d about every %d s" % [roundi(float(v["often"])),
 				int(v["volley"]), roundi(float(v["volley_often"]))]
@@ -1595,6 +1723,9 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 		"hum":
 			parts.append(how.call(float(v.get("size", 0.5)), ["a far murmur", "a hum", "a rumble", "a roar"]))
 			parts.append(off.call(float(v.get("distance", 0.5))))
+		"throng":
+			parts.append("%d %s" % [int(v.get("many", 200.0)), String(v.get("sort", "winds"))])
+			parts.append(off.call(float(v.get("distance", 0.5))))
 		"drips":
 			parts.append(how.call(float(v.get("size", 0.5)), ["one drip", "a few drips", "dripping", "dripping everywhere"]))
 			parts.append(off.call(float(v.get("distance", 0.5))))
@@ -1613,7 +1744,7 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 			parts.append(how.call(float(v.get("amount", 0.25)), ["a lone one", "a few", "many", "a field of them"]))
 	# where a placed sound leans, and whether it spreads wide
 	if typeof(v.get("from")) in [TYPE_INT, TYPE_FLOAT] \
-		and kind in ["fire", "stream", "sea", "static", "hum", "drips", "creaks", "works"]:
+		and kind in ["fire", "stream", "sea", "static", "hum", "drips", "creaks", "works", "throng"]:
 		var side := sin(deg_to_rad(float(v["from"])))
 		if absf(side) >= 0.3:
 			parts.append("on the left" if side < 0.0 else "on the right")
@@ -1629,6 +1760,9 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 ## for neither).
 static func _turned(v: Dictionary) -> String:
 	var parts := PackedStringArray()
+	for k: String in ["starts", "lasts"]:
+		if float(v.get(k, 0.0)) > 0.0:
+			parts.append(("from %s s" if k == "starts" else "for %s s") % String.num(float(v[k]), 1))
 	var vol := float(v.get("volume", 0.0))
 	if absf(vol) >= 0.5:
 		parts.append("%+d dB" % roundi(vol))
@@ -1667,11 +1801,19 @@ static func picture(el: Dictionary, spec: Dictionary, size := PICTURE) -> Image:
 				_skybox(img, v, r)
 			elif kind == "cumulus":
 				_cumulus(img, v, r)
+			elif kind == "cloudscape":
+				_cumulus(img, {"color": "#e9dfe2", "count": 12, "heap": clampf(Cloudscape.stands(v, 0).tall / 5.0, 0.2, 1.6)}, r)
 			elif kind == "fireworks":
 				_fireworks(img, v, r)
+			elif kind == SunAir.RAYS:
+				_sun_rays(img, v, r)
+			elif kind == SunAir.BOW:
+				_rainbow(img, v)
 			else:
 				_beams(img, v, Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"]))
 					else Color.html(String(row["key_color"])), r)
+		"air" when kind == "falling":
+			_falling(img, v, r)
 		"air":
 			var fx: Dictionary = (KINDS[kind] as Dictionary)["effect"]
 			if kind == "fog" or String(fx["kind"]) == "layer":
@@ -1767,6 +1909,58 @@ static func _cumulus(img: Image, v: Dictionary, r: RandomNumberGenerator) -> voi
 				var half := sqrt(maxf(rad * rad - dy * dy, 0.0))
 				var shade := c.lerp(Color.BLACK, clampf(dy / rad, 0.0, 1.0) * 0.35)
 				img.fill_rect(Rect2i(int(px - half), y, maxi(int(half * 2.0), 1), 1), shade)
+
+
+## The sun's rays [param v] as a picture: shafts opening from a low sun.
+static func _sun_rays(img: Image, v: Dictionary, r: RandomNumberGenerator) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var sun := Vector2(float(w) * 0.7, float(h) * 0.3)
+	var turns := PackedFloat32Array()
+	for k in 24:
+		turns.append(1.0 if r.randf() < 0.25 + 0.6 * float(v["gaps"]) else 0.0)
+	for y in h:
+		for x in w:
+			var off := Vector2(x, y) - sun
+			var way := fposmod(off.angle() / TAU, 1.0) * float(turns.size())
+			var lit := lerpf(turns[int(way) % turns.size()], turns[(int(way) + 1) % turns.size()],
+				smoothstep(0.3, 0.7, way - floorf(way)))
+			var near := exp(-off.length() / (float(w) * 0.35))
+			img.set_pixel(x, y,
+				img.get_pixel(x, y).lerp(Color(1.0, 0.86, 0.62), clampf(near * (0.35 + lit * float(v["strength"]) * 1.3),
+				0.0, 1.0)))
+
+
+## A rainbow [param v] as a picture: its arch over the ground, and the second outside it.
+static func _rainbow(img: Image, v: Dictionary) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var mid := Vector2(float(w) * 0.5, float(h) * 1.05)
+	var wide := float(h) * 0.16
+	for y in h:
+		for x in w:
+			var off := mid.distance_to(Vector2(x, y))
+			var one := (float(h) * 0.78 - off) / wide
+			var two := (off - float(h) * 0.92) / wide
+			var much := float(v["strength"]) * 1.5
+			var at := one
+			if one < 0.0 or one > 1.0:
+				at = two
+				much *= float(v["second"]) * 0.5
+			if at >= 0.0 and at <= 1.0:
+				img.set_pixel(x, y,
+					img.get_pixel(x, y).lerp(Color.from_hsv(at * 0.78, 0.75, 1.0), clampf(much * sin(at * PI), 0.0, 0.9)))
+
+
+## Rain or snow [param v] as a picture: streaks or dots, many small and faint and a few large.
+static func _falling(img: Image, v: Dictionary, r: RandomNumberGenerator) -> void:
+	var snow := String(v["what"]) == "snow"
+	for k in int(60.0 + 160.0 * float(v["amount"])):
+		var near := r.randf() * r.randf()
+		var p := Vector2i(r.randi() % img.get_width(), r.randi() % img.get_height())
+		var size := Vector2i(1, 1) * (1 + int(near * 4.0)) if snow else Vector2i(1 + int(near * 2.0), 3 + int(near * 22.0))
+		var c := Color(0.8, 0.86, 0.95)
+		img.fill_rect(Rect2i(p, size), img.get_pixelv(p).lerp(c, 0.25 + 0.6 * near))
 
 
 ## Fireworks [param v] as a picture: a few bursts of stars in their palette's colors over a dark skyline, one rising on its trail.
@@ -1930,7 +2124,7 @@ static func _band(light: PackedFloat32Array, mid: float, rad: float, bright: flo
 ## waves.
 static func _sound_shape(img: Image, kind: String, v: Dictionary, r: RandomNumberGenerator) -> void:
 	var colors := {"rain": "#8fa8c8", "wind": "#c8d0d8", "fire": "#ff9a4a", "insects": "#a8d878", "stream": "#78c8c0",
-		"static": "#d0d0e0", "hum": "#8890a0", "drips": "#8ac0e0", "creaks": "#b09068", "works": "#c0a878",
+		"static": "#d0d0e0", "hum": "#8890a0", "drips": "#8ac0e0", "creaks": "#b09068", "works": "#c0a878", "throng": "#b8c8d0",
 		"sea": "#6898d8",
 		"creature": "#d8b888", "ride": "#a89888"}
 	var c := Color.html(String(colors.get(kind, "#cccccc")))

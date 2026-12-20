@@ -10,10 +10,13 @@ class_name NoteEditor
 ## top and the caret is kept in view, and it fills the screen again once the keyboard goes ([SystemKeyboard]).
 ##
 ## A note with parts this platform cannot run ([method Components.out_of_reach]) has them named in gray under its title; they stay
-## in its file as they are.
+## in its file as they are, its title stays as it is (what its show is kept under), and words that would break a mark are refused.
+##
+## WORDS THAT ARE NO NOTE'S are written in it too ([method open_words]): an episode's passage, a copy. Whoever opened it keeps
+## them, or says why not. WHAT IS REFUSED is said in the bar and stays in the editor; leaving once more leaves without it.
 ##
 ## Who opens it: on the desktop, New and a note with nothing attached ([NotesList]) - a note that is more
-## than its words opens on its own panel, where the Copies card shows its first lines and Edit; the card's
+## than its words opens on its own panel, where the Episodes card shows its first lines and Edit; the card's
 ## [Icons] "open" takes a note there, where "+" attaches what it becomes. On a phone, every note ([PhoneShell]).
 ##
 ## Written as it is typed, on a quiet period ([constant SAVE_MS]) and as it closes: the words through
@@ -64,6 +67,10 @@ var _lead := ""                 # the blank lines between the frontmatter and th
 var _dirty_ms := -1             # when the typing stopped, -1 when nothing waits
 var _title_dirty := false
 var _fresh := false
+var _guarded := false           # a note of more than this platform runs
+var _keep := Callable()         # takes the words of no note, `(text) -> String`
+var _refused := ""              # why the words as they stand were not written
+var _left_at := ""              # the refused words as the editor was last asked to close
 var _keyboard := 0.0            # how much of the screen's bottom the keyboard covers, as last fitted
 
 
@@ -187,6 +194,15 @@ func _build() -> void:
 	_style()
 
 
+## The card itself, and whether it is being written in: a field of it has the keyboard.
+func card() -> Control:
+	return _card
+
+
+func writing() -> bool:
+	return title_edit.has_focus() or body.has_focus() or _keyboard > 0.0
+
+
 ## Open [param p] in the card - what another note waited to write, written first. [param fresh]: a note New
 ## made a moment ago (its title box empty, and gone again if it is closed empty).
 func open(p: String, fresh := false) -> void:
@@ -195,6 +211,7 @@ func open(p: String, fresh := false) -> void:
 	if not FileAccess.file_exists(p):
 		return
 	path = p
+	_keep = Callable()
 	_fresh = fresh
 	var raw := FileAccess.get_file_as_string(p)
 	# the blank line under the frontmatter is the file's, not the words': kept, and never shown
@@ -209,14 +226,57 @@ func open(p: String, fresh := false) -> void:
 	_title_dirty = false
 	var attached := Components.attached_of(NoteStore.blocks_of(p))
 	color = NoteTile.color_of(p, attached)
-	_say_away(Components.out_of_reach(attached))
-	_date.text = "Edited %s" % NoteTile.when(FileAccess.get_modified_time(p)) if not fresh else ""
+	var away := Components.out_of_reach(attached)
+	_guarded = not away.is_empty()
+	if whole:
+		_close.text = "‹ Notes"
+	title_edit.editable = not _guarded
+	_say_away(away)
+	_say("Edited %s" % NoteTile.when(FileAccess.get_modified_time(p)) if not fresh else "")
 	_style()
 	visible = true
 	_fit()
 	_fit.call_deferred()
 	if fresh:
 		title_edit.grab_focus.call_deferred()
+
+
+## Open [param words] in the card, called [param named] and colored [param c]: [param keep] (`(text) -> String`, "" kept, else why
+## not) is handed them as they are written. [param back_to] is what Close goes back to, said on a phone.
+func open_words(named: String, words: String, c: Color, keep: Callable, back_to := "") -> void:
+	if visible:
+		close()
+	path = ""
+	_keep = keep
+	_fresh = false
+	_guarded = false
+	_saved_body = words
+	if whole:
+		_close.text = "‹ " + back_to.left(24)
+	_lead = ""
+	title_edit.text = named
+	title_edit.editable = false
+	body.text = words
+	body.clear_undo_history()
+	body.set_caret_line(0)
+	_dirty_ms = -1
+	_title_dirty = false
+	color = c
+	_say_away([])
+	_say("")
+	_style()
+	visible = true
+	_fit()
+	_fit.call_deferred()
+
+
+## What the bar says: [param text], or [param why] what is typed was not written.
+func _say(text: String, why := "") -> void:
+	_refused = why
+	_date.text = text if why.is_empty() else "Not saved: " + why
+	_date.tooltip_text = why
+	_date.clip_text = not why.is_empty()
+	_date.add_theme_color_override("font_color", NoteTile.COL_DATE if why.is_empty() else Color(1.0, 0.75, 0.5))
 
 
 ## The parts [param keys] named under the title, gray, and what can still be done here.
@@ -238,13 +298,19 @@ func _say_away(keys: Array) -> void:
 ## Write what waits: the words, keeping the frontmatter byte for byte, and the title ([method NoteStore.retitle] -
 ## the file renamed with it when its name follows it).
 func save() -> void:
-	if path.is_empty() or _dirty_ms < 0:
+	if path.is_empty() and not _keep.is_valid() or _dirty_ms < 0:
 		return
 	_dirty_ms = -1
 	if body.text != _saved_body:
-		var err := FrontMatter.write_body(path, _lead + body.text, _lead + _saved_body)
+		var err := NoteMerge.wrong_in(body.text) if _guarded else ""
+		if err.is_empty():
+			err = String(_keep.call(body.text)) if _keep.is_valid() \
+				else FrontMatter.write_body(path, _lead + body.text, _lead + _saved_body)
 		if err.is_empty():
 			_saved_body = body.text
+			_say("Saved" if not _refused.is_empty() else _date.text)
+		elif _guarded or _keep.is_valid():
+			_say("", err)
 		else:
 			push_warning("ghost: %s was not saved - %s" % [path.get_file(), err])
 	if _title_dirty:
@@ -262,10 +328,16 @@ func close() -> void:
 	if not visible:
 		return
 	save()
+	if not _refused.is_empty() and body.text != _left_at:
+		_left_at = body.text
+		return
 	var p := path
 	if _fresh and title_edit.text.strip_edges().is_empty() and body.text.strip_edges().is_empty():
 		NoteStore.discard_if_empty(p)
 	path = ""
+	_keep = Callable()
+	_left_at = ""
+	_say("")
 	visible = false
 	closed.emit(p)
 
@@ -275,6 +347,8 @@ func drop() -> void:
 	_dirty_ms = -1
 	_title_dirty = false
 	path = ""
+	_keep = Callable()
+	_say("")
 	visible = false
 
 

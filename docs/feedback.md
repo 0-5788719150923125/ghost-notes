@@ -3,11 +3,15 @@
 
 A report written on what is playing, with its picture and everything needed to reproduce it, browsed in the app and, where you choose, handed to an agent that fixes it.
 
-The authoring feedback channel. Press the toggle key, type what feels off about the scene on screen, hit Enter, and it writes a self-contained record to `res://feedback/` in the editor or `user://feedback/` in an exported app:
+The authoring feedback channel. Press the toggle key and a window opens beside the show, which stays seen as it is: write what feels off about the scene on screen, in as many lines as it takes, press Send (Shift+Enter; Enter starts a new line), and it writes a self-contained record to `res://feedback/` in the editor or `user://feedback/` in an exported app:
 
 feedback/NNNN.json  - the typed scene descriptor (name / behavior / shot / seed / params / the audio frame) plus the query. feedback/NNNN.png   - a screenshot of exactly that frame (the console hides itself first).
 
 The pair is enough to reproduce a complaint: the seed makes the scene deterministic and the image shows what "wrong" looked like. The editor directory is git-ignored; records in an export live in app data.
+
+What is written is kept until it is sent: closed and opened again, the window holds the same words over a new picture.
+
+Refine… docks a conversation with a writer into the window (`TextRefine`): it looks at the picture and what the app knew of the moment (`FeedbackTools`) and writes the report where the author sees it (rules/agents/feedback.md). Only the author sends it, and a report sent ends its conversation.
 
 Source: [src/app/feedback.gd](../src/app/feedback.gd)
 
@@ -23,6 +27,6 @@ Every submission starts at once, however many are running. Each run edits the sa
 
 Conversations persist to feedback/NNNN.assistant.json (beside the console's NNNN.json/.png) and are resumable: a typed follow-up continues the same session via --resume.
 
-UI: bottom-right in the export button's row, right of it, closed by default (a chat-bubble toggle with an activity badge). Expanded, it is a scrollable list of entries, each expandable to the full exchange, with a delete button. Both export buttons leave room for it (their offset_right), so move none without the others.
+UI: the Agents panel, opened by the chat bubble in the row (a badge says how many are at work), closed by default. It is the Agents card's other end (`AgentsAtWork`): an entry a role, saying what that agent does now and did last, larger than the note's cards and on the other edge of the window. The Assistant's own entry, open as the panel first opens, holds the notes left in the feedback console, each expandable to the full exchange, with a delete button.
 
 Source: [src/app/assistant.gd](../src/app/assistant.gd)

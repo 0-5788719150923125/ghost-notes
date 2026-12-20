@@ -1,0 +1,3 @@
+{"does": "rise", "label": "Water falling",
+	"blurb": "Water gone over an edge, falling free in streaks: each thins away as it goes, till there is only mist.",
+	"height": -130.0, "seconds": 5.0, "grow": 0.1, "drift": [6.0, 2.0]}

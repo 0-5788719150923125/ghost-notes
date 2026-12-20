@@ -1,0 +1,4 @@
+{"label": "Video",
+	"blurb": "The note's videos and nothing else, black wherever none plays. A note with videos and no Format is shown in it.",
+	"order": 15, "uses": [], "frames": ["landscape", "standard", "portrait"],
+	"parts": [{"part": "bare"}]}

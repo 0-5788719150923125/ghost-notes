@@ -149,12 +149,16 @@ func _gui_input(e: InputEvent) -> void:
 			opened.emit(path)
 
 
+# Whether component [param k] is more than the words every note has.
+static func _is_more(k: String) -> bool:
+	return Components.REGISTRY.has(k) and k != "copies" and StringName(Components.REGISTRY[k]["family"]) != &"paper"
+
+
 ## Which components a tile names: all but the words (every note has them), in the order their cards stand.
 static func chips_of(attached: Array) -> Array:
 	var order: Array = Components.FAMILIES.keys()
 	var keys: Array = Components.REGISTRY.keys()
-	var out := attached.filter(func(k: String) -> bool:
-		return Components.REGISTRY.has(k) and StringName(Components.REGISTRY[k]["family"]) != &"paper")
+	var out := attached.filter(_is_more)
 	out.sort_custom(func(a: String, b: String) -> bool:
 		var fa := order.find(Components.REGISTRY[a]["family"])
 		var fb := order.find(Components.REGISTRY[b]["family"])
@@ -165,8 +169,7 @@ static func chips_of(attached: Array) -> Array:
 ## The note at [param note_path]'s color, with the components on it [param attached] ([method Components.attached_of]): a hue
 ## drawn from its path, the same whatever is on it; the paper's gray for a note of words alone.
 static func color_of(note_path: String, attached: Array) -> Color:
-	var hued := attached.filter(func(k: String) -> bool:
-		return Components.REGISTRY.has(k) and StringName(Components.REGISTRY[k]["family"]) != &"paper")
+	var hued := attached.filter(_is_more)
 	if hued.is_empty():
 		return Card.PAPER
 	return Color.from_hsv(float(note_path.md5_text().substr(0, 6).hex_to_int()) / float(0x1000000), Card.SAT, Card.VAL)

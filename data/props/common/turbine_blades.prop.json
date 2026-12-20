@@ -1,0 +1,19 @@
+{
+	"line": "Three long blades on their hub, facing +z, 94 across as made: hung on a `turbine_tower` and turned by the routine `mill_sails`. Parts, made nearly white: body.",
+	"materials": {"body": {"kind": "metal", "color": "#c9cdd2", "color2": "#6f757c", "polish": 0.5, "wear": 0.12}},
+	"name": "a wind turbine's blades",
+	"thing": {"name": "wind turbine's blades",
+		"parts": [
+			{"name": "blade_0", "material": "body", "at": [0, 47, 0], "turn": [0, 0, 0],
+				"parts": [
+					{"shape": "tube", "material": "body",
+						"path": [[0, 0, 0], [0.9, 8, 0], [0.6, 28, 0.3], [0, 46, 0.8]], "radii": [0.9, 1.7, 1, 0.15], "sides": 6}]},
+			{"name": "blade_1", "material": "body", "at": [0, 47, 0], "turn": [0, 0, 120],
+				"parts": [
+					{"shape": "tube", "material": "body",
+						"path": [[0, 0, 0], [0.9, 8, 0], [0.6, 28, 0.3], [0, 46, 0.8]], "radii": [0.9, 1.7, 1, 0.15], "sides": 6}]},
+			{"name": "blade_2", "material": "body", "at": [0, 47, 0], "turn": [0, 0, 240],
+				"parts": [
+					{"shape": "tube", "material": "body",
+						"path": [[0, 0, 0], [0.9, 8, 0], [0.6, 28, 0.3], [0, 46, 0.8]], "radii": [0.9, 1.7, 1, 0.15], "sides": 6}]},
+			{"shape": "ball", "material": "body", "size": [4.0, 4.0, 5.0], "at": [0.0, 45.0, 0.0]}]}}

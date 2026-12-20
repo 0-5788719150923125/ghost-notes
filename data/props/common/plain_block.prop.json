@@ -1,0 +1,9 @@
+{
+	"line": "A plain solid block, 100 each way as made: w, h and d make it a wall, a floor, a beam or a roof. Parts, made nearly white: wall.",
+	"materials": {
+		"wall": {"kind": "stone", "color": "#dcdcda", "color2": "#8d8d8a", "polish": 0.1, "grain": 2.5, "bumps": 0.35,
+			"mottle": 0.2, "weather": 0.4}}, "name": "a plain block",
+	"thing": {"name": "plain block",
+		"parts": [
+			{"shape": "box", "material": "wall", "size": [100.0, 100.0, 100.0], "at": [0.0, 0.0, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0.6}]}}

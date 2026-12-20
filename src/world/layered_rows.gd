@@ -139,7 +139,8 @@ func _engineer() -> void:
 		"style": style.replace("\"", "'") if not style.is_empty() else Rules.say(made.rules + ".style_own"),
 		"fold": int(made.cards.fold), "words_z": "%.2f" % made.cards.front}
 	var who := Asking.who("designer")
-	var res := await Asking.jobs().run(engineer_key(note), {"kind": "text", "backend": String(who["agent"]), "tier": "best",
+	var res := await Asking.jobs().run(engineer_key(note),
+		{"kind": "text", "backend": String(who["agent"]), "tier": "best", "role": "designer",
 		"dir": dir.path_join("jobs").path_join("%s_engineer_%d" % [design_key, int(Time.get_unix_time_from_system())]),
 			"label": _engineer_name(),
 		"model": String(who["model"]), "effort": String(who["effort"]),

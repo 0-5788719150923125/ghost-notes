@@ -1,0 +1,4 @@
+{"label": "Fair heaps",
+	"blurb": "Fair-weather cumulus: many separate heaps at about one height, clear sky between them, smaller and closer toward the horizon.",
+	"size": 2.0, "height": 1.1, "tall": 1.5, "cover": 0.4, "tower": 0.55, "taper": 1.8, "edge": 0.36, "sharp": 4.0,
+	"octaves": [0.55, 0.3, 0.15], "grain": 2.4, "stretch": 1.1, "sees": 45.0}

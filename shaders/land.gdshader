@@ -7,6 +7,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/whole_hash.gdshaderinc"
 #include "res://shaders/show_state.gdshaderinc"
+#include "res://shaders/gathered.gdshaderinc"
 
 uniform vec3 ground : source_color = vec3(0.3, 0.4, 0.2);
 uniform vec3 ground2 : source_color = vec3(0.35, 0.4, 0.22);
@@ -38,6 +39,9 @@ instance uniform float trodden = 1.0;
 uniform sampler2D cover : filter_linear, repeat_disable;
 uniform vec4 cover_rect = vec4(0.0);
 uniform float shade_under = 0.0;
+uniform sampler2D grounds : filter_linear, repeat_disable;          // the ground people made ([Aprons]): which, and how surely
+uniform sampler2D grounds_kind : filter_nearest, repeat_disable;    // (the same picture)
+uniform vec4 grounds_rect = vec4(0.0);
 uniform vec3 litter : source_color = vec3(0.16, 0.13, 0.08);
 uniform float lush = 0.0;             // how rough with growth the open ground is, 0 mown
 uniform vec3 growth : source_color = vec3(0.12, 0.17, 0.06);
@@ -49,6 +53,7 @@ const float PARCEL_STRAY = 0.7;
 // and CUSTOM1), and what is worked level is turned to how the ribbon lies there
 uniform bool bent = false;
 uniform float broad_size = 160.0;     // cm
+uniform float gather = 90.0;          // cm: how far apart the stands are that what grows is gathered in
 
 varying vec3 wp;     // cm
 varying vec3 wn;
@@ -104,15 +109,50 @@ float crags(float size, float px, uint salt) {
 
 // Rock as it is split and gullied at the size of what is built under it: sharp ridges about `size` cm apart, 1 along each, gone to
 // their middle where a pixel is larger than they are.
+float ridged(vec3 at, float size, float px, uint salt) {
+	float gone = smoothstep(0.3, 0.95, px / size);
+	if (gone >= 1.0) {
+		return 0.42;
+	}
+	float n = 1.0 - abs(lnoise3(at / size, salt) * 2.0 - 1.0);
+	return mix(n * n, 0.42, gone);
+}
+
 float ridges(float size, float px, uint salt) {
-	float n = 1.0 - abs(crags(size, 0.0, salt) * 2.0 - 1.0);
-	return mix(n * n, 0.42, smoothstep(0.3, 0.95, px / size));
+	return ridged(wp, size, px, salt);
 }
 
 // How high a rough ground stands here (cm), for its light: tussocks and clods, finer as it is seen nearer.
 float rough_of(vec2 p, float px) {
-	return patches(p, 2.4, px, 91u) * 0.9 + patches(p, 0.8, px, 93u) * 0.4 + patches(p, 0.27, px, 95u) * 0.16
-		+ (px < 0.1 ? patches(p, 0.09, px, 96u) * 0.06 + patches(p, 0.035, px, 98u) * 0.022 : 0.0);
+	// (each size laid at an angle of its own and bent: noise read on one grid shows it, as rows, where the light is low)
+	p += (vec2(lnoise(p / 3.1, 139u), lnoise(p / 3.1, 141u)) - 0.5) * 2.6;
+	vec2 a = vec2(p.x * 0.809 - p.y * 0.588, p.x * 0.588 + p.y * 0.809);
+	vec2 b = vec2(p.x * 0.342 - p.y * 0.94, p.x * 0.94 + p.y * 0.342);
+	return (patches(a, 2.4, px, 91u) + patches(b, 1.7, px, 92u) * 0.7) * 0.55 + patches(b, 0.8, px, 93u) * 0.4
+		+ patches(a, 0.27, px, 95u) * 0.16
+		+ (px < 0.1 ? patches(b, 0.09, px, 96u) * 0.06 + patches(a, 0.035, px, 98u) * 0.022 : 0.0);
+}
+
+// A rock's beds at `at` (cm), one on another: x its bed's own number, y how closed the seam is there (0 in one). They are thick
+// and thin, they bend, and a seam runs a little way and closes: one at an even step all round a rock is a wall's courses.
+vec2 beds_at(vec3 at) {
+	float y = at.y + (lnoise3(at / 26.0, 125u) - 0.5) * 11.0 + (lnoise3(at / 9.0, 129u) - 0.5) * 3.6;
+	float bed = y / 3.6 + (lnoise(vec2(y / 8.0, 0.5), 131u) - 0.5) * 1.3;
+	float shut = min(fract(bed), 1.0 - fract(bed));
+	// (both sides of a seam that has closed are one rock)
+	float open = smoothstep(0.5, 0.74, lnoise3(at / vec3(15.0, 7.0, 15.0), 133u));
+	return vec2(mix(0.5, lcell(int(floor(bed)), 0, 127u), open), mix(1.0, smoothstep(0.0, 0.12, shut), open));
+}
+
+// How high a rock face seen from close by stands at `at` (cm), for its light: split, cracked and pitted, its beds one on another.
+float split_at(vec3 at, float px) {
+	float out_by = (ridged(at, 4.2, px, 115u) * 1.5 + ridged(at, 1.6, px, 117u) * 0.6);
+	float near_by = 1.0 - smoothstep(0.12, 0.6, px);
+	if (near_by > 0.0) {
+		vec2 bed = beds_at(at);
+		out_by += (ridged(at, 0.6, px, 119u) * 0.3 + ridged(at, 0.22, px, 123u) * 0.11 + bed.y * (0.25 + 0.5 * bed.x)) * near_by;
+	}
+	return out_by;
 }
 
 float lane_at(vec2 p, float fine, float px, out float earth_in) {
@@ -130,6 +170,88 @@ float lane_at(vec2 p, float fine, float px, out float earth_in) {
 	}
 	off += (fine - 0.5) * 2.2 * worn + (patches(p, 2.6, px, 61u) - 0.5) * 1.1 * worn;
 	return 1.0 - smoothstep(-0.25 - px, 0.15 + worn * 0.5 + px, off);
+}
+
+// Stones `size` cm apart of no one shape: how far from the edge of its own `p` is (0 on it), and the number of it
+float stones(vec2 p, float size, uint salt, out float who) {
+	vec2 q = p / size;
+	ivec2 at = ivec2(floor(q));
+	float best = 1e9;
+	float second = 1e9;
+	who = 0.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			ivec2 k = at + ivec2(i, j);
+			float own = lcell(k.x, k.y, salt);
+			float d = distance(q, vec2(k) + 0.5 + (vec2(own, lcell(k.x, k.y, salt ^ 0x55AAu)) - 0.5) * 0.75);
+			if (d < best) {
+				second = best;
+				best = d;
+				who = own;
+			} else {
+				second = min(second, d);
+			}
+		}
+	}
+	return second - best;
+}
+
+// The ground people made at `p` laid over `c`, and how much of it there is
+float made_ground(vec2 p, float px, float fine, inout vec3 c) {
+	vec2 uv = (p * 0.01 - grounds_rect.xy) / max(grounds_rect.zw, vec2(1e-4));
+	if (grounds_rect.z <= 0.0 || uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0) {
+		return 0.0;
+	}
+	float sure = texture(grounds, uv).g;
+	if (sure < 0.02) {
+		return 0.0;
+	}
+	// (which it is told only where it is: the nearest pixel that knows)
+	int kind = int(texture(grounds_kind, uv).r * 255.0 / 30.0 + 0.5);
+	vec2 one = 1.0 / vec2(textureSize(grounds, 0));
+	for (int k = 0; k < 4 && kind == 0; k++) {
+		kind = int(texture(grounds_kind, uv + one * vec2(k < 2 ? -1.0 : 1.0, (k & 1) == 0 ? -1.0 : 1.0)).r * 255.0 / 30.0 + 0.5);
+	}
+	bool laid_flat = kind == 3 || kind == 4 || kind == 7;
+	float ragged = laid_flat ? 0.06 : 0.75;
+	float at_edge = sure + (patches(p, 2.3, px, 141u) * 0.6 + patches(p, 0.6, px, 143u) * 0.4 - 0.5) * ragged;
+	float on = smoothstep(0.5 - (laid_flat ? 0.08 : 0.16), 0.5 + (laid_flat ? 0.08 : 0.16), at_edge);
+	float stain = patches(p, 4.6, px, 145u) * 0.6 + patches(p, 1.1, px, 147u) * 0.4;
+	float grit = patches(p, 0.11, px, 149u);
+	vec3 g;
+	float who;
+	if (kind == 2) {
+		float e = stones(p, 0.14, 151u, who);
+		float seen = 1.0 - smoothstep(0.05, 0.14, px);
+		g = vec3(0.36, 0.33, 0.28) * (0.8 + 0.35 * stain) * mix(1.0, (0.55 + 0.9 * who) * mix(0.45, 1.0, smoothstep(0.0, 0.22, e)), seen);
+	} else if (kind == 3) {
+		g = vec3(0.34, 0.335, 0.32) * (0.72 + 0.45 * stain) * (0.93 + 0.14 * grit);
+		vec2 slab = abs(fract(p / 3.2) - 0.5) * 3.2;
+		float joint = smoothstep(0.05 + px, 0.0, 1.6 - max(slab.x, slab.y));
+		float tint = lcell(int(floor(p.x / 3.2)), int(floor(p.y / 3.2)), 153u);
+		g *= (0.9 + 0.2 * tint) * (1.0 - 0.55 * joint);
+	} else if (kind == 4) {
+		g = vec3(0.06, 0.06, 0.063) * (0.75 + 0.6 * stain) * (0.8 + 0.4 * grit);
+		float e = stones(p + (stain - 0.5) * 1.6, 3.4, 155u, who);
+		g *= mix(1.0, 0.5, smoothstep(0.03 + px * 0.3, 0.0, e) * step(0.45, stain)) * (0.85 + 0.3 * step(0.8, who));
+	} else if (kind == 5) {
+		float e = stones(p, 0.95, 157u, who);
+		float seam = smoothstep(0.02, 0.1 + px * 0.6, e);
+		g = mix(path * 0.4, vec3(0.3, 0.285, 0.26) * (0.65 + 0.7 * who) * (0.8 + 0.4 * stain), mix(seam, 0.85, smoothstep(0.3, 0.9, px)));
+	} else if (kind == 6) {
+		float rake = sin((p.x * 0.8 + p.y * 0.6 + (stain - 0.5) * 3.0) * 9.0) * (1.0 - smoothstep(0.06, 0.25, px));
+		g = vec3(0.27, 0.19, 0.115) * (0.72 + 0.5 * stain) * (1.0 + 0.08 * rake) * (0.92 + 0.16 * grit);
+	} else if (kind == 7) {
+		// mown up and down, the grass laid one way and then the other, each blade of it short
+		float lay = dot(p, vec2(0.86, 0.51)) / 7.5;
+		float stripe = smoothstep(-0.12 - px * 0.1, 0.12 + px * 0.1, sin(lay * 3.14159)) * (1.0 - smoothstep(2.0, 7.0, px));
+		float blades = patches(p * vec2(1.0, 2.6), 0.13, px * 2.0, 159u);
+		g = mix(vec3(0.05, 0.115, 0.022), vec3(0.085, 0.165, 0.036), stripe) * (0.82 + 0.36 * stain) * (0.8 + 0.4 * blades);
+	} else {
+		g = mix(path, vec3(0.2, 0.145, 0.095), 0.5) * (0.6 + 0.5 * stain) * (0.8 + 0.4 * fine) * (0.9 + 0.2 * grit);
+	}
+	c = mix(c, g, on);
+	return on;
 }
 
 void fragment() {
@@ -194,14 +316,25 @@ void fragment() {
 	float craggy = max(crag, smoothstep(high_from * 0.6, high_from * 1.1, wp.y) * 0.8);
 	float cut = 0.42;
 	float stands = 0.0;
+	float much_split = 0.0;
+	float rpx = px;
 	if (craggy > 0.02) {
-		float rpx = sqrt(px * max(min(length(dFdx(wp)), length(dFdy(wp))), px * 0.1));
+		rpx = sqrt(px * max(min(length(dFdx(wp)), length(dFdy(wp))), px * 0.1));
 		float r1 = ridges(30.0, rpx, 111u);
 		float r2 = ridges(11.0, rpx, 113u);
 		float r3 = ridges(4.2, rpx, 115u);
 		float r4 = ridges(1.6, rpx, 117u);
 		cut = r1 * 0.3 + r2 * 0.32 + r3 * 0.24 + r4 * 0.14;
-		stands = (r1 * 6.0 + r2 * 3.4 + r3 * 1.5 + r4 * 0.6) * craggy * mix(0.6, 1.25, smoothstep(0.0, high_from, wp.y));
+		much_split = craggy * mix(0.6, 1.25, smoothstep(0.0, high_from, wp.y));
+		stands = r1 * 6.0 + r2 * 3.4;
+		// ...and from close by cracked and pitted, its beds lying one on another, each its own hardness and its own gray
+		float near_by = craggy * (1.0 - smoothstep(0.12, 0.6, rpx));
+		if (near_by > 0.0) {
+			float r5 = ridges(0.6, rpx, 119u);
+			float r6 = ridges(0.22, rpx, 123u);
+			vec2 bed = beds_at(wp);
+			cut = mix(cut, cut * 0.45 + r4 * 0.2 + r5 * 0.22 + r6 * 0.13, near_by) * mix(1.0, (0.72 + 0.5 * bed.x) * mix(0.55, 1.0, bed.y), near_by);
+		}
 	}
 	c = mix(c, rock * (0.7 + 0.6 * fine) * (0.5 + 0.8 * broken) * (0.42 + 1.35 * cut), crag);
 	// (snow lies where it can: on ledges, and off the faces that are sheer)
@@ -210,27 +343,37 @@ void fragment() {
 	// (...and in the hollows between ridges, the rock showing along them)
 	up *= 1.0 - craggy * 0.92 * smoothstep(0.36, 0.5, cut + (slope - steep) * 0.05);
 	c = mix(c, high * (0.7 + 0.2 * fine + 0.25 * (1.0 - cut)), up);
-	// what grows on open ground no one mows: darker clumps of it, thicker where it is broad
+	// what grows on open ground no one mows: rank and dark where it is gathered (the undergrowth, the trees and bushes stand there
+	// too), short turf between, and no hard edge from one to the other
 	float rise = 0.0;
 	if (lush > 0.0) {
-		float clump = smoothstep(0.42, 0.75, patches(p, 11.0, px, 83u) * 0.6 + patches(p, 3.1, px, 85u) * 0.4 + (broad - 0.5) * 0.5);
-		c = mix(c, growth * (0.7 + 0.6 * fine), clump * lush * 0.8 * (1.0 - crag) * (1.0 - up));
-		// ...and seen from close by, the bare earth between what stands on it, crumbled and stony
-		float close = 1.0 - smoothstep(0.05, 0.22, px);
+		float open = (1.0 - crag) * (1.0 - up);
+		float thick = gathered_at(p, gather).x;
+		vec3 rank = mix(c, growth * (0.75 + 0.5 * fine), 0.8);
+		c = mix(c, rank, smoothstep(0.0, 0.9, thick + (fine - 0.5) * 0.5) * lush * open);
+		// (dry on the open ground, a shade at a time: one color, more and less of it)
+		float dry = (1.0 - thick) * smoothstep(0.35, 0.8, patches(p, 19.0, px, 83u) * 0.6 + patches(p, 6.0, px, 85u) * 0.4);
+		c = mix(c, c * vec3(1.22, 1.1, 0.8), dry * lush * open);
+		// ...and from close by its blades, laid every way, and here and there the earth between them, where little grows
+		float close = 1.0 - smoothstep(0.04, 0.3, px);
 		if (close > 0.0) {
-			float bare = smoothstep(0.5, 0.68, patches(p, 1.7, px, 87u) * 0.55 + patches(p, 0.45, px, 89u) * 0.45);
-			float crumb = patches(p, 0.12, px, 99u) * 0.6 + patches(p, 0.04, px, 103u) * 0.4;
-			vec3 soil = mix(litter, path, 0.35) * (0.55 + 0.9 * crumb);
-			c *= mix(1.0, 0.72 + 0.56 * crumb, close);
-			c = mix(c, soil, bare * close * 0.75 * (1.0 - crag) * (1.0 - up));
+			float lay = lnoise(p / 3.7, 87u) * 6.2832;
+			vec2 along = vec2(cos(lay), sin(lay));
+			vec2 q = vec2(dot(p, along), dot(p, vec2(-along.y, along.x)));
+			float blades = patches(q * vec2(1.0, 4.5), 0.42, px * 3.0, 89u) * 0.55 + patches(q * vec2(1.0, 4.0), 0.16, px * 3.0, 99u) * 0.45;
+			c *= mix(1.0, 0.62 + 0.76 * blades, close * open);
+			float bare = smoothstep(0.7, 0.86, patches(p, 2.3, px, 103u) * 0.6 + patches(p, 0.6, px, 107u) * 0.4) * (1.0 - thick);
+			c = mix(c, mix(litter, path, 0.35) * (0.6 + 0.8 * blades), bare * close * 0.5 * open);
 		}
-		rise = lush * (1.0 - crag);
+		rise = lush * (1.0 - crag) * mix(0.45, 1.0, thick);
 	}
 	// the shade under what stands close, and what has fallen there
 	if (shade_under > 0.0 && cover_rect.z > 0.0) {
 		vec2 uv = (p * 0.01 - cover_rect.xy) / cover_rect.zw;
 		if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) {
-			float much = texture(cover, uv).r;
+			// (gone toward the picture's edge, sooner in one patch and later in the next: no line where it ends)
+			vec2 in_by = min(uv, 1.0 - uv);
+			float much = texture(cover, uv).r * smoothstep(0.0, 0.16, min(in_by.x, in_by.y) - 0.07 * patches(p, 46.0, px, 137u));
 			c = mix(c, litter * (0.65 + 0.7 * fine), clamp(much * 1.1, 0.0, 0.85) * shade_under);
 			AO = 1.0 - 0.55 * much * shade_under;
 		}
@@ -239,6 +382,13 @@ void fragment() {
 		// (bare and dark where the water has been)
 		float over = wp.y - texelFetch(show_state, ivec2(2, 0), 0).z * 100.0 + (fine - 0.5) * 1.4;
 		c = mix(c, shore * (0.6 + 0.5 * fine) * mix(0.55, 1.0, smoothstep(-0.2, 1.2, over)), 1.0 - smoothstep(1.0, 3.2, over));
+	}
+	// what people made of it round what they built
+	if (grounds_rect.z > 0.0 && trodden > 0.0) {
+		vec3 with = c;
+		float made = made_ground(p, px, fine, with) * (1.0 - smoothstep(0.1, 0.6, crag)) * trodden;
+		c = mix(c, with, made > 0.0 ? smoothstep(0.0, 0.5, made) : 0.0);
+		rise *= 1.0 - made;
 	}
 	// the lanes, over it all
 	float at_edge;
@@ -268,7 +418,11 @@ void fragment() {
 		vec3 s = cross(b, NORMAL);
 		vec3 t = cross(NORMAL, a);
 		float det = dot(a, s);
-		vec3 g = sign(det) * (dFdx(stands) * s + dFdy(stands) * t);
+		// (what is finer is read where the next pixel is, for each pixel by itself: a difference shared by four shows as squares)
+		float here = split_at(wp, rpx);
+		float across = (dFdx(stands) + split_at(wp + dFdx(wp), rpx) - here) * much_split;
+		float down = (dFdy(stands) + split_at(wp + dFdy(wp), rpx) - here) * much_split;
+		vec3 g = sign(det) * (across * s + down * t);
 		NORMAL = normalize(max(abs(det), 1e-6) * NORMAL - clamp(g, vec3(-2.5 * abs(det)), vec3(2.5 * abs(det))));
 	}
 	// (trodden off the lanes)

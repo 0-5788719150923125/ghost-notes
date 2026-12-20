@@ -8,10 +8,10 @@ extends Node
 ## signed in with, else the one imported last. A channel goes back through its own client (a test-user list is one Cloud
 ## project's).
 ##
-## Signing in is Google's installed-app flow ([method sign_in]): the system browser opens the consent page, Google redirects
-## to a one-shot listener on 127.0.0.1 with a code, and the code is traded for tokens with its PKCE verifier. Every sign-in
-## asks for all it may need at once ([constant ALL]: uploads, playlists, the channel's name), so no later step signs in again;
-## one whose person granted less is asked again for what it lacks ([method granted]). The refresh token is kept owner
+## Signing in is Google's installed-app flow ([method sign_in]): ghost's browser ([Browsing]) opens the consent page, Google
+## redirects to a one-shot listener on 127.0.0.1 with a code, and the code is traded for tokens with its PKCE verifier. Every
+## sign-in asks for all it may need at once ([constant ALL]: uploads, playlists, the channel's name), so no later step signs in
+## again; one whose person granted less is asked again for what it lacks ([method granted]). The refresh token is kept owner
 ## read/write only with the scopes granted; it lapses after 7 days while the Cloud project is in "Testing".
 ##
 ## A sign-in is a channel, kept under the channel it landed on (`channels/<id>.json`), named by its handle else its title,
@@ -118,7 +118,7 @@ static var channels_url := "https://www.googleapis.com/youtube/v3/channels"
 static var chunk := CHUNK
 ## Seconds per step of the wait between failures; a test shortens it.
 static var backoff_unit := 1.0
-## How the consent page is opened: the system browser, unless a test plays the browser.
+## How the consent page is opened: ghost's browser ([Browsing]), unless a test plays the browser.
 static var open_url: Callable = Callable()
 
 ## "" | "signing_in" | "uploading": a change is work begun or ended ([WorkWatch]).
@@ -1569,7 +1569,7 @@ static func _form_headers() -> PackedStringArray:
 ## no answer came at all.
 func _send(url: String, headers: PackedStringArray, method: HTTPClient.Method, body: PackedByteArray,
 		timeout: float) -> Dictionary:
-	return await OAuth.send(self, url, headers, method, body, timeout)
+	return await WebAsk.send(self, url, headers, method, body, timeout)
 
 
 # --- files ---------------------------------------------------------------------------------------

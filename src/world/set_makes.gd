@@ -37,6 +37,7 @@ var errors := {}
 var adds := {}
 
 var _plan_adds: Array = []              # what the episode's plan adds, as read: `{thing, words}` each
+var _left_out := PackedStringArray()   # the words of what the plan adds and its place has none of
 var _own_adds: Array = []               # what was asked for here beyond the plan, as the plan's are
 
 
@@ -77,6 +78,7 @@ func read_adds(dir: String) -> void:
 	var path := dir.path_join("plan.json") if not dir.is_empty() else ""
 	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if not path.is_empty() \
 		and FileAccess.file_exists(path) else null
+	_left_out = DistributedPart.left_out(dir)
 	_plan_adds = Array((plan as Dictionary)["adds"]) if plan is Dictionary and (plan as Dictionary).get("adds") is Array else []
 	_take_adds()
 
@@ -204,9 +206,22 @@ func to_replace(role: String) -> bool:
 
 
 ## Whether role [param role] is on the set only once someone describes it and its make came from the episode before, unlocked:
-## Generate takes it off this one.
+## Generate takes it off this one. One made for the very words this episode's plan has is this episode's, wherever it came from.
 func to_drop(role: String) -> bool:
-	return SetPart.asked(key, PropMakes.role_of_key(role)) and kept.to_replace(role) and designed(role)
+	return SetPart.asked(key, PropMakes.role_of_key(role)) and not planned(role) and kept.to_replace(role) and designed(role)
+
+
+## Whether what the thing [param role] was made from is what this episode's plan, or someone here, asks for.
+func planned(role: String) -> bool:
+	var words := asked_words(role)
+	return not words.is_empty() and (_plan_adds + _own_adds).any(func(a: Variant) -> bool:
+		return a is Dictionary and String((a as Dictionary).get("words", "")).strip_edges() == words.strip_edges())
+
+
+## Whether the plan asks for the thing [param role], it is made, and the place laid out since has none of it ([method
+## DistributedPart.left_out]).
+func unplaced(role: String) -> bool:
+	return designed(role) and planned(role) and _left_out.has(asked_words(role).strip_edges())
 
 
 ## Each thing on the set only once someone describes it (a set row's `asked`) that came from the episode before unlocked, taken

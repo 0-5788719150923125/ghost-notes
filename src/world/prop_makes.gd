@@ -365,7 +365,8 @@ static func common() -> Dictionary:
 				var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(COMMON.path_join(f)))
 				if d is Dictionary:
 					_common[f.trim_suffix(PROP_FILE)] = String((d as Dictionary).get("line", ""))
-					_common_life[f.trim_suffix(PROP_FILE)] = float((d as Dictionary).get("unit", ThingLibrary.LIFE)) / ThingLibrary.LIFE
+					_common_life[f.trim_suffix(PROP_FILE)] = float((d as Dictionary).get("unit", ThingLibrary.LIFE)) \
+						/ ThingLibrary.LIFE
 	var out := _common
 	_owns_lock.unlock()
 	return out

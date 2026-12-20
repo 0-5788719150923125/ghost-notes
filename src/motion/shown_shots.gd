@@ -15,6 +15,9 @@ var aspect := 9.0 / 16.0
 var cuts := PackedFloat32Array()
 ## `(t: float) -> EyeShot`: the shot a dissolve still fades away at show time `t`, null where none does.
 var fading := Callable()
+## What is asked to fly beside the eye in a shot: `{span, side, to, size}` each, its shot (s), the side of the frame it comes in
+## from (1 the right), where it goes on toward (m) and how much of the frame's width it is long ([method Flights.beside]).
+var beside: Array[Dictionary] = []
 
 
 func _init(over: PackedVector2Array, seen_by: Callable, frame: float) -> void:

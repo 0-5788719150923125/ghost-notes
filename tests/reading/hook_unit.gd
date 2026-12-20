@@ -6,7 +6,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - The line a hook goes up in is the template with the show's name filled and the hook's place marked; a line naming no hook
 ##   shows none (control: the default title shows nothing for a hook to fill).
 ## - A line naming the hook fills it, and the show's own tag after it stands as written; with no hook the episode's title does.
-## - Every macro kept as a field has its row on the Copies card, and the tooltips name each macro there is.
+## - Every macro kept as a field has its row on the Episodes card, and the tooltips name each macro there is.
 
 const Macros := preload("res://src/core/macros.gd")
 
@@ -26,7 +26,7 @@ func _init() -> void:
 		"control: with one, it is the hook")
 	for k in Macros.fields():
 		_ok(ScriptWriter.FIELDS.has(k) and ScriptWriter.tip_of(k).contains(Registry.label(Macros.ROWS, k)),
-			"%s is a field of the Copies card, its tooltip naming the macro" % k)
+			"%s is a field of the Episodes card, its tooltip naming the macro" % k)
 	_ok(Macros.fields().has("hook") and not Macros.fields().has("date"), "the hook is one of them (control: a date is not)")
 	for k: String in Macros.ROWS:
 		_ok(ScriptWriter.tip_of("byline").contains(Registry.label(Macros.ROWS, k)), "the Byline's tooltip names %s" % k)

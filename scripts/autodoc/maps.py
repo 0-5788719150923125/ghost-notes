@@ -62,7 +62,7 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "What every note's panel is built from, and what it asks of the window it is in: a side panel that cannot outgrow "
      "the window and its \"+\", a component's card in its family's color and the chips over the cards, the "
      "cards a note's components bring (built from the registry's rows, attached and detached), the one list of what is "
-     "made for a note (`PipelineCard`), the Copies card every "
+     "made for a note (`PipelineCard`), the Episodes card every "
      "note has (its editor window and highlighter), rows drawn from a table of fields, two small controls, and `Shell` "
      "- the bottom-right row, room along the bottom edge, the way back to the notes. Above `note/` because it is a "
      "kit for a note's components."),
@@ -268,6 +268,9 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "Report when the show's clock stops advancing while frames keep being written - the shape a frozen recording "
      "takes. On automatically in every render; useful on a plain session because that runs at the speed of the audio "
      "rather than the encoder.", False),
+    ("--ghost-visit", "",
+     "The home screen's ghost drops in on the first show played, a few seconds in: to see a visit without waiting for one.",
+         False),
     ("--until", "<seconds>",
      "Stop at this point on the show clock. Renders a slice instead of the whole thing, which is how a defect deep in "
      "a long export is reproduced without paying for the whole export.", False),
@@ -375,6 +378,12 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--showcase", "<work dir>",
      "Marks the README animation's Movie Maker recording (set by `Showcase`): plays the showcase note read-only and "
      "quits.", True),
+    ("--stills-now", "",
+     "Take every picture of the papers in `research/` again now, changed or not, and quit; pairs with `--headless`. A development "
+     "launch takes again by itself the ones whose show has changed (`src/app/portfolio_keeper.gd`).", False),
+    ("--still", "<work dir>",
+     "Marks the process that takes one picture of one episode for a paper (set by `PortfolioKeeper`; `src/app/still_taker.gd`).",
+         True),
     ("--write-defaults", "",
      "Write what a note holds where it says nothing (`data/defaults.yaml`) from the code's own defaults, where it differs, and "
      "quit (`src/app/note_defaults.gd`). A development launch runs it by itself (`src/app/auto_docs.gd`).", False),

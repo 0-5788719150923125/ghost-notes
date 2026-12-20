@@ -89,8 +89,8 @@ const STATUS_W := 588.0
 const SIGN_BLOCKED := ("\"Access blocked\" or \"has not completed the Google verification process\"? "
 	+ "While the Google Cloud project %s is in Testing, only its own test users can sign in - another "
 	+ "project's list does not count. Add your Google account as a test user of that project (Google "
-	+ "Cloud, Google Auth Platform, Audience) and open the page again, or pick another Client on the Upload card.")
-const SIGN_WAIT := ("Your browser should be showing Google's sign-in. Choose the Google account that "
+	+ "Cloud, Google Auth Platform, Audience) and open the page again, or pick another Client on the Upload card. One made in Personal mode takes only the account that made it.")
+const SIGN_WAIT := ("The browser should be showing Google's sign-in. Choose the Google account that "
 	+ "owns the channel - and the channel, when Google asks which - and allow Ghost Notes to upload "
 	+ "videos. This window closes by itself.\n\n"
 	+ "No page? It may have opened behind another window: open it again, or copy the link into the "
@@ -163,8 +163,10 @@ var _tk: TikTok                 # TikTok's sign-in and upload (tiktok.gd)
 var _tiktok_next := false      # a TikTok upload is queued for this export, to go once YouTube's is done
 var _tiktok_said := ""         # why this export's TikTok upload could not be queued
 var _tiktok_before := ""       # what the line said of the rest of the export, kept while TikTok's goes
-var _client_dialog: FileDialog # the Google client file, asked for once
-var _client_then := Callable() # what an imported client file leads on to
+var _client_dialog: FileDialog # the Google client file, where the person has it already
+var _setup: GoogleSetup # the steps that make a Google client, and the file they end in
+var _client_then := Callable() # what an imported client leads on to
+var _setup_sign := Callable() # what the last of those steps does
 var _upload_this := false      # this export goes to YouTube once it is saved
 var _upload_meta := {}         # what it goes up as: asked of the mode once the take was rendered
 var _upload_file := ""         # the file going up (an earlier export's, on a resume)
@@ -325,6 +327,7 @@ func _build_ui() -> void:
 	_status.add_theme_constant_override("shadow_offset_y", 1)
 	_status.visible = false
 	add_child(_status)
+	Accessibility.place(_status)
 	_place_status()
 
 	# Quality picker, shown first when Export is pressed, before the save dialog; filled for the show's frame as it opens.
@@ -360,8 +363,13 @@ func _build_ui() -> void:
 		_client_dialog.current_dir = downloads
 	_client_dialog.size = Vector2i(800, 560)
 	_client_dialog.file_selected.connect(_on_client_file)
-	_client_dialog.canceled.connect(_on_client_cancel)
 	add_child(_client_dialog)
+	_setup = GoogleSetup.new()
+	_setup.file_asked.connect(_client_dialog.popup_centered)
+	_setup.kept.connect(_on_client_kept)
+	_setup.sign_in.connect(_on_setup_sign)
+	_setup.visibility_changed.connect(_on_setup_shown)
+	add_child(_setup)
 	_yt = YouTube.new()
 	add_child(_yt)
 	_tk = TikTok.new()
@@ -416,7 +424,7 @@ func _process(dt: float) -> void:
 					_set_status("⇪  %s waits for your Google client file" % _upload_file.get_file(),
 						Color(0.95, 0.92, 0.7))
 				"signing_in":
-					_set_status("⇪  %s waits for the YouTube sign-in in your browser" % _upload_file.get_file(),
+					_set_status("⇪  %s waits for the YouTube sign-in in the browser" % _upload_file.get_file(),
 						Color(0.95, 0.92, 0.7))
 				_:
 					_set_status("⇪  Checking the YouTube sign-in…", Color(0.95, 0.92, 0.7))
@@ -425,7 +433,8 @@ func _process(dt: float) -> void:
 				int(round(_yt.progress * 100.0))], Color(0.95, 0.92, 0.7))
 		"tiktok":
 			var said := ("⇪  TikTok is processing %s - this can take a few minutes" % _upload_file.get_file()) \
-				if _tk.phase == "processing" else "⇪  Filling in TikTok's page - sign in there if it asks" \
+				if _tk.phase == "processing" else "⇪  Close the browser, and TikTok's page opens in it" \
+				if _tk.page_held_up() else "⇪  Filling in TikTok's page - sign in there if it asks" \
 				if _tk.phase == "filling" else ("⇪  Sending %s to TikTok …  %d%%" % [_upload_file.get_file(),
 				int(round(float(_tk.progress) * 100.0))])
 			_set_status((_tiktok_before + "   " if not _tiktok_before.is_empty() else "") + said, Color(0.95, 0.92, 0.7))
@@ -1142,7 +1151,8 @@ func _start_render() -> void:
 		push_warning("ghost export: no virtual display; the render window must stay drawable "
 			+ "for the WHOLE render. Minimizing, burying it or locking the screen stops the render." + fix)
 		_note_no_virtual_display = true
-	_render_pid = Subprocess.start(runner, run_args, "render")
+	var held := Background.within(PackedStringArray([runner]) + run_args)
+	_render_pid = Subprocess.start(held[0], held.slice(1), "render")
 	if _render_pid > 0:
 		_state = "rendering"
 		_stall_t = 0.0
@@ -1877,7 +1887,7 @@ func _sign_note() -> String:
 		"client":
 			return "   ⇪ import your Google client file"
 		"signing_in":
-			return "   ⇪ sign in to YouTube in your browser"
+			return "   ⇪ sign in to YouTube in the browser"
 		"ok":
 			var named := YouTube.name_of(YouTube.channel(_sign_landed))
 			return "   ⇪ YouTube: " + (named if not named.is_empty() else "signed in")
@@ -1932,10 +1942,12 @@ func youtube_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channe
 	_check_sign_in(then, scopes, channel, named, through, move)
 
 
-## Ask for a Google client file (another one, when one is kept); [param then] runs once it is imported.
-func youtube_import_client(then := Callable()) -> void:
+## The steps that make a Google client (another one, when one is kept): [param then] runs once it is imported, [param sign] as
+## the last step, its sign-in, is pressed.
+func youtube_setup(then: Callable, sign: Callable) -> void:
 	_client_then = then
-	_client_dialog.popup_centered()
+	_setup_sign = sign
+	_setup.begin()
 
 
 ## Sign out of channel [param channel] and take it off the list.
@@ -1991,6 +2003,13 @@ func youtube_busy() -> bool:
 	return _state in ["preparing", "upload_wait", "uploading"]
 
 
+## Whether an upload or a sign-in is at work, or TikTok's page waits for the author to post it: what would be lost with this
+## window.
+func sending() -> bool:
+	return youtube_busy() or (_yt != null and not String(_yt.phase).is_empty()) \
+		or (_tk != null and (not String(_tk.phase).is_empty() or _tk.page_waiting()))
+
+
 ## TikTok's sign-in and upload (tiktok.gd), for a card to sign in through and read its phase and progress.
 func tiktok() -> TikTok:
 	return _tk
@@ -2009,13 +2028,13 @@ func tiktok_resume() -> void:
 	_start_tiktok("")
 
 
-## The sign-in an upload needs, settled where the person can see it: channel [param channel]'s kept sign-in is renewed, and
-## one that is missing, has lapsed or may not do all of [param scopes] (or a new channel's, "") opens the browser beside a
-## dialog that says what is awaited, can open the page again, copy its link, and cancel; with no Google client kept, its
-## file is asked for first. A sign-in that lands on another channel than [param channel] (called [param named]) is kept for
-## that one and fails this, saying so. A newer check replaces one still waiting. [param then] runs once signed in, handed
-## the channel; the export's own check runs nothing (its upload waits on [member _sign]). [param through] and [param move]:
-## see [method youtube_sign_in]. Only the person's own press moves a channel.
+## The sign-in an upload needs, settled where the person can see it: channel [param channel]'s kept sign-in is renewed, and one
+## that is missing, has lapsed or may not do all of [param scopes] (or a new channel's, "") opens the browser beside a dialog that
+## says what is awaited, can open the page again, copy its link, and cancel; with no Google client kept, the steps that make one
+## come first ([GoogleSetup]). A sign-in that lands on another channel than [param channel] (called [param named]) is kept for
+## that one and fails this, saying so. A newer check replaces one still waiting. [param then] runs once signed in, handed the
+## channel; the export's own check runs nothing (its upload waits on [member _sign]). [param through] and [param move]: see
+## [method youtube_sign_in]. Only the person's own press moves a channel.
 func _check_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel := "", named := "", through := "",
 	move := false, may_ask := true) -> void:
 	_sign_attempt += 1
@@ -2046,12 +2065,11 @@ func _check_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel
 	if not may_ask:
 		_sign = "failed"
 		_sign_why = ("not signed in - press Sign in on the Upload card" if YouTube.has_client()
-			else "no Google client - import it on the Upload card")
+			else "no Google client - set it up on the Upload card")
 		return
 	if not YouTube.has_client():
 		_sign = "client"
-		_client_then = func() -> void: _check_sign_in(then, scopes, channel, named, through, move)
-		_client_dialog.popup_centered()
+		youtube_setup(Callable(), func() -> void: _check_sign_in(then, scopes, channel, named, through, move))
 		return
 	# A sign-in replaces the one kept, so it asks again for what that one could already do
 	var ask: Array = [YouTube.SCOPE]
@@ -2145,26 +2163,34 @@ func _on_sign_close() -> void:
 		_set_status("YouTube sign-in cancelled", Color(0.95, 0.92, 0.7))
 
 
-## The Google client file, picked: imported, then on to whatever asked for it (a sign-in).
+## The Google client file, picked: imported, as one the steps found is.
 func _on_client_file(path: String) -> void:
-	var then := _client_then
-	_client_then = Callable()
-	var err: String = YouTube.import_client(path)
+	var err := _setup.take(path)
 	if not err.is_empty():
 		_note_t = 10.0
 		_set_status("⚠  " + err, Color(1.0, 0.7, 0.6))
-		_client_failed(err)
-		return
+
+
+func _on_client_kept(_key: String) -> void:
 	_note_t = 6.0
 	_set_status("✓  Google client imported - it stays on the Client list of every Upload card", SAID_DONE)
-	if then.is_valid():
-		then.call()
+	if _client_then.is_valid():
+		_client_then.call()
 
 
-## No client file was picked: a sign-in that waited on one has failed, and an upload waiting on it stays resumable.
-func _on_client_cancel() -> void:
+func _on_setup_sign() -> void:
+	var sign := _setup_sign
+	_setup_sign = Callable()
+	if sign.is_valid():
+		sign.call()
+
+
+## The steps closed with no sign-in asked for: one that waited on them has failed, and an upload waiting on it stays resumable.
+func _on_setup_shown() -> void:
+	if _setup.visible:
+		return
 	_client_then = Callable()
-	_client_failed("no Google client file was imported")
+	_client_failed.call_deferred("no Google client was set up" if _setup.client.is_empty() else "the sign-in was left for later")
 
 
 func _client_failed(why: String) -> void:

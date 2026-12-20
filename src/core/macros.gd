@@ -4,7 +4,7 @@ extends RefCounted
 ## `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each ([constant ROWS]), and the
 ## line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline
 ## under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its
-## format shows them ([method dated]). Whoever fills one hands what the note says now (its Copies card's Title, Episode,
+## format shows them ([method dated]). Whoever fills one hands what the note says now (its Episodes card's Title, Episode,
 ## Author and Book; a show's episode and its seed); a date is the clock's unless told.
 ##
 ## A night keeps its date past midnight: `%tonight%` is the evening the night began, the day before until noon
@@ -16,19 +16,19 @@ extends RefCounted
 ##
 ## Loaded by path (no class_name), as youtube.gd is: an app already running when this file lands still loads what reads it.
 
-## A macro a row: `%key%` in a line, `label` as written, `blurb` what it stands for. A `field` is kept on the Copies card under
+## A macro a row: `%key%` in a line, `label` as written, `blurb` what it stands for. A `field` is kept on the Episodes card under
 ## its key ([method fields]); an empty one takes its `else`. An `always` one is filled whatever the note is; the rest only where
 ## whoever fills the line hands it ([method unfilled]). A date `takes` what follows its name ([method pattern]): a `form` to write
 ## it in, or the date a count runs `since`; a `night` one counts to tonight.
 const ROWS := {
 	"title": {"label": "%title%", "field": true,
-		"blurb": "the note's Title, on its own entry of the Copies card (a show's name)"},
+		"blurb": "the note's Title, on its own entry of the Episodes card (a show's name)"},
 	"episode": {"label": "%episode%", "field": true,
-		"blurb": "what this video is called: the Episode on the Copies card (a show's, the Title on its episode's entry)"},
+		"blurb": "what this video is called: the Episode on the Episodes card (a show's, the Title on its episode's entry)"},
 	"hook": {"label": "%hook%", "field": true, "else": "episode",
-		"blurb": "what this video says of itself on a short-video feed: the Hook on the Copies card (a show's, on its episode's entry; what the video is called where there is none)"},
-	"author": {"label": "%author%", "field": true, "blurb": "who wrote it: the Author on the Copies card"},
-	"book": {"label": "%book%", "field": true, "blurb": "the book it belongs to: the Book on the Copies card"},
+		"blurb": "what this video says of itself on a short-video feed: the Hook on the Episodes card (a show's, on its episode's entry; what the video is called where there is none)"},
+	"author": {"label": "%author%", "field": true, "blurb": "who wrote it: the Author on the Episodes card"},
+	"book": {"label": "%book%", "field": true, "blurb": "the book it belongs to: the Book on the Episodes card"},
 	"seed": {"label": "%seed%", "blurb": "the episode's seed - a show's episode's number"},
 	"date": {"label": "%date%", "blurb": "today's date: the day it renders or goes up", "always": true, "takes": "form"},
 	"tonight": {"label": "%tonight%", "blurb": "tonight's date: the evening the night began, the day before until noon",
@@ -164,7 +164,7 @@ static func said(values: Dictionary) -> String:
 	return "%s." % "; ".join(parts) if not parts.is_empty() else ""
 
 
-## The macros that are fields of the Copies card, each its field's key, in order: what its rows, the Upload card's names and a
+## The macros that are fields of the Episodes card, each its field's key, in order: what its rows, the Upload card's names and a
 ## byline's are read from.
 static func fields() -> PackedStringArray:
 	return PackedStringArray(ROWS.keys().filter(func(k: String) -> bool: return bool(Registry.field(ROWS, k, "field", false))))

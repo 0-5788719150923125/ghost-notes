@@ -8,6 +8,7 @@ class_name MadeOf
 ##
 ##   MadeOf.begin()                          # a build, on any of its threads
 ##   MadeOf.tell(mesh, [Mesh.PRIMITIVE_TRIANGLES, arrays, flags])
+##   MadeOf.tell_surface(mesh, 2, arrays)    # one surface of a mesh of several, or of one with shapes
 ##   MadeOf.arrays(mesh, 0)                  # as the server would give them back
 ##   MadeOf.end()                            # each begin's own; with the last, all of it is let go
 ##
@@ -18,6 +19,7 @@ class_name MadeOf
 static var _lock := Mutex.new()
 static var _open := 0
 static var _told := {}            # a resource's instance id -> what it was made of
+static var _parts := {}           # [instance id, surface] -> the arrays it was made of
 static var _read := {}            # [instance id, surface] -> its arrays as the server has them
 ## How many times [method arrays] had to ask the server.
 static var asked := 0
@@ -34,6 +36,7 @@ static func end() -> void:
 	_open = maxi(_open - 1, 0)
 	if _open == 0:
 		_told = {}
+		_parts = {}
 		_read = {}
 	_lock.unlock()
 
@@ -44,6 +47,14 @@ static func tell(what: Resource, from: Variant) -> void:
 	_lock.lock()
 	if _open > 0 and what != null:
 		_told[what.get_instance_id()] = from
+	_lock.unlock()
+
+
+## Surface [param s] of [param mesh] was just made of [param arrays]: for [method arrays] alone, not [method of].
+static func tell_surface(mesh: Mesh, s: int, arrays: Array) -> void:
+	_lock.lock()
+	if _open > 0:
+		_parts[[mesh.get_instance_id(), s]] = arrays.duplicate()
 	_lock.unlock()
 
 
@@ -60,12 +71,15 @@ static func arrays(mesh: Mesh, s: int) -> Array:
 	var key := [mesh.get_instance_id(), s]
 	_lock.lock()
 	var held: Variant = _read.get(key)
+	var part: Variant = _parts.get(key)
 	_lock.unlock()
 	if held is Array:
 		return held
 	var told: Variant = of(mesh)
 	var out: Array
-	if s == 0 and told is Array and (told as Array).size() == 3 and (told as Array)[0] is int:
+	if part is Array:
+		out = as_held(part)
+	elif s == 0 and told is Array and (told as Array).size() == 3 and (told as Array)[0] is int:
 		out = as_held((told as Array)[1])
 	else:
 		_lock.lock()
@@ -79,8 +93,9 @@ static func arrays(mesh: Mesh, s: int) -> Array:
 	return out
 
 
-## Arrays [param from] as a surface made of them holds them: the way each point faces and its tangent in two numbers of 16
-## bits each, its color in four of 8. Tangents nobody gave are those the server makes up from the normals.
+## Arrays [param from] as a surface made of them holds them: the way each point faces and its tangent in two numbers of 16 bits
+## each, its color in four of 8, how much each bone has of it in 16. Tangents nobody gave are those the server makes up from the
+## normals.
 static func as_held(from: Array) -> Array:
 	var out := from.duplicate()
 	if out[Mesh.ARRAY_NORMAL] is PackedVector3Array:
@@ -119,6 +134,14 @@ static func as_held(from: Array) -> Array:
 			t[i * 4 + 1] = v.y
 			t[i * 4 + 2] = v.z
 		out[Mesh.ARRAY_TANGENT] = t
+	if out[Mesh.ARRAY_WEIGHTS] is PackedFloat32Array:
+		var w: PackedFloat32Array = (out[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array).duplicate()
+		for i in range(0, w.size() - 3, 4):
+			# (worked in the engine's own 32 bits)
+			var q := (Vector4(w[i], w[i + 1], w[i + 2], w[i + 3]) * 65535.0).floor() / 65535.0
+			for k in 4:
+				w[i + k] = clampf(q[k], 0.0, 1.0)
+		out[Mesh.ARRAY_WEIGHTS] = w
 	if out[Mesh.ARRAY_COLOR] is PackedColorArray:
 		var c: PackedColorArray = (out[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
 		for i in c.size():

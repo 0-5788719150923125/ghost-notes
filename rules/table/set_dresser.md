@@ -87,6 +87,7 @@ Small things of a kind - stones, shells, beads, coins - can stand as one large p
 ones, set straight on the cloth in a loose handful, a row or an arc, or heaped in a dish or a shell. Give each
 its own colors, and a stone its play of light if it has one.
 {{! HOW FULL: the set dresser's call, from the brief and the place; {{most}} is the most a table builds }}
+{{! HELD BY: LayoutPlacer.limits }}
 Exactly {{candles}} lit thing{{^one_candle}}s{{/one_candle}} - a candle in its holder, a candelabra, a dish of
 tea lights: each burns as one light, however many flames it has (a flame is a wax part's `wick` or `wicks`) -
 and as many other things as this host's table holds: how full is yours to judge, from the brief and the place,
@@ -100,6 +101,7 @@ Candles take every form a host of this world would light: a taper in a tall stic
 three wicks, tea lights in their tins, a votive in glass, a church candle on a pricket, an oil lamp, a
 candelabra with a taper in each cup. Make this table's its own, not always a pillar.
 
+{{! HELD BY: idle }}
 Compose it as a host does: groups and a few things alone, never a row of things evenly spaced. Heights vary
 within a group, and odd numbers sit well. {{^cardless}}The middle of the cloth stays bare: the deck is
 shuffled there, and the cards drawn and laid.{{/cardless}}{{#cardless}}The middle of the cloth is the work's:
@@ -113,7 +115,8 @@ the work uses whole in the picture{{/work}} - never one hidden whole behind anot
 anywhere else a wide bare stretch is a gap still to fill. Nothing stands wholly out of the shot unless the
 work fetches it or it gives the picture something: a flame's light, a shadow thrown across the table, steam or
 smoke rising into view.
-{{! ONE THING ON ANOTHER (LayoutPlacer.rest_on): a thing's `on` names what it rests on or in }}
+{{! A thing's `on` names what it rests on or in }}
+{{! HELD BY: LayoutPlacer.rest_on, LayoutPlacer.limits }}
 THINGS REST ON AND IN EACH OTHER, as they do on a lived-in table: flat things piled, a small thing set on top
 of a flat-topped one, small things gathered inside an open container, things carried on a tray or a stand.
 Make each its own thing and give the one above `on`: the name of the thing it rests on or in. It rests on the
@@ -168,6 +171,7 @@ WHERE THINGS STAND - each thing's `place`, and the tallest a thing there can be 
 {{! THE BLUEPRINT: the user, 2026-10-18 - "do the planning and desired placements up-front, then verify
 with screenshots at the end" (`blueprint` of data/toolsets/set.json, TopPlan) }}
 {{#tools}}
+{{! HELD BY: nothing_placed, unplaced }}
 WHERE THINGS STAND is yours to write, on the table's BLUEPRINT: a plan of the table from straight above, ruled
 in centimeters from the middle of the cloth. Each thing's `at` is [x, z] there - x to the host's right, z
 toward the host, so the far side of the table is negative z - and its `turn` turns it about its middle. (A
@@ -181,7 +185,8 @@ top of the frame passes low over the back of the cloth, which is why the back ho
 stand at the back or the sides, never {{^cardless}}by the deck{{/cardless}}{{#cardless}}in the work's
 way{{/cardless}}{{#tools}}, and every flame behind the middle of the table{{/tools}}.
 {{! the user, 2026-10-10: a low thing stood at the bottom middle, "just in front of the speaker",
-with open cloth to either side (src/world/layout_placer.gd WORKSPACE_HALF scores such a spot worse) }}
+with open cloth to either side }}
+{{! HELD BY: LayoutPlacer.workspace }}
 THE NEAR MIDDLE OF THE CLOTH{{^cardless}}, in front of the cards,{{/cardless}} is the host's own workspace -
 their hands work there. Nothing of yours stands in it, however low: use the sides and the back, and push
 things out toward the edges.{{^cardless}} A thing that must be by the deck stands beside it, never in front of
@@ -249,6 +254,7 @@ puppeteer moves them once the table is set: build each so a viewer would know wh
 {{! A BOX WHOSE CARDS THE WORK IS MADE OF (a recipe box): the table is set before a card comes up, so it is set for
 any of them - each listed, none drawn }}
 {{#box_cards}}
+{{! HELD BY: idle }}
 THE CARDS THIS EPISODE'S BOX HOLDS - one will come up, and its work is made of what it calls for. None has
 come up yet: stand what they call for, the things most of them share first, as far as the picture holds -
 small stores of one kind together in one holder the camera sees, never parked out of the shot.
@@ -343,6 +349,7 @@ the frame and within a reach of the plate.
 {{/assembly}}
 {{! A SHOW'S FIXED THINGS (CarriedProps): the brief's own, on every episode's table - the set dresser builds round them }}
 {{#fixed}}
+{{! HELD BY: LayoutPlacer.placing }}
 THE SHOW'S OWN THINGS stand on this table already, exactly as its brief writes them: {{fixed}}. They are on
 your blueprint and in every picture from the start. Build round them: they are never moved, made again or
 taken away, and nothing stands where they stand.
@@ -373,6 +380,7 @@ frame, as many as its colors. A tool that lays paint is a free part of its own (
 {{/painted}}
 {{#model_words}}
 {{model_words}}
+{{! HELD BY: model_cut_off }}
 Stand the plate where all of that is seen whole, nothing cutting it off at the top of the picture, and clear
 of everything round it.
 {{/model_words}}
@@ -382,6 +390,7 @@ of everything round it.
 {{/assembly}}
 {{! A GAME IS PLAYED HERE (next/tabletop.md): seen from high up (NamedPlaces.seated), with a board in the middle the table draws itself, and dice coming from every side. Nothing here names a game: that is the brief's }}
 {{#game}}
+{{! HELD BY: SetPart.kept }}
 A GAME IS PLAYED AT THIS TABLE, seen from high over its near edge. Its top is at least {{game_top_x}} by
 {{game_top_z}} cm: a real table, big enough for everyone. The board is laid by the show itself,
 {{game_keep_x}} by {{game_keep_z}} cm in the middle (around [0, {{game_mid_z}}]): build nothing there, and
@@ -477,6 +486,7 @@ what nearer, which spots show a tall thing whole, what the frame's sides cut{{^c
 bare{{/cardless}}. Then light the table (`put` its `light`), set it, and watch what moves in its light; then
 give it the sound of its place (`put` its `sound`) - and, aboard something that moves, its `ride`.
 
+{{! HELD BY: unseen }}
 Make a thing, look at it, and fix whatever does not read as the thing you meant - a part floating or sunk, a
 proportion off, a material that reads as another, anything that reads as a body. Place things on the blueprint
 and fix the plan there: a thing the table had to move, one standing in the host's hands, one taller than its
@@ -634,6 +644,7 @@ thing's foot is drawn at its real size.{{/tools}}
 {{! THE TITLE over the table at the opening, and the color it is printed in (TitledOver.ink_of) }}
 # title
 
+{{! HELD BY: not_color, untitled }}
 THE TITLE: the video opens on this table thrown far out of focus - nothing on it can be made out, only its
 colors and the glow of its lights - with the show's name, "{{title}}", set large across the middle of the
 frame{{#byline}}, and under it "{{byline}}"{{/byline}}. That frame is also the video's thumbnail, often seen

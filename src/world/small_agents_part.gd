@@ -56,6 +56,7 @@ var _fliers: Array[Flights.Flier] = []
 # list changes: a frame reads these, never a row by its key
 var _ripples := PackedVector4Array()
 var _specs: Array = []
+var _stiff := PackedFloat32Array()    # how little each one's body bends (its kind's `stiff`)
 # each agent's aura ([Aura], null for none), its motes, how long it is head to tail in seconds of flight, and its number
 var _auras: Array[Aura.Look] = []
 var _motes: Array[MultiMeshInstance3D] = []
@@ -130,6 +131,7 @@ func _say() -> void:
 		_fliers.clear()
 		_ripples.clear()
 		_specs.clear()
+		_stiff.clear()
 		_auras.clear()
 		_lags.clear()
 		_numbers.clear()
@@ -140,6 +142,7 @@ func _say() -> void:
 			_ripples.append(Vector4(float(ripple["rate"]), float(ripple["height"]) * float(values["wave"]),
 				float(ripple["waves"]), float(ripple["side"])))
 			_specs.append(a[0])
+			_stiff.append(float(SmallAgent.kind_of(values).get("stiff", 0.0)))
 			_auras.append(Aura.of(String(values.get("aura", Aura.NONE))))
 			var flier: Flights.Flier = _fliers.back()
 			_lags.append(flier.length / maxf(flier.speed, 0.01))
@@ -269,7 +272,7 @@ func after_advance(_delta: float) -> void:
 			_shed(motes, _auras[k], f, t, k)
 		var ripple := _ripples[k]
 		var size := _fliers[k].length
-		var spine := Flights.spine(f, t, size)
+		var spine := Flights.spine(f, t, size, _stiff[k])
 		var wave := Vector4(t * ripple.x + float(k) * 2.1, size * ripple.y, ripple.z, ripple.w)
 		var effort := Flights.effort(f, t, size, float(_numbers[k] % 97))
 		var bounds := Flights.bounds(spine, size)

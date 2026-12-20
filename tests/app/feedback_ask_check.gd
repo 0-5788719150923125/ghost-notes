@@ -78,6 +78,43 @@ func _run() -> void:
 	var rec: Variant = JSON.parse_string(FileAccess.get_file_as_string(stem + ".json")) if stem != "" else null
 	_ok(rec is Dictionary and String((rec as Dictionary).get("query", "")) == "logged only, please", "the note is in the record")
 
+	print("many lines, kept until they are sent")
+	fc._open_console()
+	_ok(fc._edit is TextEdit and fc._window.visible and fc._send_btn.disabled,
+		"a window with a box of many lines, nothing to send yet")
+	fc._edit.text = "first line\nsecond line"
+	_ok(not fc._send_btn.disabled, "something written: Send is there")
+	fc._close()
+	_ok(not fc._window.visible, "closed: the window goes")
+	fc._open_console()
+	_ok(fc._edit.text == "first line\nsecond line", "opened again: what was written is still there")
+	_submit(fc, fc._edit.text)
+	_ok(String(_heard.back()[1]) == "first line\nsecond line", "sent whole, its lines with it")
+	_ok(fc._edit.text.is_empty() and not fc.is_open(), "and the box is empty once it is sent")
+	_heard.pop_back()
+
+	print("written with a writer")
+	fc._open_console()
+	fc._shot_img = Image.create(16, 9, false, Image.FORMAT_RGBA8)
+	fc._edit.text = "too many windmills"
+	var talk := fc.chat()
+	_ok(String(talk.read_text.call()) == "too many windmills", "the writer reads the report as it stands")
+	talk.apply.call(0, 8, "Far too many")
+	_ok(fc._edit.text == "Far too many windmills", "its change lands in the box (%s)" % fc._edit.text)
+	var tools := FeedbackTools.new()
+	tools.text = TextTools.new()
+	tools.seen = fc._seen
+	var looked := tools.answer("look", {})
+	_ok((looked.get("images", []) as Array).size() == 1 and String(looked.get("text", "")).contains("probe"),
+		"it looks at the picture and what the app knew of the moment")
+	tools.seen = Callable()
+	_ok(tools.answer("look", {}).has("error"), "the control: a report that is gone shows nothing")
+	_ok(tools.list_tools().size() == 4, "look beside the text's own tools (%d)" % tools.list_tools().size())
+	var told := WriterChat.system_of(talk.about.call(), true, talk.rules)
+	_ok(told.contains("WHAT THE TEXT IS") and not told.contains("{{"), "its rules are written whole")
+	fc._edit.text = ""
+	fc._close()
+
 	print("the box is remembered, both ways")
 	fc._open_console()
 	_ok(not fc._ask.button_pressed, "reopened: still off")

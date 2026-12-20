@@ -17,6 +17,8 @@ const CHROME := "res://src/app/chrome.gd"
 const NOTES_LIST := "res://src/app/notes_list.gd"
 const FEEDBACK := "res://src/app/feedback.gd"
 const SHOWCASE := "res://src/app/showcase.gd"
+const PORTFOLIO_KEEPER := "res://src/app/portfolio_keeper.gd"
+const STILL_TAKER := "res://src/app/still_taker.gd"
 const AUTO_DOCS := "res://src/app/auto_docs.gd"
 const STAGE_MAIN := "res://src/app/stage_main.gd"
 const SUCCESSOR := "res://src/app/successor.gd"
@@ -101,6 +103,11 @@ func _ready() -> void:
 	# the stage process of another Ghost Notes: what plays the note, and none of the window ([StageMain], named by path)
 	if StageFront.is_stage():
 		(load(STAGE_MAIN) as GDScript).call(&"begin", get_tree())
+		queue_free()
+		return
+	# ...and one that takes a single picture of an episode for a paper ([StillTaker])
+	if OS.get_cmdline_user_args().has("--still"):
+		(load(STAGE_MAIN) as GDScript).call(&"begin", get_tree(), STILL_TAKER)
 		queue_free()
 		return
 	#window-close runs _shutdown (see _notification): the WM close button must run our teardown
@@ -237,6 +244,9 @@ func _ready() -> void:
 	if args.has("--showcase-now"):
 		add_child(_script(SHOWCASE).new())
 		return
+	if args.has("--stills-now"):
+		add_child(_script(PORTFOLIO_KEEPER).new())
+		return
 	#The phone shell: on a phone, or with --handheld, only the notes list and editor - no
 	#stage, transport, furniture or agent.
 	if Boot.handheld():
@@ -312,6 +322,7 @@ func _ready() -> void:
 		return
 	add_child(_made(SUCCESSOR, {"main": self, "taken": _begin_writing}))
 	_begin_front()
+	_begin_visits()
 	Spectrum.song_finished.connect(_on_song_finished)
 	#every save kept from here on ([History]), what was kept before moved in the first time
 	if Settings.successor.is_empty():
@@ -355,6 +366,19 @@ func _begin_front() -> void:
 	var why := _front.warm()
 	if not why.is_empty():
 		_front_gone(why)
+
+
+# The home screen's ghost, who drops in on a show now and then ([GhostVisit]): in the window a person has open, and no other.
+func _begin_visits() -> void:
+	if _export_mode or Settings.is_read_only() or not Engine.get_write_movie_path().is_empty():
+		return
+	var visits := GhostVisit.new()
+	visits.picture = func() -> Rect2: return _frame_rect() if not _note.is_empty() else Rect2()
+	visits.over = func() -> Node: return _front if _front != null else _stage
+	visits.playing = func() -> bool: return not _note.is_empty() and Spectrum.transport_playing()
+	visits.light = func(at: Vector2) -> Color: return _front.color_at(at) if _front != null else Color(0.6, 0.6, 0.64)
+	visits.soon = OS.get_cmdline_user_args().has("--ghost-visit")
+	add_child(visits)
 
 
 func _front_said(text: String) -> void:
@@ -401,11 +425,11 @@ const SETTLED_S := 5.0
 
 
 ## The upkeep of a launch, each its own process: the docs and the defaults written again ([AutoDocs]), the README's animation
-## ([Showcase]). Begun once the launch has settled - every script asked for ahead compiled - so none of it is waited for, or
-## takes the processor from what is.
+## ([Showcase]), the papers' pictures ([PortfolioKeeper]). Begun once the launch has settled - every script asked for ahead
+## compiled - so none of it is waited for, or takes the processor from what is.
 func _upkeep() -> void:
 	await get_tree().create_timer(SETTLED_S).timeout
-	var kept: Array[String] = [AUTO_DOCS, SHOWCASE]
+	var kept: Array[String] = [AUTO_DOCS, SHOWCASE, PORTFOLIO_KEEPER]
 	ScriptsAhead.ask(kept)
 	while not ScriptsAhead.idle():
 		await get_tree().create_timer(1.0).timeout
@@ -701,13 +725,15 @@ func _open_note_panel(path: String) -> void:
 	_note_panel = panel
 	add_child(panel)
 	_feedback = _chrome.attach_feedback()
+	if _feedback != null:      # (none in the stage process)
+		_feedback.set(&"frame", _frame_rect)
 	_entered_mode()
 	if not await _stands(panel):
 		return
 	# a song note's export goes up as its YouTube card says (nothing without one); a Sound's song is made for the export
 	# where no file plays (a composed one, heard live as it is made)
 	var hooks := {"upload_provider": Callable(panel, &"upload_meta"), "show_provider": Callable(panel, &"show_plan"),
-		"blocked_provider": Callable()}
+		"blocked_provider": Callable(panel, &"export_blocked")}
 	if panel.call(&"has_sound"):
 		hooks.merge({"take_provider": Callable(panel, &"export_song"), "take_ready": Callable(panel, &"can_export_song")})
 	_hand_exporter(hooks)
@@ -797,6 +823,8 @@ func _begin_session(audio_path := "") -> void:
 		print("ghost export: view %dx%d, frame %s" % [view.x, view.y, Director.resolved_frame()])
 		return                         # render clean: no overlays (the Director fades the video ends)
 	_feedback = _chrome.attach_feedback()   # press ` to critique a scene
+	if _feedback != null:      # (none in the stage process)
+		_feedback.set(&"frame", _frame_rect)
 	_entered_mode()
 
 
@@ -1106,8 +1134,8 @@ func _fit_stage() -> void:
 ## an export renders. In an export the window is the frame, and this is the whole of it.
 ##
 ## What is docked under the show, or stands open beside it, takes its room from it ([member
-## Chrome.stage_bottom], [member Chrome.stage_left]): with the timeline or the storyboard's editor open the
-## frame is fitted above it, and with a side panel open to the right of it - the whole window once the panel
+## Chrome.stage_bottom], [member Chrome.stage_side]): with the timeline or the storyboard's editor open the
+## frame is fitted above it, and with a side panel open beside it - the whole window once the panel
 ## is hidden. Nothing claims any otherwise, and the fit is the window's; an export's is always the window.
 func _frame_rect() -> Rect2:
 	var vis := get_viewport().get_visible_rect().size
@@ -1115,13 +1143,14 @@ func _frame_rect() -> Rect2:
 	if _chrome != null and is_instance_valid(_chrome) and not _export_mode:
 		if _chrome.stage_bottom > 0.0:
 			vis.y = maxf(vis.y * 0.3, vis.y - _chrome.stage_bottom)
-		if _chrome.stage_left > 0.0:
-			left = minf(_chrome.stage_left, vis.x * 0.7)
+		if _chrome.stage_side > 0.0:
+			left = minf(_chrome.stage_side, vis.x * 0.7)
+	var whole := vis.x
 	var room := Vector2(vis.x - left, vis.y)
 	var fs := Vector2(Format.FRAME_SIZES[Director.resolved_frame()])
 	var k := minf(room.x / fs.x, room.y / fs.y)
 	var size := (fs * k).round()
-	return Rect2((Vector2(left, 0.0) + (room - size) * 0.5).round(), size)
+	return Accessibility.turned(Rect2((Vector2(left, 0.0) + (room - size) * 0.5).round(), size), whole)
 
 
 func _process(delta: float) -> void:

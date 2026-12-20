@@ -52,6 +52,12 @@ static func dials_of(spec: Dictionary) -> Dictionary:
 	return {}
 
 
+
+## The light that is its sun or its moon, null where it has none.
+func key_light() -> DirectionalLight3D:
+	return _light if _light != null and is_instance_valid(_light) else null
+
+
 ## The sky over the world now (null: none).
 func sky_now() -> SkyLook:
 	return _now

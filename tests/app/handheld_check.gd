@@ -140,6 +140,10 @@ func _settings() -> void:
 			trimmed = ["hosts/*", "masks/*", "feedback/*", "build/*", "tests/*", "next/*", "docs/*"].all(
 				func(f: String) -> bool: return ex.contains(f))
 	_ok(trimmed, "the Android preset leaves out the hosts, masks, feedback, build, tests, next and docs")
+	var asks := false
+	for section in cfg.get_sections():
+		asks = asks or bool(cfg.get_value(section, "permissions/internet", false))
+	_ok(asks, "the Android preset asks for the internet, which joining the desktop's notes needs")
 
 
 func _boot() -> App.Main:

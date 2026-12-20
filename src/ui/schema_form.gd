@@ -82,6 +82,8 @@ signal edited(key: String, value: Variant)
 const LABEL_W := 92.0
 ## How much a number box's arrows and margins take beside its figures (px).
 const SPIN_ARROWS := 34.0
+## The longest words a line shows whole in a form that is only read; longer ones stand wrapped.
+const READ_LINE := 26
 
 ## Rows are shown, never changed (a storyboard read from a file; a sound not yet made): a bound form drawn again so.
 ## The card family whose color a toggle row takes ([method Card.toggle_look]).
@@ -434,6 +436,8 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 		"pair":
 			return _line(key, pair_text(value) if has else "", pair_text(field.get("default")), parse_pair)
 		"text":
+			if read_only and value != null and String(value).length() > READ_LINE:
+				return _read_words(String(value))
 			return _line(key, String(value) if has and value != null else "", "", func(t: String) -> Variant:
 				return t.strip_edges() if not t.strip_edges().is_empty() else null)
 		"targets":
@@ -717,6 +721,13 @@ func _choice(key: String, options: Array, current: String, labels := {}, tips :=
 		var v := String(pick.get_item_metadata(i))
 		_emit(key, v if not v.is_empty() else null))
 	return pick
+
+
+# Words only read, too long for a line: whole, and grayed as a line that cannot be typed in is.
+func _read_words(text: String) -> Label:
+	var said := Controls.words(text, 12)
+	said.modulate.a = 0.6
+	return said
 
 
 ## A line of text read by [param parse] (`(String) -> Variant`, null for text it cannot read) when

@@ -306,11 +306,12 @@ def _acts_file() -> Path:
     raise FileNotFoundError("inflection: no data/delivery/acts.json beside the hosts")
 
 
-# Every act a script may put on a word, by name (DeliveryBank.ACTS). What a row asks of the host, each optional: `contour`
-# [[at, semitones]] at degree 1, times the degree (its square root where `grows` is "sqrt"); `rule` "question" for the
-# question rule's rise in its place; `flatten`; `voice`; `slow`, `stretch` and `precision` the share each degree adds; `drawn`
-# the seconds a degree its last vowel is held longer (`holding`; its stressed one where `on` is "stress"), a contour with no
-# anchor then the pitch of what is held (`Mark.settles`); `carries` (`Mark.carries`); `clip`; `cut`. A row of kind "contour" replaces the rules' marks on its word.
+# Every act a script may put on a word, by name (DeliveryBank.ACTS). What a row asks of the host, each optional: `contour` [[at,
+# semitones]] at degree 1, times the degree (its square root where `grows` is "sqrt"); `rule` "question" for the question rule's
+# rise in its place; `flatten`; `voice`; `slow`, `stretch` and `precision` the share each degree adds; `drawn` the seconds a
+# degree its last vowel is held longer (`holding`; its stressed one where `on` is "stress"), a contour with no anchor then the
+# pitch of what is held (`Mark.settles`); `carries` (`Mark.carries`); `clip`; `cut`. A row of kind "contour" replaces the rules'
+# marks on its word.
 ACTS: dict = json.loads(_acts_file().read_text())["acts"]
 # What a row may ask of the host.
 MARKED = ("contour", "rule", "flatten", "voice", "slow", "stretch", "drawn", "precision", "clip", "cut")
@@ -860,8 +861,8 @@ def holding(marks: dict, spans: dict, planned, energy, pitch, lead: int = 0, sha
     `shaped` (`curve(..., own=False)`, laid early already), and by its shape (`Mark.settles`, else HELD_SHAPE) but for the tokens
     `own`, which draw it themselves (`drawn_over`) - laid `lead` steps early as every shape is, that shape's last value kept
     through the voiced sounds after it. The energy is the vowel's own peak, at least HELD_ENERGY (HELD_PLAIN_ENERGY for the tokens
-    `plain`, CARRIED_ENERGY for one that `carries`; for a mark that `fades`, the model's own, or where that dies FADED_ENERGY falling FADED_BY), let down to the plan at
-    its end. `planned` is the model's pitch."""
+    `plain`, CARRIED_ENERGY for one that `carries`; for a mark that `fades`, the model's own, or where that dies FADED_ENERGY
+    falling FADED_BY), let down to the plan at its end. `planned` is the model's pitch."""
     import numpy as np
 
     import singing

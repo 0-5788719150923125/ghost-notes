@@ -6,10 +6,12 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 #include "res://shaders/whole_hash.gdshaderinc"
 #include "res://shaders/show_state.gdshaderinc"
+#include "res://shaders/grown.gdshaderinc"
 #include "res://shaders/rooms_lit.gdshaderinc"
 #include "res://shaders/handed_over.gdshaderinc"
 #include "res://shaders/cloth_wind.gdshaderinc"
 #include "res://shaders/wanders.gdshaderinc"
+#include "res://shaders/foliage.gdshaderinc"
 
 const float LIT_MOST = 8.0;
 // How much of a wall its window panes cover (prop_common's copy_window_light), and their middling brightness
@@ -41,9 +43,12 @@ varying float wall;
 varying vec3 wp;
 varying float lies;
 varying float leaves;
-// A spray of leaves ([TieredProps]): where this is across and up it, -1 to 1, and its own number
+// A spray of leaves ([TieredProps]): where this is on its sheet, as foliage.gdshaderinc has it, and its own number
 varying vec2 spray;
-varying flat uint spray_own;
+varying flat float spray_own;
+// ...and where a point of its middle is, and faces, in the thing itself
+varying vec3 own_at;
+varying vec3 own_nrm;
 varying flat vec4 own;
 
 void vertex() {
@@ -64,6 +69,7 @@ void vertex() {
 		VERTEX = at_v;
 		NORMAL = at_n;
 	}
+	VERTEX = grown(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM.z);
 	shown_of = handed_over(MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, INSTANCE_CUSTOM.z);
 	VERTEX *= shown_at_all(shown_of) ? 1.0 : 0.0;
 	float packed = INSTANCE_CUSTOM.x;
@@ -72,19 +78,27 @@ void vertex() {
 	}
 	own = CUSTOM0;
 	leaves = UV.y;
+	own_at = VERTEX;
+	own_nrm = NORMAL;
 	spray = CUSTOM1.xy;
-	spray_own = lhash(uint(CUSTOM1.w) ^ floatBitsToUint(INSTANCE_CUSTOM.z));
+	// (another of its kind's numbers on each copy)
+	float kinds = CUSTOM1.w >= NEEDLES ? NEEDLES : 8.0;
+	spray_own = kinds + mod(CUSTOM1.w - kinds + floor(INSTANCE_CUSTOM.z * 997.0), 24.0);
 	if (leaves > 1.5) {
-		// spread toward the eye (the light, where it is a shade), turned its own way, and lit as the round of the crown it is of
-		float turn = float(spray_own & 1023u) * 0.00614;
-		vec2 q = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * CUSTOM1.xy;
-		vec3 across = INV_VIEW_MATRIX[0].xyz * q.x + INV_VIEW_MATRIX[1].xyz * q.y;
-		vec3 mine = vec3(dot(across, MODEL_MATRIX[0].xyz), dot(across, MODEL_MATRIX[1].xyz), dot(across, MODEL_MATRIX[2].xyz));
-		vec3 by = vec3(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz),
-			dot(MODEL_MATRIX[2].xyz, MODEL_MATRIX[2].xyz));
-		float size = CUSTOM1.z * (0.85 + 0.35 * float((spray_own >> 10u) & 255u) / 255.0) * (shown_at_all(shown_of) ? 1.0 : 0.0);
-		VERTEX += mine / by * sqrt(by.y) * size;
-		NORMAL = normalize(NORMAL + mine / sqrt(by) * 0.55);
+		// turned about its own twig to face the eye (the light, where it is a shade), as a strand of fur is, and never seen so end on
+		// that it is nothing
+		mat3 turn = mat3(MODEL_MATRIX);
+		vec3 twig = turn * CUSTOM2.xyz;
+		float long = length(twig);
+		vec3 look = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz
+			: normalize(INV_VIEW_MATRIX[3].xyz - (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+		vec3 up = twig - look * dot(twig, look);
+		float seen = length(up);
+		up = seen > long * 0.02 ? up / seen : INV_VIEW_MATRIX[1].xyz;
+		vec3 off = up * (spray.y - 0.5) * max(seen, long * 0.6)
+			+ cross(up, look) * spray.x / SHEET_ACROSS * CUSTOM1.z * long / max(length(CUSTOM2.xyz), 1e-6);
+		vec3 by = vec3(dot(turn[0], turn[0]), dot(turn[1], turn[1]), dot(turn[2], turn[2]));
+		VERTEX += off * turn / max(by, vec3(1e-12)) * (shown_at_all(shown_of) ? 1.0 : 0.0);
 	}
 	vec3 srgb = vec3(floor(packed / 65536.0), mod(floor(packed / 256.0), 256.0), mod(packed, 256.0)) / 255.0;
 	tint = pow(srgb, vec3(2.2));
@@ -105,45 +119,22 @@ void fragment() {
 	vec3 c = pow(own.rgb, vec3(2.2));
 	c *= 0.84 * tint;
 	if (leaves > 1.5) {
-		// strokes of leaves laid over each other: each a leaf's long drop, turned its own way, the nearest on top
-		vec2 q = spray * 3.2;
-		float px = max(length(dFdx(q)), length(dFdy(q)));
-		ivec2 cell = ivec2(floor(q));
-		float top = -1.0;
-		float tone = 0.0;
-		for (int y = -1; y <= 1; y++) {
-			for (int x = -1; x <= 1; x++) {
-				ivec2 i = cell + ivec2(x, y);
-				uint own_leaf = lhash(lhash(uint(i.x + 64) ^ spray_own) ^ uint(i.y + 64));
-				vec2 mid = vec2(i) + 0.5 + (vec2(float(own_leaf & 255u), float((own_leaf >> 8u) & 255u)) / 255.0 - 0.5) * 0.8;
-				// none past the spray's own round
-				if (dot(mid, mid) > 6.6) {
-					continue;
-				}
-				float a = float((own_leaf >> 16u) & 255u) * 0.02464;
-				vec2 d = mat2(vec2(cos(a), -sin(a)), vec2(sin(a), cos(a))) * (q - mid);
-				float over = float(own_leaf >> 24u) / 255.0;
-				if (length(d * vec2(1.0, 1.9)) < 0.82 + px * 0.5 && over > top) {
-					top = over;
-					tone = over * 0.6 + 0.4 * smoothstep(-0.8, 0.8, d.x);
-				}
-			}
-		}
-		if (top < 0.0) {
+		Leaf leaf = leaf_at(spray, spray_own, max(length(dFdx(spray)), length(dFdy(spray))));
+		if (leaf.there < 0.5) {
 			discard;
 		}
-		// (the strokes' lights and darks gone where a pixel is wider than they are)
-		c *= mix(0.95, 0.5 + 0.95 * tone, 1.0 - smoothstep(0.4, 1.2, px)) * (0.82 + 0.36 * float((spray_own >> 18u) & 255u) / 255.0);
+		c *= leaf_shade(leaf, spray.y) * leaf_hue(leaf, spray.y);
+		NORMAL = normalize(NORMAL + vec3(leaf.tilt, 0.0) * 0.4);
 	} else if (leaves > 0.5) {
-		// a mass of leaves: lit clumps and the dark between them, gone where a pixel is wider than they are
-		vec2 q = vec2(wp.x + wp.z * 0.7, wp.y * 1.3 + wp.z * 0.4) * 100.0;
-		float px = max(length(dFdx(q)), length(dFdy(q)));
-		float n = lnoise(q / 0.75, 5u) * 0.6 + lnoise(q / 0.3, 9u) * 0.4;
-		c *= 0.72 * mix(0.8, 0.42 + 0.95 * smoothstep(0.25, 0.8, n), 1.0 - smoothstep(0.25, 0.9, px / 0.75));
+		// the middle of a mass of them, seen between its sprays
+		vec3 at = own_at / max(handed_spans.x * 0.12, 1e-5);
+		Leaf leaf = leaf_behind(at, own_nrm, max(length(dFdx(at)), length(dFdy(at))));
+		c *= 0.3 + 0.85 * leaf.tone;
+		NORMAL = normalize(NORMAL + vec3(leaf.tilt, 0.0) * 0.5);
 	}
 	ALBEDO = climed_built(clouded(c, wp), wp, lies);
 	ROUGHNESS = 0.85;
-	SPECULAR = 0.3;
+	SPECULAR = leaves > 0.5 ? 0.06 : 0.3;
 	vec3 windows = mix(vec3(0.4, 0.66, 1.0), vec3(1.0, 0.6, 0.28), copy_windows.w) * copy_windows.x * PANES * 0.95
 		* copy_window_glow * copy_glow * wall;
 	EMISSION = c * tint * (abs(own.a) * LIT_MOST * lit * rooms + shine) * 1.6 * on_now + windows * on_now;

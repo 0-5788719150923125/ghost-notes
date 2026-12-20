@@ -40,6 +40,17 @@ func _init() -> void:
 	whole.keep()
 	var again := _graph("code", 7)
 	_ok(again.run(_all()) == truth and again.made.is_empty() and again.opened.size() == MANY, "kept, all is opened")
+	# each kept as it is made: what was come to is there though nobody says keep
+	_clear(1.0, rng)
+	_graph("code", 7).run(_all())
+	var without := _graph("code", 7)
+	without.run(_all())
+	KeptStages.at_once = true
+	_graph("code", 7).run(_all())
+	KeptStages.at_once = false
+	var after := _graph("code", 7)
+	_ok(after.run(_all()) == truth and after.made.is_empty() and without.opened.is_empty(),
+		"each kept as it is made, all is opened with nobody saying keep (control: else nothing is)")
 	var last := _graph("code", 7)
 	last.run(["s%d" % (MANY - 1)])
 	_ok(last.opened.size() == 1 and last.made.is_empty(), "one asked for alone is opened alone")

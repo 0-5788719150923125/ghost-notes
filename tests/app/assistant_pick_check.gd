@@ -69,6 +69,12 @@ func _run() -> void:
 		_ok(tip.contains(AssistantBackends.label(k).replace(" ", "\u00a0")), "the tooltip lists the supported %s"
 			% AssistantBackends.label(k))
 	_ok(tip.contains("Install one or several of them"), "the tooltip suggests installing one or several")
+	var own: EntryCard = (chrome.assistant as Assistant)._work.card("assistant")
+	_ok(own.line_label.text == _line.text or (chrome.assistant as Assistant)._entries.is_empty(),
+		"...and so does the Assistant's own entry, at the foot")
+	(chrome.assistant as Assistant)._scroll.ensure_control_visible(_line)
+	for _i in 3:
+		await get_tree().process_frame
 	_ok(await _hover(_line) == Boot.wrap_tip(_line.tooltip_text), "the line shows its tooltip on hover")
 	await _hover(null)
 	Deps._resolved = keep

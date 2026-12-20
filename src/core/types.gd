@@ -8,8 +8,8 @@ class_name Types
 ##
 ##   {"type": "fraction", "label": "Flicker"}   ->   min 0, max 1, step 0.01, default 0, control "number"
 ##
-## A LENGTH'S TYPE SAYS HOW MANY METERS ONE OF ITS NUMBERS IS (`meters`: 1 for `length`, 0.01 for `centimeters`), and is shown by it in
-## the unit that suits it ([Measure]), as a speed is (`per` "s").
+## A LENGTH'S TYPE SAYS HOW MANY METERS ONE OF ITS NUMBERS IS (`meters`: 1 for `length`, 0.01 for `centimeters`), and is shown by
+## it in the unit that suits it ([Measure]), as a speed is (`per` "s").
 ##
 ## so a step or a bound changed on a type reaches every row that leaves it to the type. A row's `default` is its own: where
 ## it writes none the value is unset (drawn or left alone), and the type's default is only where a form starts it. Each name is

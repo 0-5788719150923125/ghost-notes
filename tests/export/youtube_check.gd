@@ -29,7 +29,7 @@ extends "res://tests/check_case.gd"
 ##   kept whole). The reader's chapters: a passage opening on `<!-- chapter: name -->` names its own chapter, a mark inside a
 ##   passage starts one at its word's time, one under ten seconds gives way to the next.
 ## - the export menu says nothing of YouTube; an upload whose title cannot be made is refused at the click, saying why.
-## - the note's names are its Copies card's: a card no panel bound fills nothing and nothing goes up (control); bound, it shows
+## - the note's names are its Episodes card's: a card no panel bound fills nothing and nothing goes up (control); bound, it shows
 ##   Title, Episode, Author and Book and reads them; an empty Episode leaves the Title alone; an export's values are laid over the
 ##   note's. The tooltip names only the macros the note fills, `%seed%` on a note with no episodes is refused (control: a panel
 ##   that adds the seed fills it), and the tooltip stays wrapped across the card's refresh (control: changed values re-make it).
@@ -670,7 +670,7 @@ func _card() -> bool:
 	_ok(not names.call("shows_field", "title") and not names.call("shows_field", "episode")
 		and not names.call("shows_field", "author")
 		and not names.call("shows_field", "book"),
-			"a Copies card in a mode no field stands in shows no Title, Episode, Author or Book of its own")
+			"a Episodes card in a mode no field stands in shows no Title, Episode, Author or Book of its own")
 	card.call("name_from", names)
 	_ok(names.call("shows_field", "title") and names.call("shows_field", "episode") and names.call("shows_field", "author")
 		and names.call("shows_field", "hook")
@@ -732,7 +732,8 @@ func _card() -> bool:
 	_ok((card.call("why_not") as String).is_empty() and card.call("title_now") == "Major Arcana The Tower by Pen"
 		and (card.get("_title") as LineEdit).tooltip_text.contains("%author%")
 			and (card.get("_title") as LineEdit).tooltip_text.contains("%book%"),
-		"%%author%% and %%book%% are the Copies card's Author and Book, and the tooltip names them (%s)" % card.call("title_now"))
+		"%%author%% and %%book%% are the Episodes card's Author and Book, and the tooltip names them (%s)"
+			% card.call("title_now"))
 	_ok((card.call("meta",
 		{"tags": [], "values": {"title": "Show", "episode": "Rendered One", "seed": "7"}}) as Dictionary).get("title")
 		== "Major Arcana Rendered One by Pen",
@@ -808,11 +809,11 @@ func _card() -> bool:
 	card.call("apply", {})
 	card.set("_seen", [])
 	card.call("_refresh_account")
-	_ok((card.get("_client") as Button).text == "Import client…" and not (card.get("_sign") as Button).visible
+	_ok((card.get("_client") as Button).text == "Set up…" and not (card.get("_sign") as Button).visible
 		and not (card.get("_remove") as Button).visible
 		and card.call("capture")["channel"] == "" and _chips(card).is_empty() and (card.get("_add") as Button).get_parent()
 			== card.get("_chips"),
-		"with no client and no channel, it offers to import a client, and + alone")
+		"with no client and no channel, it offers to set one up, and + alone")
 	_ok((card.get("_clients") as OptionButton).disabled and (card.get("_clients") as OptionButton).get_item_text(0) == "None yet"
 		and not (card.get("_client_del") as Button).visible,
 		"the list has nothing to pick")
@@ -840,7 +841,7 @@ func _card() -> bool:
 	_ok((card.get("_to_tt") as Button).text == "✓ TikTok" and (card.get("_to_tt") as Button).button_pressed,
 		"a target set without a signal shows its ✓")
 	Card.put_toggle(card.get("_to_tt"), tt_was)
-	_ok((card.get("_client") as Button).text == "Import another…"
+	_ok((card.get("_client") as Button).text == "Add another…"
 		and (card.get("_account") as Label).text.contains("through ghost-check")
 		and (card.get("_account") as Label).text.contains("@the-arc")
 			and (card.get("_account") as Label).text.contains("uploads only")
@@ -1042,7 +1043,7 @@ func _note_steps() -> bool:
 	ed.call("_attach", "youtube")
 	_ok(hid and (ed.get("_writer") as VBoxContainer).call("shows_field", "episode")
 		and (ed.get("_writer") as VBoxContainer).call("shows_field", "title"),
-		"its Copies card shows the Episode once it has a YouTube card (the control: not before)")
+		"its Episodes card shows the Episode once it has a YouTube card (the control: not before)")
 	var up: VBoxContainer = ed.get("_note_upload")
 	_ok(up != null and ((ed.get("_youtube") as VBoxContainer).get("_desc") as VBoxContainer).visible
 		and _tag_fields(ed.get("_youtube")) == 1,
@@ -1059,7 +1060,7 @@ func _note_steps() -> bool:
 		% ed.call("export_name"))
 	(ed.get("_doc") as VBoxContainer).get("_fields")["episode"] = "Part One"
 	_ok((ed.call("upload_meta", "") as Dictionary).get("title") == "A Reading: Part One",
-		"its Episode, on the Copies card, is the %episode% it goes up with")
+		"its Episode, on the Episodes card, is the %episode% it goes up with")
 	_ok(ed.call("export_name") == "Part One", "...and names the export, as a show's episode does (%s)" % ed.call("export_name"))
 	((ed.get("_doc") as VBoxContainer).get("_fields") as Dictionary).erase("episode")
 	((ed.get("_doc") as VBoxContainer).get("_fields") as Dictionary).erase("title")
@@ -1196,7 +1197,7 @@ func _own_publish() -> Object:
 	return g.new()
 
 
-## A Copies card of the test's own, in a mode no field stands in (no Title or Episode of its own) and kept in no
+## A Episodes card of the test's own, in a mode no field stands in (no Title or Episode of its own) and kept in no
 ## file: the note's names are [param fields].
 func _names(fields: Dictionary) -> VBoxContainer:
 	var w: VBoxContainer = (load("res://src/ui/script_writer.gd") as GDScript).new()
@@ -1299,8 +1300,8 @@ func _panel_fields() -> bool:
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			lit.append(key)
 	lit.sort()
-	_ok(at >= 0 and lit == ["distributions", "reference", "routines", "voice_training", "youtube"],
-		"its \"+\" offers YouTube, Distributions, Routines, Voice training and a Reference, and nothing that takes the show's clock or"
+	_ok(at >= 0 and lit == ["distributions", "reference", "routines", "video", "voice_training", "youtube"],
+		"its \"+\" offers YouTube, Distributions, Routines, Video, Voice training and a Reference, and nothing that takes the show's clock or"
 			+ " presentation (%s)" % str(lit))
 	_ok((ed.get("_block_cards") as Dictionary).has("environment"), "the Environment is on the show already, brought by Table")
 	if at >= 0:
@@ -1318,8 +1319,8 @@ func _panel_fields() -> bool:
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			left.append(key)
 	left.sort()
-	_ok(not twice and left == ["distributions", "reference", "routines", "voice_training"],
-		"and \"+\" does not offer it twice - Routines, Voice training and a Reference are all it can be given now (%s)"
+	_ok(not twice and left == ["distributions", "reference", "routines", "video", "voice_training"],
+		"and \"+\" does not offer it twice - Routines, Video, Voice training and a Reference are all it can be given now (%s)"
 			% str(left))
 	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)
 	# not the author's show: a panel comes up synced to whatever document the person running this has open, and
@@ -1432,7 +1433,7 @@ func _panel_fields() -> bool:
 		and (marks.call("for_mode", card.get("_mode")) as PackedStringArray).has("speaker")
 		and card.call("_wording", "window", "") == "Brief"
 			and hesitations,
-		"it is shown on a table's Copies card, which offers a brief's marks and calls it a Brief - and each voice its Hesitations row")
+		"it is shown on a table's Episodes card, which offers a brief's marks and calls it a Brief - and each voice its Hesitations row")
 	_ok(ed.call("section") == "cards" and (marks.call("for_mode", ed.call("section")) as PackedStringArray).is_empty()
 		and String(((card.get("WORDING") as Dictionary).get(ed.call("section"), {}) as Dictionary).get("window", "")).is_empty()
 		and not (card.get("FIELDS")["byline"]["modes"] as Array).has(ed.call("section")),
@@ -1502,7 +1503,7 @@ func _panel_fields() -> bool:
 	_ok(tags_step.get("shown") == show.get("_feed") and (tags_step.get("shown") as EpisodeFeed).folder()
 		== (show.get("_episode") as RefCounted).get("dir"),
 		"the step is told which episode is shown")
-	_ok((row["glyph"] as Label).text == "·" and (row["text"] as Label).text == tags_step.get("waits")
+	_ok((row["glyph"] as Label).text == "○" and (row["text"] as Label).text == tags_step.get("waits")
 		and (row["redo"] as Button).disabled
 		and youtube_rows.call("missing"), "before the reading is written the row waits, its ⟳ too")
 	(show.get("_episode") as RefCounted).call("write_text", "script", "<!-- table: draw 1 -->\nThe first card is the moon.")

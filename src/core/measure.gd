@@ -23,7 +23,8 @@ const UNITS: Array[Dictionary] = [
 	{"unit": "m", "m": 1.0, "from": 1.0, "names": ["m", "meter", "meters"]},
 	{"unit": "km", "m": 1000.0, "from": 1000.0, "names": ["km", "kilometer", "kilometers"]},
 	{"unit": "AU", "m": 1.495978707e11, "from": 1.495978707e10, "names": ["au", "astronomical unit", "astronomical units"]},
-	{"unit": "ly", "m": LIGHTYEAR, "from": 9.4607304725808e14, "names": ["ly", "lightyear", "lightyears", "light year", "light years"]},
+	{"unit": "ly", "m": LIGHTYEAR, "from": 9.4607304725808e14,
+		"names": ["ly", "lightyear", "lightyears", "light year", "light years"]},
 ]
 const LIGHTYEAR := 9.4607304725808e15
 ## Words for a number too long to read, largest first.

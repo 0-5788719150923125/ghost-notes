@@ -54,6 +54,8 @@ func _build_ui() -> void:
 
 	var col := Controls.column(6)
 	add_child(col)
+	Accessibility.place(self, null)
+	col.layout_direction = Control.LAYOUT_DIRECTION_LTR
 
 	var head := HBoxContainer.new()
 	col.add_child(head)

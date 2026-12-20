@@ -52,7 +52,13 @@ const ROW := {"type": "record", "fields": {
 	"face": {"type": "centimeters", "min": 2.0, "max": 400.0, "default": 14.0,
 		"blurb": "How far out from its brink a coast's cliff takes to fall (m): short a sheer one."},
 	"beach": {"type": "fraction", "default": 0.25,
-		"blurb": "How much of a coast comes down to the water by a beach instead of a cliff: coves between the headlands."}}}
+		"blurb": "How much of a coast comes down to the water by a beach instead of a cliff: coves between the headlands."},
+	"bays": {"type": "list", "default": [],
+		"blurb": "Where a coast is sure to come down to the water by a low shore, for a harbor or a landing.",
+		"of": {"type": "record", "fields": {
+			"at": {"type": "vec2", "length": true, "required": true, "blurb": "Its middle (m), on the coast."},
+			"size": {"type": "centimeters", "min": 20.0, "max": 3000.0, "default": 240.0,
+				"blurb": "How far across it is (m)."}}}}}}
 const SCHEMA := {"type": "list", "of": ROW, "default": [], "blurb": "Lines across the whole world ([Courses])."}
 
 

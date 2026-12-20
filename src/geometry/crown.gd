@@ -2,12 +2,17 @@ extends RefCounted
 class_name Crown
 
 ## Crown - leaves as a mass: a treetop, a fir, a bush, a hedge, ivy on a wall, a tuft of long grass - some hundreds of small
-## sprays standing out of a dark broken core, each a leaf-shaped fold facing out from it, so light rakes over it, shows through
+## sprays standing out of a dark broken core, each a sheet of leaves facing out from it, so light rakes over it, shows through
 ## its edge and never finds a smooth side. One form ([constant FORMS]) stretched to a size, no two seeds alike.
 ##
-## ITS FAR SELF IS ITS CORE ALONE ([method TieredProps.faces_of]): a spray's UV x is [constant SPRAY] or more, a core's [constant
-## CORE], so whatever draws it small leaves the sprays out and swells the core to where they stood. UV2's x is how far up it a
-## point is, its y how deep in the mass (Props' hollows: 1 as dark as a socket).
+## A SPRAY IS ONE SHEET, AND ITS LEAVES ARE THE PICTURE'S: they are cut out of it by the shader, as many as its pixels hold
+## (foliage.gdshaderinc), so more leaves are never more triangles. Its UV x is [constant SPRAY] and a whole number of its own
+## ([constant NEEDLES] or more where its leaves are needles), and what is past that how far across it a point is (0 to 1); its y
+## how far along, 0 at its root.
+##
+## ITS FAR SELF IS ITS CORE AND A FEW LARGER SPRAYS ([method TieredProps.faces_of]): a core's UV x is [constant CORE], so whatever
+## draws it small tells the two apart. UV2's x is how far up it a point is, its y how deep in the mass (Props' hollows: 1 as dark
+## as a socket).
 ##
 ## Pure, in meters, resting on y = 0. Test: tests/geometry/crown_unit.gd.
 
@@ -19,9 +24,16 @@ const FORMS := {
 }
 const CORE := 4.0
 const SPRAY := 8.0
-## How much of it its core fills, and how much its far self is swelled to fill what its sprays did.
-const CORE_SHARE := 0.86
-const FAR_SWELL := 1.13
+## How many whole numbers sprays have, and from which on (foliage.gdshaderinc's) a spray's leaves are needles.
+const OWN := 24.0
+const NEEDLES := SPRAY + OWN
+## How much of it its core fills (a fir's, across it).
+const CORE_SHARE := 0.74
+const CORE_SHARE_FIR := 0.5
+## How long a spray's sheet is for how long its leaves are asked to reach: sheets lie over each other, so none is seen alone.
+const SHEET := 1.6
+## Half a sheet's width where its length is 1, as the shader lays leaves on it (foliage.gdshaderinc's).
+const SHEET_ACROSS := 0.36
 const LEAVES_MOST := 900
 
 var verts := PackedVector3Array()
@@ -94,7 +106,7 @@ func _core(form: String, size: Vector3, ragged: float, noise: FastNoiseLite) -> 
 			up = 0.5 - 0.5 * cos(PI * up)
 		for i in sides:
 			row.append(mid + (outside(form, up, TAU * (float(i) + 0.5 * float(j % 2)) / float(sides), ragged, noise) - mid)
-				* CORE_SHARE)
+				* (Vector3(CORE_SHARE_FIR, 0.92, CORE_SHARE_FIR) if form == "cone" else Vector3.ONE * CORE_SHARE))
 		grid.append(row)
 	for j in rings:
 		for i in sides:
@@ -103,7 +115,10 @@ func _core(form: String, size: Vector3, ragged: float, noise: FastNoiseLite) -> 
 			var c := grid[j + 1][(i + 1) % sides]
 			var d := grid[j + 1][i]
 			for t: Array in [[a, b, c], [a, c, d]]:
-				_tri(size, t[0], t[1], t[2], mid, CORE, 0.42)
+				# (a fir's and a poplar's face out from their trunk at every height, not from their middle)
+				var from := Vector3(0.0, (t[0].y + t[1].y + t[2].y) / 3.0 * 0.9, 0.0) if form == "cone" or form == "column" \
+					else mid
+				_tri(size, t[0], t[1], t[2], from, CORE, 0.42)
 
 
 func _spray(form: String, size: Vector3, leaf: float, ragged: float, noise: FastNoiseLite, up: float, round: float,
@@ -117,37 +132,36 @@ func _spray(form: String, size: Vector3, leaf: float, ragged: float, noise: Fast
 	if out.length() < 0.5:
 		out = Vector3.UP
 	# it lies out from the mass and hangs: along it, across it
-	var hang := -0.35 if form == "cone" else (0.1 if form == "mat" else -0.1)
-	var along := (out
-		+ Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.5, 0.7) + hang, rng.randf_range(-0.7, 0.7))).normalized()
+	var fir := form == "cone"
+	var hang := -0.35 if fir else (0.1 if form == "mat" else -0.1)
+	# (a fir's boughs lie as each other do, near level, its last ones up)
+	var astray := 0.45 if fir else 1.0
+	var along := ((Vector3(out.x, maxf(up - 0.8, 0.0) * 6.0, out.z) if fir else out)
+		+ Vector3(rng.randf_range(-0.7, 0.7) * astray, rng.randf_range(-0.5, 0.7) * astray + hang,
+			rng.randf_range(-0.7, 0.7) * astray)).normalized()
 	var face := (out + Vector3.UP * 0.45 + Vector3(rng.randf_range(-0.4, 0.4), 0.0, rng.randf_range(-0.4, 0.4))).normalized()
 	var side := along.cross(face)
 	side = side.normalized() if side.length() > 0.05 else along.cross(Vector3.RIGHT).normalized()
 	face = side.cross(along).normalized()
-	var wide := leaf * rng.randf_range(0.3, 0.45)
-	var root := p - along * leaf * 0.45
-	var tip := p + along * leaf * 0.55 - face * leaf * 0.1
-	var left := p + side * wide - face * leaf * 0.06
-	var right := p - side * wide - face * leaf * 0.06
+	var long := leaf * SHEET
+	var wide := long * rng.randf_range(0.3, 0.42)
+	var root := p - along * long * 0.6
+	var tip := p + along * long * 0.42 - face * long * 0.1
 	# lit as the mass is, a little each its own way
 	var n := (out * 0.8 + Vector3.UP * 0.25 + face * 0.4).normalized()
 	var dark := clampf(deep * 0.5 + (0.3 if out.y < -0.2 else 0.0), 0.0, 0.8)
 	var tall := clampf(p.y / maxf(size.y, 0.001), 0.0, 1.0)
-	var own := SPRAY + rng.randf()
-	for t: Array in [[root, left, tip], [root, tip, right]]:
-		var a: Vector3 = t[0]
-		var b: Vector3 = t[1]
-		var c: Vector3 = t[2]
-		# (the engine's front faces run clockwise: it faces out from the mass)
-		if (b - a).cross(c - a).dot(face) > 0.0:
-			var sw := b
-			b = c
-			c = sw
-		for q: Vector3 in [a, b, c]:
-			verts.append(q)
-			normals.append(n)
-			uv.append(Vector2(own, 0.5))
-			uv2.append(Vector2(tall, dark))
+	var own := (NEEDLES if fir else SPRAY) + floorf(rng.randf() * OWN)
+	var corners: Array[Vector3] = [root + side * wide, root - side * wide, tip - side * wide, tip + side * wide]
+	var told: Array[Vector2] = [Vector2(own + 0.02, 0.0), Vector2(own + 0.98, 0.0), Vector2(own + 0.98, 1.0),
+		Vector2(own + 0.02, 1.0)]
+	# (the engine's front faces run clockwise: it faces out from the mass)
+	var turned := (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(face) > 0.0
+	for k: int in ([0, 2, 1, 0, 3, 2] if turned else [0, 1, 2, 0, 2, 3]):
+		verts.append(corners[k])
+		normals.append(n)
+		uv.append(told[k])
+		uv2.append(Vector2(tall, dark))
 
 
 func _tri(size: Vector3, a: Vector3, b: Vector3, c: Vector3, mid: Vector3, tag: float, dark: float) -> void:

@@ -242,3 +242,45 @@ static func landed(reply: String) -> Dictionary:
 	if not wrong.is_empty():
 		return {"error": Rules.say("table/crowd.wrong", {"problems": "\n".join(wrong)})}
 	return {"crowd": crowd, "lines": Array(lines.slice(0, LINES_MOST))}
+
+
+## Which crowd an episode is heard in: the one picked by hand ([param mix]'s `use`), else the one it wrote ([param kept], the
+## step's `{crowd, lines}`), "" for none.
+static func heard(kept: Dictionary, mix: Dictionary) -> String:
+	var crowds := files()
+	for named: String in [str(mix.get("use", "")), str(kept.get("crowd", ""))]:
+		if crowds.has(named):
+			return named
+	return ""
+
+
+## How crowd [param key] is sampled, as a person is shown it: a part a tier ([Used]), its voices, and what each voice's fields are
+## drawn from ([constant FIELDS]). [param drawn] is how many voices each tier came to in the episode shown, where that is known.
+static func used(key: String, drawn := {}) -> Array[Used]:
+	var out: Array[Used] = []
+	if not files().has(key):
+		return out
+	var gives: Dictionary = Data.read("draws", key, Draws.SCHEMA)["gives"]
+	for t: Variant in gives:
+		var tier := String(t)
+		if tier.begins_with("//"):
+			continue
+		var said: Dictionary = gives[t] if gives[t] is Dictionary else {}
+		var many: Array = said["many"] if said.get("many") is Array else [1, 1]
+		var of: Dictionary = said["of"] if said.get("of") is Dictionary else said
+		var span := Used.plain(many[0]) if is_equal_approx(float(many[0]), float(many[1])) \
+			else "%s to %s" % [Used.plain(many[0]), Used.plain(many[1])]
+		var line := "%s voice%s" % [span, "" if span == "1" else "s"]
+		if drawn.has(tier):
+			line = "%d voice%s drawn, of %s" % [int(drawn[tier]), "" if int(drawn[tier]) == 1 else "s", span]
+		var part := Used.new(tier, tier.capitalize(), line, "One tier of the crowd: each of its voices is drawn anew from these.")
+		part.say("tone", "Tone", Draws.said(of.get("tone", "")),
+			"How each voice speaks: one of these, the likelier the higher its number.")
+		part.say("act", "Speaks by", Draws.said(of.get("act", "steady")),
+			"What decides when a voice speaks: one of these, the likelier the higher its number.")
+		for f: String in FIELDS:
+			var row: Array = FIELDS[f]
+			var about := String(row[3])
+			part.say(f, f.capitalize(), Draws.said(of.get(f, row[2])), about.left(1).to_upper() + about.substr(1) + ".")
+		out.append(part)
+	return out

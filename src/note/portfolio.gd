@@ -1,0 +1,302 @@
+extends RefCounted
+class_name Portfolio
+
+## Portfolio - the pictures of what was made, shown in a paper: a markdown file, its pictures in a folder of its name beside it
+## and what is said of each in that folder's [constant KEPT]. ONE PICTURE A PIECE: another of the same one takes its place there,
+## and every file taken stays in the folder.
+##
+## The paper shows them twice, each a block this writes whole between its marks, and nothing outside them: THE LATEST [constant
+## LATEST] pieces where the paper asks for them ([constant LATEST_FROM], their numbers under them), and every one before those at
+## its foot, [constant ACROSS] to a row, the newest first in both. Each is small, and a click opens it whole. A caption is changed
+## in KEPT.
+##
+##   Portfolio.add("res://research/some_paper.md", image, "Arcadia Bay", "1:04, seed 130507", {"Copies placed": "75,000"}) # "" or
+##   why not Portfolio.shown("res://research/some_paper.md") # [{path, title, line, facts}], first to last
+##
+## A piece with `from` ({note: its file's name, seed, at: seconds}) is kept as its show is by [PortfolioKeeper].
+##
+## Pure but for the files it is named. Test: tests/note/portfolio_unit.gd.
+
+const FROM := "<!-- portfolio -->"
+const TO := "<!-- /portfolio -->"
+const LATEST_FROM := "<!-- portfolio: latest -->"
+const LATEST_TO := "<!-- /portfolio: latest -->"
+const HEADING := "## Portfolio"
+const KEPT := "portfolio.json"
+const LATEST := 3
+const ACROSS := 4
+## How wide a picture is shown (pixels): the newest of the latest, each after it by [constant LATEST_STEP] of that less, and at
+## the foot.
+const LATEST_WIDE := 260
+const LATEST_STEP := 0.2
+const FOOT_WIDE := 140
+## Where a project keeps its papers.
+const PAPERS := "res://research"
+## The longest side a picture is kept at (pixels).
+const MOST_SIDE := 1600
+
+
+## The papers there are beside the app's own source, first to last: none in an app that was installed.
+static func papers() -> PackedStringArray:
+	var out := PackedStringArray()
+	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(PAPERS)):
+		for f in DirAccess.get_files_at(PAPERS):
+			if f.get_extension() == "md":
+				out.append(PAPERS.path_join(f))
+	return out
+
+
+## What an episode comes to, as a paper says it: how much was written to place its things (in folder [param episode]), and how
+## many stand, [param placed].
+static func facts_of(episode: String, placed: int) -> Dictionary:
+	var out := {}
+	var written := Files.size_of(episode.path_join("distributions.json")) if not episode.is_empty() else 0
+	if written > 0:
+		out["Rows written"] = "%d KB" % maxi(roundi(written / 1000.0), 1)
+	if placed > 0:
+		var about := roundi(placed / 100.0) * 100
+		out["Copies placed"] = str(placed) if placed < 1000 else "about %d,%03d" % [about / 1000, about % 1000]
+	return out
+
+
+## The folder paper [param paper]'s pictures are kept in.
+static func folder_of(paper: String) -> String:
+	return paper.get_basename()
+
+
+## Picture [param image] kept for [param paper] as the one of the piece called [param title]: [param line] what more there is to
+## say of it, [param facts] its numbers, `{what: how much}`. "" once it is, else why not.
+static func add(paper: String, image: Image, title: String, line: String, facts := {}, from := {}) -> String:
+	if not FileAccess.file_exists(paper):
+		return "There is no paper at %s." % paper
+	if image == null or image.is_empty():
+		return "There is no picture to keep yet."
+	var kept := _fitted(image)
+	var to := folder_of(paper).path_join("%03d_%s.webp" % [next_number(paper), slug(title)])
+	var why := Files.save_image(kept, to, 0.9)
+	if not why.is_empty():
+		return why
+	var pieces := put(pieces_of(paper), {"title": title, "line": line, "file": to.get_file(), "facts": facts}.merged(
+		{"from": from} if not from.is_empty() else {}))
+	why = Files.write_json(folder_of(paper).path_join(KEPT), {"pieces": pieces})
+	return why if not why.is_empty() else write(paper)
+
+
+static func _fitted(image: Image) -> Image:
+	var kept := image.duplicate() as Image
+	var by := float(MOST_SIDE) / maxf(kept.get_width(), kept.get_height())
+	if by < 1.0:
+		kept.resize(roundi(kept.get_width() * by), roundi(kept.get_height() * by), Image.INTERPOLATE_LANCZOS)
+	return kept
+
+
+## The piece called [param title] of [param paper] as it is now: [param image] in the place of its picture, under the same name
+## (null leaves it), and its numbers, [param facts]. What is said of it stands. "" once it is, else why not.
+static func again(paper: String, title: String, image: Image, facts: Dictionary) -> String:
+	var pieces := pieces_of(paper)
+	for p in pieces:
+		if String(p["title"]) != title:
+			continue
+		var why := Files.save_image(_fitted(image), folder_of(paper).path_join(String(p["file"])), 0.9) if image != null else ""
+		p["facts"] = facts
+		why = why if not why.is_empty() else Files.write_json(folder_of(paper).path_join(KEPT), {"pieces": pieces})
+		return why if not why.is_empty() else write(paper)
+	return "The paper has no picture of %s." % title
+
+
+## How far apart two pictures are to the eye, 0 the same to 1: the mean difference of them seen small, where grain and the edge of
+## a leaf are nothing.
+static func apart(a: Image, b: Image) -> float:
+	if a == null or b == null or a.is_empty() or b.is_empty():
+		return 1.0
+	var seen: Array[PackedByteArray] = []
+	for i: Image in [a, b]:
+		var small := i.duplicate() as Image
+		if small.is_compressed():
+			small.decompress()
+		small.convert(Image.FORMAT_RGB8)
+		small.resize(48, 48, Image.INTERPOLATE_LANCZOS)
+		seen.append(small.get_data())
+	var sum := 0.0
+	for i in seen[0].size():
+		sum += absi(seen[0][i] - seen[1][i])
+	return sum / (255.0 * seen[0].size())
+
+
+## Paper [param paper]'s blocks written again from what is kept of it. "" once they are, else why not.
+static func write(paper: String) -> String:
+	return Files.write_text(paper, with(FileAccess.get_file_as_string(paper), folder_of(paper).get_file(), pieces_of(paper)))
+
+
+## The number after the last a picture of [param paper] has.
+static func next_number(paper: String) -> int:
+	var last := 0
+	var at := ProjectSettings.globalize_path(folder_of(paper))
+	for f in DirAccess.get_files_at(at) if DirAccess.dir_exists_absolute(at) else PackedStringArray():
+		last = maxi(last, f.get_slice("_", 0).to_int())
+	return last + 1
+
+
+## The pieces [param paper] has a picture of, first to last: `{title, line, file, facts}` each.
+static func pieces_of(paper: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var at := folder_of(paper).path_join(KEPT)
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(at)) if FileAccess.file_exists(at) else null
+	if got is Dictionary and (got as Dictionary).get("pieces") is Array:
+		for e: Variant in (got as Dictionary)["pieces"]:
+			if e is Dictionary:
+				out.append(e as Dictionary)
+	return out
+
+
+## [param pieces] with [param piece] in the place of the one of its title, last where there is none.
+static func put(pieces: Array[Dictionary], piece: Dictionary) -> Array[Dictionary]:
+	var out := pieces.duplicate()
+	for i in out.size():
+		if String(out[i]["title"]) == String(piece["title"]):
+			out[i] = piece
+			return out
+	out.append(piece)
+	return out
+
+
+## Paper [param text] showing [param pieces], their files in [param folder]: the latest where it asks for them, the rest at its
+## foot - put there, the first time there are any. A paper that asks for no latest has every one at its foot.
+static func with(text: String, folder: String, pieces: Array[Dictionary]) -> String:
+	var asks := text.contains(LATEST_FROM) and text.contains(LATEST_TO)
+	var cut := maxi(pieces.size() - LATEST, 0) if asks else pieces.size()
+	var out := text
+	if asks:
+		out = _between(out, LATEST_FROM, LATEST_TO, _latest(_newest_first(pieces.slice(cut)), folder))
+	var foot := _foot(_newest_first(pieces.slice(0, cut)), folder)
+	if out.contains(FROM) and out.contains(TO):
+		return _between(out, FROM, TO, foot)
+	return out if foot.is_empty() else "%s\n\n%s\n\n%s\n\n%s\n" % [out.strip_edges(false, true), FROM, foot, TO]
+
+
+static func _newest_first(pieces: Array[Dictionary]) -> Array[Dictionary]:
+	var out := pieces.duplicate()
+	out.reverse()
+	return out
+
+
+static func _between(text: String, from: String, to: String, what: String) -> String:
+	var a := text.find(from) + from.length()
+	return text.substr(0, a) + ("\n\n%s\n\n" % what if not what.is_empty() else "\n") + text.substr(text.find(to, a))
+
+
+# The latest side by side, a row of them and a row for each thing any of them has a number of.
+static func _latest(pieces: Array[Dictionary], folder: String) -> String:
+	if pieces.is_empty():
+		return ""
+	var rows: Array[PackedStringArray] = [PackedStringArray([""]), PackedStringArray(), PackedStringArray([""]),
+		PackedStringArray([""])]
+	var whats := PackedStringArray()
+	for p in pieces:
+		for what: String in p.get("facts", {}):
+			if not whats.has(what):
+				whats.append(what)
+		rows[0].append(_cell(String(p["title"])))
+		rows[2].append(_picture(p, folder, roundi(LATEST_WIDE * (1.0 - LATEST_STEP * (rows[2].size() - 1)))))
+		rows[3].append(_cell(String(p["line"])))
+	for _i in pieces.size() + 1:
+		rows[1].append("---")
+	for what in whats:
+		var row := PackedStringArray([what])
+		for p in pieces:
+			row.append(_cell(String((p.get("facts", {}) as Dictionary).get(what, ""))))
+		rows.append(row)
+	return _table(rows)
+
+
+# The rest, some to a row, under a heading of their own.
+static func _foot(pieces: Array[Dictionary], folder: String) -> String:
+	if pieces.is_empty():
+		return ""
+	var wide := mini(pieces.size(), ACROSS)
+	var rows: Array[PackedStringArray] = [PackedStringArray(), PackedStringArray()]
+	for _i in wide:
+		rows[0].append("")
+		rows[1].append("---")
+	for at in range(0, pieces.size(), ACROSS):
+		var row := PackedStringArray()
+		for i in wide:
+			var p: Dictionary = pieces[at + i] if at + i < pieces.size() else {}
+			row.append("" if p.is_empty() else "%s<br>**%s**<br>%s" % [_picture(p, folder, FOOT_WIDE), _cell(String(p["title"])),
+				_cell(String(p["line"]))])
+		rows.append(row)
+	return HEADING + "\n\n" + _table(rows)
+
+
+static func _picture(p: Dictionary, folder: String, wide: int) -> String:
+	var at := folder.path_join(String(p["file"]))
+	return "<a href=\"%s\"><img src=\"%s\" width=\"%d\" alt=\"%s\"></a>" \
+		% [at, at, wide, String(p["title"]).xml_escape(true).replace("|", "/")]
+
+
+static func _cell(text: String) -> String:
+	return text.replace("\n", " ").replace("|", "\\|")
+
+
+static func _table(rows: Array[PackedStringArray]) -> String:
+	var lines := PackedStringArray()
+	for r in rows:
+		lines.append("| %s |" % " | ".join(r))
+	return "\n".join(lines)
+
+
+## What is pictured for [param paper], first to last: `{path, title, line, facts}` each.
+static func shown(paper: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in pieces_of(paper):
+		out.append({"path": folder_of(paper).path_join(String(p["file"])), "title": p["title"], "line": p["line"],
+			"facts": p.get("facts", {})})
+	return out
+
+
+static func slug(title: String) -> String:
+	var out := ""
+	for c in title.to_lower():
+		out += c if c >= "a" and c <= "z" or c >= "0" and c <= "9" else "_"
+	while out.contains("__"):
+		out = out.replace("__", "_")
+	return out.trim_prefix("_").trim_suffix("_").left(48)
+
+
+## How much there is to see in [param image], 0 to 1: light and dark both in it, many colors, and something everywhere one looks;
+## a black frame, a blank sky and one blown out are little.
+static func graded(image: Image) -> float:
+	if image == null or image.is_empty():
+		return 0.0
+	var small := image.duplicate() as Image
+	small.convert(Image.FORMAT_RGB8)
+	small.resize(32, 32, Image.INTERPOLATE_BILINEAR)
+	var lit := PackedFloat32Array()
+	var mean := 0.0
+	var colors := Vector2.ZERO
+	var strong := 0.0
+	for y in 32:
+		for x in 32:
+			var c := small.get_pixel(x, y)
+			var l := c.get_luminance()
+			lit.append(l)
+			mean += l / 1024.0
+			colors += Vector2(cos(c.h * TAU), sin(c.h * TAU)) * c.s / 1024.0
+			strong += c.s / 1024.0
+	var spread := 0.0
+	var full := 0
+	for j in 8:
+		for i in 8:
+			var lo := 1.0
+			var hi := 0.0
+			for k in 16:
+				var l := lit[(j * 4 + k / 4) * 32 + i * 4 + k % 4]
+				lo = minf(lo, l)
+				hi = maxf(hi, l)
+			full += 1 if hi - lo > 0.04 else 0
+	for l in lit:
+		spread += (l - mean) * (l - mean) / 1024.0
+	var exposed := smoothstep(0.03, 0.2, mean) * (1.0 - smoothstep(0.7, 0.95, mean))
+	return exposed \
+		* (0.35 * minf(sqrt(spread) / 0.25, 1.0) + 0.4 * float(full) / 64.0 + 0.25
+		* clampf((strong - colors.length()) / 0.2, 0.0, 1.0))

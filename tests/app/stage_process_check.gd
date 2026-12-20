@@ -5,6 +5,7 @@ extends "res://tests/probe_case.gd"
 ##
 ## - the note's picture is shown, in the room the window has for it, and none of it is drawn here (no stage, no show attached);
 ## - Play, Pause, a seek and Stop are shown as done the moment they are pressed, and the stage does them;
+## - told that nobody sees it, the stage draws seldom, and all it can once told again;
 ## - the stage frozen (its process stopped), the window's frames go on, a press is still answered at once and it is said to be
 ##   busy; let go of, another takes its place and goes on from where the show was;
 ## - the note closed and opened again is shown again by the same stage;
@@ -75,6 +76,16 @@ func _run() -> void:
 	Spectrum.transport_play()
 	await _until(func() -> bool: return bool(front.state["playing"]) and float(front.state["position"]) > 22.0, 10.0)
 
+	# for a window nobody sees: drawn seldom, and then as before
+	front.seldom(true)
+	await get_tree().create_timer(1.0).timeout
+	var few := await _pictures(front, 2.0)
+	front.seldom(false)
+	await get_tree().create_timer(1.0).timeout
+	var many := await _pictures(front, 2.0)
+	_ok(few >= 1 and few <= 8 and many > few * 2, "told to, it draws seldom, and all it can again (%d, then %d in 2 s)"
+		% [few, many])
+
 	# frozen
 	var was := front.stage_pid
 	# (what a frame takes on this machine as it is now, with nothing wrong: a busy one's are long by themselves)
@@ -122,6 +133,17 @@ func _run() -> void:
 		"CONTROL: ...and the show is drawn in this process")
 	print("stage_process_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+# The different pictures shown in [param seconds].
+func _pictures(front: StageFront, seconds: float) -> int:
+	var seen := {}
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(seconds * 1000.0):
+		await get_tree().process_frame
+		if front.texture != null:
+			seen[hash(front.texture.get_image().get_data())] = true
+	return seen.size()
 
 
 func _until(so: Callable, most: float) -> bool:

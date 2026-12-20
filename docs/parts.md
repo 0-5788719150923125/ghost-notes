@@ -5,7 +5,19 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (64 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (68 parts)
+
+## `bare` - Nothing of its own
+
+_A black frame with no scenes cut, for what is laid over it: the note's videos and its words._
+
+BarePart - a format with nothing of its own in the frame: black, and no scenes cut, for what is laid over it - the note's videos (`FilmOver`) and its words. The show's fades are the Director's.
+
+Test: tests/show/film_over_check.gd.
+
+Named by: `video`.
+
+Source: [src/world/bare_part.gd](../src/world/bare_part.gd)
 
 ## `brought` - What the show brings
 
@@ -523,7 +535,7 @@ WHERE THE WORLD GOES ON PAST WHAT STANDS (`DistributedPart.world_reach`, a land 
 
 WHERE THE STORY MOVES to other people (`ShowFeed.story`) the eye takes a turn over their part of the place (`Cameras.story_turns`, `at_place`); a story that stays put is seen by the cameras' own turns alone.
 
-A camera takes over from the one before it by its Transition over its Transition over (`seen`): dissolving, the shot before drawn by a camera of its own in the same world and laid over the stage, fading (`OVER_LAYER`; drawn only while it shows); flown there; or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
+A camera takes over from the one before it by its Transition over its Transition over (`seen`): dissolving, the shot before drawn by a camera of its own in the same world and laid over the stage, fading (`OVER_LAYER`; drawn only while it shows); flown there in one unbroken move past what stands between (`EyeFlight`, `flown`); or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
 
 A pure function of show time (`seen`): a render, a scrub and the live show see one shot at one moment. Which district and which street, and how far either way a turn is drawn, are the episode's number's - each entry taken once as the list, the show's length, the number or the streets change (`taken`), never by name in a frame.
 
@@ -611,6 +623,46 @@ Test: tests/world/cumulus_unit.gd.
 Named by: `city`.
 
 Source: [src/world/cumulus_part.gd](../src/world/cumulus_part.gd)
+
+## `cloudscape` - Cloudscape
+
+_Whole skies of cloud over the world, one to each Cloudscape of the Environment: heaps, towers kilometers tall, decks and high ice, each at its own scale out to the horizon, lit by the sky's own sun._
+
+CloudscapePart - the skies of cloud over a format's world (`Cloudscape`), one to each Cloudscape in use on the Environment card: or, where the card has none, to each its episode names (`seen.skies`, handed by `what_stands`): each a quad that is the whole frame, the highest drawn first and all of them behind the fog that lies over the land, lit as the sky of the moment is (asked as `sky_now`; none is drawn with no sky). They go with the format's wind where one blows, as much faster as they are higher, and by their own `drift`: where they are follows from the show's clock alone.
+
+Their noise is made once, on a worker while the show goes on - or at once where a render waits for what it draws.
+
+Test: tests/world/cloudscape_unit.gd.
+
+Named by: `city`.
+
+Source: [src/world/cloudscape_part.gd](../src/world/cloudscape_part.gd)
+
+## `sun_air` - Sun rays and rainbows
+
+_What the sun does in the air, as the Environment's Sun rays and Rainbow say: shafts through gaps in the clouds, open from the sky's own sun, and bows standing opposite it._
+
+SunAirPart - the sun's rays and the rainbows in the air over a format's world (`SunAir`), as the Environment card's Sun rays and Rainbow say: one quad that is the whole frame, its light added over the clouds and the fog, its sun the sky's of the moment (asked as `sky_now`; nothing with no sky, or over a world bent onto a ribbon). Where the card has neither, they are what the episode says (`seen.sun_rays`, `seen.rainbow`, handed by `what_stands`). The gaps go with the format's wind.
+
+Test: tests/world/sun_air_unit.gd.
+
+Named by: `city`.
+
+Source: [src/world/sun_air_part.gd](../src/world/sun_air_part.gd)
+
+## `falling` - Rain and snow
+
+_Rain and snow round the world's eye at every distance at once, as the Environment's Rain and snow, the episode's air or the stretch of weather it is in says: drops close by, the air full of them over the streets, curtains far off._
+
+FallingPart - rain and snow round a format's eye at every distance at once (`Falling`): what the Environment card's Rain and snow says, else what its episode's air gives (a field's `falling`, handed by `what_stands`), and, over a world with stretches of weather (`Climes`), what comes down in the stretch the eye is in. It thickens as a shower of the world's weather passes, leans and goes with its one wind, and is lit as the sky of the moment is.
+
+What a band's clouds shed under them is seen from outside by `CumulusBand`'s columns; this is being in it.
+
+Test: tests/world/falling_unit.gd.
+
+Named by: `city`.
+
+Source: [src/world/falling_part.gd](../src/world/falling_part.gd)
 
 ## `fireworks` - Fireworks
 

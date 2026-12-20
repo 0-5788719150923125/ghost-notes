@@ -1,10 +1,11 @@
 extends Node
 
-## TikTokPage - TikTok's own upload page, filled for the author: opened in ghost's browser window ([WebWindow], its sign-in kept
-## from launch to launch), the video given to it, the caption typed and the AI-generated label turned on. THE AUTHOR PRESSES
-## POST, after looking it over and picking who sees it; nothing here ever does, and a question TikTok asks (a captcha, a code)
-## is the author's to answer in the window. THE AUTHOR SIGNS IN BY HAND, in a window ghost cannot read, and closes it
-## ([method WebWindow.by_hand]): Google, and others TikTok signs in through, refuse a browser a program speaks to.
+## TikTokPage - TikTok's own upload page, filled for the author: opened in ghost's browser ([Browsing]'s profile, by [WebWindow]:
+## signed in to TikTok in any window of it, the author is signed in here), the video given to it, the caption typed and the
+## AI-generated label turned on. THE AUTHOR PRESSES POST, after looking it over and picking who sees it; nothing here ever does,
+## and a question TikTok asks (a captcha, a code) is the author's to answer in the window. THE AUTHOR SIGNS IN BY HAND, in a
+## window ghost cannot read, and closes it ([method WebWindow.by_hand]): Google, and others TikTok signs in through, refuse a
+## browser a program speaks to.
 ##
 ##   var res: Dictionary = await page.fill(file, caption, true)    # {missed: [...]}, or {error}
 ##   page.posted                                                   # emitted once the author has posted it
@@ -59,7 +60,7 @@ var _stop := false
 
 
 func _ready() -> void:
-	_window = WebWindow.new(_folder().path_join("browser"))
+	_window = WebWindow.new(Browsing.profile)
 	add_child(_window)
 
 
@@ -80,7 +81,7 @@ static func has_browser() -> bool:
 
 # --- the sign-in ---------------------------------------------------------------------------------
 
-## Where the profile and what is known of its sign-in are kept, beside the account's (TikTok's `root`, which sets it).
+## Where what is known of the sign-in is kept, beside the account's (TikTok's `root`, which sets it).
 static var folder := "user://tiktok"
 
 
@@ -100,20 +101,34 @@ func signing() -> bool:
 	return _window != null and _window.in_hand()
 
 
-## Open the page for the author to sign in and, once they have closed it, look whether they did: "" then, else why not.
+## Is it waiting for the author to close a browser window of theirs, before it can go on?
+func held_up() -> bool:
+	return _window != null and _window.held_up
+
+
+## The sign-in there already, else the page opened for the author to sign in and, once they have closed it, a look whether they
+## did: "" then, else why not.
 func sign_in() -> String:
 	_stop = false
+	var held := await _window.held_until(COOKIE, address)
+	if held != 0.0:
+		_keep(held)
+		return ""
+	if _stop:
+		return "stopped"
 	var err := await _open_signed(true)
 	await _window.close()
 	return err
 
 
-## Forget the sign-in: the browser's whole profile goes.
+## Forget the sign-in: TikTok's goes from the browser, and every other site's stays.
 func sign_out() -> void:
 	_watching = false
 	_window.let_go()
-	await _window.close()
-	Files.remove_tree(_folder().path_join("browser"))
+	var err := await _window.forget(address)
+	if not err.is_empty():
+		print("ghost: TikTok - still signed in on its page: " + err)
+		return
 	Files.remove(_folder().path_join("page.json"))
 	print("ghost: TikTok - signed out of its page")
 
@@ -125,14 +140,19 @@ func stop() -> void:
 
 
 ## The page opened for ghost to fill, the author signed in and it ready for a file: "" then, else why not. They sign in by hand
-## first where [param ask], or where the profile holds no sign-in.
+## first where the browser holds no sign-in; [param ask]: it was looked for and is not there.
 func _open_signed(ask: bool) -> String:
-	if ask or until() == 0.0:
-		ask = true
+	if not ask and until() == 0.0:
+		ask = await _window.held_until(COOKIE, address) == 0.0
+		if _stop:
+			return "stopped"
+	if ask:
 		var err := await _window.by_hand(address)
 		if not err.is_empty() or _stop:
 			return "stopped" if _stop else err
-	var opened := await _window.open(address)
+	# (shown inside the app where it has a place for pages, else in a window)
+	var inside := Browsing.page_shown.is_valid()
+	var opened := await _window.open(address, inside)
 	if not opened.is_empty():
 		return opened
 	if await _window.cookie_until(COOKIE, address) == 0.0:
@@ -205,6 +225,8 @@ func fill(file: String, caption: String, aigc: bool) -> Dictionary:
 		return {"error": "its window was closed"}
 	await _window.run(_WATCH)
 	await _window.show_page()
+	if Browsing.page_shown.is_valid():
+		Browsing.page_shown.call(_window)
 	_watch()
 	return {"missed": missed}
 

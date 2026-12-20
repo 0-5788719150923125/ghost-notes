@@ -65,6 +65,14 @@ member, `on` the things of another or `along` its streets, in saturated colors, 
 on the thing by its designer. Lamps along a street that people hung by hand are few and uneven - `gaps` and `stray` of `along` - so
 each is seen by itself; a row without a gap is a runway.
 
+WHAT GROWS GATHERS: trees, scrub and reeds stand thick together with open ground between, so let their `keep` read `gather` and
+their kind `stand`, the same for every row that grows. Ground nobody uses belongs to the country round about: its woods, its rock
+standing out of the ground, the gullies between.
+
+WHAT NOBODY SET OUT NEVER LIES IN A LINE: rocks off a coast, boulders under a cliff, reeds on a bank. Laid `along`, they take `bunches`
+and `stray`, so that most of the line is bare and what is there lies every way off it. Most are small and very few large:
+`lerp(3, 26, r2*r2*r2)`, never an even draw.
+
 HOW MANY: a city of one tile holds up to 40000 copies in all, a row of buildings 1000 to 15000, of lights up to 20000. A
 village is a few hundred houses at the most, and its fences, hedges and trees far more than its houses. In a world of many
 tiles a row over the tiles is thinned far off by itself: 10000 to 40000 a row, 100000 in all.
@@ -74,7 +82,8 @@ WHAT IT STANDS ON AND IS SEEN THROUGH: how far the world goes, the land under it
 about. With a land, the place needs no ground row; without one, its ground is a row of its own, laid `one`.
 
 WHAT IT SOUNDS LIKE: the place is heard as well as seen - a field of sounds round the listener the whole episode long.
-Choose the field that suits the place you made (a harbor city its harbor, a wet one its rain), as `heard`, below.
+Choose the field that suits the place you made (a harbor city its harbor, a wet one its rain), as `heard`, below. One wind is a
+room's; open country is hundreds at once, near and far, each rising on its own: a `throng` of `winds`, `rains` or `leaves`.
 
 {{language}}
 
@@ -117,6 +126,9 @@ buildings, then fences and hedges, then trees.
   `keep` leave such ground bare.
 - `tiles` `[nearest, farthest]`, the tiles out its layout is laid over (THE WORLD, below). A row standing `on` or `along`
   another goes wherever that one does, and takes none.
+- `faces`, `{"camera": "<a way of world.passes>", "at": 0.5}`, for the few things seen from one side and made to be: each copy
+  turns its front to where that camera is so far along its way, whatever way its layout has it (a castle's gate to the shot it is
+  the subject of). The law's `turn` is from there.
 - `outside` true hangs its copies on a ribbon's outer face, their tops pointing out (A RIBBON, below).
 - `shadows` true or false (lights: false); `far` meters past which it is not drawn (0 never); `most` its most copies.
 
@@ -138,6 +150,9 @@ from sets, as any thing's. They belong where people do, few and uneven, and only
 - from wall to wall over a street: `across`.
 - on a roof: `on`, `where` the top, with a `room` as wide as the thing is at that `size`, and only what is small beside the roof: a
   vase, a barrel, flowers, a flag. A market stand belongs on the ground.
+- birds at rest: `on` the houses, `where` the `ridge`, its `count` a small flock and its `keep` by `on_own`, so a few roofs
+  have many and most have none; or `on_lines`, along the wires. `birds_roosting` has them look about, go up together, wheel
+  and settle. In a field or a yard, or on the water, the same birds with `birds_feeding`. A real bird is 30 to 90 cm across its wings.
 Cloth moves by itself in the place's one wind, and whatever flies from a pole points downwind: no law turns it.
 
 LINES THROUGH THE AIR (power lines, cables along the walls, strings over a street) are one row of layout `strung`, in a place
@@ -218,8 +233,17 @@ one bank), and `abs(...)` is how near. A row goes `along` one by its key as `of`
 `crossing`, and a `grown` city takes them for its first streets (`roads`) or runs beside them (`follow`).
 A course with a `road` is graded by itself: the land is cut and banked to it, and a hill too high for that has a tunnel through it,
 so lay it where it ought to go and leave the ground to it. Where ways meet there is an open square by itself, as large as they
-ask; no way is left ending in the open, and none is drawn under water, up a cliff or over mountains. A road that should go on over
+ask; no way is left ending in the open, and none is drawn under water, up a cliff or over mountains.
+A COAST is a course with a `sea`, and a bay is a bend of it: take its `through` out along one headland, round its tip, deep in
+to the head of the bay and out round the other, the mouth narrower than the water inside, with a `bend` small enough to keep those turns.
+Put the town and its jetties at the head of it, boats few and gathered near them, a light on a headland. An ocean's coast has a
+`swell` in its land's `water` and deep water at its cliffs' feet, so that it breaks on the headlands and lies quiet inside. A road that should go on over
 water needs a row of bridges laid by `crossing`.
+OPEN WATER IS MOSTLY EMPTY. A bay is water from shore to shore: no rocks in it, no row of them across it. The few stacks a sea leaves
+stand in `bunches` close under the headlands, `only_on` water. Size a rock by what shows over the water, not by how deep it stands:
+`wet` is the depth at its place, so a `lift` of `wet - h*0.35` sets a third of it under, and one 12 m tall stays 12 m. A law
+reads `wet` and `ground` where the layout put the point, before its own `dx` and `dz` move it: send it out from the shore by
+the layout's `side` and `stray`.
 
 ROADS are whole roads along the streets you laid, for a place with traffic: paving, lanes with lines between them, a strip each
 side where vehicles stand, kerbs and pavements. The file's `roads` is one record for all of them, left out where the lanes are
@@ -231,7 +255,8 @@ Make the streets wide enough for what drives there: two ways of one lane with a 
 + `park`) across. What drives is a row laid `along` the streets with a routine that travels, its `lane` and `park` the roads'
 own, so that each keeps to its side and its lane. What stands parked is a row of its own, `along` the same streets with
 `edge` true and its `side` just inside the kerb, most places left empty by its `keep`, and only where the street is
-`wide` enough. Lamps and trees go past the kerb, `edge` true and `side` above 0.
+`wide` enough. Where slow things share a road with quick ones, give the slow members a lower `goes` and the routine `passes`: the
+quick ones come up behind, wait, and go by when the other lane is clear. Lamps and trees go past the kerb, `edge` true and `side` above 0.
 
 ROUTINES are what goes on over and over, the whole episode long, each written once and used by its key. The file's `routines`
 is a list of runs, `{"use": "<a routine>", "of": "<a row's key>", "with": {...}}`: `of` the row whose copies do it (left out by
@@ -244,6 +269,11 @@ The routines there are, each with its own numbers:
 - `{{key}}` ({{does}}): {{what}} {{numbers}}
 {{/each}}
 A few, each with a reason, make a place lived in: what travels needs a row laid `along` the course or the streets it goes by.
+Nobody keeps to a line as if on rails. One more routine on a row that travels, one that steers, has each of its copies pick a point a
+way ahead, go to it by a long easy arc and correct itself from there, a little to one side and then the other and never into who is
+beside it: what a person drives, walks or sails has one, a train has none. One run does for many rows: give each row `labels`, what
+kind of thing it is in words of your own, and write the run `{"use": "<a routine>", "labeled": "<a label>"}` in place of `of`. A
+row's own run goes before its label's.
 
 WHAT A ROW'S COPIES DO BESIDE, each a record on the row itself, left out by every row that only stands there:
 `light`, for the few things whose light falls on what is round them (a torch, a lantern, a fire):
@@ -264,10 +294,15 @@ Each of its `moves`:
 - `{{name}}`: {{what}}
 {{/each}}
 `acts`, for a person or an animal seen near enough to watch, its one member `figure_room`, its law's `size`
-1, or a little over. Run on a row laid `along` the lanes with `people_about` it is a crowd walking, and with `ghost` a crowd of ghosts:
+1, or a little over. Run on a row laid `along` the lanes with `people_about` it is a crowd walking, and with `ghost` a crowd of ghosts.
+A few people on a street say more than a crowd: some alone, some two together (`with`, `company`), seen from down the street and
+coming toward it, the way through there slow and low. Such a row's `people_about` keeps them to the pavement with `edge`:
 {{#each act_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
+Animals are as few, where they would be and seen near: deer in a field at the edge of trees, rabbits in front of them, a squirrel on
+a wall or across a lane as the camera comes (`shown`). A way through to see them goes slow, low and no farther off than 30 m, on ground
+kept clear of bushes. Their law's `size` is 1 too.
 The figures there are:
 {{#each figures}}
 - `{{key}}`: {{blurb}} Does: {{acts}}.
@@ -279,7 +314,8 @@ one with the layout `form`, its copies standing out from it, or in from the wall
 - `{{name}}`: {{what}}
 {{/each}}
 WAYS THROUGH, `world.passes`, where what matters is not seen from over the place: `{"only": true | false, "ways": [...]}`, four to six of
-them, each taking its turn from its `from`. Keep each slow, its path clear of everything that stands, and with one thing to look at:
+them, each taking its turn from its `from`. Keep each slow, its path clear of everything that stands, and with one thing to look at. Two in a row that look at the same thing
+never dissolve into each other, which reads as a jump: the first flies to the second (its `transition`):
 {{#each pass_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
@@ -358,6 +394,35 @@ AIR, `"<a field of air>"`:
 - `{{key}}`: {{label}} - {{blurb}}
 {{/each}}
 
+Or tiers written for this place, each some elements of the air by kind. Fog that should be heavy says the `most` it may hide, 0.6
+to 0.85 (one that does not is thinned under a sky); a morning's lies low over water and in the hollows (`low_fog`, `follows` 0 over a
+sea, 0.7 over land) and thick in its patches. Rain or snow all round the eye is `falling`: `{"what": "rain" | "snow", "amount" 0-1,
+"near", "middle" and "far" 0-1 (drops close by, the air over the streets, curtains closing in), "patches" 0-1}`.
+
+SKIES, `"skies": [...]` beside them in `seen`: whole skies of cloud, each out to the horizon at a scale of its own, hung one behind
+another and lit by the place's own sun. They are the clouds a wide country, a coast or a mountain is seen under; one to three of
+them, unlike in size and height - great towers far off, small heaps low over the land, ice over all. None at night, over a ribbon
+or with no `sky`. Each is `{"shape": "<a kind>", ...}`, the numbers times that kind's own, left out where 1 will do:
+{{#each cloudscapes}}
+- `{{key}}`: {{what}}
+{{/each}}
+{{#each cloudscape_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+
+THE SUN IN THE AIR, two more beside them in `seen`, for a place with a `sky` and a low sun, only where the direction would have
+one. Neither is turned to a camera, so a way of `world.passes` has to look the right way:
+- `"sun_rays": {...}`: god rays through the gaps in the clouds. Seen looking toward the sun (`sun_turn`: 0 is toward +z, 90 toward +x), best
+  behind a tower, a ridge or a thing in the air that cuts them.
+{{#each ray_fields}}
+  - `{{name}}`: {{what}}
+{{/each}}
+- `"rainbow": {...}`: opposite the sun, 42 degrees out from the point its light goes to. Seen with the sun behind the camera, looking some
+  30 to 40 degrees to one side of straight away from it, with the land low in the picture. None with the sun higher than 35.
+{{#each bow_fields}}
+  - `{{name}}`: {{what}}
+{{/each}}
+
 CLOUDS, `"clouds": {...}` beside them in `seen`: billowing clouds stand over the place, high over its roofs, and shade it as they
 pass; on a ribbon they stand over its ground all the way round each loop. Each number left out is drawn for the episode; leave
 `clouds` out where the direction says nothing of them. Left out, they are true ones, some 450 m up and as wide: right over a city, and
@@ -410,10 +475,25 @@ and its colors, "#rrggbb", each left out to be the land's -
 A row with `"aboard": true` stands on the piece: a castle, its yard, its trees. The layout `shelves` lays houses round the crater's
 walls; a `grown` town whose heart is on its floor keeps to its floor, and one with its heart outside keeps out. Nothing is left
 standing across the rim or the edge of a shelf, so make what stands there small enough for it.
+Its edge is worth keeping. Leave turf round what stands there, laid as one of the land's `grounds`, its kind `lawn`, with `"aboard": true`, and an
+`inner` share that makes it a ring; a gravel walk, clipped hedges and springs go on it. Water led to the edge goes over it: a row
+with `"overhangs": true` may stand across an edge, where nothing else does. Keep the solid part of a fall short and let the
+routine `falling_water` carry it on: two dozen slim pieces of the same water at its foot, each thinning away as it falls.
+`grounds`, ground people have made, up to {{grounds_most}} of them: a yard, a square, a lawn, a walk round a court -
+{{#each ground_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+each a `ground` of these:
+{{#each ground_kinds}}
+- `{{key}}`: {{what}}
+{{/each}}
 `beyond`, a second land risen behind the first, in a world of tiles: a `shape` and
 {{#each land_beyond}}
 - `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
 {{/each}}
+Mountains on a horizon are few and far larger than anything near: `massifs`, its `size` twice its `height` or more, and `summit`, `[x, z]`, where the
+greatest of them stands - aside of the thing your best shot looks at, not behind it. Give the land a `reach` past their far side, and
+`high_from` about half their height.
 `paint`, what the ground is colored with: its colors, each "#rrggbb" and each left out where there is none of it -
 {{#each land_colors}}
 - `{{name}}`: {{what}}
@@ -476,6 +556,10 @@ world.scale: left out - how many true meters one meter of the model stands for, 
 # toy
 
 {{row}}: its law says nothing of how large its copies are in life - give it `h` (meters), or `w`, `h` and `d`
+
+# left_out
+
+`{{key}}` ({{words}}) stands nowhere: the plan had it made for this place, so give it a row of its own, or a share of one
 
 # wrong
 

@@ -70,6 +70,8 @@ var _cr: Array = []               # the creatures heard: [{c, ci, bodies, next_k
 var _gains := {}
 # each part's tone, as a ratio (its `tone`): what its bands', eddies' and bubbles' frequencies are moved by
 var _tones := {}
+# what is heard for some of the show only ([method Soundscape.span_gain]): layer -> its part, its volume, its bands and eddies
+var _spans := {}
 var _making := ""                 # the layer whose bands and bubbles are being made now
 var _layers := {}                 # each part's layers heard, by part: the keys of their states (the first is the part's own name)
 var _order: Array = []            # every layer heard, in the order the set hears its parts
@@ -259,6 +261,8 @@ func _setup() -> void:
 			var key := layer(part, i)
 			_making = key
 			var st := {"r": r}
+			var bands_had := kit.bands.size()
+			var eddies_had := kit.eddies.size()
 			match String(r["play"]):
 				"rush":
 					_make_rush(st, r, x)
@@ -270,6 +274,8 @@ func _setup() -> void:
 					_make_fire(st, r, x)
 				"babble":
 					_make_stream(st, r, x)
+				"throng":
+					_make_throng(st, r, x)
 				"drips":
 					_make_drips(st, r, x)
 				"creaks":
@@ -287,6 +293,9 @@ func _setup() -> void:
 				_:
 					push_error("SynthPlace: the part '%s' is played by '%s', which plays no place" % [part, String(r["play"])])
 					continue
+			if x is Dictionary and ((x as Dictionary).has("starts") or (x as Dictionary).has("lasts")):
+				_spans[key] = {"x": x, "gain": float(_gains.get(key, 1.0)),
+					"rung": kit.bands.slice(bands_had) + kit.eddies.slice(eddies_had)}
 			_state[key] = st
 			keys.append(key)
 		if not keys.is_empty():
@@ -303,6 +312,8 @@ func _block() -> void:
 	var dt := float(Soundscape.CR) / _sr
 	kit.begin()
 	_air(t, dt)
+	for key: String in _spans:
+		_follow_span(key, t)
 	for key: Variant in _order:
 		var st: Dictionary = _state[key]
 		_making = key
@@ -320,6 +331,8 @@ func _block() -> void:
 				_fire(st, r, t, dt)
 			"babble":
 				_stream(st, r, dt)
+			"throng":
+				_throng(st, r, dt)
 			"drips":
 				_drips(st, r, t, dt)
 			"creaks":
@@ -373,6 +386,18 @@ func _block() -> void:
 	# On a worker, a breath now and then: GDScript calls in a tight worker loop can starve the main thread (Format.breathe).
 	if (_n / Soundscape.CR) % 16 == 0 and OS.get_thread_caller_id() != OS.get_main_thread_id():
 		OS.delay_usec(0)
+
+
+## Layer [param key] as loud as it is heard at [param t]: its volume by its span, on all it sounds through.
+func _follow_span(key: String, t: float) -> void:
+	var s: Dictionary = _spans[key]
+	var g := float(s["gain"]) * Soundscape.span_gain(s["x"], t)
+	_gains[key] = g
+	for b: Variant in s["rung"]:
+		if b is BlockVoices.Band:
+			(b as BlockVoices.Band).vol = g
+		else:
+			(b as BlockVoices.Eddy).vol = g
 
 
 ## The wind heard at [param t]: the table's plan, with the quick turbulence real air has over it (the plan's breeze and gusts are
@@ -1030,6 +1055,61 @@ func _stream(st: Dictionary, r: Dictionary, dt: float) -> void:
 # --- what drips and what gives ---------------------------------------------------------------------
 
 
+## Hundreds of one thing at once ([constant Soundscape.THRONGS]): so many of them told apart as an ear can ([method voices_of]),
+## each at a depth between its nearest and its farthest, a side, a pitch and a swell of its own.
+func _make_throng(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
+	var many := float(x["many"])
+	var n := voices_of(r, many)
+	var bands: Array = []
+	var voices: Array = []
+	var thin := int(r["thin"])
+	for k in n:
+		var moans := thin > 0 and k % thin == thin - 1
+		var deep := (float(k) + _rand()) / float(n)
+		var high := _rand()
+		var b := _band(int(r["src"]), int(r["mode"]), 400.0, float(r["moan_q"]) if moans else float(r["q"]), false)
+		bands.append(b)
+		voices.append({"b": b, "deep": deep, "hz": exp(lerpf(log(float(r["hz"][0])), log(float(r["hz"][1])), high)),
+			"side": _range(-1.0, 1.0), "moans": moans, "swell": _drawn(r["swell"]), "to": _rand(), "at": _rand(),
+				"slow": _rand()})
+	st.merge({"voices": voices, "size": float(x["size"]), "far": float(x["distance"]), "share": many / float(n),
+		"loud": pow(many / 8.0, float(r["more"])) / sqrt(float(n))})
+	_place(st, x, bands)
+
+
+## How many of [param many] are told apart, as recipe [param r] says.
+static func voices_of(r: Dictionary, many: float) -> int:
+	return clampi(roundi(float(r["voices"][0]) + float(r["voices"][1]) * log(maxf(many, 1.0)) / log(2.0)), 2,
+		mini(int(r["most"]), maxi(int(many), 2)))
+
+
+func _throng(st: Dictionary, r: Dictionary, dt: float) -> void:
+	var size := float(st["size"])
+	var far := float(st["far"])
+	# (many standing for one swell apart from each other, so the more each stands for the less it is heard to)
+	var deep := float(r["deep"]) / (1.0 + float(r["steady"]) * log(maxf(float(st["share"]), 1.0)))
+	var loud := float(r["level"]) * float(r["gain"]) * float(st["loud"]) * (0.25 + 0.75 * size) * (1.0 + 0.35 * _gust)
+	for v: Dictionary in st["voices"]:
+		# a swell of its own: toward a level it draws, eased twice, another drawn each time it is nearly there
+		var u := 1.0 - exp(-dt * 4.0 / float(v["swell"]))
+		v["slow"] = float(v["slow"]) + (float(v["to"]) - float(v["slow"])) * u
+		v["at"] = float(v["at"]) + (float(v["slow"]) - float(v["at"])) * u
+		if absf(float(v["to"]) - float(v["slow"])) < 0.06:
+			v["to"] = _rand()
+		var off := clampf(far * 0.7 + float(v["deep"]) * 0.6, 0.0, 1.0)
+		var swells := 1.0 - deep + deep * 1.7 * float(v["at"])
+		var g := loud * lerpf(float(r["near"][0]), float(r["near"][1]), off) * swells
+		if bool(v["moans"]):
+			g *= float(r["moan"]) * (0.2 + 1.6 * float(v["at"]) * float(v["at"]))
+		var b: BlockVoices.Band = v["b"]
+		b.fc = float(v["hz"]) * lerpf(float(r["dull"][0]), float(r["dull"][1]), off) * (0.8 + 0.45 * float(v["at"]) + 0.2 * _gust)
+		var ears := _placed(clampf(float(st["side"]) * (1.0 - float(st["spread"])) + float(v["side"]) * float(st["spread"])
+			/ Soundscape.SPREAD,
+			-1.0, 1.0))
+		b.gl = g * ears.x
+		b.gr = g * ears.y
+
+
 func _make_drips(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
 	_place(st, x, [])
 	_bubbled = true
@@ -1253,6 +1333,10 @@ func _make_insects(st: Dictionary, r: Dictionary, i: Dictionary) -> void:
 	var pitch := pow(2.0, (float(i.get("pitch", 0.5)) - 0.5) * float(r["pitch"]))
 	var pace := pow(float(r["pace"]), (float(i.get("pace", 0.5)) - 0.5) * 2.0)
 	st["strength"] = strength
+	# how much of the time each is quiet: how often a cricket rests between its songs, how long a chorus does between its swells
+	# (none told: as its kind's recipe has it)
+	var rests := float(i.get("rests", r["rest_odds"]))
+	st["rests"] = rests
 	if String(r["play"]) == "chirps":
 		_bubbled = true
 		var crickets: Array = []
@@ -1285,7 +1369,8 @@ func _make_insects(st: Dictionary, r: Dictionary, i: Dictionary) -> void:
 			b.am_depth = _drawn(r["depth"])
 			voices.append({"band": b, "ears": _ears(from + _range(-wander, wander), float(r["width"]))})
 		bands.append({"voices": voices, "t": _drawn(r["start"]), "rise": float(r["rise"]) / pace,
-			"hold": _drawn(r["hold"]) / pace, "fall": float(r["fall"]) / pace, "rest": _drawn(r["rest"]) / pace})
+			"hold": _drawn(r["hold"]) / pace, "fall": float(r["fall"]) / pace, "rest": _drawn(r["rest"]) / pace * rests
+				/ float(r["rest_odds"])})
 	st["cicadas"] = bands
 
 
@@ -1296,7 +1381,7 @@ func _chirps(st: Dictionary, r: Dictionary, t: float) -> void:
 		# each sings a while, then rests
 		if t >= float(d["sing"]):
 			d["sing"] = t + _drawn(r["sings"])
-			d["rest_until"] = t + (_drawn(r["rest"]) if _rand() < float(r["rest_odds"]) else 0.0)
+			d["rest_until"] = t + (_drawn(r["rest"]) if _rand() < float(st["rests"]) else 0.0)
 		if t < float(d.get("rest_until", 0.0)):
 			continue
 		if t >= float(d["next"]):
@@ -1339,7 +1424,7 @@ func _chorus(st: Dictionary, r: Dictionary, t: float) -> void:
 		elif u > rise + hold + fall + float(d["rest"]):
 			d["t"] = t
 			d["hold"] = _drawn(r["hold"])
-			d["rest"] = _drawn(r["rest"])
+			d["rest"] = _drawn(r["rest"]) * float(st["rests"]) / float(r["rest_odds"])
 		var voices: Array = d["voices"]
 		var gg := float(r["level"]) * strength * g / sqrt(float(voices.size()))
 		for v: Variant in voices:
@@ -1448,6 +1533,8 @@ func _creatures_block(t: float, dt: float) -> void:
 			q.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
 		while not q.is_empty() and float((q[0] as Dictionary)["t"]) < t + dt:
 			var e: Dictionary = q.pop_front()
+			if Soundscape.span_gain(c, float(e["t"])) < 0.5:
+				continue
 			if float(e["t"]) + float(e["dur"]) > t and kit.calls.size() < Soundscape.MAX_CALLS:
 				kit.calls.append(_voice_of(c, (cd["bodies"] as Array)[int(e["body"])], e))
 	kit.run_calls(_n)

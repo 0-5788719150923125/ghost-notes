@@ -12,7 +12,7 @@ extends SceneTree
 ## - The model and level the picker holds reach each CLI in its own flags, and a CLI's "Default" is what its
 ##   writer's picker says (Claude: Opus); control: the same run with them set. Grok, which reads no stdin,
 ##   is handed its prompt file and the id a fresh run takes.
-## - The stream: recorded output (tests/fixtures/assistant/) through progress, session id, final text and
+## - The stream: recorded output (tests/fixtures/assistant/) through what was said and done, session id, final text and
 ##   usage. Each backend's stream read with the other backend's rules must not come out as a clean result.
 ## - The tail: the Assistant reads a run's stream while it is written, from a byte offset (lines_since).
 ##   Two reads of one growing file, with non-ASCII text before the cut: the second sees the line finished
@@ -49,6 +49,12 @@ func _check(ok: bool, msg: String) -> void:
 	print(("   ok   " if ok else "   FAIL ") + msg)
 	if not ok:
 		_fails.append(msg)
+
+
+# The one step event [param e] holds, as "kind: words"; "" for none.
+func _step(key: String, e: Dictionary) -> String:
+	var s := B.steps(key, e)
+	return "%s: %s" % [s[0]["kind"], s[0]["text"]] if s.size() == 1 else ""
 
 
 func _events(name: String) -> Array:
@@ -157,9 +163,9 @@ func _claude_stream() -> void:
 	var ev := _events("claude_run.jsonl")
 	_check(B.session_of("claude_cli", ev[0]) == "5b1c0e2a-1111-4222-8333-944455556666",
 		"session id from the init event")
-	_check(B.describe("claude_cli", ev[1]) == "Read  CLAUDE.md", "tool use -> progress")
-	_check(B.describe("claude_cli", ev[3]) == "Fixed the fade in comic.gd.", "text -> progress")
-	_check(B.describe("claude_cli", ev[2]) == "", "tool results are not shown")
+	_check(_step("claude_cli", ev[1]) == "read: Reading CLAUDE.md", "a tool used is something done")
+	_check(_step("claude_cli", ev[3]) == "said: Fixed the fade in comic.gd.", "its words are said")
+	_check(_step("claude_cli", ev[2]) == "answered: ", "a tool's result is only that it answered")
 	var r: Dictionary = B.result("claude_cli", ev)
 	_check(bool(r.ok) and String(r.response) == "Fixed the fade in comic.gd.", "final result read")
 	_check(is_equal_approx(float(r.cost_usd), 0.4213) and String(r.usage) == "$0.421",
@@ -196,7 +202,7 @@ func _tail() -> void:
 	f.close()
 	var one: Dictionary = B.lines_since(path, 0)
 	var got: PackedStringArray = one.lines
-	_check(got.size() == 3 and B.describe("claude_cli", B.json_object(got[2])) == said,
+	_check(got.size() == 3 and _step("claude_cli", B.json_object(got[2])) == "said: " + said,
 		"first read: the complete lines, the half-written one held back (%d)" % got.size())
 	var first := (lines[0] + "\n" + lines[1] + "\n" + wide + "\n").to_utf8_buffer().size()
 	_check(int(one.offset) == first, "the offset counts BYTES (%d, want %d)" % [int(one.offset), first])
@@ -206,7 +212,7 @@ func _tail() -> void:
 	f.close()
 	var two: Dictionary = B.lines_since(path, int(one.offset))
 	got = two.lines
-	_check(got.size() == 1 and B.describe("claude_cli", B.json_object(got[0])) == "Fixed the fade in comic.gd.",
+	_check(got.size() == 1 and _step("claude_cli", B.json_object(got[0])) == "said: Fixed the fade in comic.gd.",
 		"second read, from the offset: the line finished since (%d line(s))" % got.size())
 	_check(int(two.offset) == FileAccess.get_file_as_bytes(path).size(), "and the offset is at the end")
 	_check((B.lines_since(path, int(two.offset)).lines as PackedStringArray).is_empty(),
@@ -227,8 +233,8 @@ func _codex_stream() -> void:
 	var tid := "01a0cc10-5ce8-7e32-80fc-003396cd996e"
 	_check(B.session_of("codex_cli", ev[0]) == tid, "thread id from thread.started")
 	_check(B.session_of("codex_cli", ev[2]) == "", "no id from other events")
-	_check(B.describe("codex_cli", ev[3]) == "shell  /bin/bash -lc 'echo hi'", "command -> progress")
-	_check(B.describe("codex_cli", ev[1]) == "", "turn.started is not progress")
+	_check(_step("codex_cli", ev[3]) == "run: Running a command", "a command is something done")
+	_check(_step("codex_cli", ev[1]).is_empty(), "a turn begun is nothing done")
 	var r: Dictionary = B.result("codex_cli", ev)
 	_check(bool(r.ok) and String(r.response) == "ok", "final text is the LAST agent message")
 	_check(String(r.session) == tid, "result carries the thread id")

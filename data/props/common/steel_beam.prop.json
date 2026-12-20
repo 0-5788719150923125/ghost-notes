@@ -1,0 +1,11 @@
+{"line": "A beam of I section along z, 100 long, 10 wide and 10 high as made. Parts, made nearly white: body.",
+	"materials": {"body": {"kind": "metal", "color": "#c9cdd2", "color2": "#6f757c", "polish": 0.5, "wear": 0.12}},
+	"name": "a steel beam",
+	"thing": {"name": "steel beam",
+		"parts": [
+			{"shape": "box", "material": "body", "size": [10.0, 1.6, 100.0], "at": [0.0, 0.0, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0},
+			{"shape": "box", "material": "body", "size": [10.0, 1.6, 100.0], "at": [0.0, 8.4, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0},
+			{"shape": "box", "material": "body", "size": [1.4, 8.0, 100.0], "at": [0.0, 1.0, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0}]}}

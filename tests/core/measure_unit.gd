@@ -26,7 +26,8 @@ func _init() -> void:
 		"words are read as a person writes them")
 	_ok(Measure.read("3 furlongs") == null and Measure.read("tall") == null, "what is no length reads as none")
 	_ok(not Measure.same(1.0e-10, 0.08) and Measure.same(0.1 + 0.2, 0.3), "lengths are told apart by ratio")
-	_ok(not (not is_equal_approx(0.0000001, 0.000001)), "control: the engine's own comparison tells a small one from one ten times it - no")
+	_ok(not (not is_equal_approx(0.0000001, 0.000001)),
+		"control: the engine's own comparison tells a small one from one ten times it - no")
 	_ok(Measure.number(0.018461538461538) == "0.018461538461538" and Measure.number(40.0) == "40",
 		"a number is written with every figure it has")
 	_ok(Measure.same(Measure.at(Measure.along(3.0, 0.01, 1000.0), 0.01, 1000.0), 3.0) and Measure.along(0.0, 0.01, 10.0) == 0.0,

@@ -353,17 +353,20 @@ func _seek_to(x: float) -> void:
 func _rail() -> Rect2:
 	var vp := _root.get_viewport_rect().size
 	var margin := maxf(40.0, vp.x * 0.06)
-	# Clear of an open side panel: the bar starts to the right of it and has the whole width back when
-	# the panel is hidden.
+	# Clear of an open side panel: the bar lies beside it and has the whole width back when the panel is hidden. Time runs left
+	# to right whichever side that is.
 	var left := margin
+	var right := margin
 	for n in get_tree().get_nodes_in_group(SidePanel.GROUP):
 		var c := n as Control
 		if c != null and c.is_visible_in_tree():
 			var r := c.get_global_rect()
 			if r.position.x < vp.x * 0.5:
 				left = maxf(left, r.end.x + 24.0)
+			else:
+				right = maxf(right, vp.x - r.position.x + 24.0)
 	left += 3.0 * (BTN + GAP)
-	return Rect2(Vector2(left, vp.y - PAD), Vector2(maxf(10.0, vp.x - margin - left), BAR_H))
+	return Rect2(Vector2(left, vp.y - PAD), Vector2(maxf(10.0, vp.x - right - left), BAR_H))
 
 
 class Painter:

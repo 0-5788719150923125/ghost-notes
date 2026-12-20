@@ -2,13 +2,9 @@ extends VBoxContainer
 class_name DistributionsCard
 
 ## DistributionsCard - what a note's show has many of, one list, each tuned as a whole: the CROWD heard round the voices (a
-## distribution of voices, [CrowdCard]), each ROW of the open episode's `distributions.json` (its buildings, its trees, its
-## lights: [Distribution]), the SMALL AGENTS flying over it, and the SETS OF COLORS its things are drawn from ([ColorSets]). An
-## entry is there only where there is something to tune; "+ Add" makes a set of colors.
-##
-## A ROW's entry: shown or not, how many of it, how large, how bright, and which set of colors each of its parts takes ([constant
-## ROW]; a part is the name of a material of the props it copies). They are the open episode's own ([EpisodeOwn], [constant
-## OWN_ROW]), never carried to another, whose rows are its own.
+## distribution of voices, [CrowdCard]), each ROW of the open episode's `distributions.json` that does not live (its buildings,
+## its trees, its lights: [PlacedRows]), the SMALL AGENTS flying over it, and the SETS OF COLORS its things are drawn from
+## ([ColorSets]). An entry is there only where there is something to tune; "+ Add" makes a set of colors.
 ##
 ## A SET's entry: its colors, how far each thing strays from them, and what it colors. A set of the episode's palette changed
 ## here, or one made here, is the note's: it stands over every episode's set of that name, shows at once, and the agent that lays
@@ -23,19 +19,6 @@ class_name DistributionsCard
 ## Test: tests/world/distributions_card_unit.gd.
 
 const KEY := "distributions"
-## The row of an episode's own that keeps how its rows are tuned ([EpisodeOwn]).
-const OWN_ROW := "distributions.rows"
-const FILE := "distributions.json"
-## How one row is tuned ([method Distribution.tuned]).
-const ROW := {
-	"shown": {"label": "Shown", "type": "toggle", "default": true, "blurb": "Whether it is there at all."},
-	"many": {"label": "How many", "type": "fraction", "default": 1.0,
-		"blurb": "How many of its copies stand, of those the episode laid: 1 every one."},
-	"size": {"label": "Size", "type": "number", "default": 1.0, "min": 0.3, "max": 3.0, "step": 0.05,
-		"blurb": "Times the size the episode gave each copy."},
-	"glow": {"label": "Glow", "type": "number", "default": 1.0, "min": 0.0, "max": 4.0, "step": 0.05,
-		"blurb": "Times the light of its own each copy shines with, its lit windows too."},
-}
 const AGENTS := {
 	"many": {"label": "How many", "type": "count", "default": 1, "min": 1, "max": SmallAgent.MANY_MOST,
 		"blurb": "How many of each small agent on the Agents card fly."},
@@ -60,9 +43,12 @@ var _panel: ReadingPanel = null
 var _crowd_entry: EntryCard
 var _rows_box: VBoxContainer
 var _sets_box: VBoxContainer
+var _rows_shown: EntryList
+var _sets_shown: EntryList
 var _none: Label
 var _palette: SchemaForm
-var _open := {}                  # which entries are open
+var _open := {}
+var _rows := PlacedRows.new()                  # which entries are open
 var _seen: Array = []            # what the lists were drawn from
 
 
@@ -71,6 +57,8 @@ var _seen: Array = []            # what the lists were drawn from
 static func for_note(ctx: Dictionary) -> DistributionsCard:
 	var c := DistributionsCard.new()
 	c._panel = ctx.get("workspace") as ReadingPanel
+	c._rows.panel = c._panel
+	c._rows.tell = c._tell
 	var blocks: Variant = ctx.get("blocks")
 	var own: Variant = (blocks as Dictionary).get(KEY) if blocks is Dictionary else null
 	c.crowd.workspace = c._panel
@@ -94,6 +82,7 @@ func _init() -> void:
 	add_child(_crowd_entry)
 	_rows_box = Controls.column(4)
 	add_child(_rows_box)
+	_rows_shown = EntryList.new(_rows_box)
 	var fields := PALETTE.duplicate(true)
 	var all := ColorSets.files()
 	(fields["palette"]["options"] as Array).append_array(all.keys())
@@ -107,6 +96,7 @@ func _init() -> void:
 	add_child(_palette)
 	_sets_box = Controls.column(4)
 	add_child(_sets_box)
+	_sets_shown = EntryList.new(_sets_box)
 	add_child(Controls.button("+ Add colors", "A set of colors of your own: give it to any part of what an episode laid out, and the agent laying out the next one is told of it.", _add_set))
 	crowd.changed.connect(_crowd_changed)
 
@@ -137,7 +127,7 @@ func apply(block: Dictionary) -> void:
 
 ## The block as a format reads it: the note's sets of colors and small agents, and how the open episode's rows are tuned.
 func scene_block() -> Dictionary:
-	var out := {"rows": tuning()}
+	var out := {"rows": _rows.tuning()}
 	var sets := sets_of(_block)
 	if not sets.is_empty():
 		out["sets"] = sets
@@ -153,64 +143,15 @@ static func sets_of(block: Dictionary) -> Dictionary:
 
 # --- the open episode -----------------------------------------------------------------------------
 
-func _dir() -> String:
-	var feed := _panel.episode_feed() if _panel != null and is_instance_valid(_panel) else null
-	return feed.folder() if feed != null else ""
-
-
-## How the open episode's rows are tuned: row key -> its [constant ROW] values and its `colors`, what is left out as laid.
-func tuning() -> Dictionary:
-	var rows: Variant = EpisodeOwn.read(_dir()).get("rows")
-	var t: Variant = (rows as Dictionary).get(OWN_ROW) if rows is Dictionary else null
-	return (t as Dictionary).duplicate(true) if t is Dictionary else {}
-
-
-func _tune(row: String, k: String, v: Variant, default: Variant) -> void:
-	var dir := _dir()
-	if dir.is_empty():
-		return
-	var all := tuning()
-	var mine: Dictionary = all.get(row, {}) if all.get(row) is Dictionary else {}
-	if v == null or v == default:
-		mine.erase(k)
-	else:
-		mine[k] = v
-	if mine.is_empty():
-		all.erase(row)
-	else:
-		all[row] = mine
-	var own := EpisodeOwn.read(dir)
-	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
-	if all.is_empty():
-		rows.erase(OWN_ROW)
-	else:
-		rows[OWN_ROW] = all
-	own["rows"] = rows
-	var err := EpisodeOwn.write(dir, own)
-	if not err.is_empty():
-		push_warning("ghost: DistributionsCard - %s" % err)
-	_tell()
-
-
-func _file() -> Dictionary:
-	var dir := _dir()
-	var d: Variant = Files.held(dir.path_join(FILE), _parsed) if not dir.is_empty() else null
-	return d if d is Dictionary else {}
-
-
-static func _parsed(path: String) -> Variant:
-	return TrueLengths.read(path)
-
-
 # --- drawing --------------------------------------------------------------------------------------
 
 ## The lists drawn again where what they show changed.
 func _retake() -> void:
 	if not is_inside_tree():
 		return
-	var file := _file()
+	var file := _rows.file()
 	var small := _small_agents()
-	var now := [_dir(), file.hash(), sets_of(_block).hash(), small]
+	var now := [_rows.dir(), file.hash(), sets_of(_block).hash(), small]
 	if now != _seen:
 		_seen = now
 		_draw_rows(file, small)
@@ -229,146 +170,41 @@ func _crowd_changed() -> void:
 	_crowd_entry.visible = there or not crowd.capture().is_empty()
 	_crowd_entry.line_label.text = "%d voices" % crowd.voices() if there else ""
 	_crowd_entry.line_label.visible = there
-	_palette.visible = _sets_box.get_child_count() > 0 or _rows_box.get_child_count() > 0
-	_none.visible = not _crowd_entry.visible and _rows_box.get_child_count() == 0 and _sets_box.get_child_count() == 0
+	_palette.visible = _sets_shown.size() > 0 or _rows_shown.size() > 0
+	_none.visible = not _crowd_entry.visible and _rows_shown.size() == 0 and _sets_shown.size() == 0
 
 
 func _small_agents() -> int:
 	var b: Variant = _panel.block_now(SmallAgent.BLOCK) if _panel != null and is_instance_valid(_panel) else null
-	return SmallAgent.in_use(SmallAgent.list_of({SmallAgent.BLOCK: b})).size() if b is Dictionary else 0
+	if not (b is Dictionary):
+		return 0
+	var feed := _panel.episode_feed()
+	return SmallAgent.in_use(SmallAgent.list_of({SmallAgent.BLOCK: b}), feed.seed() if feed != null else SmallAgent.ANY).size()
 
 
 func _draw_rows(file: Dictionary, small: int) -> void:
-	_clear(_rows_box)
-	var rows := Distribution.rows_of(file)
+	var shown: Array[EntryList.Row] = []
 	var scale := TrueLengths.scale_of(file)
 	var sets := sets_in(file, sets_of(_block))
-	for row: Dictionary in rows:
-		var key := String(row["key"])
-		var e := EntryCard.of(Entry.new("row:" + key, String(row["label"]) if not String(row["label"]).is_empty() else key,
-			row_line(row, scale), "One of the episode's distributions: copies laid out and each made its own."), _open)
-		e.fill_on_open(func() -> void: e.options.add_child(_row_form(row, sets)))
-		_rows_box.add_child(e)
+	for row: Dictionary in PlacedRows.of(file, false):
+		shown.append(EntryList.Row.new("row:" + String(row["key"]), [_rows.dir(), scale, row, sets.keys()],
+			_rows.entry.bind(row, sets, scale)))
 	if small > 0:
-		var e := EntryCard.of(Entry.new("agents", "Small agents", "%d on the Agents card" % small,
-			"The small agents flying over the place, listed on the Agents card."), _open)
-		e.options.add_child(SchemaForm.bound(AGENTS,
-			func(k: String) -> Variant: return (_block.get("agents", {}) as Dictionary).get(k),
-			func(k: String, v: Variant) -> void:
-				_block["agents"] = {k: v}
-				if v == null or int(v) == 1:
-					_block.erase("agents")
-				_changed()))
-		_rows_box.add_child(e)
+		shown.append(EntryList.Row.new("agents", [small, _block.get("agents")], _agents_entry.bind(small)))
+	_rows_shown.show_rows(shown)
 
 
-func _row_form(row: Dictionary, sets: Dictionary) -> SchemaForm:
-	var key := String(row["key"])
-	var laid: Dictionary = row.get("colors", {})
-	var fields := ROW.duplicate(true)
-	if not lights(row):
-		fields.erase("glow")
-	var names := PackedStringArray(sets.keys())
-	for part in _parts_of(row):
-		fields["color:" + part] = {"label": part.capitalize(), "type": "choice", "default": String(laid.get(part, OWN)),
-			"options": [OWN] + Array(names), "labels": {OWN: "as made"},
-				"blurb": "The set of colors its %s is drawn from, each copy its own." % part}
-	return SchemaForm.bound(fields,
-		func(k: String) -> Variant:
-			var mine: Dictionary = tuning().get(key, {})
-			if k.begins_with("color:"):
-				return (mine.get("colors", {}) as Dictionary).get(k.trim_prefix("color:"))
-			return mine.get(k),
+func _agents_entry(small: int) -> EntryCard:
+	var e := EntryCard.of(Entry.new("agents", "Small agents", "%d on the Agents card" % small,
+		"The small agents flying over the place, listed on the Agents card."), _open)
+	e.options.add_child(SchemaForm.bound(AGENTS,
+		func(k: String) -> Variant: return (_block.get("agents", {}) as Dictionary).get(k),
 		func(k: String, v: Variant) -> void:
-			if not k.begins_with("color:"):
-				_tune(key, k, v, (ROW[k] as Dictionary)["default"])
-				return
-			var part := k.trim_prefix("color:")
-			var colors: Dictionary = (tuning().get(key, {}) as Dictionary).get("colors", {})
-			if v == null or String(v) == String(laid.get(part, OWN)):
-				colors.erase(part)
-			else:
-				colors[part] = String(v)
-			_tune(key, "colors", colors, {}))
-
-
-## The parts of what [param row] copies that may be colored apart: those its episode colors, then each material of its props.
-func _parts_of(row: Dictionary) -> PackedStringArray:
-	var out := PackedStringArray((row.get("colors", {}) as Dictionary).keys())
-	var got: Variant = (_panel.document_parts["parts"] as Callable).call() if _panel != null \
-		and _panel.document_parts.get("parts") is Callable else {}
-	var makes: Variant = DataPath.at(got, ["parts", "set", "makes"])
-	var plan: Variant = Files.held(_dir().path_join("plan.json"), _parsed)
-	var adds: Variant = (plan as Dictionary).get("adds", []) if plan is Dictionary else []
-	for m: Dictionary in row["members"]:
-		var choice := PropMakes.make_for(String(m["thing"]), makes if makes is Dictionary else {}, adds if adds is Array
-			else [])
-		var mats: Variant = PropMakes.spec("member", choice, 0).get("materials") if not choice.is_empty() else null
-		for k: Variant in mats if mats is Dictionary else {}:
-			if ColorSets.part_for(String(k), {}.merged(_as_keys(out))).is_empty():
-				out.append(String(k))
-	return out
-
-
-static func _as_keys(names: PackedStringArray) -> Dictionary:
-	var out := {}
-	for n in names:
-		out[n] = true
-	return out
-
-
-## Whether row [param row] shines: its law gives a glow, or its things' lit parts a light.
-static func lights(row: Dictionary) -> bool:
-	return (row.get("law", []) as Array).any(func(t: Variant) -> bool:
-		return t is Dictionary and String((t as Dictionary).get("name", "")) in ["glow", "lit"])
-
-
-## How many times the copies of a row are drawn to tell how tall they come ([method tall_of]).
-const TALL_TRIES := 64
-
-
-## How tall the copies of [param row] stand in a place at [param scale], said ("11 to 15 m tall"); "" where it is their ground's to
-## say, or their layout's.
-static func tall_of(row: Dictionary, scale: float) -> String:
-	for t: Variant in row.get("law", []):
-		var term := DataPath.record(t)
-		if String(term.get("name", "")) != "h":
-			continue
-		var names := Formula.names_in(String(term.get("formula", "")))
-		for n in names:
-			if not n.begins_with("r") or not n.substr(1).is_valid_int():
-				return ""
-		var made := Formula.compile(String(term["formula"]), names)
-		if not bool(made["ok"]):
-			return ""
-		var r := Roll.rng(1, "tall")
-		var lo := INF
-		var hi := -INF
-		for i in TALL_TRIES:
-			var at := {}
-			for n in names:
-				at[n] = r.randf()
-			var h := float(Formula.run(made["code"], at))
-			lo = minf(lo, h)
-			hi = maxf(hi, h)
-		var by := scale / 100.0 if scale > 0.0 else 1.0
-		return Measure.span(lo * by, hi * by, 2) + " tall"
-	return ""
-
-
-## Row [param row]'s line: how it is laid, how tall its copies stand in a place at [param scale], and what its parts are colored
-## from.
-static func row_line(row: Dictionary, scale := 0.0) -> String:
-	var out := PackedStringArray([String((row["layout"] as Dictionary).get("use", ""))])
-	var tall := tall_of(row, scale)
-	if not tall.is_empty():
-		out.append(tall)
-	var tiles: Array = row.get("tiles", [])
-	if tiles.size() == 2:
-		out.append("%d tiles out" % int(tiles[1]))
-	for part: Variant in row.get("colors", {}):
-		out.append("%s: %s" % [part, row["colors"][part]])
-	return " · ".join(out)
+			_block["agents"] = {k: v}
+			if v == null or int(v) == 1:
+				_block.erase("agents")
+			_changed()))
+	return e
 
 
 # --- sets of colors -------------------------------------------------------------------------------
@@ -390,22 +226,27 @@ static func sets_in(file: Dictionary, own: Variant) -> Dictionary:
 
 
 func _draw_sets(file: Dictionary) -> void:
-	_clear(_sets_box)
+	var shown: Array[EntryList.Row] = []
 	var own: Dictionary = _block.get("sets", {})
 	var all := sets_in(file, sets_of(_block))
 	var laid := sets_in(file, sets_of({"palette": _block.get("palette", "")}))
 	for key: String in all:
-		var s: Dictionary = all[key]
-		var entry := Entry.new("set:" + key, key.replace("_", " ").capitalize(), String(s.get("blurb", "")),
-			"A set of colors: each thing that takes it draws its own.")
-		if own.has(key):
-			entry.remove = func() -> void: _drop_set(key)
-			entry.remove_tip = "Put it back as the episode has it" if laid.has(key) else "Take this set away"
-			entry.remove_word = "Put back?" if laid.has(key) else "Remove?"
-		var e := EntryCard.of(entry, _open)
-		e.set_banner(_strip(s))
-		e.fill_on_open(func() -> void: _fill_set(e.options, key, s, laid.get(key, {})))
-		_sets_box.add_child(e)
+		shown.append(EntryList.Row.new("set:" + key, [all[key], laid.get(key), own.has(key)],
+			_set_entry.bind(key, all[key], laid, own.has(key))))
+	_sets_shown.show_rows(shown)
+
+
+func _set_entry(key: String, s: Dictionary, laid: Dictionary, own: bool) -> EntryCard:
+	var entry := Entry.new("set:" + key, key.replace("_", " ").capitalize(), String(s.get("blurb", "")),
+		"A set of colors: each thing that takes it draws its own.")
+	if own:
+		entry.remove = func() -> void: _drop_set(key)
+		entry.remove_tip = "Put it back as the episode has it" if laid.has(key) else "Take this set away"
+		entry.remove_word = "Put back?" if laid.has(key) else "Remove?"
+	var e := EntryCard.of(entry, _open)
+	e.set_banner(_strip(s))
+	e.fill_on_open(func() -> void: _fill_set(e.options, key, s, laid.get(key, {})))
+	return e
 
 
 # Its colors in a row, each as wide as its share.
@@ -494,7 +335,7 @@ func _set_field(key: String, s: Dictionary, changed: Dictionary) -> void:
 
 func _add_set() -> void:
 	var sets: Dictionary = _block.get("sets", {})
-	var all := sets_in(_file(), sets_of(_block))
+	var all := sets_in(_rows.file(), sets_of(_block))
 	var n := 1
 	while all.has("colors_%d" % n):
 		n += 1
@@ -525,9 +366,3 @@ func _changed() -> void:
 func _tell() -> void:
 	if _panel != null and is_instance_valid(_panel):
 		_panel.publish_live_block(KEY, scene_block())
-
-
-static func _clear(box: Node) -> void:
-	for c in box.get_children():
-		box.remove_child(c)
-		c.queue_free()

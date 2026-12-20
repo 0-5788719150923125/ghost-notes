@@ -45,6 +45,17 @@ func _coast() -> void:
 	_ok(sea == 41 and dry == 41, "a coast has the sea on its one side and land on the other (%d, %d of 41)" % [sea, dry])
 	_ok(brink > 20.0, "its brink is a cliff (%.0f cm)" % brink)
 	_ok(absf(land.height_at(500.0, 0.0) - plain.height_at(500.0, 0.0)) < 0.01, "far inland the land is as it was")
+	row["bays"] = [{"at": [-300, 0], "size": 300}]
+	var bay := Landform.of(said, 5, 200.0, 0.0, Courses.of([row], 5))
+	var top := func(on: Landform, z: float) -> float:
+		var out := -INF
+		for j in 8:
+			out = maxf(out, on.height_at(-345.0 + 8.0 * j, z))
+		return out
+	_ok(top.call(bay, 0.0) < 8.0 and top.call(land, 0.0) > 15.0 and absf(top.call(bay, 600.0) - top.call(land, 600.0)) < 0.01,
+		"a bay is a low shore where it is said, the cliff as it was elsewhere (%.0f cm for %.0f)"
+			% [top.call(bay, 0.0), top.call(land, 0.0)])
+	row.erase("bays")
 	row["sea"] = "none"
 	row["cut"] = 0
 	_ok(Landform.of(said, 5, 200.0, 0.0, Courses.of([row], 5)).heights == plain.heights, "a course with no sea changes nothing")

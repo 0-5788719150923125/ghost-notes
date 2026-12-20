@@ -337,7 +337,7 @@ func _air() -> void:
 		% [int(spread_out[0]["count"]), int(plain[0]["count"]), int(spread_out[1]["count"])])
 	var every: Array = []
 	for k: Variant in Surroundings.KINDS:
-		if String((Surroundings.KINDS[k] as Dictionary)["group"]) == "air":
+		if String((Surroundings.KINDS[k] as Dictionary)["group"]) == "air" and Surroundings.hosted(String(k)).is_empty():
 			every.append({"kind": k})
 	var all := Surroundings.effects_of(Surroundings.sanitize({"elements": every}), fog)
 	_ok(all.size() == every.size(), "every air kind at once is kept (%d of %d)" % [all.size(), every.size()])
@@ -826,7 +826,7 @@ func _card(trashed: Array) -> void:
 		"a property set is pinned")
 	var seed := int(_captured(card)["elements"][1]["seed"])
 	var drawn: Array = []
-	for i in 4:
+	for i in 10:
 		sec.act("el:1", "roll")
 		drawn.append(Surroundings.values_of(_captured(card)["elements"][1])["glow"])
 	_ok(int(_captured(card)["elements"][1]["seed"]) != seed and int(_captured(card)["elements"][1]["count"]) == 20

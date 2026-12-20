@@ -6,10 +6,11 @@ class_name HistoryBackup
 ## ([constant SECTION], [constant KEY]); none, and nothing ever leaves the machine.
 ##
 ## IT ONLY EVER ADDS: a push is never forced, so whatever is there stays. A destination another machine wrote to is said, and its
-## history taken in beside this one's ([method take_in]) - both whole, joined where they meet, this machine's files as they
-## stand. A HOST'S REPOSITORY ANYBODY CAN READ IS REFUSED ([method _open_to_all]): every draft and deleted sentence is in it. The
-## sign-in is the person's own - what their git already uses, or a token they give, kept by the machine alone beside the history
-## ([method give_token]) and never in a setting, an address or a commit.
+## history taken in beside this one's ([method take_in]) - both whole, joined where they meet, this machine's files as they stand.
+## What a phone wrote there comes in by itself ([HistoryArrivals]). A HOST'S REPOSITORY ANYBODY CAN READ IS REFUSED ([method
+## _open_to_all]): every draft and deleted sentence is in it. The sign-in is the person's own - what their git already uses, or a
+## token they give, kept by the machine alone beside the history ([method give_token]) and never in a setting, an address or a
+## commit.
 ##
 ## WHAT COMES BACK IS WHAT WAS WRITTEN ([method missing], [method bring_back]): the notes, scripts and things the history has and
 ## this machine does not, never over a file that is there. The pictures and takes made from them are made again by Generate.
@@ -20,6 +21,7 @@ const SECTION := "history"
 const KEY := "backup_to"
 const FOLDER_REPO := "ghost-notes-history.git"
 const TOKEN := "sign_in"
+const PARTED := "another machine has sent its history there: take that in first"
 ## Sent this long after the last save (ms), at the latest this long after the first one waiting, and tried again this long after a
 ## failure.
 const QUIET_MS := 60000
@@ -204,7 +206,7 @@ static func _send() -> String:
 	if int(r["code"]) != 0:
 		if String(r["err"]).contains("non-fast-forward") or String(r["err"]).contains("fetch first"):
 			parted = true
-			return "another machine has sent its history there: take that in first"
+			return PARTED
 		return Git.why(r)
 	await Git.run(repo, PackedStringArray(["update-ref", SENT, id]))
 	return ""
@@ -250,6 +252,28 @@ static func waiting() -> int:
 	return int((r["out"] as PackedByteArray).get_string_from_ascii())
 
 
+## Nothing is sent until [method let_go]: whoever holds it reads the destination. False where it is at work already.
+static func hold() -> bool:
+	if _busy or not History.is_open():
+		return false
+	_busy = true
+	_tell()
+	return true
+
+
+static func let_go() -> void:
+	_busy = false
+	_tell()
+
+
+## The two histories are one again: what was refused for it is sent.
+static func met() -> void:
+	fault = ""
+	parted = false
+	_next_try = 0
+	noted()
+
+
 ## What the destination holds that this history does not, taken in: every save of both from here on, this machine's files as they
 ## stand and what only the other has beside them. Nothing on the disk changes ([method bring_back] does that). "" done, else why
 ## not.
@@ -270,6 +294,12 @@ static func take_in() -> String:
 
 
 static func _take_in() -> String:
+	var why := await fetch()
+	return why if not why.is_empty() or await holds_theirs() else await join({})
+
+
+## What the destination holds read into this repository, under [constant THEIRS]; nothing here changes. "" done, else why not.
+static func fetch() -> String:
 	var at := await _target(false)
 	if not at.begins_with("at:"):
 		return at
@@ -279,9 +309,18 @@ static func _take_in() -> String:
 		PackedStringArray([at.substr(3), "+refs/heads/main:" + THEIRS]), "", true)
 	if int(r["code"]) != 0:
 		return "there is no history in it yet" if String(r["err"]).contains("couldn't find remote ref") else Git.why(r)
-	var ours: Dictionary = await Git.run(repo, PackedStringArray(["merge-base", "--is-ancestor", THEIRS, "main"]))
-	if int(ours["code"]) == 0:
-		return ""
+	return ""
+
+
+## Whether this history has every save last fetched.
+static func holds_theirs() -> bool:
+	return int((await Git.run(History.repo(), PackedStringArray(["merge-base", "--is-ancestor", THEIRS, "main"])))["code"]) == 0
+
+
+## The history last fetched and this one made one, in a save of both: this machine's files as they stand, what only the other has
+## beside them, and [param taken] (a place here -> the name of its text there), which this machine has taken over its own.
+static func join(taken: Dictionary) -> String:
+	var repo := History.repo()
 	var tree: Dictionary = await Git.run(repo, PackedStringArray(["ls-tree", "-r", "-z", THEIRS]))
 	var theirs := History.tree_of(tree["out"])
 	var moves := History._read_json(History.MOVED)
@@ -296,8 +335,10 @@ static func _take_in() -> String:
 	var stream := PackedStringArray(["commit " + HistoryStream.BRANCH, "committer Ghost Notes <%s> %d +0000"
 		% [Git.ADDRESS, int(now)],
 		"data %d" % said.to_utf8_buffer().size(), said + "from %s^0" % HistoryStream.BRANCH, "merge %s^0" % THEIRS])
+	for place: String in taken:
+		stream.append("M 100644 %s %s" % [taken[place], HistoryStream.quoted(place)])
 	for place: String in theirs:
-		if History.newest(place).is_empty():
+		if History.newest(place).is_empty() and not taken.has(place):
 			stream.append("M 100644 %s %s" % [theirs[place], HistoryStream.quoted(place)])
 	var file := repo.get_base_dir().path_join("join-%d.in" % OS.get_process_id())
 	var why := Files.write_text(file, "\n".join(stream) + "\n\ndone\n")

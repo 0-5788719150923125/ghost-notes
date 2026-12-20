@@ -20,6 +20,7 @@ const KEY := "cameras"
 
 var _head: Label
 var _list: VBoxContainer
+var _rows: EntryList
 var _add: MenuButton
 var _open := {}
 
@@ -41,6 +42,7 @@ func _init() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
 	add_child(_list)
+	_rows = EntryList.new(_list)
 	Director.cameras_seen_changed.connect(_seen)
 	refresh()
 
@@ -78,8 +80,6 @@ func _sorts(fmt: String) -> Array:
 
 ## The list drawn again.
 func refresh() -> void:
-	for c in _list.get_children():
-		c.queue_free()
 	var fmt := Director.resolved_format()
 	var sorts := _sorts(fmt)
 	var any := not sorts.is_empty()
@@ -89,53 +89,17 @@ func refresh() -> void:
 		else "The cameras this format sees through, the highest in the list winning a moment two of them want. Unset, it has every one of its own."
 	_list.visible = any
 	_add.visible = sorts.any(func(k: String) -> bool: return Cameras.kept(k).is_empty())
+	var rows: Array[EntryList.Row] = []
 	if not any:
+		_rows.show_rows(rows)
 		return
 	var list := _cameras()
 	for i in list.size():
-		var e: Dictionary = list[i]
-		var sort := String(e["sort"])
-		var turns := Cameras.takes_turns(sort)
-		var en := Entry.new("%d:%s" % [i, sort] if turns else sort, Registry.label(Cameras.REGISTRY, sort),
-			_turn_line(e) if turns else "", Registry.blurb(Cameras.REGISTRY, sort))
-		var at := i
-		en.remove = func() -> void: _set_list(_without(at))
-		en.remove_tip = "Take this camera off the list."
-		en.remove_off = Cameras.kept(sort)
-		if en.remove_off.is_empty() and list.size() <= 1:
-			en.remove_off = "A show keeps one camera at least."
-		var form := SchemaForm.new()
-		var rows := {}
-		var values := {}
-		var fields: Dictionary = Registry.field(Cameras.REGISTRY, sort, "fields", {})
-		for k: Variant in fields:
-			rows[k] = (fields[k] as Dictionary).duplicate()
-			if e.has(k):
-				values[k] = e[k]
-		form.show_fields(rows, values)
-		form.edited.connect(func(key: String, value: Variant) -> void:
-			var l := _cameras()
-			var d: Dictionary = l[at]
-			if value == null:
-				d.erase(key)
-			else:
-				d[key] = value
-			_set_list(l))
-		if not rows.is_empty():
-			en.opens.append(form)
-		if i > 0 and not turns and Cameras.kept(sort).is_empty() and Cameras.kept(String(list[i - 1]["sort"])).is_empty():
-			var up := Button.new()
-			up.text = "↑ Before the one above"
-			up.tooltip_text = "Give this camera the moments it and the one above both want."
-			up.pressed.connect(func() -> void:
-				var l := _cameras()
-				var d: Variant = l[at]
-				l.remove_at(at)
-				l.insert(at - 1, d)
-				_set_list(l))
-			en.opens.append(up)
-		var entry := EntryCard.of(en, _open)
-		_list.add_child(entry)
+		var of: Dictionary = list[i]
+		var name := String(of["sort"])
+		rows.append(EntryList.Row.new("%d:%s" % [i, name] if Cameras.takes_turns(name) else name,
+			[i, of.duplicate(true), list.size(), _turn_line(of), Cameras.kept(name), _rises(list, i)], _entry.bind(list, i)))
+	_rows.show_rows(rows)
 	var pop := _add.get_popup()
 	pop.clear()
 	var keys := Cameras.REGISTRY.keys()
@@ -144,6 +108,58 @@ func refresh() -> void:
 			pop.add_item(Registry.label(Cameras.REGISTRY, String(keys[k])), k)
 			pop.set_item_tooltip(pop.item_count - 1, Registry.blurb(Cameras.REGISTRY, String(keys[k])))
 	_add.disabled = pop.item_count == 0
+
+
+## Whether camera [param i] of [param list] may be put before the one above it: neither takes turns nor is the format's to keep.
+static func _rises(list: Array, i: int) -> bool:
+	var sort := String(list[i]["sort"])
+	return i > 0 and not Cameras.takes_turns(sort) and Cameras.kept(sort).is_empty() \
+		and Cameras.kept(String(list[i - 1]["sort"])).is_empty()
+
+
+func _entry(list: Array, i: int) -> EntryCard:
+	var e: Dictionary = list[i]
+	var sort := String(e["sort"])
+	var turns := Cameras.takes_turns(sort)
+	var en := Entry.new("%d:%s" % [i, sort] if turns else sort, Registry.label(Cameras.REGISTRY, sort),
+		_turn_line(e) if turns else "", Registry.blurb(Cameras.REGISTRY, sort))
+	var at := i
+	en.remove = func() -> void: _set_list(_without(at))
+	en.remove_tip = "Take this camera off the list."
+	en.remove_off = Cameras.kept(sort)
+	if en.remove_off.is_empty() and list.size() <= 1:
+		en.remove_off = "A show keeps one camera at least."
+	var form := SchemaForm.new()
+	var rows := {}
+	var values := {}
+	var fields: Dictionary = Registry.field(Cameras.REGISTRY, sort, "fields", {})
+	for k: Variant in fields:
+		rows[k] = (fields[k] as Dictionary).duplicate()
+		if e.has(k):
+			values[k] = e[k]
+	form.show_fields(rows, values)
+	form.edited.connect(func(key: String, value: Variant) -> void:
+		var l := _cameras()
+		var d: Dictionary = l[at]
+		if value == null:
+			d.erase(key)
+		else:
+			d[key] = value
+		_set_list(l))
+	if not rows.is_empty():
+		en.opens.append(form)
+	if _rises(list, i):
+		var up := Button.new()
+		up.text = "↑ Before the one above"
+		up.tooltip_text = "Give this camera the moments it and the one above both want."
+		up.pressed.connect(func() -> void:
+			var l := _cameras()
+			var d: Variant = l[at]
+			l.remove_at(at)
+			l.insert(at - 1, d)
+			_set_list(l))
+		en.opens.append(up)
+	return EntryCard.of(en, _open)
 
 
 ## What a turn-taking camera's entry says: where its turn begins, a moment of the show where its length is known, else a share of

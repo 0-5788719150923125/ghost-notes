@@ -17,6 +17,7 @@ class_name Chrome
 ## - **dex** - the Dex ([DexWindow]) behind the row's books: what the library keeps, props, voices, environments, characters and
 ##   sets
 ##                     ([LibraryProps], [LibraryVoices]), browsed from anywhere.
+## - **browser**     - ghost's own browser ([BrowserPanel]) behind the row's globe, after home and the Dex.
 ## - **exporter**    - the ⤓ render-to-video button and background pipeline (persistent: an in-flight
 ##                     export survives session churn).
 ## - **assistant**   - the feedback browser / dispatch backend and its picker (persistent: queued work
@@ -34,6 +35,7 @@ var assistant: Node
 var console: Node
 var transport: Node
 var provision: Node
+var browser: BrowserPanel
 var environment: DepsPanel
 var graphics: GraphicsPanel
 var dex: Window                 # a DexWindow, built when first opened
@@ -74,6 +76,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_graphics()
 	_build_dex()
+	_build_browser()
 	exporter = preload("res://src/export/exporter.gd").new()
 	add_child(exporter)
 	assistant = preload("res://src/app/assistant.gd").new()
@@ -88,6 +91,8 @@ func _ready() -> void:
 	provision = preload("res://src/app/provision_badge.gd").new()
 	add_child(provision)
 	add_child(TypingTooltips.new())
+	#(last, so a page being typed in hears a key before the transport does)
+	add_child(browser)
 
 
 ## The row has stepped up or down: the furniture that stands on it follows.
@@ -97,6 +102,8 @@ func _inset_changed() -> void:
 			n.call(&"set_bottom_inset", bottom_inset)
 	_place_environment()
 	_place_graphics()
+	if browser != null:
+		browser.place(bottom_inset)
 
 
 func _export_suppressed(on: bool) -> void:
@@ -208,6 +215,31 @@ func _place_graphics() -> void:
 	if graphics != null:
 		graphics.offset_top = -ROW_TOP - 8.0 - bottom_inset
 		graphics.offset_bottom = -ROW_TOP - 8.0 - bottom_inset
+
+
+# --- the browser --------------------------------------------------------------------------------
+
+## Ghost's own browser behind the row's globe, inside the app ([BrowserPanel]).
+func _build_browser() -> void:
+	var b := Button.new()
+	b.icon = Icons.texture("browser", 20)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(40, 40)
+	b.tooltip_text = "Browser: YouTube Studio, TikTok Studio, Gmail and anywhere else, signed in to once."
+	b.pressed.connect(func() -> void:
+		if browser.visible:
+			browser.close()
+		else:
+			browser.open())
+	row_button(&"browser", b)
+	browser = BrowserPanel.new()
+	browser.opened.connect(func(on: bool) -> void:
+		if on:
+			panel_opened(&"browser")
+		else:
+			panel_closed(&"browser"))
+	register_panel(&"browser", browser.close)
 
 
 # --- the dex ------------------------------------------------------------------------------------

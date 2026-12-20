@@ -10,15 +10,32 @@ _A spectral experience_
 
 **Download:** [the latest Linux, Windows, macOS and Android builds](https://github.com/0-5788719150923125/ghost-notes/releases/latest) ([all releases](https://github.com/0-5788719150923125/ghost-notes/releases)).
 
-Portable Linux and Windows release builds check for newer builds automatically. The Setup panel (⚙) shows the running commit and update status. A verified update replaces the executable in its current folder when you close the app; use **restart** there to install and reopen immediately. Source and debug runs do not update themselves.
+<!-- AUTODOC:RESEARCH:BEGIN -->
 
-The macOS build is not notarized, so macOS refuses it the first time: open it from System Settings > Privacy & Security > **Open Anyway**. A Mac gets new builds from the releases page.
+**Research:** [Progressive generation](research/progressive_generation.md) - a generator whose vocabulary grows each time it fails to say what someone wanted.
+
+<p align="center"><a href="research/progressive_generation.md"><img src="research/progressive_generation/003_learning_fields_hypothesis.webp" width="130" alt="Learning Fields Hypothesis"></a><br><sub>Learning Fields Hypothesis</sub></p>
+
+<!-- AUTODOC:RESEARCH:END -->
 
 ---
 
 ## description
 
-Ghost Notes is an app made with [Godot](https://godotengine.org/) 4.7, in which a note becomes whatever is attached to it. With a song it is a spectral audio visualizer - procedural and deterministic, so the same song always draws the same show, with no generative model in the render path. With a script it is a reading, in a voice synthesized from first principles or a small local neural one (taught a voice from recordings, or blended from several), shown on any format - a comic, a novel, a notebook, a tablet, a letter written by hand at a desk, a dispatch desk late at night; with a show's brief, a show at a table made by AI agents, whatever the brief says is done there - cards read (a tarot reading, a box of baseball cards, a card game's deck, flashcards, a tin of recipe cards), or things made and worked on the table, or both; with a clip, a chroma-key effects editor. What is worth keeping - a prop a set dresser built, a voice tuned on any note - goes into a library every note can use, browsed in the Dex, where a prop turns in 3D, plays a part a scene gives it (the desk's mug), or is refined by an agent into new versions. Any show exports to video and uploads to YouTube or TikTok. Every save of every note and script is kept by built-in version control: what changed, word by word, any passage put back, and a backup wherever you choose. On a phone, it is a notes app and nothing more.
+Ghost Notes is an app made with [Godot](https://godotengine.org/) 4.7, in which a note becomes whatever is attached to it:
+
+- **With a song**, it is a spectral audio visualizer - procedural and deterministic, so the same song always draws the same show, with no generative model in the render path.
+- **With a script**, it is a reading, in a voice synthesized from first principles or a small local neural one (taught a voice from recordings, or blended from several). It is shown on any format: a comic, a novel, a notebook, a tablet, a letter written by hand at a desk, a dispatch desk late at night.
+- **With a show's brief**, it is a show at a table made by AI agents, and whatever the brief says is done there. Cards are read (a tarot reading, a box of baseball cards, a card game's deck, flashcards, a tin of recipe cards), things are made and worked on the table, or both.
+- **With a clip**, it is a chroma-key effects editor.
+
+What is worth keeping - a prop a set dresser built, a voice tuned on any note - goes into a library every note can use. It is browsed in the Dex, where a prop turns in 3D, plays a part a scene gives it (the desk's mug), or is refined by an agent into new versions.
+
+Any show exports to video and uploads to YouTube or TikTok.
+
+Every save of every note and script is kept by built-in version control: what changed, word by word, any passage put back, and a backup wherever you choose.
+
+On a phone, it is a notes app and nothing more.
 
 <details>
 
@@ -31,18 +48,19 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Actor](docs/actor.md) (28 steps) - a person made from video of them, their face and their voice learned on this machine, who then reads a note in their own room.
 - [Agents](docs/agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Cartoon](docs/cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
-- [Components](docs/components.md) (22 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
+- [Components](docs/components.md) (24 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Delivery](docs/delivery.md) (129 deliveries, 19 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
-- [Environment](docs/surroundings.md) (36 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
+- [Environment](docs/surroundings.md) (41 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](docs/export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](docs/filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.
-- [Format parts](docs/parts.md) (64 parts) - what a format's definition is made of, by key, and each part's settings.
-- [Formats](docs/formats.md) (16 formats) - what a note is shown in.
+- [Format parts](docs/parts.md) (68 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Formats](docs/formats.md) (17 formats) - what a note is shown in.
+- [Laws](docs/laws.md) (12 toolsets) - every check a toolset makes of an agent's work - when it is asked, what breaks it and what it says - and the limits its rules state that nothing is known to hold.
 - [Layers](docs/layers.md) (41 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Making things](docs/making.md) (14 building steps, 7 finishes, 9 ways a tool lays paint, 6 brushes) - what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.
 - [Masking](docs/masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
-- [Pipeline](docs/pipeline.md) (10 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
+- [Pipeline](docs/pipeline.md) (12 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
 - [Props and the library](docs/props.md) (25 shapes, 19 materials, 53 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [Scene catalog](docs/scenes.md) (57 scenes) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Sound](docs/sound.md) (40 instruments, 8 parts, 62 patterns, 19 progressions, 9 scales) - what a note is timed by and heard with: a song from a file, or one composed for the note from its choices and its seed, every instrument synthesized and the note's words sung - and the one mixer all of it plays through.

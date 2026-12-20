@@ -18,14 +18,19 @@ const DRIFT := 0.02
 ## No sun is so low that a shadow is carried farther aside than this for each meter of height.
 const SLANT_MOST := 4.0
 
-const WIDE := 5
+const WIDE := 7
+## No sun is so low that what it casts far off ([FarShade]) is carried farther than this for each meter of height.
+const LOWEST := 14.0
 
 var texture: ImageTexture = null
+## How high everything stands, for the shade past the light's own ([method FarShade.picture]); {} for none.
+var stands := {}
 ## The bells heard, for those seen to swing with them; null for none.
 var tolls: Tolls = null
 var _image: Image = null
 var _told := PackedFloat32Array()
 var _drift := 0.0
+var _reach := 0.0
 
 
 static func of(sky: Dictionary, seed: int, water := 0.0) -> ShowState:
@@ -44,6 +49,7 @@ static func of(sky: Dictionary, seed: int, water := 0.0) -> ShowState:
 func under(sky: SkyLook) -> void:
 	if sky == null:
 		_told[1] = 0.0
+		_told[22] = 0.0
 		return
 	var toward := sky.toward_sun()
 	var lean := Vector2(toward.x, toward.z) / maxf(toward.y, 0.05)
@@ -55,6 +61,24 @@ func under(sky: SkyLook) -> void:
 	_told[6] = lean.x
 	_told[7] = lean.y
 	_told[8] = ACROSS * sky.cloud_size
+	var far := (Vector2(toward.x, toward.z) / maxf(toward.y, 0.01)).limit_length(LOWEST)
+	_told[20] = far.x
+	_told[21] = far.y
+	_told[22] = _reach
+	var sun := sky.sun.srgb_to_linear() * sky.light * SkyLook.SUN
+	var fill := sky.fill.srgb_to_linear() * maxf(sky.fill_light * SkyLook.FILL, 0.01)
+	_told[24] = sun.r / maxf(fill.r, 0.01)
+	_told[25] = sun.g / maxf(fill.g, 0.01)
+	_told[26] = sun.b / maxf(fill.b, 0.01)
+
+
+## Sun [param key]'s own shadows reach as far as it says, and [FarShade] takes over past them; null: it has none to take over
+## from.
+func cast_by(key: DirectionalLight3D) -> void:
+	_reach = key.directional_shadow_max_distance if key != null and key.shadow_enabled and not stands.is_empty() else 0.0
+	_told[22] = _reach
+	if key != null:
+		FarShade.hand_over(key, _reach > 0.0)
 
 
 ## As at show time [param t], [param share] of the show gone, in the wind [param weather] (null: still air).
@@ -91,3 +115,4 @@ func wear(root: Node, climes := {}) -> void:
 			mat.set_shader_parameter("show_state", texture)
 			mat.set_shader_parameter("told", true)
 			Climes.tell(mat, climes)
+			FarShade.tell(mat, stands)

@@ -166,13 +166,13 @@ func shine_on(key: DirectionalLight3D, bent := false) -> void:
 
 
 ## The quad a sky is drawn on by [param mat]: the whole frame from anywhere, never left out for where it stands.
-static func quad(mat: ShaderMaterial) -> MeshInstance3D:
+static func quad(mat: ShaderMaterial, shader := SHADER) -> MeshInstance3D:
 	var out := MeshInstance3D.new()
 	out.name = "Sky"
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(2.0, 2.0)
 	out.mesh = mesh
-	mat.shader = SHADER
+	mat.shader = shader
 	out.material_override = mat
 	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	out.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)

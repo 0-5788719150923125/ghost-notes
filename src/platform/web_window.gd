@@ -1,14 +1,18 @@
 extends Node
 
-## WebWindow - a web page in a browser window of ghost's own, which ghost can read and fill: the machine's Chromium (or Chrome,
-## Brave, Edge - `browser` in [Deps]) started on a profile kept in `user://`, apart from the person's own browser. What the
-## person signs in to there stays signed in from one launch to the next, until the site ends it.
+## WebWindow - a web page in ghost's browser ([Browsing]) which ghost can read and fill, in a window or in none and shown inside
+## the app ([WebView]), on the profile it is made with: [member Browsing.profile], where what the person signed in to in any of
+## its windows is signed in here too.
 ##
 ##   var w := WebWindow.new(); add_child(w)
 ##   var err: String = await w.open("https://...")          # "" once the window is up
 ##   var got: Variant = await w.run("document.title")       # null where the page gave nothing
 ##   w.close()
 ##   err = await w.by_hand("https://...")                   # the person's alone, till they close it: no program at the other end
+##   var t: float = await w.held_until("sessionid", "https://...")     # is the profile signed in? no window shown
+##
+## A PROFILE IS ONE BROWSER'S AT A TIME: where the person has theirs open, each of these waits until they close it
+## ([member held_up]), and [method let_go] ends the wait. Closing ghost's page leaves the tabs the person opened beside it.
 ##
 ## It speaks the browser's own DevTools protocol over a socket on 127.0.0.1, at a port the browser picks and writes in its profile
 ## (`DevToolsActivePort`). The window is an ordinary one, in sight, its address bar shown: the person signs in, answers what the
@@ -25,6 +29,11 @@ extends Node
 
 ## The window is gone, by [method close] or by the person's hand.
 signal gone
+## What the browser says unasked of the page shown, or of its pages, and a picture of it as it was sent ([WebView] reads both).
+signal heard(method: String, params: Dictionary)
+signal pictured(packet: PackedByteArray)
+## Another of its pages is the one ghost has ([member follows]).
+signal turned
 
 const BROWSER := "browser"
 const NO_BROWSER := "this needs Chromium, Chrome, Brave or Edge on this machine (⚙ Setup says how to install one)"
@@ -44,16 +53,20 @@ var _session := ""
 var _seq := 0
 var _answers := {}              # id -> the reply, for who waits for it
 var _closing := false
-var _hand := 0                   # the browser open [method by_hand], 0 for none
+var _hand := false               # waiting for the person to close the window open [method by_hand]
+var _left := false               # [method let_go] was asked for since the last wait began
+
+## Waiting for the person to close their own window on this profile.
+var held_up := false
+## A page opened from the one ghost has takes its place, which is had again once that closes.
+var follows := false
+var _before: Array[Array] = []    # the pages it was turned from, [target, session]
+var _unseen := false
 
 
 ## The browser's program on this machine, "" where there is none.
 static func program() -> String:
-	for b: Variant in Deps.entry(BROWSER).get("bins", []):
-		var at := Deps.resolve(String(b))
-		if not at.is_empty():
-			return at
-	return ""
+	return Browsing.program()
 
 
 func _init(profile := "") -> void:
@@ -75,67 +88,94 @@ func is_open() -> bool:
 
 ## Is a window open that only the person works ([method by_hand])?
 func in_hand() -> bool:
-	return _hand > 0
+	return _hand
 
 
-## Open [param url] for the person alone and wait until they close the window: "" then, else why not. Ghost can neither read nor
-## fill it. [method let_go] closes it for them.
+## Open [param url] for the person alone and wait until they close the browser: "" then, else why not. Ghost can neither read
+## nor fill it. [method let_go] ends the wait, and the window stays theirs.
 func by_hand(url: String) -> String:
 	await close()
 	var prog := program()
 	if prog.is_empty():
 		return NO_BROWSER
-	_hand = Subprocess.start_logged(prog, _args(_folder(), url, false), "user://logs/browser.log", BROWSER)
-	if _hand <= 0:
-		_hand = 0
+	var dir := _folder()
+	# (theirs, as [method Browsing.open]'s is: it outlives ghost, and one already up takes the page as a tab)
+	if Subprocess.start_detached(prog, _args(dir, url, false)) <= 0:
 		return "the browser did not start"
-	while _hand > 0 and Subprocess.alive(_hand):
-		await get_tree().process_frame
-	_hand = 0
+	_hand = true
+	var t0 := Time.get_ticks_msec()
+	while _hand and Browsing.holder(dir) == 0:
+		if Time.get_ticks_msec() - t0 > START_WAIT * 1000.0:
+			_hand = false
+			return "the browser did not start"
+		await _wait()
+	while _hand and Browsing.holder(dir) != 0:
+		await _wait()
+	_hand = false
 	return ""
 
 
-## Close the window open [method by_hand].
+## Wait for the person no longer, whether for the window open [method by_hand] or for their own to close.
 func let_go() -> void:
-	if _hand > 0 and Subprocess.alive(_hand):
-		Subprocess.stop(_hand)
-	_hand = 0
+	_hand = false
+	_left = true
+
+
+# Until no browser runs on the profile at [param dir]: false where the wait was given up.
+func _free(dir: String) -> bool:
+	_left = false
+	while Browsing.holder(dir) != 0:
+		held_up = true
+		if Browsing.gives_way.is_valid():
+			Browsing.gives_way.call()
+		await _wait()
+		if _left:
+			break
+	held_up = false
+	return not _left
+
+
+func _wait() -> void:
+	await get_tree().create_timer(0.2).timeout
 
 
 ## What the browser is started with on the profile at [param dir], at [param url]; [param spoken]: with the socket ghost speaks
 ## by.
 static func _args(dir: String, url: String, spoken: bool) -> PackedStringArray:
-	var args := PackedStringArray(["--user-data-dir=" + dir, "--password-store=basic", "--no-first-run",
-		"--no-default-browser-check", "--hide-crash-restore-bubble"])
+	var args := PackedStringArray(["--hide-crash-restore-bubble"])
 	if spoken:
 		args.append("--remote-debugging-port=0")
 	args.append_array(extra_args)
-	args.append(url)
+	args.append_array(Browsing.args(dir, url))
 	return args
 
 
 ## The profile's folder, made where there is none and the owner's alone.
 func _folder() -> String:
 	var dir := ProjectSettings.globalize_path(_profile)
-	DirAccess.make_dir_recursive_absolute(dir)
-	if OS.get_name() != "Windows":
-		FileAccess.set_unix_permissions(dir, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
-			| FileAccess.UNIX_EXECUTE_OWNER)
+	Browsing.own_folder(dir)
 	return dir
 
 
-## Open [param url]: "" once the page is ghost's to read, else why not. A window already open goes to it.
-func open(url: String) -> String:
+## Open [param url]: "" once the page is ghost's to read, else why not. A window already open goes to it. [param unseen]: with
+## no window.
+func open(url: String, unseen := false) -> String:
 	if is_open():
 		return await go(url)
 	var prog := program()
 	if prog.is_empty():
 		return NO_BROWSER
 	var dir := _folder()
+	if not await _free(dir):
+		return "stopped"
 	var port_file := dir.path_join("DevToolsActivePort")
 	Files.remove(port_file)
 	_closing = false
-	_pid = Subprocess.start_logged(prog, _args(dir, url, true), "user://logs/browser.log", BROWSER)
+	_unseen = unseen
+	var args := _args(dir, url, true)
+	if unseen:
+		args.insert(0, "--headless=new")
+	_pid = Subprocess.start_logged(prog, args, "user://logs/browser.log", BROWSER)
 	if _pid <= 0:
 		return "the browser did not start"
 	var t0 := Time.get_ticks_msec()
@@ -159,7 +199,7 @@ func open(url: String) -> String:
 	while _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_CONNECTING:
 		await get_tree().process_frame
 	while is_instance_valid(_ws) and Time.get_ticks_msec() - t0 < START_WAIT * 1000.0:
-		if await _attach():
+		if await _attach(url):
 			return ""
 		await get_tree().process_frame
 	_drop()
@@ -172,13 +212,23 @@ func go(url: String) -> String:
 	return str(r.get("error", r.get("errorText", "")))
 
 
-## Attach to the first page the browser shows.
-func _attach() -> bool:
+## The pages the browser shows, by what it says of each.
+func _pages() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var all: Dictionary = await _send("Target.getTargets", {}, "")
 	for t: Variant in all.get("targetInfos", []):
 		var info: Dictionary = t
-		if str(info.get("type", "")) != "page" or str(info.get("url", "")).begins_with("devtools://"):
-			continue
+		if str(info.get("type", "")) == "page" and not str(info.get("url", "")).begins_with("devtools://"):
+			out.append(info)
+	return out
+
+
+## Attach to the page opened at [param url], else to the first the browser shows (a browser may bring back tabs of its own).
+func _attach(url: String) -> bool:
+	var site := url.get_slice("/", 2)
+	var all := await _pages()
+	var same := all.filter(func(d: Dictionary) -> bool: return str(d.get("url", "")).get_slice("/", 2) == site)
+	for info: Dictionary in same + all:
 		_page = str(info["targetId"])
 		var got: Dictionary = await _send("Target.attachToTarget", {"targetId": _page, "flatten": true}, "")
 		_session = str(got.get("sessionId", ""))
@@ -195,6 +245,45 @@ func ask(method: String, params := {}) -> Dictionary:
 	if not is_open():
 		return {"error": "the window is closed"}
 	return await _send(method, params, _session)
+
+
+## [method ask], of the browser itself.
+func ask_browser(method: String, params := {}) -> Dictionary:
+	return await _send(method, params, "") if is_open() else {"error": "the window is closed"}
+
+
+## The page ghost has, by the browser's name for it, which is its frame's too.
+func page() -> String:
+	return _page
+
+
+## Back to the page this one was opened from, this one closed: whether there was one.
+func turn_back() -> bool:
+	if _before.is_empty():
+		return false
+	_post("Target.closeTarget", {"targetId": _page}, "")
+	_turn_back()
+	return true
+
+
+func _turn_back() -> void:
+	var was: Array = _before.pop_back()
+	_page = was[0]
+	_session = was[1]
+	_post("Page.bringToFront", {}, _session)
+	turned.emit()
+
+
+func _turn_to(target: String) -> void:
+	var got: Dictionary = await _send("Target.attachToTarget", {"targetId": target, "flatten": true}, "")
+	if not is_open() or str(got.get("sessionId", "")).is_empty():
+		return
+	_post("Page.stopScreencast", {}, _session)
+	_before.append([_page, _session])
+	_page = target
+	_session = str(got["sessionId"])
+	await ask("Page.enable")
+	turned.emit()
 
 
 ## What [param js] comes to in the page, a promise waited for; null where it threw or the window is gone.
@@ -247,17 +336,51 @@ func cookie_until(cookie_name: String, url: String) -> float:
 	return 0.0
 
 
+## [method cookie_until], asked of the profile with no window shown and no site visited.
+func held_until(cookie_name: String, url: String) -> float:
+	if not (await open("about:blank", true)).is_empty():
+		return 0.0
+	var until := await cookie_until(cookie_name, url)
+	await close()
+	return until
+
+
+## Sign the profile out of the site at [param url], no window shown: its cookies and what it stored go, every other site's stay.
+func forget(url: String) -> String:
+	await close()
+	var err := await open("about:blank", true)
+	if not err.is_empty():
+		return err
+	var r: Dictionary = await ask("Network.getCookies", {"urls": [url]})
+	for c: Variant in r.get("cookies", []):
+		var d: Dictionary = c
+		await ask("Network.deleteCookies", {"name": d["name"], "domain": d["domain"], "path": d["path"]})
+	await ask("Storage.clearDataForOrigin", {"origin": "/".join(url.split("/").slice(0, 3)), "storageTypes": "all"})
+	await close()
+	return ""
+
+
 ## Bring the window in front.
 func show_page() -> void:
 	await ask("Page.bringToFront")
 
 
-## Close the window, the browser writing what it holds first.
+## Close the window, the browser writing what it holds first. Where the person has tabs of their own in it, only ghost's closes
+## and the browser is theirs.
 func close() -> void:
 	if _ws == null or _closing:
 		return
 	_closing = true
 	_session = ""
+	var others := (await _pages()).filter(func(d: Dictionary) -> bool: return str(d["targetId"]) != _page)
+	if _ws == null:
+		return
+	if not others.is_empty() and not _unseen:
+		await _send("Target.closeTarget", {"targetId": _page}, "")
+		Subprocess.forget(_pid)
+		_pid = 0
+		_drop(true)
+		return
 	_post("Browser.close", {}, "")
 	var pid := _pid
 	var t0 := Time.get_ticks_msec()
@@ -284,7 +407,7 @@ func _send(method: String, params: Dictionary, session: String) -> Dictionary:
 		return {"error": "the window is closed"}
 	var t0 := Time.get_ticks_msec()
 	while not _answers.has(id):
-		if _ws == null or not is_inside_tree():
+		if _ws == null or not is_inside_tree() or _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 			return {"error": "the window is closed"}
 		if Time.get_ticks_msec() - t0 > ANSWER_WAIT * 1000.0:
 			return {"error": "the browser did not answer"}
@@ -303,11 +426,15 @@ func _poll() -> void:
 		return
 	_ws.poll()
 	while _ws != null and _ws.get_available_packet_count() > 0:
-		_took(_ws.get_packet().get_string_from_utf8())
+		var packet := _ws.get_packet()
+		if packet.slice(0, 40).get_string_from_ascii().contains("Page.screencastFrame"):
+			pictured.emit(packet)
+		else:
+			_took(packet.get_string_from_utf8())
 	if _ws == null:
 		return
 	if not _closing and _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
-		close()                     # closed by hand: the browser writes what it holds as it goes
+		close.call_deferred()       # closed by hand: the browser writes what it holds as it goes
 
 
 ## What the browser sent: the answer to something asked, or word that its page is closed, whatever else it still shows.
@@ -318,17 +445,34 @@ func _took(packet: String) -> void:
 	var d: Dictionary = msg
 	if d.has("id"):
 		_answers[int(d["id"])] = d
-	elif str(d.get("method", "")) == "Target.targetDestroyed" \
-		and str((d.get("params", {}) as Dictionary).get("targetId", "")) == _page:
-		close()
+		return
+	var method := str(d.get("method", ""))
+	var p: Dictionary = d.get("params", {})
+	if method == "Target.targetDestroyed":
+		var id := str(p.get("targetId", ""))
+		if id == _page and _before.is_empty():
+			close.call_deferred()
+		elif id == _page:
+			_turn_back()
+		else:
+			_before.assign(_before.filter(func(b: Array) -> bool: return b[0] != id))
+	elif method == "Target.targetCreated" and follows:
+		var t: Dictionary = p.get("targetInfo", {})
+		if str(t.get("type", "")) == "page" and t.has("openerId") and str(t["targetId"]) != _page:
+			_turn_to(str(t["targetId"]))
+	if str(d.get("sessionId", _session)) == _session:
+		heard.emit(method, p)
 
 
-## Let the window go, the browser with it.
-func _drop() -> void:
+## Let the window go, the browser with it unless it is [param theirs].
+func _drop(theirs := false) -> void:
 	var was := _ws != null or _pid > 0
+	if theirs and _ws != null:
+		_ws.close()
 	_ws = null
 	_session = ""
 	_page = ""
+	_before.clear()
 	_answers.clear()
 	if _pid > 0 and Subprocess.alive(_pid):
 		Subprocess.stop(_pid)

@@ -26,6 +26,8 @@ var _sources := Callable()      # () -> Array of ShowSounds
 var _stamp := "-"               # what is listed, by key and line: rebuilt only when that changes
 var _owed := false              # read again at the end of this frame
 var _list: VBoxContainer
+var _rows: EntryList
+var _anew := false             # a press was answered: every entry made again as the show has it now
 var _player: AudioStreamPlayer
 var _playing := ""               # the key heard now
 var _open := {}                  # key -> whether its entry is open
@@ -46,6 +48,7 @@ func _init() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
 	add_child(_list)
+	_rows = EntryList.new(_list)
 	_player = Mixer.player(&"alone", self)
 	_player.finished.connect(func() -> void:
 		Mixer.muffle(&"alone", 0.0)
@@ -107,63 +110,76 @@ func listed() -> PackedStringArray:
 
 
 func _build(groups: Array) -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	var rows: Array[EntryList.Row] = []
 	_paths = {}
-	for g: Variant in groups:
-		var head := Controls.label(String((g as Dictionary)["heading"]), 12)
-		head.modulate = Color(1, 1, 1, 0.7)
-		_list.add_child(head)
-		var src: ShowSounds = (g as Dictionary)["source"] if (g as Dictionary).get("source") is ShowSounds else null
+	for g: Dictionary in groups:
+		var heading := String(g["heading"])
+		var src: ShowSounds = g["source"] if g.get("source") is ShowSounds else null
+		var at := str(src.get_instance_id()) if src != null else heading
+		rows.append(EntryList.Row.new("head:" + at, heading, func() -> Control:
+			var head := Controls.label(heading, 12)
+			head.modulate = Color(1, 1, 1, 0.7)
+			return head))
 		# a sound taken off brought back from the Dex, over the list
 		if src != null and not src.dex().is_empty():
-			_list.add_child(Controls.button("+ Add from the Dex…",
+			rows.append(EntryList.Row.new("dex:" + at, 0, func() -> Control: return Controls.button("+ Add from the Dex…",
 				"Bring back one of the show's sounds kept in your library: it is heard in every act that calls it from now on.",
-				_from_dex.bind(src)))
+				_from_dex.bind(src))))
 		# every sound of the show at once: its Level and Muffle under each one's own
 		if src != null and not src.level_of("").is_empty():
-			_list.add_child(_levels_row(src, "", "All of them", "every sound the show makes here"))
-		for r: Variant in (g as Dictionary)["sounds"]:
-			var key := String((r as Dictionary)["key"])
-			var path := String((r as Dictionary).get("path", ""))
-			_paths[key] = path
+			rows.append(EntryList.Row.new("all:" + at, src.level_of(""), _levels_row.bind(src, "", "All of them",
+				"every sound the show makes here")))
+		for r: Dictionary in g["sounds"]:
+			var key := String(r["key"])
+			_paths[key] = String(r.get("path", ""))
 			var chat: TalkedOver = src.chat_of(key) if src != null else null
-			var en := Entry.new(key, String((r as Dictionary)["name"]), String((r as Dictionary).get("line", "")),
-				String((r as Dictionary).get("tip", "")))
-			en.remove_off = src.remove_off(key) if src != null else ShowSounds.new().remove_off(key)
-			if en.remove_off.is_empty():
-				en.remove = func() -> void: _said(src.remove(key))
-				en.remove_tip = src.remove_tip(key)
-			var lock: Variant = src.locked_of(key) if src != null else null
-			if lock is bool:
-				en.locked = lock
-				en.lock_tip = src.lock_tip(key)
-				en.lock = func() -> void: _said(src.set_locked(key, not bool(src.locked_of(key))))
-			var test := Button.new()
-			test.text = "■ Stop" if _playing == key else "▶ Test"
-			test.tooltip_text = "Hear it alone, as it is made now." if not path.is_empty() \
-				else "It is not made yet: Generate on the Pipeline card makes it."
-			test.disabled = path.is_empty() and _playing != key
-			test.focus_mode = Control.FOCUS_NONE
-			test.pressed.connect(test_sound.bind(key))
-			var row := Controls.row(6)
-			row.add_child(test)
 			if chat != null:
 				_chats[key] = chat
-				var refine := Controls.button("Refine…",
-					"Talk it over with a writer: say what to change (softer, slower, more to the left, the other hand) and it changes what the hands do; the sound is made again from that.")
-				refine.toggle_mode = true
-				refine.visible = TalkedOver.offered()
-				var open: TextRefine = _refines.get(key)
-				refine.set_pressed_no_signal(open != null and is_instance_valid(open) and RefineDock.is_open(open))
-				refine.pressed.connect(_refine.bind(key, String((r as Dictionary)["name"]), refine))
-				row.add_child(refine)
-			en.opens.append(row)
 			if src != null and not src.level_of(key).is_empty():
 				_sources_of[key] = src
-				en.opens.append(_levels_row(src, key, "", "this sound"))
-			_list.add_child(EntryCard.of(en, _open))
+			rows.append(EntryList.Row.new("%s:%s" % [at, key], [r, _playing == key, src.locked_of(key) if src != null else null,
+				src.remove_off(key) if src != null else "", chat != null, src.level_of(key) if src != null else {}],
+				_entry.bind(src, r)))
+	_rows.show_rows(rows, _anew)
+	_anew = false
+
+
+## The entry of sound [param r] of [param src]: its name and line, its × and padlock; opened, its Test, its Refine… and its level.
+func _entry(src: ShowSounds, r: Dictionary) -> EntryCard:
+	var key := String(r["key"])
+	var path := String(r.get("path", ""))
+	var en := Entry.new(key, String(r["name"]), String(r.get("line", "")), String(r.get("tip", "")))
+	en.remove_off = src.remove_off(key) if src != null else ShowSounds.new().remove_off(key)
+	if en.remove_off.is_empty():
+		en.remove = func() -> void: _said(src.remove(key))
+		en.remove_tip = src.remove_tip(key)
+	var lock: Variant = src.locked_of(key) if src != null else null
+	if lock is bool:
+		en.locked = lock
+		en.lock_tip = src.lock_tip(key)
+		en.lock = func() -> void: _said(src.set_locked(key, not bool(src.locked_of(key))))
+	var test := Button.new()
+	test.text = "■ Stop" if _playing == key else "▶ Test"
+	test.tooltip_text = "Hear it alone, as it is made now." if not path.is_empty() \
+		else "It is not made yet: Generate on the Pipeline card makes it."
+	test.disabled = path.is_empty() and _playing != key
+	test.focus_mode = Control.FOCUS_NONE
+	test.pressed.connect(test_sound.bind(key))
+	var row := Controls.row(6)
+	row.add_child(test)
+	if _chats.has(key):
+		var refine := Controls.button("Refine…",
+			"Talk it over with a writer: say what to change (softer, slower, more to the left, the other hand) and it changes what the hands do; the sound is made again from that.")
+		refine.toggle_mode = true
+		refine.visible = TalkedOver.offered()
+		var open: TextRefine = _refines.get(key)
+		refine.set_pressed_no_signal(open != null and is_instance_valid(open) and RefineDock.is_open(open))
+		refine.pressed.connect(_refine.bind(key, String(r["name"]), refine))
+		row.add_child(refine)
+	en.opens.append(row)
+	if src != null and not src.level_of(key).is_empty():
+		en.opens.append(_levels_row(src, key, "", "this sound"))
+	return EntryCard.of(en, _open)
 
 
 ## The Dex opened on [param src]'s shelves ([method ShowSounds.dex]): the one picked handed to the show, and the Dex closed.
@@ -188,6 +204,7 @@ func _said(why: String) -> void:
 	_note.visible = not why.is_empty()
 	StatusLog.say("Sound card", _note.text)
 	_stamp = "-"
+	_anew = true
 	_owe()
 
 

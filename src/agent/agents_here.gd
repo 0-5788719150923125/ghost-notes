@@ -59,6 +59,7 @@ class Queue extends Asking.Jobs:
 const TOOLS := {
 	"delivery": "res://src/agent/delivery_tools.gd",
 	"environment_sound": "res://src/agent/environment_sound_tools.gd",
+	"feedback": "res://src/agent/feedback_tools.gd",
 	"figure": "res://src/agent/figure_tools.gd",
 	"figure_acting": "res://src/agent/figure_acting_tools.gd",
 	"ornament": "res://src/agent/ornament_tools.gd",

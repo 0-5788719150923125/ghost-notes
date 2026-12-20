@@ -11,13 +11,24 @@ class_name PipelineCard
 ## One way in: a card hands a [PipelineSection] ([method add]). The list is made of what those say
 ## ([PipelineRow]); nothing here knows what a card, a sketch or a tag is.
 ##
+## A ROW IS AN ENTRY AS EVERY CARD'S ARE ([EntryCard]): lit under the pointer, its name whole, opened by a click to all it says,
+## what it is, its thing as that thing's own card shows it, and a button that goes there ([member PipelineRow.on_card], else the
+## card its section is of).
+##
 ## One refresh button per row, all one color: it starts its one thing at once - unless that throws other
 ## finished work away, when it says so on hover and asks once, a yes or a no, naming it
 ## ([member PipelineRow.asks]). Never a list.
 ##
 ## ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS ([StateButton], [PipelineState]: Idle, Active, Stale, Unfinished, Failed) and, under
-## the pointer, what a press does from there (Regenerate, Stop, Generate, Try again). Each heading has one of its own, of its
-## section alone. What the app makes by itself is listed too ([WarmUpRows]), so Active never goes unexplained.
+## the pointer, what a press does from there (Regenerate, Stop, Generate, Try again). What the app makes by itself is listed too
+## ([WarmUpRows]), so Active never goes unexplained.
+##
+## THE TALLY ON ITS BAR COUNTS EACH ROW ONCE, in the color it is listed in ([constant PipelineRow.TALLY]): made, to look at,
+## failed, being made, not made yet; one there is none of is left out, and each says under the pointer which rows it is.
+##
+## ONE LIST, with no headings in it: what is being made first, then what the app made by itself, then all that is made, what
+## there is to look at, what is not made yet, and what failed at the foot ([constant ORDER]), each in the order it is made in. Which section or group a
+## row is of is said on it, small, where there is more than one. It is never put in order again under the pointer.
 ##
 ## Generate: every section's missing work, top to bottom, each waiting for the one before ([method generate]): the words first,
 ## then what is made from them. Regenerate ([method regenerate]) is the same walk with each section's own made again at its turn,
@@ -26,10 +37,22 @@ class_name PipelineCard
 
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
 const BLURB := "Everything agents and tools make for this note, in one list. The button says what is going on, and what a press does when you point at it. A row's ⟳ makes that one thing again."
-## The widest a row's name stands: a longer one is clipped, whole in its tooltip.
-const NAME_MOST := 124.0
-## How far a group's rows stand in.
-const INDENT := 12.0
+## Where a row stands in the list by its state, the lower first; one not here is with those that are made.
+const ORDER := {"running": 0, "queued": 0, "warm": 1, "made": 2, "missing": 4, "stale": 3, "unplaced": 3, "left_over": 3,
+	"found": 3,
+	"failed": 5}
+## How tall the picture of an opened row's thing is.
+const PICTURE := 150.0
+## What a row's glyph is drawn in by its state, and the frame of one with something to be done about it.
+const GLYPHS := {"made": Color(0.5, 0.85, 0.55), "warm": Color(0.5, 0.85, 0.55), "running": Color(0.55, 0.75, 1.0),
+	"queued": Color(0.55, 0.75, 1.0, 0.6), "failed": Color(1.0, 0.5, 0.45), "stale": Color(0.95, 0.8, 0.4),
+		"found": WARNS, "unplaced": WARNS, "left_over": WARNS, "missing": Color.WHITE}
+## What each number of the tally is drawn in.
+const TALLIES := {"made": Color(0.5, 0.85, 0.55), "look": WARNS, "failed": Color(1.0, 0.5, 0.45),
+	"working": Color(0.55, 0.75, 1.0), "missing": Color.WHITE}
+const WARNS := Color(0.95, 0.8, 0.4)
+const TINTS := {"failed": Color(0.9, 0.4, 0.35), "stale": Color(0.75, 0.62, 0.28), "found": Color(0.75, 0.62, 0.28),
+	"unplaced": Color(0.75, 0.62, 0.28), "left_over": Color(0.75, 0.62, 0.28)}
 ## How often the sections are asked for their rows while something is being made (seconds): four times a second, so a
 ## step's progress is seen as it moves. At rest they are asked only when told something changed ([method owe]): work began
 ## or ended ([WorkWatch]), or what the note's panel hands it ([method follow]: a setting written among them).
@@ -39,8 +62,6 @@ const PIECE_MS := 2.0
 ## How long a change a person makes rests before the rows are asked again: a drag asks once a second at most, as a list of
 ## thirty rows made again is most of a frame of the app's thread.
 const SETTLE := 1.0
-## The [Settings] section its groups' folds are kept in: the viewer's, never the note's.
-const FOLDS := "folds"
 ## How many times Generate asks one section again within a round, and how many rounds it goes again for what is still missing.
 const AGAIN_MOST := 3
 const ROUNDS_MOST := 3
@@ -66,29 +87,35 @@ var _turn := 0                   # ...and which one
 var _owed := INF                 # how soon another was asked for meanwhile
 
 var _bar: HBoxContainer          # the tally and the button: on the card's title bar
-var _tally: Label
+var _tally := {}                 # a key of [constant PipelineRow.TALLY] -> its number's label
+var _between := {}               # ...and the stroke before it
 var _button: StateButton
 var _line: Label
 var _list: VBoxContainer
 var _built := ""                 # what the list was built for
 var _rows := {}                  # "<section>/<key>" -> {section, row, glyph, name, text, redo, make, line}
-var _heads := {}                 # a section -> its button
-var _groups := {}                # "<section>/<group>" -> {section, group, head, rows: [row controls]}
-var _folds := {}                 # "<section>/<group>" -> folded
-var _fold_prefix := ""
+var _waits := false              # whether the list is to be put in order once the pointer is off it
+var _opened := {}                # "<section>/<key>" -> whether its row is open
 
 
-## [param prefix] names the panel in its groups' stored folds, as a [Card]'s key names it.
-func _init(prefix := "") -> void:
-	_fold_prefix = prefix
+func _init() -> void:
 	add_theme_constant_override("separation", 4)
 	_bar = HBoxContainer.new()
 	_bar.add_theme_constant_override("separation", 4)
-	_tally = Label.new()
-	_tally.add_theme_font_size_override("font_size", 11)
-	_tally.modulate = Color(1, 1, 1, 0.75)
-	_tally.mouse_filter = Control.MOUSE_FILTER_STOP
-	_bar.add_child(_tally)
+	var counts := Controls.row(0)
+	for key: String in PipelineRow.TALLY:
+		var stroke := Controls.label("/", 11)
+		stroke.modulate.a = 0.5
+		counts.add_child(stroke)
+		_between[key] = stroke
+		var l := Controls.label("", 11)
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
+		l.add_theme_color_override("font_color", TALLIES[key])
+		counts.add_child(l)
+		_tally[key] = l
+	# (a number and its words read the same way round in a panel turned to the other side)
+	counts.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_bar.add_child(counts)
 	_button = StateButton.new()
 	_button.acted.connect(act)
 	_bar.add_child(_button)
@@ -100,8 +127,32 @@ func _init(prefix := "") -> void:
 	add_child(_line)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 1)
+	_list.add_theme_constant_override("separation", 3)
 	add_child(_list)
+
+
+## How many rows stand where, as the title bar says it: "35/13/1", made, to look at and being made.
+func tally() -> String:
+	var out := PackedStringArray()
+	for l: Label in _tally.values():
+		if l.visible:
+			out.append(l.text)
+	return "/".join(out)
+
+
+# [param of]: a key of [constant PipelineRow.TALLY] -> the rows in it, each a line.
+func _show_tally(of: Dictionary) -> void:
+	var first := true
+	for key: String in _tally:
+		var rows: PackedStringArray = of.get(key, PackedStringArray())
+		var l: Label = _tally[key]
+		l.visible = not rows.is_empty()
+		(_between[key] as Label).visible = l.visible and not first
+		first = first and not l.visible
+		l.text = str(rows.size())
+		l.tooltip_text = "%d %s" % [rows.size(), Registry.label(PipelineRow.TALLY, key)]
+		if key != "made":
+			l.tooltip_text += ":\n" + "\n".join(rows)
 
 
 ## On [param panel], after the cards there, its button on the card's title bar so it stays
@@ -309,41 +360,30 @@ func _go() -> void:
 	refresh()
 
 
-## The button pressed: [param action], a key of [constant PipelineState.ACTIONS], on everything or on [param section] alone.
-func act(action: String, section: PipelineSection = null) -> void:
-	if section != null and not section.alive():
-		return
+## The button pressed: [param action], a key of [constant PipelineState.ACTIONS].
+func act(action: String) -> void:
 	match action:
 		"stop":
-			if section == null or walking():
-				stop()
-			else:
-				_stopped([section])
+			stop()
 		"generate", "retry":
-			if section == null:
-				generate()
-			else:
-				section.told = ""
-				section.make()
+			generate()
 		"regenerate":
-			_ask_regenerate(section)
+			_ask_regenerate()
 	refresh()
 
 
-# Regenerate asked first, saying what it makes again, of every section or of [param section] alone.
-func _ask_regenerate(section: PipelineSection) -> void:
-	var of := [section] if section != null else listed()
+# Regenerate asked first, saying what it makes again.
+func _ask_regenerate() -> void:
 	var lines := PackedStringArray()
-	for s: PipelineSection in of:
+	for s: PipelineSection in listed():
 		var names := s.remakes()
 		if not names.is_empty():
 			lines.append("%s: %s" % [s.title, PipelineState.some(names)])
 	if lines.is_empty():
 		return
-	_ask(String(PipelineState.ACTIONS["regenerate"]["label"]) + ("" if section == null else " " + section.title),
+	_ask(String(PipelineState.ACTIONS["regenerate"]["label"]),
 		"Made again, spending the agents' quota:\n\n%s\n\nLocked steps are kept, and what stands plays until the new one lands."
-		% "\n".join(lines), String(PipelineState.ACTIONS["regenerate"]["label"]),
-		regenerate if section == null else section.remake)
+		% "\n".join(lines), String(PipelineState.ACTIONS["regenerate"]["label"]), regenerate)
 
 
 ## The walk's counts begun again.
@@ -488,11 +528,20 @@ func names() -> Array:
 	return out
 
 
-## The groups listed, by name, top to bottom. For a test.
+## The names of the rows as they stand on the list, top to bottom. For a test.
+func standing() -> Array:
+	var out: Array = _rows.values()
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["line"] as Node).get_index() < (b["line"] as Node).get_index())
+	return out.map(func(r: Dictionary) -> String: return (r["row"] as PipelineRow).label)
+
+
+## The groups its rows are of, by name. For a test.
 func group_names() -> Array:
 	var out: Array = []
-	for at: Variant in _groups:
-		out.append(String((_groups[at] as Dictionary)["group"]))
+	for r: Dictionary in _rows.values():
+		var group := (r["row"] as PipelineRow).group
+		if not group.is_empty() and not out.has(group):
+			out.append(group)
 	return out
 
 
@@ -547,47 +596,38 @@ func _build(shown: Array, of: Dictionary) -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_rows = {}
-	_heads = {}
-	_groups = {}
 	for section: PipelineSection in shown:
-		_add_head(section)
-		var named: Array = []
-		for r: Variant in of[section]:
-			named.append(_add_row(section, r as PipelineRow))
-		# their names one column wide in a section, whatever a producer called a beat, up to the most a name takes
-		var wide := 0.0
-		for n: Variant in named:
-			wide = maxf(wide, (n as Label).get_minimum_size().x + (INDENT if (n as Label).has_meta("grouped") else 0.0))
-		wide = minf(wide, NAME_MOST)
-		for n: Variant in named:
-			var l := n as Label
-			l.custom_minimum_size.x = wide - (INDENT if l.has_meta("grouped") else 0.0)
-			l.clip_text = true
-			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_apply_folds()
+		var groups := {}
+		for r: PipelineRow in of[section]:
+			groups[r.group] = true
+		for r: PipelineRow in of[section]:
+			_add_row(section, r, r.group if groups.size() > 1 and not r.group.is_empty() else section.title if shown.size() > 1
+				else "")
+	_put_in_order(true)
 
 
-func _add_head(section: PipelineSection) -> void:
-	var row := Controls.row(4)
-	_list.add_child(row)
-	var l := Controls.label(section.title, 13)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# A heading, not a row: in the card's own hue, a little apart from the section above it
-	l.add_theme_color_override("font_color", Card.family_color(&"producer").lightened(0.35))
-	if row.get_index() > 0:
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 6.0
-		_list.add_child(gap)
-		_list.move_child(gap, row.get_index())
-	row.add_child(l)
-	var go := StateButton.new(10)
-	go.flat = true
-	go.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	for side: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		go.add_theme_stylebox_override(side, _tight())
-	go.acted.connect(act.bind(section))
-	row.add_child(go)
-	_heads[section] = go
+# The rows as their states say ([constant ORDER]). Left for later while the pointer is over them, so that none moves under a
+# press: [param now] for a list just built, which nobody has reached for.
+func _put_in_order(now := false) -> void:
+	var rows: Array = _rows.values()
+	var want: Array = []
+	for at: int in [0, 1, 2, 3, 4, 5]:
+		for r: Dictionary in rows:
+			if int(ORDER.get((r["row"] as PipelineRow).state, ORDER["made"])) == at:
+				want.append(r["line"])
+	if want == _list.get_children():
+		return
+	if not now and is_visible_in_tree() and _list.get_global_rect().has_point(get_global_mouse_position()):
+		if not _waits:
+			_waits = true
+			await get_tree().create_timer(1.0).timeout
+			_waits = false
+			if is_inside_tree():
+				_put_in_order()
+		return
+	for i in want.size():
+		if (want[i] as Node).get_index() != i:
+			_list.move_child(want[i], i)
 
 
 func _small_button(text: String, tip: String) -> Button:
@@ -609,80 +649,46 @@ func _tight() -> StyleBoxEmpty:
 	return box
 
 
-func _group_of(section: PipelineSection, group: String) -> Dictionary:
-	var at := "%s/%s" % [section.title, group]
-	if _groups.has(at):
-		return _groups[at]
-	var head := Button.new()
-	head.flat = true
-	head.focus_mode = Control.FOCUS_NONE
-	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	head.clip_text = true
-	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_theme_font_size_override("font_size", 12)
-	head.pressed.connect(func() -> void: _toggle(at))
-	# ...and its own ⟳, where the section makes the whole group again (PipelineSection.group_again)
-	var line := Controls.row(4)
-	line.add_child(head)
-	var redo := _small_button("⟳", "")
-	redo.visible = false
-	redo.pressed.connect(func() -> void: _press_group(at))
-	line.add_child(redo)
-	_list.add_child(line)
-	var g := {"section": section, "group": group, "head": head, "redo": redo, "rows": []}
-	_groups[at] = g
-	if not _folds.has(at):
-		var st := Files.settings()
-		_folds[at] = bool(st.call("read", FOLDS, _fold_key(group), false)) if st != null else false
-	return g
-
-
-## One line: its glyph, its name, what it says, and its ▶ and ⟳. Returns the name, for its column.
-func _add_row(section: PipelineSection, it: PipelineRow) -> Label:
-	var row := Controls.row(4)
-	var grouped := not it.group.is_empty()
-	if grouped:
-		(_group_of(section, it.group)["rows"] as Array).append(row)
-	_list.add_child(row)
-	if grouped:
-		var pad := Control.new()
-		pad.custom_minimum_size.x = INDENT
-		row.add_child(pad)
+## One entry ([EntryCard]): its glyph, its name whole, what it says under it, and its ▶ and ⟳; opened, all there is to know of it
+## ([method _tell_all]). [param of] is what it is said to belong to, "" for nothing.
+func _add_row(section: PipelineSection, it: PipelineRow, of: String) -> void:
+	var e := EntryCard.new(it.label)
+	_list.add_child(e)
 	var glyph := Label.new()
 	glyph.custom_minimum_size.x = 14.0
 	glyph.add_theme_font_size_override("font_size", 12)
-	row.add_child(glyph)
-	var name_l := Controls.label(it.label, 12)
-	name_l.mouse_filter = Control.MOUSE_FILTER_STOP
-	if grouped:
-		name_l.set_meta("grouped", true)
-	row.add_child(name_l)
-	var text := Label.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_font_size_override("font_size", 11)
-	text.modulate = Color(1, 1, 1, 0.7)
-	text.mouse_filter = Control.MOUSE_FILTER_STOP
-	row.add_child(text)
+	glyph.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	glyph.mouse_filter = Control.MOUSE_FILTER_PASS
+	var working := Spinner.new(16, GLYPHS["running"])
+	working.position = Vector2(-1.0, 1.0)
+	glyph.add_child(working)
+	e.set_picture(glyph)
+	var name_l := e.name_label
+	name_l.add_theme_font_size_override("font_size", 12)
+	e.wrap_name()
+	if not of.is_empty():
+		e.set_tag(of, Card.family_color(&"producer"))
+		e.tint = Color.TRANSPARENT
+	var text := e.line_label
 	var at := "%s/%s" % [section.title, it.key]
 	var make: Button = null
 	if not it.go.is_empty():
 		make = _small_button(it.go_text, it.go)
 		make.pressed.connect(_press_make.bind(at))
-		row.add_child(make)
+		e.add_button(make)
 	# A lock beside its refresh button ([member PipelineRow.locked]): locked, it is kept - Generate passes it by, stale or not
 	var lock_b: Button = null
 	if it.lockable:
 		lock_b = _small_button("", "")
 		lock_b.icon = Icons.padlock(true)
 		lock_b.pressed.connect(_press_lock.bind(at))
-		row.add_child(lock_b)
+		e.add_button(lock_b)
 	# An edit button beside them ([member PipelineRow.edit]): what it made, changed by hand
 	var edit_b: Button = null
 	if not it.edit_tip.is_empty():
 		edit_b = _small_button("✎", it.edit_tip)
 		edit_b.pressed.connect(_press_edit.bind(at))
-		row.add_child(edit_b)
+		e.add_button(edit_b)
 	var redo := _small_button("⟳", it.again)
 	redo.pressed.connect(_press_redo.bind(at))
 	# A row with no refresh button keeps its place: the column stays straight down the list
@@ -690,48 +696,162 @@ func _add_row(section: PipelineSection, it: PipelineRow) -> Label:
 		redo.modulate.a = 0.0
 		redo.disabled = true
 		redo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(redo)
-	_rows[at] = {"section": section, "row": it, "glyph": glyph, "name": name_l, "text": text, "redo": redo, "make": make,
-		"line": row, "lock": lock_b,
-		"edit": edit_b}
-	return name_l
+	e.add_button(redo)
+	e.fill_on_open(_tell_all.bind(at))
+	e.open = bool(_opened.get(at, false))
+	e.toggled.connect(func(on: bool) -> void:
+		_opened[at] = on
+		_show_line(at))
+	_rows[at] = {"section": section, "row": it, "glyph": glyph, "working": working, "name": name_l, "text": text, "redo": redo, "make": make,
+		"line": e, "lock": lock_b,
+		"edit": edit_b, "entry": e}
+	if e.open:
+		_tell_all(at)
+
+
+## What row [param at] says under its name: closed, a line of it (two while something is to be done about it, all of it while it
+## is being made), opened, the whole.
+func _show_line(at: String) -> void:
+	var r: Dictionary = _rows[at]
+	var it: PipelineRow = r["row"]
+	var text: Label = r["text"]
+	var most := -1 if it.wraps or (r["entry"] as EntryCard).open else 1 if it.state == "made" else 2
+	text.visible = not it.said.is_empty()
+	if text.max_lines_visible != most:
+		text.max_lines_visible = most
+		text.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if most < 0 else TextServer.OVERRUN_TRIM_ELLIPSIS
+
+
+## Row [param at] opened: its thing as its own card shows it, with the way there, what the step is and where it stands, and what
+## its ⟳ does. Written again as any of that changes.
+func _tell_all(at: String) -> void:
+	var r: Dictionary = _rows.get(at, {})
+	if r.is_empty():
+		return
+	var it: PipelineRow = r["row"]
+	var e: EntryCard = r["entry"]
+	r["told"] = _telling(it)
+	for c in e.options.get_children():
+		e.options.remove_child(c)
+		c.queue_free()
+	var home := _home_of(r)
+	var props := _props_on(home)
+	var shown: Array = props.row_called(it.entry) if props != null and not it.entry.is_empty() else []
+	var parts: Array = []
+	parts.append([Registry.field(PipelineRow.STATES, it.state, "label", it.state),
+		"%s %s" % [Registry.field(PipelineRow.STATES, it.state, "blurb", ""), it.tip if it.tip != it.said else ""]])
+	if not it.about.is_empty():
+		parts.append(["What it is", it.about])
+	if not shown.is_empty():
+		var thing: Dictionary = shown[1]
+		var img := thing.get("picture") as Image
+		if img != null and not img.is_empty():
+			var pic := TextureRect.new()
+			pic.texture = ImageTexture.create_from_image(img)
+			pic.custom_minimum_size.y = PICTURE
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			e.options.add_child(pic)
+			if (shown[0] as PropSection).turns():
+				props.look_on_click(pic, shown[0], String(thing["key"]), String(thing.get("name", it.label)))
+		# (what its own card says of it besides what was asked for)
+		var made := String(thing.get("line", "")).get_slice(" - asked for:", 0).strip_edges()
+		if not made.is_empty() and made != it.about:
+			parts.append(["As it is", made])
+	if not it.again.is_empty():
+		parts.append(["⟳ does this", it.again + (". " + it.asks if not it.asks.is_empty() else "")])
+	var whole := (r["section"] as PipelineSection).group_again(it.group) if not it.group.is_empty() else null
+	var said := (r["section"] as PipelineSection).group_said(it.group) if not it.group.is_empty() else ""
+	if not said.is_empty():
+		parts.append([it.group, said])
+	for part: Array in parts:
+		_tell_part(e.options, String(part[0]), String(part[1]).strip_edges(), GLYPHS.get(it.state) if part == parts[0] else null)
+	if whole != null and not whole.again.is_empty():
+		var all := Controls.button("⟳ All of %s" % it.group, whole.again
+			+ ("\n\n" + whole.asks if not whole.asks.is_empty() else ""),
+			_press_group.bind(r["section"], it.group))
+		all.name = "Group"
+		all.disabled = not whole.open or walking()
+		all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		all.add_theme_font_size_override("font_size", 12)
+		e.options.add_child(all)
+	if home != null:
+		var go := Controls.button("Open on %s" % home.title, "", func() -> void:
+			if shown.is_empty() or not props.show_entry(it.entry):
+				home.reveal())
+		go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		go.add_theme_font_size_override("font_size", 12)
+		e.options.add_child(go)
+
+
+# One thing said of an opened row: what it is about, small and over it, [param color] where it has one, then the words.
+func _tell_part(box: Container, name: String, text: String, color: Variant = null) -> void:
+	var one := Controls.column(1)
+	var head := Controls.label(name, 10)
+	head.add_theme_color_override("font_color", color if color is Color else Card.family_color(&"producer").lightened(0.35))
+	one.add_child(head)
+	var words := Controls.words(text, 11)
+	words.modulate = Color(1, 1, 1, 0.8)
+	one.add_child(words)
+	box.add_child(one)
+
+
+# What an opened row is written from.
+static func _telling(it: PipelineRow) -> Array:
+	return [it.state, it.about, it.tip, it.again, it.asks, it.entry]
+
+
+## The card what row [param r] makes is worked on: the one it names, else the one its section is of; null where that is none, or
+## this one.
+func _home_of(r: Dictionary) -> Card:
+	var it: PipelineRow = r["row"]
+	var found: Card = null
+	if card != null and not it.on_card.is_empty():
+		for c in card.get_parent().get_children():
+			if c is Card and ((c as Card).key == it.on_card or (c as Card).key.ends_with("." + it.on_card)):
+				found = c
+	elif (r["section"] as PipelineSection).owner is Control:
+		found = Card.holding((r["section"] as PipelineSection).owner as Control)
+	return found if found != card and found != null and found.visible else null
+
+
+static func _props_on(home: Card) -> PropsCard:
+	if home != null:
+		for c in home.body.get_children():
+			if c is PropsCard:
+				return c
+	return null
 
 
 ## Where everything stands: read off what the sections said this refresh, on the list as it is built.
 func _show(shown: Array, of: Dictionary) -> void:
 	var walking_now := walking()
-	var made := 0
-	var all := 0
+	var tallied := {}
 	var lines := PackedStringArray()
 	var parts: Array = []
+	var tips := PackedStringArray()
 	for section: PipelineSection in shown:
 		var part := [section, of[section]]
 		parts.append(part)
 		var said := section.told if not section.told.is_empty() else section.line()
 		if not said.is_empty():
 			lines.append(said)
-		var head: StateButton = _heads.get(section)
-		if head != null:
-			var here := PipelineState.read([part], false, _ending([part]))
-			# (while Generate walks, a section's own turn is coming: only what is at work can be pressed)
-			if walking_now and here.action != "stop":
-				here.action = ""
-			head.stand(here, section.make_tip() if here.action in ["generate", "retry"] else "")
+		if section.walked() and section.missing():
+			tips.append(section.make_tip())
 		for r: Variant in of[section]:
 			var it := r as PipelineRow
 			if PipelineRow.counted(it.state):
-				all += 1
-				if it.state == "made":
-					made += 1
+				var at := PipelineRow.tally(it.state)
+				var those: PackedStringArray = tallied.get(at, PackedStringArray())
+				those.append("%s - %s" % [it.label, Registry.field(PipelineRow.STATES, it.state, "label", "")])
+				tallied[at] = those
 			_show_row(section, it, walking_now)
-	for at: Variant in _groups:
-		_show_group(at)
-	_tally.text = "%d/%d" % [made, all]
-	_tally.tooltip_text = "%d of %d made here." % [made, all]
+	_put_in_order()
+	_show_tally(tallied)
 	var now := PipelineState.read(parts, walking_now, _ending(parts))
 	if now.going.is_empty():
 		_stopping = {}
-	_button.stand(now)
+	_button.stand(now, "\n\n".join(tips) if now.action in ["generate", "retry"] else "")
 	StatusLog.say("pipeline state", now.said() + (": " + PipelineState.some(now.going) if not now.going.is_empty() else ""))
 	if not now.unsaid.is_empty():
 		StatusLog.say("pipeline contract", "at work with no row that says so: " + ", ".join(now.unsaid))
@@ -755,13 +875,20 @@ func _show_row(section: PipelineSection, it: PipelineRow, walking_now: bool) -> 
 		% [at, it.said])
 	(r["glyph"] as Label).text = PipelineRow.glyph(it.state)
 	(r["glyph"] as Label).tooltip_text = String(Registry.field(PipelineRow.STATES, it.state, "label", ""))
+	var working: Spinner = r["working"]
+	working.visible = (PipelineRow.STATES[it.state] as Dictionary).has("icon")
+	if working.turning != (it.state == "running"):
+		working.turning = it.state == "running"
 	var text: Label = r["text"]
 	if text.text != it.said:
 		text.text = it.said
-	# What is being done comes whole: a running row wraps to say all of it
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if it.wraps else TextServer.AUTOWRAP_OFF
-	text.clip_text = not it.wraps
-	text.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if it.wraps else TextServer.OVERRUN_TRIM_ELLIPSIS
+	var e: EntryCard = r["entry"]
+	_show_line("%s/%s" % [section.title, it.key])
+	if TINTS.has(it.state) != (e.tint.a > 0.0) or (TINTS.has(it.state) and e.tint != TINTS[it.state]):
+		e.tint = TINTS.get(it.state, Color.TRANSPARENT)
+	(r["glyph"] as Label).modulate = GLYPHS.get(it.state, Color(1, 1, 1, 0.7))
+	if e.open and r.get("told") != _telling(it):
+		_tell_all("%s/%s" % [section.title, it.key])
 	var tip := it.tip if not it.tip.is_empty() else it.said
 	text.tooltip_text = tip
 	(r["name"] as Label).tooltip_text = it.tip if not it.tip.is_empty() else it.label
@@ -809,45 +936,9 @@ func _press_lock(at: String) -> void:
 	refresh()
 
 
-func _show_group(at: String) -> void:
-	var g: Dictionary = _groups[at]
-	var section: PipelineSection = g["section"]
-	var states := {}
-	for k: Variant in _rows:
-		var r: Dictionary = _rows[k]
-		if r["section"] == section and (r["row"] as PipelineRow).group == String(g["group"]):
-			states[(r["row"] as PipelineRow).state] = true
-	var lead := "·"
-	if states.has("failed"):
-		lead = "✗"
-	elif states.has("running") or states.has("queued"):
-		lead = "◌"
-	elif states.has("stale"):
-		lead = "⚠"
-	elif states.has("made") and not states.has("missing"):
-		lead = "✓"
-	var said := section.group_said(String(g["group"]))
-	var head: Button = g["head"]
-	var text := "%s %s  %s%s" % ["▸" if bool(_folds.get(at, false)) else "▾", lead, String(g["group"]),
-		(" - " + said) if not said.is_empty() else ""]
-	if head.text != text:
-		head.text = text
-		head.tooltip_text = text
-	var it := section.group_again(String(g["group"]))
-	var redo: Button = g["redo"]
-	redo.visible = it != null and not it.again.is_empty()
-	if redo.visible:
-		redo.disabled = not it.open or walking()
-		redo.tooltip_text = it.again + ("\n\n" + it.asks if not it.asks.is_empty() else "")
-
-
-## A group's ⟳: as a row's, asking first where it throws finished work away.
-func _press_group(at: String) -> void:
-	var g: Dictionary = _groups.get(at, {})
-	if g.is_empty():
-		return
-	var section: PipelineSection = g["section"]
-	var it := section.group_again(String(g["group"]))
+## All of group [param group] of [param section] made again: as a row's ⟳, asking first where it throws finished work away.
+func _press_group(section: PipelineSection, group: String) -> void:
+	var it := section.group_again(group) if section.alive() else null
 	if it == null or not it.open or walking() or not it.redo.is_valid():
 		return
 	section.told = ""
@@ -856,30 +947,6 @@ func _press_group(at: String) -> void:
 		refresh()
 		return
 	_ask(it.again, "%s?\n\n%s" % [it.again, it.asks], "Make again", it.redo)
-
-
-func _toggle(at: String) -> void:
-	var folded := not bool(_folds.get(at, false))
-	_folds[at] = folded
-	var g: Dictionary = _groups.get(at, {})
-	if not g.is_empty():
-		var st := Files.settings()
-		if st != null:
-			st.call("write", FOLDS, _fold_key(String(g["group"])), folded)
-	_apply_folds()
-
-
-## A group's fold's key: "<panel>.pipeline.<group>".
-func _fold_key(group: String) -> String:
-	return ("%s.pipeline.%s" % [_fold_prefix, group]) if not _fold_prefix.is_empty() else "pipeline.%s" % group
-
-
-func _apply_folds() -> void:
-	for at: Variant in _groups:
-		var folded := bool(_folds.get(at, false))
-		for row: Variant in (_groups[at] as Dictionary)["rows"]:
-			(row as Control).visible = not folded
-		_show_group(at)
 
 
 ## Refresh pressed: what it says, at once - or, where it throws other finished work away, once that is

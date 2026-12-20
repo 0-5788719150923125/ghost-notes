@@ -1,11 +1,14 @@
 extends VBoxContainer
 class_name CopiesList
 
-## CopiesList - the Copies card's list of a note's copies ([NoteCopies]): an entry each ([EntryCard]), the note's own words first
-## ([member own], always there), then each copy beside the note - its name, how it is read, how many words it has and its file. A
-## click selects an entry and shows below it what it is called ([NameRows]) and how it is read (Read as; a corpus's voice, how
-## often and how loud: [constant NoteCopies.FIELDS]), the next opens the Copies editor on it ([ScriptWriter], a tab each, which
-## fills the note's own entry too). A copy's × throws its file away to the trash, its settings with it.
+## CopiesList - the Episodes card's list of a note's copies ([NoteCopies]): an entry each ([EntryCard]), the note's own words
+## first ([member own], always there), then each copy beside the note - its name, how it is read, how many words it has and its
+## file. A click selects an entry and shows below it what it is called ([NameRows]) and how it is read (Read as; a corpus's voice,
+## how often and how loud: [constant NoteCopies.FIELDS]), the next opens the Episodes editor on it ([ScriptWriter], a tab each,
+## which fills the note's own entry too). A copy's × throws its file away to the trash, its settings with it.
+##
+## A PERSON READS THEM AS EPISODES, every one a thing to do: the card and its words say Episode, the code copy ([Episode] is one
+## agents made). A corpus said by a crowd shows, grayed, how that crowd's voices are sampled ([UsedList]).
 ##
 ## EVERY ENTRY SAYS ITS KIND, in small words in its head and the color of its frame ([constant KINDS], [method mark]), the same
 ## for all of a kind: how a copy is read, a corpus said by one voice apart from one said by a crowd ([method kind_of]). What is no
@@ -67,6 +70,8 @@ var brief_own := Callable()
 var voices := Callable()
 ## The number of the episode open, a corpus kept to it alone: `() -> int`, 0 for none.
 var episode := Callable()
+## The crowd the open episode is heard in (a key of [method Crowd.files]), "" for none: `() -> String`.
+var episode_crowd := Callable()
 ## Opens the editor at a copy: `(key: String) -> void`, "" the note's own words.
 var edit := Callable()
 ## Something said to the person: `(line: String) -> void`.
@@ -268,7 +273,7 @@ func _entry(copy: NoteCopies.Copy) -> EntryCard:
 	e.on_select = _choose.bind(copy.key)
 	e.on_open = _edit.bind(copy.key)
 	e.selected = _chosen is String and String(_chosen) == copy.key
-	e.set_remove(_remove.bind(copy.key), "Throw this copy away: its file goes to the trash, and how it is read with it.")
+	e.set_remove(_remove.bind(copy.key), "Throw this episode away: its file goes to the trash, and how it is read with it.")
 	e.open = e.selected
 	e.fill_on_open(func() -> void: _fill(e, copy))
 	return e
@@ -361,6 +366,11 @@ func _fill(e: EntryCard, copy: NoteCopies.Copy) -> void:
 		func(field: String, value: Variant) -> void:
 			_setting(copy.key, field, int(String(value)) if field == "only" else value))
 	e.options.add_child(form)
+	if copy.read == "corpus":
+		var by := String(copy.setting("crowd"))
+		if by == NoteCopies.EPISODE_CROWD:
+			by = String(episode_crowd.call()) if episode_crowd.is_valid() else ""
+		e.options.add_child(UsedList.new(Crowd.used(by), "How its voices are sampled"))
 
 
 func _setting(key: String, field: String, value: Variant) -> void:
@@ -391,7 +401,7 @@ func _tell(line: String) -> void:
 func _add(what: String) -> void:
 	var note := _note()
 	if note.is_empty():
-		_tell("Save the note into a file first: its copies are kept in the folder beside it.")
+		_tell("Save the note into a file first: its episodes are kept in the folder beside it.")
 		return
 	var taken := PackedStringArray()
 	for c in _copies:
@@ -401,7 +411,7 @@ func _add(what: String) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
 	var why := Files.write_text(path, "")
 	if not why.is_empty():
-		_tell("⚠  The copy could not be made: %s" % why)
+		_tell("⚠  The episode could not be made: %s" % why)
 		return
 	var with: Dictionary = ADDS[what]["with"]
 	for field: String in with:
@@ -415,13 +425,13 @@ func _add(what: String) -> void:
 func _rename(from: String, asked: String) -> void:
 	var to := NoteCopies.key_for(asked)
 	if to.is_empty():
-		_tell("⚠  A copy is a markdown file in the folder beside the note: no hidden name, nothing outside it.")
+		_tell("⚠  An episode is a markdown file in the folder beside the note: no hidden name, nothing outside it.")
 		return
 	if to == from:
 		return
 	var dir := NoteCopies.folder_of(_note())
 	if FileAccess.file_exists(dir.path_join(to)):
-		_tell("⚠  There is a copy called %s already." % to)
+		_tell("⚠  There is an episode called %s already." % to)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir.path_join(to).get_base_dir()))
 	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(dir.path_join(from)),

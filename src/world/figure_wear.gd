@@ -731,6 +731,7 @@ static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normal
 		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(by[m])
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
 			Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		MadeOf.tell_surface(mesh, mesh.get_surface_count() - 1, arrays)
 		own_mats.append(own[m] if m < own.size() else null)
 	var mat := ShaderMaterial.new()
 	mat.shader = load(FigureBuild.CEL)
@@ -835,7 +836,7 @@ static func surfaces(b: Dictionary, root: Node) -> Array:
 				mats.append(mat)
 				mi_of = mats.size() - 1
 			c.a = float(maxi(mi_of, 0) + 1) / 255.0
-			var arr := mi.mesh.surface_get_arrays(s)
+			var arr := MadeOf.arrays(mi.mesh, s)
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ns: Variant = arr[Mesh.ARRAY_NORMAL]
 			var idx: Variant = arr[Mesh.ARRAY_INDEX]

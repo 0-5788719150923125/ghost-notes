@@ -12,8 +12,9 @@ class_name CityLights
 ## [constant ROOMS] where the scene has no City lights, each its own brightness, the others dark (shaders/rooms_lit.gdshaderinc).
 ##
 ## A member that glows ([constant LAMP], its brightest copy's glow) is a lamp: it flickers. One drawn many times that does not is
-## a building ([constant MANY]): it has windows, unless its row says none (`windows`). A street's beams each run its own way at
-## its own pace, drawn by the episode's number.
+## a building ([constant MANY]): it has windows, unless its row says none (`windows`). On one whose model has its own those are
+## for seeing it from afar, and are gone by the time its own can be told apart ([constant OWN_SEEN]). A street's beams each run
+## its own way at its own pace, drawn by the episode's number.
 ##
 ## Use: [method laid] once what stands is put (its root, its streets, the episode's number), [method lit] when the environment
 ## changes, [method tick] each frame with show time.
@@ -23,6 +24,8 @@ class_name CityLights
 ## The glow a member's brightest copy has from which it is a lamp; how many copies make a member a building.
 const LAMP := 1.0
 const MANY := 8
+## How many windows' widths off a building's own windows are first told apart.
+const OWN_SEEN := 90.0
 ## How many rooms are lit where the card says nothing, and the Window glow at which a room is as bright as it was made.
 const ROOMS := 0.25
 const ROOM_GLOW := 1.3
@@ -32,7 +35,7 @@ const BEAM_THICK := 0.0025
 ## The beams' colors where the card sets none: each its own by its number.
 const NEON := [Color(0.16, 0.9, 1.0), Color(1.0, 0.2, 0.75), Color(0.55, 0.35, 1.0), Color(1.0, 0.6, 0.15)]
 
-var _members: Array = []          # [{mats: Array[ShaderMaterial], names: PackedStringArray, lamp, building}]
+var _members: Array = []          # [{mats: Array[ShaderMaterial], names: PackedStringArray, own, lamp, building}]
 var _streets: Array = []          # [{points: PackedVector3Array, along: PackedFloat32Array (m from its start), length}]
 var _beams: MultiMeshInstance3D = null
 var _seed := 0
@@ -55,6 +58,7 @@ func laid(root: Node3D, streets: Array, seed: int) -> void:
 		var names := PackedStringArray([String(node.get_meta("member")), String(node.get_meta("name", ""))])
 		var lamp := float(node.get_meta("glow", 0.0)) >= LAMP
 		_members.append({"mats": mats, "names": names, "lamp": lamp,
+			"own": mats.any(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter("window") == true),
 			"building": not lamp and int(node.get_meta("copies", 0)) >= MANY and bool(node.get_meta("windows", true))})
 	for line: Variant in streets:
 		var pts: PackedVector3Array = line if line is PackedVector3Array else PackedVector3Array()
@@ -117,6 +121,7 @@ func lit(city: Dictionary, lights: Dictionary) -> void:
 		for mat: ShaderMaterial in m["mats"]:
 			mat.set_shader_parameter("copy_glow", share)
 			mat.set_shader_parameter("copy_windows", windows)
+			mat.set_shader_parameter("copy_windows_from", windows.z * OWN_SEEN if bool(m["own"]) else 0.0)
 			mat.set_shader_parameter("copy_rooms", Vector2(maxf(float(city.get("windows", ROOMS)), 1e-4),
 				float(city.get("window_glow", ROOM_GLOW)) / ROOM_GLOW))
 			mat.set_shader_parameter("copy_window_glow", float(city.get("window_glow", 1.3)))

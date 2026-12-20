@@ -12,7 +12,12 @@ class_name SetRoles
 ## plays it, and a × that takes it off this episode. One an agent designed is placed where it was asked for, then looked at where
 ## it stands and put right ([method _check]).
 ##
+## The everyday things a place laid out in rows is made with are listed too, to be looked at ([method shipped_rows]).
+##
 ## Over what plays each thing ([SetMakes]) and where each is moved ([SetMoves]). Test: tests/studio/role_choice_check.gd.
+
+## How the key of an everyday thing's entry begins ([method shipped_rows]).
+const SHIPPED := "shipped:"
 
 var makes: SetMakes
 var moves: SetMoves
@@ -81,7 +86,61 @@ func rows() -> Array:
 		# (its lock, where each episode keeps its own things)
 		if designed:
 			row.merge(lock_of("role:" + role))
+	var at := makes.panel.episode_feed() if makes.panel != null and is_instance_valid(makes.panel) else null
+	out.append_array(shipped_rows(PlacedRows.file_in(at.folder() if at != null else "")))
 	return out
+
+
+## An entry for each everyday thing ([method PropMakes.common]) the rows of [param file] copy, saying which: looked at in 3D like
+## any other, its rows tuned on the cards they are on ([PlacedRows]).
+func shipped_rows(file: Dictionary) -> Array:
+	var used := shipped_in(file, make_of_all())
+	var out: Array = []
+	for thing: String in used:
+		var sp := _shipped(thing)
+		if (sp[1] as Dictionary).is_empty():
+			continue
+		out.append({"key": SHIPPED + thing, "name": thing.capitalize(), "group": makes.key,
+			"line": said_of(", ".join(used[thing] as PackedStringArray), String(sp[0])), "tip": String(PropMakes.common()[thing]),
+			"picture": library.pictures.of(String(sp[0]), sp[1], sp[2]),
+			"remove_off": "It comes with Ghost Notes, and the place is laid out with it."})
+	return out
+
+
+func make_of_all() -> Dictionary:
+	return makes.make_of_all()
+
+
+## The everyday things the rows of [param file] copy that no make of [param played] stands in for: each with the names of those
+## rows. A row of living figures copies none: its figures are its own.
+static func shipped_in(file: Dictionary, played: Dictionary) -> Dictionary:
+	var out := {}
+	for row: Dictionary in Distribution.rows_of(file):
+		if not String(DataPath.record(row.get("acts")).get("figure", "")).is_empty():
+			continue
+		for m: Dictionary in row["members"]:
+			var thing := String(m["thing"])
+			if not PropMakes.common().has(thing) or played.has(thing):
+				continue
+			var names: PackedStringArray = out.get(thing, PackedStringArray())
+			var named := String(row["label"]) if not String(row["label"]).is_empty() else String(row["key"])
+			if not names.has(named):
+				names.append(named)
+			out[thing] = names
+	return out
+
+
+func _shipped(thing: String) -> Array:
+	return made_once(SHIPPED + thing, func() -> Array: return PropMakes.written(PropMakes.spec("member", {"shipped": thing}, 1)))
+
+
+func prop_of(key: String) -> Dictionary:
+	if not key.begins_with(SHIPPED):
+		return super(key)
+	var thing := key.trim_prefix(SHIPPED)
+	var sp := _shipped(thing)
+	return {"name": thing.capitalize(), "thing": sp[1], "materials": sp[2], "hash": String(sp[0])} \
+		if not (sp[1] as Dictionary).is_empty() else {}
 
 
 func lock_of(key: String) -> Dictionary:

@@ -36,9 +36,12 @@ const DECK := AABB(Vector3(-1.5, 1.1, -1.5), Vector3(3.0, 0.7, 3.0))
 const SEED := 671212
 const LONG := 3600.0
 ## A note's three dragons, as it keeps them, their lengths and speeds said (cm: a place drawn as its things are).
-const DRAGONS := [{"name": "Dragon", "seed": 638567, "length": 31.0, "speed": 35.0, "height": 41.0, "color": "#f2b631", "mane_color": "#d8322b"},
-	{"name": "Dragon 2", "seed": 893527, "length": 31.5, "speed": 37.5, "height": 43.0, "color": "#d8322b", "mane_color": "#1fae7c"},
-	{"name": "Dragon 3", "seed": 819242, "length": 30.0, "speed": 42.5, "height": 45.0, "color": "#1fae7c", "mane_color": "#f2b631"}]
+const DRAGONS := [{"name": "Dragon", "seed": 638567, "length": 31.0, "speed": 35.0, "height": 41.0, "color": "#f2b631",
+	"mane_color": "#d8322b"},
+	{"name": "Dragon 2", "seed": 893527, "length": 31.5, "speed": 37.5, "height": 43.0, "color": "#d8322b",
+		"mane_color": "#1fae7c"},
+	{"name": "Dragon 3", "seed": 819242, "length": 30.0, "speed": 42.5, "height": 45.0, "color": "#1fae7c",
+		"mane_color": "#f2b631"}]
 ## The dragons' first appearances in an episode numbered [constant SEED], with no deck and under [constant DECK]: each routine and
 ## when it starts (s).
 const FIRST := {false: ["formation", 14.6025, "visit", 61.4830, "helix", 128.1849, "visit", 185.9233, "twine", 245.3318, "swirl",
@@ -626,6 +629,22 @@ func _before_eye() -> void:
 	var by := ShownShots.new(PackedVector2Array([Vector2(0.0, 170.0)]), close, 9.0 / 16.0)
 	var kept := Flights.before_eye(alone, fliers, by, SEED, 170.0)
 	_ok(_largest(kept, close) <= 0.14 and _largest(alone, close) > 0.14, "...nor by its own routines, before an eye they pass")
+	# one asked to fly beside the eye: whole in the frame on its own side a while, as large as it is asked to be, then away
+	var row := {"span": Vector2(50.0, 66.0), "side": 1.0, "to": Vector3(0, 8, -60), "size": 0.4}
+	var by_it := Flights.beside(shots, row, f, 0, null)
+	var fl: Flights.Flight = by_it.flights[0]
+	var held := 0.0
+	var right := true
+	for i in 64:
+		var t := 50.0 + i * 0.25
+		var q := _in_frame(fl.at(t), eye.call(t) as EyeShot)
+		if absf(q.x) < 1.0 and absf(q.y) < 1.0 and t < 59.0:
+			held += 0.25
+			right = right and q.x > 0.0
+	var size := Flights.size_seen(fl.at(56.5), f.length, eye.call(56.5) as EyeShot, 9.0 / 16.0)
+	_ok(held > 3.0 and right and absf(size - 0.4) < 0.12, "beside the eye it is held %.1f s at its side, %.2f of the frame"
+		% [held, size])
+	_ok(fl.at(66.0).distance_to(row["to"]) < fl.at(56.0).distance_to(row["to"]), "...and goes on to its place")
 
 
 func _largest(plan: Array[Flights.Appearance], eye: Callable) -> float:

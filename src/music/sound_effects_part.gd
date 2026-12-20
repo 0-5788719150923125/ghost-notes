@@ -28,6 +28,7 @@ var _designs := {}               # key -> SoundDesign
 var _open := {}                  # key -> whether its entry is open
 var _entries := {}               # key -> EntryCard
 var _list: VBoxContainer
+var _rows: EntryList
 var _empty: Label
 var _player: AudioStreamPlayer
 var _playing := ""               # the key heard now
@@ -51,6 +52,7 @@ func _init() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
 	add_child(_list)
+	_rows = EntryList.new(_list)
 	_player = Mixer.player(&"alone", self)
 	_player.finished.connect(func() -> void:
 		_playing = ""
@@ -84,21 +86,27 @@ func _design(key: String, words: String) -> SoundDesign:
 # --- the list ---------------------------------------------------------------------------------------
 
 func _draw_list() -> void:
-	for c in _list.get_children():
-		c.queue_free()
+	var rows: Array[EntryList.Row] = []
 	_entries = {}
 	_shown = {}
 	_empty.visible = _marks.is_empty()
 	for m: Variant in _marks:
 		var key := String((m as Dictionary)["key"])
 		var words := String((m as Dictionary)["words"])
-		var en := Entry.new(key, words.left(64) + ("…" if words.length() > 64 else ""), line_of(key), words)
-		en.remove_off = "A sound is here because a sound mark in the script asks for it: take the mark out to take it away."
-		var e := EntryCard.of(en, _open)
-		_fill(e, key, words)
-		_list.add_child(e)
-		_entries[key] = e
+		rows.append(EntryList.Row.new(key, [words, line_of(key), _playing == key, SoundEffects.versions(key),
+			SoundEffects.used(key)], _entry.bind(key, words)))
 		_shown[key] = line_of(key)
+	_rows.show_rows(rows)
+	for r in rows:
+		_entries[r.key] = _rows.card(r.key)
+
+
+func _entry(key: String, words: String) -> EntryCard:
+	var en := Entry.new(key, words.left(64) + ("…" if words.length() > 64 else ""), line_of(key), words)
+	en.remove_off = "A sound is here because a sound mark in the script asks for it: take the mark out to take it away."
+	var e := EntryCard.of(en, _open)
+	_fill(e, key, words)
+	return e
 
 
 ## Entry [param key]'s line as it stands now, said again only when it changed.

@@ -14,6 +14,10 @@ class_name PhoneShell
 ##
 ## Every note is listed, whatever it is made of: one with parts a phone cannot run is gray and opens for its words.
 ##
+## A DESKTOP'S NOTES STAND AMONG THEM once it is joined to one ([PhoneLink], [LinkedNotes]): looked for as the app opens or is
+## come back to, as a note is closed and every [constant LOOK_S]. One with episodes or copies opens on what it holds
+## ([PhoneInside]). On a desktop answering as a phone there is none of it: its notes folder is the author's own.
+##
 ## The list is the desktop's: the same [NoteGrid] of square notes at [constant SCALE] - two columns on a
 ## phone's width, the search above them, and icons for New and Import…. A tap opens a note; a drag scrolls.
 ##
@@ -23,21 +27,32 @@ class_name PhoneShell
 ## written as they are typed on a quiet period - the frontmatter kept byte for byte, the file renamed with
 ## its title ([method NoteStore.retitle]).
 ##
+## The little ghost comes by now and then, behind the cards ([PhoneGhost]).
+##
 ## The keyboard types as a notes app's does, sentences capitalized ([method SystemKeyboard.type_like_notes]),
 ## asked again after every focus change and every tap, either of which may show the keyboard anew.
 
 ## Everything on the list is this much bigger than on a desktop: a phone's canvas is 1080 wide and held
 ## closer, and a finger is wider than a pointer.
 const SCALE := 1.8
+const LOOK_S := 120.0
+
+## Whether a desktop may be joined, whatever this runs on: a test's seam.
+static var links_for_test := false
 
 var _list_view: NoteGrid
 var _editor: NoteEditor
 var _title: LineEdit
 var _body: TextEdit
+var _link: PhoneLink
+var _inside: PhoneInside
+var _link_button: Button
+var _ghost: PhoneGhost
 ## The note open in the card, "" on the list.
 var _note: String:
 	get:
 		return _editor.path if _editor != null else ""
+var _own: Array = []            # the editor's buttons that are for a note alone
 var _posing := false            # a desktop answering as a phone
 var _picker_mode := ""          # "import" or "export" while a picker is up
 ## What back does on the list ([method leave]); a test's seam, so a back there does not end the test.
@@ -65,6 +80,10 @@ func _ready() -> void:
 	bg.color = Color(0.05, 0.05, 0.07)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	_ghost = PhoneGhost.new(SCALE)
+	_ghost.sight = _sight
+	_ghost.soon = OS.get_cmdline_user_args().has("--ghost-visit")
+	add_child(_ghost.under)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: Variant in ["left", "right", "top", "bottom"]:
@@ -74,10 +93,33 @@ func _ready() -> void:
 	margin.add_child(stack)
 	_build_list(stack)
 	_build_editor(stack)
+	_build_linked(stack)
+	add_child(_ghost)
 	show_list()
 	get_viewport().gui_focus_changed.connect(func(c: Control) -> void:
 		if c is LineEdit or c is TextEdit:
 			SystemKeyboard.type_like_notes.call_deferred())
+
+
+# What is in front for the ghost to be behind ([PhoneGhost]): the notes, what one holds, or one open and only read. Nothing is
+# while words are typed or a desktop is being joined.
+func _sight() -> PhoneGhost.Sight:
+	var f := get_viewport().gui_get_focus_owner()
+	if f is LineEdit or f is TextEdit or _editor.visible and _editor.writing():
+		return null
+	var out := PhoneGhost.Sight.new()
+	if _editor.visible:
+		out.on = _editor
+		out.cards = [_editor.card()]
+	elif _inside.visible:
+		out.on = _inside
+		out.cards = _inside.shown()
+		out.within = _inside.within()
+	elif _list_view.visible:
+		out.on = _list_view
+		out.cards = _list_view.cards()
+		out.within = _list_view.within()
+	return out if out.on != null else null
 
 
 ## A tap in a field that has focus may show the keyboard again, its type reset: asked again once it has.
@@ -93,12 +135,19 @@ func _input(e: InputEvent) -> void:
 ## Android's back goes from a note to the list; on the list it leaves the app ([method leave]).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if not _note.is_empty():
+		if _editor.visible:
+			_editor.close()
+		elif _inside.visible:
+			_inside.back()
+		elif _link.visible:
 			show_list()
 		else:
 			leave()
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save()           # a phone may stop the app at any moment: what was typed is kept
+		look()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		look()
 
 
 ## Leave as Android's own apps do: the app goes behind the others, still running, so coming back is not a
@@ -135,7 +184,8 @@ func _build_list(stack: VBoxContainer) -> void:
 func _build_editor(stack: VBoxContainer) -> void:
 	_editor = NoteEditor.new(SCALE, true)
 	_editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_editor.closed.connect(func(_p: String) -> void: show_list())
+	_editor.closed.connect(_on_closed)
+	_editor.moved.connect(LinkedNotes.moved)
 	stack.add_child(_editor)
 	_title = _editor.title_edit
 	_body = _editor.body
@@ -147,6 +197,7 @@ func _build_editor(stack: VBoxContainer) -> void:
 		if not _note.is_empty():
 			DeleteDialog.ask(self, _note, delete_note))
 	_editor.actions.add_child(bin)
+	_own = [out, bin]
 
 
 ## The list, read again: every note in the folder, newest first ([NoteGrid]) - the note in the card closed first.
@@ -154,6 +205,8 @@ func show_list() -> void:
 	if _editor.visible:
 		_editor.close()          # closing it comes back here
 		return
+	_inside.visible = false
+	_link.visible = false
 	_list_view.visible = true
 	_list_view.refresh(true)
 
@@ -162,15 +215,96 @@ func show_list() -> void:
 func new_note() -> void:
 	var path := NoteStore.create()
 	if not path.is_empty():
-		_list_view.visible = false
-		_editor.open(path, true)
+		_write(path, true)
 
 
 func open_note(path: String) -> void:
 	if not FileAccess.file_exists(path):
 		return
+	if PhoneInside.has_more(path):
+		_list_view.visible = false
+		_inside.open_note(path)
+		return
+	_write(path)
+
+
+## The note at [param path] open in the card, a desktop's own project with no way to delete it.
+func _write(path: String, fresh := false) -> void:
 	_list_view.visible = false
-	_editor.open(path)
+	_inside.visible = false
+	_editor.open(path, fresh)
+	LinkedNotes.open_path = path
+	for b: Button in _own:
+		b.visible = true
+	(_own[1] as Button).visible = LinkedNotes.place_of(path).is_empty() \
+		or Components.out_of_reach(Components.attached_of(NoteStore.blocks_of(path))).is_empty()
+
+
+## The card is closed: back to what it was opened from.
+func _on_closed(_path: String) -> void:
+	LinkedNotes.open_path = ""
+	if _inside.note.is_empty():
+		show_list()
+	else:
+		_inside.visible = true
+		_inside.refresh()
+	look()
+
+
+# --- the desktop's -------------------------------------------------------------------------------
+
+func _build_linked(stack: VBoxContainer) -> void:
+	_inside = PhoneInside.new(SCALE)
+	_inside.closed.connect(func() -> void:
+		_inside.note = ""
+		show_list())
+	_inside.words.connect(func(note: String) -> void: _write(note))
+	_inside.write.connect(func(named: String, text: String, keep: Callable) -> void:
+		_inside.visible = false
+		for b: Button in _own:
+			b.visible = false
+		_editor.open_words(named, text, NoteTile.color_of(_inside.note,
+			Components.attached_of(NoteStore.blocks_of(_inside.note))), keep, _inside.title()))
+	stack.add_child(_inside)
+	_link = PhoneLink.new(SCALE)
+	_link.closed.connect(show_list)
+	_link.joined.connect(look)
+	stack.add_child(_link)
+	if not _links():
+		return
+	_link_button = Icons.button("link", roundi(24 * SCALE), "Your desktop's notes")
+	_link_button.pressed.connect(func() -> void:
+		_list_view.visible = false
+		_link.open())
+	_list_view.actions.add_child(_link_button)
+	LinkedNotes.told = _on_told
+	var again := Timer.new()
+	again.wait_time = LOOK_S
+	again.autostart = true
+	again.timeout.connect(look)
+	add_child(again)
+	look.call_deferred()
+
+
+static func _links() -> bool:
+	return links_for_test or not Capabilities.desktop() and Deps.platform_override.is_empty()
+
+
+## The desktop's notes and these made one ([method LinkedNotes.look]).
+func look() -> void:
+	if not _links() or LinkedNotes.linked().is_empty():
+		return
+	await LinkedNotes.look()
+	if is_inside_tree() and _inside.visible:
+		_inside.refresh()
+
+
+func _on_told() -> void:
+	if not is_inside_tree():
+		return
+	_link.refresh()
+	_link_button.modulate = Color(1.0, 0.75, 0.5) if not LinkedNotes.fault.is_empty() else Color.WHITE
+	_link_button.tooltip_text = PhoneLink.stands()
 
 
 ## Write what is waiting in the card.
@@ -185,6 +319,7 @@ func delete_note(answer: String) -> void:
 		return
 	var path := _note
 	_editor.drop()
+	LinkedNotes.open_path = ""
 	var err := NoteStore.trash(path)
 	if not err.is_empty():
 		push_warning("ghost: " + err)

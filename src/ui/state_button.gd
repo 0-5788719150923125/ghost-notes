@@ -17,8 +17,9 @@ signal acted(action: String)
 ## How long new words stand under the pointer before a press is taken (ms).
 const SETTLE := 450
 ## What it says is colored by where it stands.
-const COLORS := {"stopping": Color(1.0, 0.8, 0.45), "active": Color(1.0, 0.8, 0.45), "failed": Color(1.0, 0.5, 0.45),
-	"stale": Color(0.95, 0.85, 0.5), "unfinished": Color(0.85, 0.88, 0.95), "idle": Color(0.6, 0.85, 0.65)}
+## Green at work, yellow where something waits for a press, red where something failed, and gray at rest.
+const COLORS := {"stopping": Color(1.0, 0.8, 0.45), "active": Color(0.45, 0.9, 0.55), "failed": Color(1.0, 0.5, 0.45),
+	"stale": Color(0.95, 0.85, 0.5), "unfinished": Color(0.95, 0.85, 0.5), "idle": Color(0.72, 0.74, 0.78)}
 
 var state: PipelineState = null
 

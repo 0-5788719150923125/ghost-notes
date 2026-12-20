@@ -26,6 +26,33 @@ someone wanted.*
 
 Step 4 is the method. The other four exist elsewhere.
 
+## What there is so far
+
+From Falling High, whose first two episodes went up as Rising High and whose city engine is dated 2026-12-16:
+
+<!-- portfolio: latest -->
+
+|  | Learning Fields Hypothesis | Arcadia Bay | Dystopia |
+| --- | --- | --- | --- |
+|  | <a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="260" alt="Learning Fields Hypothesis"></a> | <a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="208" alt="Arcadia Bay"></a> | <a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="156" alt="Dystopia"></a> |
+|  | A delta town on a ribbon of land. 1:28, seed 368564 | The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507 | A night city as a lit model, circled from above. 0:30, seed 671212 |
+| Copies placed | about 26,000 | about 79,600 | about 7,800 |
+| Rows written | 51 KB | 79 KB | 13 KB |
+
+<!-- /portfolio: latest -->
+
+The latest three, each a frame of its episode as the engine draws it; a click opens one whole. Earlier ones are at the foot of
+this paper.
+
+- Dystopia is a cyberpunk city, Arcadia Bay a medieval bay and Learning Fields a world on a ribbon, from one engine.
+- All three use the layouts `along`, `on` and `scatter`. Arcadia Bay and Learning Fields also share `crossing`.
+- An earlier build of Dystopia, of 11,283 copies, was 43 draws and took 5.4 ms of a consumer graphics card at 1080x1920.
+
+**What does not support it yet.** Engine code has not slowed down. The commits that touched the city add from under a
+hundred lines of engine to nearly twenty thousand each, with no fall from first to last. They hold other work too, so the figure
+is loose, but the claim predicts a fall and there is none to show. Four days may be too early, or each episode may be asking
+for something truly new. No two of the three episodes use the same shared prop by name, either.
+
 ## The hinge
 
 Hinge loss, max(0, 1 - m), charges nothing for what is already right with margin to spare, and charges for the rest. The
@@ -41,33 +68,6 @@ This is an analogy, not a theorem. It becomes more than that if the cost really 
 
 The two ends are the two ways to fail. Put every fix in the primitives and the engine fills with special cases. Put every fix
 in the piece and nothing is learned from it.
-
-## What there is so far
-
-From Rising High, whose city engine is dated 2026-12-16:
-
-<!-- portfolio: latest -->
-
-|  | Dystopia | Arcadia Bay | Learning Fields Hypothesis |
-| --- | --- | --- | --- |
-|  | <a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="200" alt="Dystopia"></a> | <a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="200" alt="Arcadia Bay"></a> | <a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="200" alt="Learning Fields Hypothesis"></a> |
-|  | A night city as a lit model, circled from above. 0:30, seed 671212 | The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507 | A delta town on a ribbon of land. 1:28, seed 368564 |
-| Rows written | 13 KB | 69 KB | 51 KB |
-| Copies placed | about 7,800 | about 75,000 | about 26,000 |
-
-<!-- /portfolio: latest -->
-
-The latest three, each a frame of its episode as the engine draws it; a click opens one whole. Earlier ones are at the foot of
-this paper.
-
-- The first two episodes are a cyberpunk city and a medieval bay, from one engine. The third is a world on a ribbon.
-- All three use the layouts `along`, `on` and `scatter`. Arcadia Bay and Learning Fields also share `crossing`.
-- An earlier build of Dystopia, of 11,283 copies, was 43 draws and took 5.4 ms of a consumer graphics card at 1080x1920.
-
-**What does not support it yet.** Engine code has not slowed down. The commits that touched the city add from under a
-hundred lines of engine to nearly twenty thousand each, with no fall from first to last. They hold other work too, so the figure
-is loose, but the claim predicts a fall and there is none to show. Four days may be too early, or each episode may be asking
-for something truly new. No two of the three episodes use the same shared prop by name, either.
 
 ## What would prove it wrong
 

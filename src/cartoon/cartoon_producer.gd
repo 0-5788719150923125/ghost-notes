@@ -223,7 +223,7 @@ func rig(c: Dictionary) -> String:
 	var prompt := Rules.say("cartoon/rigger.prompt", {"name": name, "source": picture.get_file(), "looks": at_hand["looks"],
 		"has_note": not about.is_empty(), "note": about})
 	return _submit("rig:" + name,
-		{"kind": "text", "backend": String(rigger["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
+		{"kind": "text", "backend": String(rigger["agent"]), "tier": "best", "role": "rigger", "dir": dir, "prompt": prompt,
 		"tools_url": at_hand["url"], "label": "cartoon rig " + name, "timeout": RIG_MOST, "model": String(rigger["model"]),
 		"effort": String(rigger["effort"])}, {"tools": at_hand["tools"], "url": at_hand["url"], "name": name})
 
@@ -394,7 +394,8 @@ func _rig_drawing(name: String, key: String) -> void:
 			% [String((PuppetSheet.REGISTRY[key] as Dictionary)["label"]).to_lower(),
 			String((PuppetSheet.REGISTRY[key] as Dictionary)["blurb"])],
 		"talks": (s["made"] as Dictionary).has(key + "_open")})
-	var err := _submit("rigdraw:%s:%s" % [name, key], {"kind": "text", "backend": String(rigger["agent"]), "tier": "best",
+	var err := _submit("rigdraw:%s:%s" % [name, key],
+		{"kind": "text", "backend": String(rigger["agent"]), "tier": "best", "role": "rigger",
 		"dir": dir.path_join("job"), "prompt": prompt, "tools_url": at_hand["url"], "label": "cartoon rig %s %s" % [name, key],
 			"timeout": RIG_MOST,
 		"model": String(rigger["model"]), "effort": String(rigger["effort"])},

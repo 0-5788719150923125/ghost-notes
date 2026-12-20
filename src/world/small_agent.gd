@@ -28,7 +28,7 @@ class_name SmallAgent
 ## The list's key in the note's `agents:` block, and in the document a show is handed.
 const KEY := "small"
 const BLOCK := "agents"
-## The most small agents a note has.
+## The most small agents an episode has: its own and every episode's.
 const MOST := 8
 ## The most of each that fly ([method flock]).
 const MANY_MOST := 8
@@ -41,9 +41,10 @@ const NAME_MOST := 40
 ## The kind an agent is where it names none there is (data/small_agents/).
 const KIND := "serpent"
 ## What builds an agent's body from its numbers and its kind's proportions: `script` a class with `mesh(values, proportions)`,
-## `material(values, proportions)` and `paint(material, values, proportions)`, by path - and where it has them `coat` (what is
-## drawn over the body), `reach(values)` (how long what flies is, where its Length is not that) and `picture`; a kind names one as
-## its `maker`, and its proportions are checked against the maker's own ([constant SCHEMA]'s `shapes`).
+## `material(values, proportions)`, `paint(material, values, proportions)` and `picture(values, proportions, seed, img)` (itself
+## drawn small, on any thread), by path - and where it has them `coat` (what is drawn over the body) and `reach(values)` (how long
+## what flies is, where its Length is not that); a kind names one as its `maker`, and its proportions are checked against the
+## maker's own ([constant SCHEMA]'s `shapes`).
 const MAKERS := {
 	"serpent": {"label": "Serpent", "script": "res://src/world/serpent_body.gd",
 		"blurb": "A tube bent along its spine with a head, an open jaw, eyes, horns, whiskers, a mane, a ridge of fins, four legs and a tail fin ([SerpentBody])."},
@@ -78,6 +79,8 @@ const SCHEMA := {"type": "one_of", "by": "maker", "fields": {
 		"roll": {"type": "vec2", "required": true,
 			"blurb": "The least and the most a new agent's weight is, as shares of the kind's (snapped to a tenth)."},
 		"most": {"type": "number", "required": true, "blurb": "The most a weight may be set to."}}},
+	"stiff": {"type": "fraction", "default": 0.0,
+		"blurb": "How little its body bends: 0 all of it follows its head's path, as a dragon's; 1 held straight the way it goes, as a bird's."},
 	"ripple": {"type": "record", "blurb": "How its body's ripple is handed to its shader: a kind's that flies.", "fields": {
 		"height": {"type": "number", "required": true, "blurb": "Its height at an Undulation of 1, a share of its length."},
 		"rate": {"type": "number", "required": true, "blurb": "How fast it ripples (radians a second)."},
@@ -192,13 +195,30 @@ static func clean(raw: Variant) -> Dictionary:
 	return out
 
 
-## [param raw] made safe as a list of agents ([method clean]), at most [constant MOST].
+## [param raw] made safe as a list of agents ([method clean]), none that [method room] has no place for.
 static func clean_list(raw: Variant) -> Array:
 	var out: Array = []
 	for a: Variant in (raw as Array if raw is Array else []):
-		if a is Dictionary and out.size() < MOST:
-			out.append(clean(a))
+		if a is Dictionary:
+			var safe := clean(a)
+			if room(out, int(safe.get("only", ANY))):
+				out.append(safe)
 	return out
+
+
+## Whether [param list] has a place for one more in the episode numbered [param episode] ([constant ANY]: in every one): an
+## episode has [constant MOST], its own and those of every episode.
+static func room(list: Array, episode := ANY) -> bool:
+	var of := {ANY: 0}
+	for a: Dictionary in list:
+		var only := int(a.get("only", ANY))
+		of[only] = int(of.get(only, 0)) + 1
+	if episode != ANY:
+		return int(of[ANY]) + int(of.get(episode, 0)) < MOST
+	var fullest := 0
+	for only: int in of:
+		fullest = maxi(fullest, int(of[ANY]) + (int(of[only]) if only != ANY else 0))
+	return fullest < MOST
 
 
 ## The agents a note's [param blocks] keep ([constant BLOCK] / [constant KEY]), made safe.
@@ -247,9 +267,13 @@ static func free_name(list: Array, base: String) -> String:
 	return "%s %d" % [base, n]
 
 
-## A new agent drawn by [param seed] among [param list]: every value its number's, named freely.
-static func drawn(seed: int, list: Array = []) -> Dictionary:
-	return {"name": free_name(list, named_by(KIND)), "seed": seed}
+## A new agent drawn by [param seed] among [param list]: every value its number's, named freely, kept for the episode numbered
+## [param episode] ([constant ANY]: in every one).
+static func drawn(seed: int, list: Array = [], episode := ANY) -> Dictionary:
+	var out := {"name": free_name(list, named_by(KIND)), "seed": seed}
+	if episode != ANY:
+		out["only"] = episode
+	return out
 
 
 ## What [param spec] sets of its values, its own keys left out.
@@ -375,32 +399,13 @@ static func line_of(spec: Dictionary) -> String:
 		(", ".join(flies) if not flies.is_empty() else "flies no routine")]
 
 
-## [param spec] as a picture [param size] pixels: a streak across the dark in its color, its mane's color along its back,
-## thinning to its tail. A maker with a `picture` of its own draws it in place of that.
+## [param spec] as a picture [param size] pixels, its own body drawn small on the dark (its maker's `picture`). Any thread may
+## draw one, and a feathered one takes part of a second: never on the app's.
 static func picture(spec: Dictionary, size := Vector2i(88, 66)) -> Image:
 	var v := values_of(spec)
 	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
 	img.fill(Color(0.03, 0.035, 0.06))
-	var maker := maker_of(v)
-	if maker != null and maker.has_method(&"picture"):
-		maker.call(&"picture", v, kind_of(v)["proportions"], int(spec.get("seed", 0)), img)
-		return img
-	var body := Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) else Color(0.95, 0.7, 0.2)
-	var mane := Color.html(String(v["mane_color"])) if Color.html_is_valid(String(v["mane_color"])) else body
-	var r := RandomNumberGenerator.new()
-	r.seed = int(spec.get("seed", 0))
-	var w := float(size.x)
-	var h := float(size.y)
-	var phase := r.randf() * TAU
-	var thick := 3.0 * clampf(float(v["girth"]), 0.5, 2.0)
-	for i in 80:
-		var a := float(i) / 79.0
-		var x := roundi(w * (0.12 + 0.76 * a))
-		var y := roundi(h * 0.5 + sin(phase + a * TAU * 1.2) * h * 0.18)
-		var t := maxi(1, roundi(thick * (1.0 - 0.7 * a)))
-		img.fill_rect(Rect2i(x, y - t / 2, 2, t), body.lerp(Color.BLACK, a * 0.35))
-		if float(v.get("mane", 1.0)) > 0.0 and i % 3 == 0 and a < 0.85:
-			img.fill_rect(Rect2i(x, y - t / 2 - 2, 1, 2), mane)
+	maker_of(v).call(&"picture", v, kind_of(v)["proportions"], int(spec.get("seed", 0)), img)
 	return img
 
 
@@ -547,6 +552,6 @@ static func adopted(blocks: Dictionary) -> Dictionary:
 	env["elements"] = (env["elements"] as Array).filter(func(el: Variant) -> bool:
 		return not (el is Dictionary and String((el as Dictionary).get("kind", "")) == "dragons"))
 	var agents: Dictionary = out[BLOCK] if out.get(BLOCK) is Dictionary else {}
-	agents[KEY] = (list_of(out) + add).slice(0, MOST)
+	agents[KEY] = clean_list(list_of(out) + add)
 	out[BLOCK] = agents
 	return out

@@ -14,6 +14,11 @@ extends "res://src/app/main.gd"
 
 ## The most frames a second it draws: the front's own are to have the card as well.
 const MOST_FPS := 60
+## Seconds between two pictures drawn for a window nobody sees yet ([method StageFront.seldom]).
+const SELDOM_S := 0.4
+## ...and for a show that stands still, once nothing was asked of it for [constant RESTED_S].
+const RESTS_S := 0.2
+const RESTED_S := 1.5
 ## The words that take the note up now away.
 const NOTES: Array[StringName] = [&"open", &"close"]
 
@@ -28,19 +33,23 @@ var _waiting: Array[Array] = []  # what was said and is not done yet
 var _resume := -1.0             # where the one before this had got to ([method _go_on])
 var _resume_playing := false
 var _told := {}               # what was last said of how it stands
+var _seldom := false          # it is drawn once in SELDOM_S
+var _undrawn := 0.0           # ...and this long since
+var _rested := 0.0            # how long it has neither played nor been told anything
+var _draws := true            # this frame draws it
 var _measures := false        # what drawing it costs is asked for
 var _drawn := 0               # the engine's count of frames drawn, as last seen
 
 
 ## The stage process begun in [param tree], in place of the app.
-static func begin(tree: SceneTree) -> void:
+static func begin(tree: SceneTree, with := "res://src/app/stage_main.gd") -> void:
 	var picture := SubViewport.new()
 	picture.name = "Picture"
 	picture.size = Vector2i(960, 540)
 	picture.size_2d_override = Vector2i(1920, 1080)
 	picture.size_2d_override_stretch = true
 	picture.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var stage: Node = (load("res://src/app/stage_main.gd") as GDScript).new()
+	var stage: Node = (load(with) as GDScript).new()
 	stage.name = "Ghost"
 	picture.add_child(stage)
 	tree.root.add_child.call_deferred(picture)
@@ -54,19 +63,12 @@ func _ready() -> void:
 		printerr("ghost stage: started by nobody")
 		get_tree().quit(1)
 		return
-	AgentsHere.register()
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = MOST_FPS
-	_shaders_ahead = ShadersAhead.new()
-	add_child(_shaders_ahead)
-	# a shell with no furniture: what a panel asks of it has an answer, and nothing of it is drawn
-	_chrome = Shell.new()
-	add_child(_chrome)
-	_chrome.row.visible = false
-	Spectrum.song_finished.connect(_on_song_finished)
+	_set_up()
 	_make_ahead()
 	_reader = PictureReader.new(_picture, _link.send_picture)
-	RenderingServer.frame_post_draw.connect(_reader.ask)
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		if _draws:
+			_reader.ask())
 	StatusLog.heard = func(where: String, text: String) -> void:
 		if where == "status" and _link != null:
 			_link.send(&"status", {"text": text})
@@ -74,16 +76,38 @@ func _ready() -> void:
 		{"pid": OS.get_process_id(), "display": DisplayServer.get_name(), "card": RenderingServer.get_video_adapter_name()})
 
 
+# What plays a note with nobody at it, whoever it is for ([StillTaker] too).
+func _set_up() -> void:
+	AgentsHere.register()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	CardShare.most = MOST_FPS
+	_shaders_ahead = ShadersAhead.new()
+	add_child(_shaders_ahead)
+	# a shell with no furniture: what a panel asks of it has an answer, and nothing of it is drawn
+	_chrome = Shell.new()
+	add_child(_chrome)
+	_chrome.row.visible = false
+	Spectrum.song_finished.connect(_on_song_finished)
+
+
 func _process(delta: float) -> void:
 	if _link == null:
 		return
 	LinkedProcess.beat(_link)
+	_draw_when_due(delta)
 	if _link.has_ended():
 		_link.close()
 		_link = null
 		get_tree().quit()
 		return
 	_take()
+	_run(delta)
+	_go_on()
+	_tell()
+
+
+# One frame of the show: the note asked for put up once it can be, what waits done, and the frame drawn.
+func _run(delta: float) -> void:
 	if not _opening.is_empty() and ScriptsAhead.are_done(_wanted):
 		_put_up()
 	# (what is said of a note waits until it is up)
@@ -92,8 +116,6 @@ func _process(delta: float) -> void:
 		var what: Dictionary = e[1]
 		_do(e[0], what)
 	super._process(delta)
-	_go_on()
-	_tell()
 	# (a window nobody sees is drawn by no system that saves itself the work)
 	var drawn := Engine.get_frames_drawn()
 	if drawn == _drawn:
@@ -101,10 +123,26 @@ func _process(delta: float) -> void:
 	_drawn = drawn
 
 
+# The show drawn every frame while it plays or is being handled, and else seldom: one that stands still looks the same each time,
+# and the card is others' meanwhile. The process goes on at its own pace either way: what is being made is made as fast.
+func _draw_when_due(delta: float) -> void:
+	_rested = 0.0 if Spectrum.transport_playing() else _rested + delta
+	var every := SELDOM_S if _seldom else RESTS_S if _rested >= RESTED_S else 0.0
+	_undrawn += delta
+	_draws = _undrawn >= every
+	if _draws:
+		_undrawn = 0.0
+	var to := SubViewport.UPDATE_ALWAYS if every == 0.0 else SubViewport.UPDATE_ONCE if _draws else SubViewport.UPDATE_DISABLED
+	# (one drawn once is done with: it is asked for again each time)
+	if to == SubViewport.UPDATE_ONCE or _picture.render_target_update_mode != to:
+		_picture.render_target_update_mode = to
+
+
 ## What was said since, after what waits. One that opens another note or leaves this one makes the rest said of it before that
 ## needless, but for a setting.
 func _take() -> void:
 	for e: Array in _link.take():
+		_rested = 0.0
 		if e[0] in NOTES:
 			var left: Array[Array] = []
 			for was in _waiting:
@@ -186,6 +224,10 @@ func _do(word: StringName, what: Dictionary) -> void:
 			Director.look_by(float(what["yaw"]), float(what["pitch"]), float(what["reach"]), float(what["rise"]))
 		&"pick":
 			_answer(what, Director.pick(Director.frame_rect.position + (what["at"] as Vector2) * Director.frame_rect.size))
+		&"seldom":
+			_seldom = bool(what["on"])
+			if not _seldom:
+				CardShare.become("used")
 		&"measure":
 			_measures = bool(what["on"])
 			Graphics.measure(_measures)
@@ -271,7 +313,8 @@ func _tell() -> void:
 		"attached": Director.is_attached(), "entry": Director.cursor_entry(), "elapsed": Director.cursor_elapsed(),
 		"look": Director.can_look(), "audio": Spectrum.audio_path(), "song": Spectrum.song_length(),
 		"level": Mixer.peak(Mixer.MASTER).max(Vector2.ONE * -80.0).snappedf(0.5), "episode": _episode_shown(),
-		"seed": Director.session_seed(), "scene": _plain(Director.current_descriptor()) if Director.is_attached() else {}}
+		"seed": Director.session_seed(), "placed": _placed(), "scene": _plain(Director.current_descriptor())
+			if Director.is_attached() else {}}
 	if _measures and Graphics.stage() != null:
 		now["cost"] = {"px": Graphics.stage().size, "ms": snappedf(Graphics.stage_ms(), 0.1)}
 	if now != _told:
@@ -282,6 +325,12 @@ func _tell() -> void:
 # The folder of the episode the show is of, "" for none.
 func _episode_shown() -> String:
 	return String(_generative.call(&"episode_shown")) if _panel_has(&"episode_shown") else ""
+
+
+# How many copies of its things the show has placed ([member Format.placed]).
+func _placed() -> int:
+	var format := Director.shown_format()
+	return format.placed if format != null else 0
 
 
 ## [param d] with nothing in it but what can be sent: an object is left out.

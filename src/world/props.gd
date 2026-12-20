@@ -1726,6 +1726,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 					if (part.work as Dictionary).get("start") is Dictionary else {}
 				if starts.has("glow") or part.shape == "face":
 					mat.set_shader_parameter("glow", float(starts.get("glow", part.lit)))
+				if String(part.shape) == "crown":
+					mat.set_shader_parameter("leafy", true)
 				if not part.cloth.is_empty():
 					HungCloth.told(mat, part.cloth, own_box, mine[0])
 					# (what streams is as wide as it reaches any way round where it is held)

@@ -32,8 +32,8 @@ const STATUS_TOP := STATUS_BOTTOM + 36.0
 ## hands its button to the row, which keeps this order, closes up around a hidden one, and is lifted
 ## as one by [method claim_bottom]. A mode's own export takes the export slot while the shared one is off
 ## screen: Masking's, and a composed Sound's on a note with no video.
-const ROW_ORDER := [&"home", &"dex", &"environment", &"graphics", &"console", &"mask_export", &"sound_export", &"export",
-	&"assistant"]
+const ROW_ORDER := [&"home", &"dex", &"browser", &"environment", &"graphics", &"console", &"mask_export", &"sound_export",
+	&"export", &"assistant"]
 ## The layer the row draws on: above the home screen (200) and every panel that opens above it.
 const ROW_LAYER := 253
 
@@ -72,12 +72,12 @@ var _export_claims := {}
 ## The show's room: something docked along the bottom that a person works in while watching the show
 ## (the storyboard's editor) claims the height it covers, and something standing along the left (a side
 ## panel, open) how far in it reaches; main fits the frame into what is left beside and above them
-## ([signal stage_room_changed], [member stage_bottom], [member stage_left]). Keyed, as every claim here is.
+## ([signal stage_room_changed], [member stage_bottom], [member stage_side]). Keyed, as every claim here is.
 signal stage_room_changed
 var stage_bottom := 0.0
-var stage_left := 0.0
+var stage_side := 0.0
 var _stage_claims := {}
-var _left_claims := {}
+var _side_claims := {}
 
 ## The stage alone while it plays. [constant IDLE_AFTER] s into a show playing with no hand on the
 ## mouse or the keys, the furniture fades out and the pointer is hidden; the first move, click or key
@@ -146,17 +146,17 @@ func release_stage(who: StringName) -> void:
 		_apply_stage()
 
 
-## Claim the frame's room from the left edge in to [param px] as covered for [param who] (a side panel
-## open): the show is fitted to the right of it. Idempotent - call it again whenever the claiming surface
+## Claim the frame's room from the cards' edge (the left, for the right hand: [Accessibility]) in to [param px] as covered for
+## [param who] (a side panel open): the show is fitted beside it. Idempotent - call it again whenever the claiming surface
 ## changes size.
-func claim_stage_left(who: StringName, px: float) -> void:
-	_left_claims[who] = maxf(px, 0.0)
+func claim_stage_side(who: StringName, px: float) -> void:
+	_side_claims[who] = maxf(px, 0.0)
 	_apply_stage()
 
 
 ## Drop [param who]'s claim on the left of the show's room. Safe to call when there is none.
-func release_stage_left(who: StringName) -> void:
-	if _left_claims.erase(who):
+func release_stage_side(who: StringName) -> void:
+	if _side_claims.erase(who):
 		_apply_stage()
 
 
@@ -165,12 +165,12 @@ func _apply_stage() -> void:
 	for v: Variant in _stage_claims.values():
 		want = maxf(want, float(v))
 	var left := 0.0
-	for v: Variant in _left_claims.values():
+	for v: Variant in _side_claims.values():
 		left = maxf(left, float(v))
-	if is_equal_approx(want, stage_bottom) and is_equal_approx(left, stage_left):
+	if is_equal_approx(want, stage_bottom) and is_equal_approx(left, stage_side):
 		return
 	stage_bottom = want
-	stage_left = left
+	stage_side = left
 	stage_room_changed.emit()
 
 func _apply_inset() -> void:
@@ -241,6 +241,7 @@ func _ready() -> void:
 	# The row first: each piece of furniture hands its button to it as it is built.
 	_build_row()
 	_build_home()
+	Accessibility.follow(get_tree())
 	get_window().window_input.connect(_on_window_input)
 
 
@@ -266,6 +267,7 @@ func _build_row() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_to_group(FADES)
 	_row_layer.add_child(row)
+	Accessibility.place(row)
 	_place_row()
 
 
@@ -281,6 +283,7 @@ static func in_corner(c: Control, inset := 0.0, slot := 0) -> void:
 	c.offset_left = right - ROW_BUTTON
 	c.offset_bottom = -ROW_FLOOR - inset
 	c.offset_top = -ROW_TOP - inset
+	Accessibility.place(c)
 
 
 ## [param c] standing on the row's floor, [param inset] above it, as tall as a row's button: its sides left as they are (a button
@@ -334,7 +337,7 @@ static func of(n: Node) -> Shell:
 	return n.get_tree().get_first_node_in_group(GROUP) as Shell
 
 
-## The room a window opened from [param host] may stand in: the app's window, right of the side panel where one is shown and
+## The room a window opened from [param host] may stand in: the app's window, beside the side panel where one is shown and
 ## leaves at least [param least] pixels, [param clear] pixels from its edge. A popup opens here, never under the panel.
 static func room_beside(host: Node, least := 200.0, clear := 16.0) -> Rect2:
 	if host == null or not host.is_inside_tree():
@@ -342,9 +345,10 @@ static func room_beside(host: Node, least := 200.0, clear := 16.0) -> Rect2:
 	var room := host.get_tree().root.get_visible_rect()
 	for p in host.get_tree().get_nodes_in_group(PANELS):
 		if p is Control and (p as Control).is_visible_in_tree():
-			var end := (p as Control).get_global_rect().end.x + clear
+			var end := Accessibility.turned((p as Control).get_global_rect(), room.size.x).end.x + clear
 			if end < room.end.x - least:
-				room = Rect2(Vector2(end, room.position.y), Vector2(room.end.x - end, room.size.y))
+				room = Accessibility.turned(Rect2(Vector2(end, room.position.y), Vector2(room.end.x - end, room.size.y)),
+					room.size.x)
 			break
 	return room
 
@@ -401,7 +405,7 @@ func set_note(path: String, open := Callable()) -> void:
 	_note_open = open
 
 
-## Open another file as the note, from inside a note (its Copies card's Open...): "" once it is open,
+## Open another file as the note, from inside a note (its Episodes card's Open...): "" once it is open,
 ## or why it could not be.
 func open_file(path: String) -> String:
 	if not _note_open.is_valid():

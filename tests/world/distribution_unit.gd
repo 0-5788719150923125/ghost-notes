@@ -30,6 +30,9 @@ const CITY := {"distributions": [
 
 
 func _init() -> void:
+	_over_the_edge()
+	_afloat()
+	_bare()
 	_city()
 	_said()
 	_variants()
@@ -51,6 +54,47 @@ static func _boxes(rows: Array) -> Dictionary:
 static func _worked(file: Dictionary, seed := 7) -> Array[Distribution.Placed]:
 	var rows := Distribution.rows_of(file)
 	return Distribution.work(rows, _boxes(rows), seed)
+
+
+# Nothing stands across the edge of a piece torn out of the land (control) but what `overhangs` it.
+func _over_the_edge() -> void:
+	var land := Landform.of({"shape": "plain", "height": 4, "size": 400, "reach": 800, "torn": [{"at": [0, 0], "size": 400,
+		"deep": 120, "ragged": 0, "piece": 160, "up": 60, "thick": 80, "hill": 0}]}, 5, 200.0)
+	var out := {}
+	for over: bool in [false, true]:
+		var rows := Distribution.rows_of({"distributions": [{"key": "falls", "members": [{"thing": "member_3"}], "aboard": true,
+			"overhangs": over, "layout": {"use": "one", "at": [79, 0]}, "law": [{"name": "w", "formula": "10"}]}]})
+		out[over] = Distribution.work(rows, {"falls#member_3#0": LIGHT_BOX}, 5, land)[0].at.size()
+	_ok(out[false] == 0 and out[true] == 1, "only what overhangs an edge stands across it (%s)" % out)
+
+
+# What is only on water, or only on land, is nowhere else (control: one that may be anywhere is on both).
+func _afloat() -> void:
+	var land := Landform.of({"shape": "plain", "height": 4, "size": 400, "reach": 800, "water": {"level": -6}}, 5, 200.0, 0.0,
+		Courses.of([{"key": "coast", "at": [0, 0], "turn": 90, "sea": "right", "cut": 40, "cliff": 12, "face": 12, "ease": 60}],
+			5))
+	var wet := {}
+	for on: String in ["any", "land", "water"]:
+		var rows := Distribution.rows_of({"distributions": [{"key": "boats", "members": [{"thing": "member_3"}], "only_on": on,
+			"layout": {"use": "grid", "size": [500, 500], "step": [25, 25]}, "law": []}]})
+		var at := Distribution.work(rows, {"boats#member_3#0": LIGHT_BOX}, 5, land)[0].at
+		var n := 0
+		for p in at:
+			n += int(land.wet_at(p.x, p.y) > 0.0)
+		wet[on] = Vector2i(n, at.size() - n)
+	_ok(wet["any"].x > 50 and wet["any"].y > 50 and wet["water"].y == 0 and wet["water"].x > 50 and wet["land"].x == 0
+		and wet["land"].y > 50, "what is only on water or on land is nowhere else (wet, dry: %s)" % wet)
+
+
+# A part another row colors is never left bare (control: one that says its own keeps it).
+func _bare() -> void:
+	var lay := {"use": "one"}
+	var rows := Distribution.rows_of({"distributions": [
+		{"key": "a", "members": [{"thing": "house"}], "layout": lay, "law": [], "colors": {"wall": "stones"}},
+		{"key": "b", "members": [{"thing": "house"}], "layout": lay, "law": []},
+		{"key": "c", "members": [{"thing": "house"}], "layout": lay, "law": [], "palette": ["#ffffff"]}]})
+	_ok(rows[1].get("colors", {}) == {"wall": "stones"} and (rows[2].get("colors", {}) as Dictionary).is_empty(),
+		"a row that says nothing of a thing's colors takes another's (control: one tinted whole)")
 
 
 func _city() -> void:

@@ -27,6 +27,8 @@ class_name FormatPart
 ## chosen on the Agents card: [method Format.roles_of]). docs.py holds both ways: every script extending FormatPart has a row, and
 ## every row's script is a FormatPart.
 const PARTS := {
+	"bare": {"label": "Nothing of its own", "script": "res://src/world/bare_part.gd",
+		"blurb": "A black frame with no scenes cut, for what is laid over it: the note's videos and its words."},
 	"brought": {"label": "What the show brings", "script": "res://src/world/brought_part.gd",
 		"blurb": "What the show played in a format brings beside the note's: its own air and sound, round the format's world."},
 	"states": {"label": "States", "script": "res://src/world/states_part.gd",
@@ -92,6 +94,12 @@ const PARTS := {
 		"blurb": "Another world, seen through the back of the ribbon this one is laid on: stood in a stage of its own and seen by the show's own eye ([ThroughPart])."},
 	"cumulus": {"label": "Billowing clouds", "script": "res://src/world/cumulus_part.gd",
 		"blurb": "Billowing clouds heaped over what stands, as the Environment's Billowing clouds say: drifting on one wind, moonlit above and lit by the city below, shadowing it, the middle kept clearer."},
+	"cloudscape": {"label": "Cloudscape", "script": "res://src/world/cloudscape_part.gd",
+		"blurb": "Whole skies of cloud over the world, one to each Cloudscape of the Environment: heaps, towers kilometers tall, decks and high ice, each at its own scale out to the horizon, lit by the sky's own sun."},
+	"sun_air": {"label": "Sun rays and rainbows", "script": "res://src/world/sun_air_part.gd",
+		"blurb": "What the sun does in the air, as the Environment's Sun rays and Rainbow say: shafts through gaps in the clouds, open from the sky's own sun, and bows standing opposite it."},
+	"falling": {"label": "Rain and snow", "script": "res://src/world/falling_part.gd",
+		"blurb": "Rain and snow round the world's eye at every distance at once, as the Environment's Rain and snow, the episode's air or the stretch of weather it is in says: drops close by, the air full of them over the streets, curtains far off."},
 	"fireworks": {"label": "Fireworks", "script": "res://src/world/fireworks_part.gd",
 		"blurb": "Fireworks over what stands, as the Environment's Fireworks say: a shell or two sent up from its streets every so often and now and then a volley of many, each bursting above it and lighting it a moment."},
 	"tripod": {"label": "Tripod", "script": "res://src/world/tripod_part.gd",

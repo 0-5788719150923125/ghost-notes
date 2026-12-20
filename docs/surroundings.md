@@ -29,7 +29,7 @@ Every light preset is a row of numbers each host reads as it can: a desk its lam
 
 Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 
-### Kinds (36)
+### Kinds (41)
 
 Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and whether a scene has at most one.
 
@@ -41,6 +41,9 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `city_lights` City lights | `light` | yes | The lights of a city seen from above: how many of its lamps flicker and how, windows lit on its buildings, and beams of light running down its streets. |
 | `skybox` Sky | `light` | yes | The sky over a city seen from above and the light it gives: the episode's own, or another, its light, haze and clouds more or less, turned round it. |
 | `cumulus` Billowing clouds | `light` | yes | Great billowing clouds heaped over a city seen from above, flat-bottomed and towering, drifting on one wind: lit by the moon on their tops and by the city's lights on their bellies, their shadows passing over the streets, the middle of the city kept clearer. |
+| `cloudscape` Cloudscape | `light` |  | A whole sky of cloud out to the horizon, at whatever scale: fair heaps, thunderheads kilometers tall, a broken deck, long rows, high ice. Add several, each its own kind and size, and they hang one behind another. |
+| `sun_rays` Sun rays | `light` | yes | God rays: the sun coming through gaps in the clouds far off, in shafts that open from it, cut by what stands before it. Seen looking toward the sun. |
+| `rainbow` Rainbow | `light` | yes | A rainbow standing opposite the sun, in rain some way off, and a fainter second outside it. Seen with the sun behind, and only while it is low. |
 | `fireworks` Fireworks | `light` | yes | Fireworks over a city now and then: one or two shells sent up every so often from its streets, and once in a while a short volley of many - peonies, chrysanthemums trailing sparks, rings, drooping golden willows and crossettes - each lighting the city beneath it for a moment. |
 | `room_lamp` A light in the room | `light` |  | A light out of the shot - a screen, a street lamp, a fire, candles, a lantern - from a side of the room. |
 | `shafts` Light shafts | `light` |  | Shafts of light through the haze - through a window, a crack, the leaves: each a column as wide as the gap it came through, landing in a bright patch its own size. |
@@ -55,6 +58,7 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `fireflies` Fireflies | `air` |  | Slow, low sparks that blink on for a moment and off for longer. |
 | `wisps` Wisps | `air` |  | Large, faint, slow glows that hang and drift in the distance. |
 | `embers` Embers | `air` |  | Sparks rising from somewhere below, flickering, winking out. |
+| `falling` Rain and snow | `air` |  | Rain or snow at every distance from the eye at once: drops close by, the air full of them over the streets, and whole curtains of it far off, thick here and thin there. Add several, each at a scale of its own. |
 | `snow` Snow | `air` |  | Flakes falling slowly, drifting as they fall - snow, ash, pollen. |
 | `rain` Rain | `sound` | yes | Rain falling outside, or on what is over the scene. |
 | `wind` Wind | `sound` | yes | A wind, gentle or hard, steady or gusting: heard round the scene, and as much of it as gets in leaning the flames that burn there, their light and shadows moving with them. |
@@ -65,6 +69,7 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `hum` Hum | `sound` |  | A city's hum - traffic and machines far off, run together, swelling and easing slowly. |
 | `drips` Drips | `sound` |  | Water dripping, a few places each at its own slow beat. |
 | `creaks` Creaks | `sound` |  | Wood, rope, ice or a rind giving under a weight, now and then. |
+| `throng` A multitude | `sound` |  | Hundreds of winds, rains or stands of leaves heard at once, from near to far: a whole country's wind beside one room's. |
 | `works` Machines | `sound` |  | Machines keeping time: ticks, clacks, thuds and steam on one beat. |
 | `sea` Sea | `sound` |  | Waves on a shore some way off, against a hull, round a dock. |
 | `bells` A bell | `sound` |  | A bell in a tower somewhere off: a few strokes and their long hum, then quiet a while. |
@@ -251,6 +256,7 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | `amount` How many | A lone cricket to a whole field of them; a few cicadas to a chorus. | `fraction` | 0 to 1 | 0.1 to 0.5, on a grid of 0.05 |
 | `pitch` Pitch | How high they sing. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
 | `pace` Pace | How quickly each chirps, or the chorus swells and fades. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
+| `rests` Rests | How much of the time each falls quiet: 0 they sing all the way through, 1 each stops after every song. | `fraction` | 0 to 1 | never: its default until set |
 
 ### Heard: `stream` (`SOUND_FIELDS`)
 
@@ -276,6 +282,17 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | --- | --- | --- | --- | --- |
 | `size` Size | How much of a city is humming. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
 | `distance` Distance | How far off it is. | `fraction` | 0 to 1 | 0.6 to 0.95, on a grid of 0.05 |
+| `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
+| `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.7 to 1, on a grid of 0.05 |
+
+### Heard: `throng` (`SOUND_FIELDS`)
+
+| Property | What it is | Type | Bounds | Rolled in |
+| --- | --- | --- | --- | --- |
+| `sort` Of | What there are so many of. | `choice` |  | `winds`, `leaves` |
+| `many` How many | How many of them there are: 5 are told apart, 500 run together into one great breath. | `number` | 2 to 1000 | never: its default until set |
+| `size` Size | How hard they blow or fall. | `fraction` | 0 to 1 | 0.35 to 0.65, on a grid of 0.05 |
+| `distance` Distance | How far off they are on the whole: the near ones nearer, the far ones farther. | `fraction` | 0 to 1 | 0.35 to 0.8, on a grid of 0.05 |
 | `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
 | `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.7 to 1, on a grid of 0.05 |
 

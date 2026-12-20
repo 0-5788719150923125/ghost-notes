@@ -64,7 +64,7 @@ A few programs are part of the system or keep their own logins, so they stay you
   - Linux: `sudo pacman -S bubblewrap   ·   sudo apt install bubblewrap   ·   sudo dnf install bubblewrap`
 - **xvfb-run**, Linux - Giving a video export a display of its own, so the recording cannot be frozen by the desktop: Godot stops rendering whenever the compositor stops drawing its window, and the movie writer then re-captures the last frame while the audio keeps advancing. Also what the pixel-readback gates in tests/ use (tests/run_quiet.sh), so no window ever appears for those. An X server, so it stays the system's to install.
   - Linux: `sudo pacman -S xorg-server-xvfb   ·   sudo apt install xvfb   ·   sudo dnf install xorg-x11-server-Xvfb`
-- **Chromium (or Chrome, Brave, Edge)** - TikTok's own upload page, opened in a window of Ghost Notes' own with the video and caption filled in, for you to look over and post. It runs on a profile kept apart from your own browser's, so you sign in there once.
+- **Chromium (or Chrome, Brave, Edge)** - The browser behind the globe at the bottom right, where signing in to YouTube and TikTok opens too, and TikTok's own upload page, opened in a window of Ghost Notes' own with the video and caption filled in, for you to look over and post. It runs on a profile kept apart from your own browser's, so you sign in there once.
   - Linux: `sudo pacman -S chromium   ·   sudo apt install chromium   ·   sudo dnf install chromium`
   - macOS: `brew install --cask google-chrome`
   - Windows: `part of Windows 10 and later (Microsoft Edge)`

@@ -9,9 +9,15 @@ Last in the deck, always one click away: a card like any other, its list scrolli
 
 One way in: a card hands a `PipelineSection` (`add`). The list is made of what those say (`PipelineRow`); nothing here knows what a card, a sketch or a tag is.
 
+A ROW IS AN ENTRY AS EVERY CARD'S ARE (`EntryCard`): lit under the pointer, its name whole, opened by a click to all it says, what it is, its thing as that thing's own card shows it, and a button that goes there (`PipelineRow.on_card`, else the card its section is of).
+
 One refresh button per row, all one color: it starts its one thing at once - unless that throws other finished work away, when it says so on hover and asks once, a yes or a no, naming it (`PipelineRow.asks`). Never a list.
 
-ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS (`StateButton`, `PipelineState`: Idle, Active, Stale, Unfinished, Failed) and, under the pointer, what a press does from there (Regenerate, Stop, Generate, Try again). Each heading has one of its own, of its section alone. What the app makes by itself is listed too (`WarmUpRows`), so Active never goes unexplained.
+ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS (`StateButton`, `PipelineState`: Idle, Active, Stale, Unfinished, Failed) and, under the pointer, what a press does from there (Regenerate, Stop, Generate, Try again). What the app makes by itself is listed too (`WarmUpRows`), so Active never goes unexplained.
+
+THE TALLY ON ITS BAR COUNTS EACH ROW ONCE, in the color it is listed in (`PipelineRow.TALLY`): made, to look at, failed, being made, not made yet; one there is none of is left out, and each says under the pointer which rows it is.
+
+ONE LIST, with no headings in it: what is being made first, then what the app made by itself, then all that is made, what there is to look at, what is not made yet, and what failed at the foot (`ORDER`), each in the order it is made in. Which section or group a row is of is said on it, small, where there is more than one. It is never put in order again under the pointer.
 
 Generate: every section's missing work, top to bottom, each waiting for the one before (`generate`): the words first, then what is made from them. Regenerate (`regenerate`) is the same walk with each section's own made again at its turn, asked first. While either walks, rows whose owners accept queued requests remain available. A note opened again while it walks (a format picked, a card attached) walks on in the panel built anew (`carry_on`).
 
@@ -19,7 +25,7 @@ Source: [src/ui/pipeline_card.gd](../src/ui/pipeline_card.gd)
 
 ## Where a row stands
 
-`PipelineRow.STATES` in [src/note/pipeline_row.gd](../src/note/pipeline_row.gd), 10 rows.
+`PipelineRow.STATES` in [src/note/pipeline_row.gd](../src/note/pipeline_row.gd), 12 rows.
 
 | Key | Name | What it is |
 | --- | --- | --- |
@@ -32,7 +38,9 @@ Source: [src/ui/pipeline_card.gd](../src/ui/pipeline_card.gd)
 | `none` | Nothing to make | This note has nothing here to make: left out of the count. |
 | `on_demand` | On demand | Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count. |
 | `warm` | Ready | Made ahead by the app itself so Play need not wait (`WarmUp`): left out of the count. |
-| `found` | Found | Something a check found wrong in what was made (the show audit): its ▶ shows it. Left out of the count. |
+| `found` | Found | Something a check found wrong in what was made (the show audit): its ▶ shows it. |
+| `unplaced` | Not in the place | Made as the plan asks, and the episode's place was laid out with none of it: the step that lays the place out puts it there when it is made again. |
+| `left_over` | Left over | From the episode before, and nothing this one's plan asks for. Generate takes it off this episode, and a locked one stays. |
 
 ## Steps kept
 

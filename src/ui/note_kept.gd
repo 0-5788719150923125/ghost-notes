@@ -1,7 +1,7 @@
 extends HBoxContainer
 class_name NoteKept
 
-## NoteKept - what is kept of a note, on its Copies card, the card every note has:
+## NoteKept - what is kept of a note, on its Episodes card, the card every note has:
 ##
 ##   - Cache opens the folder of what is made for what the note shows: the picked episode's, else the note's own.
 ##   - Ctrl+Z and Ctrl+Y walk the newest of it a change at a time - the note's saves ([NoteHistory], kept as its file is

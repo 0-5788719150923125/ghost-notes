@@ -37,7 +37,7 @@ func upload_base(_take: String) -> Dictionary:
 
 
 ## What the component adds to the YouTube title's macros ([constant Macros.ROWS]), laid over the
-## note's Title and Episode, which the YouTube card reads from the Copies card itself ([method
+## note's Title and Episode, which the YouTube card reads from the Episodes card itself ([method
 ## YouTubeCard.name_from]): a show's own name (never the note's file name) and its episode's title and
 ## seed. {} adds nothing.
 func upload_values() -> Dictionary:

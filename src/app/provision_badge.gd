@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends ProgressNotice
 
 ## ProvisionBadge - a small notice at the top of the frame while ghost installs or updates its own
 ## dependencies, in every mode. Chrome furniture, because an install can start from anywhere (the voice's
@@ -7,51 +7,11 @@ extends CanvasLayer
 ## It shows the first running job (what it is doing, how far along, for how long) and how many are queued
 ## behind it; the Setup panel has the full list. It never takes a click.
 
-const COL_TEXT := Color(0.78, 0.84, 0.94)
-const COL_BAR := Color(0.45, 0.66, 1.0)
-
-var _panel: PanelContainer
-var _label: Label
-var _bar: ProgressBar
 var _tick := 0.0
 
 
 func _ready() -> void:
-	layer = 252
-	_panel = PanelContainer.new()
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_panel.offset_top = 12
-	var sb := Controls.box(Color(0.06, 0.07, 0.10, 0.88), 6, Color(0.20, 0.26, 0.36), 1)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 7
-	_panel.add_theme_stylebox_override("panel", sb)
-	add_child(_panel)
-
-	var col := VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 4)
-	_panel.add_child(col)
-
-	_label = Label.new()
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_size_override("font_size", 12)
-	_label.add_theme_color_override("font_color", COL_TEXT)
-	col.add_child(_label)
-
-	_bar = ProgressBar.new()
-	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar.show_percentage = false
-	_bar.custom_minimum_size = Vector2(300, 4)
-	var bg := Controls.box(Color(0.16, 0.19, 0.25), 2)
-	var fill := Controls.box(COL_BAR, 2)
-	_bar.add_theme_stylebox_override("background", bg)
-	_bar.add_theme_stylebox_override("fill", fill)
-	col.add_child(_bar)
-
+	super()
 	var agent := Provision.agent()
 	if agent != null:
 		agent.connect("changed", _refresh)
@@ -68,9 +28,9 @@ func _process(dt: float) -> void:
 
 func _refresh(_key: String) -> void:
 	var keys := Provision.active()
-	_panel.visible = not keys.is_empty()
-	set_process(_panel.visible)
+	set_process(not keys.is_empty())
 	if keys.is_empty():
+		done()
 		return
 	var key := keys[0]
 	var s := Provision.state(key)
@@ -78,8 +38,4 @@ func _refresh(_key: String) -> void:
 		+ Provision.describe(key, s)
 	if keys.size() > 1:
 		line += "   (+%d more)" % (keys.size() - 1)
-	_label.text = line
-	var f := float(s.get("fraction", -1.0))
-	_bar.indeterminate = f < 0.0
-	if f >= 0.0:
-		_bar.value = f * 100.0
+	say(line, float(s.get("fraction", -1.0)))

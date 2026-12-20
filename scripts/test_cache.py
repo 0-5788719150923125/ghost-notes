@@ -19,6 +19,9 @@ record holds those values alone - or the whole file when a process read it witho
 test whose record still holds is cached: a test given the same bytes does the same thing, which the
 tests are held to (pinned seeds, no timing the machine).
 
+A TEST KEEPS ITS LAST FEW PASSES (PAST, in `.past/<test>/`): as a check finds the record no longer holds it is put by, and an
+earlier one that holds takes its place. A change undone, a branch returned to, or a break mended costs no run.
+
 A listing is kept as the names the test saw (strace prints them), less the names it made or removed there itself, which the check
 leaves out too: a folder others write into while it runs (parallel probes' scenes in tests/) keeps what it read, and its own
 leftovers never count. A pass is kept only if nothing else it read changed after the test started (a file's ctime past the start,
@@ -52,6 +55,9 @@ SKIP_IN_USER = ("logs/", "shader_cache/", "vulkan/", ".recovery_mode_lock")
 ## Never part of a listing: the boot probe runner's private scene (`tests/_probe_<pid>.tscn`), which
 ## comes and goes with every run, any number at once, and Python's caches.
 TRANSIENT = re.compile(r"^(_probe_\d+\.(tscn|gd)(\.uid)?|__pycache__)$")
+
+## The most earlier passes a test keeps.
+PAST = 4
 
 WRITE_FLAGS = ("O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC")
 ABSENT_ERRORS = ("ENOENT", "ENOTDIR")
@@ -509,6 +515,34 @@ def why_runs(record: Path, meta: dict, hashes: Hashes, root: Path) -> str:
     return ""
 
 
+def recall(folder: Path, test: str, meta: dict, hashes: Hashes, root: Path) -> str:
+    """[method why_runs] of the test's record, '' too where an earlier pass holds: that one is its record again."""
+    record, past = folder / test, folder / ".past" / test
+    why = why_runs(record, meta, hashes, root)
+    if not why:
+        return ""
+    kept = sorted(past.iterdir(), key=lambda p: p.stat().st_mtime_ns, reverse=True) if past.is_dir() else []
+    for p in kept:
+        if not why_runs(p, meta, hashes, root):
+            _link(p, record)
+            return ""
+    if record.exists():
+        past.mkdir(parents=True, exist_ok=True)
+        _link(record, past / hashlib.sha1(record.read_bytes()).hexdigest())
+        for p in sorted(past.iterdir(), key=lambda p: p.stat().st_mtime_ns, reverse=True)[PAST:]:
+            p.unlink(missing_ok=True)
+    return why
+
+
+def _link(of: Path, at: Path) -> None:
+    """[at] made the same file as [of], in one step. (A record is replaced, never written into, so the two stay whole.)"""
+    tmp = at.parent / f".{at.name}.{os.getpid()}"
+    tmp.unlink(missing_ok=True)
+    os.link(of, tmp)
+    os.replace(tmp, at)
+    tmp.unlink(missing_ok=True)  # (a rename over another name of the same file leaves both)
+
+
 def make_record(trace: Trace, scope: Scope, hashes: Hashes, start_ns: int, reads: dict = None,
                 cfg_start: Path = None):
     """(entries, '') for a pass worth keeping, or (None, why not). [reads] is what Settings said each
@@ -580,7 +614,7 @@ def cmd_check(argv) -> int:
     tests = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] not in ("--dir", "--meta"))]
     hashes = Hashes(folder / ".hashes")
     for g in tests:
-        why = why_runs(folder / g, read_meta(meta_path, g), hashes, ROOT)
+        why = recall(folder, g, read_meta(meta_path, g), hashes, ROOT)
         print(f"{g}\t{why or 'cached'}")
     hashes.save()
     return 0
@@ -748,6 +782,30 @@ def selftest() -> int:
         expect("new bytes behind an old mtime", runs() != "", True)
         (root / "src/a.gd").write_text("a")
         expect("the same bytes written again", runs(), "")
+
+        # an earlier pass whose files are back is the record again; a failure takes only the record
+        def back() -> str:
+            return recall(cache, "g", read_meta(meta_file, "g"), Hashes(cache / ".hashes"), root)
+
+        for text in ("a2", "a3"):
+            (root / "src/a.gd").write_text(text)
+            expect(f"changed to {text}, it runs", back() != "", True)
+            write_record(cache / "g", meta, make_record(trace, scope, Hashes(), time.time_ns())[0])
+            expect(f"passed at {text}", back(), "")
+        (root / "src/a.gd").write_text("a")
+        expect("the first pass holds again", back(), "")
+        (root / "src/a.gd").write_text("broken")
+        expect("bytes no pass saw", back() != "", True)
+        (cache / "g").unlink()
+        (root / "src/a.gd").write_text("a2")
+        expect("the break mended", back(), "")
+        (root / "src/a.gd").write_text("never passed")
+        for n in range(PAST + 3):
+            write_record(cache / "g", {**meta, "n": str(n)}, {})
+            back()
+        expect("only the last few are kept", len(list((cache / ".past/g").iterdir())), PAST)
+        (root / "src/a.gd").write_text("a")
+        write_record(cache / "g", meta, make_record(trace, scope, Hashes(), time.time_ns())[0])
 
         # ghost.cfg by the keys read: another key, even one in a value of many lines, is not an input
         cfg = user / "ghost.cfg"

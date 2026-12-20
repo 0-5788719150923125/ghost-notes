@@ -1,0 +1,12 @@
+{"label": "Stag", "blurb": "A stag, the doe's mate, with a small rack of antlers. About 150 tall at the antlers as made.",
+	"is": "deer",
+	"worn": [
+		{"joint": "head", "color": "#8a7558", "mirror": true,
+			"part": {"shape": "sculpt",
+				"strokes": [{"points": [[3, 130, 45, 1.5], [8, 142, 40, 1.4], [14, 154, 42, 1.1], [15, 163, 50, 0.5]]},
+					{"points": [[8, 142, 40, 1.2], [8, 149, 50, 0.5]]},
+					{"points": [[13, 152, 41, 1.1], [20, 164, 38, 0.5]]},
+					{"points": [[5, 135, 43.6, 1.1], [5, 139, 52, 0.5]]}], "blend": 1, "fine": 0.9, "mirror": false}},
+		{"joint": "head", "color": "#120c0a", "mirror": true, "gloss": 1,
+			"part": {"shape": "ball", "size": [2.2, 2.6, 2.8], "at": [5.2, 122.6, 54]}}],
+	"does": {"grazes": 4, "looks up": 4, "walks": 0.8}}

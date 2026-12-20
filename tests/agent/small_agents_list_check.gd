@@ -13,7 +13,11 @@ extends Node
 ## - its form sets a value held to its bounds, and ↺ hands it back to its number;
 ## - its Refine is told every value with its bounds, every routine and every body; its words, changed, land on the agent held to
 ##   their bounds, and what was held is said (control: words it cannot read are said and change nothing);
-## - the list shows where the format shown flies small agents (control: a format that flies none, with none kept, shows none).
+## - the list shows where the format shown flies small agents (control: a format that flies none, with none kept, shows none);
+## - beside episodes it lists those of the open one and every episode's, another's as that one is opened, the whole list kept
+##   either way; one added is the open one's, "Every episode" ticked lets it fly in all, and Roll unlocked reaches only those
+##   shown (control: with no episode said, all are listed);
+## - an entry stays the same node, open, as others come and go round it, and as it is rolled, locked and renamed.
 ##
 ##   tests/run_boot_probe.sh tests/agent/small_agents_list_check.gd 60
 
@@ -26,6 +30,12 @@ class Workspace:
 	var document_parts := {}
 	var touched := 0
 	var live: Array = []
+	var feed := EpisodeFeed.new()
+
+	signal episode_changed
+
+	func episode_feed() -> EpisodeFeed:
+		return feed
 
 	func touch() -> void:
 		touched += 1
@@ -105,10 +115,10 @@ func _run() -> void:
 		"control: the unlocked one is drawn again")
 
 	# its form
-	var e: EntryCard = list._cards[0]
+	var e: EntryCard = list.card_of(0)
 	e.open = true
 	await get_tree().process_frame
-	var form: SchemaForm = list._forms[0]
+	var form: SchemaForm = list.form_of(0)
 	form.edit("length", 1.0e7)
 	await get_tree().process_frame
 	var long := float((list.list[0] as Dictionary).get("length", 0.0))
@@ -140,6 +150,8 @@ func _run() -> void:
 	_ok(list.list[2] == before and said.contains("wings is no value"),
 		"control: words it cannot read are said and change nothing")
 
+	await _by_episode()
+
 	# where it shows
 	var shown := list.visible
 	plain.small_agents().show_list([])
@@ -157,6 +169,72 @@ func _run() -> void:
 	Director.unpin_format(self)
 	Director.reset_show()
 	_finish()
+
+
+class Numbered:
+	extends EpisodeFeed
+	var number := 0
+
+	func seed() -> int:
+		return number
+
+
+func _by_episode() -> void:
+	var ws := Workspace.new()
+	var feed := Numbered.new()
+	feed.number = 7
+	ws.feed = feed
+	add_child(ws)
+	var kept: Array = [{"name": "Dragon", "seed": 1, "only": 8}, {"name": "Eagle", "seed": 2, "only": 7, "maker": "raptor"},
+		{"name": "Gull", "seed": 3, "maker": "raptor"}]
+	var card := NoteCards.make("agents", {"attached": ["table"], "blocks": {"table": {}, "agents": {"small": kept}},
+		"workspace": ws}) as AgentsCard
+	ws.add_child(card)
+	await get_tree().process_frame
+	var list := card.small_agents()
+	var names := func() -> Array: return list._entries.cards().map(func(c: Control) -> String:
+		return (c as EntryCard).name_label.text)
+	_ok(names.call() == ["Eagle", "Gull"] and list.list.size() == 3, "the open episode's and every episode's are listed (%s)"
+		% str(names.call()))
+	var eagle := list.card_of(1)
+	eagle.open = true
+	await get_tree().process_frame
+	feed.number = 8
+	ws.episode_changed.emit()
+	await get_tree().create_timer(0.5).timeout
+	_ok(names.call() == ["Dragon", "Gull"] and not is_instance_valid(eagle) and ws.touched == 0,
+		"another opened, its own come and the last one's are gone, nothing said to the note (%s)" % str(names.call()))
+	feed.number = 7
+	ws.episode_changed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	eagle = list.card_of(1)
+	eagle.open = true
+	var other: Dictionary = (list.list[0] as Dictionary).duplicate(true)
+	list.add()
+	_ok(int((list.list.back() as Dictionary)["only"]) == 7 and (names.call() as Array).size() == 3, "one added is the open one's")
+	list.roll_unlocked()
+	list.set_locked(1, true)
+	list.set_value(1, "name", "Great eagle")
+	list.remove(2)
+	_ok(list.list[0] == other, "Roll unlocked leaves another episode's as it is")
+	_ok(is_instance_valid(eagle) and list.card_of(1) == eagle and eagle.open and eagle.name_label.text == "Great eagle"
+		and list.form_of(1) != null, "an entry is the same node, open, as one after it goes and it is rolled, locked and renamed")
+	list.set_every(1, true)
+	_ok(not (list.list[1] as Dictionary).has("only") and list.card_of(1) == eagle, "Every episode ticked, it flies in all")
+	list.set_every(1, false)
+	_ok(int((list.list[1] as Dictionary)["only"]) == 7, "unticked, in the open one alone")
+	var has := func() -> bool: return list._shown.values().all(func(s: SmallAgentsList.Shown) -> bool: return s.picture.texture != null)
+	var waited := 0
+	while not has.call() and waited < 200:
+		waited += 1
+		await get_tree().create_timer(0.1).timeout
+	_ok(has.call(), "each has its picture, drawn off the app's thread")
+	list.episode = SmallAgent.ANY
+	await get_tree().process_frame
+	_ok(list.count() == list.list.size() and (names.call() as Array).size() == list.list.size(),
+		"control: with no episode said, all are listed")
+	ws.queue_free()
 
 
 func _ok(cond: bool, what: String) -> void:

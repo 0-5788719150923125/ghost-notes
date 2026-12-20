@@ -327,6 +327,15 @@
 		]
 	},
 	{
+		"page": "laws",
+		"counts": [["data/toolsets/*.json", "toolsets"]],
+		"title": "Laws: what an agent's work is held to",
+		"line": "every check a toolset makes of an agent's work - when it is asked, what breaks it and what it says - and the limits its rules state that nothing is known to hold.",
+		"sections": [
+			{"source": "laws"}
+		]
+	},
+	{
 		"page": "tools",
 		"title": "Tools: what an agent calls while it works",
 		"line": "the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.",

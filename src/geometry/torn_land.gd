@@ -6,6 +6,8 @@ class_name TornLand
 ## the roots. [Landform] has some (`torn`), and is them where they are ([method level_at], [method top_at]): what stands in a
 ## crater stands on its shelves and its floor, what is laid `aboard` on the piece.
 ##
+## The piece is cut to the crater's own outline, so one as wide as the crater (`piece` as `size`) would close it again.
+##
 ## A place (cm) is asked by its angle round the middle and how far out it lies: the rim is ragged, and the shelves and the floor
 ## are as ragged as it is, so a shelf is as wide all the way round as the crater is there.
 ##
@@ -24,18 +26,27 @@ const FIELDS := {
 	"steps": [0.0, 14.0, 5.0,
 		"how many shelves its walls go down in, each level and wide enough to build on, a sheer wall from one to the next, the last of them its floor (0: one slope from rim to floor). A shelf is `size` * (1 - `floor`) / 2 / `steps` wide and `deep` / `steps` under the one above"],
 	"ragged": [0.0, 1.0, 0.35, "how uneven its rim is: 0 a circle, 1 torn"],
-	"piece": [0.0, 5000.0, 240.0, "how far across the piece that was lifted out is (m; 0: none, the crater alone)"],
+	"piece": [0.0, 5000.0, 240.0, "how far across the piece that was lifted out is (m; 0: none, the crater alone): as far as `size`, or it never came from there"],
 	"up": [-200.0, 3000.0, 90.0, "how high its edge hangs over the land round the crater (m)"],
 	"thick": [2.0, 2000.0, 150.0, "how far its earth hangs down under it at the most (m): keep it clear of the crater's floor"],
 	"hill": [0.0, 400.0, 10.0, "how much higher its middle stands than its edge (m)"],
 	"top": [0.0, 0.9, 0.6, "how much of it is level at the top"],
 	"hang": [0.0, 1.0, 0.6, "how broken its underside is: 0 a smooth bowl, 1 all teeth and hanging lobes"],
-	"roots": [0.0, 1.0, 0.5, "how many roots trail from it"],
+	"roots": [0.0, 1.0, 0.5, "how many roots hang from it, a tangle out of the middle of its underside"],
+	"twist": [0.0, 4.0, 0.9, "how many times round one another they wind as they go down"],
 }
 const COLORS := {"turf": "the grass along its edge", "earth": "the soil just under the grass",
 	"stone": "the rock it is farther down, in layers", "root": "its roots"}
 const OTHERWISE := {"turf": "#4c522b", "earth": "#2e2219", "stone": "#5d564c", "root": "#3a2c1e"}
 const MOST := 4
+## Its roots: how many are in the tangle and how many short ones round its edge where `roots` is 1, how much of the way out from
+## its middle the tangle takes hold, and how far it hangs below the stone (a share of `thick`).
+const TANGLE := 380.0
+const FRINGE := 70.0
+const GATHERS := 0.42
+const ROOT_LONG := 0.6
+## How far apart its turf's rings are at the most (cm).
+const TURF := 4.0
 ## How many places round the rim its distance and height are kept at.
 const ROUND := 720
 ## How much of a shelf's way in is the wall down to it, and how much the rim strays from a circle at the most.
@@ -114,7 +125,7 @@ static func of(made_safe: Dictionary, seed: int, lies: Callable) -> TornLand:
 	for k in ROUND:
 		var a := TAU * float(k) / float(ROUND)
 		t._rim.append(float(made_safe["size"]) * 0.5 * (1.0 + _strays(a, seed) * ragged * STRAYS))
-		t._edge.append(float(made_safe["piece"]) * 0.5 * (1.0 + _strays(a, seed + 57) * ragged * STRAYS))
+		t._edge.append(float(made_safe["piece"]) * 0.5 * (1.0 + _strays(a, seed) * ragged * STRAYS))
 		var p := t.middle + Vector2(cos(a), sin(a)) * t._rim[k]
 		t._lies.append(float(lies.call(p.x, p.y)))
 		sum += t._lies[k]
@@ -288,7 +299,8 @@ func piece_top() -> ArrayMesh:
 		made.ring(func(_i: int, a: float) -> Vector3:
 			var r := _round(_edge, a) * at
 			return Vector3(cos(a) * r, _top(at), sin(a) * r), at == 1.0)
-		out -= 0.03 if out > 0.5 else 0.08
+		# (close enough that a hill is round in a low sun)
+		out -= minf(0.03 if out > 0.5 else 0.08, TURF / maxf(float(spec["piece"]) * 0.5, 1.0))
 	made.fill(Vector3(0.0, _top(0.0), 0.0))
 	return made.mesh(middle)
 
@@ -333,39 +345,91 @@ func piece_under() -> ArrayMesh:
 	return made.mesh(middle)
 
 
-# Roots out of the underside [param at] gives (how far out, the angle), [param thick] deep under [param edge_y], into [param
-# made].
+# Its roots: a tangle hanging straight down out of its middle, each wound about the same wandering line (`twist` times round, a
+# few the other way), crept in along the stone to where they leave it, thick as trunks to thin as string and the thick ones
+# forked. They hang about as far as one another, half as far again in the middle as at the tangle's side. Round the edge a few
+# short ones.
 func _roots(made: _Rings, at: Callable, thick: float, edge_y: float) -> void:
-	const SIDES := 5
-	const CUT := 9
+	const CUT := 24
 	var dice := Roll.rng(_seed, "roots")
-	for _r in roundi(float(spec["roots"]) * 340.0):
+	var lean := Vector2.from_angle(dice.randf() * TAU) * thick * 0.05
+	var line := func(y: float) -> Vector2:
+		return (lean * sin((edge_y - y) / thick * 4.1) + lean.orthogonal() * sin((edge_y - y) / thick * 2.7 + 1.0))
+	# (how low the stone comes there: none ends behind its teeth)
+	var stone := edge_y
+	for i in 72:
+		stone = minf(stone, (at.call(GATHERS * float(i % 6) / 5.0, TAU * float(i) / 72.0) as Vector3).y)
+	for _r in roundi(float(spec["roots"]) * TANGLE):
 		var a := dice.randf() * TAU
-		# (most from just under the turf)
-		var out := lerpf(0.985, 0.25, pow(dice.randf(), 1.8))
-		var p: Vector3 = at.call(out, a)
-		var long := thick * lerpf(0.08, 0.42, pow(dice.randf(), 2.0))
-		var r0 := long * lerpf(0.012, 0.03, dice.randf())
-		var way := (Vector3(cos(a), -0.5, sin(a)) * 0.6 + Vector3(dice.randf() - 0.5, 0.0, dice.randf() - 0.5)).normalized()
-		var swing := Vector3(dice.randf() - 0.5, 0.0, dice.randf() - 0.5) * 0.9
-		p -= way * r0 * 4.0
-		var first := made.verts.size()
+		var out := GATHERS * pow(dice.randf(), 1.35)
+		var from: Vector3 = at.call(out, a)
+		var mid := 1.0 - smoothstep(0.0, GATHERS, out)
+		var long := thick * ROOT_LONG * lerpf(1.0, 1.6, mid) * dice.randf_range(0.9, 1.07)
+		var r0 := thick * lerpf(0.004, 0.019, pow(dice.randf(), 2.4)) * lerpf(0.8, 1.35, mid)
+		var turns := float(spec["twist"]) * TAU * dice.randf_range(0.65, 1.3) * (1.0 if dice.randf() < 0.8 else -0.7)
+		var own := dice.randf()
+		var far := Vector2(from.x, from.z).length()
+		var held := far * 0.26 + thick * lerpf(0.004, 0.05, own * own)
+		var pts := PackedVector3Array()
 		for j in CUT + 1:
 			var f := float(j) / float(CUT)
-			var r := r0 * (1.0 - f * 0.92)
-			var side := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
-			var other := way.cross(side)
-			for s in SIDES:
-				var b := TAU * float(s) / float(SIDES)
-				var n := side * cos(b) + other * sin(b)
-				made.put(p + n * r, n, Color(clampf((edge_y - p.y) / thick, 0.0, 1.0), 1.0, 0.0))
-			p += way * long / float(CUT)
-			way = (way + Vector3.DOWN * 0.34 + swing * sin(f * 7.0 + a * 3.0) * 0.5).normalized()
-		for j in CUT:
-			for s in SIDES:
-				var k := first + j * SIDES + s
-				var e := first + j * SIDES + (s + 1) % SIDES
-				made.idx.append_array([k, k + SIDES, e, e, k + SIDES, e + SIDES])
+			var round := a + turns * f + 0.4 * sin(f * lerpf(5.0, 11.0, own) + a * 3.0) * f
+			var off := lerpf(far, held, smoothstep(0.0, 0.45, f)) * (1.0 + (0.2 + own * 0.6) * smoothstep(0.55, 1.0, f))
+			var on: Vector3 = at.call(out * minf(off / maxf(far, 0.01), 1.0), round)
+			# (never up into the stone)
+			var y := minf(lerpf(from.y, stone - long, f), on.y - r0 * 0.4)
+			var axis: Vector2 = (line.call(y) as Vector2) * smoothstep(0.2, 0.6, f)
+			pts.append(Vector3(cos(round) * off + axis.x, y, sin(round) * off + axis.y))
+		_strand(made, pts, r0, thick, edge_y)
+		if r0 < thick * 0.006:
+			continue
+		for _k in 3:
+			var j := dice.randi_range(CUT / 3, CUT - 4)
+			var p := pts[j]
+			var way := ((pts[j + 1] - p).normalized() + Vector3(dice.randf() - 0.5, -0.25, dice.randf() - 0.5) * 1.6).normalized()
+			_strand(made, _trailing(p, way, long * dice.randf_range(0.18, 0.42), dice), r0 * (1.0 - float(j) / CUT) * 0.5, thick,
+				edge_y)
+	for _r in roundi(float(spec["roots"]) * FRINGE):
+		var a := dice.randf() * TAU
+		var p: Vector3 = at.call(lerpf(0.985, 0.6, pow(dice.randf(), 1.8)), a)
+		var long := thick * lerpf(0.05, 0.17, pow(dice.randf(), 2.0))
+		var way := (Vector3(cos(a), -0.5, sin(a)) * 0.6 + Vector3(dice.randf() - 0.5, 0.0, dice.randf() - 0.5)).normalized()
+		var r0 := long * lerpf(0.012, 0.03, dice.randf())
+		_strand(made, _trailing(p - way * r0 * 4.0, way, long, dice), r0, thick, edge_y)
+
+
+# A root's way from `p`, setting off along `way` and drawn down as it goes, `long` in all.
+static func _trailing(p: Vector3, way: Vector3, long: float, dice: RandomNumberGenerator) -> PackedVector3Array:
+	const CUT := 9
+	var swing := Vector3(dice.randf() - 0.5, 0.0, dice.randf() - 0.5) * 0.9
+	var at := dice.randf() * TAU
+	var out := PackedVector3Array([p])
+	for j in CUT:
+		p += way * long / float(CUT)
+		out.append(p)
+		way = (way + Vector3.DOWN * 0.34 + swing * sin(float(j) / CUT * 7.0 + at) * 0.5).normalized()
+	return out
+
+
+# A root along `pts`, `r0` thick where it begins and a thread where it ends.
+func _strand(made: _Rings, pts: PackedVector3Array, r0: float, thick: float, edge_y: float) -> void:
+	const SIDES := 5
+	var first := made.verts.size()
+	var last := pts.size() - 1
+	for j in pts.size():
+		var way := (pts[mini(j + 1, last)] - pts[maxi(j - 1, 0)]).normalized()
+		var r := r0 * (1.0 - 0.92 * float(j) / float(last))
+		var side := way.cross(Vector3.RIGHT if absf(way.x) < 0.8 else Vector3.BACK).normalized()
+		var other := way.cross(side)
+		for s in SIDES:
+			var b := TAU * float(s) / float(SIDES)
+			var n := side * cos(b) + other * sin(b)
+			made.put(pts[j] + n * r, n, Color(clampf((edge_y - pts[j].y) / thick, 0.0, 1.0), 1.0, 0.0))
+	for j in last:
+		for s in SIDES:
+			var k := first + j * SIDES + s
+			var e := first + j * SIDES + (s + 1) % SIDES
+			made.idx.append_array([k, k + SIDES, e, e, k + SIDES, e + SIDES])
 
 
 ## A mesh made of closed rings of points about the upright, each joined to the one before it; its points' normals from the faces

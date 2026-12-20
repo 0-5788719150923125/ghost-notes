@@ -97,6 +97,8 @@ const PLAYS := {
 		"blurb": "A roar, a flickering hiss and crackles in clusters, fanned by a gust ([method SynthPlace._fire])."},
 	"babble": {"label": "A stream", "when": "place",
 		"blurb": "A burble, a low wash and bubbles, many a second ([method SynthPlace._stream])."},
+	"throng": {"label": "A multitude", "when": "place",
+		"blurb": "Hundreds of winds, rains or stands of leaves at once, those told apart each with a depth, a side and a swell of its own ([method SynthPlace._throng])."},
 	"drips": {"label": "Drips", "when": "place",
 		"blurb": "A few places dripping, each at its own beat: a tick and a rising bubble ([method SynthPlace._drips])."},
 	"creaks": {"label": "Creaks", "when": "place",

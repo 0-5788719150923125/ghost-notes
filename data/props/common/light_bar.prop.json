@@ -1,0 +1,7 @@
+{"line": "A thin straight bar of light along x, 100 long and 1 thick as made: a strip lamp or a beam. Parts: lamp.",
+	"materials": {"lamp": {"kind": "painted", "color": "#ffffff", "polish": 0.5}}, "name": "a bar of light",
+	"thing": {"name": "bar of light",
+		"parts": [
+			{"shape": "box", "material": "lamp", "size": [100.0, 1.0, 1.0], "at": [0.0, 0.0, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0,
+				"start": {"glow": 3}}]}}

@@ -16,7 +16,7 @@ extends "res://tests/probe_case.gd"
 ##   out of the folder is refused (control: the file stays where it was).
 ## - A copy's editor writes its file once the typing rests (control: not before it), takes in a change made outside while
 ##   nothing waits (control: a change waiting keeps what was typed).
-## - On a note's panel, the Copies card lists them, a click on a copy opens a tab of the editor for it, the panel's save carries
+## - On a note's panel, the Episodes card lists them, a click on a copy opens a tab of the editor for it, the panel's save carries
 ##   the block; a copy renamed away closes its tab. The note's own entry is there and selected from the start, with its first
 ##   lines and its Title, and gives way to a copy selected.
 ## - ON A SHOW the episodes stand under its copies, on the same card, one entry of them all selected: the open episode's first,
@@ -166,7 +166,7 @@ func _panel(note: String, dir: String) -> void:
 	await _frames(8)
 	var writer: ScriptWriter = np._writer
 	_ok(writer.copies != null and writer.copies.copies().size() == 5,
-		"the Copies card lists the note's copies (%d)" % (writer.copies.copies().size() if writer.copies != null else -1))
+		"the Episodes card lists the note's copies (%d)" % (writer.copies.copies().size() if writer.copies != null else -1))
 	var own := writer.copies.own
 	_ok(own.selected and own.open and own.name_label.text == "World" and own.is_ancestor_of(writer._preview)
 		and writer.shows_field("title") and not writer.shows_field("byline"),
@@ -231,6 +231,15 @@ func _show() -> void:
 		"the open episode's entry is the one selected, its Title on it")
 	_ok(ed._writer.shows_field("title") and ed._writer.shows_field("byline") and not ed._writer.shows_field("episode")
 		and not ed._writer.shows_field("hook"), "THE CONTROL: the show's own entry has its Title and Byline, and no episode's")
+	var used := one.find_children("*", "UsedList", true, false)
+	var plan := (used[0] as UsedList).get_node_or_null("plan") as EntryCard if not used.is_empty() else null
+	_ok(plan != null, "the open episode says how it was made, its plan first")
+	if plan != null:
+		_click(plan)
+		await _frames()
+		var forms := plan.find_children("*", "SchemaForm", true, false)
+		_ok(plan.open and one.open and forms.size() == 1 and (forms[0] as SchemaForm).read_only
+			and not (forms[0] as SchemaForm).rows.is_empty(), "...its settings shown, none to be changed")
 	var dirn: DirectionCard = ed._block_cards["direction"]
 	var says := dirn.entry
 	_ok(says != null and says.name_label.text == "Direction" and says.line_label.text.begins_with("3 words")

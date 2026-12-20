@@ -48,6 +48,7 @@ const FAMILIES := {
 	&"camera": {"label": "Camera", "hue": 56.0},
 	&"environment": {"label": "Environment", "hue": 245.0},
 	&"look": {"label": "Look", "hue": 322.0},
+	&"research": {"label": "Research", "hue": 82.0},
 	&"publish": {"label": "Publish", "hue": 2.0},
 }
 
@@ -61,7 +62,7 @@ const SLOTS := {
 
 ## The workspaces: the panels that run a note. Most components are a card on whichever panel is up; a few are an
 ## editor of their own, and name the workspace that is ([method workspace_of]). `section` is the panel's [Settings]
-## section, and `mode` the name its Copies card works in (the rows it shows, what its words are called, the marks it
+## section, and `mode` the name its Episodes card works in (the rows it shows, what its words are called, the marks it
 ## offers: [ScriptWriter], [ScriptMarks] `modes`), the section's where the row names none ([method script_mode]).
 ## The two a [ReadingPanel] runs say the rest of that panel too, so nothing extends it: `hosts` (which of a note's
 ## component cards it can show; a table show's Format offers only Table's formats, [method Format.offered]) and `classic` (what a
@@ -73,18 +74,19 @@ const WORKSPACES := {
 	"reading": {"label": "Reading", "section": "generative",
 		"blurb": "A voice reads the note: the cast, each speaker's delivery and room, the stream.",
 		"hosts": ["agents", "direction", "reference", "voice", "voice_training", "sound", "distributions", "routines", "format",
+			"video",
 			"camera",
 			"environment", "illustrations",
-			"actor", "look", "bookends"],
+			"actor", "look", "bookends", "research"],
 		"classic": ["copies", "voice", "format", "illustrations", "look", "bookends"]},
 	# (its settings keep the section they had as Cards, or the workspace would forget them)
 	"table": {"label": "Table", "section": "cards", "mode": "table",
 		"blurb": "A show at a table: the episodes agents make from the note's brief, and the voice that reads them.",
 		# (the Pictures card comes with a show at a table, so it is left out here)
 		"hosts": ["table", "agents", "direction", "reference", "voice", "voice_training", "sound", "distributions", "routines",
-			"format",
+			"format", "video",
 			"camera",
-			"environment", "illustrations", "look", "bookends"],
+			"environment", "illustrations", "look", "bookends", "research"],
 		"classic": ["copies", "table", "voice", "look", "bookends"]},
 	"clip": {"label": "Masking", "section": "",
 		"blurb": "A clip's editor: its markers, tracks, effects and timeline."},
@@ -93,8 +95,8 @@ const WORKSPACES := {
 const REGISTRY := {
 	# The note's words, every one a copy ([NoteCopies]): its own body, and each markdown file in the folder beside it, read as
 	# the `copies:` block says. Always there, never attached or taken off.
-	"copies": {"label": "Copies", "family": &"paper",
-		"blurb": "The note's words: its own, and every markdown file in the folder beside it - each read its own way: as the script a voice reads, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.",
+	"copies": {"label": "Episodes", "family": &"producer",
+		"blurb": "Everything the note is told to do, an entry each: its own words, every markdown file in the folder beside it, and the episodes agents make - each read its own way: as the script a voice reads, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.",
 		"needs": [], "provides": ["text"], "requires": [], "slots": [], "workspace": "", "capabilities": [],
 		"marks": [], "block": "copies", "card": "copies"},
 	# The note's sound: a song from a file, or one composed for the note - its parts synthesized, its
@@ -146,6 +148,13 @@ const REGISTRY := {
 		"capabilities": ["forward_plus"], "roles": ["painter"], "marks": ["pictures"], "block": "illustrations",
 			"card": "pictures",
 		"script": "res://src/show/pictures_card.gd"},
+	# The note's videos over the whole frame, each from an address or a file ([FilmOver]). It takes no slot: with nothing else to
+	# time the note its first video does, its own sound the show's, and with no Format it is all there is to see.
+	"video": {"label": "Video", "family": &"picture",
+		"blurb": "Videos over the whole frame, under the words: paste the address of a video's page or a stream, or pick a file. Alone, the first is the show, with its own sound; beside a voice or a song, each comes in when you say and plays as long as you say.",
+		"needs": [], "provides": ["picture", "audio"], "requires": [], "slots": [], "workspace": "",
+		"capabilities": ["forward_plus", "subprocess", "ffmpeg", "python:download"], "marks": [], "block": "video",
+			"card": "video", "script": "res://src/show/video_card.gd"},
 	# How the camera of the format the note is shown in follows what it turns to ([CameraFollow]): one card over every format
 	# that flies one, each row at the format's own until set; where and when it looks stays the format's
 	"camera": {"label": "Camera", "family": &"camera",
@@ -178,7 +187,7 @@ const REGISTRY := {
 		"script": "res://src/show/facet_list.gd"},
 	# Where to take what is made next: a direction beside the note's words and above them, read by
 	# whatever runs agents for the note - a table's episode keeps the one it was made from ([Direction]). An entry of the
-	# Copies card, added there
+	# Episodes card, added there
 	"direction": {"label": "Direction", "family": &"paper",
 		"blurb": "Where to take what is made next: every agent making the next episode is told it first. The note's own words stay as you wrote them.",
 		"needs": [], "provides": [], "requires": [], "slots": [], "workspace": "",
@@ -195,7 +204,7 @@ const REGISTRY := {
 		"needs": ["audio"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "bookends", "card": "bookends",
 		"script": "res://src/show/facet_card.gd"},
-	# Its episodes are listed on the Copies card (its `card`), under a heading that takes it off the note. It hands the reading
+	# Its episodes are listed on the Episodes card (its `card`), under a heading that takes it off the note. It hands the reading
 	# what is read (the episode's script), where it is heard (the table's sound) and how it goes out (the episode's title and
 	# upload notes). It brings a Format, whose formats are Table's (the table, the desk - an episode keeps the one it was made
 	# for), the Environment, which lists what the episode's table is heard with and what lasts in its air, the Camera, which lists
@@ -208,7 +217,7 @@ const REGISTRY := {
 		"slots": [], "workspace": "table", "starter": "res://data/starters/table.md",
 		"capabilities": ["forward_plus", "subprocess", "agent:writer", "agent:painter"],
 		"roles": ["writer", "painter", "designer"], "marks": [],
-		"block": "table", "card": "copies", "heading": "Episodes",
+		"block": "table", "card": "copies", "heading": "Show",
 		"script": "res://src/reading/episodes_card.gd",
 		"shown_by": {"things": "res://src/world/set_props.gd", "air": "res://src/world/set_environment.gd",
 			"picked": "res://src/world/set_inspector.gd"},
@@ -244,6 +253,12 @@ const REGISTRY := {
 		"blurb": "Chroma-key effects over a clip: markers, tracks and renders.",
 		"needs": ["picture"], "provides": [], "requires": ["clip"], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus", "subprocess", "ffmpeg"], "marks": [], "block": "", "card": ""},
+	# Pictures of what plays, kept for a paper ([Portfolio]).
+	"research": {"label": "Research", "family": &"research",
+		"blurb": "Keeps pictures of this note's shows for a paper: one of each episode, taken by itself as it plays, and any you take - added to the portfolio at the paper's foot, and never taken out of it here.",
+		"needs": ["picture"], "provides": [], "requires": [], "slots": [], "workspace": "",
+		"capabilities": ["forward_plus"], "marks": [], "block": "research", "card": "research",
+		"script": "res://src/show/research_card.gd"},
 	# An export's destination: it needs what a video is made of, and the exporter that makes one (Masking's own export
 	# is a relaunch of its editor, so its panel offers no "+").
 	"youtube": {"label": "Upload", "family": &"publish",
@@ -273,7 +288,7 @@ static func card_blurb(card: String, component := "") -> String:
 	return ""
 
 
-## The mode the Copies card of workspace [param key] works in: its row's `mode`, else its section.
+## The mode the Episodes card of workspace [param key] works in: its row's `mode`, else its section.
 static func script_mode(key: String) -> String:
 	return String(Registry.field(WORKSPACES, key, "mode", Registry.field(WORKSPACES, key, "section", "generative")))
 
@@ -324,6 +339,8 @@ static func attach_blocks(key: String) -> Dictionary:
 		# note shown last, which the picture library still holds.
 		"format":
 			return {"format": {"use": "auto"}, "illustrations": {}}
+		"video":
+			return {"video": {"videos": []}}
 		"look":
 			return {"look": {}}
 		"agents":
@@ -374,7 +391,7 @@ static func detach_blocker(key: String, attached: Array) -> String:
 
 
 ## What a person sees component [param key] called: its card's title - a row's `heading` where it is titled otherwise
-## (Table's is its Episodes), else its `label` - on its card, on the note's tile on the home screen, in "+" and in every
+## (Table's is Show), else its `label` - on its card, on the note's tile on the home screen, in "+" and in every
 ## sentence about it. The key stays the code's name.
 static func title_of(key: String) -> String:
 	var row: Dictionary = REGISTRY.get(key, {})

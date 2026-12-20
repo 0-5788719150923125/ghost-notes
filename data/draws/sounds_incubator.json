@@ -1,0 +1,37 @@
+{"label": "An incubator",
+	"blurb": "Inside a great warm building where something is kept alive in water: a low hum of many pumps near and far, water going round in pipes, bubbles and slow drips in glass, small relays ticking over. Nobody speaks. Another number is another hall.",
+	"salt": "sounds incubator",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
+		"pumps": {
+			"hum": {"size": {"roll": [0.55, 0.8]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.5, 0.8]},
+				"width": {"roll": [0.8, 1.0]},
+				"volume": {"roll": [-7, -3]}}},
+		"near_hum": {
+			"hum": {"size": {"roll": [0.25, 0.4]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.2, 0.4]},
+				"width": {"roll": [0.3, 0.6]},
+				"volume": {"roll": [-13, -9]}}},
+		"pipes": {
+			"stream": {"size": {"roll": [0.15, 0.3]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.35, 0.6]},
+				"width": {"roll": [0.6, 1.0]},
+				"volume": {"roll": [-9, -5]}}},
+		"glass": {
+			"drips": {"size": {"roll": [0.2, 0.4]},
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.1, 0.3]},
+				"width": {"roll": [0.7, 1.0]},
+				"often": {"roll": [0.4, 0.7]},
+				"volume": {"roll": [-2, 3]},
+				"tone": {"roll": [0.4, 0.9]}}},
+		"relays": {
+			"works": {"size": {"roll": [0.15, 0.3]}, "beat": 2.0,
+				"from": {"roll": [0, 360]},
+				"distance": {"roll": [0.4, 0.8]},
+				"width": {"roll": [0.6, 1.0]},
+				"volume": {"roll": [-12, -7]}}}}}

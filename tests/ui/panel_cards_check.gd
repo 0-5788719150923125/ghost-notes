@@ -141,13 +141,13 @@ func _note_panel() -> void:
 	await _settle()
 	var cards: Array = np._panel.cards()
 	var titles: Array = cards.map(func(c: Node) -> String: return (c as Card).title)
-	_ok(titles == ["Copies", "Agents", "Sound", "Format"],
+	_ok(titles == ["Episodes", "Agents", "Sound", "Format"],
 		"a note with a sound and a format: its components are cards, and the Agents card beside them (%s)" % str(titles))
 	_ok(cards.all(func(c: Node) -> bool: return (c as Card).key.begins_with("note.")), "...each keyed by the note's panel")
 	# (a card shown only at times - the Timeline card, while a timeline is open - keeps its chip hidden with it)
 	var chips := np._panel.card_row.get_children().filter(func(c: Node) -> bool: return (c as CanvasItem).visible)
 	_ok(chips.size() == cards.size(), "...with a chip each (%d shown for %d cards)" % [chips.size(), cards.size()])
-	var rows := {"Copies": "copies", "Sound": "sound", "Format": "format", "Agents": "agents"}
+	var rows := {"Episodes": "copies", "Sound": "sound", "Format": "format", "Agents": "agents"}
 	for c: Variant in cards:
 		var card: Card = c
 		var want := String((Components.REGISTRY.get(rows.get(card.title, ""), {"blurb": "?"}) as Dictionary)["blurb"])

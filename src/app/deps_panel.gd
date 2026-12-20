@@ -116,6 +116,8 @@ func _build_ui() -> void:
 
 	var col := Controls.column(4)
 	add_child(col)
+	Accessibility.place(self, null)
+	col.layout_direction = Control.LAYOUT_DIRECTION_LTR
 
 	#--- header: the state, and the two actions on the right (the row's ⚙ opens and closes the whole panel).
 	var head := Controls.row(6)
@@ -202,6 +204,10 @@ func _build_ui() -> void:
 	_detail_link.pressed.connect(_open_link)
 	links.add_child(_detail_link)
 
+	# --- how the interface is turned to the person at it
+	_body.add_child(HSeparator.new())
+	_body.add_child(_accessibility())
+
 	# --- footer: the update policy, where the reader of the list would look for it.
 	_body.add_child(HSeparator.new())
 	var foot := Controls.row(6)
@@ -228,6 +234,34 @@ func _build_ui() -> void:
 
 	_placeholder("checking…")
 	_refresh_footer()
+
+
+## The two choices of [Accessibility], a row each under its name.
+func _accessibility() -> Control:
+	var box := Controls.column(3)
+	var heading := Controls.label("Accessibility", 11)
+	heading.add_theme_color_override("font_color", COL_TEXT)
+	box.add_child(heading)
+	for of: Array in [["Controls", Accessibility.HAND, Accessibility.HANDS],
+		["Reading", Accessibility.READING, Accessibility.READINGS]]:
+		var rows: Dictionary = of[2]
+		var row := Controls.row(8)
+		box.add_child(row)
+		var what := Controls.label(String(of[0]), 11)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		what.add_theme_color_override("font_color", COL_DIM)
+		row.add_child(what)
+		var pick := OptionButton.new()
+		pick.focus_mode = Control.FOCUS_NONE
+		pick.add_theme_font_size_override("font_size", 11)
+		for k: String in rows:
+			pick.add_item(Registry.label(rows, k))
+			pick.set_item_tooltip(pick.item_count - 1, Registry.blurb(rows, k))
+		pick.tooltip_text = "\n\n".join(PackedStringArray(rows.keys().map(
+			func(k: String) -> String: return "%s: %s" % [Registry.label(rows, k), Registry.blurb(rows, k)])))
+		Settings.bind(pick, Accessibility.SECTION, String(of[1]), "right", rows.keys())
+		row.add_child(pick)
+	return box
 
 
 func _action_button(label: String, tip: String, action: Callable) -> Button:

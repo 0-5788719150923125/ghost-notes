@@ -8,6 +8,10 @@ extends "res://tests/unit_ok_case.gd"
 ## - each way's material begins where the one before it ends, so a copy is always in one of them; with no band they meet at a
 ##   line.
 ## - the far shape has fewer faces and the prop's own outline, and a part colored apart is still told apart in it.
+## - a thing covered in small pieces, which go as its faces are thinned, is as large thinned as whole (control: one with a lone
+##   pole on it is not swelled to the pole's height).
+## - a tree drawn far off keeps its trunk, sprays of its own leaves and how wide it was, plain and in its far shape (control: its
+##   faces without its sprays make neither).
 ## - a thing is handed over by how tall it is seen: twice as large, twice as far.
 ## - every tiers file reads, its ways in order.
 
@@ -41,6 +45,9 @@ func _init() -> void:
 			last = float(row["until"])
 		_ok(falls and not (t["chunks"] as Array).is_empty(), "%s: each way until a smaller size than the one before" % key)
 	print("tiered_props_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	_eyes()
+	_thinned()
+	_tree()
 	quit(0 if _fails == 0 else 1)
 
 
@@ -64,6 +71,68 @@ static func _ways(holder: Node3D) -> Dictionary:
 			here.append(row)
 		out[m.custom_aabb] = here
 	return out
+
+
+func _tree() -> void:
+	var safe := Props.sanitize({"things": [{"name": "fir", "parts": [
+		{"name": "trunk", "shape": "tube", "path": [[0, 0, 0], [0, 7, 0]], "radius": 0.4, "material": "stone"},
+		{"name": "boughs", "shape": "crown", "form": "cone", "size": [6, 11, 6], "at": [0, 2, 0], "sprays": 400, "spray": 0.7,
+			"material": "leaf"}]}], "materials": {"stone": STUFF["stone"], "leaf": {"kind": "plant", "color": "#224422"}}}, [])
+	var built := Props.build(safe["things"][0], safe["materials"], 3)
+	var f := TieredProps.faces_of(built)
+	var sprays: Array = f["sprays"]
+	var tips := PackedVector3Array()
+	for s: Array in sprays:
+		tips.append(s[1])
+	var wide := _extent(tips).x
+	_ok(sprays.size() == 400, "a crown's sprays are told one by one (%d)" % sprays.size())
+	var bare := f.duplicate()
+	bare["sprays"] = []
+	for way: String in ["plain", "shape"]:
+		var m := TieredProps.plain_of(f, 3000) if way == "plain" else TieredProps.shape_of(f)
+		var none := TieredProps.plain_of(bare, 3000) if way == "plain" else TieredProps.shape_of(bare)
+		var here := _told(m)
+		_ok(here["foot"] < 0.004 and here["sprays"] >= 12 and here["sprays"] <= 80,
+			"%s: it stands on its trunk (%.3f), with %d sprays"
+			% [way, here["foot"], here["sprays"]])
+		_ok(here["wide"] > wide * 0.75 and here["wide"] < wide * 1.5, "%s: as wide as it was (%.3f for %.3f)"
+			% [way, here["wide"], wide])
+		_ok(float(_told(none)["wide"]) < wide * 0.75, "the control: %s without them is not (%.3f)" % [way, _told(none)["wide"]])
+	(built["node"] as Node).free()
+
+
+# Of far drawing [param m]: how low what is not leaves comes, how many sprays it has and how wide its leaves reach.
+static func _told(m: ArrayMesh) -> Dictionary:
+	var arrays := MadeOf.arrays(m, 0)
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var twigs: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM2] if arrays[Mesh.ARRAY_CUSTOM2] is PackedFloat32Array \
+		else PackedFloat32Array()
+	var foot := INF
+	var sprays := 0
+	var lo := INF
+	var hi := -INF
+	for i in v.size():
+		if uv[i].y < 0.5:
+			foot = minf(foot, v[i].y)
+			continue
+		sprays += int(uv[i].y > 1.5)
+		var out := twigs[i * 4] * 0.5 if uv[i].y > 1.5 else 0.0
+		lo = minf(lo, v[i].x + out)
+		hi = maxf(hi, v[i].x + out)
+	return {"foot": foot, "sprays": sprays / 6, "wide": hi - lo}
+
+
+# A square far from the middle that a place's own passes go by is drawn as one near it is.
+func _eyes() -> void:
+	var by := {"passes": {"ways": [{"key": "in", "path": [[3000, 50, 0], [2000, 50, 0]]}]}}
+	var told := WorldTiers.for_place("land", by)
+	_ok(WorldTiers.nearest(told, Vector2(25.0, 1.5)) < 1.0, "a pass comes near what is far from the middle")
+	_ok(WorldTiers.nearest(WorldTiers.of("land"), Vector2(25.0, 1.5)) > 15.0, "CONTROL: with none, nothing does")
+	_ok(WorldTiers.nearest(told, Vector2(-25.0, 0.0)) > 15.0, "...nor what no pass goes by")
+	_ok(WorldTiers.nearest(WorldTiers.for_place("land", {"passes": {"ways": [{"key": "f", "form": "x"}]}}), Vector2(50.0, 0.0))
+		== 0.0,
+		"a pass along something of the place's may be anywhere")
 
 
 func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dictionary) -> void:
@@ -95,9 +164,20 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 	other.free()
 	var light := TieredProps.for_weight(tiers, TieredProps.HEAVY)
 	var heavy := TieredProps.for_weight(tiers, TieredProps.HEAVY * 4)
+	_ok(TieredProps.crowd_of(40, TieredProps.HEAVY * 4) == 10 and TieredProps.crowd_of(40, 10000000) == TieredProps.CROWD_LEAST,
+		"the heavier a thing, the fewer are drawn together")
+	_ok(TieredProps.crowd_of(40, 300) == 40 and TieredProps.crowd_of(0, 90000) == 0, "CONTROL: a light one's crowd is as it was")
 	_ok(light == tiers and is_equal_approx(float(heavy["draws"][0]["until"]), float(tiers["draws"][0]["until"]) * 2.0) \
-		and heavy["draws"][1] == tiers["draws"][1],
+		and light["draws"][1] == tiers["draws"][1],
 			"a prop of four times the faces is drawn whole only twice as large, and the light one as it was")
+	var most := TieredProps.for_weight(tiers, TieredProps.PLAIN_HEAVY * 10)
+	var ends: Array = (most["draws"] as Array).map(func(row: Dictionary) -> float: return float(row["until"]))
+	_ok(is_equal_approx(ends[1], float(tiers["draws"][1]["until"]) * sqrt(float(TieredProps.PLAIN_HEAVY) / TieredProps.PLAIN_MOST)),
+		"one whose plain drawing keeps the most goes to its far shape sooner, by as much (%.3f)" % ends[1])
+	for n: int in [1, 2, 4, 10, 40, 400]:
+		var each: Array = (TieredProps.for_weight(tiers, TieredProps.HEAVY * n)["draws"] as Array)
+		_ok(float(each[0]["until"]) > float(each[1]["until"]) and float(each[1]["until"]) > float(each[2]["until"]),
+			"%d times heavy: still whole, then plain, then its far shape" % n)
 
 
 # Where the first drawing of way [param way] begins and ends for a copy, as its shader is told.
@@ -123,3 +203,52 @@ func _far_shape(built: Dictionary) -> void:
 	for i in range(0, arr.size(), 4):
 		of[[arr[i], arr[i + 1], arr[i + 2], arr[i + 3]].max()] = true
 	_ok(of.size() > 1, "a part colored apart is told apart in it (%s)" % str(of.keys()))
+
+
+func _thinned() -> void:
+	var scales: Array[Transform3D] = []
+	for i in 900:
+		var up := 1.0 - 2.0 * (i + 0.5) / 900.0
+		var round_by := i * 2.39996
+		var out := Vector3(cos(round_by) * sqrt(1.0 - up * up), up, sin(round_by) * sqrt(1.0 - up * up))
+		scales.append(Transform3D(Basis.looking_at(out,
+			Vector3(0.3, 0.9, 0.1).normalized()).scaled_local(Vector3(0.03, 0.03, 0.1)),
+			out * 0.95))
+	var covered := _held_size(scales)
+	var bare := _held_size([Transform3D(Basis.from_scale(Vector3(0.02, 0.5, 0.02)), Vector3(0, 1.0, 0))])
+	_ok((covered[0] - covered[1]).abs().length() < 0.1 and covered[2].x < 1500,
+		"one covered in scales is as large with few faces as whole (%s, %s)" % [covered[0], covered[1]])
+	_ok(absf(bare[1].x - 1.6) < 0.1, "CONTROL: one with a pole on it is no wider for it (%s, %s)" % [bare[0], bare[1]])
+
+
+# A ball 1.6 across with boxes at [param boxes] on it: how large it is whole and thinned, and (x) how many faces that has.
+func _held_size(boxes: Array[Transform3D]) -> Array[Vector3]:
+	var ball := SphereMesh.new()
+	ball.radius = 0.8
+	ball.height = 1.6
+	var st := SurfaceTool.new()
+	st.append_from(ball, 0, Transform3D.IDENTITY)
+	for at in boxes:
+		st.append_from(BoxMesh.new(), 0, at)
+	st.index()
+	var made := st.commit()
+	var verts := MeshFaces.held(made)
+	var white := PackedColorArray()
+	white.resize(verts.size())
+	white.fill(Color.WHITE)
+	var parts := PackedFloat32Array()
+	parts.resize(verts.size())
+	var normals := PackedVector3Array()
+	for v in verts:
+		normals.append(v.normalized())
+	var thin := TieredProps.reduced(TieredProps.joined({"verts": verts, "normals": normals, "colors": white, "parts": parts}),
+		700)
+	var left := MeshFaces.held(thin)
+	return [_extent(verts), _extent(left), Vector3(left.size() / 3.0, 0, 0)]
+
+
+func _extent(v: PackedVector3Array) -> Vector3:
+	var b := AABB(v[0], Vector3.ZERO)
+	for p in v:
+		b = b.expand(p)
+	return b.size

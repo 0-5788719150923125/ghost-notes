@@ -181,6 +181,11 @@ func _thing_row(role: String, r: PipelineRow) -> void:
 	var running: Dictionary = Designing.running.get(makes.design_key(role), {})
 	r.label = PropMakes.name_of(PropMakes.role_of_key(role), makes.make_of(role)) if made else String(row["label"])
 	r.vars = {"made": made, "place": makes.place()}
+	r.on_card = "props"
+	r.entry = role
+	# (what was asked for, in the plan's words; the role's blurb is its designer's brief)
+	var words := makes.asked_words(role)
+	r.about = words if not words.is_empty() else String(row["blurb"])
 	r.state = "missing"
 	if not running.is_empty():
 		r.state = "running"
@@ -189,16 +194,20 @@ func _thing_row(role: String, r: PipelineRow) -> void:
 		r.state = "failed"
 		r.said = String(makes.errors[role])
 	elif makes.to_replace(role):
-		r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
-			% makes.carried_from()
+		r.state = "stale"
+		r.said = "Episode #%s's. Generate designs another." % makes.carried_from()
+		r.tip = "Lock it on the Props card to keep this one."
 	elif makes.to_drop(role):
-		r.said = "from episode #%s, unlocked: Generate takes it off this episode (lock it on the Props card to keep it)" \
-			% makes.carried_from()
+		r.state = "left_over"
+		r.said = "Episode #%s's, not in this one's plan. Generate takes it off." % makes.carried_from()
+		r.tip = "Lock it on the Props card to keep it here."
+	elif makes.unplaced(role):
+		r.state = "unplaced"
+		r.said = "In the plan, and nowhere in the place."
 	elif makes.adds.has(role):
-		r.said = "the plan adds it: %s - Generate designs it" % makes.asked_words(role)
+		r.said = "In the plan. Generate designs it."
 	elif made:
 		r.state = "made"
-		r.said = "refine it or choose another on the Props card"
 	else:
 		r.said = String(row["blurb"])
 
@@ -217,6 +226,9 @@ func made_line() -> String:
 	var all := makes.set_roles().size()
 	var called := sounds.called().size()
 	var out := "%d of %d things designed" % [all - _wanting().size(), all]
+	var out_of_it := makes.set_roles().filter(func(r: Variant) -> bool: return makes.unplaced(String(r))).size()
+	if out_of_it > 0:
+		out += ", %d nowhere in the place" % out_of_it
 	return out if hands.keys.is_empty() else "%s, %d of %d sounds made" % [out, called - _unmade(), called]
 
 

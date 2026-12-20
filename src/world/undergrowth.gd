@@ -19,17 +19,19 @@ extends Object
 const KINDS := [
 	{"kind": 0, "across": 220, "step": 0.3, "share": 1.0, "casts": false},
 	{"kind": 0, "across": 160, "step": 0.85, "share": 0.9, "casts": false},
+	{"kind": 0, "across": 170, "step": 1.9, "share": 0.95, "casts": false},
 	{"kind": 1, "across": 90, "step": 1.1, "share": 0.5, "casts": true},
 	{"kind": 2, "across": 90, "step": 0.9, "share": 0.3, "casts": true},
-	{"kind": 3, "across": 70, "step": 3.2, "share": 0.4, "casts": true},
+	{"kind": 3, "across": 70, "step": 3.2, "share": 0.55, "casts": true},
 ]
 ## How near the ground a camera sees any of it (m): the farthest a kind is laid.
 const NEAR := 1.2
 ## What blooms in it, as much as its land's `paint` says (`flowers`).
 const BLOOMS := ["#e9e4d2", "#d9b23c", "#a33a2c", "#7d6aa8"]
 ## What the land's own material is told that this is told too.
-const SHARED := ["ground", "ground2", "growth", "rock", "broad_size", "steep", "lush", "wet", "lanes", "lanes_rect", "lanes_far",
-	"lanes_far_rect", "cover", "cover_rect"]
+const SHARED := ["ground", "ground2", "growth", "rock", "broad_size", "gather", "steep", "lush", "wet", "lanes", "lanes_rect",
+	"lanes_far",
+	"lanes_far_rect", "cover", "cover_rect", "grounds", "grounds_rect"]
 
 
 ## All of it over [param land], painted as [param painted] (its land's material) is, none nearer a lane's edge than [param verge]
@@ -116,11 +118,14 @@ static func _mesh(kind: int, seed: int) -> ArrayMesh:
 	match kind:
 		0:
 			var wide := seed > 0
+			# (the widest, what is left of it far off: whole tussocks)
+			var by := 2.1 if seed > 1 else 1.0
 			for i in 9 if not wide else 8:
 				var a := rng.randf() * TAU
 				var out := Vector3(cos(a), 0.0, sin(a))
-				_blade(st, out * rng.randf_range(0.0, 0.14 if not wide else 0.4) * 0.01, out,
-					rng.randf_range(0.22, 0.5) * 0.01, rng.randf_range(0.08, 0.26) * 0.01, 0.034 * 0.01 * (2.0 if wide else 1.0),
+				_blade(st, out * rng.randf_range(0.0, 0.14 if not wide else 0.4) * 0.01 * by, out,
+					rng.randf_range(0.22, 0.5) * 0.01 * sqrt(by), rng.randf_range(0.08, 0.26) * 0.01 * by,
+					0.034 * 0.01 * (2.0 if wide else 1.0) * by,
 					rng.randf_range(0.8, 1.2))
 		1:
 			for i in 8:

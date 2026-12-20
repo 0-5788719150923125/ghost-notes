@@ -74,7 +74,7 @@ RULES: List[Rule] = [
                    "history_window.gd", "backup_window.gd", "note_grid.gd", "assistant.gd", "dex_window.gd", "prop_refine.gd",
                        "text_refine.gd",
                        "delivery_lab.gd", "picture_window.gd", "reference_editor.gd", "console.gd",
-                           "figure_viewer.gd")),
+                           "figure_viewer.gd", "phone_inside.gd", "phone_link.gd")),
     # Films hooks its pump to the frame as a cut starts: a window cut is an ffmpeg child, and something with a frame must
     # notice it exit and promote its output out of the `.part` name (tests/format/film_clock_check.gd sees one land unpumped).
     Rule("films pumped", ("src/format/films.gd",), r"_jobs\[\w+\] = pid\s+_hook\(true\)",

@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## OAuth - what every upload site's sign-in and requests share: the one-shot listener on 127.0.0.1 that catches the browser's
-## redirect ([method await_code]), the page it answers with, and one HTTP exchange ([method send]).
+## redirect ([method await_code]) and the page it answers with. What is asked of the site itself goes by [WebAsk].
 ##
 ## A site's own script (youtube.gd, tiktok.gd) builds its consent page and trades the code; this only waits for it, and keeps
 ## which sign-in is the newest ([Waiting]). Loaded by path (no class_name), as those are.
@@ -46,14 +46,14 @@ class Waiting:
 		stop()
 		return ""
 
-	## Its page opened again through [param open_url], else the system's browser ([param site] says whose, where none opens).
-	## False when no sign-in waits.
+	## Its page opened again through [param open_url], else ghost's browser ([Browsing]; [param site] says whose, where none
+	## opens). False when no sign-in waits.
 	func reopen(open_url: Callable, site: String) -> bool:
 		if url.is_empty():
 			return false
 		if open_url.is_valid():
 			open_url.call(url)
-		elif OS.shell_open(url) != OK:
+		elif not Browsing.open(url).is_empty():
 			print("ghost: %s - no browser opened; open this address to sign in: %s" % [site, url])
 		return true
 
@@ -157,44 +157,3 @@ static func drop(conns: Array) -> void:
 	for c: Variant in conns:
 		((c as Dictionary)["peer"] as StreamPeerTCP).disconnect_from_host()
 	conns.clear()
-
-
-## One HTTP exchange, its request a child of [param owner] (in the tree): `{code, headers, body, json}` (`json` when the body
-## parses), or `{error}` when no answer came at all.
-static func send(owner: Node, url: String, headers: PackedStringArray, method: HTTPClient.Method, body: PackedByteArray,
-		timeout: float) -> Dictionary:
-	var h := HTTPRequest.new()
-	h.use_threads = true
-	h.timeout = timeout
-	var proxy := Provision.https_proxy()
-	if not proxy.is_empty():
-		h.set_https_proxy(String(proxy[0]), int(proxy[1]))
-	owner.add_child(h)
-	var all := PackedStringArray(["User-Agent: Ghost Notes (Godot %s)" % str(Engine.get_version_info().get("string", "4"))])
-	all.append_array(headers)
-	var err := h.request_raw(url, all, method, body)
-	if err != OK:
-		h.queue_free()
-		return {"error": "the request could not start (%s)" % error_string(err)}
-	var r: Array = await h.request_completed
-	h.queue_free()
-	if int(r[0]) != HTTPRequest.RESULT_SUCCESS:
-		return {"error": result_text(int(r[0]))}
-	var out := {"code": int(r[1]), "headers": r[2] as PackedStringArray, "body": r[3] as PackedByteArray}
-	var j := JSON.new()
-	if j.parse((r[3] as PackedByteArray).get_string_from_utf8()) == OK:
-		out["json"] = j.data
-	return out
-
-
-static func result_text(result: int) -> String:
-	match result:
-		HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CANT_RESOLVE:
-			return "no connection"
-		HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
-			return "a secure connection could not be made"
-		HTTPRequest.RESULT_TIMEOUT:
-			return "it timed out"
-		HTTPRequest.RESULT_CONNECTION_ERROR, HTTPRequest.RESULT_NO_RESPONSE:
-			return "the connection dropped"
-	return "error %d" % result

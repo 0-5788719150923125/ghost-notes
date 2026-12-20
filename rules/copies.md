@@ -9,8 +9,8 @@ ALSO KEPT WITH THIS SHOW, "{{title}}":
 
 # job.again
 
-Say every line of the corpus copies again and keep them: lines said before are not said again
+Say every line of the corpora again and keep them: lines said before are not said again
 
 # job.kept
 
-Every line of the note's corpus copies said in its voice and kept with the episode, said on its own whenever a corpus's lines, its voice or how often or loud it is change, while nothing else is being made and nothing plays. The show draws a line now and then from each as it plays, for as long as it plays: the chorus of a crowd. Its ⟳ says it now.
+Every line of the note's corpora said in its voice and kept with the episode, said on its own whenever a corpus's lines, its voice or how often or loud it is change, while nothing else is being made and nothing plays. The show draws a line now and then from each as it plays, for as long as it plays: the chorus of a crowd. Its ⟳ says it now.

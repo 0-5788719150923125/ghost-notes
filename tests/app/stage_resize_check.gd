@@ -35,7 +35,7 @@ func _run() -> void:
 	Director.set_frame("landscape")     # the shape this is measured in, whatever the author's settings hold
 	main._stage_host()
 	Graphics.overrides = {"resolution": 1080}
-	App.chrome(main).claim_stage_left(&"drag", 420.0)
+	App.chrome(main).claim_stage_side(&"drag", 420.0)
 	await _still(main)
 	var stage := main._stage
 	stage.size_changed.connect(func() -> void: _sized += 1)
@@ -61,7 +61,7 @@ func _run() -> void:
 	_sized = 0
 	for f in FRAMES:
 		for i in STEPS:
-			App.chrome(main).claim_stage_left(&"drag", 420.0 + 9.0 * float(f * STEPS + i + 1))
+			App.chrome(main).claim_stage_side(&"drag", 420.0 + 9.0 * float(f * STEPS + i + 1))
 		await get_tree().process_frame
 	var during := _sized
 	await _still(main)

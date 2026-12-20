@@ -9,21 +9,36 @@ class_name PipelineRow
 ## What a ⟳ throws away is said before it is pressed ([member asks]): the row goes amber, its tooltip says so, and it
 ## asks once, a yes or a no. Empty when it throws away nothing but what it remakes, and then it starts at once.
 
-## Where a row stands, whoever made it.
+## Where a row stands, whoever made it: its `glyph`, or for work under way its `icon` ([Icons]), and which number of the card's
+## tally it is in (`tally`, a key of [constant TALLY]; none, left out of it).
 const STATES := {
-	"made": {"label": "Made", "glyph": "✓", "blurb": "Made, from what it is made from as that stands."},
-	"running": {"label": "Being made", "glyph": "◌", "blurb": "Its agent or tool is at work."},
-	"queued": {"label": "Waiting its turn", "glyph": "◌", "blurb": "Asked for, behind the work ahead of it."},
-	"failed": {"label": "Failed", "glyph": "✗", "blurb": "Its last run stopped on an error, which the row says."},
-	"stale": {"label": "Stale", "glyph": "⚠", "blurb": "Made, from something that has changed since."},
-	"missing": {"label": "Not made", "glyph": "·", "blurb": "Nothing made yet."},
+	"made": {"label": "Made", "glyph": "✓", "tally": "made", "blurb": "Made, from what it is made from as that stands."},
+	"running": {"label": "Being made", "icon": "working", "tally": "working", "blurb": "Its agent or tool is at work."},
+	"queued": {"label": "Waiting its turn", "icon": "working", "tally": "working",
+		"blurb": "Asked for, behind the work ahead of it."},
+	"failed": {"label": "Failed", "glyph": "✗", "tally": "failed",
+		"blurb": "Its last run stopped on an error, which the row says."},
+	"stale": {"label": "Stale", "glyph": "⚠", "tally": "look", "blurb": "Made, from something that has changed since."},
+	"missing": {"label": "Not made", "glyph": "○", "tally": "missing", "blurb": "Nothing made yet."},
 	"none": {"label": "Nothing to make", "glyph": "–", "blurb": "This note has nothing here to make: left out of the count."},
 	"on_demand": {"label": "On demand", "glyph": "○",
 		"blurb": "Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count."},
 	"warm": {"label": "Ready", "glyph": "●",
 		"blurb": "Made ahead by the app itself so Play need not wait ([WarmUp]): left out of the count."},
-	"found": {"label": "Found", "glyph": "⚠",
-		"blurb": "Something a check found wrong in what was made (the show audit): its ▶ shows it. Left out of the count."},
+	"found": {"label": "Found", "glyph": "⚠", "tally": "look",
+		"blurb": "Something a check found wrong in what was made (the show audit): its ▶ shows it."},
+	"unplaced": {"label": "Not in the place", "glyph": "⚠", "tally": "look",
+		"blurb": "Made as the plan asks, and the episode's place was laid out with none of it: the step that lays the place out puts it there when it is made again."},
+	"left_over": {"label": "Left over", "glyph": "⚠", "tally": "look",
+		"blurb": "From the episode before, and nothing this one's plan asks for. Generate takes it off this episode, and a locked one stays."},
+}
+## The numbers of the card's tally, in the order they are said; each row is in one of them at most.
+const TALLY := {
+	"made": {"label": "made"},
+	"look": {"label": "to look at"},
+	"failed": {"label": "failed"},
+	"working": {"label": "being made"},
+	"missing": {"label": "not made yet"},
 }
 
 ## Its name in its section: what a test and a press find it by, unchanged while it is the same thing.
@@ -44,6 +59,12 @@ var state := "missing":
 var said := ""
 ## It says all of that, wrapped, not clipped: what is being done comes first and whole.
 var wraps := false
+## What this step is, whatever stands on it now: said as its row is opened.
+var about := ""
+## Where what it made is looked at and worked on, beside the card its section is of: the card's key, and the entry's there (its
+## key, or its name).
+var on_card := ""
+var entry := ""
 ## What its name's and its words' tooltips say, "" for what it says.
 var tip := ""
 ## What its words are filled with, as its maker says them ([MadeSteps]: its ⟳'s and its ✎'s; `edits`, whether it has a ✎ now).
@@ -98,11 +119,16 @@ static func from_picture(status: String, stale := false) -> String:
 	return "missing"
 
 
-## The glyph of [param of_state].
+## The glyph of [param of_state], "" for one shown by its icon.
 static func glyph(of_state: String) -> String:
-	return String(Registry.field(STATES, of_state, "glyph", "·"))
+	return String(Registry.field(STATES, of_state, "glyph", ""))
 
 
-## Whether a row in [param of_state] counts towards the card's tally: it is something to make now.
+## Which number of the card's tally a row in [param of_state] is in (a key of [constant TALLY]), "" for none.
+static func tally(of_state: String) -> String:
+	return String(Registry.field(STATES, of_state, "tally", ""))
+
+
+## Whether a row in [param of_state] counts towards the card's tally.
 static func counted(of_state: String) -> bool:
-	return not of_state in ["none", "on_demand", "warm", "found"]
+	return not tally(of_state).is_empty()

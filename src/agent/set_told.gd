@@ -471,16 +471,21 @@ static func soundscape_language() -> String:
 	for k: String in ["drips", "creaks"]:
 		lines.append("- %s: {\"size\" 0-1 (%s), \"often\" 0-1, \"from\", \"distance\" 0-1, \"width\" 0-1} - %s."
 			% [k, "one place to many" if k == "drips" else "a small squeak to a long low groan", String(Soundscape.LAYERS[k])])
+	lines.append("- throng: {\"kind\", \"many\" 2-1000, \"size\" 0-1, \"from\", \"distance\" 0-1, \"width\" 0-1} - %s. kind:"
+		% String(Soundscape.LAYERS["throng"]))
+	for k: Variant in Soundscape.THRONGS:
+		lines.append("  - %s: %s" % [k, String(Soundscape.THRONGS[k])])
 	lines.append("- works: {\"size\" 0-1 (a few machines to a hall of them), \"beat\" (seconds, the one they all keep), \"from\", \"distance\" 0-1, \"width\" 0-1} - %s."
 		% String(Soundscape.LAYERS["works"]))
 	lines.append("  WHERE THE WATER AND THE FIRE ARE HEARD: `from` puts each on the side of the picture it is on (the sea on the left of the painting is \"left\", or \"front left\"); \"front\" and \"back\" are the middle. `width` is how wide it spreads across the ears, each ear hearing its own: 0 a point (a small fire, a fountain), 1 the whole view (a shore from end to end) - %s for the sea, %s a fire and %s a stream when left out. `lag` is how many milliseconds later one ear hears it, -%d to %d: above 0 the right ear later, below 0 the left (0 when left out) - the ear that hears first is the side it seems to come from, so a sea on the left lags a little on the right (0.3 to 1 the width of a head; 5 to 15 a fuller, roomier sound). Each of water, fire, stream, static, hum and bells may be a LIST of up to %d, each a layer heard where it is - near surf on the left and a far sea across the back, two fires at either end of a hall - most places need one."
 		% [str(Soundscape.PLACED["water"]["width"]), str(Soundscape.PLACED["fire"]["width"]),
 			str(Soundscape.PLACED["stream"]["width"]), int(Soundscape.LAG_MOST),
 			int(Soundscape.LAG_MOST), Soundscape.LAYERS_MOST])
-	lines.append("- insects: {\"kind\", \"strength\" 0-1, \"amount\" 0-1 (a lone one to a field of them), \"pitch\" 0-1 (low to high), \"pace\" 0-1 (slow to quick)} - %s. kind:" % String(Soundscape.LAYERS["insects"]))
+	lines.append("- insects: {\"kind\", \"strength\" 0-1, \"amount\" 0-1 (a lone one to a field of them), \"pitch\" 0-1 (low to high), \"pace\" 0-1 (slow to quick), \"rests\" 0-1 (0 they sing all the way through, 1 each stops after every song)} - %s. kind:" % String(Soundscape.LAYERS["insects"]))
 	for k: Variant in Soundscape.INSECTS:
 		lines.append("  - %s: %s" % [k, String(Soundscape.INSECTS[k])])
 	lines.append("- ride: {\"level\" 0-1} - %s. Heard only on a table with a `ride`: give it whenever the ride should be heard - a train's rumble and its wheels knocking, a cart's jolting, an airplane's drone (0.6 when left out)." % String(Soundscape.LAYERS["ride"]))
+	lines.append("- WHEN A PART IS HEARD: the whole show, unless it says. Any part takes \"starts\" (seconds into the show it comes in; a bell has `first`) and \"lasts\" (seconds it is heard for, 0 the rest of the show).")
 	lines.append("- creatures: [{\"name\", \"size\" 0-1, \"breath\" 0-1, \"calls\", \"count\" 1-%d, \"rate\", \"side\" -1..1, \"near\" 0-1, \"awake\" [start, end], \"over\"}, ...] - %s; at most %d. What it sounds like is its numbers: `size` from small, quick and high (0) to large, slow and deep (1); `breath` from clear (0) to breathy (1); `calls`, the sounds it makes, any of:" % [Soundscape.MAX_BODIES, String(Soundscape.LAYERS["creatures"]), Soundscape.MAX_CREATURES])
 	for k: Variant in Soundscape.CALLS:
 		lines.append("  - %s: %s" % [k, String((Soundscape.CALLS[k] as Dictionary)["about"])])

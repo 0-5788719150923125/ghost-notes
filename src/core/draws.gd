@@ -151,6 +151,26 @@ static func picked(r: RandomNumberGenerator, options: Array) -> Variant:
 	return (options[options.size() - 1] as Array)[0]
 
 
+## Value [param v] as a person reads it, for a file's words shown and not drawn: a range `lo..hi`, one of several each with its
+## weight, a formula as written.
+static func said(v: Variant) -> String:
+	if v is Dictionary:
+		var d: Dictionary = v
+		if d.get("roll") is Array:
+			var r: Array = d["roll"]
+			return "%s..%s" % [Used.plain(r[0]), Used.plain(r[1])]
+		if d.get("one_of") is Array:
+			var out := PackedStringArray()
+			for o: Variant in d["one_of"]:
+				var weighed := o is Array and (o as Array).size() == 2
+				out.append("%s (%s)" % [said((o as Array)[0]), Used.plain((o as Array)[1])] if weighed else said(o))
+			return ", ".join(out)
+		if d.has("formula"):
+			return str(d["formula"])
+		return JSON.stringify(d)
+	return Used.plain(v)
+
+
 ## A made-up word of [param least] to [param most] syllables from [param r], each a consonant and a vowel, capitalized: a name
 ## that is nobody's and says nothing.
 static func word(r: RandomNumberGenerator, least: int, most: int) -> String:

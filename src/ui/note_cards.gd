@@ -21,9 +21,9 @@ class_name NoteCards
 ## [constant Components.REGISTRY] that name a `script`. What produces the text stands above what shows it.
 const KEYS := ["table", "cartoon", "direction", "agents", "reference", "voice", "voice_training", "sound", "distributions",
 	"routines",
-	"format",
+	"format", "video",
 	"camera",
-	"environment", "illustrations", "actor", "look", "bookends", "youtube"]
+	"environment", "illustrations", "actor", "look", "bookends", "research", "youtube"]
 
 
 ## A card for each of [param attached] that is one of [constant KEYS] (and of [param ctx]'s `only`, when a panel builds some of
@@ -31,7 +31,7 @@ const KEYS := ["table", "cartoon", "direction", "agents", "reference", "voice", 
 ## every format of the Format is offered), `blocks` (the note's, as it opened), `reshape` (write what the cards hold and open the
 ## note again), `intro_tip` / `outro_tip` (what the bookends hold in this workspace's words), `only`, `brought` (the components
 ## the note's marks bring, [method Components.brought_by]: their cards have no ×), `things` (the panel's store, [Things]),
-## `copies` (the Copies card's rows: a component whose row says `card: copies` is listed there, what can be done with it in that
+## `copies` (the Episodes card's rows: a component whose row says `card: copies` is listed there, what can be done with it in that
 ## card's title bar, [method _on_shared_bar], or as an entry of the copies' list where its card says how, `listed_in(list,
 ## remove)`; and "+ Add" there offers those its row says are `added_on` it).
 static func build(panel: SidePanel, attached: Array, ctx := {}) -> Dictionary:
@@ -85,7 +85,7 @@ static func _put(card: Control, key: String, out: Dictionary, panel: SidePanel, 
 	body.add_child(card)
 
 
-## "+ Add" on the Copies card [param writer] offers each component added there (its row's `added_on`) that can be on this
+## "+ Add" on the Episodes card [param writer] offers each component added there (its row's `added_on`) that can be on this
 ## platform: attached as the panel's "+" would, or grayed with the reason.
 static func _offer(panel: SidePanel, writer: ScriptWriter, attached: Array) -> void:
 	if writer == null:

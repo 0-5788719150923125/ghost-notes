@@ -16,6 +16,15 @@ const MOST := 12
 const PLACES := 240
 const POINT := {"type": "list", "of": {"type": "number"}}
 
+## What flies beside the camera on its way ([method Flights.beside]).
+const FLOWN := {"type": "record", "blurb": "One of the show's small agents that fly comes in beside the camera on this way, keeps with it a while, hardly moving in the frame, and goes on toward a place.", "fields": {
+	"from": {"type": "choice", "options": ["right", "left"], "default": "right",
+		"blurb": "The side of the frame it comes in from: the one the camera is moving away from, so the two go the same way."},
+	"to": {"type": "list", "length": true, "required": true, "of": {"type": "number"},
+		"blurb": "Where it goes on toward, [x, y, z] (m), by the same heights as `path`."},
+	"size": {"type": "fraction", "default": 0.14,
+		"blurb": "How much of the frame's width it is long while it keeps with the camera."}}}
+
 ## One way through.
 const WAY := {"type": "record", "fields": {
 	"key": {"type": "key", "required": true, "blurb": "Its name."},
@@ -37,12 +46,14 @@ const WAY := {"type": "record", "fields": {
 		"blurb": "How far ahead along its way it looks (m)."},
 	"from": {"type": "fraction", "default": 0.0, "blurb": "How far into the show its turn begins, 0 to 1."},
 	"transition": {"type": "choice", "options": ["dissolve", "fly", "black"], "default": "dissolve",
-		"blurb": "How it hands over to the camera after it."},
-	"glide": {"type": "seconds", "max": 20.0, "default": 2.5, "blurb": "How long that takes (s); 0 a cut."},
+		"blurb": "How it hands over to the way after it: `fly`, the camera itself going from the one to the other in one unbroken move, past what stands between - wherever the two look at the same thing or the next begins near where this one ends, through open air; `dissolve`, the one fading into the other, for another place altogether; `black`, for another part of the story, or into or out of somewhere closed."},
+	"glide": {"type": "seconds", "max": 20.0, "default": 2.5,
+		"blurb": "How long that takes (s); 0 a cut. A flight is as quick as this is short."},
 	"lens": {"type": "degrees", "min": 8.0, "max": 100.0, "default": 62.0,
 		"blurb": "How much it takes in, across the frame's short side."},
 	"miniature": {"type": "fraction", "default": 0.0,
-		"blurb": "How much it looks like a photograph of a model: 0 sharp throughout."}}}
+		"blurb": "How much it looks like a photograph of a model: 0 sharp throughout."},
+	"flown": FLOWN}}
 const SCHEMA := {"type": "record", "blurb": "The ways the cameras go through this world, for what is not seen from over it.",
 	"fields": {
 	"only": {"type": "toggle", "default": false, "blurb": "Whether the world is seen by these alone, the Camera card's own cameras left out: for a place with no outside."},
@@ -77,6 +88,8 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 				break
 		if not (w.get("look", []) as Array).size() in [0, 3]:
 			out.append("%s.look: one place, [x, y, z]" % name)
+		if w.has("flown") and (DataPath.at(w, ["flown", "to"], []) as Array).size() != 3:
+			out.append("%s.flown.to: one place, [x, y, z]" % name)
 	return out
 
 
@@ -97,8 +110,46 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 			e[k] = w[k]
 		if (w["look"] as Array).size() == 3:
 			e["look"] = _place(w["look"], ground)
+		if (said["ways"] as Array).any(func(r: Dictionary) -> bool: return r.get("key") == w["key"] and r.has("flown")):
+			var f: Dictionary = w["flown"]
+			e["flown"] = {"side": -1.0 if String(f["from"]) == "left" else 1.0, "to": _place(f["to"], ground),
+				"size": float(f["size"])}
 		list.append(e)
 	return {"only": bool(d["only"]), "list": list} if not list.is_empty() else {}
+
+
+## The way named [param key] through the world [param world] (a `world` as written), {} where it has none with a path of its own.
+static func way_of(world: Variant, key: String) -> Dictionary:
+	var said: Variant = (world as Dictionary).get("passes") if world is Dictionary else null
+	for w: Variant in (said as Dictionary).get("ways", []) if said is Dictionary else []:
+		if w is Dictionary and (w as Dictionary).get("key") == key \
+			and not ((w as Dictionary).get("path", []) as Array).is_empty():
+			return w
+	return {}
+
+
+## The way a row's `faces` [param said] is turned to in the world [param world]: the one it brings (`path`), else the one it
+## names.
+static func faced_way(said: Dictionary, world: Variant) -> Dictionary:
+	if said.get("path") is Array and not (said["path"] as Array).is_empty():
+		return said
+	return way_of(world, String(said.get("camera", "")))
+
+
+## Rows [param rows] of a place whose `world` is [param world], each that `faces` one of its cameras told where that is (`faced`:
+## x and z, cm).
+static func faced(rows: Array, world: Variant) -> Array:
+	return rows.map(func(r: Dictionary) -> Dictionary:
+		if not r.get("faces") is Dictionary:
+			return r
+		var said: Dictionary = r["faces"]
+		var way := faced_way(said, world)
+		if way.is_empty():
+			return r
+		var line := _line({"path": way["path"], "street": []}, [], null, [])
+		var eye := _on(line, float(said.get("at", 0.5))) * 100.0
+		return r.merged({"faced": [eye.x, eye.z],
+			"faces": {"camera": said.get("camera", ""), "at": said.get("at", 0.5)}}, true))
 
 
 static func _place(a: Variant, ground: Landform) -> Vector3:

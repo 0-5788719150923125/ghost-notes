@@ -6,21 +6,28 @@ class_name Successor
 ## is, playing on where this one stopped - and this one leaves. One that breaks or never gets ready is let go, and nothing here
 ## has changed.
 ##
-## Asked for with F5, or in a checkout by touching [constant ASKED] (whoever changes the code does, once it compiles). Where that
-## file names a folder, the fresh one runs from there: scripts/steady.sh copies the checkout into one of a few that no app runs
-## from, checks it whole and names it, so that an open app never runs from files being changed. One asked for again while one is
-## getting ready begins over, with the code as it is now. The place is handed over only at a quiet moment ([method _held_by]):
-## never under an export, an upload, an agent at work, or someone typing.
+## Asked for with F5, or in a checkout by touching [constant ASKED], as [NewCode] has done by itself once the code has changed.
+## Where that file names a folder, the fresh one runs from there: scripts/steady.sh copies the checkout into one of a few that no
+## app runs from and names it, so that an open app never runs from files being changed. THE FRESH ONE GETS READY WHILE ITS COPY IS
+## CHECKED, and takes no place before that passed ([method checked]); one that does not pass is let go. One asked for again
+## while one is getting ready begins over, with the code as it is now. The place is handed over only at a quiet moment ([method
+## _held_by]): never under an export, an upload, an agent at work, or someone typing. ONE NOBODY PRESSED F5 FOR WAITS FOR MORE
+## ([method _in_use]) - a show that plays, a window left open, a note being written; F5 then has it at once. F5 again while one is
+## getting ready changes nothing: what is made so far is kept.
+##
+## IT IS SHOWN FROM ITS FIRST MOMENT TO ITS LAST ([method _tell], a [ProgressNotice]): for how long it has been at it, how long
+## the last ones took, and what it waits for.
 ##
 ## THE TWO NEVER WRITE AT ONCE. The fresh one is read-only ([member Settings.successor]) until the one before has saved and gone,
 ## then reads the settings again and may write ([method Settings.take_over]); what main keeps for a writing session (the history,
 ## the docs, what ghost installs) begins there, in [member taken].
 ##
-## Nobody meets its window until then ([OutOfSight]).
+## Nobody meets its window until then ([OutOfSight]), nor what it costs: until it is handed the place it gives way to everything
+## else on the machine ([Background]) and draws seldom. The app open is never slower for it; it is the later for that.
 ##
 ## They speak by small files in a folder of their own: `state` (what is open, written by the one before as it starts the other),
-## `ready` or `failed` (the fresh one's), `go` (the last state: the place is yours), `up` (its window shows), `gone` (the one
-## before has saved everything).
+## `ready` or `failed` (the fresh one's), `go` (the last state: the place is yours), `up` (its window shows), `agents` (the
+## Assistant's runs, which go on: [method Assistant.hand_on]), `gone` (the one before has saved everything).
 ##
 ## THE SHOW COMES ALONG: where it runs in a process of its own ([StageFront]), the fresh window has started one too, and the one
 ## before ends its own as it leaves, so both the panels and the show are the new code.
@@ -31,17 +38,32 @@ class_name Successor
 const ASKED := "res://dist/fresh"
 ## How long of each frame a fresh one spends answering what builds its show (ms).
 const ANSWERS := 60
+## The most frames a second its window is drawn, until it is handed the place.
+const HIDDEN_FPS := 20
+## Whether changed code is taken up with nobody pressing F5. Off until a real show has been seen handed over with the fresh one
+## giving way and drawing seldom (tests/app/stage_process_check.gd, tests/app/out_of_sight_probe.sh: both use the graphics card).
+const BY_ITSELF := false
+## The memory a second app is to find free (GB): a city's show and its panels take seven. One nobody asked for leaves more.
+const ROOM := 10.0
+const ROOM_LEAST := 8.0
+## ...and on the graphics card.
+const CARD_LEAST := 4.0
 ## The flag a fresh one is started with: the folder they speak by.
 const FLAG := "--successor"
 ## Out of sight until its time.
 const AWAY := Vector2i(-20000, -20000)
-## The longest a fresh one may take to get ready, and to show once told to (seconds).
-const LONGEST := 240.0
+## The longest a fresh one may take to get ready, giving way to all else, and to show once told to (seconds).
+const LONGEST := 600.0
 const SHOW_LONGEST := 25.0
-## How long its show must stand with nothing being made before it is ready (seconds).
-const SETTLED := 0.6
+## How long its show must stand with nothing being made before it is ready (seconds): longer than a stage held up in one frame
+## goes unnoticed ([constant LinkedProcess.QUIET_S]), which looks as if nothing were being made.
+const SETTLED := 2.5
+## ...and how long an open note is given to bring a show, where none was up as the fresh one was asked for.
+const SHOWLESS := 20.0
 ## Nobody has typed for this long (msec).
 const TYPING_MS := 4000
+## ...and nobody has pressed a mouse button, for one that comes by itself.
+const CLICKED_MS := 3000
 
 ## The app's main node: what is open, and what opens it.
 var main: Node
@@ -58,9 +80,17 @@ var _step := ""                      # the one before: getting, waiting, showing
 var _since := 0
 var _still := 0.0
 var _typed_ms := - TYPING_MS
+var _clicked_ms := - CLICKED_MS
+var _pressed := false                 # the fresh one was asked for by F5
+var _new_code: NewCode = null
+var _notice: ProgressNotice = null
+var _began := 0                       # when what is shown began (msec), 0 for nothing
+var _usual := 0.0                     # ...and how long such have taken (seconds)
 var _said := ""
+var _askings := 0
 var _asked := 0                      # when the last asking was touched
 var _state := {}
+var _draws_all := 0                   # the most frames a second, shown
 var _told := 0.0                      # when it last said what its show is held for
 
 
@@ -71,10 +101,30 @@ func _ready() -> void:
 		_state = _read("state")
 		_enter("opening")
 		AudioServer.set_bus_mute(0, true)
+		_draws_all = CardShare.most
+		CardShare.most = HIDDEN_FPS
 		return
 	_lead_now()
-	if OS.has_feature("editor") and not Settings.is_read_only():
-		FileWatch.watch(ASKED, self, _touched)
+	_listen()
+
+
+# New code is heard of from here on: asked for by whoever changed it, or noticed.
+func _listen() -> void:
+	if not OS.has_feature("editor") or Settings.is_read_only():
+		return
+	FileWatch.watch(ASKED, self, _touched)
+	if NewCode.wanted():
+		_new_code = NewCode.new()
+		_new_code.held = func() -> String:
+			if not BY_ITSELF:
+				return "F5"
+			if not _step.is_empty():
+				return "a fresh one getting ready"
+			# (two shows made at once take more than twice as long)
+			if Spectrum.being_built():
+				return "the show being made"
+			return "memory" if Background.room() < ROOM else _held_by()
+		add_child(_new_code)
 
 
 # The one before looks at how the fresh one stands a few times a second, never in a frame's work.
@@ -83,12 +133,17 @@ func _lead_now() -> void:
 	every.wait_time = 0.1
 	every.autostart = true
 	every.timeout.connect(func() -> void:
-		if not _fresh and not _step.is_empty():
-			_lead())
+		if _fresh:
+			return
+		if not _step.is_empty():
+			_lead()
+		_tell())
 	add_child(every)
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		_clicked_ms = Time.get_ticks_msec()
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:
 		return
@@ -102,8 +157,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if not (k.ctrl_pressed or k.alt_pressed or k.meta_pressed):
 		get_viewport().set_input_as_handled()
-		# (from a copy, the newest whole one there is; from the checkout, the checkout as it is now)
-		ask(named() if Boot.checkout() != Boot.project_dir() else "")
+		press()
+
+
+## A fresh one wanted now: the checkout as it is, or from a copy the newest whole one - made first where the code has changed.
+func press() -> void:
+	_pressed = true
+	if not _step.is_empty() or (_new_code != null and _new_code.copying()):
+		return
+	if Boot.checkout().simplify_path() == Boot.project_dir().simplify_path():
+		ask()
+	elif _new_code == null or not await _new_code.take_up():
+		ask(named())
 
 
 func _exit_tree() -> void:
@@ -118,7 +183,11 @@ func _touched(_path: String) -> void:
 	if at == _asked or at == 0:
 		return
 	_asked = at
-	ask(named())
+	if _new_code != null and _new_code.began > 0:
+		Settings.write("update", "copy", float(Time.get_ticks_msec() - _new_code.began) * 0.001)
+	# (one getting ready goes on: what it lacks is noticed by itself once it is here)
+	if _step.is_empty():
+		ask(named())
 
 
 ## The project folder [constant ASKED] names, "" where it names none there is.
@@ -135,6 +204,20 @@ func ask(from := "") -> void:
 	if _fresh or _step == "showing" or Settings.is_read_only() or Boot.handheld():
 		return
 	_let_go()
+	if Background.room() < ROOM_LEAST:
+		_say("New code waits: a second Ghost Notes needs %d GB of memory free, and there is %.1f."
+			% [ROOM_LEAST, Background.room()])
+		return
+	# (both shows stand on the card at once)
+	_askings += 1
+	var asking := _askings
+	var card: float = await Workers.away(CardShare.room, "the card's free memory", 99.0)
+	if asking != _askings or not is_inside_tree():
+		return
+	if card < CARD_LEAST:
+		_say("New code waits: a second Ghost Notes needs %d GB free on the graphics card, and there is %.1f."
+			% [CARD_LEAST, card])
+		return
 	_from = from
 	_dir = OS.get_temp_dir().path_join("ghost_successor_%d_%d" % [OS.get_process_id(), Time.get_ticks_msec()])
 	DirAccess.make_dir_recursive_absolute(_dir)
@@ -148,14 +231,26 @@ func ask(from := "") -> void:
 	if not String(_state["note"]).is_empty():
 		args.append_array(PackedStringArray(["--note", String(_state["note"])]))
 	# It outlives this one by design; _exit_tree and its own watch on this one ([method _alone]) end it where it must not.
-	_pid = Subprocess.start_detached(OS.get_executable_path(), args)
+	var run := Background.lower(OutOfSight.behind(PackedStringArray([OS.get_executable_path()]) + args, _dir))
+	OS.set_environment(CardShare.ROLE, "waiting")
+	_pid = Subprocess.start_detached(run[0], run.slice(1))
+	OS.set_environment(CardShare.ROLE, CardShare.role)
 	if _pid <= 0:
 		_let_go()
 		_say("A fresh Ghost Notes could not be started.")
 		return
-	OutOfSight.hide(_pid, _dir)
 	_enter("getting")
-	_say("A fresh Ghost Notes is getting ready behind this one.")
+	if _began == 0:
+		_begin(_launch())
+
+
+## How the copy in [param from] stands with its check (scripts/steady.sh): 1 passed, -1 not fit, 0 still being checked. What is no
+## copy has none to pass.
+static func checked(from: String) -> int:
+	if from.is_empty() or not FileAccess.file_exists(from.path_join(".copy_of")):
+		return 1
+	return 1 if FileAccess.file_exists(from.path_join(".whole")) else -1 if FileAccess.file_exists(from.path_join(".unfit")) \
+		else 0
 
 
 ## What is open here, for the one that takes over.
@@ -166,7 +261,7 @@ func state() -> Dictionary:
 	return {"pid": OS.get_process_id(), "note": ProjectSettings.globalize_path(String(main.get(&"_note"))),
 		"t": Spectrum.scrub_position() if timed else 0.0, "timed": timed, "playing": timed and Spectrum.transport_playing(),
 		"at": [w.position.x, w.position.y], "size": [w.size.x, w.size.y], "mode": int(w.mode),
-		"scroll": scroll.scroll_vertical if scroll != null else 0}
+		"scroll": scroll.scroll_vertical if scroll != null else 0, "pressed": _pressed}
 
 
 ## Why the place is not handed over now, "" when it may be.
@@ -180,23 +275,48 @@ func _held_by() -> String:
 	if AgentJobs.busy() > 0:
 		return "an agent at work"
 	var asked: Node = shell.get(&"assistant") if shell != null else null
-	if asked != null and bool(asked.call(&"is_busy")):
+	if asked != null and bool(asked.call(&"is_busy")) and not bool(asked.call(&"can_hand")):
 		return "an agent at work"
 	if shell != null and shell.feedback != null and bool(shell.feedback.call(&"is_open")):
 		return "the feedback being written"
 	if Time.get_ticks_msec() - _typed_ms < TYPING_MS:
 		return "someone typing"
+	return "" if _pressed else _in_use()
+
+
+## What somebody is in the middle of that the fresh one would not bring back, "" for nothing.
+func _in_use() -> String:
+	# (each may have been freed since: asked before it is held as a Node, which a freed one cannot be)
+	if is_instance_valid(main.get(&"_mask_editor")):
+		return "the mask editor"
+	var list: Variant = main.get(&"_list")
+	if is_instance_valid(list) and bool((list as Node).call(&"in_use")):
+		return "a note being written"
+	if Spectrum.timed() and Spectrum.transport_playing():
+		return "the show to pause"
+	var shell := Shell.of(self)
+	if shell != null and shell.exporter != null and bool(shell.exporter.call(&"sending")):
+		return "an upload"
+	if shell != null and shell.get(&"browser") != null and (shell.get(&"browser") as BrowserPanel).has_page():
+		return "the browser"
+	if DisplayServer.get_window_list().size() > 1 or not get_viewport().get_embedded_subwindows().is_empty():
+		return "the open window"
+	if Time.get_ticks_msec() - _clicked_ms < CLICKED_MS or Input.get_mouse_button_mask() != 0:
+		return "a click"
 	return ""
 
 
 func _lead() -> void:
 	match _step:
 		"getting":
-			if _has("failed"):
+			if checked(_from) < 0:
+				_give_up("the new code does not pass its check")
+			elif _has("failed"):
 				_give_up(String(_read("failed").get("why", "")))
 			elif not OS.is_process_running(_pid):
 				_give_up("it closed before it was ready")
 			elif _has("ready"):
+				Settings.write("update", _kind(), _for())
 				_enter("waiting")
 			elif _for() > LONGEST:
 				_give_up("it was not ready in %d s" % int(LONGEST))
@@ -204,6 +324,10 @@ func _lead() -> void:
 			var why := _held_by()
 			if not OS.is_process_running(_pid):
 				_give_up("it stopped while it waited")
+			elif checked(_from) < 0:
+				_give_up("the new code does not pass its check")
+			elif checked(_from) == 0:
+				_said = ""
 			elif String(main.get(&"_note")) != "" and ProjectSettings.globalize_path(String(main.get(&"_note"))) \
 				!= String(_state["note"]) \
 					or (String(main.get(&"_note")).is_empty() and not String(_state["note"]).is_empty()):
@@ -215,11 +339,13 @@ func _lead() -> void:
 				_enter("showing")
 			elif why != _said:
 				_said = why
-				_say("A fresh Ghost Notes is ready, and waits for %s." % why)
 		"showing":
 			if _has("up"):
 				_leaving = _dir
 				_step = ""
+				var shell := Shell.of(self)
+				if shell != null and shell.get(&"assistant") != null:
+					Files.write_json(_dir.path_join("agents"), (shell.get(&"assistant") as Node).call(&"hand_on", _pid))
 				# (its own from here: what is let go as this one leaves is never it)
 				_pid = -1
 				main.call(&"_shutdown")
@@ -228,6 +354,51 @@ func _lead() -> void:
 				if bool(_state["playing"]):
 					Spectrum.transport_play()
 				_give_up("it did not show")
+
+
+# --- what is shown of it ------------------------------------------------------------------------------------------------------
+
+## How long a launch takes is kept for one that opens a note and one that does not.
+func _kind() -> String:
+	return "home" if String(_state.get("note", "")).is_empty() else "note"
+
+
+func _launch() -> float:
+	return float(Settings.read("update", _kind(), 10.0 if _kind() == "home" else 40.0))
+
+
+func _begin(usual: float) -> void:
+	_began = Time.get_ticks_msec()
+	_usual = usual
+
+
+func _tell() -> void:
+	var copying := _new_code != null and _new_code.copying()
+	if copying and _began == 0:
+		_state = {"note": String(main.get(&"_note"))}
+		_begin(float(Settings.read("update", "copy", 60.0)) + _launch())
+	# (a copy made is heard of a second or two after)
+	if _step.is_empty() and not copying and (_began == 0 or _new_code == null or not _new_code.just_ended()):
+		if _began > 0:
+			_began = 0
+			_pressed = false
+			_notice.done()
+		return
+	if _notice == null:
+		_notice = ProgressNotice.new()
+		add_child(_notice)
+	var took := float(Time.get_ticks_msec() - _began) * 0.001
+	if _step == "waiting" and not _said.is_empty():
+		_notice.say("Ghost Notes is updated, and waits for %s%s" % [_said, "" if _pressed else "  ·  F5 for it now"], 1.0)
+	elif _step in ["waiting", "showing"]:
+		_notice.say("Updating Ghost Notes", 1.0)
+	else:
+		_notice.say(line(took, _usual), ProgressNotice.share(took, _usual))
+
+
+## How it stands [param took] seconds in, where it took [param usual] before.
+static func line(took: float, usual: float) -> String:
+	return "Updating Ghost Notes  ·  %d s, %s %d s" % [int(took), "of about" if took <= usual else "usually", ceili(usual)]
 
 
 func _let_go() -> void:
@@ -245,7 +416,8 @@ func _give_up(why: String) -> void:
 	push_warning("ghost: the fresh Ghost Notes was let go: " + why)
 	_step = ""
 	_let_go()
-	_say("The fresh Ghost Notes was let go: %s. This one carries on." % why)
+	if _pressed:
+		_say("The fresh Ghost Notes was let go: %s. This one carries on." % why)
 
 
 ## The one before has saved everything and goes now (main._shutdown's last word).
@@ -258,14 +430,19 @@ static func left() -> void:
 
 func _follow(delta: float) -> void:
 	if _step != "taking" and _alone():
-		get_tree().quit()
+		# (nothing of it is to be kept, and the engine's own way out may fall over a show half made)
+		_step = ""
+		Subprocess.reap_all()
+		OS.kill(OS.get_process_id())
 		return
 	if _step in ["opening", "seeking"] and Director.away == null and Spectrum.being_built():
 		_answer()
 	match _step:
 		"opening":
-			if not bool(_state.get("timed", false)):
-				if _for() > 1.5 and not _stage_to_come() and not Spectrum.being_built():
+			# (asked for before its show was up there, a note may have one all the same: it has none once nothing comes for long)
+			if not bool(_state.get("timed", false)) and Spectrum.scrub_length() <= 0.0:
+				_still = _still + minf(delta, 0.1) if not _stage_to_come() and not Spectrum.being_built() else 0.0
+				if _still > (SETTLED if String(_state.get("note", "")).is_empty() else SHOWLESS):
 					_enter("ready")
 			elif not _stands(delta):
 				if _for() > _told + 10.0:
@@ -284,6 +461,7 @@ func _follow(delta: float) -> void:
 				Files.write_text(_dir.path_join("ready"), "ready")
 			if _has("go"):
 				_state = _read("go")
+				_come_forward()
 				if bool(_state.get("timed", false)):
 					_go_to(float(_state["t"]))
 				_enter("placing")
@@ -330,6 +508,16 @@ func _go_to(t: float) -> void:
 		Spectrum.seek(t)
 
 
+## It is what the person uses from here: as quick as any, and drawing all it can.
+func _come_forward() -> void:
+	Background.raise()
+	CardShare.most = _draws_all
+	CardShare.become("used")
+	var front := main.get(&"_front") as StageFront
+	if front != null:
+		front.seldom(false)
+
+
 ## Its window where the one before has its own, over it.
 func _place() -> void:
 	var w := get_window()
@@ -353,13 +541,17 @@ func _place() -> void:
 ## The one before is gone: this is Ghost Notes now.
 func _take() -> void:
 	Settings.take_over()
+	var shell := Shell.of(self)
+	if shell != null and shell.get(&"assistant") != null:
+		(shell.get(&"assistant") as Node).call(&"take_on", _read("agents"))
 	Files.remove_tree(_dir)
 	_dir = ""
 	_step = ""
 	_fresh = false
 	_lead_now()
-	if OS.has_feature("editor"):
-		FileWatch.watch(ASKED, self, _touched)
+	_listen()
+	if not bool(_state.get("pressed", true)):
+		_say("Ghost Notes has new code.")
 	if taken.is_valid():
 		taken.call()
 	print("ghost: took over from the one before")

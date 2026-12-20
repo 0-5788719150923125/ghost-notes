@@ -41,6 +41,7 @@ var _sections: Callable       # () -> Array of PropSection
 ## The note's store of what is set on its things, whose facets the entries show; none, and they show none.
 var things: Things = null
 var _box: VBoxContainer
+var _shown: EntryList
 var _status: Label
 var _shelf: DexWindow = null
 var _viewer: PropViewer = null
@@ -63,6 +64,7 @@ func _init(sections: Callable, store: Things = null) -> void:
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 4)
 	add_child(_box)
+	_shown = EntryList.new(_box)
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_font_size_override("font_size", 11)
@@ -108,6 +110,38 @@ func refresh(force := false) -> void:
 	for sec: Variant in secs:
 		_look(sec)
 	_show(secs, force)
+
+
+## The row of the prop called [param entry] - its key, its key in a section's list (`thing:<it>`) or its name - as `[section,
+## row]`, [] for none: what another card shows of it.
+func row_called(entry: String) -> Array:
+	for named: bool in [false, true]:
+		for sec: PropSection in sections():
+			if not _looks.has(sec.get_instance_id()):
+				_look(sec)
+			for r: Dictionary in ((_looks[sec.get_instance_id()] as Dictionary)["drawn"] as Array)[2]:
+				var key := String(r["key"])
+				if String(r.get("name", "")) == entry if named else (key == entry or key == "thing:" + entry):
+					return [sec, r]
+	return []
+
+
+## The entry of the prop called [param entry] ([method row_called]) opened and brought into view: whether there is one.
+func show_entry(entry: String) -> bool:
+	var got := row_called(entry)
+	if got.is_empty():
+		return false
+	var id := "%d:%s" % [(got[0] as PropSection).get_instance_id(), (got[1] as Dictionary)["key"]]
+	if not _entries.has(id):
+		refresh(true)
+	var e: EntryCard = _entries.get(id)
+	var card := Card.holding(self)
+	if e == null or card == null:
+		return false
+	_open[id] = true
+	e.open = true
+	card.reveal_part(e)
+	return true
 
 
 ## Section [param sec] looked at: its groups, its rows (each with how its prop's refining stands) and what it adds, held with
@@ -240,7 +274,8 @@ static func _row_sign(r: Dictionary) -> int:
 func _lay_out(drawn: Array, anew := false, most_ms := 0) -> void:
 	var from := Time.get_ticks_msec()
 	_rest = []
-	var want: Array = []
+	var want: Array[Control] = []
+	var keys := PackedStringArray()      # what each of them is known by
 	var entries := {}
 	var built := {}
 	var live := {}
@@ -266,6 +301,8 @@ func _lay_out(drawn: Array, anew := false, most_ms := 0) -> void:
 			refine.set_pressed_no_signal(RefineDock.is_open(_refines.get((all["chat"] as TalkedOver).dir) as Control))
 			refine.pressed.connect(func() -> void: _refine_all(sec, refine))
 			top.append(refine)
+		if not top.is_empty():
+			keys.append("top:%d" % sec.get_instance_id())
 		if top.size() == 1:
 			want.append(top[0])
 		elif top.size() > 1:
@@ -283,6 +320,7 @@ func _lay_out(drawn: Array, anew := false, most_ms := 0) -> void:
 			head.mouse_filter = Control.MOUSE_FILTER_PASS
 			head.modulate = Color(1, 1, 1, 0.75)
 			want.append(head)
+			keys.append("head:%d:%s" % [sec.get_instance_id(), key])
 			for r: Variant in mine:
 				var id := "%d:%s" % [sec.get_instance_id(), String((r as Dictionary)["key"])]
 				var sign := _row_sign(r)
@@ -294,6 +332,7 @@ func _lay_out(drawn: Array, anew := false, most_ms := 0) -> void:
 						entries[id] = e
 						built[id] = _built.get(id)
 						want.append(e)
+						keys.append(id)
 					continue
 				if anew or not old or _built.get(id) != sign:
 					e = _row(sec, r, live)
@@ -303,18 +342,8 @@ func _lay_out(drawn: Array, anew := false, most_ms := 0) -> void:
 				entries[id] = e
 				built[id] = sign
 				want.append(e)
-	var stays := {}
-	for n: Variant in want:
-		stays[(n as Node).get_instance_id()] = true
-	for c in _box.get_children():
-		if not stays.has(c.get_instance_id()):
-			_box.remove_child(c)
-			c.queue_free()
-	for i in want.size():
-		var n: Node = want[i]
-		if n.get_parent() != _box:
-			_box.add_child(n)
-		_box.move_child(n, i)
+				keys.append(id if not keys.has(id) else "%s#%d" % [id, want.size()])
+	_shown.place(want, keys)
 	_entries = entries
 	_built = built
 	_textures = live

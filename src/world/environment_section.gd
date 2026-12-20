@@ -118,6 +118,9 @@ func rows() -> Array:
 				+ ([] if el.has("own")
 					else [{"key": "roll", "label": "Roll",
 					"tip": "Another of it: every property you have not set drawn again, inside its bounds."}])
+				+ ([] if bool((Surroundings.KINDS.get(kind, {}) as Dictionary).get("one", true))
+					else [{"key": "duplicate", "label": "Duplicate",
+					"tip": "Another of it beside this one, as it is set: give it another scale, or another distance."}])
 				+ (refine_verbs(els, i) if heard else []),
 			"fields": Surroundings.shown_of(el, key_color), "values": set})
 		# (its padlock, where each episode keeps its own environment)
@@ -195,6 +198,8 @@ func act(key: String, verb: String) -> String:
 			return card.test(i)
 		"roll":
 			return card.roll(i)
+		"duplicate":
+			return card.duplicate_of(i)
 	return "nothing here does that"
 
 

@@ -8,7 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - scatter: no two points nearer than the spacing, and the region filled.
 ## - a hole has no point in it. Control: the same layout without the hole has points there.
 ## - spiral: no point in the open ground between arms; rings: every point in a ring, clear of the roads.
-## - along: points at the step along a line, facing along it.
+## - along: points at the step along a line, facing along it; in bunches, the line lies bare between them, no two gaps alike, and
+##   each point knows its bunch. Control: without them no gap is wider than the step.
 ## - lanes: a place's streets wind, its plots stand clear of them and of one another and face them, and it lies where `at` says.
 ## - fields: the points of one line share its number, and stand on the borders of the land's own parcels ([Tiles]).
 ## - the same numbers and seed make the same points, another seed others.
@@ -186,6 +187,43 @@ func _along() -> void:
 	_ok(least > 0.99 and most > 2.5 and most < 4.01, "what strays stands away from the line, never on it (%.2f to %.2f)"
 		% [least, most])
 	_ok(whole.at.size() > 0 and absf(absf(whole.at[0].y) - 1.0) < 0.001, "CONTROL: without them each stands in its place")
+
+	_bunches()
+
+
+func _bunches() -> void:
+	var line := {"use": "along", "points": [[0.0, 0.0], [1500.0, 0.0], [3000.0, 900.0]], "spacing": 4.0}
+	var bare := func(p: Layouts.Points) -> PackedFloat32Array:
+		var out := PackedFloat32Array()
+		for i in range(1, p.count()):
+			var far := p.at[i].distance_to(p.at[i - 1])
+			if far > 20.0:
+				out.append(far)
+		return out
+	var even := Layouts.points(line, 1)
+	_ok((bare.call(even) as PackedFloat32Array).is_empty(), "CONTROL: without bunches nothing lies bare")
+	line["bunches"] = [200.0, 60.0]
+	var some := Layouts.points(line, 1)
+	var gaps: PackedFloat32Array = bare.call(some)
+	gaps.sort()
+	var share := float(some.count()) / float(even.count())
+	_ok(gaps.size() >= 6 and gaps[-1] > gaps[0] * 1.6 and share > 0.1 and share < 0.4,
+		"bunches leave the line bare between them, unevenly (%d gaps of %.0f to %.0f, %.2f left)"
+		% [gaps.size(), gaps[0] if gaps.size() > 0 else 0.0, gaps[-1] if gaps.size() > 0 else 0.0, share])
+	var own := some.named("bunch")
+	var split := 0
+	for i in range(1, some.count()):
+		split += 1 if (own[i] != own[i - 1]) != (some.at[i].distance_to(some.at[i - 1]) > 20.0) else 0
+	_ok(split == 0, "all of one bunch have its number, and no other's (%d astray)" % split)
+	_ok(Layouts.points(line, 1).at == some.at and Layouts.points(line, 2).at != some.at, "by the seed")
+	line["side"] = 5.0
+	var both := Layouts.points(line, 1)
+	var left := {}
+	var right := {}
+	for i in both.count():
+		(left if both.yaw[i] > 90.0 else right)[both.named("bunch")[i]] = true
+	_ok(left.size() > 2 and right.size() > 2 and left.keys().all(func(k: float) -> bool: return not right.has(k)),
+		"each side of a line has its own")
 
 
 func _same() -> void:

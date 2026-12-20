@@ -47,12 +47,47 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "How much of the way to a hand-over its copies are spread over, each handed over at a distance of its own: 0 all at once, along a line."},
 	"crowd": {"type": "whole", "min": 0, "default": 0,
 		"blurb": "How many copies of one prop a square holds before it is cut in four, and each of those again (0: never): a crowded square is handed over a part at a time, not whole because one copy in it is near."},
-	"roam": {"type": "meters", "max": 80.0, "default": 5.0, "blurb": "How far from the middle a camera goes (m)."}}}
+	"roam": {"type": "meters", "max": 80.0, "default": 5.0,
+		"blurb": "How far from the middle a camera goes (m), besides where a place's passes fly."}}}
+## How far apart the places an eye passes are told (m), and how far aside of its path's corners it may go.
+const EYES_APART := 1.0
+const EYES_STRAY := 1.0
 
 
 ## The tiers of file [param key] of data/tiers/.
 static func of(key: String) -> Dictionary:
 	return Data.read("tiers", key, SCHEMA)
+
+
+## ...for a place whose `world` is [param world]: they are told where its own passes take the eye (`eyes`: x and z, m).
+static func for_place(key: String, world: Dictionary) -> Dictionary:
+	var out := of(key)
+	var passes: Variant = world.get("passes")
+	var ways: Variant = (passes as Dictionary).get("ways") if passes is Dictionary else null
+	if not ways is Array or (ways as Array).is_empty():
+		return out
+	out = out.duplicate(true)
+	var eyes := PackedVector2Array()
+	for w: Dictionary in ways:
+		var path: Array = w.get("path", [])
+		if path.is_empty():
+			out["roam"] = INF          # (it flies along something of the place's: anywhere)
+		for i in path.size():
+			var to := Vector2(float(path[i][0]), float(path[i][2])) * 0.01
+			var from := Vector2(float(path[maxi(i - 1, 0)][0]), float(path[maxi(i - 1, 0)][2])) * 0.01
+			var n := maxi(ceili(from.distance_to(to) / EYES_APART), 1)
+			for k in n:
+				eyes.append(from.lerp(to, float(k + 1) / float(n)))
+	out["eyes"] = eyes
+	return out
+
+
+## How near the eye ever comes to [param at] (x and z, m) over a place drawn by [param tiers].
+static func nearest(tiers: Dictionary, at: Vector2) -> float:
+	var out := at.length() - float(tiers["roam"])
+	for e: Vector2 in tiers.get("eyes", PackedVector2Array()):
+		out = minf(out, at.distance_to(e) - EYES_STRAY)
+	return maxf(out, 0.0)
 
 
 ## How far off (m) a thing [param size] m across its longest side is seen at [param share] of the frame's height through a lens of

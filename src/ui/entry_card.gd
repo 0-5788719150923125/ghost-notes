@@ -56,6 +56,16 @@ var tint := Color.TRANSPARENT:
 	set(v):
 		tint = v
 		_style()
+## Whether its head is its foot, what it can do standing over it: for a list that runs upward.
+var upward := false:
+	set(v):
+		upward = v
+		_head.get_parent().move_child(_head, -1 if v else 0)
+## Without a frame of its own, for one whose list draws what it stands on.
+var bare := false:
+	set(v):
+		bare = v
+		_style()
 ## What a drag of it carries, for a list its entries are dragged out of; null for one that stays. Its click is then taken as the
 ## button comes up, so a drag never opens it.
 var drags: Variant = null:
@@ -150,15 +160,20 @@ static func of(entry: Entry, held: Dictionary = {}) -> EntryCard:
 	return e
 
 
-## Its padlock beside its ×: [param on] locked, [param tip] on hover, [param act] called on a press.
+## Its padlock beside its ×: [param on] locked, [param tip] on hover, [param act] called on a press. Said again, the same one
+## shown so.
 func set_lock(on: bool, tip: String, act: Callable) -> void:
-	var lock := _snug(4)
-	lock.name = "Lock"
+	var lock := _head.get_node_or_null("Lock") as Button
+	if lock == null:
+		lock = _snug(4)
+		lock.name = "Lock"
+		_head.add_child(lock)
+		_head.move_child(lock, _x.get_index())
+	for c: Dictionary in lock.pressed.get_connections():
+		lock.pressed.disconnect(c["callable"])
+	lock.pressed.connect(act)
 	lock.icon = Icons.padlock(on)
 	lock.tooltip_text = tip
-	lock.pressed.connect(act)
-	_head.add_child(lock)
-	_head.move_child(lock, _x.get_index())
 
 
 ## A flat button snug at the top of its head, [param top] the room above it (-1 the theme's): its × and its padlock.
@@ -185,7 +200,8 @@ func set_tag(kind: String, color: Color) -> void:
 		# (on the name's line, and clear of the frame where no × follows)
 		_tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_tag.custom_minimum_size.y = name_label.get_combined_minimum_size().y
+		# (a line of the name's: a name that wraps, not laid out yet, says it is as tall as a word a line)
+		_tag.custom_minimum_size.y = name_label.get_line_height()
 		var room := StyleBoxEmpty.new()
 		room.content_margin_right = 4
 		_tag.add_theme_stylebox_override("normal", room)
@@ -224,6 +240,11 @@ func file() -> String:
 	return _file.text if _file != null else ""
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_LAYOUT_DIRECTION_CHANGED:
+		_style()
+
+
 func _ready() -> void:
 	# framed in the color of the card it is on
 	var card := Card.holding(self)
@@ -252,6 +273,21 @@ func set_banner(c: Control) -> void:
 func set_picture(c: Control) -> void:
 	_head.add_child(c)
 	_head.move_child(c, 0)
+
+
+## [param c] at the end of its head, before its padlock and its ×: something to press without opening it.
+func add_button(c: Control) -> void:
+	c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_head.add_child(c)
+	var lock := _head.get_node_or_null("Lock")
+	_head.move_child(c, (lock if lock != null else _x).get_index())
+
+
+## Its name whole, over as many lines as it takes, rather than cut short.
+func wrap_name() -> void:
+	name_label.clip_text = false
+	name_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 ## Its ×: pressed twice, it calls [param act]; [param tip] on hover. With [param off] said, it stands grayed saying that instead.
@@ -371,9 +407,11 @@ func _style() -> void:
 	var lit := 0.1 if selected else 0.07 if _hover and (opens() or on_open.is_valid()) else 0.05 if open else 0.03
 	var own := tint.a > 0.0
 	var edge := 0.85 if selected else 0.45 if open or _hover else 0.28
-	var s := Controls.box(Color(1, 1, 1, lit), 4, Color(tint if own else _color, minf(edge + 0.3, 1.0) if own else edge), 1)
-	s.content_margin_left = 6
-	s.content_margin_right = 2
+	var s := Controls.box(Color(1, 1, 1, lit), 4, Color(tint if own else _color, minf(edge + 0.3, 1.0) if own else edge), 0
+		if bare else 1)
+	var turned := is_inside_tree() and is_layout_rtl()
+	s.content_margin_left = 2 if turned else 6
+	s.content_margin_right = 6 if turned else 2
 	s.content_margin_top = 4
 	s.content_margin_bottom = 6
 	add_theme_stylebox_override("panel", s)

@@ -13,10 +13,14 @@ class_name SoundField
 ## An episode hears the field its `distributions.json` names (`heard.sounds`: a field's key, or tiers written for it), else one of
 ## the fields drawn by its number ([method place_of], the table pipeline's bed where the episode has no table).
 ##
+## What a hand puts round the scene on the Environment card is heard in the place as well ([method with_placed]).
+##
 ## Test: tests/world/sound_field_unit.gd.
 
 ## The files of `data/draws/` that are fields begin so.
 const PREFIX := "sounds_"
+## The episode's own rows that are the Environment card's elements ([method with_placed]).
+const PLACED := "environment.elements"
 
 
 ## The sound tiers [param gives] (a field's) draw with [param seed], salted [param salt], made safe: each tier by its own
@@ -112,9 +116,31 @@ static func heard_of(file: Variant, seed: int, notes := PackedStringArray()) -> 
 ## reading lays it under its voice.
 ##
 ## The bells its routines ring are part of it ([method Routines.bells_of]), as a hand has them in [param own], the episode's own
-## rows ([EpisodeOwn]).
+## rows ([EpisodeOwn]), and so is what a hand has put round the scene to be heard ([method with_placed]).
 static func place_of(file: Variant, seed: int, own: Dictionary = {}) -> ReadingBed.Place:
 	return Soundscape.place_of({"sound": sounds_of(file, seed, own)}, seed)
+
+
+## [param sound] with what is heard of the Environment card's [param elements] (an episode's own) laid in it: a layer after the
+## field's of what there may be several of (the field's last making room for it), in place of the field's own where there is one
+## (its insects, its rain). The wind's element says how it blows there ([Weather]); what it sounds like is the field's, where the
+## field has one.
+static func with_placed(sound: Dictionary, elements: Variant) -> Dictionary:
+	if not elements is Array or (elements as Array).is_empty():
+		return sound
+	var placed := Surroundings.sound_of(Surroundings.sanitize({"elements": elements}))
+	var out := sound.duplicate(true)
+	for part: String in placed:
+		if part == "why" or (part == "wind" and out.has("wind")):
+			continue
+		var many := part == "creatures"
+		if not many and part not in Soundscape.LAYERED:
+			out[part] = placed[part]
+			continue
+		var most := Soundscape.MAX_CREATURES if many else Soundscape.LAYERS_MOST
+		var mine := Soundscape.layers_of(placed, part).slice(0, most)
+		out[part] = Soundscape.layers_of(out, part).slice(0, most - mine.size()) + mine
+	return out
 
 
 ## What [method place_of] makes it heard from: its field of sounds, its bells among them.
@@ -125,4 +151,4 @@ static func sounds_of(file: Variant, seed: int, own: Dictionary = {}) -> Diction
 	if not bells.is_empty():
 		sound = sound.duplicate(true)
 		sound["bells"] = Soundscape.layers_of(sound, "bells") + bells
-	return sound
+	return with_placed(sound, own.get(PLACED))

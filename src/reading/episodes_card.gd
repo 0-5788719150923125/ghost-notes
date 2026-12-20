@@ -8,8 +8,10 @@ class_name EpisodesCard
 ## The note's title is the show's, its body the brief, and its block (`ghost:`, by the same key) holds the knobs: which folder the
 ## episodes are kept in and which is open. An episode is one seed ([Episode]), made by [ShowProducer] and kept on disk. ITS
 ## EPISODES ARE LISTED ON THE NOTE'S COPIES CARD, under its copies and as they are ([CopiesList]; its row in [Components] says
-## `card: copies`): an entry each, newest first ([constant LISTED] of them, the rest a press away), named by its title with its
-## seed and how many words its script has under it. One entry of the card is selected, a copy or the episode open: a click on an
+## `card: copies`): an entry each, every one, newest first, named by its title with its
+## seed and how many words its script has under it. Under its names an episode says HOW IT WAS MADE ([UsedList]): what each step
+## chose and every setting it used, grayed, as its pipeline's `card` lists them (`used`). One entry of the card is selected, a
+## copy or the episode open: a click on an
 ## episode opens it and shows its Title and its Hook to edit ([NameRows]; one with no plan yet has neither), the next its script
 ## in the editor ([MadeText]), its × (pressed twice) puts it in the trash, and the card's + Add begins another. What is the show's
 ## own - how its hands are paced, what its brief counts - is on the show's own entry.
@@ -29,8 +31,6 @@ class_name EpisodesCard
 const KNOBS := {"show": "", "seed": 1}
 ## Seconds between looks while something is being made.
 const EVERY := 0.25
-## How many of its episodes it lists, newest first, before a press lists the rest.
-const LISTED := 6
 
 ## The component's key: its block's under `ghost:`, its pipeline's, and what its part of a document is handed under.
 var block_key := ""
@@ -51,6 +51,7 @@ var tune := {}
 var air: PropSection = null
 
 var _knobs := KNOBS.duplicate(true)
+var _held := 0                 # the episode [method hold_episode] keeps, 0 for the note's
 var _episode: Episode = null
 var _producer: ShowProducer = null
 var _feed: MadeFeed = null
@@ -61,8 +62,6 @@ var _brief_changed := false      # ...since what is made was begun
 var _next := 0.0                 # until it looks again
 var _moving := false             # a file of the episode changed, and it is told at the end of the frame
 var _list: VBoxContainer         # an entry an episode
-var _more: Button                # the rest of them listed, or not
-var _all := false
 var _listed_as := []             # what the open episode's entry was drawn from
 var _exported_as := ""           # the folder of the episode being exported as the list was drawn
 var _copies: CopiesList          # the entries over them: the show's own words and the copies beside it
@@ -103,6 +102,7 @@ func serve(panel: ReadingPanel) -> void:
 	_doc = reading.doc_source()
 	_text = reading.source_box()
 	_copies = reading.writer().copies
+	_copies.episode_crowd = func() -> String: return _crowd_heard(_episode)
 	hand = EpisodeHand.new(open_episode, func() -> ShowProducer: return _producer, _run, self)
 	hand.brief = func() -> String: return brief_written(_text.text if _text != null else "")
 	hand.live = func(what: Dictionary) -> void:
@@ -420,7 +420,7 @@ func _take_knobs(from: Variant) -> void:
 	if from is Dictionary and (from as Dictionary).has("show"):
 		_knobs["show"] = String(from["show"])
 	if from is Dictionary and (from as Dictionary).has("seed"):
-		_knobs["seed"] = maxi(1, int(from["seed"]))
+		_knobs["seed"] = maxi(1, int(from["seed"])) if _held == 0 else _held
 
 
 # A document with no block of this show's is a new show, and starts from the defaults; nothing is written into it until something
@@ -502,13 +502,6 @@ func _build() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
 	add_child(_list)
-	_more = Button.new()
-	_more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_more.pressed.connect(func() -> void:
-		_all = not _all
-		_fill_list())
-	_more.visible = false
-	add_child(_more)
 	_copies.offer("Episode",
 		("A new episode: a fresh seed and a new plan, made when you press Generate, or a part at a time with ⟳ "
 		+ "on the Pipeline card."), _new_episode)
@@ -539,6 +532,13 @@ func _counted() -> String:
 func _show_key() -> String:
 	var fixed := String(_knobs["show"])
 	return fixed if not fixed.is_empty() else Manuscript.slug(show_title())
+
+
+## Episode [param seed] opened and kept open, whichever the note says at each read of it: for a process that writes no note
+## ([StillTaker]).
+func hold_episode(seed: int) -> void:
+	_held = seed
+	_go_to(seed)
 
 
 func _go_to(seed: int) -> void:
@@ -625,7 +625,7 @@ func _follow_live(step: String) -> void:
 
 
 # The list drawn again: its episodes newest first (a seed says nothing of when its episode was made), the open one first where it
-# is not made yet, [constant LISTED] of them unless all are asked for - the open one always among them.
+# is not made yet.
 func _fill_list() -> void:
 	NameRows.settle(_list)
 	for c in _list.get_children():
@@ -638,14 +638,8 @@ func _fill_list() -> void:
 			Direction.opening(String(h.get("direction", "")))))])
 	if not listed.any(func(e: Array) -> bool: return int(e[0]) == now):
 		listed.push_front([now, ""])
-	var shown := 0
 	for e: Array in listed:
-		if _all or shown < LISTED or int(e[0]) == now:
-			_list.add_child(_episode_entry(int(e[0]), String(e[1])))
-			shown += 1
-	_more.visible = listed.size() > LISTED
-	_more.text = "Fewer" if _all else "All %d episodes" % listed.size()
-	_more.tooltip_text = ("The %d newest only." % LISTED) if _all else "Every episode this show has made, newest first."
+		_list.add_child(_episode_entry(int(e[0]), String(e[1])))
 	_listed_as = _drawn_from()
 	_exported_as = _exported_dir()
 
@@ -653,8 +647,23 @@ func _fill_list() -> void:
 # What the open episode's entry is drawn from, so it is drawn again as that changes: its folder, the file its title is in and its
 # script. Stamps only: it is asked four times a second while something is made.
 func _drawn_from() -> Array:
-	return [_episode.dir, EpisodeRows.stamp(_episode.dir.path_join(made_by.file_named(made_by.listed))),
-		EpisodeRows.stamp(_episode.file_of("script"))] if _episode != null else []
+	if _episode == null:
+		return []
+	var out := [_episode.dir, EpisodeRows.stamp(_episode.dir.path_join(made_by.file_named(made_by.listed))),
+		EpisodeRows.stamp(_episode.file_of("script")), EpisodeRows.stamp(_episode.dir.path_join(ChorusBank.FILE))]
+	for step in _used_steps():
+		out.append(EpisodeRows.stamp(_episode.file_of(step)))
+	return out
+
+
+# The steps whose making its entry shows.
+func _used_steps() -> PackedStringArray:
+	var out := PackedStringArray()
+	for part: Variant in made_by.card.get("used", []):
+		for read: Variant in (part as Dictionary).get("with", []):
+			if read is Dictionary and (read as Dictionary).has("of"):
+				out.append(String((read as Dictionary)["of"]))
+	return out
 
 
 # The folder of the episode being exported, "" for none: its entry's × stands grayed.
@@ -740,6 +749,25 @@ func _fill_entry(e: EntryCard, ep: Episode) -> void:
 			return publish.name_episode(ep, text) if key == "episode" else publish.hook_episode(ep, text))
 	names.refused.connect(func(why: String) -> void: _doc.tell("⚠  " + why))
 	e.options.add_child(names)
+	e.options.add_child(UsedList.new(_used(ep)))
+
+
+# How episode [param ep] was made: every part its pipeline's `card` names ([Used]), read off what its steps kept.
+func _used(ep: Episode) -> Array[Used]:
+	var out: Array[Used] = []
+	var own: Variant = EpisodeOwn.read(ep.dir).get("rows")
+	var handed := {"crowd_mix": reading.crowd_mix(), "own": own if own is Dictionary else {}}
+	for part: Variant in made_by.card.get("used", []):
+		var got: Variant = ep.read_with({"part": part}, handed)["part"]
+		if got is Array:
+			out.append_array(got as Array)
+	return out
+
+
+# The crowd episode [param ep] is heard in, "" for none ([method Crowd.heard]).
+func _crowd_heard(ep: Episode) -> String:
+	var kept: Variant = ep.read_json(ChorusBank.STEP) if ep != null else null
+	return Crowd.heard(kept if kept is Dictionary else {}, reading.crowd_mix())
 
 
 # Episode [param seed] selected, opened where another is.

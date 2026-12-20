@@ -58,6 +58,7 @@ var state := {}
 ## The stage's own process (the one started may be what keeps it out of sight).
 var stage_pid := -1
 var _process_of: LinkedProcess = null
+var _seldom := not Settings.successor.is_empty()  # ([method seldom])
 var _away := ShowAway.new()
 var _n := 0
 var _meant := {}              # what a press will make so: state's key -> [value, the number of the word, when]
@@ -125,12 +126,20 @@ func warm() -> String:
 	if Settings.is_probe_launch(OS.get_cmdline_args()):
 		argv.append("--keeps-nothing")
 	argv.append_array(more_args)
-	var hidden := StageWindow.argv(OS.get_executable_path(), argv)
+	var hidden := Background.within(StageWindow.argv(OS.get_executable_path(), argv))
 	_process_of.program = hidden[0]
 	_process_of.args = hidden.slice(1)
 	# (it reads the settings as they are in the file)
 	Settings.flush()
 	return _process_of.start()
+
+
+## Whether the show is drawn seldom there, as for a window nobody sees yet: it is made as fast, and the graphics card left to
+## others.
+func seldom(on: bool) -> void:
+	_seldom = on
+	if _process_of.running():
+		send(&"seldom", {"on": on})
 
 
 ## [param path] opened there, in place of what was.
@@ -246,6 +255,8 @@ func _started(_again: int) -> void:
 	var at := float(state.get("position", 0.0))
 	var playing := bool(state.get("playing", false))
 	_sized = []
+	if _seldom:
+		send(&"seldom", {"on": true})
 	if note.is_empty():
 		return
 	_due = true
@@ -316,11 +327,21 @@ func _process(delta: float) -> void:
 
 func _show(image: Image) -> void:
 	_due = false
+	_away.picture = image
 	if _texture == null or Vector2i(_texture.get_size()) != image.get_size():
 		_texture = ImageTexture.create_from_image(image)
 		texture = _texture
 	else:
 		_texture.update(image)
+
+
+## The color of the picture at [param at] (the window's canvas), black where there is none.
+func color_at(at: Vector2) -> Color:
+	var image: Image = _away.picture
+	if image == null or _rect.size.x < 1.0 or image.is_compressed():
+		return Color.BLACK
+	var px := Vector2i((at - _rect.position) / _rect.size * Vector2(image.get_size()))
+	return image.get_pixelv(px.clamp(Vector2i.ZERO, image.get_size() - Vector2i.ONE))
 
 
 ## The picture shown at [param rect] of the window's canvas, and asked for as large.

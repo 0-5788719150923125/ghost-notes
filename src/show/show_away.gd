@@ -11,6 +11,8 @@ class_name ShowAway
 var state := {}
 ## `(word: StringName, what: Dictionary) -> int` - sent, its number back.
 var send := Callable()
+## The picture of it last shown here, null before the first: its own, to be copied by who keeps it.
+var picture: Image = null
 var _asked := {}
 
 
@@ -54,6 +56,7 @@ func answered(n: int, answer: Dictionary) -> void:
 ## The other process is gone: what was asked of it is answered with nothing.
 func lost() -> void:
 	state = {}
+	picture = null
 	var left := _asked
 	_asked = {}
 	for done: Callable in left.values():

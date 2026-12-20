@@ -54,6 +54,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`bodies`](#bodies) | `data/bodies` | authored | [src/stage/cast.gd](../src/stage/cast.gd) |
 | [`waterfalls`](#waterfalls) | `data/waterfalls` | authored | [src/render/waterfall.gd](../src/render/waterfall.gd) |
 | [`billows`](#billows) | `data/billows` | authored | [src/world/cumulus.gd](../src/world/cumulus.gd) |
+| [`cloudscapes`](#cloudscapes) | `data/cloudscapes` | authored | [src/world/cloudscape.gd](../src/world/cloudscape.gd) |
 | [`palettes`](#palettes) | `data/palettes` | authored | [src/core/color_sets.gd](../src/core/color_sets.gd) |
 | [`tiers`](#tiers) | `data/tiers` | authored | [src/world/world_tiers.gd](../src/world/world_tiers.gd) |
 | [`auras`](#auras) | `data/auras` | authored | [src/world/aura.gd](../src/world/aura.gd) |
@@ -851,6 +852,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `card.passages` | list of key |  | The rows that are its beats, in order. |
 | `card.live` | map of data |  | A step -> the names the playing show follows as it changes. |
 | `card.cameras` | key |  | The name of the cameras its set is seen through. |
+| `card.used` | list of data |  | How an episode was made, as its entry shows it: the reads of its parts ([Used]), in order, handed `crowd_mix` and `own`. |
 | `card.bed` | record |  | Where it is heard. |
 | `card.bed.step` | key | yes | The step that says. |
 | `card.bed.asks` | key | yes | The gatherer that makes the place of it. |
@@ -2209,6 +2211,28 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `shade.spread` | number |  | How wide its shadow on the city is, a share of the cloud's. |
 | `shade.core` | fraction |  | How much of the shadow is dark before it softens to its edge. |
 
+## cloudscapes
+
+`data/cloudscapes`, authored; its schema is [src/world/cloudscape.gd](../src/world/cloudscape.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text |  | What it looks like. |
+| `size` | number | yes | About how far apart its clouds stand (km). |
+| `height` | number | yes | How high over the ground their bases are (km). |
+| `tall` | number | yes | How high the tallest piles over its base (km). |
+| `cover` | fraction | yes | How much of the sky they cover. |
+| `tower` | fraction |  | How unalike they are in height: 0 all as tall, 1 a few far over the rest. |
+| `taper` | number |  | How late a cloud narrows as it rises: 1 a cone, 4 a block. |
+| `edge` | fraction |  | Where a cloud begins: higher, less of it. |
+| `sharp` | number |  | How hard its edge is: 0.7 a veil, 4 cut out. |
+| `octaves` | vec3 |  | How much of each of three scales of billow it shows, the coarsest first. |
+| `grain` | number |  | How many of the coarsest billows there are across a cloud's size. |
+| `stretch` | number |  | How many times longer they are down the wind than across it. |
+| `thin` | number |  | How solid it is beside cloud of water: ice 0.05 to 0.1. |
+| `sees` | number |  | How far off they are lost in the air (km). |
+
 ## palettes
 
 `data/palettes`, authored; its schema is [src/core/color_sets.gd](../src/core/color_sets.gd)'s `SCHEMA`.
@@ -2245,7 +2269,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `chunks[].across` | whole | yes | How many tiles to a side. |
 | `band` | fraction |  | How much of the way to a hand-over its copies are spread over, each handed over at a distance of its own: 0 all at once, along a line. |
 | `crowd` | whole |  | How many copies of one prop a square holds before it is cut in four, and each of those again (0: never): a crowded square is handed over a part at a time, not whole because one copy in it is near. |
-| `roam` | meters |  | How far from the middle a camera goes (m). |
+| `roam` | meters |  | How far from the middle a camera goes (m), besides where a place's passes fly. |
 
 ## auras
 
@@ -2354,7 +2378,14 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `first` (does `fly`) | toggle |  | A schedule begins with it where enough fly to fly it. |
 | `deck` (does `fly`) | toggle |  | Flown only up in a cloud deck, where one hangs. |
 | `high` (does `fly`) | toggle |  | Flown now and then at a cloud deck's height. |
+| `ahead` (does `steer`) | vec2 |  | How far ahead it picks the next point it goes to, the least and the most (m): far ones make long, lazy arcs. |
+| `drifts` (does `steer`) | centimeters |  | How far to either side of its line it may come (m), where its road has the room. |
+| `corrects` (does `steer`) | fraction |  | How much of how far off it is gets taken back at each point: 0.1 drifts one way for a long time, 1 begins afresh at each. |
+| `surges` (does `steer`) | fraction |  | How much its pace comes and goes from one point to the next, a share of it. |
 | `during` (does `wake`) | vec2 |  | When the first and the last of them come on, in shares of the show: 0 its start, 1 its end. |
+| `during` (does `grow`) | vec2 |  | When the first and the last of them begin, in shares of the show: 0 its start, 1 its end. |
+| `takes` (does `grow`) | fraction |  | How long each takes to grow, a share of the show. |
+| `climbs` (does `grow`) | fraction |  | How much they go in order from the lowest up: 0 here and there, 1 a creeper climbing from the ground. |
 | `bells` (does `ring`) | whole |  | How many bells, each in a place of its own, ringing in its own time. |
 | `size` (does `ring`) | vec2 |  | How big each is, the least and the most: 0 a handbell, 0.5 a chapel's, 1 the great bell of a cathedral. |
 | `distance` (does `ring`) | vec2 |  | How far off, the least and the most: 0 overhead, 1 over the hills - quieter, and only its low hum left. |

@@ -14,6 +14,8 @@ uniform float lane = 1.2;
 uniform float park = 1.1;
 uniform float stone = 0.32;
 uniform float marks = 0.7;
+// How far gone it is from courses of stone to broken rock: ruts where wheels go, holes with earth in them, grass creeping in
+uniform float rough = 0.0;
 
 varying vec3 wp;
 
@@ -33,6 +35,55 @@ vec2 stones(vec2 p, vec2 size, float px) {
 
 float line_at(float d, float w, float px) {
 	return (1.0 - smoothstep(w * 0.5 - px * 0.5, w * 0.5 + px * 0.5, abs(d))) * min(1.0, w / max(px, 1e-4) + 0.25);
+}
+
+// Rocks `size` cm across of no one shape, broken and fallen together: how high `p` stands on its own (0 in the cracks), which it is
+vec2 rubble(vec2 p, float size, uint salt) {
+	p += (vec2(lnoise(p / size * 1.7, salt + 1u), lnoise(p / size * 1.7, salt + 2u)) - 0.5) * size * 0.5;
+	vec2 q = p / size;
+	ivec2 at = ivec2(floor(q));
+	float best = 1e9;
+	float second = 1e9;
+	float who = 0.0;
+	vec2 to = vec2(0.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			ivec2 k = at + ivec2(i, j);
+			float own = lcell(k.x, k.y, salt);
+			vec2 o = q - vec2(k) - 0.5 - (vec2(own, lcell(k.x, k.y, salt ^ 0x55AAu)) - 0.5) * 0.85;
+			float d = dot(o, o);
+			if (d < best) {
+				second = best;
+				best = d;
+				who = own;
+				to = o;
+			} else {
+				second = min(second, d);
+			}
+		}
+	}
+	// (a flat top, tilted its own way, its sides steep down to the crack)
+	float edge = smoothstep(0.02, 0.3, sqrt(second) - sqrt(best));
+	float tilt = dot(to, vec2(fract(who * 17.3), fract(who * 41.7)) - 0.5) * 1.3;
+	return vec2(edge * (0.55 + 0.45 * fract(who * 7.9) + tilt), who);
+}
+
+// How deep the wheels have worn it `off` its middle, 0 to 1, and the holes in it
+float rutted(vec2 p, float off, float half_wide, bool crosses) {
+	float at = fract(off / lane + (lnoise(p / 17.0, 31u) - 0.5) * 0.35);
+	float rut = smoothstep(0.2, 0.02, abs(abs(at - 0.5) - 0.24)) * step(off, half_wide - park * 0.5) * (crosses ? 0.3 : 1.0);
+	float hole = smoothstep(0.66, 0.8, lnoise(p / 2.6, 33u) * 0.72 + lnoise(p / 0.8, 35u) * 0.28);
+	return clamp(rut * 0.55 + hole, 0.0, 1.0);
+}
+
+// How high the rough road stands at `p` (cm), finer and finer as it is come to
+float stands_at(vec2 p, float off, float half_wide, bool crosses, float px, out vec2 big, out vec2 small_one) {
+	big = rubble(p, 0.62, 41u);
+	small_one = rubble(p, 0.2, 43u);
+	float deep = rutted(p, off, half_wide, crosses);
+	float h = big.x * 0.17 * (1.0 - smoothstep(0.2, 0.6, px)) + small_one.x * 0.055 * (1.0 - smoothstep(0.07, 0.2, px));
+	h += lnoise(p / 0.07, 45u) * 0.014 * (1.0 - smoothstep(0.02, 0.07, px));
+	return h * (1.0 - 0.6 * deep) - deep * 0.2 + lnoise(p / 3.4, 47u) * 0.5;
 }
 
 void fragment() {
@@ -71,7 +122,40 @@ void fragment() {
 			m = max(m, line_at(off - bay, 0.06, px));
 			m = max(m, line_at((fract(UV.y / 4.0) - 0.5) * 4.0, 0.06, px) * step(bay, off));
 		}
-		float left = marks * (0.55 + 0.45 * smoothstep(0.25, 0.6, worn)) * (1.0 - smoothstep(0.0, 0.5, COLOR.g));
+		if (rough > 0.0) {
+			vec2 p = wp.xz;
+			vec2 big;
+			vec2 small_one;
+			bool crosses = COLOR.g > 0.3;
+			float h = stands_at(p, off, half_wide, crosses, px, big, small_one);
+			float deep = rutted(p, off, half_wide, crosses);
+			float big_seen = 1.0 - smoothstep(0.25, 0.7, px);
+			float small_seen = 1.0 - smoothstep(0.08, 0.22, px);
+			// (from far above it is blotched still: pale where the rock is swept bare, dark where earth has gathered)
+			float blotch = lnoise(p / 5.2, 49u) * 0.5 + lnoise(p / 1.5, 51u) * 0.3 + lnoise(p / 15.0, 53u) * 0.2;
+			vec3 rock = color * mix(1.0, 0.5 + 1.0 * big.y, big_seen) * mix(1.0, 0.7 + 0.6 * small_one.y, small_seen) * (0.62 + 0.8 * blotch);
+			vec3 earth = vec3(0.15, 0.105, 0.065) * (0.65 + 0.7 * blotch);
+			float cracks = (1.0 - smoothstep(0.05, 0.3, big.x)) * big_seen * 0.85 + (1.0 - big_seen) * 0.3;
+			vec3 r = mix(rock, earth, clamp(max(cracks, smoothstep(0.25, 0.7, deep + (blotch - 0.5) * 0.8)), 0.0, 1.0));
+			// grass in from the sides, and down the middle where no wheel goes
+			float grown = smoothstep(0.85, 0.1, half_wide - off + (blotch - 0.5) * 2.2)
+				+ 0.55 * smoothstep(0.3, 0.05, off) * smoothstep(0.45, 0.7, lnoise(p / 2.1, 55u));
+			vec3 turf = vec3(0.062, 0.075, 0.026) * (0.6 + 0.9 * lnoise(p / 0.16, 57u));
+			r = mix(r, turf, clamp(grown, 0.0, 1.0) * (0.45 + 0.55 * (1.0 - big.x * big_seen)) * (1.0 - COLOR.g));
+			c = mix(c, r, smoothstep(0.0, 0.4, rough));
+			joint *= 1.0 - smoothstep(0.0, 0.3, rough);
+			// what stands of it catches the light
+			float e = max(px, 0.012);
+			vec2 a;
+			vec2 b;
+			float hx = stands_at(p + vec2(e, 0.0), off, half_wide, crosses, px, a, b) - h;
+			float hz = stands_at(p + vec2(0.0, e), off, half_wide, crosses, px, a, b) - h;
+			vec3 up = normalize(vec3(-hx / e, 1.0, -hz / e) * vec3(rough * 1.7, 1.0, rough * 1.7));
+			n = normalize(n + mat3(VIEW_MATRIX) * (up - vec3(0.0, 1.0, 0.0)));
+			AO = mix(1.0, 0.55 + 0.45 * clamp(big.x * 1.6, 0.0, 1.0), rough * big_seen);
+			worn = mix(worn, 1.0, rough);
+		}
+		float left = marks * (1.0 - smoothstep(0.15, 0.6, rough)) * (0.55 + 0.45 * smoothstep(0.25, 0.6, worn)) * (1.0 - smoothstep(0.0, 0.5, COLOR.g));
 		c = mix(c, mark_color, m * left);
 	}
 	c *= 1.0 - 0.5 * joint;

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publish one checked build, then retain the newest build releases and their tags.
 # Usage: scripts/publish_release.sh OWNER/REPO FULL_COMMIT_SHA ASSET_DIR KEEP_COUNT
+# What its page says is scripts/release_notes.md, COMMIT its commit.
 # Requires gh authentication with contents:write (GH_TOKEN in Actions, or gh auth locally).
 set -euo pipefail
 
@@ -32,7 +33,7 @@ else
 		--repo "$repo" \
 		--target "$sha" \
 		--title "Build ${sha:0:7}" \
-		--notes "Automated build of $sha."
+		--notes "$(sed "s/COMMIT/$sha/" "$(dirname "${BASH_SOURCE[0]}")/release_notes.md")"
 fi
 
 # Only build releases are eligible. Other releases and tags are untouched.

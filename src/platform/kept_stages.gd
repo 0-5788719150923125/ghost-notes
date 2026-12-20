@@ -38,6 +38,9 @@ const VERSION := 1
 static var moved := ""
 ## Not 0: of the stages ready, any is taken next, by this seed (a test's, to run them in every order).
 static var shuffled := 0
+## Whether each stage is kept as it is made, by the thread that made it, where [method keep] is told the same of all of them at
+## the end: for a process that may be ended at any moment, so that the next goes on from there.
+static var at_once := false
 static var _lock := Mutex.new()
 static var _busy := 0
 
@@ -249,9 +252,12 @@ func _work() -> void:
 			v = s.make.call(read)
 			if s.kept and not _code.is_empty():
 				var later: Variant = [v, Callable()] if not told.is_valid() else told.call(v)
-				_own.lock()
-				_keeps.append([s.key, later])
-				_own.unlock()
+				if at_once:
+					_keep_one(s.key, later)
+				else:
+					_own.lock()
+					_keeps.append([s.key, later])
+					_own.unlock()
 		_own.lock()
 		s.value = v
 		s.state = 4
@@ -299,17 +305,19 @@ func keep() -> int:
 	for k: Array in _keeps:
 		if Workers.quitting:
 			break
-		var path := path_of(String(k[0]))
-		if FileAccess.file_exists(path) and not _damaged.has(k[0]):
-			continue
-		var told_of: Array = k[1]
-		var plain: Variant = (told_of[1] as Callable).call() if (told_of[1] as Callable).is_valid() else told_of[0]
-		if plain != null and write(String(k[0]), plain).is_empty():
+		if _keep_one(String(k[0]), k[1]):
 			n += 1
 	_keeps.clear()
-	if n > 0:
+	if n > 0 or at_once:
 		prune(most)
 	return n
+
+
+func _keep_one(key: String, told_of: Array) -> bool:
+	if FileAccess.file_exists(path_of(key)) and not _damaged.has(key):
+		return false
+	var plain: Variant = (told_of[1] as Callable).call() if (told_of[1] as Callable).is_valid() else told_of[0]
+	return plain != null and write(key, plain).is_empty()
 
 
 ## How many stages [method keep] has still to keep.

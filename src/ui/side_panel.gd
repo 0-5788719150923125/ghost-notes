@@ -19,7 +19,7 @@ class_name SidePanel
 ## A footer can be pinned under the scrolling body ([method add_footer_card]): a card that stays in view
 ## however far the body is scrolled, taken off the room the body has (Masking's marker list).
 ##
-## Open, it takes its width from the show ([method Shell.claim_stage_left]): the frame is fitted to its
+## Open, it takes its width from the show ([method Shell.claim_stage_side]): the frame is fitted to its
 ## right, never under it, and has the whole window back once the panel is hidden ("‹", F2).
 ##
 ## A Refine opened from one of its cards stands beside the cards, inside the panel ([method dock], [RefineDock]): the panel widens
@@ -64,6 +64,8 @@ var _detach_buttons: Array = []     # [Button, component, tooltip]
 ## The way back: a small "›" in the corner the panel occupied, shown while the panel is hidden
 ## ([method pin_title_row]). A sibling, not a child, which would be hidden with the panel.
 var _restore: HBoxContainer
+var _hide: Button                   # "‹", on the title row
+var _open: Button                   # "›", in the corner
 
 var _col: VBoxContainer
 var _scroll: ScrollContainer
@@ -84,6 +86,7 @@ var _dock_x: Control                # the Refine's own ×, over it ([method _doc
 
 func _init(width := 380.0) -> void:
 	position = Vector2(MARGIN, MARGIN)
+	Accessibility.place(self, null, false)
 	_width = width
 	custom_minimum_size = Vector2(width, 0)
 	_row = HBoxContainer.new()
@@ -125,6 +128,7 @@ func _init(width := 380.0) -> void:
 	_foot_pad.add_child(_footer)
 	_deck = PanelDeck.new(_scroll, body, room)
 	add_child(_deck)
+	add_child(Comings.new(_col, _deck.is_coming))
 
 
 ## What other furniture keeps clear of: the scrub bar starts to the right of an open panel.
@@ -288,9 +292,10 @@ func pin_title_row(owner: Node, hides := true) -> HBoxContainer:
 	keys.custom_minimum_size = Vector2(28, 28)
 	row.add_child(keys)
 	if hides:
-		var hide := Controls.button("‹", "Hide panel (F2)", func() -> void: visible = false)
-		hide.custom_minimum_size = Vector2(28, 28)
-		row.add_child(hide)
+		_hide = Controls.button("‹", "Hide panel (F2)", func() -> void: visible = false)
+		_hide.custom_minimum_size = Vector2(28, 28)
+		row.add_child(_hide)
+		_say_side()
 	pin_header(row)
 	return row
 
@@ -300,9 +305,11 @@ func _corner() -> HBoxContainer:
 	if _restore == null:
 		_restore = HBoxContainer.new()
 		_restore.add_theme_constant_override("separation", 4)
-		var open := Controls.button("›", "Show the panel again (F2)", func() -> void: visible = true)
-		open.custom_minimum_size = Vector2(28, 28)
-		_restore.add_child(open)
+		_open = Controls.button("›", "Show the panel again (F2)", func() -> void: visible = true)
+		_open.custom_minimum_size = Vector2(28, 28)
+		_restore.add_child(_open)
+		_say_side()
+		Accessibility.place(_restore, null, false)
 		# it fades with the rest of the furniture while a show plays alone ([constant Shell.FADES])
 		_restore.add_to_group(Shell.FADES)
 	return _restore
@@ -317,7 +324,8 @@ func cards() -> Array:
 func _ready() -> void:
 	add_to_group(GROUP)
 	var corner := _corner()
-	corner.position = position
+	corner.offset_left = offset_left
+	corner.offset_top = offset_top
 	corner.visible = not visible
 	add_sibling.call_deferred(corner)
 	# The content's height, not just the window's - see the note at the top.
@@ -371,29 +379,43 @@ func _notification(what: int) -> void:
 		_claim_room()
 	elif what == NOTIFICATION_EXIT_TREE:
 		_let_go_room()
+	elif what == NOTIFICATION_LAYOUT_DIRECTION_CHANGED:
+		_say_side()
+		_fit()
+		_claim_room.call_deferred()
 
 
-## The show's room claimed as far as its right edge while it is shown on the left of the window - the frame
+## "‹" and "›" as they point from the side the panel stands on.
+func _say_side() -> void:
+	var left := is_inside_tree() and is_layout_rtl() or layout_direction == Control.LAYOUT_DIRECTION_RTL
+	if _hide != null:
+		_hide.text = "›" if left else "‹"
+	if _open != null:
+		_open.text = "‹" if left else "›"
+
+
+## The show's room claimed as far as its inner edge while it is shown at the cards' side of the window - the frame
 ## touching it, no gap between - and let go while it is hidden.
 func _claim_room() -> void:
 	if not is_inside_tree() or not is_visible_in_tree():
 		_let_go_room()
 		return
-	var r := get_global_rect()
-	if r.position.x >= get_viewport().get_visible_rect().size.x * 0.5:
+	var wide := get_viewport().get_visible_rect().size.x
+	var r := Accessibility.turned(get_global_rect(), wide)
+	if r.position.x >= wide * 0.5:
 		_let_go_room()
 		return
 	var sh := Shell.of(self)
 	if sh == null:
 		return
-	sh.claim_stage_left(_claim_key(), r.end.x)
+	sh.claim_stage_side(_claim_key(), r.end.x)
 	_claimed = weakref(sh)
 
 
 func _let_go_room() -> void:
 	var sh: Shell = _claimed.get_ref() if _claimed != null else null
 	if sh != null:
-		sh.release_stage_left(_claim_key())
+		sh.release_stage_side(_claim_key())
 	_claimed = null
 
 
@@ -425,18 +447,25 @@ func _apply() -> void:
 	# The bar's own width, asked of the bar (a theme decides it).
 	var bar := _scroll.get_v_scroll_bar()
 	var w: int = int(bar.get_combined_minimum_size().x + GUTTER) if bar != null else int(GUTTER)
-	_pad.add_theme_constant_override("margin_right", w)
+	# (the bar stands at the inner edge: the right, or the left where the panel is mirrored)
+	var side := "margin_left" if is_layout_rtl() else "margin_right"
+	for m: MarginContainer in [_pad, _foot_pad, _head_pad]:
+		m.remove_theme_constant_override("margin_right" if is_layout_rtl() else "margin_left")
+	_pad.add_theme_constant_override(side, w)
 	# The pinned cards line up with the body's: while its bar shows, the scroll view gives the body that much less.
 	var beside: int = int(bar.size.x) if bar != null and bar.visible else 0
-	_foot_pad.add_theme_constant_override("margin_right", w + beside)
-	_head_pad.add_theme_constant_override("margin_right", w)
+	_foot_pad.add_theme_constant_override(side, w + beside)
+	_head_pad.add_theme_constant_override(side, w)
 	var want: float = _pad.get_combined_minimum_size().y
 	# `want` when it fits, the room when it does not, never below the floor: a short panel stays short.
 	_scroll.custom_minimum_size.y = maxf(minf(want, room()), MIN_HEIGHT)
 	# ...and a Refine docked beside the cards stands the window's whole height, the panel with it
 	_dock.custom_minimum_size.y = get_viewport().get_visible_rect().size.y - position.y - MARGIN if _dock.visible else 0.0
 	# Then shrink the panel itself onto that: a Control outside a container keeps the size it was last given.
-	size = get_combined_minimum_size()
+	# It stays against its own edge of the window, whichever that is: its offsets are from there.
+	var tall := get_combined_minimum_size()
+	offset_right = offset_left + tall.x
+	offset_bottom = offset_top + tall.y
 	_check_width()
 
 

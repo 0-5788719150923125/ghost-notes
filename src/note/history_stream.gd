@@ -28,12 +28,11 @@ static func write(path: String, commits: Array, grown: bool) -> String:
 static func put(f: FileAccess, c: Dictionary, onto: bool) -> void:
 	var by := String(c["by"])
 	var at := float(c["at"])
-	var message := ("%s\n\nKept: %s\nBy: %s\nAt: %d\n" % [line(String(c["said"])), String(c["kept"]), by, int(at * 1000.0)]) \
-		.to_utf8_buffer()
+	var words := message(String(c["said"]), String(c["kept"]), by, at).to_utf8_buffer()
 	var name := String(NAMES.get(by, by.get_slice(" ", 1).get_slice("-", 0).capitalize()))
 	f.store_string("commit %s\nauthor %s <%s> %d +0000\ncommitter Ghost Notes <%s> %d +0000\ndata %d\n" % [BRANCH, name,
-		Git.ADDRESS, int(at), Git.ADDRESS, int(at), message.size()])
-	f.store_buffer(message)
+		Git.ADDRESS, int(at), Git.ADDRESS, int(at), words.size()])
+	f.store_buffer(words)
 	if onto:
 		f.store_string("from %s^0\n" % BRANCH)
 	for s: Dictionary in c["files"]:
@@ -42,6 +41,11 @@ static func put(f: FileAccess, c: Dictionary, onto: bool) -> void:
 		f.store_buffer(bytes)
 		f.store_string("\n")
 	f.store_string("\n")
+
+
+## What a commit says: [param said] in a line, then the facts the lists are made of ([method HistoryRoll.facts_of]).
+static func message(said: String, kept: String, by: String, at: float) -> String:
+	return "%s\n\nKept: %s\nBy: %s\nAt: %d\n" % [line(said), kept, by, int(at * 1000.0)]
 
 
 ## [param text] as a commit's first line: one line, not long.

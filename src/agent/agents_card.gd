@@ -9,10 +9,12 @@ class_name AgentsCard
 ## stands away.
 ##
 ## Below the roles, the note's small agents ([SmallAgentsList], [SmallAgent]): small 3D agents that live in its world, listed as
-## Props are, each generated, rolled and refined. They are kept as the block's `small` list, handed to the shows in the document's
-## `agents` / `small` ([SmallAgentsPart]) and to a playing one as they change. The list shows where the format shown flies them
-## or the note keeps some. Dragons a note kept as an Environment element are moved onto it once, as the note is read ([method
-## SmallAgent.moved]): the note is saved with them here and the element gone.
+## Props are, each generated, rolled and refined: those of the open episode, followed as it changes. They are kept as the block's
+## `small` list, handed to the shows in the document's `agents` / `small` ([SmallAgentsPart]) and to a playing one as they change.
+## The list shows where the format shown flies them or the note keeps some. Dragons a note kept as an Environment element are
+## moved onto it once, as the note is read ([method SmallAgent.moved]): the note is saved with them here and the element gone.
+##
+## Under those, what lives in the open episode's place - its birds, animals and people ([LivingRows]).
 ##
 ## It stands beside every component that names roles and is attached by itself with "+" ([method Components.stands_with]). It
 ## keeps the note's `agents:` block through [NoteAgents], which every maker asks as it hands work, and writes none until a role is
@@ -52,7 +54,13 @@ static func for_note(ctx: Dictionary) -> AgentsCard:
 	c._moved = SmallAgent.moved(blocks)
 	c._small.folder = String(ctx.get("folder", ""))
 	c._small.title = String(ctx.get("path", "")).get_file().get_basename()
-	c._small.show_list((c._was + c._moved).slice(0, SmallAgent.MOST))
+	c._small.show_list(c._was + c._moved)
+	var living := LivingRows.on(c._workspace as ReadingPanel)
+	c.add_child(living)
+	c.move_child(living, c._small.get_index() + 1)
+	if c._workspace is Object and is_instance_valid(c._workspace) and c._workspace.has_signal(&"episode_changed"):
+		c._workspace.connect(&"episode_changed", c._episode_moved, CONNECT_DEFERRED)
+		c._episode_moved()
 	if not c._moved.is_empty():
 		c._own = true
 	var parts: Variant = c._workspace.get(&"document_parts") if c._workspace is Object and is_instance_valid(c._workspace) \
@@ -119,7 +127,7 @@ func apply(block: Dictionary) -> void:
 	NoteAgents.take(block)
 	var small := SmallAgent.list_of({SmallAgent.BLOCK: block})
 	if not _moved.is_empty() and small == _was:
-		small = (small + _moved).slice(0, SmallAgent.MOST)
+		small = small + _moved
 	_small.show_list(small)
 	_publish()
 	_show()
@@ -128,6 +136,15 @@ func apply(block: Dictionary) -> void:
 ## What the shows read of the card: the small agents in use, `{small}` ([SmallAgentsPart]).
 func document_block() -> Dictionary:
 	return {SmallAgent.KEY: SmallAgent.in_use(_small.list)}
+
+
+## The episode open now, or a file of it, changed ([signal ReadingPanel.episode_changed]): its small agents listed.
+func _episode_moved() -> void:
+	if _workspace == null or not is_instance_valid(_workspace) or not _workspace.has_method(&"episode_feed"):
+		return
+	var feed: EpisodeFeed = _workspace.call(&"episode_feed")
+	_small.episode = feed.seed() if feed != null else 0
+	_show()
 
 
 ## The small agents' list, for a test.

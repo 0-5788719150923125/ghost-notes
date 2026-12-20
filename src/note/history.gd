@@ -3,7 +3,8 @@ class_name History
 
 ## History - every save of everything a person or an agent writes, kept for good in one git repository of ghost's own
 ## ([constant DEFAULT], [Git]), and read back: a file's saves ([method saves]), what it said then ([method texts]), what changed
-## between two ([method diff]). [HistoryRoll] rolls saves up into what a person is shown; [HistoryBackup] sends them away.
+## between two ([method diff]). [HistoryRoll] rolls saves up into what a person is shown; [HistoryBackup] sends them away,
+## [HistoryArrivals] takes in what a phone wrote, and [HistoryListed] says beside them what still stands.
 ##
 ## EVERY SAVE IS A COMMIT, AND NONE IS EVER REWRITTEN. A save is found by the write itself: each file put in place is told to
 ## [member Files.landed], and once the hand stops ([constant SETTLE_MS]) those that are sources ([HistorySources]) are kept, the
@@ -112,6 +113,7 @@ static func end() -> void:
 ## The notes looked at on the next frame, for what another program changed.
 static func look_again() -> void:
 	_next_look = 0
+	HistoryArrivals.look_soon()
 
 
 ## A file put in place, on whatever thread wrote it.
@@ -142,6 +144,7 @@ static func _tick() -> void:
 		_look()
 		return
 	HistoryBackup.tick(now, _waiting.is_empty())
+	HistoryArrivals.tick(now, _waiting.is_empty())
 	_lock.lock()
 	var due := not _waiting.is_empty() and (now - _last >= SETTLE_MS or now - _since >= MOST_WAIT_MS)
 	_lock.unlock()
@@ -256,6 +259,22 @@ static func moved(from: String, to: String) -> void:
 		_sweep_soon = true
 
 
+## The name the folder named [param key] has now, its own where it was never moved.
+static func name_now(key: String) -> String:
+	var seen := [key]
+	while true:
+		var next: Variant = _moves.find_key(seen.back())
+		if next == null or seen.has(next):
+			return seen.back()
+		seen.append(next)
+	return key
+
+
+## What the history keeps [param bytes] under.
+static func name_of(bytes: PackedByteArray) -> String:
+	return Git.name_of(bytes, _hash)
+
+
 ## The folder named [param now] goes on from the one named [param was].
 static func follow(was: String, now: String) -> void:
 	if was == now:
@@ -269,8 +288,9 @@ static func follow(was: String, now: String) -> void:
 
 ## What the workers are handed, read once here on the app's thread: the folders there are and the notes.
 static func _world() -> Dictionary:
-	return {"dirs": HistorySources.roots(base, checkout), "notes": HistorySources.names_of(NoteStore.paths()), "base": base,
-		"moves": _moves.duplicate()}
+	var notes := HistorySources.names_of(NoteStore.paths())
+	return {"dirs": HistorySources.roots(base, checkout), "notes": notes, "base": base, "moves": _moves.duplicate(),
+		"days": HistoryListed.days_of(notes)}
 
 
 static func _read_tip() -> String:
@@ -438,6 +458,9 @@ static func _read(files: PackedStringArray, world: Dictionary, tip: Dictionary, 
 			_add(states, tip, "notes/%s/%s" % [notes[f], HistorySources.ABOUT], about_of(f, String(world["base"])), at)
 	if not (world["moves"] as Dictionary).is_empty():
 		_add(states, tip, MOVED, (JSON.stringify(world["moves"], "\t") + "\n").to_utf8_buffer(), now)
+	if not stamps.is_empty():
+		_add(states, tip, HistoryListed.place(),
+			HistoryListed.of_world(world["days"], String(world["base"]).path_join(Episode.ROOT.get_file())), now)
 	return {"states": states, "stamps": stamps, "refused": refused}
 
 
@@ -526,12 +549,17 @@ static func alone(work: Callable) -> Variant:
 		await tree.process_frame
 	_busy = true
 	var got: Variant = await work.call()
-	await _read_tip()
-	_moves = _read_json(MOVED)
+	await read_again()
 	_busy = false
 	if kept.is_valid():
 		kept.call()
 	return got
+
+
+## What the branch holds read again, after something else wrote to it.
+static func read_again() -> void:
+	await _read_tip()
+	_moves = _read_json(MOVED)
 
 
 ## Every source on the disk looked at, and what is new kept. "" done, else why not.

@@ -163,6 +163,17 @@ func filled() -> Rect2:
 	return Rect2(r.position.x, global_position.y, r.size.x, size.y)
 
 
+## The tiles, and the rectangle they scroll in (global).
+func cards() -> Array[Control]:
+	var out: Array[Control] = []
+	out.assign(_tiles)
+	return out
+
+
+func within() -> Rect2:
+	return _scroll.get_global_rect()
+
+
 ## Rebuild the tiles when the notes changed ([param force]: whether or not they did).
 func refresh(force := false) -> void:
 	_stale = false

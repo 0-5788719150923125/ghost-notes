@@ -38,7 +38,7 @@ extends "res://tests/check_case.gd"
 ##   in any of its forms names its id. On a card: an upload recorded after the card looked is followed at once, Visibility shows
 ##   its visibility and goes up as it is picked, words changed by no key on the card go up, another episode's video recorded
 ##   without its channel is found, kept and given its words with its own tags kept, and a pasted link is followed (control: a
-##   video of a channel not signed in is not).
+##   video of a channel not signed in is not). A video that keeps its words is sent none, shown or not (control: unticked, it is).
 ## - the YouTube card's sign-in: nothing opens a browser or a file dialog but a press - ticking "Upload after export" ticks and
 ##   says what is missing (a client, a sign-in), and an export's own check fails saying to press Sign in; Import client… asks for
 ##   the file; + opens the browser and a dialog at once, and the note takes the channel it lands on; Google's dead-end block
@@ -614,6 +614,26 @@ func _live() -> bool:
 		and str((YouTube.uploads_in(rec2)[0] as Dictionary).get("channel_id", "")) == "UC-arc",
 		"another episode's video, recorded without its channel, is found, kept and given its words, its own tags kept (%s)"
 			% _fake.videos["live-2"]["snippet"])
+	# videos that keep the words they have: the one shown by its tick, another by its record
+	var keeps: CheckBox = live.get("keeps")
+	_ok(keeps.visible and not keeps.button_pressed, "a video followed offers to keep its words, and does not unasked")
+	_ok(await _until(func() -> bool: return _fake.videos["live-1"]["snippet"]["tags"] == ["edited"]),
+		"its edited tags have gone up")
+	keeps.button_pressed = true
+	YouTube.record_change(rec2, "live-2", {"keeps_words": true})
+	var had := [_fake.videos["live-1"]["snippet"], _fake.videos["live-2"]["snippet"]].duplicate(true)
+	words["description"] = "Third words"
+	card.call("refresh")
+	await _frames(40)
+	await live.call("_sync_others")
+	_ok([_fake.videos["live-1"]["snippet"], _fake.videos["live-2"]["snippet"]] == had
+		and (YouTube.uploads_in(rec)[0] as Dictionary).get("keeps_words") == true
+		and not (live.get("_all") as Timer).is_stopped(),
+		"words changed go to no video that keeps its own, and the rest are still due (%s)" % [had])
+	keeps.button_pressed = false
+	_ok(await _until(func() -> bool: return str(_fake.videos["live-1"]["snippet"]["description"]).begins_with("Third words"))
+		and str(_fake.videos["live-2"]["snippet"]["description"]).begins_with("Second words"),
+		"control: unticked, the video takes what the note says now, and the other still keeps its own")
 	_fake.videos["linkedvid01"] = {"id": "linkedvid01", "snippet": {"channelId": "UC-arc", "title": "Made elsewhere"},
 		"status": {"privacyStatus": "private"}}
 	await live.call("_link", "https://www.youtube.com/watch?v=linkedvid01")
@@ -843,26 +863,28 @@ func _card_sign_in() -> bool:
 	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
 	card.set("exporter", ex)
 	holder.add_child(card)
-	# bound to a Copies card, as every panel binds its own (YouTubeCard.name_from), kept in no file
+	# bound to a Episodes card, as every panel binds its own (YouTubeCard.name_from), kept in no file
 	var names: VBoxContainer = (load("res://src/ui/script_writer.gd") as GDScript).new()
 	names.call("setup", "youtube_flow_check", PackedStringArray(), "note")
 	(names.get("doc") as VBoxContainer).set("_sync", false)
 	(names.get("doc") as VBoxContainer).set("_fields", {"title": "A Note"})
 	card.call("name_from", names)
 
-	# no client yet: ticking asks for nothing, and says what is missing; Import client… asks for the file
+	# no client yet: ticking asks for nothing, and says what is missing; Set up… asks for the file
 	_no_clients()
 	_opens = 0
 	(card.get("_upload") as CheckBox).button_pressed = true
 	await _frames(3)
-	_ok(card.call("ticked") and ex.get("_sign") != "client" and not (ex.get("_client_dialog") as FileDialog).visible
-		and _opens == 0 and str(card.call("why_not_signed")).contains("Import"),
+	_ok(card.call("ticked") and ex.get("_sign") != "client" and not (ex.get("_setup") as Window).visible
+		and _opens == 0 and str(card.call("why_not_signed")).contains("Set up"),
 		"ticking with no client ticks the box, opens nothing and says the client is missing")
 	card.call("_on_client")
 	ex.call("_on_client_file", _client_path)
 	await _frames(3)
+	(ex.get("_setup") as Window).hide()
+	await _frames(2)
 	_ok(YouTube.has_client() and _opens == 0 and str(card.call("why_not_signed")).contains("Sign in to a channel"),
-		"Import client… imports it, and still no browser opens until a press asks for one")
+		"Set up… takes the file, and still no browser opens until a press asks for one")
 
 	_mode = "block"
 	card.call("_on_add")

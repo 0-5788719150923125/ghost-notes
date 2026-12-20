@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-35 scripts, 8,059 lines; the aim is under 5,000, 3,059 over it.
+36 scripts, 8,156 lines; the aim is under 5,000, 3,156 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -14,11 +14,11 @@
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
 | [`ColorSets`](#colorsets) | 171 | the colors a place's things are drawn from, by name: a SET is a few colors that belong together (a street's roofs, its limewashed walls, its painted doors), how common each is, and how far a thing may stray from them; a PALETTE is the sets of one place, a file of `data/palettes/` ([constant ... |
-| [`Data`](#data) | 282 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`Data`](#data) | 283 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 238 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 141 | what a note's blocks hold where they say nothing: one file, `data/defaults.yaml`. As a note is read its values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and follows the defaults as ... |
 | [`Described`](#described) | 279 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
-| [`Draws`](#draws) | 306 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
+| [`Draws`](#draws) | 326 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
 | [`Facets`](#facets) | 271 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
 | [`Files`](#files) | 488 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
@@ -31,7 +31,7 @@
 | [`KeptVersions`](#keptversions) | 233 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
 | [`macros`](#macros) | 283 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that ... |
 | [`Manuscript`](#manuscript) | 601 | what a chapter file says about itself, beyond the words to be read. |
-| [`Measure`](#measure) | 176 | a true length in words and back (next/true_size.md). A length is stored in meters, whatever it is of - a cell, an apple, a galaxy - and shown in the unit that suits it (`UNITS`): `said(0.08)` is "8 cm", `said(2300.0)` "2.3 km", `said(1.2e22)` "1.27 million ly". `read` takes words back: "12 ... |
+| [`Measure`](#measure) | 177 | a true length in words and back (next/true_size.md). A length is stored in meters, whatever it is of - a cell, an apple, a galaxy - and shown in the unit that suits it (`UNITS`): `said(0.08)` is "8 cm", `said(2300.0)` "2.3 km", `said(1.2e22)` "1.27 million ly". `read` takes words back: "12 ... |
 | [`Registry`](#registry) | 63 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Resized`](#resized) | 231 | a formula (`Formula`) written again for lengths in another unit: the same arithmetic, its numbers changed and its names left as they are. Each name it reads is so many times what it was (`by`: name -> times, 1 where it is not told), and its own result is to be `to` times what it was: |
 | [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
@@ -41,6 +41,7 @@
 | [`Terms`](#terms) | 336 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
 | [`TextDiff`](#textdiff) | 200 | what changed from one text to another, line by line as a code editor shows it (`rows`): the lines only the first has, the lines only the second has, and in each the words that differ from its counterpart. |
 | [`Types`](#types) | 114 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
+| [`Used`](#used) | 75 | one part of how a thing was made, as it is shown to a person: what it is called (`label`), a line, and the settings it was made with, each a row (`rows`, as a form draws one: `SchemaForm`) and what it stood at (`values`) - whoever set it, an agent or a hand. Parts of its own ... |
 | [`WholeHash`](#wholehash) | 21 | shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line between two fields the ground is painted in). Whole numbers throughout, so one machine's is ... |
 | [`WrittenJson`](#writtenjson) | 27 | the JSON in a text somebody wrote, read leniently: one written as a bare object, in a code fence, or with a word said before it. Whoever wrote it, a file made by hand and a reply are read the same way. |
 | [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
@@ -111,7 +112,7 @@ Offers `files`, `told`, `of`, `made`, `problems`, `part_for`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 282 lines.
+[`src/core/data.gd`](../src/core/data.gd), 283 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 
@@ -169,7 +170,7 @@ Offers `values`, `shown`, `applying`, `over`, `applies`, `of`, `put`, `safe`, `l
 
 ## Draws
 
-[`src/core/draws.gd`](../src/core/draws.gd), 306 lines.
+[`src/core/draws.gd`](../src/core/draws.gd), 326 lines.
 
 Draws - what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own (`rng`: the file's salt, the seed and its name), so one changed moves no other (`plain` is one generator for the file).
 
@@ -179,7 +180,7 @@ A file's words are checked whole, never as they are drawn: `why_not`.
 
 Test: tests/core/draws_unit.gd.
 
-Offers `of`, `gives`, `rng_of`, `rng`, `drawn`, `picked`, `word`, `glow`, `form_of`, `why_not`, `some_of`, `by_chance`.
+Offers `of`, `gives`, `rng_of`, `rng`, `drawn`, `picked`, `said`, `word`, `glow`, `form_of`, `why_not`, `some_of`, `by_chance`.
 
 ## Facets
 
@@ -315,7 +316,7 @@ Offers `writable`, `what`, `hash_of`, `entry`, `let_go`, `read_file`, `versions`
 
 [`src/core/macros.gd`](../src/core/macros.gd), 283 lines.
 
-Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its format shows them (`dated`). Whoever fills one hands what the note says now (its Copies card's Title, Episode, Author and Book; a show's episode and its seed); a date is the clock's unless told.
+Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its format shows them (`dated`). Whoever fills one hands what the note says now (its Episodes card's Title, Episode, Author and Book; a show's episode and its seed); a date is the clock's unless told.
 
 A night keeps its date past midnight: `%tonight%` is the evening the night began, the day before until noon (`NIGHT_TURNS`), so a show made at one in the morning is set on the night it began. A date is written in the form after its name (`%tonight MM/DD/YYYY%`: YYYY, YY, MM, DD, MON for NOV), ISO bare; a count is written 2,557.
 
@@ -341,7 +342,7 @@ Offers `voice_marks`, `slug`, `section`, `section_span`, `strip_frontmatter`, `u
 
 ## Measure
 
-[`src/core/measure.gd`](../src/core/measure.gd), 176 lines.
+[`src/core/measure.gd`](../src/core/measure.gd), 177 lines.
 
 Measure - a true length in words and back (next/true_size.md). A length is stored in meters, whatever it is of - a cell, an apple, a galaxy - and shown in the unit that suits it (`UNITS`): `said(0.08)` is "8 cm", `said(2300.0)` "2.3 km", `said(1.2e22)` "1.27 million ly". `read` takes words back: "12 m", "2.3km", "8" in the unit handed.
 
@@ -482,6 +483,18 @@ Read once, on first use, under a lock: a part built on a worker resolves its row
 Test: tests/core/types_unit.gd.
 
 Offers `rows`, `known`, `of`, `resolve`.
+
+## Used
+
+[`src/core/used.gd`](../src/core/used.gd), 75 lines.
+
+Used - one part of how a thing was made, as it is shown to a person: what it is called (`label`), a line, and the settings it was made with, each a row (`rows`, as a form draws one: `SchemaForm`) and what it stood at (`values`) - whoever set it, an agent or a hand. Parts of its own are `under` it, or worked out as it is opened (`more`), for a list too long to make at once.
+
+A row is the one its setting is changed by wherever it can be (`Crowd`, `Layouts`, data/forms/), so what is shown and what can be set never say two things. A setting that says nothing - unset, with no default - has no row (`set_row`).
+
+Drawn by `UsedList`. Test: tests/world/episode_used_unit.gd.
+
+Offers `set_row`, `say`, `opens`, `parts`, `says_nothing`, `plain`.
 
 ## WholeHash
 

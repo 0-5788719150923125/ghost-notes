@@ -45,6 +45,7 @@ from autodoc.checks import (
     check_one_form, check_removals, check_row_repeats, check_user_dir, check_layer_bounds, check_data_language,
     check_scene_language,
 )
+from autodoc.laws import check_laws, laws_source
 from autodoc.render import Pages, pages as page_specs
 from autodoc.wrap import check_width, files as wrap_files, wrap, wrap_settled
 from autodoc.data_layout import format_data
@@ -111,7 +112,9 @@ def main() -> int:
             warn(problem)
 
     classes = class_index()
+    check_laws(classes)
     sources = {
+        "laws": lambda: laws_source(),
         "shelves": lambda: shelves_source(classes),
         "design": lambda: design_source(classes),
         "components": lambda: components_source(s("components"), s("capabilities")),

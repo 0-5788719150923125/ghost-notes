@@ -644,7 +644,7 @@ func _toolbar() -> HBoxContainer:
 	_tool(bar, "left", "◀", "Move the entry picked one place earlier.", shift_entry.bind(-1))
 	_tool(bar, "right", "▶", "Move the entry picked one place later.", shift_entry.bind(1))
 	_tool(bar, "seed", "To the seed", ("Let the seed choose the scenes again. What is written here is kept: Restore… on the "
-		+ "Copies card brings it back."), to_seed)
+		+ "Episodes card brings it back."), to_seed)
 	_tool(bar, "undo", "↶", "Undo (Ctrl+Z)", undo)
 	_tool(bar, "redo", "↷", "Redo (Ctrl+Shift+Z)", redo)
 	var src := _tool(bar, "source", "Source", ("The whole storyboard as YAML: every key it has, the "

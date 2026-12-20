@@ -1,0 +1,12 @@
+{
+	"line": "The tower of a wind turbine and the house on top of it, no blades, its hub facing +z at 98 up and 4.5 forward, 100 high as made. Parts, made nearly white: body.",
+	"materials": {"body": {"kind": "metal", "color": "#c9cdd2", "color2": "#6f757c", "polish": 0.5, "wear": 0.12}},
+	"name": "a wind turbine's tower",
+	"thing": {"name": "wind turbine's tower",
+		"parts": [
+			{"shape": "lathe", "material": "body",
+				"profile": [[0.0, 0.0], [2.6, 0.0], [2.4, 10.0], [1.2, 96.0], [0.0, 97.0]], "at": [0.0, 0.0, 0.0],
+				"turn": [0.0, 0.0, 0.0], "sides": 14},
+			{"shape": "lathe", "material": "body",
+				"profile": [[0.0, 0.0], [1.6, 0.0], [1.9, 3.0], [1.8, 11.0], [0.0, 12.0]], "at": [0.0, 98.0, -7.5],
+				"turn": [90.0, 0.0, 0.0], "sides": 12}]}}

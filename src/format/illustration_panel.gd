@@ -42,6 +42,7 @@ const REF_THUMB := 44
 
 var _images: Array = []            # the pictures the note's words call for ([Manuscript.images] rows, pages captured)
 var _list: VBoxContainer
+var _rows: EntryList
 var _kind_row: HBoxContainer       # the style kind picker's row: shown once the note has a sketch to paint
 var _all: Button                   # Generate all: every picture with none yet
 var _delete_all: Button            # Delete all: every picture listed, every version, pressed twice
@@ -169,6 +170,7 @@ func _ready() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
 	add_child(_list)
+	_rows = EntryList.new(_list)
 	_refresh_refs()
 	_refresh()
 
@@ -247,23 +249,30 @@ func _show_live() -> void:
 func _refresh() -> void:
 	if _list == null:
 		return
-	var sig := "%d|%s|%s|%d" % [Illustrations.revision, Illustrations.current_signature("image"),
-		Illustrations.current_signature("sketch"), _images.size()]
+	var look := Illustrations.current_signature("image") + "|" + Illustrations.current_signature("sketch")
+	var sig := "%d|%s|%d" % [Illustrations.revision, look, _images.size()]
 	for im: Variant in _images:
 		sig += "|" + Illustrations.status(String(im["key"]))
 	_show_live()
 	if sig == _seen:
 		return
 	_seen = sig
-	_live.clear()
-	for c in _list.get_children():
-		c.queue_free()
-	for im: Variant in _images:
-		_list.add_child(_row(im))
+	var rows: Array[EntryList.Row] = []
+	for im: Dictionary in _images:
+		var key := String(im["key"])
+		if not Illustrations.status(key) in ["queued", "running"]:
+			_live.erase(key)
+		rows.append(EntryList.Row.new(key, [im, look, Illustrations.read_only(), Illustrations.status(key),
+			Illustrations.error_of(key), Illustrations.versions(key), Illustrations.current_index(key),
+				Illustrations.path_for(key),
+			Illustrations.is_stale(key), Illustrations.is_imported(key), Illustrations.is_flipped(key),
+			Illustrations.flipping(key)], _row.bind(im)))
 	if _images.is_empty():
-		var none := Controls.label("  (no image marks in the note's words - Edit lists them)", 11)
-		none.modulate = Color(1, 1, 1, 0.6)
-		_list.add_child(none)
+		rows.append(EntryList.Row.new("none", 0, func() -> Control:
+			var none := Controls.label("  (no image marks in the note's words - Edit lists them)", 11)
+			none.modulate = Color(1, 1, 1, 0.6)
+			return none))
+	_rows.show_rows(rows)
 	var n := Illustrations.busy()
 	_status.text = ("⏳  Painting %d…" % n) if n > 0 else ""
 	if not PageCapture.doing().is_empty():

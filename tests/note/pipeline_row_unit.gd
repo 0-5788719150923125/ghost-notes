@@ -6,7 +6,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   a unit of tests/note/note_units_check.gd (`-- --only=pipeline_row_unit`)
 ##
 ## A picture's status as the picture library says it becomes a row's state: ready is made (✓), stale where it was made
-## under another style, error is failed (✗), queued and running are themselves (◌), anything else not made (·). The
+## under another style, error is failed (✗), queued and running are themselves (an icon), anything else not made (·). The
 ## control: the library's own `ready` is no state of a row.
 
 

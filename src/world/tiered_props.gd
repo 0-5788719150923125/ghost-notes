@@ -38,9 +38,14 @@ const FEW := 60
 ## How many triangles a plain drawing is brought near.
 const PLAIN_MOST := 260
 ## A prop of more triangles than this is HEAVY: it is drawn whole only while it is seen large enough for them to be seen ([method
-## for_weight]), and its plain drawing, which then takes over nearer, keeps a tenth of them, up to [constant PLAIN_HEAVY].
+## for_weight]), and its plain drawing, which then takes over nearer, keeps a tenth of them, up to [constant PLAIN_HEAVY], and is itself handed over
+## sooner the more it keeps.
 const HEAVY := 1500
 const PLAIN_HEAVY := 2600
+## ...and fewer of it are drawn together ([method crowd_of]), never fewer than this: each square is a draw of its own.
+const CROWD_LEAST := 4
+## The most a thinned drawing is enlarged to be as large as the thing it stands for ([method reduced]).
+const FILLED_MOST := 1.35
 ## A surface of more triangles than this is drawn with fewer even whole ([method lighter]), its outline never moved by more than
 ## [constant MOVED] of its size.
 const DENSE := 2000
@@ -54,9 +59,21 @@ const OWN_UNIFORMS := ["seed", "dims", "apart"]
 const MASS_RINGS := 4
 const MASS_SIDES := 6
 ## ...how much of its size the dark middle of it is drawn at, and how large each spray of leaves over that is (a share of how far
-## the leaves reach there): every other side of every height has one, and the top ([method _spray]).
-const MASS_CORE := 0.74
+## the leaves reach there) where it has none of its own: every other side of every height has one, and the top ([method
+## Massed.over]).
+const MASS_CORE := 0.7
 const SPRAY := 0.78
+## How many of a crown's own sprays ([Crown]) its plain drawing and its far shape keep, each as much larger as there are fewer of
+## them - up to [constant SPRAY_MOST] of how tall the thing is - and how much of that they need, lying over each other; and the
+## least other faces such a plain drawing may keep of its leaves' dark middle, and of what holds them up.
+const PLAIN_SPRAYS := 72
+const SHAPE_SPRAYS := 16
+const SPRAY_COVERS := 0.62
+const SPRAY_MOST := 0.34
+const PLAIN_LEAFY := 160
+## What the dark middle behind sprays is colored by, plain and in the far shape (which shows more of it).
+const MIDDLE := Color(0.72, 0.72, 0.72)
+const MASS_MIDDLE := Color(0.88, 0.88, 0.88)
 ## The most light a joined face's color holds in its alpha (a face's own `glow` at the full).
 const LIT_MOST := 8.0
 ## How much of a surface's second color its average has, by the prop shader's kind (stone, wood) and texture (bricks to planks).
@@ -79,7 +96,9 @@ static func color_of(mat: ShaderMaterial) -> Color:
 
 
 ## Built prop [param built]'s faces, three points each, with a normal, a color and whose tint it takes a point: `{verts, normals,
-## colors, parts}` - 0 the copy's, else which of [param asked] (the parts colored apart), from 1.
+## colors, parts, leafy, sprays}` - 0 the copy's, else which of [param asked] (the parts colored apart), from 1. `leafy` is 1 for
+## a point of a mass of leaves, and `sprays` a crown's own ([Crown]), which are in none of the others: each `[foot, tip, half its
+## width, its normal, its color, its part, its own number]`.
 static func faces_of(built: Dictionary, asked: Array = []) -> Dictionary:
 	var of := PackedFloat32Array()
 	var by := {}
@@ -89,6 +108,7 @@ static func faces_of(built: Dictionary, asked: Array = []) -> Dictionary:
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var leafy := PackedByteArray()
+	var sprays: Array[Array] = []
 	for m: Dictionary in InstancedProps.meshes_of(built):
 		var mesh: Mesh = m["mesh"]
 		var xf: Transform3D = m["xform"]
@@ -106,36 +126,58 @@ static func faces_of(built: Dictionary, asked: Array = []) -> Dictionary:
 				else PackedVector3Array()
 			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array \
 				else PackedInt32Array()
-			# (a crown of leaves is its core alone, swelled to where its sprays stood: [Crown])
+			# (a crown of leaves is its core, and each of its sprays told apart: [Crown])
 			var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] is PackedVector2Array \
 				else PackedVector2Array()
-			var mids: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0] if arrays[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array \
-				else PackedFloat32Array()
 			var many := idx.size() if not idx.is_empty() else v.size()
+			var crowned: bool = (m["material"] as ShaderMaterial).get_shader_parameter("leafy") == true
+			var feet := PackedVector3Array()
+			var tips := PackedVector3Array()
 			for i in many:
 				var k := idx[i] if not idx.is_empty() else i
-				var tag := tags[k].x if k < tags.size() else 0.0
+				var tag := tags[k].x if crowned and k < tags.size() else 0.0
 				if tag >= Crown.SPRAY:
+					# (its two faces, one after the other: its foot and its tip are the middles of its ends)
+					if tags[k].y < 0.5:
+						feet.append(xf * v[k])
+					else:
+						tips.append(xf * v[k])
+					if feet.size() + tips.size() == 6:
+						sprays.append(_own_spray(feet, tips, (turn * n[k]).normalized(), c, slot, floorf(tag)))
+						feet.clear()
+						tips.clear()
 					continue
 				var core := tag >= Crown.CORE
-				var at := v[k]
-				if core and k * 4 + 2 < mids.size():
-					var mid := Vector3(mids[k * 4], mids[k * 4 + 1], mids[k * 4 + 2])
-					at = mid + (at - mid) * Crown.FAR_SWELL
 				leafy.append(1 if core or green else 0)
-				verts.append(xf * at)
+				verts.append(xf * v[k])
 				normals.append((turn * n[k]).normalized() if k < n.size() else Vector3.UP)
 				colors.append(c)
 				of.append(slot)
-	return {"verts": verts, "normals": normals, "colors": colors, "parts": of, "leafy": leafy}
+	return {"verts": verts, "normals": normals, "colors": colors, "parts": of, "leafy": leafy, "sprays": sprays}
+
+
+# A crown's spray of corners [param feet] and [param tips] (its two faces', three of one and three of the other) as [method
+# faces_of] tells it.
+static func _own_spray(feet: PackedVector3Array, tips: PackedVector3Array, n: Vector3, color: Color, part: float, own: float) \
+		-> Array:
+	var ends: Array[Vector3] = []
+	var wide := 0.0
+	for e: PackedVector3Array in [feet, tips]:
+		var a := e[0]
+		var b := a
+		for p in e:
+			b = p if p.distance_squared_to(a) > b.distance_squared_to(a) else b
+		ends.append((a + b) * 0.5)
+		wide = maxf(wide, a.distance_to(b) * 0.5)
+	return [ends[0], ends[1], wide, n, color, part, own]
 
 
 ## A mesh of those: its colors its CUSTOM0 and whose tint each takes its UV, a copy's instance color left free to carry tints.
 ##
-## Where [param leafy] marks a point it is of a mass of leaves, its UV's y 1: drawn broken as leaves are. [param sprays], where
-## there are any, is each point's place in a spray of them ([method _spray]).
+## Where [param leafy] marks a point it is of a mass of leaves, its UV's y 1: drawn broken as leaves are. [param sprays] and
+## [param twigs], where there are any, are each point's place on a spray of them and the way that lies ([method Massed.spray]).
 static func _mesh(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, parts: PackedFloat32Array,
-		leafy := PackedByteArray(), sprays := PackedFloat32Array()) -> ArrayMesh:
+		leafy := PackedByteArray(), sprays := PackedFloat32Array(), twigs := PackedFloat32Array()) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -154,11 +196,13 @@ static func _mesh(verts: PackedVector3Array, normals: PackedVector3Array, colors
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	if not sprays.is_empty():
 		arrays[Mesh.ARRAY_CUSTOM1] = sprays
+		arrays[Mesh.ARRAY_CUSTOM2] = twigs
 	var out := ArrayMesh.new()
 	if verts.size() >= 3:
 		var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 		if not sprays.is_empty():
 			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, flags])
 	return out
@@ -169,12 +213,48 @@ static func joined(f: Dictionary) -> ArrayMesh:
 	return _mesh(f["verts"], f["normals"], f["colors"], f["parts"], f.get("leafy", PackedByteArray()))
 
 
+## Faces [param f] as the `plain` drawing of a thing of [param weighs] triangles: joined, no more of them than are seen, and over
+## those [constant PLAIN_SPRAYS] of its crowns' own sprays, each turned to whoever looks.
+static func plain_of(f: Dictionary, weighs: int) -> ArrayMesh:
+	var own: Array = f.get("sprays", [])
+	var most := plain_most(weighs)
+	if own.is_empty():
+		return reduced(joined(f), most)
+	var m := Massed.new()
+	# (what holds the leaves up and the dark behind them are thinned apart, so neither is lost to the other)
+	for green: bool in [false, true]:
+		var some := _only(f, green)
+		if (some["verts"] as PackedVector3Array).is_empty():
+			continue
+		m.mesh_of(MadeOf.arrays(reduced(joined(some), maxi(most / 2, PLAIN_LEAFY)), 0), MIDDLE if green else Color.WHITE)
+	m.own_sprays(own, PLAIN_SPRAYS)
+	return m.mesh()
+
+
+# Those of faces [param f] that are of a mass of leaves, where [param green], or that are not.
+static func _only(f: Dictionary, green: bool) -> Dictionary:
+	var leafy: PackedByteArray = f["leafy"]
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var p := PackedFloat32Array()
+	var l := PackedByteArray()
+	for i in leafy.size():
+		if (leafy[i] != 0) == green:
+			v.append((f["verts"] as PackedVector3Array)[i])
+			n.append((f["normals"] as PackedVector3Array)[i])
+			c.append((f["colors"] as PackedColorArray)[i])
+			p.append((f["parts"] as PackedFloat32Array)[i])
+			l.append(leafy[i])
+	return {"verts": v, "normals": n, "colors": c, "parts": p, "leafy": l}
+
+
 ## Faces [param f] as a few about their outline: the `shape` drawing.
 static func shape_of(f: Dictionary) -> ArrayMesh:
 	var v: PackedVector3Array = f["verts"]
 	var colors: PackedColorArray = f["colors"]
 	var parts: PackedFloat32Array = f["parts"]
-	if _leaves_of(f) * 3 > v.size():
+	if _leaves_of(f) * 3 > v.size() or not (f.get("sprays", []) as Array).is_empty():
 		return _mass_of(f)
 	if v.size() <= FEW * 3:
 		return joined(f)
@@ -251,10 +331,17 @@ static func shape_of(f: Dictionary) -> ArrayMesh:
 ## The far shape of a thing mostly leaves, faces [param f]: how far out they reach at a few heights, in a few directions, round
 ## the middle of each - a treetop stays round and a fir a fir - on a trunk of a few faces where something holds them up.
 static func _mass_of(f: Dictionary) -> ArrayMesh:
-	var v: PackedVector3Array = f["verts"]
-	var leafy: PackedByteArray = f["leafy"]
-	var colors: PackedColorArray = f["colors"]
-	var parts: PackedFloat32Array = f["parts"]
+	var v: PackedVector3Array = (f["verts"] as PackedVector3Array).duplicate()
+	var leafy: PackedByteArray = (f["leafy"] as PackedByteArray).duplicate()
+	var colors: PackedColorArray = (f["colors"] as PackedColorArray).duplicate()
+	var parts: PackedFloat32Array = (f["parts"] as PackedFloat32Array).duplicate()
+	var own: Array = f.get("sprays", [])
+	# (a crown reaches as far as its sprays' tips)
+	for s: Array in own:
+		v.append(s[1])
+		leafy.append(1)
+		colors.append(s[4])
+		parts.append(s[5])
 	var low := INF
 	var high := -INF
 	var foot := INF
@@ -311,22 +398,15 @@ static func _mass_of(f: Dictionary) -> ArrayMesh:
 			ring.append(Vector3(mids[k].x + cos(a) * r, low + tall * (float(k) + 0.5) / float(MASS_RINGS), mids[k].y + sin(a)
 				* r))
 		rings.append(ring)
-	var out_v := PackedVector3Array()
-	var out_n := PackedVector3Array()
-	var out_c := PackedColorArray()
-	var out_p := PackedFloat32Array()
-	var out_l := PackedByteArray()
+	var m := Massed.new()
 	var whole_mid := Vector3(mids[MASS_RINGS / 2].x, low + tall * 0.45, mids[MASS_RINGS / 2].y)
 	var top := Vector3(mids[MASS_RINGS - 1].x, high, mids[MASS_RINGS - 1].y)
 	var under := Vector3(mids[0].x, low, mids[0].y)
 	var put := func(a: Vector3, b: Vector3, c: Vector3) -> void:
 		var tri := [a, b, c] if (b - a).cross(c - a).dot((a + b + c) / 3.0 - whole_mid) <= 0.0 else [a, c, b]
 		for p: Vector3 in tri:
-			out_v.append(whole_mid + (p - whole_mid) * MASS_CORE)
-			out_n.append((p - whole_mid).normalized())
-			out_c.append(tint)
-			out_p.append(of)
-			out_l.append(1)
+			m.point(whole_mid + (p - whole_mid) * MASS_CORE, (p - whole_mid).normalized(), tint
+				* (MASS_MIDDLE if not own.is_empty() else Color.WHITE), of, 1)
 	for s in MASS_SIDES:
 		var t := (s + 1) % MASS_SIDES
 		put.call(rings[0][s], rings[0][t], under)
@@ -344,39 +424,92 @@ static func _mass_of(f: Dictionary) -> ArrayMesh:
 			var q := [Vector3(cos(a) * r, foot, sin(a) * r), Vector3(cos(b) * r, foot, sin(b) * r),
 				Vector3(cos(b) * r, low + tall * 0.2, sin(b) * r), Vector3(cos(a) * r, low + tall * 0.2, sin(a) * r)]
 			for p: Vector3 in [q[0], q[1], q[2], q[0], q[2], q[3]]:
-				out_v.append(p)
-				out_n.append(n)
-				out_c.append(bark)
-				out_p.append(bark_of)
-				out_l.append(0)
-	var sprays := PackedFloat32Array()
-	sprays.resize(out_v.size() * 4)
+				m.point(p, n, bark, bark_of, 0)
+	if not own.is_empty():
+		m.own_sprays(own, SHAPE_SPRAYS)
+		return m.mesh()
 	for k in MASS_RINGS:
 		for s in MASS_SIDES:
 			if (s + k) % 2 == 0:
 				var at := rings[k][s]
 				var reach := maxf(Vector2(at.x - mids[k].x, at.z - mids[k].y).length(), tall * 0.12)
-				_spray(whole_mid.lerp(at, 0.7), reach * SPRAY, whole_mid, tint, of, out_v, out_n, out_c, out_p, out_l, sprays)
+				m.over(at, reach * SPRAY, whole_mid, tint, of)
 	var crown := (rings[MASS_RINGS - 1][0].distance_to(rings[MASS_RINGS - 1][MASS_SIDES / 2])) * 0.5
-	_spray(whole_mid.lerp(top, 0.72), maxf(crown, tall * 0.12) * SPRAY, whole_mid, tint, of, out_v, out_n, out_c, out_p, out_l,
-		sprays)
-	return _mesh(out_v, out_n, out_c, out_p, out_l, sprays)
+	m.over(top, maxf(crown, tall * 0.12) * SPRAY, whole_mid, tint, of)
+	return m.mesh()
 
 
-## A spray of leaves put at [param at], [param size] across its half: two faces all at one point, spread toward whoever looks by
-## the shader (far_prop.gdshader), which breaks their edge into leaves. [param sprays] takes each point's `(across, up, size, its
-## number)`; its UV's y is 2.
-static func _spray(at: Vector3, size: float, mid: Vector3, color: Color, part: float, v: PackedVector3Array,
-	n: PackedVector3Array,
-		c: PackedColorArray, p: PackedFloat32Array, l: PackedByteArray, sprays: PackedFloat32Array) -> void:
-	var own := float(sprays.size() / 4)
-	for q: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)]:
+## Points put together for a far drawing with sprays of leaves over it ([method TieredProps._mesh]'s lists).
+class Massed:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var p := PackedFloat32Array()
+	var l := PackedByteArray()
+	var on := PackedFloat32Array()       # a point's place on its spray (across, along), half the spray's width, its number
+	var twigs := PackedFloat32Array()    # ...and the way that lies and how long it is
+
+	func point(at: Vector3, normal: Vector3, color: Color, part: float, leafy: int) -> void:
 		v.append(at)
-		n.append((at - mid).normalized())
+		n.append(normal)
 		c.append(color)
 		p.append(part)
-		l.append(2)
-		sprays.append_array(PackedFloat32Array([q.x, q.y, size, own]))
+		l.append(leafy)
+
+	## Every point of a joined mesh's [param arrays] ([method TieredProps._mesh]), its colors by [param shade].
+	func mesh_of(arrays: Array, shade: Color) -> void:
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var own: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+		var told: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array \
+			else PackedInt32Array(range(at.size()))
+		for k in idx:
+			point(at[k], normals[k], Color(own[k * 4], own[k * 4 + 1], own[k * 4 + 2], own[k * 4 + 3]) * shade, told[k].x,
+				int(told[k].y))
+
+	## A spray from [param foot] to [param tip]: two faces all at one point, spread along its twig toward whoever looks by the
+	## shader (far_prop.gdshader), which cuts the leaves out of it. Its UV's y is 2.
+	func spray(foot: Vector3, tip: Vector3, wide: float, normal: Vector3, color: Color, part: float, own: float) -> void:
+		on.resize(v.size() * 4)
+		twigs.resize(v.size() * 4)
+		var twig := tip - foot
+		for q: Vector2 in [Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0)]:
+			point((foot + tip) * 0.5, normal, color, part, 2)
+			on.append_array(PackedFloat32Array([q.x * Crown.SHEET_ACROSS, q.y, wide, own]))
+			twigs.append_array(PackedFloat32Array([twig.x, twig.y, twig.z, 0.0]))
+
+	## One over a mass about [param mid] that has none of its own, its tip at [param at], [param reach] across its half.
+	func over(at: Vector3, reach: float, mid: Vector3, color: Color, part: float) -> void:
+		var out := (at - mid).normalized()
+		var twig := (out + Vector3.UP * 0.4).normalized() * reach * 2.2
+		spray(at - twig, at, reach, out, color, part, Crown.SPRAY + float(v.size() / 6 % int(Crown.OWN)))
+
+	## [param most] of a crown's own ([method TieredProps.faces_of]), the outermost of each run of them, their tips where they
+	## were and each as much larger as they are fewer, a fir's by how far out it is: small at its top, long at its foot.
+	func own_sprays(own: Array, most: int) -> void:
+		var box := AABB(own[0][1], Vector3.ZERO)
+		for s: Array in own:
+			box = box.expand(s[1])
+		var many := mini(most, own.size())
+		var by := maxf(sqrt(float(own.size()) / float(many)) * SPRAY_COVERS, 1.0)
+		for i in many:
+			var s: Array = own[int(float(i) * float(own.size()) / float(many))]
+			for k in range(int(float(i) * float(own.size()) / float(many)), int(float(i + 1) * float(own.size()) / float(many))):
+				s = own[k] if _out_by(own[k][1], box) > _out_by(s[1], box) else s
+			var twig: Vector3 = s[1] - s[0]
+			var larger := clampf(box.size[box.size.max_axis_index()] * SPRAY_MOST / maxf(twig.length(), 1e-6), 1.0, by)
+			if float(s[6]) >= Crown.NEEDLES:
+				larger *= lerpf(0.4, 1.25, clampf(_out_by(s[1], box) / maxf(box.size.x, box.size.z) * 2.0, 0.0, 1.0))
+			spray(s[1] - twig * larger, s[1], float(s[2]) * larger, s[3], s[4], s[5], s[6])
+
+	static func _out_by(at: Vector3, box: AABB) -> float:
+		return Vector2(at.x - box.get_center().x, at.z - box.get_center().z).length()
+
+	func mesh() -> ArrayMesh:
+		on.resize(v.size() * 4)
+		twigs.resize(v.size() * 4)
+		return TieredProps._mesh(v, n, c, p, l, on, twigs)
 
 
 ## How many of faces [param f]'s points are of a mass of leaves.
@@ -407,7 +540,9 @@ static func merged(meshes: Array[Dictionary]) -> Array[Dictionary]:
 	for k: Variant in groups:
 		var of: Array = groups[k]
 		var one: Dictionary = of[0] if of.size() == 1 else _as_one(of)
-		var slim := lighter(one["mesh"] as ArrayMesh)
+		# (a spray's sheet of leaves ([Crown]) can lose no corner)
+		var sheets: bool = (one["material"] as ShaderMaterial).get_shader_parameter("leafy") == true
+		var slim := one["mesh"] as ArrayMesh if sheets else lighter(one["mesh"] as ArrayMesh)
 		if slim != one["mesh"]:
 			one = one.duplicate()
 			one["mesh"] = slim
@@ -490,8 +625,14 @@ static func _as_one(of: Array) -> Dictionary:
 	return {"mesh": mesh, "material": mat, "xform": first["xform"], "name": first["name"]}
 
 
+## How many triangles the plain drawing of a thing of [param triangles] keeps ([method plain_of]).
+static func plain_most(triangles: int) -> int:
+	return clampi(triangles / 10, PLAIN_MOST, PLAIN_HEAVY)
+
+
 ## Tiers [param tiers] for a prop of [param triangles]: a heavy one's whole drawing handed over sooner, as its triangles grow
-## smaller than what is seen of them - four times as many, twice as large.
+## smaller than what is seen of them - four times as many, twice as large - and its plain one to its far shape by the same law,
+## as many more triangles as that keeps than a light one's.
 static func for_weight(tiers: Dictionary, triangles: int) -> Dictionary:
 	if triangles <= HEAVY:
 		return tiers
@@ -502,9 +643,18 @@ static func for_weight(tiers: Dictionary, triangles: int) -> Dictionary:
 		if String(row["draw"]) == "whole":
 			now = row.duplicate()
 			now["until"] = maxf(float(row["until"]), minf(float(row["until"]) * sqrt(float(triangles) / HEAVY), PLAIN_NEAREST))
+		elif String(row["draw"]) == "plain" and plain_most(triangles) > PLAIN_MOST:
+			now = row.duplicate()
+			now["until"] = float(row["until"]) * sqrt(float(plain_most(triangles)) / PLAIN_MOST)
 		draws.append(now)
 	out["draws"] = draws
 	return out
+
+
+## How many copies of a prop of [param triangles] may be together before they are cut apart, where [param crowd] of a light one may:
+## about as many triangles as those have, for all of a square is drawn as its nearest copy is.
+static func crowd_of(crowd: int, triangles: int) -> int:
+	return crowd if triangles <= HEAVY else maxi(roundi(float(crowd) * HEAVY / float(triangles)), mini(crowd, CROWD_LEAST))
 
 
 ## Joined faces [param mesh] with fewer of them, where they are many: what is seen a few dozen pixels tall needs no more than
@@ -528,10 +678,36 @@ static func reduced(mesh: ArrayMesh, most := PLAIN_MOST) -> ArrayMesh:
 	if idx.size() < 12:
 		return mesh
 	arrays[Mesh.ARRAY_INDEX] = idx
+	arrays[Mesh.ARRAY_VERTEX] = _filled_out(arrays[Mesh.ARRAY_VERTEX], idx)
 	var out := ArrayMesh.new()
 	var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 	MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, flags])
+	return out
+
+
+# Points [param v] with those [param idx] still uses as large together as all of them were: a thing covered in small separate
+# pieces (folds, scales, shingles) loses them whole as its faces are thinned, and what is left is what was under them. Only where
+# it is smaller two ways at least, and by no more than [constant FILLED_MOST]: a lost pole or arm is no reason to swell the rest.
+static func _filled_out(v: PackedVector3Array, idx: PackedInt32Array) -> PackedVector3Array:
+	var was := AABB(v[0], Vector3.ZERO)
+	for p in v:
+		was = was.expand(p)
+	var now := AABB(v[idx[0]], Vector3.ZERO)
+	for i in idx:
+		now = now.expand(v[i])
+	var by := Vector3.ONE
+	var less := 0
+	for a in 3:
+		if now.size[a] > 1e-6:
+			by[a] = was.size[a] / now.size[a]
+			less += int(by[a] > 1.04)
+	if less < 2 or by[by.max_axis_index()] > FILLED_MOST:
+		return v
+	var out := PackedVector3Array()
+	out.resize(v.size())
+	for i in v.size():
+		out[i] = was.position + (v[i] - now.position) * by
 	return out
 
 
@@ -727,8 +903,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	for k: String in ["plain", "shape"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = FAR_SHADER
-		(ways[k] as Array).append({"mesh": reduced(joined(faces), clampi(weighs / 10, PLAIN_MOST, PLAIN_HEAVY)) if k == "plain"
-			else shape_of(faces), "material": mat,
+		(ways[k] as Array).append({"mesh": plain_of(faces, weighs) if k == "plain" else shape_of(faces), "material": mat,
 			"xform": Transform3D.IDENTITY})
 	var asked := copies.parts.keys().slice(0, PARTS_MOST)
 	var blocks := float(tiers.get("blocks", 0.0))
@@ -748,15 +923,18 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	holder.set_meta("mats", mats)
 	holder.set_meta(HANDS, true)
 	# (cut in blocks, a camera goes anywhere among them)
-	var roam := float(tiers["roam"]) if blocks <= 0.0 else 1e6
+	if blocks > 0.0:
+		tiers = tiers.duplicate()
+		tiers["roam"] = 1e6
 	# (a square that is never seen as more than its last drawing is not worth cutting)
 	var last := (tiers["draws"] as Array).size() - 1
 	var near_by := float((tiers["draws"][maxi(last - 1, 0)] as Dictionary)["until"])
 	var parted: Array[InstancedProps.Copies] = []
 	for at: Vector3i in cut:
-		_parted(cut[at], built["size"], int(tiers["crowd"]), func(b: AABB, size: float) -> bool:
+		_parted(cut[at], built["size"], crowd_of(int(tiers["crowd"]), weighs), func(b: AABB, size: float) -> bool:
 			var c := b.get_center()
-			return Vector2(c.x, c.z).length() - roam - b.size.length() * 0.5 < WorldTiers.distance(size, near_by, lens), parted)
+			return WorldTiers.nearest(tiers, Vector2(c.x, c.z)) - b.size.length() * 0.5 \
+				< WorldTiers.distance(size, near_by, lens), parted)
 	for here in parted:
 		var fill := filled(here, built["size"])
 		var box: AABB = fill[0]
@@ -769,7 +947,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 			small = minf(small, its)
 		var mid := box.get_center()
 		# (the nearest a camera comes to the middle of it)
-		var nearest := maxf(Vector2(mid.x, mid.z).length() - roam, 0.0)
+		var nearest := WorldTiers.nearest(tiers, Vector2(mid.x, mid.z))
 		var begin := 0.0
 		# (worked once for all that draw the same copies the same way)
 		var far_told := PackedFloat32Array()
@@ -812,6 +990,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 				mmi.visibility_range_begin = begin
 				mmi.visibility_range_end = end if end < INF else 0.0
 				mmi.set_meta("way", String(row["draw"]))
+				mmi.set_meta(InstancedProps.WHICH, here.which)
 				holder.add_child(mmi)
 				if casts.is_empty() or not shadows or not bool(row["shadows"]) or j > 0:
 					continue
@@ -834,6 +1013,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 				shade.visibility_range_begin = begin
 				shade.visibility_range_end = mmi.visibility_range_end
 				shade.set_meta("casts", true)
+				shade.set_meta(InstancedProps.WHICH, here.which)
 				holder.add_child(shade)
 			begin = maxf(WorldTiers.distance(small, float(row["until"]), lens) * (1.0 - band) - half, 0.0)
 	return holder

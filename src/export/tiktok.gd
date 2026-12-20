@@ -74,7 +74,7 @@ static var chunk := CHUNK
 ## Seconds per step of the wait between failures, and between asking how a sent video stands; a test shortens them.
 static var backoff_unit := 1.0
 static var status_every := 5.0
-## How the consent page is opened: the system browser, unless a test plays the browser.
+## How the consent page is opened: ghost's browser ([Browsing]), unless a test plays the browser.
 static var open_url: Callable = Callable()
 
 ## "" | "signing_in" | "uploading" | "processing" | "filling" (TikTok's page, until it is the author's): a change is work begun or
@@ -392,6 +392,11 @@ func page_waiting() -> bool:
 ## Is the author signing in there, in a window that waits for them to close it?
 func page_signing() -> bool:
 	return _page != null and _page.signing()
+
+
+## Does it wait for the author to close a browser window of theirs?
+func page_held_up() -> bool:
+	return _page != null and _page.held_up()
 
 
 ## Open it for the author to sign in: "" once they have, else why not.
@@ -824,7 +829,7 @@ static func _json_headers(token: String) -> PackedStringArray:
 
 func _send(url: String, headers: PackedStringArray, method: HTTPClient.Method, body: PackedByteArray,
 		timeout: float) -> Dictionary:
-	return await OAuth.send(self, url, headers, method, body, timeout)
+	return await WebAsk.send(self, url, headers, method, body, timeout)
 
 
 # --- text ----------------------------------------------------------------------------------------

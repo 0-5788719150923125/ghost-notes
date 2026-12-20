@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name CopyEditor
 
-## CopyEditor - one copy beside a note ([NoteCopies]) written in the Copies editor, a tab of its own beside the note's words
+## CopyEditor - one copy beside a note ([NoteCopies]) written in the Episodes editor, a tab of its own beside the note's words
 ## ([ScriptWriter]): its file as it is, whole, in a text box of its own - so a copy edited never touches what the reading listens
 ## to. Find (Ctrl+F) and its versions from the history ([TextVersions]) as the note's words have, the marks for how it is read
 ## beside it ([MarkPalette], none for Notes).

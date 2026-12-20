@@ -23,6 +23,10 @@ class_name Subprocess
 ##    started with the first child and bound by `setpriv --pdeathsig TERM`: it sweeps when ghost dies, however
 ##    it dies (the editor's Stop is a SIGKILL). On Windows [method terminate] takes the tree (`taskkill /T`).
 ##
+## ONE MAY BE HANDED TO ANOTHER GHOST (Linux): a child started `kept` ([method start_redirected]) has no pact, the mark alone, and
+## [method hand] gives it to the ghost that takes this one's place, which takes it by its word ([method adopt]). Whose a word is
+## now lies in a file by its name ([member handed_dir]); no sweep of the one before takes what is another's.
+##
 ## The pact is per-thread: PR_SET_PDEATHSIG fires when the parent thread exits, so a child must be started from
 ## a thread that lives as long as the app (the main thread). Do not call `start()` from a WorkerThreadPool task;
 ## use [method start_detached] there. The guardian starts only on the main thread.
@@ -52,6 +56,12 @@ static var _marks := {}
 static var _guardian := 0
 ## Sweeps started and not yet seen to exit, collected so none is left a zombie.
 static var _sweepers: Array[int] = []
+## The children with no pact, which may be handed on: pid -> true.
+static var _kept := {}
+## The children another ghost started, taken over: pid -> true. Not this process's own, so /proc says when one is gone.
+static var _adopted := {}
+## Where it is said whose a handed word is: a file by its name, holding the owner's pid.
+static var handed_dir := "user://cache/handed"
 ## Programs already reported missing, so a per-frame caller complains once, not 60x/s.
 static var _warned := {}
 ## pid -> {threads, exited_ms}: the reader threads behind a [method start_logged] child. [method alive] stays
@@ -139,15 +149,24 @@ const _MARK_LAUNCHER := r'GHOST_RUN="$1"; export GHOST_RUN; if [ -n "$2" ]; then
 ## The folder whose `zenity` prints an engine alert where a dialog would wait for a click (its header): first on every child's
 ## PATH, so a Godot child - a render under xvfb, where nobody can click - never waits on one ([method _no_dialogs]).
 const NO_DIALOGS := "res://scripts/no_dialogs"
-## `sweep PATTERN` SIGKILLs every process whose `GHOST_RUN` holds a word matching PATTERN (an extended regex),
-## pass after pass until one finds nothing, so what forks while a pass runs is taken by the next. A zombie's
-## environ reads empty, so the dead are never matched again. The sweeping shell carries ghost's own words,
-## never one of its children's, so it is never its own target.
-const _SWEEP := r'''sweep() {
+## `sweep PATTERN` SIGKILLs every process whose `GHOST_RUN` holds a word matching PATTERN (an extended regex), pass after pass
+## until one finds nothing, so what forks while a pass runs is taken by the next. A zombie's environ reads empty, so the dead are
+## never matched again. The sweeping shell carries ghost's own words, never one of its children's, so it is never its own target.
+## $2 and $3, where they are said, are [member handed_dir] and the sweeping ghost's pid: what was handed to another is passed
+## over.
+const _SWEEP := r'''others() {
+	[ -n "$2" ] || return 1
+	for w in $(tr '\0' '\n' < "$1" 2>/dev/null | sed -n 's/^GHOST_RUN=//p'); do
+		[ -e "$2/$w" ] && [ "$(cat "$2/$w")" != "$3" ] && return 0
+	done
+	return 1
+}
+sweep() {
 	n=0
 	while [ "$n" -lt 10 ]; do
 		hit=
 		for f in $(grep -lszE "^GHOST_RUN=(.* )?$1( |\$)" /proc/[0-9]*/environ); do
+			others "$f" "$2" "$3" && continue
 			k="${f#/proc/}"
 			kill -KILL "${k%/environ}" 2>/dev/null && hit=1
 		done
@@ -158,9 +177,10 @@ const _SWEEP := r'''sweep() {
 exec </dev/null >/dev/null 2>&1
 '''
 ## One sweep, now.
-const _SWEEP_NOW := r'sweep "$1"'
-## The guardian: wait for the TERM its pact sends when ghost dies (a trapped signal ends `wait`), then sweep.
-const _GUARD := r'''trap 'sweep "$1"; kill "$s" 2>/dev/null; exit 0' TERM HUP INT
+const _SWEEP_NOW := r'sweep "$1" "$2" "$3"'
+## The guardian: wait for the TERM its pact sends when ghost dies (a trapped signal ends `wait`), then sweep. It is sent one as
+## each thread of ghost's ends: the first is heeded, and no later one cuts the sweep short.
+const _GUARD := r'''trap 'trap "" TERM HUP INT; sweep "$1" "$2" "$3"; kill "$s" 2>/dev/null; exit 0' TERM HUP INT
 while :; do sleep 3600 & s=$!; wait "$s"; done
 '''
 
@@ -171,9 +191,11 @@ while :; do sleep 3600 & s=$!; wait "$s"; done
 ## What the child says lands in the app's log, line by line, as `[tag] line` (stderr through printerr), so it
 ## reaches the console (`>_`) and the feedback record even where no terminal exists. The child's stdin is a
 ## pipe nobody writes, as in [method start_logged].
-static func start(path: String, args: PackedStringArray, tag := "") -> int:
+##
+## One started [param kept] has no pact, where this ghost's end is still the child's by its mark: it may be handed on.
+static func start(path: String, args: PackedStringArray, tag := "", kept := false) -> int:
 	_sweep_pumps()
-	var info := start_with_pipe(path, args, tag)
+	var info := _start_with_pipe(path, args, tag, kept)
 	if info.is_empty():
 		return -1
 	return _attach_pumps(info, null, "[%s] " % (tag if tag != "" else path.get_file()))
@@ -213,7 +235,7 @@ class Piped:
 	var stderr: FileAccess = null
 
 
-static func _start_with_pipe(path: String, args: PackedStringArray, tag: String) -> Dictionary:
+static func _start_with_pipe(path: String, args: PackedStringArray, tag: String, kept := false) -> Dictionary:
 	var prog := _program(path)
 	if prog.is_empty():
 		return {}
@@ -225,7 +247,9 @@ static func _start_with_pipe(path: String, args: PackedStringArray, tag: String)
 	argv.append_array(args)
 	var bin := _pact_bin()
 	var info := {}
-	if bin == "-":
+	# (only a guardian that is there stands in for the pact)
+	var unbound := kept and _guardian > 0 and not word.is_empty()
+	if bin == "-" or unbound:
 		info = OS.execute_with_pipe(argv[0], argv.slice(1))
 	else:
 		var full := PackedStringArray(["--pdeathsig", "KILL", "--"])
@@ -234,6 +258,8 @@ static func _start_with_pipe(path: String, args: PackedStringArray, tag: String)
 	var pid := int(info.get("pid", -1))
 	if pid > 0:
 		_tracked[pid] = tag if tag != "" else path.get_file()
+		if unbound:
+			_kept[pid] = true
 		if not word.is_empty():
 			_marks[pid] = word
 		WorkWatch.moved()
@@ -264,10 +290,16 @@ static func _guard() -> void:
 	if _guardian != 0 or OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return
 	_guardian = -1
+	_guardian = _guard_over(_every_word())
+
+
+# A guardian over every word matching [param pattern]: its pid, -1 where none can be had.
+static func _guard_over(pattern: String) -> int:
 	var bin := _pact_bin()
-	if bin != "-":
-		_guardian = OS.create_process(bin, PackedStringArray(["--pdeathsig", "TERM", "--", _SH, "-c",
-			_SWEEP + _GUARD, "sh", _every_word()]))
+	if bin == "-":
+		return -1
+	return OS.create_process(bin, PackedStringArray(["--pdeathsig", "TERM", "--", _SH, "-c",
+		_SWEEP + _GUARD, "sh", pattern, ProjectSettings.globalize_path(handed_dir), str(OS.get_process_id())]))
 
 
 # The pattern for every word of this ghost.
@@ -279,7 +311,8 @@ static func _every_word() -> String:
 # it has finished (a child started after that is never its target), judged from /proc: `waitpid` here would race
 # the engine's own reaping at shutdown (see [method reap_all]).
 static func _sweep(pattern: String, wait := false) -> void:
-	var pid := OS.create_process(_SH, PackedStringArray(["-c", _SWEEP + _SWEEP_NOW, "sh", pattern]))
+	var pid := OS.create_process(_SH, PackedStringArray(["-c", _SWEEP + _SWEEP_NOW, "sh", pattern,
+		ProjectSettings.globalize_path(handed_dir), str(OS.get_process_id())]))
 	if pid <= 0:
 		return
 	_sweepers.append(pid)
@@ -307,7 +340,7 @@ static func pact_prefix() -> PackedStringArray:
 
 
 ## Start a program that is supposed to outlive the app. Not tracked, not bound, not marked; the call site must
-## say why in a comment. The app has none; the tests' controls do.
+## say why in a comment ([Browsing]'s window does).
 static func start_detached(path: String, args: PackedStringArray) -> int:
 	var prog := _program(path)
 	return OS.create_process(prog, args) if not prog.is_empty() else -1
@@ -351,6 +384,7 @@ static func _attach_pumps(info: Dictionary, sink: FileAccess, echo: String) -> i
 ##   stdin - a file whose bytes are the child's whole stdin ("" = empty, closed at once)
 ##   out, err - where stdout and stderr go; must be two different files
 ##   env   - `{NAME: value}` set for this child alone, over what it inherits from this process
+##   kept  - true for one that may be handed to the ghost that takes this one's place ([method hand])
 ## Registered, bound and marked like [method start]. Returns the pid, <= 0 on failure.
 ##
 ## On Linux and macOS the pid is the program's own (`sh` execs it). On Windows it is the
@@ -388,7 +422,7 @@ static func start_redirected(path: String, args: PackedStringArray, io: Dictiona
 			full.append("%s=%s" % [String(k), String(env[k])])
 		full.append(prog)
 		full.append_array(args)
-	return start(shell, full, tag if tag != "" else path.get_file())
+	return start(shell, full, tag if tag != "" else path.get_file(), bool(io.get("kept", false)))
 
 
 ## Kill `pid` and everything it started: on Linux every process carrying its word (see the class doc), on Windows
@@ -453,8 +487,9 @@ static func _program(path: String) -> String:
 static func alive(pid: int) -> bool:
 	if pid <= 0 or not _tracked.has(pid):
 		return false
-	if OS.is_process_running(pid) or _draining(pid):
+	if (not _exited(pid)) if _adopted.has(pid) else (OS.is_process_running(pid) or _draining(pid)):
 		return true
+	_gone(pid)
 	_tracked.erase(pid)
 	_marks.erase(pid)
 	WorkWatch.moved()
@@ -474,6 +509,8 @@ static func stop(pid: int) -> bool:
 	if pid <= 0 or not _tracked.has(pid):
 		return false
 	terminate(pid)
+	_kept.erase(pid)
+	_adopted.erase(pid)
 	_tracked.erase(pid)
 	_release_pumps(pid)
 	WorkWatch.moved()
@@ -503,6 +540,72 @@ static func forget(pid: int) -> void:
 	_marks.erase(pid)
 
 
+# --- one ghost's child handed to another ----------------------------------------------------------
+
+## Whether [param pid] runs and may be handed on ([method hand]).
+static func can_hand(pid: int) -> bool:
+	return (_kept.has(pid) or _adopted.has(pid)) and _marks.has(pid) and alive(pid)
+
+
+## Child [param pid] is process [param to]'s from now on: it goes on as this one closes. Its word, which that one takes it by
+## ([method adopt]); "" where it cannot be.
+static func hand(pid: int, to: int) -> String:
+	if not can_hand(pid):
+		return ""
+	var word := String(_marks[pid])
+	if not Files.write_text(handed_dir.path_join(word), str(to)).is_empty():
+		return ""
+	_tracked.erase(pid)
+	_marks.erase(pid)
+	_kept.erase(pid)
+	_adopted.erase(pid)
+	_release_pumps(pid)
+	return word
+
+
+## Child [param pid] of the ghost before this one, handed over under [param word], is this one's: asked about, stopped and ended
+## with this one as its own are. One that has ended meanwhile is not alive. Whether it was this process's to take.
+static func adopt(pid: int, word: String, tag := "") -> bool:
+	if pid <= 0 or word.is_empty() or FileAccess.get_file_as_string(handed_dir.path_join(word)) != str(OS.get_process_id()):
+		return false
+	# (a number given again to some other program is not it)
+	_marks[pid] = word
+	_adopted[pid] = true
+	if not _exited(pid) and _environ_has(pid, word):
+		_tracked[pid] = tag
+		_guard_over(word.replace(".", "\\."))
+	else:
+		_gone(pid)
+		_marks.erase(pid)
+	return true
+
+
+static func _environ_has(pid: int, word: String) -> bool:
+	var f := FileAccess.open("/proc/%d/environ" % pid, FileAccess.READ)
+	if f == null:
+		return false
+	var bytes := PackedByteArray()
+	while true:
+		var part := f.get_buffer(4096)
+		if part.is_empty():
+			break
+		bytes.append_array(part)
+	for i in bytes.size():
+		if bytes[i] == 0:
+			bytes[i] = 10
+	for line in bytes.get_string_from_ascii().split("\n"):
+		if line.begins_with(MARK + "="):
+			return word in line.trim_prefix(MARK + "=").split(" ")
+	return false
+
+
+# What was kept of a handed child is put away as it ends.
+static func _gone(pid: int) -> void:
+	_kept.erase(pid)
+	if _adopted.erase(pid):
+		Files.remove(handed_dir.path_join(String(_marks.get(pid, "none"))))
+
+
 ## Kill every child still registered, then sweep everything carrying this ghost's mark (see the class doc).
 ## Called from `Boot` when the app closes; safe to call more than once.
 ## It does not call `OS.is_process_running` first: at shutdown Godot reaps its own children on another path, and
@@ -519,6 +622,9 @@ static func reap_all() -> int:
 	if n > 0:
 		print("ghost: stopped %d background process(es) on exit: %s"
 			% [n, ", ".join(PackedStringArray(_tracked.values()))])
+	for pid: int in _adopted.keys():
+		_sweep(String(_marks.get(pid, "none")).replace(".", "\\."), true)
+		_gone(pid)
 	_tracked.clear()
 	_marks.clear()
 	# What they started, and what children that already ended left running.

@@ -60,6 +60,7 @@ var _things := Things.new()   # what the note sets of its own facets, shared by 
 var _sound: SoundCard
 # the Cartoon card, by what it answers (its class named here would compile it with every note)
 var _cartoon: Object = null
+var _video: VideoCard
 var _pipeline: PipelineCard
 var _format: FormatCard
 var _story: NoteStoryboard
@@ -81,7 +82,7 @@ func _ready() -> void:
 		and FileAccess.file_exists(path) else ""
 	_attached = Components.attached_of(_blocks, words)
 	var has_song := _attached.has("sound")
-	var has_show := _attached.has("format") or _attached.has("cartoon")
+	var has_show := _attached.has("format") or _attached.has("cartoon") or _attached.has("video")
 	#Nothing to render without a show: a plain note, or a song with no format yet, has no ⤓ (released on the
 	#way out, keyed - see Chrome._export_claims)
 	var ch := Chrome.of(self)
@@ -97,7 +98,7 @@ func _ready() -> void:
 	_build_header(box)
 	_panel.add_component_row(func() -> Array: return _attached, _attach)
 	_panel.card_prefix = SECTION
-	var script_card: VBoxContainer = _panel.add_card("copies", "Copies", &"paper")
+	var script_card: VBoxContainer = _panel.add_card("copies", "Episodes", &"producer")
 	#The note's own file, from the first frame: the source is pointed at it before it is bound
 	Settings.write(SECTION, "doc_path", path)
 	Settings.write(SECTION, "sync", not path.is_empty())
@@ -124,7 +125,7 @@ func _ready() -> void:
 	var standing := Components.standing(_attached)
 	var with := {"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
 		"attached": standing,
-		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": _attached.has("format"),
+		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": has_show, "clock_by": _clock_by(),
 		"begin_stream": begin_stream, "end_stream": end_stream, "live": live, "away": away, "song_of": NoteSong.of_title,
 			"things": _things,
 			"copies": _writer,
@@ -151,6 +152,9 @@ func _ready() -> void:
 	if _sound != null:
 		_sound.chosen.connect(_choose_song)
 		_sound.baked.connect(_sound_made)
+	_video = _cards.get("video") as VideoCard
+	if _video != null:
+		_video.made.connect(_sound_made)
 	# a cartoon's storyboard written anew opens the note again around it, its silent track as long as it now is
 	if _cartoon != null and _cartoon.has_signal("made"):
 		_cartoon.connect("made", _sound_made)
@@ -158,7 +162,7 @@ func _ready() -> void:
 	for key: Variant in _cards:
 		if (_cards[key] as Object).has_method("pipeline"):
 			if _pipeline == null:
-				_pipeline = PipelineCard.new(SECTION)
+				_pipeline = PipelineCard.new()
 				_pipeline.put_on(_panel)
 			var section: PipelineSection = (_cards[key] as Object).call("pipeline")
 			if section != null:
@@ -202,8 +206,17 @@ func _ready() -> void:
 	# a silent cartoon is timed by its storyboard: a silent track as long as it ([CartoonCard])
 	elif not has_song and _cartoon != null and bool(_cartoon.call("ready_to_play")) and begin_song.is_valid():
 		begin_song.call(String(_cartoon.call("playable")), show_plan())
+	# ...and with neither, by its first video, its own sound the show's ([VideoCard])
+	elif _video != null and _video.ready_to_play() and begin_song.is_valid():
+		begin_song.call(_video.playable(), show_plan())
 	up = true
 	came_up.emit()
+
+
+# What times the note other than a video of its: a song or what its blocks name, "" for nothing.
+func _clock_by() -> String:
+	var other := SoundCard.clock_elsewhere(_blocks)
+	return other if not other.is_empty() else "Sound" if not SoundCard.songs_in(_blocks).is_empty() else ""
 
 
 # The note's words in the editor and its blocks in their cards, a card at a time where the panel is built over frames.
@@ -268,7 +281,7 @@ func _note(msg: String) -> void:
 ## What the note's show is, for main ([method main._attach_show]): whether it has a Format (`picture`) and
 ## the storyboard it walks - {} where the note has none or has written nothing in it.
 func show_plan() -> Dictionary:
-	var plan := {"picture": _format != null or _cartoon != null, "board": {}, "source": ""}
+	var plan := {"picture": _format != null or _cartoon != null or _video != null, "board": {}, "source": ""}
 	if _story != null:
 		plan.merge(_story.plan(), true)
 	return plan
@@ -346,11 +359,19 @@ func _sound_made(_mix: String) -> void:
 ## The song this note's export renders, and whether there is one ([SoundCard.export_song]; [member
 ## Exporter.take_provider]).
 func export_song() -> String:
+	if _video != null and _video.ready_to_play():
+		return _video.playable()
 	return String(await _sound.export_song()) if _sound != null and is_instance_valid(_sound) else ""
 
 
 func can_export_song() -> bool:
-	return _sound != null and is_instance_valid(_sound) and _sound.can_export_song()
+	return (_video != null and _video.ready_to_play()) \
+		or (_sound != null and is_instance_valid(_sound) and _sound.can_export_song())
+
+
+## Why an export of this note may not be made yet ([method PipelineCard.export_blocked]): "" where nothing holds it back.
+func export_blocked() -> String:
+	return _pipeline.export_blocked() if _pipeline != null else ""
 
 
 ## Whether the note has a Sound, whose song an export takes.

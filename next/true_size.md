@@ -1,6 +1,6 @@
 # True size
 
-**Status.** Places and what is in the air are true, stored in meters and shown in the unit that suits them. Rising High's ten places name their scale (below). A prop is drawn in centimeters and says how much one of them truly is (`unit`), and is shown at its true size.
+**Status.** Places and what is in the air are true, stored in meters and shown in the unit that suits them. Falling High's places name their scale (below). A prop is drawn in centimeters and says how much one of them truly is (`unit`), and is shown at its true size.
 
 **Next.** Nothing until a show needs it (Left).
 

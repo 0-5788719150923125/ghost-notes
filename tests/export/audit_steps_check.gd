@@ -5,7 +5,7 @@ extends "res://tests/check_case.gd"
 ## - an episode with no audit yet: its row says so, and Generate would run one (control: while an export is held back its row says
 ##   what for and Generate passes it by; with no take, it waits for the take);
 ## - an audit written: its row made, saying how many it found of which rule, and a row for each finding, worst first, each Found
-##   (out of the count) with a ▶ that goes a moment before it began (control: a clean audit has no finding rows and says clean);
+##   (counted to look at) with a ▶ that goes a moment before it began (control: a clean audit has no finding rows and says clean);
 ## - stale once a file it was made from holds something else, and not where one is written again as it was (the control);
 ## - an audit that stopped short says where it stopped, and Generate runs it again;
 ## - the run's words are the export's render headless, nothing recorded: `--audit-run`, its findings file, frames counted, and its
@@ -75,8 +75,8 @@ func _run() -> void:
 		and made.said.contains("At the eye") and not _section(a).missing(),
 		"an audit written: its row made, saying what it found (%s)" % made.said)
 	_ok(rows.size() == 3 and first != null and first.label == "Through" and first.state == "found"
-		and not PipelineRow.counted(first.state) and first.go.contains("2:17") and first.make.is_valid(),
-		"a row for each finding, worst first, Found and out of the count, its ▶ going a moment before it began (%s: %s; %s)"
+		and PipelineRow.tally(first.state) == "look" and first.go.contains("2:17") and first.make.is_valid(),
+		"a row for each finding, worst first, Found and counted to look at, its ▶ going a moment before it began (%s: %s; %s)"
 			% [first.label if first != null else "-", first.said if first != null else "-", first.go if first != null else "-"])
 	# what moves nothing
 	Files.write_text(dir.path_join("plan.json"), "{\"episode_title\": \"Another\"}")

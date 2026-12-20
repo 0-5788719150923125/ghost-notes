@@ -167,6 +167,10 @@ func _read() -> void:
 	var kept: Array = [{"name": "A", "only": 7}, {"name": "B"}, {"name": "C", "only": 8}]
 	_ok(SmallAgent.in_use(SmallAgent.in_use(kept), 7).size() == 2 and SmallAgent.in_use(kept, 8).size() == 2,
 		"one kept for an episode flies in it, handed on by a card that names none (control: in another's it does not)")
+	var many: Array = range(20).map(func(i: int) -> Dictionary: return {"name": "D%d" % i, "only": 7 if i < 10 else 8})
+	_ok(SmallAgent.clean_list(many).size() == 2 * SmallAgent.MOST and not SmallAgent.room(SmallAgent.clean_list(many), 7)
+		and SmallAgent.room(SmallAgent.clean_list(many), 9) and not SmallAgent.room(SmallAgent.clean_list(many)),
+		"each episode has room for %d of its own (control: none more there, nor one for every episode)" % SmallAgent.MOST)
 	var written := MiniYaml.parse("agents:\n  writer:\n    agent: claude\n  small:\n    - name: Dragon\n      seed: 638567\n"
 		+ "      color: \"#f2b631\"\n      mane_color: \"#d8322b\"\n    - name: Dragon 2\n      seed: 893527\n")["data"] as Dictionary
 	var read := SmallAgent.list_of(written)

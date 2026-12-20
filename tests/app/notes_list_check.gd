@@ -29,7 +29,7 @@ extends Node
 ##   background programs, mode node).
 ## - A show of cards starts with a brief: attaching Cards to a note with no words fills it with the bundled
 ##   starter, and the Cards workspace opens showing it.
-## - Save… takes the note with it: the Copies card has Save… and a [SaveMark], the editor window has no such
+## - Save… takes the note with it: the Episodes card has Save… and a [SaveMark], the editor window has no such
 ##   button, and Save… asks for a file every time. Saved elsewhere, the note is that file for main, the shell and
 ##   the list; the one Ghost Notes kept goes (`discard`); left and opened again it is still that file, with
 ##   the words typed before and after; and what was made for it (a letter's sketches and its steps' work, in
@@ -85,11 +85,11 @@ func _run() -> void:
 
 # --- a title names the file ----------------------------------------------------------------------
 
-## The Copies card: its words' first lines, a click from the editor, and a Title that renames a file named
+## The Episodes card: its words' first lines, a click from the editor, and a Title that renames a file named
 ## after it, the note followed everywhere. Control: a file under a name of its own keeps it when its title
 ## changes.
 func _check_title_renames() -> void:
-	print("-- the Copies card, and a title that names its file")
+	print("-- the Episodes card, and a title that names its file")
 	var named := NoteStore.create("Plan", "Words for the plan.\n")
 	App.open(_main, named)
 	await _frames(12)
@@ -98,7 +98,7 @@ func _check_title_renames() -> void:
 		_ok(false, "the note opens on its panel")
 		return
 	var body: Array = panel._panel.cards().filter(func(c: Card) -> bool: return c.key.ends_with(".copies"))
-	_ok(body.size() == 1 and (body[0] as Card).title == "Copies", "its words are on a card called Copies (%s)"
+	_ok(body.size() == 1 and (body[0] as Card).title == "Episodes", "its words are on a card called Episodes (%s)"
 		% str(panel._panel.cards().map(func(c: Card) -> String: return c.key)))
 	panel._writer._refresh()        # (recounted 0.4 s after the words change, as the card does)
 	_ok(panel._writer._preview.text.begins_with("Words for the plan."), "which shows their first lines (%s)"
@@ -379,8 +379,8 @@ func _check_round_trip() -> void:
 		var before := NoteStore.blocks_of(note)
 		var x := _detach_button(panel, "Sound")
 		_ok(x != null and not x.disabled, "the Sound card has an ×")
-		_ok(_has_card(panel, "Copies") and _detach_button(panel, "Copies") == null,
-			"...and the Copies card has none: the words are the note")
+		_ok(_has_card(panel, "Episodes") and _detach_button(panel, "Episodes") == null,
+			"...and the Episodes card has none: the words are the note")
 		if x != null:
 			x.pressed.emit()
 			await _frames(3)
@@ -431,7 +431,7 @@ func _check_round_trip() -> void:
 				"...and the note reopened as a reading of itself")
 			if reading != null:
 				var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
-				_ok(titles == ["Copies", "Voice"],
+				_ok(titles == ["Episodes", "Voice"],
 					"a voice alone: its words and its voice, and no picture until one is attached (%s)" % str(titles))
 				_ok(not bool(reading.show_plan()["picture"]), "...so its reading puts no stage up")
 				# The real way in: a panel built in the tree, which the panel tests' are not
@@ -531,14 +531,14 @@ func _check_new_card_starter() -> void:
 		"the Cards workspace opens, and Edit shows the starter brief")
 	if editor != null:
 		var titles: Array = (editor._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
-		_ok(titles.has("Copies") and not titles.has("Episodes") and titles.has("Voice") and titles.has("Format")
+		_ok(titles.has("Episodes") and not titles.has("Show") and titles.has("Voice") and titles.has("Format")
 			and editor._writer.is_ancestor_of(editor._block_cards["table"]),
-			"its cards are the show's: its episodes on the Copies card, and the Voice and the Format it brings (%s)"
+			"its cards are the show's: its episodes on the Episodes card, and the Voice and the Format it brings (%s)"
 				% str(titles))
 		_ok(bool(editor.show_plan()["picture"]), "...and the table is what it is seen in")
 
 
-## Save… on the Copies card, from the Cards note the last check left open.
+## Save… on the Episodes card, from the Cards note the last check left open.
 func _check_save_moves_the_note() -> void:
 	print("-- Save… takes the note with it")
 	var ch: Chrome = _main._chrome
@@ -552,7 +552,7 @@ func _check_save_moves_the_note() -> void:
 	var writer: ScriptWriter = editor._writer
 	_ok(writer._save_btn.visible and writer._save_btn.text == "Save…" and writer._open_btn.visible
 		and writer._open_btn.get_index() < writer._save_btn.get_index() and not writer._clear_btn.visible,
-		"the Copies card has Open… and Save… (and, in a note, no Clear)")
+		"the Episodes card has Open… and Save… (and, in a note, no Clear)")
 	_ok(writer.save_mark != null and writer.save_mark.state() == "saved" and writer.copies.own.file().get_file()
 		== old.get_file(),
 		"...and a mark beside the file's name (%s)" % writer.copies.own.file())
@@ -653,7 +653,7 @@ func _check_save_moves_the_note() -> void:
 		NoteStore.remove(p)
 
 
-## Open… on the Copies card, from the Cards note [param from] the check above ends in.
+## Open… on the Episodes card, from the Cards note [param from] the check above ends in.
 func _check_open_from_disk(dir: String, from: String) -> void:
 	print("-- Open… loads a file from disk")
 	var editor := _main._generative as ReadingPanel

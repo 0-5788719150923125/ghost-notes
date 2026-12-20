@@ -8,6 +8,8 @@ extends "res://tests/check_case.gd"
 ##   alone, stays empty), its list scrolling with the panel however long it grows, with no scroll of its own (control: the
 ##   list really is longer than the window); with nothing to list it is gone and takes no room. New steps in the list leave a
 ##   view at the end at the end, the last of them in sight (control: a view anywhere else stays where it is).
+## - Each row is counted once, in the number of its own color: made, to look at, being made, not made yet (control: one the app
+##   made by itself is in none), and one to look at is opened, told of in parts.
 ## - One refresh button: a plain Button, never a menu (control: a MenuButton is what the walk would find). Pressed, it does
 ##   its one thing at once, and opens nothing. What throws other work away says so before it is pressed, in words and in the
 ##   color of every other refresh button: the tooltip saying what, and it asks a yes or a no - nothing runs until yes, and no
@@ -15,13 +17,14 @@ extends "res://tests/check_case.gd"
 ## - One Generate: top to bottom, a section started only once the one before it is done (control: while the first is busy the
 ##   second is not started), asked at its turn whether it has anything to make (words written by the section before it count), a
 ##   section with nothing missing passed by; while it walks only owners accepting queued requests keep their refresh buttons
-##   available; Stop stops all of it. The button on a heading makes that section alone (control: the other is not started).
+##   available; Stop stops all of it.
 ##   Carried into a panel built anew over the same note, the walk leaves the section still making what it was asked as it is and
 ##   makes the next at its turn (control: Generate pressed over the same sections asks the busy one again).
 ## - One button ([StateButton]): it says where it all stands, under the pointer what a press does, at one width; a press that
 ##   comes as those words change does nothing (control: one that could be read does); stopped work that has not ended is Stopping
 ##   (control: work begun since is Active); with all of it made, Regenerate asks first and makes it again once.
-## - Groups: a group's rows fold under its name, which says how they stand. What is listed is built once: a refresh with the
+## - One list, in order: at work, made by itself, made, to look at, not made yet, failed; a row that goes on to another state moves there as the
+##   same control. Each says the group it is of. What is listed is built once: a refresh with the
 ##   same rows keeps the same controls - a list built again under a press loses it (control: a new row builds it again). A
 ##   section's card freed under it takes the section along.
 ## - Followed feeds: a signal it follows asks its rows again, one with no arguments as well as one with them (control: a signal
@@ -52,6 +55,7 @@ func _run() -> void:
 	Stub = load("res://tests/ui/pipeline_stub_section.gd")
 	await _one_place()
 	_one_redo()
+	_warned()
 	_resume_action()
 	_one_generate()
 	_staged()
@@ -59,6 +63,7 @@ func _run() -> void:
 	_one_button()
 	_locks()
 	_groups_and_rebuilds()
+	await _opened_rows()
 	_gone_with_its_card()
 	_followed()
 	print("pipeline_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -223,7 +228,47 @@ func _one_redo() -> void:
 	var o: Dictionary = card.call("row", "shut")
 	(o["redo"] as Button).pressed.emit()
 	_ok((o["redo"] as Button).disabled and ran.is_empty(), "one not open now takes none")
-	_ok((b["glyph"] as Label).text == "✓" and (o["glyph"] as Label).text == "◌", "each says where it stands")
+	_ok((b["glyph"] as Label).text == "✓" and (o["glyph"] as Label).text.is_empty()
+		and (o["working"] as Spinner).visible and (o["working"] as Spinner).turning and not (b["working"] as Spinner).visible,
+		"each says where it stands, one being made by arrows going round")
+	card.free()
+
+
+## Each row is counted once, in the color it is listed in, and one to look at is told of in parts.
+func _warned() -> void:
+	var card: VBoxContainer = _Card.new()
+	var s: RefCounted = Stub.new("A")
+	card.call("add", s)
+	var well := _row("well", "unplaced", "Design it again")
+	well.said = "In the plan, and nowhere in the place."
+	well.about = "a stone well"
+	s.set("listed", [_row("a"), well, _row("gone", "left_over"), _row("warm", "warm")])
+	card.call("refresh")
+	var said: Dictionary = card.get("_tally")
+	var look: Label = said["look"]
+	_ok(card.call("tally") == "1/2" and look.tooltip_text.contains("well") and look.tooltip_text.contains("gone"),
+		"one not in the place and one left over are both to look at, and neither is made (%s)" % card.call("tally"))
+	_ok(not look.tooltip_text.contains("warm"), "CONTROL: one the app made by itself is in no number")
+	s.set("listed", [_row("a"), well, _row("b", "missing"), _row("c", "running"), _row("d", "queued"), _row("e", "failed")])
+	card.call("refresh")
+	_ok(card.call("tally") == "1/1/1/2/1" and (said["look"] as Label).get_theme_color("font_color")
+		!= (said["made"] as Label).get_theme_color("font_color"),
+		"made, to look at, failed, being made and not made yet, each in a number of its own (%s)" % card.call("tally"))
+	_ok(card.call("standing") == ["c", "d", "a", "well", "b", "e"], "listed as they are counted: %s" % [card.call("standing")])
+	s.set("listed", [_row("a"), well, _row("gone", "left_over")])
+	card.call("refresh")
+	var r: Dictionary = card.call("row", "well")
+	var plain: Dictionary = card.call("row", "a")
+	_ok((r["glyph"] as Label).text == "⚠" and (r["entry"] as EntryCard).tint.a > 0.0 and (plain["entry"] as EntryCard).tint.a
+		== 0.0,
+		"each wears the color of what is to be looked at; the control: one made does not")
+	card.call("_tell_all", "A/well")
+	var parts: Array = (r["entry"] as EntryCard).options.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+	_ok(parts.size() == 3 and ((parts[1] as Node).get_child(1) as Label).text == "a stone well",
+		"opened, it says each thing under a name of its own (%d)" % parts.size())
+	s.set("listed", [_row("a")])
+	card.call("refresh")
+	_ok(card.call("tally") == "1" and not look.visible, "the control: all of it made, one number")
 	card.free()
 
 
@@ -290,10 +335,6 @@ func _one_generate() -> void:
 	second.set("made", 0)
 	card.call("refresh")
 	_ok(first.get("made") == 0 and second.get("made") == 0, "...and nothing is started after it")
-	(card.get("_heads")[second] as Button).pressed.emit()
-	_ok(second.get("made") == 1 and first.get("made") == 0,
-		"the ▶ on a heading makes that section alone (the control: the other is not started)")
-	second.set("is_busy", false)
 	card.free()
 
 
@@ -499,36 +540,122 @@ func _groups_and_rebuilds() -> void:
 	two.state = "failed"
 	s.set("listed", [one, two])
 	card.call("refresh")
-	var at: String = (card.get("_groups") as Dictionary).keys()[0]
-	var head: Button = card.get("_groups")[at]["head"]
-	_ok(head.text.contains("Card 3") and head.text.contains("✗") and head.text.contains("▾"),
-		"a group is named, says how its rows stand (%s)" % head.text)
 	var line: Control = card.call("row", "one")["line"]
-	head.pressed.emit()
-	_ok(not line.visible and head.text.contains("▸"), "folded, its rows are hidden")
-	head.pressed.emit()
-	_ok(line.visible, "...and unfolded, back")
 	card.call("refresh")
 	_ok(card.call("row", "one")["line"] == line, "a refresh with the same rows keeps the same controls")
 	s.set("listed", [one, two, _row("three")])
 	card.call("refresh")
 	_ok(card.call("row", "one")["line"] != line and not (card.call("row", "three") as Dictionary).is_empty(),
 		"the control: a new row builds the list again")
-	# ...a group's own ⟳: shown where its section offers one, pressed it makes the group again; none offered, none shown
-	var g: Dictionary = (card.get("_groups") as Dictionary).values()[0]
-	_ok(not (g["redo"] as Button).visible, "a group whose section offers no ⟳ shows none")
+	_ok(card.call("standing") == ["One", "three", "Two"] and (card.call("row", "one")["entry"] as EntryCard).tag() == "Card 3"
+		and (card.call("row", "three")["entry"] as EntryCard).tag().is_empty(),
+			"one list: what failed at the foot, each saying the group it is of")
+	# the order a list is in: at work, made by itself, made, to look at, failed
+	var kinds: Array = []
+	for state: String in ["failed", "missing", "made", "unplaced", "warm", "running"]:
+		kinds.append(_row(state, state))
+	s.set("listed", kinds)
+	card.call("refresh")
+	_ok(card.call("standing") == ["running", "warm", "made", "unplaced", "missing", "failed"],
+		"in order of what is wanted of a person (%s)"
+		% str(card.call("standing")))
+	line = card.call("row", "failed")["line"]
+	(kinds[0] as PipelineRow).state = "running"
+	card.call("refresh")
+	_ok(card.call("standing")[0] == "failed" and card.call("row", "failed")["line"] == line,
+		"one that is at work again goes up, the same control")
+	# ...a group's own ⟳: in an opened row of it where its section offers one, pressed it makes the group again
+	s.set("listed", [one, two, _row("three")])
+	card.call("refresh")
+	var open := func() -> Button:
+		card.call("_tell_all", "A/one")
+		var found := ((card.call("row", "one")["entry"] as EntryCard).options.get_children()).filter(func(c: Node) -> bool:
+			return not c.is_queued_for_deletion() and c.name == &"Group")
+		return found[0] if not found.is_empty() else null
+	_ok(open.call() == null, "a group whose section offers no ⟳ shows none")
 	var pressed := [0]
 	var whole := PipelineRow.new("group:Card 3", "Card 3", "Card 3")
 	whole.again = "Make everything in Card 3 again"
 	whole.open = true
 	whole.redo = func() -> void: pressed[0] += 1
 	s.set("group_redo", whole)
-	card.call("refresh")
-	g = (card.get("_groups") as Dictionary).values()[0]
-	_ok((g["redo"] as Button).visible and not (g["redo"] as Button).disabled, "a group whose section offers one shows its ⟳")
-	(g["redo"] as Button).pressed.emit()
+	var all: Button = open.call()
+	_ok(all != null and not all.disabled, "a group whose section offers one shows its ⟳")
+	all.pressed.emit()
 	_ok(pressed[0] == 1, "...and pressed, makes the whole group again")
 	card.free()
+
+
+## An entry a row, opened to all it says.
+func _opened_rows() -> void:
+	var panel: PanelContainer = (load("res://src/ui/side_panel.gd") as GDScript).new()
+	panel.set("card_prefix", "pipeline_check")
+	root.add_child(panel)
+	var section := Shelf.new()
+	(panel.call("add_card", "props", "Props", &"format") as VBoxContainer).add_child(PropsCard.new(func() -> Array: return [section]))
+	var card: VBoxContainer = _Card.new()
+	card.call("put_on", panel)
+	var s: RefCounted = Stub.new("A")
+	card.call("add", s)
+	var long := "a narrow jettied gable house of dark timber and pale plaster, leaning over its street"
+	var one := PipelineRow.new("one", long)
+	one.state = "stale"
+	one.said = "made from the words before they were written again, so it no longer says what the episode does, and Generate makes it anew"
+	one.about = "A thing of the set."
+	one.again = "Design it again"
+	one.on_card = "props"
+	one.entry = "gable"
+	s.set("listed", [one, _row("two")])
+	card.call("refresh")
+	for i in 3:
+		await process_frame
+	var r: Dictionary = card.call("row", "one")
+	var e: EntryCard = r["entry"]
+	_ok(e.name_label.text == long and e.name_label.get_visible_line_count() == e.name_label.get_line_count()
+		and e.name_label.get_line_count() > 1,
+		"a long name is said whole, over its lines (%d)" % e.name_label.get_line_count())
+	_ok(e.line_label.max_lines_visible == 2 and e.options.get_child_count() == 0,
+		"CONTROL: closed, two lines of what it says and no more")
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	e.call("_pressed", press)
+	_ok(e.open and e.line_label.max_lines_visible == -1 and _words_of(e).contains("A thing of the set.")
+		and _words_of(e).contains("Design it again"),
+		"a press opens it to all of it")
+	_ok(e.options.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text == "Open on Props"),
+		"...and the way to the card it is worked on")
+	_ok(_words_of(e).contains("9 m tall") and not e.options.find_children("*", "TextureRect", true, false).is_empty(),
+		"...its thing said and shown as that card has it")
+	var props: PropsCard = card.call("_props_on", card.call("_home_of", r))
+	_ok(props.show_entry("gable") and (props.get("_open") as Dictionary).values() == [true] and not props.show_entry("none"),
+		"...and opened there, where there is one")
+	one.about = "Another thing."
+	card.call("refresh")
+	_ok(_words_of(e).contains("Another thing."), "what it says open follows what changes")
+	s.set("listed", [one, _row("two"), _row("three")])
+	card.call("refresh")
+	_ok(card.call("row", "one")["entry"] != e and (card.call("row", "one")["entry"] as EntryCard).open
+		and not (card.call("row", "two")["entry"] as EntryCard).open, "built again, the one open is open")
+	panel.queue_free()
+	await process_frame
+
+
+class Shelf extends PropSection:
+	var _pic := Image.create(8, 8, false, Image.FORMAT_RGB8)
+
+	func rows() -> Array:
+		return [{"key": "thing:gable", "name": "Gable house", "line": "9 m tall", "picture": _pic, "group": "things"}]
+
+	func groups() -> Array:
+		return [{"key": "things", "label": "Things"}]
+
+
+func _words_of(e: EntryCard) -> String:
+	var out := ""
+	for l: Label in e.options.find_children("*", "Label", true, false):
+		out += l.text + "\n"
+	return out
 
 
 func _gone_with_its_card() -> void:

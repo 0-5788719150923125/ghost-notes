@@ -9,7 +9,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - ffmpeg is asked for its sound alone, both ears at the kept rate, 16-bit, at most the longest kept, reconnecting where it
 ##   comes over the web (control: a file is read with no reconnecting).
 ## - yt-dlp is asked for the page's best sound, one video and no playlist, with what it says of it written beside it and the
-##   runtime that answers a site's challenges where there is one (control: none, no runtime asked).
+##   runtime that answers a site's challenges where there is one (control: none, no runtime asked); a film with its picture too.
 ## - a name where an address says none: its file's, else its site's.
 ## - nothing is fetched in a read-only process, and a fetch of no address says why (control: neither begins a fetch); a stream
 ##   not kept has no words and none are heard for it.
@@ -60,6 +60,10 @@ func _asked() -> void:
 		"yt-dlp is asked for the page's best sound, one video, what it says of it beside it")
 	_ok(page[page.find("--js-runtimes") + 1] == "deno:/env/bin/deno", "with the runtime that answers a site's challenges")
 	_ok(not MediaFeed.page_args("https://a.example/v", "/x/k").has("--js-runtimes"), "control: none, no runtime asked")
+	var film := MediaFeed.page_args("https://youtu.be/HT8ZEPVXSsE", "/x/k_film", "", "/bin/ffmpeg")
+	_ok(film[film.find("-f") + 1].begins_with("bv*+ba") and film[film.find("-S") + 1] == "res:%d" % MediaFeed.FILM_LINES
+		and film[film.find("--ffmpeg-location") + 1] == "/bin/ffmpeg" and not page.has("-S"),
+		"a film is asked for with its picture, no larger than is kept (control: a sound is not)")
 
 
 func _titled() -> void:
@@ -74,6 +78,9 @@ func _refused() -> void:
 	MediaFeed.root = "user://media_feed_unit"
 	_ok(not MediaFeed.fetch("https://youtu.be/HT8ZEPVXSsE").is_empty()
 		and MediaFeed.look("https://youtu.be/HT8ZEPVXSsE")["step"] == "", "nothing is fetched in a read-only process")
+	_ok(not MediaFeed.fetch("https://youtu.be/HT8ZEPVXSsE", true).is_empty() and MediaFeed.film_of("https://youtu.be/HT8ZEPVXSsE")
+		== "",
+		"...nor a film")
 	_ok(MediaFeed.fetch("no address").contains("no address"), "a fetch of no address says why")
 	_ok(MediaFeed.words_of("https://youtu.be/HT8ZEPVXSsE") == "" and MediaFeed.hear("https://youtu.be/HT8ZEPVXSsE") == "waiting",
 		"a stream not kept has no words, and none are heard for it")

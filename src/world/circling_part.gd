@@ -18,7 +18,8 @@ class_name CirclingPart
 ##
 ## A camera takes over from the one before it by its Transition over its Transition over ([method seen]): dissolving, the shot
 ## before drawn by a camera of its own in the same world and laid over the stage, fading ([constant OVER_LAYER]; drawn only while
-## it shows); flown there; or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
+## it shows); flown there in one unbroken move past what stands between ([EyeFlight], [method flown]); or through black. Each
+## camera's tilt-shift sheet is on a layer of its own, left out of the other's.
 ##
 ## A pure function of show time ([method seen]): a render, a scrub and the live show see one shot at one moment. Which
 ## district and which street, and how far either way a turn is drawn, are the episode's number's - each entry taken once as the
@@ -48,6 +49,10 @@ const ENDS := 0.06
 ## (m).
 const LEVEL := -0.07
 const OVER_LAND := 0.18
+## ...and off a ribbon's band, flying from one shot to another (m).
+const OVER_FLOWN := 0.08
+## ...what stands taken as so much taller than its skyline, whose smoothing rounds a spire's top off.
+const SPIRES := 1.11
 ## How far from a torn piece's side it keeps (cm).
 const PIECE_ROOM := 60.0
 ## How far ahead of the eye on a winding lane it looks (m), and how far off straight a street is before it winds (m).
@@ -102,6 +107,7 @@ var _land: Landform = null      # the land under it all
 var _asks_reach := Callable()
 var _asks_land := Callable()
 var _asks_ribbon := Callable()
+var _asks_sky := Callable()
 var _asks_passes := Callable()
 var _list: Array = []            # the cameras that see the ground as it lies ([method Cameras.over])
 var _shown: ShownShots = null
@@ -137,6 +143,8 @@ class Taken:
 	var lasts := 60.0
 	var glide := 0.0
 	var change := Change.FLY
+	## How it flies to the next, where it does ([method flown]).
+	var flight: EyeFlight = null
 
 
 ## What the eye sees at a moment ([method seen]): the shot it is flown by, the shot before still showing over it as a dissolve
@@ -510,12 +518,38 @@ static func taken_at(turns: Cameras.Turns, places: int, seed: int, box: AABB, st
 
 
 ## Each of [param takes] told how long it is seen, its turns beginning as [param starts] says ([method Cameras.turn_starts]) in a
-## show [param length] seconds long.
+## show [param length] seconds long; and none handing over for longer than the turn after it lasts, whose own change would cut it
+## off.
 static func timed(takes: Array[Taken], starts: Array, length: float) -> void:
 	for i in starts.size():
 		var at: Array = starts[i]
 		var k := takes[int(at[1])]
+		if i + 2 < starts.size():
+			k.glide = minf(k.glide, float((starts[i + 2] as Array)[0]) - float((starts[i + 1] as Array)[0]))
 		k.lasts = maxf((float((starts[i + 1] as Array)[0]) + k.glide if i + 1 < starts.size() else length) - float(at[0]), 1.0)
+
+
+## Each of [param takes] that flies to the next told how ([EyeFlight]), over the land [param land] and the roofs of [param sky]
+## (either null for none; with [param band] a ribbon's, which is flown round, [method Skyline.meets]); the rest as [method seen]
+## takes them.
+static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, far := false, land: Landform = null,
+		sky: Skyline = null, band := false) -> void:
+	for i in range(1, starts.size()):
+		var going := takes[int((starts[i - 1] as Array)[1])]
+		var next := takes[int((starts[i] as Array)[1])]
+		if going.change != Change.FLY or going.glide <= 0.0:
+			continue
+		var was := float((starts[i - 1] as Array)[0])
+		var since := float((starts[i] as Array)[0])
+		var blocked := func(_a: Vector3, b: Vector3) -> bool:
+			if land != null and b.y < land.height_at(b.x * 100.0, b.z * 100.0) * 0.01 + OVER_LAND:
+				return true
+			return sky != null and b.y < sky.ground + (sky.top_at(b.x, b.z) - sky.ground) * SPIRES
+		if band:
+			blocked = func(a: Vector3, b: Vector3) -> bool: return sky != null and sky.meets(a, b, OVER_FLOWN)
+		going.flight = EyeFlight.planned(
+			func(u: float) -> EyeShot: return of_taken(since + u * going.glide, was, going, box, width, far, land),
+			func(u: float) -> EyeShot: return of_taken(since + u * going.glide, since, next, box, width, far, land), blocked)
 
 
 ## The cameras of [param list] that see a world with the ways through it [param passes] ([method Passes.of]), hung on a ribbon or
@@ -648,9 +682,8 @@ static func seen(t: float, list: Array, length: float, seed: int, box: AABB, tak
 		WindowEye.facing(was))
 	match going.change:
 		Change.FLY:
-			var level: Variant = out.shot.level
-			out.shot = was.toward(out.shot, Hands.smooth(u), box.get_center())
-			out.shot.level = level
+			var flight := going.flight if going.flight != null else EyeFlight.between(was, out.shot)
+			out.shot = flight.shot(was, out.shot, u)
 			out.turned = gone.lerp(out.turned, Hands.smooth(u))
 		Change.DISSOLVE:
 			out.away = was
@@ -681,6 +714,8 @@ func took_parts() -> void:
 	_asks_land = Callable(lands, "land_under") if lands != null else Callable()
 	var ribbons: Object = format.answerer("ribbon_under")
 	_asks_ribbon = Callable(ribbons, "ribbon_under") if ribbons != null else Callable()
+	var skies: Object = format.answerer("skyline")
+	_asks_sky = Callable(skies, "skyline") if skies != null else Callable()
 	var ways_in: Object = format.answerer("world_passes")
 	_asks_passes = Callable(ways_in, "world_passes") if ways_in != null else Callable()
 	_asks_reach = Callable(lands, "world_reach") if lands != null and format.answerer("world_reach") == lands else Callable()
@@ -813,6 +848,9 @@ func after_advance(_delta: float) -> void:
 		_takes = taken_at(turns, places, _seed, box, streets, _width, ribbon)
 		timed(_takes, _starts, _length)
 		fitted(_takes, ribbon, box, _starts, _length, _width, _reach > 0.0)
+		flown(_takes, _starts, box, _width, _reach > 0.0, _land if _land != null or not _asks_land.is_valid()
+			else _asks_land.call() as Landform, _asks_sky.call() as Skyline if _asks_sky.is_valid() else null,
+			ribbon != null)
 		_shown = null
 		if length > 0.0 and box.size.length() > 0.0 and not _starts.is_empty():
 			var spans := PackedVector2Array()
@@ -832,6 +870,10 @@ func after_advance(_delta: float) -> void:
 				return CirclingPart.seen(at, by, long, drawn, box, takes, wide, starts, far, land).shot, _aspect)
 			_shown.fading = func(at: float) -> EyeShot:
 				return CirclingPart.seen(at, by, long, drawn, box, takes, wide, starts, far, land).away
+			for i in _starts.size():
+				var entry := _takes[int((_starts[i] as Array)[1])].entry
+				if entry.has("flown"):
+					_shown.beside.append((entry["flown"] as Dictionary).merged({"span": spans[i]}))
 			for i in range(1, _starts.size()):
 				var going := _takes[int((_starts[i - 1] as Array)[1])]
 				if going.change != Change.FLY or going.glide <= 0.0:

@@ -10,6 +10,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/whole_hash.gdshaderinc"
 #include "res://shaders/show_state.gdshaderinc"
+#include "res://shaders/gathered.gdshaderinc"
 
 uniform int across = 100;
 uniform float step_cm = 0.4;
@@ -24,6 +25,7 @@ uniform vec3 rock : source_color = vec3(0.4, 0.39, 0.37);
 uniform vec3 blooms[4] : source_color;
 uniform float flowers = 1.0;
 uniform float broad_size = 160.0;     // cm
+uniform float gather = 90.0;          // cm, as the ground is painted
 uniform float steep = 0.75;
 uniform float verge = 0.3;            // how far from a lane's edge anything stands (cm)
 uniform sampler2D heights : filter_nearest, repeat_disable;   // cm
@@ -35,6 +37,8 @@ uniform vec4 lanes_rect = vec4(0.0);
 uniform sampler2D lanes_far : filter_linear, repeat_disable;
 uniform vec4 lanes_far_rect = vec4(0.0);
 uniform sampler2D cover : filter_linear, repeat_disable;
+uniform sampler2D grounds : filter_linear, repeat_disable;   // the ground people made ([Aprons])
+uniform vec4 grounds_rect = vec4(0.0);
 uniform vec4 cover_rect = vec4(0.0);
 
 uniform bool bent = false;
@@ -172,17 +176,21 @@ void vertex() {
 		float far = distance(vec3(p.x, lies.x, p.y), cam) / half_w;
 		float off = off_lane(p);
 		float broad = lnoise(p / broad_size, 41u) * 0.55 + lnoise(p / (broad_size * 0.294) + vec2(3.1), 43u) * 0.45;
-		// where it grows thick: in drifts, and along the foot of what people leave alone - a lane's edge, a wall
-		float drift = smoothstep(0.3, 0.72, lnoise(p / 7.0, salt + 5u) * 0.6 + lnoise(p / 2.3, salt + 6u) * 0.4);
+		// where it grows thick: in the stands all that grows is gathered in, in drifts within them, and along the foot of what
+		// people leave alone - a lane's edge, a wall
+		float stand = gathered_at(p, gather).x;
+		float drift = smoothstep(0.3, 0.72, lnoise(p / 7.0, salt + 5u) * 0.6 + lnoise(p / 2.3, salt + 6u) * 0.4 + (stand - 0.45) * 0.55);
 		float edge = smoothstep(verge, verge + 0.3, off) * (1.0 - smoothstep(verge + 0.6, verge + 1.8, off));
 		float under = 0.0;
 		vec2 uv = (p * 0.01 - cover_rect.xy) / max(cover_rect.zw, vec2(1e-4));
 		if (cover_rect.z > 0.0 && within(uv)) {
 			under = textureLod(cover, uv, 0.0).r;
 		}
+		uv = (p * 0.01 - grounds_rect.xy) / max(grounds_rect.zw, vec2(1e-4));
+		float made = grounds_rect.z > 0.0 && within(uv) ? smoothstep(0.25, 0.6, textureLod(grounds, uv, 0.0).g) : 0.0;
 		float by_wall = smoothstep(0.08, 0.35, under) * (1.0 - smoothstep(0.5, 0.75, under));
-		float thick = kind == 0 ? mix(0.45, 1.0, drift) : clamp(drift * drift + (edge + by_wall) * 0.45, 0.0, 1.0);
-		thick *= share * mix(0.35, 1.0, lush) * (1.0 - smoothstep(0.45, 0.85, under));
+		float thick = kind == 0 ? mix(0.45, 1.0, drift) : clamp(drift * drift * mix(0.12, 1.0, stand) + (edge + by_wall) * 0.45, 0.0, 1.0);
+		thick *= share * mix(0.35, 1.0, lush) * (1.0 - made) * (1.0 - smoothstep(0.45, 0.85, under));
 		float slope = length(lies.yz);
 		float dry = wet ? lies.x - texelFetch(show_state, ivec2(2, 0), 0).z * 100.0 : 9.0;
 		bool stands = r1 < thick && off > verge && dry > 0.9 && slope < steep * (kind == 2 ? 1.3 : 0.85);

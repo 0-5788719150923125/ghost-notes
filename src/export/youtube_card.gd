@@ -12,14 +12,14 @@ class_name YouTubeCard
 ## said under the title and refused before the export renders ([method why_not_targets]). An old block names no targets: YouTube.
 ##
 ## The title is a template ([method Macros.line]) of the macros in [constant Macros.ROWS], so one note makes many videos; the
-## description takes them too, as prose ([method Macros.fill]). Its names are the Copies card's: every panel that shows this card
-## binds it to its Copies card ([method name_from]), which shows every field a macro names ([method Macros.fields]), and the card
-## reads %title%, %episode%, %author% and %book% from there. A panel adds only what it alone knows ([member values]: a show's own
-## name, its episode's seed), and what it hands with an export (the episode rendered) is laid over the note's names. The card
-## claims only what the note fills: the title box's tooltip names only those macros, and a title naming one the note does not fill
-## is said under it and does not go up, the export refusing before it renders ([method why_not]). The rest of an upload only the
-## panel knows (a show's description and tags, its thumbnail's moment) comes through [member extra], a slot under the card's rows,
-## and [method meta].
+## description takes them too, as prose ([method Macros.fill]). Its names are the Episodes card's: every panel that shows this
+## card binds it to its Episodes card ([method name_from]), which shows every field a macro names ([method Macros.fields]), and
+## the card reads %title%, %episode%, %author% and %book% from there. A panel adds only what it alone knows ([member values]: a
+## show's own name, its episode's seed), and what it hands with an export (the episode rendered) is laid over the note's names.
+## The card claims only what the note fills: the title box's tooltip names only those macros, and a title naming one the note does
+## not fill is said under it and does not go up, the export refusing before it renders ([method why_not]). The rest of an upload
+## only the panel knows (a show's description and tags, its thumbnail's moment) comes through [member extra], a slot under the
+## card's rows, and [method meta].
 ##
 ## The category is the card's too ([constant YouTube.CATEGORIES]): People & Blogs until changed.
 ##
@@ -55,7 +55,7 @@ class_name YouTubeCard
 ## writes its episodes' descriptions, and the block keeps what is written; an upload takes it first, then what the panel adds.
 ##
 ## NOTHING OPENS A BROWSER OR A FILE DIALOG BUT A PRESS: Sign in (shown while the channel is not signed in, or may not yet see its
-## playlists and change its videos), + and Import client…. Ticking "Upload after export" only ticks; what an upload still needs
+## playlists and change its videos), + and Set up…. Ticking "Upload after export" only ticks; what an upload still needs
 ## is said under the title ([method why_not_signed]), and an export goes on without it, saved, its upload waiting for Sign in
 ## and Resume. The dialogs are the exporter's (see [method Exporter.youtube_sign_in]).
 ##
@@ -102,7 +102,7 @@ static var profile := KeptVersions.new("profile", "", func(b: Dictionary) -> Dic
 
 signal noted(msg: String)
 
-## Set by a panel that adds to the title's macros: () -> Dictionary, laid over the Copies card's names (a show's own name,
+## Set by a panel that adds to the title's macros: () -> Dictionary, laid over the Episodes card's names (a show's own name,
 ## its picked episode's title and seed). Unset, the names alone.
 var values: Callable
 ## Set by a panel whose uploads are recorded: () -> Dictionary, the base ([method meta]) of the episode shown, whose video
@@ -176,7 +176,7 @@ var _thumb_seen := []           # what the thumbnail's rows were last drawn for
 var _thumb_shown := ""          # the picture the preview holds, with its time
 var _title_screen: TitleScreen  # catches the title screen off the stage, for the preview while the Thumbnail is Title screen
 var _tags_seen := []            # what the tag rows were last drawn for
-## The Copies card the note's names are read from ([method name_from]); null until a panel binds it.
+## The Episodes card the note's names are read from ([method name_from]); null until a panel binds it.
 var _names: ScriptWriter
 ## The channel the note's uploads go to, kept whole even when it is not signed in here: `{id, name}`.
 var _chan := {"id": "", "name": ""}
@@ -207,8 +207,8 @@ func _init() -> void:
 	_upload.text = "Upload after export"
 	_upload.add_theme_font_size_override("font_size", 12)
 	_upload.tooltip_text = ("Once an export of this note is saved, upload it to where Goes to says. For YouTube, "
-		+ "ticking it the first time asks for your Google OAuth client file (the JSON from Google Cloud), then opens "
-		+ "your browser to sign in; TikTok's sign-in is under TikTok.")
+		+ "the first time, Set up… below makes the Google client it goes through, then opens "
+		+ "the browser to sign in; TikTok's sign-in is under TikTok.")
 	_upload.toggled.connect(_on_tick)
 	var boxes := HFlowContainer.new()
 	boxes.add_theme_constant_override("h_separation", 12)
@@ -267,7 +267,7 @@ func _init() -> void:
 	_add.text = "+"
 	_add.focus_mode = Control.FOCUS_NONE
 	_add.add_theme_font_size_override("font_size", 12)
-	_add.tooltip_text = ("Sign in to another channel, through the Client below: your browser opens, and you choose "
+	_add.tooltip_text = ("Sign in to another channel, through the Client below: the browser opens, and you choose "
 		+ "the Google account - and the channel, when Google asks which. It is named here as YouTube names it.")
 	_add.pressed.connect(_on_add)
 	_chips.add_child(_add)
@@ -304,6 +304,7 @@ func _init() -> void:
 	add_child(_live)
 	_into.add_child(_live.line)
 	_into.add_child(_live.link)
+	_into.add_child(_live.keeps)
 	_category = OptionButton.new()
 	_category.fit_to_longest_item = false
 	_category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -775,9 +776,9 @@ func pipeline() -> PipelineSection:
 	return _section
 
 
-## The note's names are [param writer]'s (its Copies card's) from now on: %title% its Title (else the note's file name), and each
-## other field a macro names ([method Macros.fields]) as it stands there, every row shown. Every panel that shows this card calls
-## it.
+## The note's names are [param writer]'s (its Episodes card's) from now on: %title% its Title (else the note's file name), and
+## each other field a macro names ([method Macros.fields]) as it stands there, every row shown. Every panel that shows this card
+## calls it.
 func name_from(writer: ScriptWriter) -> void:
 	_names = writer
 	for k in Macros.fields():
@@ -785,7 +786,7 @@ func name_from(writer: ScriptWriter) -> void:
 	refresh()
 
 
-## What the title's macros are worth now, and so which this note fills: the Copies card's fields ([method Macros.fields]),
+## What the title's macros are worth now, and so which this note fills: the Episodes card's fields ([method Macros.fields]),
 ## under what the panel adds ([member values]). {} while no panel has bound the card: it fills nothing, and nothing goes up.
 func values_now() -> Dictionary:
 	if _names == null:
@@ -842,7 +843,7 @@ func why_not_signed() -> String:
 		return ""
 	var id := String(_chan["id"])
 	if not YouTube.has_client():
-		return "Import your Google client below (Import client…) to upload to YouTube."
+		return "Set up your Google client below (Set up…) to upload to YouTube."
 	if id.is_empty():
 		return "Sign in to a channel below (+) to upload to YouTube."
 	var need := [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE] if not String(_list["id"]).is_empty() else [YouTube.SCOPE]
@@ -1021,14 +1022,14 @@ func _refresh_account() -> void:
 	var named := _channel_name()
 	var via := YouTube.client_name(YouTube.client(through)) if not through.is_empty() else "your Google client"
 	var no_client := ("No Google client yet: uploads go through your own Google Cloud project's "
-		+ "\"Desktop app\" OAuth client. Import its JSON file once; Ghost Notes keeps it.")
+		+ "OAuth client. Set up… makes it, once.")
 	if ex == null:
 		_account.text = "Uploads are made by the export, which this window does not have."
 	elif id.is_empty():
 		_account.text = no_client if not has_client \
-			else "No channel yet: + signs in to one. Your browser opens, and you choose the channel there."
+			else "No channel yet: + signs in to one. The browser opens, and you choose the channel there."
 	elif not signed:
-		_account.text = ("%s is not signed in here%s. Signing in opens your browser, through %s: choose that channel there."
+		_account.text = ("%s is not signed in here%s. Signing in opens the browser, through %s: choose that channel there."
 			% [named, " (its sign-in lapsed)" if not kept.is_empty() else "", via])
 	else:
 		var title := String(kept.get("title", ""))
@@ -1039,18 +1040,17 @@ func _refresh_account() -> void:
 			_account.text += " Signing in again moves it to %s; until that lands, it stays as it is." % via
 	_sign.visible = ex != null and not id.is_empty() and (not signed or moves or not lists)
 	_sign.text = "Sign in again" if moves else "Sign in"
-	_sign.tooltip_text = ("Open your browser to sign in to %s through %s, to upload, see its playlists and change its videos "
+	_sign.tooltip_text = ("Open the browser to sign in to %s through %s, to upload, see its playlists and change its videos "
 		+ "from here. Choose that channel there.") % [named, via]
 	_remove.visible = ex != null and not kept.is_empty()
 	_remove.tooltip_text = ("Sign out of %s - Google is asked to revoke the sign-in - and take it off the list. "
 		% named + "Notes that upload to it keep its name, to sign in again.")
 	_client.visible = ex != null
-	_client.text = "Import another…" if has_client else "Import client…"
-	_client.tooltip_text = ("Import another Google OAuth client file (a \"Desktop app\" client's JSON) - another "
+	_client.text = "Add another…" if has_client else "Set up…"
+	_client.tooltip_text = ("Make or import another Google OAuth client - another "
 		+ "Cloud project's, for its own quota or test users. It joins the Client list above, and no channel "
-		+ "changes the client it signed in with." if has_client else "Import your Google OAuth client file (a \"Desktop "
-		+ "app\" client's JSON from Google Cloud). It stays on this machine, readable only by you, and one "
-		+ "client can sign in to every channel.")
+		+ "changes the client it signed in with." if has_client else "Make your Google OAuth client in three steps, "
+		+ "or import one you have. It stays on this machine, readable only by you.")
 	var waiting := not p.is_empty() and FileAccess.file_exists(str(p.get("file", "")))
 	_resume.visible = ex != null and waiting and not busy
 	var last := String(ex.call("youtube_last_export")) if ex != null and ex.has_method("youtube_last_export") else ""
@@ -1592,13 +1592,13 @@ func _forget_client() -> void:
 	refresh()
 
 
-## A file imported is the one imported last: the note picks it, and "+" or Sign in go through it.
+## The steps that make a client: the one imported is picked by the note, and their last step signs in to a channel through it.
 func _on_client() -> void:
 	var ex := _exporter()
 	if ex != null:
-		ex.youtube_import_client(func() -> void:
+		ex.youtube_setup(func() -> void:
 			_client_pick = YouTube.client_key(str(YouTube.client().get("client_id", "")))
-			_seen = [])
+			_seen = [], _on_add)
 
 
 ## The saved export sent up again, asked first: it makes a new video on the channel.

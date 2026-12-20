@@ -44,9 +44,8 @@ const SHADER := preload("res://shaders/small_agent.gdshader")
 
 ## The numbers a body is built from, each a share of how it is made.
 const NUMBERS := ["girth", "head", "horns", "whiskers", "mane", "legs"]
-
-static var _meshes := {}            # the proportions and the numbers, snapped -> the mesh built from them
-static var _lock := Mutex.new()
+## How its picture turns it, and looks down on it (radians).
+const SEEN := Vector2(1.15, 0.25)
 
 var _p := {}                        # its proportions ([constant PROPORTIONS])
 var _sides := 6
@@ -64,28 +63,49 @@ var _leg := 1.0
 ## The mesh of an agent with [param values] ([method SmallAgent.values_of]) in [param proportions] ([constant PROPORTIONS]), built
 ## the first time they are asked for and shared after.
 static func mesh(values: Dictionary, proportions: Dictionary) -> ArrayMesh:
-	var key: Array = [proportions]
-	for k: String in NUMBERS:
-		key.append(snappedf(float(values.get(k, 1.0)), 0.01))
-	_lock.lock()
-	var m: ArrayMesh = _meshes.get(key)
-	_lock.unlock()
-	if m != null:
-		return m
+	return BodyMesh.once("serpent", NUMBERS, values, proportions, func() -> ArrayMesh:
+		return sized(values, proportions).built())
+
+
+## A body of [param values] and [param proportions], nothing of it built.
+static func sized(values: Dictionary, proportions: Dictionary) -> SerpentBody:
 	var b := SerpentBody.new()
 	b._p = proportions
 	b._sides = int(proportions["sides"])
-	b._girth = float(key[1])
-	b._head_size = float(key[2])
-	b._horn = float(key[3])
-	b._whisker_len = float(key[4])
-	b._mane_size = float(key[5])
-	b._leg = float(key[6])
-	m = b.built()
-	_lock.lock()
-	_meshes[key] = m
-	_lock.unlock()
-	return m
+	b._girth = snappedf(float(values.get("girth", 1.0)), 0.01)
+	b._head_size = snappedf(float(values.get("head", 1.0)), 0.01)
+	b._horn = snappedf(float(values.get("horns", 1.0)), 0.01)
+	b._whisker_len = snappedf(float(values.get("whiskers", 1.0)), 0.01)
+	b._mane_size = snappedf(float(values.get("mane", 1.0)), 0.01)
+	b._leg = snappedf(float(values.get("legs", 1.0)), 0.01)
+	return b
+
+
+## The serpent with [param values] winding through the air, seen from its side, drawn into [param img]: each winds by its own
+## [param seed].
+static func picture(values: Dictionary, proportions: Dictionary, seed: int, img: Image) -> void:
+	var b := sized(values, proportions)
+	b._lay()
+	var body := _color(values.get("color"), Color("#f2b631"))
+	var paints := [body, body.lerp(Color(String(proportions["belly_color"])), float(proportions["belly_mix"])),
+		_color(values.get("mane_color"), Color("#d8322b")), Color(String(proportions["horn_color"])), Color.BLACK]
+	# (its colors as bright as they are by day, where they shade themselves)
+	var wind := absf(fposmod(float(seed) * 0.618034, 1.0)) * 0.9
+	var pic := BodyPicture.new()
+	for i in range(0, b._v.size(), 3):
+		pic.add(_wound(b._v[i], b._uv[i].x, wind), _wound(b._v[i + 1], b._uv[i + 1].x, wind),
+			_wound(b._v[i + 2], b._uv[i + 2].x, wind), paints[clampi(roundi(b._c[i].r * SLOT_SCALE), 0, 4)])
+	pic.draw(img, SEEN.x, SEEN.y)
+
+
+## Where a point off the spine [param u] down the body is, the body wound in two coils begun [param wind] round.
+static func _wound(p: Vector3, u: float, wind: float) -> Vector3:
+	var a := (u * 1.35 + wind) * TAU
+	var on := Vector3(0.1 * cos(a), 0.13 * sin(a), -u * 0.62)
+	var fw := -Vector3(-0.1 * sin(a), 0.13 * cos(a), -0.62 / (1.35 * TAU)).normalized()
+	var side := Vector3.UP.cross(fw).normalized()
+	var out := side * p.x + fw.cross(side) * p.y + fw * p.z
+	return on + out * 1.25
 
 
 ## A material for an agent with [param values] in [param proportions]: its colors and glow ([method paint]).
@@ -120,8 +140,8 @@ func _r(u: float) -> float:
 		* (1.0 - float(_p["tip"]) * smoothstep(float(taper[0]), float(taper[1]), u)) * _girth
 
 
-## The mesh, its parts laid in turn.
-func built() -> ArrayMesh:
+## Its parts laid in turn.
+func _lay() -> void:
 	_body()
 	_head()
 	if _horn > 0.0:
@@ -134,6 +154,11 @@ func built() -> ArrayMesh:
 	if _leg > 0.0:
 		_legs()
 	_tail()
+
+
+## The mesh of them.
+func built() -> ArrayMesh:
+	_lay()
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _v

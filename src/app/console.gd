@@ -72,7 +72,10 @@ func _ready() -> void:
 	_text.syntax_highlighter = LogHighlighter.new()
 	_find = FindBar.new(_text, true)
 	_find.scope = _panel
-	_panel.add_child(_find.stack())
+	var stack: Control = _find.stack()
+	stack.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_panel.add_child(stack)
+	Accessibility.place(_panel)
 
 
 func _on_toggle() -> void:

@@ -2,7 +2,7 @@
 
 **Status.** Built (68.md has the plan): a note's words are its copies (`NoteCopies`): its own body, then every markdown file in
 the folder beside it, each read as the note's `copies:` block says - the note's own as its script (as its brief where its words
-are a show's); one beside it as a brief, a corpus or notes. The Copies card (component `copies`) lists them (`CopiesList`), the
+are a show's); one beside it as a brief, a corpus or notes. The Episodes card (component `copies`) lists them (`CopiesList`), the
 note's own words first, then its Direction, and under them a show's episodes (`EpisodesCard`, under no heading: the ⋯ in the card's title bar takes them off the note). One
 entry is selected: a click selects it and shows below it what it is called (`NameRows`: the note's Title and Byline, an episode's
 Title and Hook, a copy's name) and what else it has - a copy's Read as, who says a corpus, how often and how loud; the show's own
@@ -24,7 +24,7 @@ go (its `passing` tier: a high Near and Lean), and goes down while the voices re
 (`ChorusBed.DUCK`, followed from the voice it is mixed under).
 
 ## Next
-- An episode's crowd on its entry of the Copies card: its lines to read and edit, its crowd to change, and its level
+- An episode's crowd on its entry of the Episodes card: its lines to read and edit, its crowd to change, and its level
   (`ChorusBank.UNDER` today).
 - Heard where its crowd stands: a corpus said from a distribution's copies, its level and side from where the camera is, once
   the bed knows the camera's way (it is known before Play).
@@ -32,7 +32,7 @@ go (its `passing` tier: a high Near and Lean), and goes down while the voices re
   block names none.
 - Chapters: a book's copies read one after another as one reading, each its chapter.
 - A script copy beside the note: more than one script, each read in turn or chosen per episode.
-- The Copies card's Refine… on a copy (the conversation kept per copy).
+- The Episodes card's Refine… on a copy (the conversation kept per copy).
 
 ## The author's to judge
 - A crowd heard over a whole episode: how many voices, how far and quiet the murmur, how seldom the near ones speak, how
@@ -40,4 +40,4 @@ go (its `passing` tier: a high Near and Lean), and goes down while the voices re
   and how quickly it comes back (`ChorusBed.DUCK`, `DUCK_OUT`); the lines the writer gives it.
 - A corpus's every and level heard over a whole episode, said by one voice; how far to the sides its lines are said
   (`ChorusBed.SPREAD`).
-- The Copies card of a show: its episodes under its copies, one entry of them all selected, each name on its own entry.
+- The Episodes card of a show: its episodes under its copies, one entry of them all selected, each name on its own entry.

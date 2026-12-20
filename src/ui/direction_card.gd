@@ -21,7 +21,7 @@ const KEY := Direction.KEY
 ## What its entry is called in the list: no copy's file name.
 const ENTRY := ":direction"
 
-## Its entry on the Copies card, null for one that stands by itself.
+## Its entry on the Episodes card, null for one that stands by itself.
 var entry: EntryCard = null
 var _field: TextField
 var _refine_btn: Button

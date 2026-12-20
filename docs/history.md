@@ -3,7 +3,7 @@
 
 Every save of every note, script and thing kept for good in a git repository of Ghost Notes' own, with no commands to learn: what changed word by word, any passage put back, and a backup to a private repository or a folder that a whole library can be made again from. A git comes with every desktop build.
 
-Every save of everything a person or an agent writes, kept for good in one git repository of ghost's own (`DEFAULT`, `Git`), and read back: a file's saves (`saves`), what it said then (`texts`), what changed between two (`diff`). `HistoryRoll` rolls saves up into what a person is shown; `HistoryBackup` sends them away.
+Every save of everything a person or an agent writes, kept for good in one git repository of ghost's own (`DEFAULT`, `Git`), and read back: a file's saves (`saves`), what it said then (`texts`), what changed between two (`diff`). `HistoryRoll` rolls saves up into what a person is shown; `HistoryBackup` sends them away, `HistoryArrivals` takes in what a phone wrote, and `HistoryListed` says beside them what still stands.
 
 EVERY SAVE IS A COMMIT, AND NONE IS EVER REWRITTEN. A save is found by the write itself: each file put in place is told to `Files.landed`, and once the hand stops (`SETTLE_MS`) those that are sources (`HistorySources`) are kept, the files of one note, episode or thing in one commit. What another program changed is found by looking (`sweep`: as ghost starts, when its window is come back to, and while it is open) and kept as from outside; A FILE GONE FROM THE DISK IS NEVER TAKEN OUT OF THE HISTORY. Nothing here reads or writes a repository a person keeps.
 
@@ -77,7 +77,7 @@ Source: [src/ui/history_window.gd](../src/ui/history_window.gd)
 
 The history (`History`) sent somewhere else, and read back from there: a private repository on a host (GitHub), or a folder a person names, where a bare repository is made (`FOLDER_REPO`). One destination, the author's setting (`SECTION`, `KEY`); none, and nothing ever leaves the machine.
 
-IT ONLY EVER ADDS: a push is never forced, so whatever is there stays. A destination another machine wrote to is said, and its history taken in beside this one's (`take_in`) - both whole, joined where they meet, this machine's files as they stand. A HOST'S REPOSITORY ANYBODY CAN READ IS REFUSED (`_open_to_all`): every draft and deleted sentence is in it. The sign-in is the person's own - what their git already uses, or a token they give, kept by the machine alone beside the history (`give_token`) and never in a setting, an address or a commit.
+IT ONLY EVER ADDS: a push is never forced, so whatever is there stays. A destination another machine wrote to is said, and its history taken in beside this one's (`take_in`) - both whole, joined where they meet, this machine's files as they stand. What a phone wrote there comes in by itself (`HistoryArrivals`). A HOST'S REPOSITORY ANYBODY CAN READ IS REFUSED (`_open_to_all`): every draft and deleted sentence is in it. The sign-in is the person's own - what their git already uses, or a token they give, kept by the machine alone beside the history (`give_token`) and never in a setting, an address or a commit.
 
 WHAT COMES BACK IS WHAT WAS WRITTEN (`missing`, `bring_back`): the notes, scripts and things the history has and this machine does not, never over a file that is there. The pictures and takes made from them are made again by Generate.
 

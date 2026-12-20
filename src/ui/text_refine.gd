@@ -1,7 +1,7 @@
 extends PanelContainer
 class_name TextRefine
 
-## TextRefine - Refine… for a note's text, opened from the window the text is written in (the Copies' editor, the Direction's
+## TextRefine - Refine… for a note's text, opened from the window the text is written in (the Episodes' editor, the Direction's
 ## box): a conversation with a writer ([TalkedOver]) as a chat - what the author said, what the writer said and every change it
 ## made to the text (the lines it took out and put in), what each turn cost and how much of it came from the cache - scrolled back
 ## through, kept with the note. Below it a bar and the line the writer reports while it works, and the box the author writes in,

@@ -39,6 +39,7 @@ const SHAPES := {
 	"plain": {"label": "Plain", "blurb": "Nearly level, gentle swells far apart."},
 	"hills": {"label": "Rolling hills", "blurb": "Rounded hills running into one another, soft valleys between."},
 	"ridges": {"label": "Ridges", "blurb": "Mountains with sharp ridges and deep folds between them."},
+	"massifs": {"label": "Great mountains", "blurb": "A few great peaks standing far apart, each climbing steeply out of sweeping foothills many times as wide as it is high; most modest, one or two giants. For what lies `beyond`, its `size` several times its `height`."},
 	"mesas": {"label": "Mesas", "blurb": "Flat-topped hills with steep sides, standing apart on a low floor."},
 	"terraces": {"label": "Terraces", "blurb": "Hills in steps, each a level shelf with a short rise to the next."},
 	"valley": {"label": "A valley", "blurb": "Two ranges with a long valley between them, the city on its floor."},
@@ -54,17 +55,19 @@ const FIELDS := {
 	"rise": [-1.0, 1.0, 0.5, "how much it rises away from the city: 1 low near it and full height far off, 0 as high everywhere, below 0 falling away from a city on a rise"],
 	"turn": [-180.0, 180.0, 0.0, "which way a valley runs (degrees round from left to right)"],
 	"steps": [2.0, 12.0, 5.0, "how many shelves terraces have"],
-	"reach": [200.0, 12000.0, 2000.0,
+	"reach": [200.0, 24000.0, 2000.0,
 		"how far the land goes from the middle (cm); a world of tiles carries it past them to the horizon"],
 }
 ## What the land risen past the first (`beyond`) is told beside its shape.
 const BEYOND := {
-	"height": [0.0, 4000.0, 900.0, "how high it rises at the most (cm)"],
-	"size": [50.0, 8000.0, 1600.0, "how far across one of its hills or mountains is (cm)"],
+	"height": [0.0, 9000.0, 900.0, "how high it rises at the most (cm)"],
+	"size": [50.0, 40000.0, 1600.0,
+		"how far across one of its hills or mountains is (cm); for `massifs`, how far apart they stand"],
 	"rough": [0.0, 1.0, 0.6, "how broken it is"],
-	"from": [0.0, 12000.0, 1500.0, "how far from the middle it begins to rise (cm)"],
-	"full": [0.0, 12000.0, 4500.0, "how far from the middle it stands at its full height (cm)"],
+	"from": [0.0, 24000.0, 1500.0, "how far from the middle it begins to rise (cm)"],
+	"full": [0.0, 24000.0, 4500.0, "how far from the middle it stands at its full height (cm)"],
 	"steps": [2.0, 12.0, 5.0, "how many shelves terraces have"],
+	"share": [0.0, 1.0, 0.45, "for `massifs`: how many of the places for a mountain hold one"],
 }
 ## The most mounds a land has, and what each is told beside `at` ([x, z], cm: its middle).
 const MOUNDS_MOST := 12
@@ -85,6 +88,8 @@ const PAINT_COLORS := {
 const PAINT := {
 	"broad": [10.0, 3000.0, 160.0,
 		"how far across the patches of `ground2` are (cm): 160 mottled grass, 1200 whole countries of it"],
+	"gather": [5.0, 3000.0, 90.0,
+		"how far apart the hearts are that what grows is gathered round (cm; `gather` and `stand` in a law): the ground is greener and rougher there, and opens to short turf between"],
 	"steep": [0.0, 3.0, 0.75, "how steep the ground is where rock shows (its rise over its run)"],
 	"high_from": [0.0, 4000.0, 4000.0, "how high the ground is where `high` begins (cm)"],
 	"path_width": [0.0, 60.0, 0.0, "how wide the lanes are worn (cm; 0: as wide as the lanes the layouts cut)"],
@@ -122,6 +127,9 @@ const WATER := {
 	"level": [-400.0, 400.0, 0.0, "how high it lies (cm): the land under it is its bed"],
 	"murk": [0.5, 200.0, 12.0, "how deep one sees into it (cm)"],
 	"waves": [0.0, 1.0, 0.35, "how rough it is: 0 a mirror, 1 a windy sea"],
+	"swell": [0.0, 12.0, 0.0, "how tall the long waves are that run in from the open sea (cm; 0: none): they bend round headlands, spill on beaches and break on cliffs ([Swell]). 2 a fair day on an ocean's coast, 5 a storm's"],
+	"swell_seconds": [3.0, 20.0, 9.0, "how long from one of them to the next (s): 6 a small sea's, 10 to 14 an ocean's"],
+	"swell_from": [-180.0, 180.0, 0.0, "which way they run (degrees): 0 toward +x, from the west; 90 toward +z"],
 }
 const WATER_COLORS := {"color": "its color where it is shallow", "deep": "its color where it is deep"}
 ## How deep [method wet_at] says a land with no water is everywhere (cm).
@@ -142,6 +150,9 @@ const EASE_SIZE := 0.4
 ## exponent: e to it times as close).
 const WIDE_GRID := 449
 const WIND := 3.4
+## How far a wide land goes at the most with its points as close at the middle as [constant WIND] has them (cm): one that goes
+## farther opens out the more, and is as close there.
+const WIND_FAR := 12000.0
 ## How far apart a strip's grid lines are at its middle (cm), and the most points it has: its lines along open out from there as
 ## far as that asks ([method _open]).
 const STRIP_CELL := 5.5
@@ -176,6 +187,8 @@ var _cell := 1.0
 ## How a strip's lines along open out: how far from its middle they are twice as far apart (cm), how much farther apart each is
 ## than the one before, and which line lies at the middle.
 var open := Vector3(1.0, 1.0, 0.0)
+## The seed it was drawn by, and how far its level core reaches (cm).
+var drawn_by := Vector2.ZERO
 ## Where it was torn; its heights as they were before ([member heights] with none); and whether it is the pieces' turf that is
 ## stood on ([method aboard]).
 var torn: Array[TornLand] = []
@@ -203,6 +216,8 @@ static func sanitize(raw: Variant, color := "#0b0d12") -> Dictionary:
 		var b: Dictionary = d["beyond"]
 		var safe := _numbers(b, BEYOND)
 		safe["shape"] = String(b["shape"]) if SHAPES.has(String(b.get("shape", ""))) else "ridges"
+		if _a_place(b.get("summit")):
+			safe["summit"] = Vector2(float(b["summit"][0]), float(b["summit"][1]))
 		safe["full"] = maxf(float(safe["full"]), float(safe["from"]) + 1.0)
 		out["beyond"] = safe
 	if d.get("paint") is Dictionary:
@@ -229,6 +244,8 @@ static func sanitize(raw: Variant, color := "#0b0d12") -> Dictionary:
 				safe["at"] = Vector2(float(m["at"][0]), float(m["at"][1]))
 				list.append(safe)
 		out["mounds"] = list
+	if d.get("grounds") is Array:
+		out["grounds"] = (d["grounds"] as Array).duplicate(true)
 	if d.get("torn") is Array and TornLand.problems(d["torn"], "torn").is_empty() and not (d["torn"] as Array).is_empty():
 		out["torn"] = (d["torn"] as Array).map(func(t: Dictionary) -> Dictionary: return TornLand.sanitize(t))
 	return out
@@ -275,13 +292,19 @@ static func problems(raw: Variant, at := "land") -> PackedStringArray:
 				elif hues.has(f):
 					if not (v is String and Color.html_is_valid(String(v))):
 						out.append("%s.%s.%s: a color, \"#rrggbb\"" % [at, k, f])
+				elif k == "beyond" and f == "summit":
+					if not _a_place(v):
+						out.append("%s.beyond.summit: [x, z], where the greatest of its mountains stands" % at)
 				elif k == "beyond" and f == "shape":
 					if not SHAPES.has(String(v)):
 						out.append("%s.beyond.shape: \"%s\" is no shape (%s)"
 							% [at, v, ", ".join(PackedStringArray(SHAPES.keys()))])
 				else:
 					out.append("%s.%s: \"%s\" is not what it is told (%s)" % [at, k, f, ", ".join(PackedStringArray(
-						(["shape"] if k == "beyond" else hues.keys()) + fields.keys()))])
+						(["shape", "summit"] if k == "beyond" else hues.keys()) + fields.keys()))])
+		elif k == "grounds":
+			if not d[k] is Array:
+				out.append("%s.grounds: a list" % at)
 		elif k == "torn":
 			out.append_array(TornLand.problems(d[k], "%s.torn" % at))
 		elif k == "mounds":
@@ -297,7 +320,7 @@ static func problems(raw: Variant, at := "land") -> PackedStringArray:
 						out.append("%s.mounds: \"%s\" is not a number a mound is told (at, %s)" % [at, f,
 							", ".join(PackedStringArray(MOUND.keys()))])
 		elif not FIELDS.has(k) and k != "shape" and k != "color":
-			out.append("%s: \"%s\" is not what a land is told (shape, color, beyond, paint, water, rims, mounds, torn, %s)"
+			out.append("%s: \"%s\" is not what a land is told (shape, color, beyond, paint, water, rims, mounds, torn, grounds, %s)"
 				% [at, k, ", ".join(PackedStringArray(FIELDS.keys()))])
 	return out
 
@@ -342,14 +365,26 @@ static func of(raw: Variant, seed: int, city := 300.0, tiles := 0.0, courses: Ar
 			float((FIELDS["reach"] as Array)[1]))
 		l.near = minf(maxf(tiles, NEAR_LEAST), float(l.spec["reach"]))
 		l.grid = WIDE_GRID
-		l.wind = WIND
-	var shaping: Array[Courses.Line] = []
-	for c in courses:
-		if float(c.spec.get("rise", 0.0)) != 0.0 or float(c.spec.get("cut", 0.0)) > 0.0 or c.is_coast():
-			shaping.append(c)
-	l._work(seed, city, shaping, least)
+		l.wind = _wound(float(l.spec["reach"]))
+	l._work(seed, city, shaping(courses), least)
 	l._tear(seed)
 	return l
+
+
+# How much closer a wide land's points stand at its middle where it goes `reach` (cm).
+static func _wound(reach: float) -> float:
+	if reach <= WIND_FAR:
+		return WIND
+	var want := WIND / (exp(WIND) - 1.0) * WIND_FAR / reach
+	var a := WIND
+	var b := WIND * 3.0
+	for _k in 24:
+		var m := (a + b) * 0.5
+		if m / (exp(m) - 1.0) > want:
+			a = m
+		else:
+			b = m
+	return a
 
 
 # Its torn places opened: a band has none.
@@ -432,18 +467,8 @@ func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -
 	var reach := float(spec["reach"])
 	var flat := float(spec["flat"]) if float(spec["flat"]) > 0.0 else city * CORE
 	flat = minf(flat, reach * 0.8)
-	var size := float(spec["size"])
-	var ease := maxf(flat * EASE, size * EASE_SIZE)
-	var rise := float(spec["rise"])
-	var height := float(spec["height"])
-	var shape := _shape(String(spec["shape"]), seed, float(spec["rough"]), int(spec["steps"]))
-	var a := deg_to_rad(float(spec["turn"]))
-	var along := Vector2(cos(a), sin(a))
-	var mounds: Array = spec.get("mounds", [])
-	var beyond: Dictionary = spec.get("beyond", {})
-	var past: Field = null
-	if not beyond.is_empty():
-		past = _shape(String(beyond["shape"]), seed + 101, float(beyond["rough"]), int(beyond["steps"]))
+	drawn_by = Vector2(seed, flat)
+	var shaped := Shaped.new(spec, seed, flat, courses, least)
 	if not strip:
 		rect = Rect2(-reach, -reach, reach * 2.0, reach * 2.0)
 		rows = grid
@@ -467,69 +492,124 @@ func _work(seed: int, city: float, courses: Array[Courses.Line] = [], least := -
 	high = -INF
 	near_low = INF
 	near_high = -INF
-	var level := float((spec["water"] as Dictionary)["level"]) if spec.has("water") else 0.0
-	var coasts := courses.filter(func(c: Courses.Line) -> bool: return c.is_coast())
-	var ragged := FastNoiseLite.new()
-	ragged.seed = (seed + 907) & 0x7FFFFFFF
-	ragged.fractal_octaves = 4
-	ragged.frequency = 1.0
-	var told: Array = courses.filter(func(c: Courses.Line) -> bool: return not c.is_coast()).map(func(c: Courses.Line) -> Array: return [c, float(c.spec["wide"]) * 0.5, float(c.spec["ease"]),
-		float(c.spec["rise"]), float(c.spec["cut"])])
 	for j in rows:
 		for i in grid:
 			var p := Vector2(_lines[i], _lines_z[j])
-			var r := p.length()
-			var raw := shape.at(p / size)
-			match String(spec["shape"]):
-				"valley":
-					# low along a line through the middle, rising to either side
-					var off := absf(p.dot(Vector2(-along.y, along.x)))
-					raw *= 1.0 - exp(-pow(off / maxf(flat + size * 0.5, 1.0), 2.0))
-				"basin":
-					raw = raw * 0.45 + 0.55 * smoothstep(flat, reach, r)
-			var out := smoothstep(flat, flat + ease, r)
-			var far := smoothstep(flat, reach, r)
-			var h := raw * height
-			if rise >= 0.0:
-				h *= lerpf(1.0 - rise, 1.0, far)
-			else:
-				h = h * (1.0 + rise * 0.5) + rise * height * far
-			h *= out
-			if past != null:
-				var up := smoothstep(float(beyond["from"]), float(beyond["full"]), r)
-				if up > 0.0:
-					h += past.at(p / float(beyond["size"])) * float(beyond["height"]) * up
-			for m: Dictionary in mounds:
-				var off := p.distance_to(m["at"]) / (float(m["size"]) * 0.5)
-				if off < 1.0:
-					h += float(m["height"]) * (1.0 - smoothstep(float(m["top"]), 1.0, off))
-			var left := 1.0
-			for c: Array in told:
-				var line: Courses.Line = c[0]
-				var half: float = c[1]
-				var ease_out: float = c[2]
-				var aside := absf(line.aside(p))
-				if aside > half + ease_out:
-					continue
-				# (how much of its own ground is left there)
-				var own := smoothstep(half, half + ease_out, aside)
-				left = minf(left, own)
-				h += float(c[3]) * (1.0 - own)
-				if float(c[4]) > 0.0:
-					h = lerpf(minf(h, level - float(c[4]) * (1.0 - 0.6 * pow(minf(aside / maxf(half, 0.1), 1.0), 2.0))), h, own)
-			for c: Courses.Line in coasts:
-				h = _coast(h, p, c, level, ragged)
-			h = maxf(h, least)
+			var told := shaped.at(p)
+			var h := told.x
 			if ranges != null:
 				_plain[j * grid + i] = h
-				_own[j * grid + i] = left
-				h += ranges.at(p.x, p.y) * left
+				_own[j * grid + i] = told.y
+				h += ranges.at(p.x, p.y) * told.y
 			heights[j * grid + i] = h
 			low = minf(low, h)
 			high = maxf(high, h)
 			if near <= 0.0 or maxf(absf(p.x), absf(p.y)) <= near:
 				near_low = minf(near_low, h)
 				near_high = maxf(near_high, h)
+
+
+## The land's shape as it was drawn, at any place and not at its grid's points alone: for what is meshed finer ([Crags]). It is
+## drawn along [param courses], those that raise or cut it.
+func shaped(courses: Array[Courses.Line]) -> Shaped:
+	return Shaped.new(spec, int(drawn_by.x), drawn_by.y, shaping(courses), -INF)
+
+
+## Those of [param courses] that raise or cut the ground.
+static func shaping(courses: Array[Courses.Line]) -> Array[Courses.Line]:
+	var out: Array[Courses.Line] = []
+	for c in courses:
+		if float(c.spec.get("rise", 0.0)) != 0.0 or float(c.spec.get("cut", 0.0)) > 0.0 or c.is_coast():
+			out.append(c)
+	return out
+
+
+## How high a land stands before its mountains and its roads: worked from what it is told, a place at a time ([method at]).
+class Shaped:
+	extends RefCounted
+	var _spec := {}
+	var _shape: Field = null
+	var _past: Field = null
+	var _flat := 0.0
+	var _ease := 0.0
+	var _level := 0.0
+	var _least := -INF
+	var _along := Vector2.RIGHT
+	var _coasts: Array[Courses.Line] = []
+	var _told: Array = []
+	var _ragged := FastNoiseLite.new()
+
+	func _init(spec: Dictionary, seed: int, flat: float, courses: Array[Courses.Line], least: float) -> void:
+		_spec = spec
+		_flat = flat
+		_least = least
+		_ease = maxf(flat * EASE, float(spec["size"]) * EASE_SIZE)
+		_shape = Landform._shape(String(spec["shape"]), seed, float(spec["rough"]), int(spec["steps"]))
+		var a := deg_to_rad(float(spec["turn"]))
+		_along = Vector2(cos(a), sin(a))
+		var beyond: Dictionary = spec.get("beyond", {})
+		if not beyond.is_empty():
+			_past = Landform._shape(String(beyond["shape"]), seed + 101, float(beyond["rough"]), int(beyond["steps"]),
+				float(beyond["share"]), (beyond["summit"] as Vector2) / float(beyond["size"]) if beyond.has("summit")
+					else Vector2.INF)
+		_level = float((spec["water"] as Dictionary)["level"]) if spec.has("water") else 0.0
+		_ragged.seed = (seed + 907) & 0x7FFFFFFF
+		_ragged.fractal_octaves = 4
+		_ragged.frequency = 1.0
+		for c in courses:
+			if c.is_coast():
+				_coasts.append(c)
+			else:
+				_told.append([c, float(c.spec["wide"]) * 0.5, float(c.spec["ease"]), float(c.spec["rise"]), float(c.spec["cut"])])
+
+	## How high it stands at [param p] (cm), and how much of its own ground is left there by the courses through it (0 to 1).
+	func at(p: Vector2) -> Vector2:
+		var size := float(_spec["size"])
+		var height := float(_spec["height"])
+		var rise := float(_spec["rise"])
+		var reach := float(_spec["reach"])
+		var r := p.length()
+		var raw := _shape.at(p / size)
+		match String(_spec["shape"]):
+			"valley":
+				# low along a line through the middle, rising to either side
+				var off := absf(p.dot(Vector2(-_along.y, _along.x)))
+				raw *= 1.0 - exp(-pow(off / maxf(_flat + size * 0.5, 1.0), 2.0))
+			"basin":
+				raw = raw * 0.45 + 0.55 * smoothstep(_flat, reach, r)
+		var far := smoothstep(_flat, reach, r)
+		var h := raw * height
+		if rise >= 0.0:
+			h *= lerpf(1.0 - rise, 1.0, far)
+		else:
+			h = h * (1.0 + rise * 0.5) + rise * height * far
+		h *= smoothstep(_flat, _flat + _ease, r)
+		if _past != null:
+			var beyond: Dictionary = _spec["beyond"]
+			var up := smoothstep(float(beyond["from"]), float(beyond["full"]), r)
+			if up > 0.0:
+				h += _past.at(p / float(beyond["size"])) * float(beyond["height"]) * up
+		for m: Dictionary in _spec.get("mounds", []):
+			var off := p.distance_to(m["at"]) / (float(m["size"]) * 0.5)
+			if off < 1.0:
+				h += float(m["height"]) * (1.0 - smoothstep(float(m["top"]), 1.0, off))
+		var left := 1.0
+		for c: Array in _told:
+			var line: Courses.Line = c[0]
+			var half: float = c[1]
+			var ease_out: float = c[2]
+			var aside := absf(line.aside(p))
+			if aside > half + ease_out:
+				continue
+			# (how much of its own ground is left there)
+			var own := smoothstep(half, half + ease_out, aside)
+			left = minf(left, own)
+			h += float(c[3]) * (1.0 - own)
+			if float(c[4]) > 0.0:
+				h = lerpf(minf(h, _level - float(c[4]) * (1.0 - 0.6 * pow(minf(aside / maxf(half, 0.1), 1.0), 2.0))), h, own)
+		for c in _coasts:
+			h = Landform._coast(h, p, c, _level, _ragged)
+		return Vector2(maxf(h, _least), left)
 
 
 # How high ground `h` at `p` is with the sea of coast `c` at its foot, the water at `level`: raised to its brink on the land's
@@ -541,18 +621,25 @@ static func _coast(h: float, p: Vector2, c: Courses.Line, level: float, ragged: 
 		return h
 	# (the noise lies within -0.5 and 0.5 for nearly all of it)
 	var cove := smoothstep(-0.16, 0.16, ragged.get_noise_2d(p.x / 210.0, p.y / 210.0) + (float(c.spec["beach"]) - 0.5) * 0.7)
+	for b: Dictionary in c.spec.get("bays", []):
+		cove = maxf(cove, 1.0
+			- smoothstep(0.55, 1.0, p.distance_to(Layouts._v2(b, "at", Vector2.ZERO)) / (float(b["size"]) * 0.5)))
 	out += ragged.get_noise_2d(p.x / 70.0 + 40.0, p.y / 70.0) * 52.0 + cove * 18.0
 	var brink := level + lerpf(float(c.spec["cliff"]) * (1.0 + ragged.get_noise_2d(p.x / 120.0, p.y / 120.0 + 90.0)), 1.5, cove)
 	var ashore := lerpf(brink, h, smoothstep(0.0, ease, -out))
-	var bed := level - lerpf(2.0, maxf(float(c.spec["cut"]), 3.0), smoothstep(0.0, 240.0, out))
+	# (a cliff goes down into deep water, and the sea comes to it whole; a beach shoals, and it spills)
+	var bed := level - lerpf(lerpf(minf(float(c.spec["cut"]) * 0.3, 11.0), 2.0, cove), maxf(float(c.spec["cut"]), 3.0),
+		smoothstep(0.0, 240.0, out))
 	var face := lerpf(float(c.spec["face"]), 46.0, cove)
 	return lerpf(ashore, bed, smoothstep(0.0, face, out))
 
 
 ## The [Field] shape [param name] takes at a hill's size 1, its noise seeded by [param seed], as broken as [param rough].
-static func _shape(name: String, seed: int, rough: float, steps: int) -> Field:
+static func _shape(name: String, seed: int, rough: float, steps: int, share := 0.45, summit := Vector2.INF) -> Field:
 	var octaves := 2 + roundi(rough * 4.0)
 	match name:
+		"massifs":
+			return Massifs.of(seed, rough, share, summit)
 		"ridges":
 			var peaks := Field.make("ridged", seed, 1.0, octaves).curve("smoothstep")
 			var where := Field.make("fbm", seed + 1, 0.4).curve("sigmoid", 4.0)
@@ -797,6 +884,19 @@ func under(at: Vector2, w: float, d: float, yaw: float) -> float:
 	return out
 
 
+## The lowest and the highest the land is under a footprint [param w] by [param d] (cm) at [param at], turned [param yaw] degrees:
+## at its middle, its corners and the middle of each side.
+func lies(at: Vector2, w: float, d: float, yaw: float) -> Vector2:
+	var b := Vector2(w * 0.5, 0.0).rotated(deg_to_rad(-yaw))
+	var c := Vector2(0.0, d * 0.5).rotated(deg_to_rad(-yaw))
+	var h := height_at(at.x, at.y)
+	var out := Vector2(h, h)
+	for s: Vector2 in [b + c, b - c, -b + c, -b - c, b, -b, c, -c]:
+		h = height_at(at.x + s.x, at.y + s.y)
+		out = Vector2(minf(out.x, h), maxf(out.y, h))
+	return out
+
+
 ## The land at the front of a footprint [param w] by [param d] (cm) at [param at], turned [param yaw] degrees - the side it faces
 ## by - where it is highest along it: where a thing stands whose door is neither buried nor hung in the air.
 func before(at: Vector2, w: float, d: float, yaw: float) -> float:
@@ -804,6 +904,11 @@ func before(at: Vector2, w: float, d: float, yaw: float) -> float:
 	var front := at + Vector2(0.0, d * 0.5 + 0.2).rotated(deg_to_rad(-yaw))
 	return maxf(height_at(front.x, front.y),
 		maxf(height_at(front.x + b.x, front.y + b.y), height_at(front.x - b.x, front.y - b.y)))
+
+
+## How far apart the hearts are that what grows on it is gathered round (cm; [Gathered]).
+func gather() -> float:
+	return float((spec.get("paint", {}) as Dictionary).get("gather", Gathered.SIZE))
 
 
 ## How steep the land is at [param x], [param z]: its rise over its run (0 level, 1 at 45 degrees).
@@ -862,9 +967,10 @@ func _to_rim(p: Vector3) -> Vector3:
 
 
 ## The land as a mesh (meters), its points [param every] grid points apart, its color darker in its hollows and paler on its
-## heights: one surface, lit as the scene is.
-func mesh(every := 1) -> ArrayMesh:
-	var step := maxi(every, 1) if not strip else 1
+## heights: one surface, lit as the scene is. Where the ground is one of [param crags] it is left open: theirs to stand ([method
+## Crags.meshes]).
+func mesh(every := 1, crags: Crags = null) -> ArrayMesh:
+	var step := maxi(every, 1) if not strip and crags == null else 1
 	var n := (grid - 1) / step + 1
 	var m := (rows - 1) / step + 1
 	var verts := PackedVector3Array()
@@ -907,6 +1013,8 @@ func mesh(every := 1) -> ArrayMesh:
 		for i in n - 1:
 			# (what its ranges stand on is theirs: [method Ranges.meshes])
 			if foot > 0.0 and minf(absf(_lines[i]), absf(_lines[i + 1])) > foot - 0.01:
+				continue
+			if crags != null and crags.has(i, j, grid):
 				continue
 			var k := j * n + i
 			var corners: Array[int] = [k, k + 1, k + n, k + 1, k + n + 1, k + n]

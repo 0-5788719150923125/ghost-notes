@@ -466,8 +466,23 @@ static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: Sho
 				break
 	if rate <= 0.0 or length < SOONEST + SHOWN_TIME.x:
 		return plan
-	var many := clampi(roundi(length * rate / SHOWN_ONE_IN), 1, SHOWN_MOST)
+	var many := maxi(clampi(roundi(length * rate / SHOWN_ONE_IN), 1, SHOWN_MOST) - shots.beside.size(), 0)
 	var out := plan.filter(func(a: Appearance) -> bool: return not _too_near(a, fliers, shots) and not _through(a, fliers, sky))
+	var asked: Array[Appearance] = []
+	for row in shots.beside:
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([seed, "beside the eye", (row["span"] as Vector2).x])
+		var lead := _leader(r, fliers)
+		asked.append(beside(shots, row, fliers[lead], lead, sky))
+	var clear_of := func(a: Appearance) -> bool:
+		return not asked.any(func(b: Appearance) -> bool: return a.end > b.start and a.start < b.end)
+	out = out.filter(clear_of)
+	# (one whose nearest is asked for comes no nearer of itself)
+	var most := 0.0
+	for row in shots.beside:
+		most = maxf(most, float(row["size"]) * 1.2)
+	if most > 0.0:
+		out = out.filter(func(a: Appearance) -> bool: return _largest(a, fliers, shots) <= most)
 	for i in many:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([seed, "before the eye", i])
@@ -476,12 +491,59 @@ static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: Sho
 		for _n in SHOWN_TRIES:
 			var lead := _leader(r, fliers)
 			var a := _crossing(shots, part, fliers[lead], lead, r, sky)
-			if a == null:
+			if a == null or not clear_of.call(a) or most > 0.0 and _largest(a, fliers, shots) > most:
 				continue
 			out = out.filter(func(b: Appearance) -> bool: return b.end < a.start or b.start > a.end)
 			out.append(a)
 			break
+	out.append_array(asked)
 	out.sort_custom(func(a: Appearance, b: Appearance) -> bool: return a.start < b.start)
+	return out
+
+
+## Flier [param f] (the [param k]th) beside the eye of [param shots] through the shot [param row] names ([member
+## ShownShots.beside]): in from its side, held a while where the frame shows it whole, going as the eye goes, then down and away
+## toward its place, over what stands ([param sky], null for none).
+static func beside(shots: ShownShots, row: Dictionary, f: Flier, k: int, sky: Skyline) -> Appearance:
+	const STEPS := 20
+	# (in by this much of the shot, and gone on from this much; where it is held, in half widths and half heights)
+	const HELD := Vector2(0.36, 0.56)
+	const HOLDS := Vector2(0.34, 0.3)
+	var span: Vector2 = row["span"]
+	var side := float(row["side"])
+	var to: Vector3 = row["to"]
+	var flight := Flight.new()
+	for j in STEPS + 1:
+		var u := float(j) / STEPS
+		var at := lerpf(span.x, span.y, u)
+		var s := shots.eye.call(clampf(at, span.x + 0.01, span.y - 0.01)) as EyeShot
+		var wide := wide_of(s, shots.aspect)
+		var away := 1.0 - u / HELD.x if u < HELD.x else 0.0
+		away = away * away * (1.5 - 0.5 * away)
+		var deep := f.length / (float(row["size"]) * 2.0 * wide) * (1.0 + 0.5 * away)
+		var rock := sin(u * TAU * 1.5)
+		var p := s.transform() * Vector3(side * (HOLDS.x + 1.35 * away + 0.05 * rock) * wide * deep,
+			(HOLDS.y + 0.25 * away + 0.04 * sin(u * TAU * 2.3)) * wide / shots.aspect * deep, -deep)
+		var gone := maxf(u - HELD.y, 0.0) / (1.0 - HELD.y)
+		p = p.lerp(to, gone * gone * (2.0 - gone))
+		if sky != null:
+			p.y = maxf(p.y, sky.top_at(p.x, p.z) + f.length * CLEAR)
+		flight.points.append(p)
+		flight.times.append(at)
+	flight.vels.resize(STEPS + 1)
+	for j: int in [0, STEPS]:
+		var a := maxi(j - 1, 0)
+		var b := mini(j + 1, STEPS)
+		flight.vels[j] = (flight.points[b] - flight.points[a]) / (flight.times[b] - flight.times[a])
+	_bend_through(flight)
+	flight.tracks = PackedStringArray(["beside"])
+	flight.track_times = PackedFloat32Array([span.x])
+	flight.gone = span.y + 3.0
+	var out := Appearance.new()
+	out.routine = "beside"
+	out.start = span.x - 1.0
+	out.end = flight.gone
+	out.flights[k] = flight
 	return out
 
 
@@ -500,6 +562,18 @@ static func _through(a: Appearance, fliers: Array[Flier], sky: Skyline) -> bool:
 				return true
 			was = now
 	return false
+
+
+# The most of the frame of [param shots] any of [param fliers] fills in [param a].
+static func _largest(a: Appearance, fliers: Array[Flier], shots: ShownShots) -> float:
+	var most := 0.0
+	for k: int in a.flights:
+		var flight := a.flights[k] as Flight
+		var t := maxf(flight.begins(), 0.0)
+		while t <= flight.ends():
+			most = maxf(most, size_seen(flight.at(t), fliers[k].length, shots.eye.call(t) as EyeShot, shots.aspect))
+			t += SIZED_EVERY
+	return most
 
 
 # Whether [param a] brings any of [param fliers] larger into the frame of [param shots] than it is to be seen.
@@ -1081,7 +1155,10 @@ static func _wanders(f: Flight, flier: Flier, salt: int, share := 1.0) -> void:
 ## head back, each where the head was as long before as it takes to fly that far at its speed now - once more with the time
 ## scaled where the head was slower or faster behind, so the body keeps its length - its w the bank (radians, left down for a
 ## turn to the left) the path's turn there asks for.
-static func spine(f: Flight, t: float, length: float) -> PackedVector4Array:
+## [param stiff], 0 to 1: how much of that its body has none of - a bird's hardly bends, held straight the way it has been going.
+static func spine(f: Flight, t: float, length: float, stiff := 0.0) -> PackedVector4Array:
+	if stiff > 0.0:
+		return _held(f, t, length, stiff)
 	var speed := maxf(f.velocity(t).length(), length * 0.4)
 	var lag := length / float(POINTS - 1) / speed
 	var pts := PackedVector3Array()
@@ -1119,6 +1196,39 @@ static func spine(f: Flight, t: float, length: float) -> PackedVector4Array:
 			b += bends[clampi(i + k, 0, POINTS - 1)] * wk
 			sum += wk
 		out[i] = Vector4(pts[i].x, pts[i].y, pts[i].z, b / sum)
+	return out
+
+
+# The spine of one whose body hardly bends ([method spine]): straight the way it goes, taken over [constant EASED] seconds either
+# side, and banked as hard as it turns over as long, so neither ever jumps.
+static func _held(f: Flight, t: float, length: float, stiff: float) -> PackedVector4Array:
+	const EASED := 0.7
+	const EACH := 4
+	var way := Vector3.ZERO
+	var before := Vector2.ZERO
+	var after := Vector2.ZERO
+	for k in range(-EACH, EACH + 1):
+		var v := f.velocity(t + EASED * float(k) / EACH)
+		var w := 1.0 + cos(PI * float(k) / (EACH + 1))
+		way += v * w
+		var flat := Vector2(v.x, v.z) * (float(EACH + 1) - absf(float(k) - signf(float(k)) * EACH * 0.5))
+		if k < 0:
+			before += flat
+		elif k > 0:
+			after += flat
+	# (it climbs and sinks with its belly more nearly level than its way is)
+	way.y *= 0.6
+	way = way.normalized() if way.length() > 1e-6 else Vector3.FORWARD
+	var turns := before.angle_to(after) / EASED if before.length() > 1e-6 and after.length() > 1e-6 else 0.0
+	var bank := MOST_BANK * 0.7 * tanh(turns * 1.1)
+	var head := f.at(t)
+	var speed := maxf(f.velocity(t).length(), length * 0.4)
+	var out := PackedVector4Array()
+	out.resize(POINTS)
+	for i in POINTS:
+		var back := length * float(i) / float(POINTS - 1)
+		var p := (f.at(t - back / speed) if stiff < 1.0 and i > 0 else head).lerp(head - way * back, stiff)
+		out[i] = Vector4(p.x, p.y, p.z, bank)
 	return out
 
 

@@ -93,6 +93,12 @@ func _geometry(ch: Chrome) -> void:
 		last = i
 	_ok(order_ok and ch.row.get_child_count() >= 4,
 		"the buttons stand in ROW_ORDER (%s)" % str(ch._row_buttons.keys()))
+	var globe: Button = ch._row_buttons[&"browser"]
+	globe.pressed.emit()
+	_ok(globe.get_index() == 2 and ch.browser.visible and ch.panel_open(),
+		"the globe is third, after home and the Dex, and opens the browser")
+	globe.pressed.emit()
+	_ok(not ch.browser.visible and not ch.panel_open(), "...and closes it")
 	#A hidden button, on purpose: the ⤓ stays up (grayed) wherever an export is possible, and goes when a
 	#surface suppresses it.
 	ch.suppress_export(&"row_check")

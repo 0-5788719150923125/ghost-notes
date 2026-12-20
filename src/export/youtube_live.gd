@@ -13,6 +13,10 @@ class_name YouTubeLive
 ## (`tags_kept`, [method YouTubeCard.meta]). [method YouTube.update_video] sends only what differs, so a look that changes nothing
 ## costs one read of the day's quota.
 ##
+## A video may keep the words it has ([constant KEEPS] in its record, the tick [member keeps]): nothing the app says of its title,
+## description or tags goes to it, shown or not, so a show renamed leaves what is already out as it was. Its visibility still
+## follows.
+##
 ## The record is read again whenever its file changes (its time or size), so a video uploaded a moment ago is followed at once. An
 ## upload recorded without its channel finds the signed-in channel that owns it ([method YouTube.owner_of]) and keeps it in the
 ## record. A video uploaded elsewhere is followed by pasting its link into [member link]: it joins the record as its newest. A
@@ -26,12 +30,16 @@ const YouTube := preload("res://src/export/youtube.gd")
 const SETTLE := 3.0
 ## How long they rest before every other episode's video follows (seconds).
 const ALL_SETTLE := 20.0
+## What an upload's record says of a video that keeps the words it has.
+const KEEPS := "keeps_words"
 
 var card: YouTubeCard
 ## The line under Visibility: which video the card changes, and what went wrong last.
 var line: Label
 ## A YouTube link pasted here is the video followed from then on.
 var link: LineEdit
+## Ticked, the video shown keeps the words it has ([constant KEEPS]).
+var keeps: CheckBox
 
 var _rec := ""                  # the record path as last looked
 var _rec_at := ""               # its file's modified time and size as last read
@@ -57,6 +65,12 @@ func _init(c: YouTubeCard) -> void:
 		+ "and Enter, it is the video this card follows and changes.")
 	link.add_theme_font_size_override("font_size", 11)
 	link.text_submitted.connect(_link)
+	keeps = CheckBox.new()
+	keeps.text = "Keep this video's words as they are"
+	keeps.tooltip_text = ("Ticked, this video's title, description and tags on YouTube stay as they are whatever the note says from "
+		+ "now on. Unticked, they follow the note. Its visibility follows this card either way.")
+	keeps.add_theme_font_size_override("font_size", 11)
+	keeps.toggled.connect(_keep)
 	for t: Timer in [_settle, _all]:
 		t.one_shot = true
 		add_child(t)
@@ -109,6 +123,15 @@ func look() -> void:
 	var meta := card.meta(base, "", true) if not base.is_empty() else {}
 	if meta.is_empty() or meta.has("refused"):
 		return
+	if bool(_video.get(KEEPS, false)):
+		_next = {}
+		_settle.stop()
+		# the others still follow: the words are watched, and only this video is passed over
+		var said := JSON.stringify(YouTube.video_body(meta)["snippet"])
+		if not _words.is_empty() and said != _words and _all.is_inside_tree() and card.base_at.is_valid():
+			_all.start()
+		_words = said
+		return
 	var now := JSON.stringify(YouTube.video_body(meta)["snippet"])
 	if _words.is_empty():
 		_words = now
@@ -121,6 +144,18 @@ func look() -> void:
 			_settle.start()
 			if card.base_at.is_valid():
 				_all.start()
+
+
+## The shown video's words kept as they are ([param on]), or following the note again: what it says now goes up then.
+func _keep(on: bool) -> void:
+	if _video.is_empty() or bool(_video.get(KEEPS, false)) == on:
+		return
+	_video[KEEPS] = on
+	YouTube.record_change(_rec, str(_video["id"]), {KEEPS: on})
+	_said = ""
+	if not on:
+		_words = "-"
+	look()
 
 
 func _forget_words() -> void:
@@ -243,7 +278,7 @@ func _sync_others() -> void:
 		var meta := card.meta(base as Dictionary, "", true)
 		var rec := str((base as Dictionary).get("record", ""))
 		var v := _newest(rec)
-		if meta.is_empty() or meta.has("refused") or v.is_empty():
+		if meta.is_empty() or meta.has("refused") or v.is_empty() or bool(v.get(KEEPS, false)):
 			continue
 		var id := str(v["id"])
 		var who: Dictionary = await _channel_of(v, rec)
@@ -302,6 +337,9 @@ func _channel_of(v: Dictionary, rec: String) -> Dictionary:
 ## Its channel (found and kept when its record names none) and its visibility as YouTube has it now, shown on the card; a video
 ## gone from YouTube says so.
 func _find() -> void:
+	# (a show with no window has nobody to say it to, and nothing that uploads)
+	if card._exporter() == null:
+		return
 	var at := _rec
 	var id := str(_video["id"])
 	var who: Dictionary = await _channel_of(_video, _rec)
@@ -391,6 +429,9 @@ func _show_privacy() -> void:
 func _show() -> void:
 	if link.visible == _rec.is_empty():
 		link.visible = not _rec.is_empty()
+	if keeps.visible == _video.is_empty():
+		keeps.visible = not _video.is_empty()
+	keeps.set_pressed_no_signal(bool(_video.get(KEEPS, false)))
 	_say()
 
 
@@ -399,7 +440,8 @@ func _say() -> void:
 	if not _video.is_empty():
 		var url := str(_video.get("url", ""))
 		if YouTube.granted(YouTube.PLAYLIST_SCOPE, str(_video.get("channel_id", ""))):
-			text = "Live: %s - what the app says of it goes up by itself, and so does every other episode's video." % url
+			text = ("Live: %s - its words stay as they are." if bool(_video.get(KEEPS, false))
+				else "Live: %s - what the app says of it goes up by itself, and so does every other episode's video.") % url
 		elif str(_video.get("channel_id", "")).is_empty():
 			text = "Last upload: %s. Finding the channel signed in here that owns it…" % url
 		else:

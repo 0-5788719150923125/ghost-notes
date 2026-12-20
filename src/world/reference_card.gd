@@ -809,7 +809,7 @@ func _fill_thumbs() -> void:
 			continue
 		var tex := _thumb(String((w as Array)[1]))
 		if tex != null:
-			rect.texture = tex
+			Comings.picture(rect, tex)
 			_unfilled.erase(w)
 
 

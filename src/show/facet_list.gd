@@ -361,13 +361,17 @@ func _list() -> void:
 		now.append(_options.filter(func(o: Option) -> bool: return has(scope, o.key)).map(func(o: Option) -> String: return o.key))
 	if now != _drawn:
 		_drawn = now
-		_entries.clear()
+		var stand := {}
 		for scope: String in _sections:
-			var s: Section = _sections[scope]
-			s.begin(not _dir.is_empty())
+			var rows: Array[EntryList.Row] = []
 			for o in _options:
 				if has(scope, o.key):
-					s.put(_entry(scope, o))
+					rows.append(EntryList.Row.new(scope + "/" + o.key, _dir.is_empty(), _entry.bind(scope, o)))
+					stand[scope + "/" + o.key] = true
+			(_sections[scope] as Section).show_rows(rows, not _dir.is_empty())
+		for at: String in _entries.keys():
+			if not stand.has(at):
+				_entries.erase(at)
 	for at: String in _entries:
 		_refresh(at.get_slice("/", 0), _option(at.get_slice("/", 1)), _entries[at][0], _entries[at][1])
 
@@ -458,6 +462,7 @@ class Section:
 
 	var _scope := ""
 	var _box: VBoxContainer
+	var _shown: EntryList
 	var _title: Label
 	var _none: Label
 	var _over: Control
@@ -478,23 +483,19 @@ class Section:
 		col.add_child(_none)
 		_box = Controls.column(4)
 		col.add_child(_box)
+		_shown = EntryList.new(_box)
 		_over = Panel.new()
 		_over.add_theme_stylebox_override("panel", Controls.box(Color(1, 1, 1, 0.08), 4, Color(1, 1, 1, 0.6), 1))
 		_over.visible = false
 		_over.set_drag_forwarding(Callable(), takes, func(_at: Vector2, what: Variant) -> void: _taken.call(_scope, what))
 		add_child(_over)
 
-	## Emptied, to be filled again: beside another list ([param split]), or the only one.
-	func begin(split: bool) -> void:
-		for c in _box.get_children():
-			c.queue_free()
+	## Its entries [param rows]: beside another list ([param split]), or the only one.
+	func show_rows(rows: Array[EntryList.Row], split: bool) -> void:
 		visible = split or _scope == GLOBAL
 		_title.visible = split
-		_none.visible = split
-
-	func put(e: EntryCard) -> void:
-		_none.visible = false
-		_box.add_child(e)
+		_none.visible = split and rows.is_empty()
+		_shown.show_rows(rows)
 
 	## Whether [param what] is an entry of the other list.
 	func takes(_at: Vector2, what: Variant) -> bool:

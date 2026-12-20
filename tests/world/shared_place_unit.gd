@@ -80,10 +80,29 @@ func _init() -> void:
 		_ok(said.contains("Old Town, which") or said.contains("PLACE, Old Town"), "%s: ...and with another's, by its title"
 			% step)
 		_ok(said.contains("`benches`") and not said.contains("{{"), "...and what stands there")
+	_facing(home)
 	var plain := {"distributions": [_row("trees", "member")]}
 	_ok(is_same(SharedPlace.whole(plain, [], mine, 34, here)["file"], plain), "CONTROL: one set nowhere is as it is")
 	Files.remove_tree(home)
 	quit(0 if _fails == 0 else 1)
+
+
+# What faces a camera of the other's is turned as it is there under an episode with cameras of its own.
+func _facing(home: String) -> void:
+	var there := {"distributions": [_row("gate", "barrel").merged({"faces": {"camera": "vista", "at": 1.0}})],
+		"world": {"passes": {"ways": [{"key": "vista", "path": [[-100, 20, 0], [100, 20, 0]]}]}}}
+	_write(home.path_join("56/distributions.json"), there)
+	_write(home.path_join("56/plan.json"), {"adds": []})
+	var own := {"passes": {"ways": [{"key": "floor", "path": [[0, 20, 50], [0, 20, 90]]}]}}
+	var got: Dictionary = SharedPlace.whole({"set_in": {"episode": 56}, "distributions": [_row("lamps", "barrel")],
+		"world": own}, [], {}, 34, home.path_join("34"))["file"]
+	_ok(Distribution.problems(got).is_empty(), "cameras of its own leave the other's place sound (%s)"
+		% ", ".join(Distribution.problems(got)))
+	var here := Passes.faced(got["distributions"], got["world"])
+	_ok(here[0] == Passes.faced(there["distributions"], there["world"])[0], "...and what faced one of the other's faces it still")
+	var bare: Dictionary = got.duplicate(true)
+	(bare["distributions"][0]["faces"] as Dictionary).erase("path")
+	_ok(not Distribution.problems(bare).is_empty(), "CONTROL: by the name alone it is refused")
 
 
 static func _row(key: String, thing: String) -> Dictionary:

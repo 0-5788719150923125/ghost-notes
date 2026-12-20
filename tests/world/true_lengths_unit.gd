@@ -3,7 +3,8 @@ extends "res://tests/unit_ok_case.gd"
 ## true_lengths_unit - a place's file in true lengths and in its model's ([TrueLengths]):
 ##
 ## - a place written in true lengths at a thousand, and at a fifth, reads back as the place it was, to the last number;
-## - at 100 no length worked in centimeters changes, and a file that names no scale is as it stands (control: one that does is not);
+## - at 100 no length worked in centimeters changes, and a file that names no scale is as it stands (control: one that does is
+##   not);
 ## - a thing stands life size at `size` 1, and where a law says only how tall a copy is the rest goes by the row's `unit`;
 ## - what is set in a place and names no scale is in that place's;
 ## - every row of a place's schemas whose words are of meters is one that is turned over (control: one with no mark is found out).
@@ -44,7 +45,8 @@ func _init() -> void:
 	var rows: Array = thousand["distributions"]
 	_ok((thousand["world"]["look"]["size"]) == 2500.0 and thousand["world"]["passes"]["ways"][0]["path"][0] == [0.0, 30.0, 400.0]
 		and thousand["world"]["passes"]["ways"][0]["lens"] == 60, "its lengths are true ones, and nothing else is changed")
-	_ok(thousand["seen"]["air"]["mist"]["low_fog"]["height"] == 80.0 and thousand["seen"]["air"]["mist"]["low_fog"]["patch"] == 2000.0,
+	_ok(thousand["seen"]["air"]["mist"]["low_fog"]["height"] == 80.0 and thousand["seen"]["air"]["mist"]["low_fog"]["patch"]
+		== 2000.0,
 		"...one worked in meters too")
 	_ok(rows[0]["law"][0]["formula"] == "abs(river) - 40" and rows[0]["law"][1]["formula"] == "step(20, off) * step(r1, 0.8)",
 		"a law's own terms are lengths where it reads them as such")
@@ -82,7 +84,8 @@ func _set_in(thousand: Dictionary) -> void:
 	var drawn := PLACE.duplicate(true)
 	FileAccess.open(home.path_join("34").path_join(SharedPlace.DRAWN), FileAccess.WRITE).store_string(JSON.stringify(drawn))
 	var adds := [{"thing": "member", "words": "a house"}]
-	var said := String(DistributedPart.distributions_kept(JSON.stringify({"set_in": {"drawn": true}, "distributions": []}), adds, {},
+	var said := String(DistributedPart.distributions_kept(JSON.stringify({"set_in": {"drawn": true}, "distributions": []}), adds,
+		{},
 		home.path_join("34")).get("error", ""))
 	_ok(not said.contains("world.scale"), "a reply set in a place drawn with no scale is asked for none")
 	_ok(String(DistributedPart.distributions_kept(JSON.stringify({"distributions": []}), adds, {}, home.path_join("34"))

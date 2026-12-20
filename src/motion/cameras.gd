@@ -116,7 +116,7 @@ const REGISTRY := {
 				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
 			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
 				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
-				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, flown from here to there, or fading to black and back. A Transition over of 0 is a cut."},
+				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, the camera itself flying there in one unbroken move, past whatever stands between, or fading to black and back. Between two views of one thing a dissolve looks like a jump: fly there. A Transition over of 0 is a cut."},
 			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
 				"blurb": "How long its Transition to the next camera takes, eased: 0 a cut."},
 			"height": {"label": "Height", "type": "share", "min": 0.1, "step": 0.05, "default": 1.2,
@@ -153,7 +153,7 @@ const REGISTRY := {
 				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
 			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
 				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
-				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, flown from here to there, or fading to black and back. A Transition over of 0 is a cut."},
+				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, the camera itself flying there in one unbroken move, past whatever stands between, or fading to black and back. Between two views of one thing a dissolve looks like a jump: fly there. A Transition over of 0 is a cut."},
 			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
 				"blurb": "How long its Transition to the next camera takes, eased: 0 a cut."},
 			"off": {"label": "Off the middle", "type": "share", "max": 0.5, "default": 0.2,
@@ -182,7 +182,7 @@ const REGISTRY := {
 				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
 			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
 				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
-				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, flown from here to there, or fading to black and back. A Transition over of 0 is a cut."},
+				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, the camera itself flying there in one unbroken move, past whatever stands between, or fading to black and back. Between two views of one thing a dissolve looks like a jump: fly there. A Transition over of 0 is a cut."},
 			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
 				"blurb": "How long its Transition to the next camera takes, eased: 0 a cut."},
 			"core": {"label": "Near the middle", "type": "fraction", "min": 0.05, "step": 0.05, "default": 0.5,
@@ -207,7 +207,7 @@ const REGISTRY := {
 				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
 			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
 				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
-				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, flown from here to there, or fading to black and back. A Transition over of 0 is a cut."},
+				"blurb": "How it hands over to the camera after it: the one shot dissolving into the other, the camera itself flying there in one unbroken move, past whatever stands between, or fading to black and back. Between two views of one thing a dissolve looks like a jump: fly there. A Transition over of 0 is a cut."},
 			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
 				"blurb": "How long its Transition to the next camera takes, eased: 0 a cut."},
 			"along": {"label": "Begins at", "type": "length", "min": -100000.0, "slide": [-20000.0, 20000.0], "default": -300.0,
@@ -234,7 +234,7 @@ const REGISTRY := {
 				"blurb": "How far either way its turn is drawn."},
 			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
 				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
-				"blurb": "How it hands over to the camera after it."},
+				"blurb": "How it hands over to the camera after it: dissolving, flying there in one unbroken move, or through black."},
 			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
 				"blurb": "How long its Transition to the next camera takes, eased: 0 a cut."},
 		}},
@@ -767,8 +767,8 @@ static func value(entry: Dictionary, key: String) -> float:
 	return float((fields[key] as Dictionary).get("default", 0.0))
 
 
-## [param list] as a place at [param scale] (true meters to a meter of its model, [TrueLengths]; 0, one that names none, as at 100)
-## is seen by it: the true lengths an entry sets, in the model's centimeters. One it does not set is the model's already: a
+## [param list] as a place at [param scale] (true meters to a meter of its model, [TrueLengths]; 0, one that names none, as at
+## 100) is seen by it: the true lengths an entry sets, in the model's centimeters. One it does not set is the model's already: a
 ## camera left alone stands as it does in a place of any size.
 static func staged(list: Array, scale: float) -> Array:
 	if scale <= 0.0 or scale == 100.0:

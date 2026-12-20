@@ -115,6 +115,8 @@ var tonemap: String = Tonemaps.DEFAULT
 ## The adjustments a person made, kept per tonemapper (key -> its adjustments); a tonemapper not here
 ## is at its preset.
 var tonemap_adjust: Dictionary = {}
+## The note's videos over the whole frame, each as [FilmOver] plays it ([VideoCard]); none until a note has some.
+var videos: Array = []
 ## The look drawn in a 3D world itself ([constant WorldLook.MADE]'s keys: its ink, its lens's flare), handed to every world as
 ## it changes; `--world-look KEY=VALUE,...` overrides it for one run.
 var world_look: Dictionary = WorldLook.sanitize({})
@@ -294,6 +296,16 @@ func step(delta: float) -> void:
 	_process(delta)
 
 
+## The videos over the frame set to [param list] ([member videos]).
+func set_videos(list: Array) -> void:
+	if list == videos:
+		return
+	videos = list.duplicate(true)
+	if _over != null and is_instance_valid(_over):
+		_over.take(videos)
+	_save_pacing()
+
+
 ## Set the scene-transition pacing multiplier (see [member pacing]) and remember it. Safe on every
 ## frame of a slider drag (an unchanged value is a no-op; the disk write is debounced). It applies to
 ## the scene on screen, as the hold bounds are re-derived each frame; a live burst keeps the bounds
@@ -333,6 +345,7 @@ func reset_show() -> void:
 	set_subtitle_voices(VOICES_SHOWN)
 	set_tonemap_all(Tonemaps.DEFAULT, {})
 	set_world_look(WorldLook.MADE)
+	set_videos([])
 
 
 ## Is a session attached - is there a show for a cut, a restage or the transport to act on?
@@ -772,6 +785,8 @@ func _load_pacing(given: ConfigFile = null) -> void:
 		tonemap_adjust[tonemap] = over["adjust"]
 	_push_tonemap()
 	var drawn: Variant = WorldLook.from_args(_cli())
+	# (a note's own: only an export is handed them, never a song opened after it)
+	videos = (read.call("videos", []) as Array).duplicate(true) if given != null else []
 	world_look = WorldLook.sanitize(drawn if drawn is Dictionary else read.call("world_look", {}))
 	WorldLook.choose(world_look)
 
@@ -798,7 +813,7 @@ func show_values() -> Dictionary:
 			"format": format,
 			"frame": frame,
 		"filters": filters, "subtitle_reveal": subtitle_reveal, "subtitle_voices": subtitle_voices, "tonemap": tonemap,
-			"tonemap_adjust": tonemap_adjust, "world_look": world_look}
+			"tonemap_adjust": tonemap_adjust, "world_look": world_look, "videos": videos}
 
 
 ## Show setting [param key] ([method show_values]) at [param v], as its own card sets it.
@@ -843,6 +858,8 @@ func take_value(key: String, v: Variant) -> void:
 			set_tonemap_all(tonemap, v as Dictionary)
 		"world_look":
 			set_world_look(v as Dictionary)
+		"videos":
+			set_videos(v as Array)
 		_:
 			push_error("Director: there is no show setting %s" % key)
 
@@ -1110,6 +1127,10 @@ func detach() -> void:
 	if _focus != null and is_instance_valid(_focus):
 		_focus.queue_free()
 	_focus = null
+	if _over != null and is_instance_valid(_over):
+		_over.stop()
+		_over.queue_free()
+	_over = null
 	_host = null
 	# The format is owned by main (mounted on main's stage, outliving a reading's restarts); detach drops the reference and tells
 	# it to release what it held for this session.
@@ -1504,6 +1525,22 @@ func _tick_focus() -> void:
 var _focus: IntroBlur = null
 
 
+## The note's videos over whatever is drawn ([member videos]), under the picture coming into focus and a format's title: on the
+## show's clock, lit as its picture is.
+func _tick_videos() -> void:
+	if nested or _host == null or (videos.is_empty() and _over == null):
+		return
+	if _over == null or not is_instance_valid(_over):
+		_over = FilmOver.new()
+		_over.name = "Videos"
+		_host.add_child(_over)
+		_over.take(videos)
+	_over.show_at(_song().current.time, _song().lead_in, picture_light, paused(), ShowFeed.render_waits())
+
+
+var _over: FilmOver = null
+
+
 # Fixed simulation timestep. The sim advances in chunks of this size, decoupled from the drawn frame,
 # so animations integrate stably and the cut schedule is exact at any render FPS.
 const SIM_STEP := 1.0 / 30.0
@@ -1559,6 +1596,7 @@ func _process(delta: float) -> void:
 		_format.advance(_song().current, anim, _bookend_fade())
 	_tick_focus()
 	_tell_light()
+	_tick_videos()
 	_advanced = true
 
 

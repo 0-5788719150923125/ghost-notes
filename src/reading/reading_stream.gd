@@ -230,7 +230,7 @@ func play(held := false) -> void:
 	if panel._host == null or not panel._host.is_up() or panel._cast.voice_pick.selected < 0:
 		return
 	if body.is_empty():
-		panel._set_status("Nothing to read yet: write the words on the Copies card, then press ▶.")
+		panel._set_status("Nothing to read yet: write the words on the Episodes card, then press ▶.")
 		return
 		# The cast now, not at the next pause in typing: a name written a moment ago must read in its own voice.
 	panel._cast.refresh(body)

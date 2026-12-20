@@ -1,0 +1,15 @@
+{"line": "40 of plain railing along x, 11 high as made, end to end. Parts, made nearly white: body.",
+	"materials": {"body": {"kind": "metal", "color": "#c9cdd2", "color2": "#6f757c", "polish": 0.5, "wear": 0.12}},
+	"name": "a length of steel railing",
+	"thing": {"name": "length of steel railing",
+		"parts": [
+			{"shape": "box", "material": "body", "size": [1.0, 11.0, 1.0], "at": [-20.0, 0.0, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0},
+			{"shape": "box", "material": "body", "size": [1.0, 11.0, 1.0], "at": [0.0, 0.0, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0},
+			{"shape": "box", "material": "body", "size": [1.0, 11.0, 1.0], "at": [20.0, 0.0, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0},
+			{"shape": "box", "material": "body", "size": [41.0, 0.8, 0.8], "at": [0.0, 5.4, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0},
+			{"shape": "box", "material": "body", "size": [41.0, 0.8, 0.8], "at": [0.0, 10.6, 0.0], "turn": [0.0, 0.0, 0.0],
+				"round": 0}]}}

@@ -1,8 +1,8 @@
 extends "res://tests/probe_case.gd"
 
 ## panel_spread_check - a note's panel put up over several frames, as the window puts it up while the show plays in a process of
-## its own ([Spread]), against the same note's put up at once: a reading's ([ReadingPanel]) and a note's own ([NotePanel]). Of each
-## it holds:
+## its own ([Spread]), against the same note's put up at once: a reading's ([ReadingPanel]) and a note's own ([NotePanel]). Of
+## each it holds:
 ##
 ## - it takes more than one frame (control: the one put up at once stands as it enters the tree);
 ## - until it stands whole nothing of it reaches the note, asked to write at every frame, and no component is taken off (control:

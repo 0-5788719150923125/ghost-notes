@@ -578,6 +578,15 @@ func _build_films() -> void:
 	_film_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_film_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(_film_status)
+	var from := LineEdit.new()
+	from.placeholder_text = "...or paste an address: https://..."
+	from.tooltip_text = ("A video's page (YouTube and the many sites like it), a stream's address, or a video file's on the "
+		+ "web. Fetched once and kept, then cut into the comic as an imported clip is.")
+	from.text_submitted.connect(func(t: String) -> void:
+		_film_from(t)
+		from.clear()
+		from.release_focus())
+	box.add_child(from)
 	Films.follow(_say_films)
 
 	_shared_form("films", box)
@@ -657,6 +666,28 @@ func _start_film_import(source: String) -> void:
 		return
 	_film_status.text = "✓  Added %s" % source.get_file().get_basename()
 	_refresh_films()
+
+
+## A clip fetched from address [param t] and added once it is kept ([method MediaFeed.film_of]), the status line saying how it
+## goes.
+func _film_from(t: String) -> void:
+	var address := t.strip_edges()
+	var why := MediaFeed.fetch(address, true)
+	if not why.is_empty():
+		_film_status.text = "⚠  " + why
+		return
+	while is_inside_tree():
+		var at := MediaFeed.look(address, true)
+		if at["step"] == "kept":
+			why = Films.add(MediaFeed.film_of(address), String(MediaFeed.about(address, true).get("title", "")))
+			_film_status.text = "✓  Added" if why.is_empty() else "⚠  " + why
+			_refresh_films()
+			break
+		if at["step"] == "failed":
+			_film_status.text = "⚠  " + String(at["said"])
+			break
+		_film_status.text = String(at["said"])
+		await get_tree().create_timer(0.5).timeout
 
 
 ## The status line following the cutting ([method Films.follow]: told as each window's cut starts and ends).

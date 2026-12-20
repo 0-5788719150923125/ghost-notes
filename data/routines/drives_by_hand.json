@@ -1,0 +1,3 @@
+{"does": "steer", "label": "Drives by hand",
+	"blurb": "As people drive: a point picked a way ahead, a long easy arc to it, a little to one side and then the other, and the pace coming and going.",
+	"ahead": [18.0, 45.0], "drifts": 0.5, "corrects": 0.45, "surges": 0.12}

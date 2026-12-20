@@ -12,7 +12,8 @@ extends Node
 func _enter_tree() -> void:
 	# (a fresh Ghost Notes getting ready behind another keeps out of the way until it takes its place: Successor)
 	# ...and so does the stage process, which nobody ever sees ([StageMain])
-	if OS.get_cmdline_user_args().has("--successor") or OS.get_cmdline_user_args().has("--stage"):
+	if OS.get_cmdline_user_args().has("--successor") or OS.get_cmdline_user_args().has("--stage") \
+			or OS.get_cmdline_user_args().has("--still"):
 		get_window().unfocusable = true
 		DisplayServer.window_set_position(Vector2i(-20000, -20000))
 		return
@@ -142,6 +143,8 @@ const TIP_LABEL := &"TooltipLabel"
 
 
 func _ready() -> void:
+	if DisplayServer.get_name() != "headless":
+		add_child(CardShare.new())
 	# (the stage process plays what the person hears, wherever it draws: its front says where it is to be silent)
 	if not OS.get_cmdline_user_args().has("--stage") \
 		and hushed(OS.get_environment("XAUTHORITY"), AudioServer.get_driver_name(), OS.has_feature("movie")):

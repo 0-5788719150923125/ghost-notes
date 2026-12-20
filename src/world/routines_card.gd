@@ -21,6 +21,7 @@ const ON := {"label": "On", "type": "toggle", "default": true,
 var _panel: ReadingPanel = null
 var _block := {}
 var _list: VBoxContainer
+var _entries: EntryList
 var _none: Label
 var _add: MenuButton
 var _choices: Array[Dictionary] = []      # what "+ Add" lists, by its items
@@ -45,6 +46,7 @@ func _init() -> void:
 	add_child(_none)
 	_list = Controls.column(4)
 	add_child(_list)
+	_entries = EntryList.new(_list)
 	_add = MenuButton.new()
 	_add.text = "+ Add"
 	_add.tooltip_text = "Run another routine in this episode."
@@ -145,7 +147,7 @@ static func tuned_with(all: Dictionary, run: Routines.Run, k: String, v: Variant
 
 func _file() -> Dictionary:
 	var dir := _dir()
-	var d: Variant = Files.held(dir.path_join(FILE), DistributionsCard._parsed) if not dir.is_empty() else null
+	var d: Variant = Files.held(dir.path_join(FILE), PlacedRows._parsed) if not dir.is_empty() else null
 	return d if d is Dictionary else {}
 
 
@@ -159,16 +161,16 @@ func _retake() -> void:
 	if now == _seen:
 		return
 	_seen = now
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
 	var runs := Routines.runs_of(file, tuning())
 	var scale := TrueLengths.scale_of(file)
 	var by := scale / 100.0 if scale > 0.0 else 1.0
+	var rows: Array[EntryList.Row] = []
 	for run in runs:
 		# (a hand sets true lengths, and is shown them)
 		run.laid = TrueLengths.routine(run.use, run.laid, by, by * 100.0)
-		_list.add_child(_entry(run, file))
+		rows.append(EntryList.Row.new(run.key, [_dir(), scale, run.use, run.label, line_of(run, file), run.added, run.laid,
+			tuning().get(run.key)], _entry.bind(run, file)))
+	_entries.show_rows(rows)
 	_none.visible = runs.is_empty()
 	_add.visible = not file.is_empty()
 
@@ -220,7 +222,10 @@ static func fields_for(run: Routines.Run, scale := 0.0) -> Dictionary:
 ## Run [param run]'s line: what it does and of what.
 static func line_of(run: Routines.Run, file: Dictionary) -> String:
 	var out := PackedStringArray([String((Routines.DOES[run.does] as Dictionary)["label"]).to_lower()])
-	if not run.of.is_empty():
+	if not run.labeled.is_empty():
+		out.append("%s: %s" % [run.labeled.replace("_", " "),
+			", ".join(Array(run.rows).map(func(k: String) -> String: return _row_label(k, file)))])
+	elif not run.of.is_empty():
 		out.append(_row_label(run.of, file))
 	if not run.on:
 		out.append("off")
@@ -253,12 +258,15 @@ static func offered(file: Dictionary, tuned: Dictionary) -> Array[Dictionary]:
 				for row: Variant in file.get("distributions", []):
 					var of := String((row as Dictionary).get("key", ""))
 					var taken := runs.any(func(x: Routines.Run) -> bool:
-						return x.of == of and (x.does == "wake") == (does == "wake"))
-					if taken or does != "wake" \
+						return x.rows.has(of) and Routines.kind(x.does) == Routines.kind(does))
+					# (only what travels is steered)
+					if does == "steer" and not runs.any(func(x: Routines.Run) -> bool: return x.rows.has(of) and x.does == "travel"):
+						continue
+					if taken or not does in ["wake", "grow", "steer"] \
 						and not Movers.problems(does, DataPath.record((row as Dictionary).get("layout")), "").is_empty():
 						continue
-					# (a light's waking is for what shines, and what moves stands by itself: a house would rise)
-					if does == "wake" and not DistributionsCard.lights(row) or does in ["rise", "turn"]:
+					# (a light's waking is for what shines, and what moves or grows stands by itself: a house would rise)
+					if does == "wake" and not PlacedRows.lights(row) or does in ["rise", "turn", "roost", "grow"]:
 						continue
 					out.append({"use": use, "of": of, "key": "%s.%s" % [of, use],
 						"label": "%s: %s" % [r["label"], _row_label(of, file)]})

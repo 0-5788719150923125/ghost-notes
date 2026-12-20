@@ -1,0 +1,5 @@
+{"format": {"label": "Format", "blurb": "What it is shown in.", "type": "text", "default": "", "at": ["format"]},
+	"minutes": {"label": "Minutes", "blurb": "How long its producer meant it to run, the least and the most.", "type": "pair",
+		"default": [], "at": ["minutes"]},
+	"quiet": {"label": "Quiet", "blurb": "How much of it nobody talks through, a share of the whole.", "type": "fraction",
+		"max": 0.8, "default": 0.0, "at": ["quiet"]}}

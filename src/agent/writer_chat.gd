@@ -1,7 +1,7 @@
 extends TalkedOver
 class_name WriterChat
 
-## WriterChat - a conversation with a writer about one text (the Copies' and the Direction's Refine…, [TextRefine]):
+## WriterChat - a conversation with a writer about one text (the Episodes' and the Direction's Refine…, [TextRefine]):
 ## the author says what to change, the writer changes it with its tools ([TextTools]) where the author sees each
 ## change land, and says what it did; turn after turn, kept beside the note (`chat.json` in [member dir], each turn's run in
 ## `turns/<id>/`) and read again when the note opens.
@@ -218,7 +218,7 @@ func send(message: String, chosen: Dictionary, noted := "") -> String:
 	if app and not noted.strip_edges().is_empty():
 		turn["noted"] = noted.strip_edges()
 	var run := dir.path_join("turns").path_join("%d_%d" % [int(Time.get_unix_time_from_system()), turns.size() + 1])
-	var spec := {"kind": "text", "backend": agent, "tier": "best", "dir": ProjectSettings.globalize_path(run),
+	var spec := {"kind": "text", "backend": agent, "tier": "best", "role": role, "dir": ProjectSettings.globalize_path(run),
 		"cwd": ProjectSettings.globalize_path(dir), "system": system, "prompt": prompt,
 		"label": "refine %s" % String(info.get("what", "text")), "model": pick["model"], "effort": pick["effort"]}
 	if searching:

@@ -296,8 +296,8 @@ func _detach() -> void:
 	_adopted()
 	_ok(not Components.detach_blocker("copies", ["copies"]).is_empty(), "the text cannot be detached: it is the note")
 	var why := Components.detach_blocker("voice", ["copies", "table", "voice"])
-	_ok(why.contains(Components.title_of("table")) and Components.title_of("table") == "Episodes",
-		"a Voice stays while the Episodes that bring it do, named as the Copies card names them (%s)" % why)
+	_ok(why.contains(Components.title_of("table")) and Components.title_of("table") == "Show",
+		"a Voice stays while the Show that brings it does, named as its card names it (%s)" % why)
 	_ok(Components.detach_blocker("table", ["copies", "table", "voice"]).is_empty(), "...and Cards itself comes off")
 	_ok(Components.detach_blocker("format", ["copies", "sound", "format", "look"]).is_empty(),
 		"a Format a Look depends on still comes off: the Look then says what it is waiting for")

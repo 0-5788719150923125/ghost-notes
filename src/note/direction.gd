@@ -5,7 +5,7 @@ class_name Direction
 ## show is, every episode; a direction says what the next one does ("explain a Turing machine") without the brief being
 ## edited.
 ##
-## A component of any note, an entry of its Copies card ([DirectionCard]), which keeps it in the note's `ghost: direction:`
+## A component of any note, an entry of its Episodes card ([DirectionCard]), which keeps it in the note's `ghost: direction:`
 ## block, and whatever runs agents for the note reads it from there through this, never naming the card (a table's
 ## show's episodes hand it to their producer, [method Pipeline.with_after]).
 ##

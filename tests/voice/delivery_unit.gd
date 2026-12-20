@@ -134,7 +134,8 @@ func _grammar() -> void:
 		"a row written in another's terms is not that row")
 	d = DeliveryBank.parse("drawn 0.7s, held, hit hard, building")
 	var held := DeliveryBank.parse("lingered 0.3 s, savoured 0.2s")
-	_ok(_acts_named(held) == ["lingered", "savored"] and is_equal_approx(float(held["acts"][0][1]), 0.3 / DeliveryBank.holds("lingered"))
+	_ok(_acts_named(held) == ["lingered", "savored"]
+		and is_equal_approx(float(held["acts"][0][1]), 0.3 / DeliveryBank.holds("lingered"))
 		and (held["unknown"] as Array).is_empty() and not (DeliveryBank.parse("rise 0.3 s")["unknown"] as Array).is_empty(),
 		"an act that holds a word takes seconds, and no other does: %s" % str(held))
 	_ok(_acts_named(d) == ["drawn", "held"] and is_equal_approx(float(d["acts"][0][1]), 0.7 / DeliveryBank.holds("drawn"))

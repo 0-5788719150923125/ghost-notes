@@ -906,10 +906,18 @@ func _build_render_view() -> void:
 	# finishing: an audio track shorter than the session would cut the movie short.
 
 
+# [param c], as wide as the window, kept clear of the side panel at whichever side it stands.
+static func _clear_of_panel(c: Control) -> void:
+	if Accessibility.left_handed():
+		c.offset_right = -VIDEO_LEFT
+	else:
+		c.offset_left = VIDEO_LEFT
+
+
 func _build_editor_ui() -> void:
 	_video_area = AspectRatioContainer.new()
 	_video_area.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_video_area.offset_left = VIDEO_LEFT
+	_clear_of_panel(_video_area)
 	# The clip's own shape, not 16:9: a portrait clip gets a tall slot with bars left and right. AspectRatioContainer
 	# centers its child in what is left after VIDEO_LEFT and the lane strip (see MaskTracks.reserve_lanes), so the
 	# picture fits whole, unstretched. _sync_source_size re-fits this once the decoder confirms the size.
@@ -950,7 +958,7 @@ func _build_chrome() -> void:
 	_timeline.player = _player
 	_timeline.tview = _tview
 	_timeline.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_timeline.offset_left = VIDEO_LEFT
+	_clear_of_panel(_timeline)
 	_timeline.offset_bottom = -90 - bottom_lift()
 	_timeline.offset_top = -90 - bottom_lift()
 	_timeline.scrubbed.connect(_on_scrub)
@@ -966,7 +974,7 @@ func _build_chrome() -> void:
 	_lanes_col = VBoxContainer.new()
 	_lanes_col.add_theme_constant_override("separation", 2)
 	_lanes_col.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_lanes_col.offset_left = VIDEO_LEFT
+	_clear_of_panel(_lanes_col)
 	_chrome_host().add_child(_lanes_col)
 	_tracks.refresh_lanes()
 
@@ -1157,7 +1165,8 @@ func _shrink_into_video_pane(img: Image) -> Image:
 	var shrunk := img.duplicate() as Image
 	shrunk.resize(maxi(1, pw), maxi(1, ph), Image.INTERPOLATE_BILINEAR)
 	var canvas: Image = img.duplicate()
-	canvas.blit_rect(shrunk, Rect2i(Vector2i.ZERO, Vector2i(pw, ph)), Vector2i(px0, py0))
+	canvas.blit_rect(shrunk, Rect2i(Vector2i.ZERO, Vector2i(pw, ph)),
+		Vector2i(Accessibility.turned(Rect2(px0, py0, pw, ph), w).position))
 	return canvas
 
 
@@ -2562,7 +2571,7 @@ func _build_help_overlay() -> void:
 	# Centered over the video side (the wrapper starts at PANEL_W). The wrapper ignores the mouse; the box catches its own clicks.
 	var wrap := CenterContainer.new()
 	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	wrap.offset_left = VIDEO_LEFT
+	_clear_of_panel(wrap)
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(wrap)
 	wrap.add_child(_help_panel)
@@ -2582,6 +2591,7 @@ func _build_status_label() -> void:
 	_status.offset_bottom = -Shell.ROW_FLOOR
 	_status.offset_top = -Shell.ROW_FLOOR - 36.0
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Accessibility.place(_status)
 	_status.visible = false
 	# Built before the chrome/timeline exist (see the _status var's doc): MaskTimeline's near-opaque background is added
 	# later as a sibling and would paint over this label, so z_index keeps it on top.

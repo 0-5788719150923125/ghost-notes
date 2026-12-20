@@ -1,0 +1,95 @@
+extends "res://tests/probe_case.gd"
+
+## agents_fan_check - the Agents panel's entries as the back of the note's cards ([AgentsAtWork], its [UnderFan]).
+##
+##   tests/run_boot_probe.sh tests/agent/agents_fan_check.gd 60
+##
+## - A role at work or open is out, whole, the roles running backward; every other is in the fan, the last role on top, each lower
+##   and drawn under the one before it (control: one opened comes out, and goes back as it is closed).
+## - One opened in a panel with no room left for it is scrolled to, whole (control: it is out of view as it opens).
+## - Turned round, every rib stands on the other edge, those that never did anything too.
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _fanned()
+	await _in_view()
+	print("agents_fan_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILURE(S)" % _fails))
+	get_tree().quit(0 if _fails == 0 else 1)
+
+
+func _fanned() -> void:
+	var roles: Array = NoteAgents.ROLES.keys()
+	var w := AgentsAtWork.new(PackedStringArray(roles))
+	w.size = Vector2(400, 600)
+	add_child(w)
+	await _frames(2)
+	w.tell(roles[0], "running", "x")
+	w.tell(roles[2], "queued", "y")
+	_ok(_in(w) == [roles[2], roles[0]], "those at work are out, the roles running backward (%s)" % str(_in(w)))
+	var rest := roles.filter(func(r: String) -> bool: return not r in [roles[0], roles[2]])
+	_ok(_in(w.fan) == rest, "every other is in the fan, the last role on top (%s)" % str(_in(w.fan)))
+	await _frames(60)
+	var ribs := w.fan.get_children()
+	var top: Control = ribs[-1]
+	var next: Control = ribs[-2]
+	_ok(is_equal_approx(top.position.y + top.size.y - next.position.y, UnderFan.OVER) and next.get_index() < top.get_index()
+		and is_equal_approx((ribs[0] as Control).position.y + (ribs[0] as Control).size.y, w.fan.size.y),
+		"each lies under the one before it, the deepest on the foot")
+	w.open(rest[0])
+	_ok(_in(w).has(rest[0]) and not _in(w.fan).has(rest[0]), "opened, it comes out")
+	w.open(rest[0], false)
+	_ok(_in(w.fan) == rest, "closed, it goes back to its place")
+	var edge := func() -> Array: return w._ribs.values().map(func(r: Control) -> int:
+		return ((r.get_child(0) as Control).get_theme_stylebox("panel") as StyleBoxFlat).border_width_right)
+	_ok(not (edge.call() as Array).has(AgentsAtWork.SPINE), "THE CONTROL: none stands on the right edge")
+	w.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	await _frames(3)
+	_ok((edge.call() as Array).all(func(b: int) -> bool: return b == AgentsAtWork.SPINE), "turned round, every one does")
+	w.queue_free()
+
+
+# The Assistant's panel, more in it than it can show.
+func _in_view() -> void:
+	var dir := "user://agents_fan_check"
+	Files.remove_tree(ProjectSettings.globalize_path(dir))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	# (more than the tallest panel a probe has shows)
+	for i in range(1, 80):
+		var f := FileAccess.open(dir.path_join("%04d.assistant.json" % i), FileAccess.WRITE)
+		f.store_string(JSON.stringify({"index": i, "query": "note %d" % i, "status": "done", "response": "done",
+			"backend": "claude_cli"}))
+		f.close()
+	Assistant.root = dir
+	var a: Assistant = preload("res://src/app/assistant.gd").new()
+	a.hold = true
+	add_child(a)
+	await _frames(2)
+	a._set_expanded(true)
+	await _frames(5)
+	var hidden := func(c: Control) -> float: return c.global_position.y + c.size.y - a._scroll.global_position.y - a._scroll.size.y
+	for role: String in ["rigger", "painter"]:
+		a._scroll.scroll_vertical = 0
+		await _frames(2)
+		var under := float(hidden.call(a._work))
+		a._work.open(role)
+		var c := a._work.card(role)
+		_ok(under > 20.0, "THE CONTROL: where %s goes as it opens is out of view (%d px)" % [role, under])
+		await get_tree().create_timer(1.2).timeout
+		_ok(float(hidden.call(c)) <= 1.0 and c.global_position.y >= a._scroll.global_position.y - 1.0 and c.size.y > 60.0,
+			"and is brought in, whole (%d px of %d)" % [hidden.call(c), c.size.y])
+	a.queue_free()
+	Files.remove_tree(ProjectSettings.globalize_path(dir))
+
+
+static func _in(home: Node) -> Array:
+	return home.get_children().filter(func(n: Node) -> bool: return n.has_meta(AgentsAtWork.ROLE)).map(
+		func(n: Node) -> String: return n.get_meta(AgentsAtWork.ROLE))
+
+
+func _frames(k: int) -> void:
+	for _i in k:
+		await get_tree().process_frame

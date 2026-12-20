@@ -101,7 +101,7 @@ static func _read_only_why() -> String:
 	elif args.has("--successor"):
 		why = "until it takes over"
 	# ...and the stage process ([StageMain]): the front is the one that writes
-	elif args.has("--stage"):
+	elif args.has("--stage") or args.has("--still"):
 		why = "the stage"
 	# ...and the bricks' record ([AssemblyBake]), a second ghost with nothing to say to anyone's settings
 	elif OS.get_cmdline_args().has("res://src/world/assembly_bake.gd"):
@@ -122,10 +122,10 @@ func is_read_only() -> bool:
 
 
 ## True in a process that may keep what it makes out of the user's things ([method Files.made_writable]): one that may write
-## them, and the stage process - unless a test started it (`--keeps-nothing`).
+## them, the stage process - unless a test started it (`--keeps-nothing`) - and one that takes a paper's picture ([StillTaker]).
 func keeps_made() -> bool:
 	var args := OS.get_cmdline_user_args()
-	return not _read_only or (args.has("--stage") and not args.has("--keeps-nothing"))
+	return not _read_only or args.has("--still") or (args.has("--stage") and not args.has("--keeps-nothing"))
 
 
 ## The Ghost Notes before this one has saved and gone ([Successor]): the settings read again as it left them, what is bound to one
@@ -140,7 +140,8 @@ func take_over() -> void:
 	_dirty = false
 	for section in _cfg.get_sections():
 		for key in _cfg.get_section_keys(section):
-			var was: Variant = before.get_value(section, key, null)
+			# (a default of null is no default to it, and an error)
+			var was: Variant = before.get_value(section, key) if before.has_section_key(section, key) else null
 			var now: Variant = _cfg.get_value(section, key)
 			if typeof(was) != typeof(now) or was != now:
 				_follow(section, key)

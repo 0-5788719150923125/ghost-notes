@@ -7,7 +7,8 @@ class_name CityStages
 ## The stages of one world (of the two, where another is seen through a ribbon's back), by name:
 ##   member:ROW#THING#N    a member's variant: its meshes and its size. Reads its make, warps, massing and number alone.
 ##   flat:ROW, reach       the city's own rows worked on level ground, and how far they reach: only where the land asks it.
-##   land, far             the land and the ribbon; the land's mountains. The land is keyed by how far the city reaches, never by
+##   land, far, crags the land and the ribbon; the land's mountains; its cliffs. The land is keyed by how far the city reaches,
+##   never by
 ##                         the rows that told it: a row changed leaves the land as long as the city ends where it did.
 ##   row:ROW where a row's copies stand: its members, the land, and the rows it reads ([method Distribution.reads_of]). drawn:ROW
 ##   its nodes. ground what lies under all of it: lanes worn, roads, water, what grows on it, the ribbon's hull. seen what is
@@ -25,7 +26,9 @@ const MOST_BYTES := 1024 * 1024 * 1024
 const FROM := "res://src/world/city_stages.gd"
 const MAKERS := ["DistributedPart", "Distribution", "InstancedProps", "TieredProps", "WorldTiers", "Props", "PropBuilds",
 	"PropMakes", "PropPart", "CutSolid", "FaceWords", "Motions", "MeshFaces", "MadeOf", "ScenePack", "SlabGround", "Movers",
-		"Bridging", "WallSpots", "HungCloth", "LineNet", "HungLines", "Grades", "WaysDrawn", "Squares", "Approaches",
+		"Bridging", "LevelGround", "Gathered", "Crags", "WallSpots", "HungCloth", "LineNet", "HungLines", "Grades", "Traffic",
+			"MadeFigure", "WaysDrawn",
+			"Squares", "Approaches",
 		"Rides", "FormsDrawn", "RowLights", "Wanders", "Passes", "LivingFigures", "Cycled",
 	"RoadStrips", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights", "SkyField", "SkyLook", "AirField", "Routines"]
 const BESIDE := ["Rules", "Library", "ThingLibrary", "OrnamentLibrary", "Files", "FileWatch", "Workers", "Settings", "KeptStages",
@@ -151,6 +154,13 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 		if land != null and land.ranges != null:
 			out = land.ranges.meshes(land, v[w.at + "land"]["ribbon"])
 		return out)
+	g.add(w.at + "crags", ["crags", courses], [w.at + "land"], func(v: Dictionary) -> Array[Mesh]:
+		var land: Landform = v[w.at + "land"]["land"]
+		var steep := DistributedPart.crags_of(land, w.courses, v[w.at + "land"]["ribbon"])
+		var out: Array[Mesh] = []
+		if steep != null:
+			out = steep.meshes(land)
+		return out)
 	if not w.forms.is_empty():
 		g.add(w.at + "forms", ["forms", (world as Dictionary)["forms"], w.seed], [],
 			func(_v: Dictionary) -> Dictionary: return {"nodes": FormsDrawn.nodes(w.forms)})
@@ -170,11 +180,15 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 			out.append_array(_members_of(w, row))
 		g.add(w.at + "drawn:" + key,
 			["drawn", w.tiers, w.tiles, w.seed, row,
-			LivingFigures.digest(String(DataPath.record(row.get("acts")).get("figure", "")))],
+			LivingFigures.digest_of(DataPath.record(row.get("acts")))],
 			[w.at + "row:" + key, w.at + "land"]
 			+ _members_of(w, row) + _crossings(w, row).map(func(r: Dictionary) -> String: return w.at + "row:" + String(r["key"])),
 				_drawn.bind(w, row))
-	g.add(w.at + "ground", ["ground", w.sky, paved, w.seed, courses], all, _ground.bind(w, paved))
+	g.add(w.at + "ground", ["ground", w.sky, paved, w.seed, courses], all + [w.at + "crags"], _ground.bind(w, paved))
+	if w.ribbon == null and not w.land_spec.is_empty():
+		g.add(w.at + "shade", ["shade", FarShade.PX], all, func(v: Dictionary) -> Dictionary:
+			return FarShade.of(v[w.at + "land"]["land"], _placed(v, w.at + "row:", w.rows)))
+		out.append(w.at + "shade")
 	g.add(w.at + "seen", ["seen", world, w.tiles, DistributedPart.look_of(w.file)], all, _seen.bind(w))
 	return out
 
@@ -271,9 +285,10 @@ static func _world(said: Dictionary, adds: Array, makes: Dictionary, role: Strin
 	w.sets = ColorSets.of((file as Dictionary).get("colors") if file is Dictionary else null, own_sets)
 	w.rows = Routines.on_rows(Distribution.tuned(Distribution.rows_of(file) if w.problems.is_empty() else [], how),
 		Routines.runs_of(file, routines))
+	w.rows = Passes.faced(w.rows, DataPath.record(file).get("world"))
 	w.land_spec = AirField.land_of(file, w.seed, DistributedPart.LAND_COLOR, w.notes)
 	w.tiles = Distribution.tiles_of(file)
-	w.tiers = WorldTiers.of(tiers_key) if w.tiles > 0 else {}
+	w.tiers = WorldTiers.for_place(tiers_key, DataPath.record((file as Dictionary).get("world"))) if w.tiles > 0 else {}
 	w.thin = w.tiers.get("thin", [])
 	var world: Variant = (file as Dictionary).get("world") if file is Dictionary else null
 	w.ribbon = Ribbon.of((world as Dictionary).get("ribbon")) if world is Dictionary and w.problems.is_empty() else null
@@ -329,10 +344,14 @@ static func _member(_v: Dictionary, w: World, vk: String) -> Dictionary:
 		else null
 	var holds := LineNet.holds_of(thing.get("holds"), b)
 	var out := _slim(b, String(thing.get("name", "")))
+	if LevelGround.built(of["materials"]):
+		out["built"] = true
 	if bridge != null:
 		out["bridge"] = bridge
 	if holds.size() > 0:
 		out["holds"] = holds
+	if thing.has("legs"):
+		out["legs"] = thing["legs"]
 	if v.has("hung_on"):
 		out["fronts"] = WallSpots.fronts_of(out["size"], out["copied"])
 	return out
@@ -373,6 +392,8 @@ static func _place(v: Dictionary, w: World, as_named: String, row: Dictionary, r
 		var m: Dictionary = v.get("%smember:%s" % [w.at, vk], {})
 		if not m.is_empty():
 			boxes[vk] = m["size"]
+			if m.has("built"):
+				boxes[LevelGround.TOLD + vk] = true
 			if m.has("bridge"):
 				boxes[Bridging.TOLD + vk] = m["bridge"]
 			if m.has("fronts"):
@@ -402,6 +423,7 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 	var shadows := bool(row.get("shadows", true))
 	var far := float(row.get("far", 0.0))
 	var ways := {}
+	var others := {}
 	# (what acts is stood as the place is: it keeps bones, which no stage does)
 	if row.get("acts") is Dictionary and not p.moving:
 		return {"nodes": nodes, "problems": problems, "bare": PackedStringArray()}
@@ -423,10 +445,24 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 				var lines := Movers.picture(ways["places"])
 				ways["picture"] = ImageTexture.create_from_image(lines)
 				MadeOf.tell(ways["picture"] as Texture2D, lines)
+				var boxes := {}
+				var goes := {}
+				for k: String in p.copies:
+					boxes[k] = v["%smember:%s" % [w.at, k]]["size"]
+				for member: Dictionary in row["members"]:
+					goes[String(member["thing"])] = float(member.get("goes", 1.0))
+				others = Movers.among(p, row["moves"], ways, boxes, goes, hash([w.seed, p.key]))
 			var acts := DataPath.record(row.get("acts"))
-			node = Movers.drawn(TieredProps.faces_of(m, asked), m["size"], copies, row["moves"], ways, hash([w.seed, vk]),
-				shadows, far, LivingFigures.gait(String(acts.get("figure", ""))) if not acts.is_empty() else null,
-					float(acts.get("ghost", 0.0)))
+			var faces := TieredProps.faces_of(m, asked)
+			var gait: LivingFigures.Gait = LivingFigures.gait(String(acts.get("figure", ""))) if not acts.is_empty() \
+				else LeggedWalk.of(faces, m.get("legs"),
+				0.01, Movers.foot_of(m["size"]))
+			node = Movers.drawn(faces, m["size"], copies, row["moves"], ways, hash([w.seed, vk]), shadows, far, gait,
+				float(acts.get("ghost", 0.0)), {"picture": others["picture"], "lines": others["by"][vk]} if not others.is_empty()
+					else {})
+			if acts.has("with"):
+				Movers.peopled(node, faces, m["size"], copies, row["moves"], ways, hash([w.seed, vk]), shadows, far, acts,
+					{"picture": others["picture"], "lines": others["by"][vk]} if not others.is_empty() else {})
 		elif w.tiers.is_empty():
 			node = InstancedProps.drawn(m, copies, shadows, far)
 		else:
@@ -451,6 +487,7 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 		if wakes.y > 0.0:
 			for mat in CityLights.mats_of(node):
 				mat.set_shader_parameter("copy_wakes", wakes)
+		Routines.grow(CityLights.mats_of(node), row, copies)
 		nodes.append(node)
 	if p.lines != null and p.lines.count() > 0:
 		nodes.append(HungLines.node_of(p, ribbon))
@@ -506,7 +543,8 @@ static func _ground(v: Dictionary, w: World, paved: Variant) -> Dictionary:
 	if portals != null:
 		nodes.append(portals)
 	if land != null:
-		nodes.append_array(DistributedPart.ground_nodes(land, placed, w.seed, w.courses, ribbon, paved, w.sky, _bores(v, w)))
+		nodes.append_array(DistributedPart.ground_nodes(land, placed, w.seed, w.courses, ribbon, paved, w.sky, _bores(v, w),
+			v[w.at + "crags"]))
 	return {"nodes": nodes, "image": land.image() if land != null and ribbon == null else null}
 
 
@@ -597,8 +635,11 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 		for n: Node3D in got[w.at + "forms"]["nodes"]:
 			root.add_child(n)
 	var out := {"root": root, "box": seen["box"], "framed": seen["framed"], "count": count,
-		"clouds": DistributedPart.clouds_of(w.file), "scale": TrueLengths.scale_of(w.file),
-		"fireworks": DistributedPart.said_of(w.file, "fireworks"), "city_lights": DistributedPart.said_of(w.file, "city_lights"), "air": AirField.under(AirField.elements_of(w.file, w.seed), w.sky),
+		"clouds": DistributedPart.clouds_of(w.file), "skies": DistributedPart.skies_of(w.file, w.seed),
+		"sun_air": DistributedPart.sun_air_of(w.file, w.seed),
+			"scale": TrueLengths.scale_of(w.file),
+		"fireworks": DistributedPart.said_of(w.file, "fireworks"), "city_lights": DistributedPart.said_of(w.file, "city_lights"),
+			"air": AirField.under(AirField.elements_of(w.file, w.seed), w.sky),
 			"glow": seen["glow"], "skyline": seen["skyline"],
 		"streets": seen["streets"], "lanes": seen["lanes"]}      # (`lanes` the streets as they are worked, on level ground)
 	if ribbon != null:
@@ -621,6 +662,7 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 		and land.spec.has("water") else 0.0)
 	var climes := Climes.stood((w.file as Dictionary).get("world") if w.file is Dictionary else null, ribbon)
 	out["climes"] = climes
+	state.stands = FarShade.picture(got.get(w.at + "shade", {}))
 	state.wear(root, climes.seen)
 	out["state"] = state
 	out["trail"] = EyeTrail.of(root)

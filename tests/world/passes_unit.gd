@@ -5,7 +5,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - a way needs a path or a form there is, and its places are three numbers (control: a good one is not refused);
 ## - a way down a street keeps to the one nearest the place it names, as far as it goes and as high over it as it says
 ##   (control: named by the other, it goes down the other);
-## - past [constant Passes.MOST] there are too many.
+## - past [constant Passes.MOST] there are too many;
+## - what `faces` one of them has its front to where that camera is then, its law's `turn` from there (control: the same row
+##   facing none keeps the layout's way), and one naming no way with a path is refused.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=passes_unit`)
 
@@ -33,7 +35,29 @@ func _init() -> void:
 	for i in Passes.MOST + 1:
 		many.append(GOOD)
 	_ok(not _wrong(many).is_empty(), "more than %d are" % Passes.MOST)
+	_faced()
 	quit(0 if _fails == 0 else 1)
+
+
+func _faced() -> void:
+	var world := {"passes": {"ways": [{"key": "vista", "path": [[-100, 20, 0], [100, 20, 0]]}]}}
+	var row := {"key": "gate", "members": [{"thing": "gate"}], "layout": {"use": "one", "at": [0, -100]}, "law": [],
+		"faces": {"camera": "vista", "at": 1.0}}
+	var file := {"distributions": [row], "world": world}
+	var boxes := {"gate#gate#0": AABB(Vector3(-0.1, 0, -0.1), Vector3(0.2, 0.2, 0.2))}
+	var yaw := func(f: Dictionary) -> float:
+		return Distribution.work(Passes.faced(Distribution.rows_of(f), f["world"]), boxes, 3)[0].yaw[0]
+	_ok(absf(yaw.call(file) - 45.0) < 0.5, "its front is to the camera there (%.1f degrees)" % yaw.call(file))
+	var turned := file.duplicate(true)
+	turned["distributions"][0]["law"] = [{"name": "turn", "formula": "10"}]
+	_ok(absf(yaw.call(turned) - 55.0) < 0.5, "its law turns it on from there")
+	var none := file.duplicate(true)
+	(none["distributions"][0] as Dictionary).erase("faces")
+	_ok(absf(yaw.call(none)) < 0.5, "CONTROL: facing none it stands as it is laid")
+	var lost := file.duplicate(true)
+	lost["distributions"][0]["faces"]["camera"] = "nowhere"
+	_ok("".join(Distribution.problems(lost)).contains("faces") and not "".join(Distribution.problems(file)).contains("faces"),
+		"a camera there is none of is refused")
 
 
 func _wrong(ways: Array, forms := PackedStringArray()) -> PackedStringArray:

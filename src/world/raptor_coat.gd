@@ -68,6 +68,27 @@ static func drawn(values: Dictionary, proportions: Dictionary, mat: ShaderMateri
 	return out
 
 
+## The coat put into [param pic], a face a feather: its colors [param paints] by [enum RaptorBody.Slot], each point where
+## [param at] (its place off the spine, how far down the body) says.
+static func pictured(values: Dictionary, proportions: Dictionary, pic: BodyPicture, paints: Array, at: Callable) -> void:
+	var sown := RaptorCoat.new()
+	sown._b = RaptorBody.sized(values, proportions)
+	sown._p = proportions
+	sown._sow()
+	for k in sown._x.size():
+		var x := sown._x[k]
+		var root := x.basis.x
+		var way := x.basis.y * x.origin.x
+		var side := x.basis.y.cross(x.basis.z).normalized() * x.origin.y * 0.5
+		var c := (paints[clampi(roundi(sown._c[k].r * RaptorBody.SLOT_SCALE), 0, paints.size() - 1)] as Color) * sown._c[k].g
+		var u := x.origin.z
+		var mid := root + way * 0.6
+		var a: Vector3 = at.call(mid - side, u)
+		var b: Vector3 = at.call(mid + side, u)
+		pic.add(at.call(root, u), a, b, c)
+		pic.add(a, b, at.call(root + way, u), c * 0.92)
+
+
 static func material(values: Dictionary, proportions: Dictionary) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER

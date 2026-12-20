@@ -1,8 +1,8 @@
 {
 	"line": "A stack of hard dark rock the sea left standing, fallen blocks at its foot: 58 tall, 48 across as made; set size, sink its foot under the water. Part, made nearly white: rock.",
 	"materials": {
-		"rock": {"bumps": 0.9, "color": "#d8d2c8", "color2": "#57524c", "grain": 3.0, "kind": "stone", "mottle": 0.35,
-			"polish": 0.05, "texture": "rubble", "texture_size": 11, "weather": 0.8}}, "name": "a low sea stack",
+		"rock": {"bumps": 0.9, "color": "#d8d2c8", "color2": "#857e74", "grain": 3.0, "kind": "stone", "mottle": 0.15,
+			"polish": 0.05, "texture": "crumbled", "texture_size": 11, "weather": 0.8}}, "name": "a low sea stack",
 	"thing": {"name": "low sea stack",
 		"parts": [
 			{"bevel": 0.0, "material": "rock", "name": "block_0",

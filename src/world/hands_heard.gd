@@ -28,8 +28,9 @@ signal folder_read(dir: String)
 
 ## Each thing it keeps -> its row of the part `hands`.
 const KEPT_ON := {"takes": "act_takes", "marks": "marks", "levels": "levels", "sounds": "sounds"}
-## The episode's files that what the acts are planned from is read from, in its folder.
-const WATCHED := ["script.md", "take.wav", "take.json", "plan.json"]
+## The episode's files that what the acts are planned from is read from, in its folder, and the place laid out from its plan
+## ([method SetMakes.read_adds]).
+const WATCHED := ["script.md", "take.wav", "take.json", "plan.json", "distributions.json"]
 
 var makes: SetMakes
 var moves: SetMoves

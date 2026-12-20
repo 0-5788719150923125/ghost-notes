@@ -33,6 +33,7 @@ const CITY := {"distributions": [
 
 
 func _init() -> void:
+	_left_out()
 	_members()
 	_kept()
 	_built()
@@ -47,6 +48,24 @@ func _init() -> void:
 
 static func _make(thing: Dictionary, words: String) -> Dictionary:
 	return {"kept": String(thing["name"]), "asked": words, "draft": {"thing": thing, "materials": STUFF}}
+
+
+## What the plan adds and the place has none of is told of; nothing is before the place is laid out, or once the plan is newer.
+func _left_out() -> void:
+	var dir := "user://distributed_part_unit_left"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var adds := [{"thing": "member", "words": "a well"}, {"thing": "member", "words": "a wall"},
+		{"thing": "member", "words": "a gate"}]
+	Files.write_json(dir.path_join("plan.json"), {"adds": adds})
+	_ok(DistributedPart.left_out(dir).is_empty(), "nothing is left out of a place not laid out yet")
+	var file := {"distributions": [{"key": "a", "members": [{"thing": "member_2"}]}]}
+	Files.write_json(dir.path_join("distributions.json"), file)
+	_ok(Array(DistributedPart.left_out(dir)) == ["a well", "a gate"],
+		"what the place has none of is told of, in the plan's words")
+	file["through"] = {"distributions": [{"key": "b", "members": [{"thing": "member"}, {"thing": "member_3"}]}]}
+	Files.write_json(dir.path_join("distributions.json"), file)
+	_ok(DistributedPart.left_out(dir).is_empty(), "THE CONTROL: none where each stands, one of them in the world seen through it")
+	Files.remove_tree(ProjectSettings.globalize_path(dir))
 
 
 func _members() -> void:
@@ -77,6 +96,13 @@ func _kept() -> void:
 	toys["distributions"][0]["law"] = [{"name": "turn", "formula": "90 * r1"}]
 	_ok(String(DistributedPart.distributions_kept(JSON.stringify(toys), ADDS).get("error", "")).contains("how large"),
 		"a thing designed for the episode that nothing says the size of is sent back for it")
+	var one := CITY.merged({"world": {"scale": 100}})
+	var left := String(DistributedPart.distributions_kept(JSON.stringify(one),
+		ADDS + [{"thing": "member", "words": "a stone well"}]).get("error", ""))
+	_ok(left.contains("`member_3` (a stone well) stands nowhere") and not left.contains("`member_2`"),
+		"a thing of the plan's it leaves out is named back to its writer, and only that one (%s)" % left.get_slice("\n", 1))
+	_ok(not DistributedPart.distributions_kept(JSON.stringify(one), ADDS + [{"thing": "member", "words": "a stone well"}], {}, "",
+		true).has("error"), "...and on the last try the place is kept without it")
 	var said := DistributedPart.distributions_kept(JSON.stringify(bad), ADDS)
 	_ok(said.has("error") and String(said["error"]).contains("member_5"), "a member of no add is said (%s)"
 		% String(said.get("error", "")).left(120))
@@ -159,7 +185,7 @@ func _told() -> void:
 		if not lang.contains("`%s`" % k):
 			missing.append(String(k))
 	_ok(missing.is_empty(), "the distributor is told every layout, name handed and name read (missing %s)" % str(missing))
-	_ok(lang.contains("(one of `top`, `side`, `foot`, `round`, `rim`)"), "...and the words a choice takes")
+	_ok(lang.contains("(one of `top`, `ridge`, `side`, `foot`, `middle`, `round`, `rim`)"), "...and the words a choice takes")
 	for what: Array in [[Array(Data.keys("palettes")), "palette"], [SkyField.files().keys(), "sky"],
 		[Landform.PAINT.keys(), "paint"],
 			[Landform.MOUND.keys(), "mound"], [SkyField.NUMBERS.keys(), "sky number"], [Landform.BEYOND.keys(), "land beyond"]]:

@@ -100,7 +100,7 @@ const PLACED_APART := 10.0
 ## shore across the whole view.
 const SPREAD := 0.7
 ## The parts there may be more than one of, each a layer where it is and as wide as it is (written as a list), and how many.
-const LAYERED := ["water", "fire", "stream", "static", "hum", "drips", "creaks", "works", "bells"]
+const LAYERED := ["water", "fire", "stream", "static", "hum", "drips", "creaks", "works", "bells", "throng"]
 const LAYERS_MOST := 3
 ## Each layered part when it says nothing: its size, where it is (degrees, [method Lights._from]), how far off and how wide; and
 ## how far a breaker runs along the shore ([constant TRAVEL]).
@@ -112,7 +112,15 @@ const PLACED := {"water": {"size": 0.4, "from": 180.0, "distance": 0.3, "width":
 	"drips": {"size": 0.4, "from": 120.0, "distance": 0.4, "width": 0.6},
 	"creaks": {"size": 0.5, "from": 250.0, "distance": 0.4, "width": 0.5},
 	"works": {"size": 0.5, "from": 0.0, "distance": 0.4, "width": 0.8},
-	"bells": {"size": 0.8, "from": 300.0, "distance": 0.7, "width": 0.0}}
+	"bells": {"size": 0.8, "from": 300.0, "distance": 0.7, "width": 0.0},
+	"throng": {"size": 0.5, "from": 0.0, "distance": 0.5, "width": 1.0}}
+## What a throng is of, and how many when it says none.
+const THRONGS := {
+	"winds": "winds over a whole country - each over its own hill or street, rising and easing on its own, a thin moan among them",
+	"rains": "rain falling on everything for miles - a hiss with a near and a far, thickening here and thinning there",
+	"leaves": "a whole forest's leaves - stand after stand of them stirred in turn",
+}
+const THRONG := 200.0
 ## How a bell is rung when it says nothing: when first (s), how long from one ringing to the next and how many strokes each has
 ## (the least and the most), how long between strokes (s), how unevenly, and how much of its strike is heard.
 const RUNG := {"first": 8.0, "every": [35.0, 60.0], "strokes": [3.0, 6.0], "gap": 2.6, "uneven": 0.25, "clang": 0.5}
@@ -146,6 +154,10 @@ const VOLUME := Vector2(-30.0, 30.0)
 ## or up by as many octaves as this at either end. 0 is the part as it is made, sample for sample.
 const TONE := Vector2(-1.0, 1.0)
 const TONE_OCTAVES := 1.5
+## When a part is heard (seconds into the show): the latest it begins (`starts`), the longest it is told to last (`lasts`);
+## neither told, the whole show. It comes in and goes out over so long ([method span_gain]).
+const SPAN_MOST := 600.0
+const SPAN_EASE := 1.5
 
 ## The vocabulary: what each part of `sound` is, as an agent reads it.
 const LAYERS := {
@@ -159,6 +171,7 @@ const LAYERS := {
 	"drips": "water dripping - a few places each at its own slow beat, each drop a tick and the round plunk after it",
 	"works": "machines keeping time - ticks, clacks, thuds, a breath of steam, each on its own part of one beat",
 	"creaks": "something that bears a weight, giving - wood, rope, ice, a rind: it sticks and slips, a creak now and then that slows and drops",
+	"throng": "hundreds of winds, rains or stands of leaves heard at once, from near to far - what a whole country sounds like, where one wind is a room's",
 	"insects": "insects of a warm evening or a summer day",
 	"ride": "the ride, heard - the table's own `ride`: a rumble through the floor and the roll of the wheels, every knock and jolt heard as it shakes the table",
 	"bells": "a bell in a tower somewhere off - a few strokes and their long hum, then quiet a while",
@@ -270,6 +283,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	_layers(d, out, "static", notes)
 	_layers(d, out, "hum", notes)
 	_layers(d, out, "drips", notes)
+	_layers(d, out, "throng", notes)
 	_layers(d, out, "creaks", notes)
 	_layers(d, out, "works", notes)
 	_layers(d, out, "bells", notes)
@@ -283,7 +297,8 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		out["insects"] = {"kind": _kind((ins as Dictionary).get("kind"), INSECTS, "crickets", "the insects' `kind`", notes),
 			"strength": Props._num((ins as Dictionary).get("strength"), 0.5, 0.0, 1.0)}
 		# how many sing, how high and how quickly: each only where it is told (left out, drawn as the insects always were)
-		for k: Variant in ["amount", "pitch", "pace"]:
+		# and how much of the time each is quiet
+		for k: Variant in ["amount", "pitch", "pace", "rests"]:
 			if typeof((ins as Dictionary).get(k)) in [TYPE_INT, TYPE_FLOAT]:
 				out["insects"][k] = Props._num((ins as Dictionary)[k], 0.5, 0.0, 1.0)
 	elif ins != null:
@@ -315,8 +330,29 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 				(out[part] as Dictionary)["volume"] = clampf(float((d[part] as Dictionary)["volume"]), VOLUME.x, VOLUME.y)
 			if typeof((d[part] as Dictionary).get("tone")) in [TYPE_INT, TYPE_FLOAT]:
 				(out[part] as Dictionary)["tone"] = clampf(float((d[part] as Dictionary)["tone"]), TONE.x, TONE.y)
+			_span(d[part], out[part])
 	out["why"] = Props._text(d.get("why", ""), 200)
 	return out
+
+
+## When part [param x] is heard, made safe into [param out]: its `starts` and its `lasts`, each only where it is told.
+static func _span(x: Dictionary, out: Dictionary) -> void:
+	for k: String in ["starts", "lasts"]:
+		var v := Props._num(x.get(k), 0.0, 0.0, SPAN_MOST)
+		if v > 0.0:
+			out[k] = v
+
+
+## How much of part [param x] is heard at show time [param t], 0-1: from its `starts` (a bell's `first`) for its `lasts` seconds,
+## eased over [constant SPAN_EASE] at either end. 1 all through for a part told neither.
+static func span_gain(x: Dictionary, t: float) -> float:
+	var at := float(x.get("starts", 0.0))
+	var g := smoothstep(at, at + SPAN_EASE, t) if at > 0.0 else 1.0
+	var long := float(x.get("lasts", 0.0))
+	if long > 0.0:
+		var end := maxf(at, float(x.get("first", 0.0))) + long
+		g *= 1.0 - smoothstep(end - minf(SPAN_EASE, long * 0.5), end, t)
+	return g
 
 
 ## Layered part [param key] of [param d] made safe into [param out]: one object as it was, a list of at most [constant
@@ -363,6 +399,9 @@ static func _placed(key: String, x: Dictionary, notes: PackedStringArray) -> Dic
 		out["clang"] = Props._num(x.get("clang"), float(RUNG["clang"]), 0.0, 1.0)
 	if key in ["drips", "creaks"]:
 		out["often"] = Props._num(x.get("often"), OFTEN, 0.0, 1.0)
+	if key == "throng":
+		out["kind"] = _kind(x.get("kind"), THRONGS, "winds", "the throng's `kind`", notes)
+		out["many"] = Props._num(x.get("many"), THRONG, 2.0, 1000.0)
 	if key == "works":
 		out["beat"] = Props._num(x.get("beat"), BEAT, 0.25, 16.0)
 	if key == "water":
@@ -371,6 +410,7 @@ static func _placed(key: String, x: Dictionary, notes: PackedStringArray) -> Dic
 		out["volume"] = clampf(float(x["volume"]), VOLUME.x, VOLUME.y)
 	if typeof(x.get("tone")) in [TYPE_INT, TYPE_FLOAT]:
 		out["tone"] = clampf(float(x["tone"]), TONE.x, TONE.y)
+	_span(x, out)
 	return out
 
 
@@ -444,6 +484,8 @@ static func summary(sound: Dictionary) -> String:
 		parts.append("creaking from the " + Lights.from_name(float(x["from"])))
 	for x: Dictionary in layers_of(sound, "works"):
 		parts.append("machines from the " + Lights.from_name(float(x["from"])))
+	for x: Dictionary in layers_of(sound, "throng"):
+		parts.append("%d %s at once" % [int(x["many"]), String(x["kind"])])
 	if sound.get("insects") is Dictionary:
 		parts.append(String((sound["insects"] as Dictionary)["kind"]))
 	if sound.get("ride") is Dictionary:
@@ -526,6 +568,8 @@ static func _creature(c: Dictionary, notes: PackedStringArray) -> Dictionary:
 	elif aw != null:
 		var a := Props._num(aw, 0.5, 0.0, 1.0)
 		awake = [a, a]
+	var span := {}
+	_span(c, span)
 	return {"name": Props._text(c.get("name", ""), 60), "size": Props._num(c.get("size"), 0.3, 0.0, 1.0),
 		"breath": Props._num(c.get("breath"), 0.4, 0.0, 1.0), "calls": calls,
 		"count": int(Props._num(c.get("count"), 1.0, 1.0, float(MAX_BODIES))), "rate": Props._num(c.get("rate"), 6.0, 0.2, 40.0),
@@ -533,7 +577,8 @@ static func _creature(c: Dictionary, notes: PackedStringArray) -> Dictionary:
 		"awake": awake, "over": Props._num(c.get("over"), 900.0, 30.0, 7200.0)}.merged(
 			{"volume": clampf(float(c["volume"]), VOLUME.x, VOLUME.y)} if typeof(c.get("volume")) in [TYPE_INT, TYPE_FLOAT]
 				else {}).merged(
-			{"tone": clampf(float(c["tone"]), TONE.x, TONE.y)} if typeof(c.get("tone")) in [TYPE_INT, TYPE_FLOAT] else {})
+			{"tone": clampf(float(c["tone"]), TONE.x, TONE.y)} if typeof(c.get("tone")) in [TYPE_INT, TYPE_FLOAT]
+				else {}).merged(span)
 
 
 ## How lively creature [param c] is at show time [param t], 0 asleep to 1 wide awake: from its `awake` at the start to its end

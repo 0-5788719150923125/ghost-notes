@@ -7,7 +7,9 @@ extends Node
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
 ##       [--nodes (lists what large things stand in the stage)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--environment=<the Environment's block, as JSON>]
 ##       [--agents=<the small agents, a list as the Agents card keeps it, as JSON>]
-##       [--kept=<a folder under the project its stages are kept in, so the next look builds only what changed>]
+##       [--kept=<a folder under the project its stages are kept in, each as it is made, so the next look builds only what is left or changed>]
+##       [--code=<a name its stages are kept under in place of the code's own, so that editing scripts beside a look makes none of
+##       them again; another name where what they are made by has changed>]
 ##
 ## With no `--dir`, a fixture of its own: stand-in members written as a designer writes them (a tower of named parts, a glass
 ## light, a slab) and a night city's distributions over them, written to `dist/city_look/episode/`. An episode's own folder is
@@ -24,9 +26,9 @@ extends Node
 ## render), with its draws and triangles, its shadows' apart: as the show stands, with the copies casting no shadows, with no
 ## miniature sheet, and with neither - what each costs - and the show's own work on the app's thread each frame (its advance).
 ## With `--weigh=A,B` too, what each of the stage's nodes of those names costs by itself over a stage with none of them, the
-## moment held. `--burnt=N` says which shader makes pixels that are no number ([method _burnt]). Timing needs a graphics card to
-## itself (`nvidia-smi` first). `--graphics` draws the stage as the live viewer does ([method Graphics.bind_stage]: the author's
-## settings, read).
+## moment held. `--heaviest` says what has the most triangles in view ([method _heaviest]). `--burnt=N` says which shader makes
+## pixels that are no number ([method _burnt]). Timing needs a graphics card to itself (`nvidia-smi` first). `--graphics` draws
+## the stage as the live viewer does ([method Graphics.bind_stage]: the author's settings, read).
 
 const DT := 1.0 / 30.0
 const STUFF := {"pale": {"kind": "painted", "color": "#e9edf5"}, "dark": {"kind": "painted", "color": "#30343e"},
@@ -251,6 +253,8 @@ func _run() -> void:
 	_dir = _arg("dir", "")
 	if not _arg("kept", "").is_empty():
 		KeptStages.moved = ProjectSettings.globalize_path("res://".path_join(_arg("kept", "")))
+		CityStages.code_said = _arg("code", "")
+		KeptStages.at_once = true
 	_seed = int(_arg("seed", str(_seed)))
 	var sz := _arg("size", "%dx%d" % [_size.x, _size.y]).split("x")
 	_size = Vector2i(int(sz[0]), int(sz[1]))
@@ -304,6 +308,13 @@ func _run() -> void:
 		(subs.document["table"] as Dictionary)["plan"] = JSON.parse_string(
 			FileAccess.get_file_as_string(_dir.path_join("plan.json")))
 	var env_told: Variant = JSON.parse_string(_arg("environment", "")) if not _arg("environment", "").is_empty() else null
+	# (the episode's own Environment, as Generate keeps it)
+	var kept_own: Variant = JSON.parse_string(FileAccess.get_file_as_string(_dir.path_join("own.json"))) \
+		if FileAccess.file_exists(_dir.path_join("own.json")) else null
+	if env_told == null and kept_own is Dictionary:
+		var els: Variant = ((kept_own as Dictionary).get("rows", {}) as Dictionary).get("environment.elements")
+		if els is Array:
+			env_told = {"elements": els}
 	if env_told is Dictionary:
 		subs.document["environment"] = env_told
 	var small_told: Variant = JSON.parse_string(_arg("agents", "")) if not _arg("agents", "").is_empty() else null
@@ -400,6 +411,8 @@ func _run() -> void:
 				var fills := mi.global_transform * mi.get_aabb()
 				if mi.is_visible_in_tree() and fills.size.length() > 4.0:
 					print("city_look_probe: t stands %s %s" % [stage.get_path_to(mi), fills])
+		if OS.get_cmdline_user_args().has("--heaviest"):
+			_heaviest(stage, float(want))
 		if int(_arg("burnt", "0")) > 0:
 			await _burnt(stage, format, int(_arg("burnt", "0")), float(want))
 		if int(_arg("frames", "0")) > 0:
@@ -410,6 +423,46 @@ func _run() -> void:
 	Director.detach()
 	# (left at once: the engine's own teardown may wait for good after a world this size, as the app's own close never does)
 	OS.kill(OS.get_process_id())
+
+
+# What has the most triangles in the camera's view at moment [param at], by the name of what they belong to (a row's key), and
+# how many of those are only for their shadows: by each thing's box, so a little over what is drawn.
+func _heaviest(stage: SubViewport, at: float) -> void:
+	var camera := stage.get_camera_3d()
+	var planes := camera.get_frustum()
+	var sums := {}
+	for n in stage.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		var many := 1
+		var mesh: Mesh = null
+		if g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+			var mm := (g as MultiMeshInstance3D).multimesh
+			mesh = mm.mesh
+			many = mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
+		elif g is MeshInstance3D:
+			mesh = (g as MeshInstance3D).mesh
+		if mesh == null or many == 0 or not g.is_visible_in_tree():
+			continue
+		var box := g.global_transform * g.get_aabb()
+		var off := camera.global_position.distance_to(box.get_center())
+		if off < g.visibility_range_begin or g.visibility_range_end > 0.0 and off > g.visibility_range_end:
+			continue
+		var shade := g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if not shade and planes.any(func(p: Plane) -> bool: return p.distance_to(box.get_support(-p.normal)) > 0.0):
+			continue
+		var tris := 0
+		for s in mesh.get_surface_count():
+			if mesh is ArrayMesh:
+				var index := (mesh as ArrayMesh).surface_get_array_index_len(s)
+				tris += (index if index > 0 else (mesh as ArrayMesh).surface_get_array_len(s)) / 3
+		var named := String(stage.get_path_to(g)).get_slice("Distributed/", 1).get_slice(" ", 0).get_slice("/", 0)
+		var sum: Vector3i = sums.get(named, Vector3i.ZERO)
+		sums[named] = sum + Vector3i(tris * many, tris * many if shade else 0, many)
+	var order := sums.keys()
+	order.sort_custom(func(a: String, b: String) -> bool: return (sums[a] as Vector3i).x > (sums[b] as Vector3i).x)
+	for named: String in order.slice(0, 24):
+		var sum: Vector3i = sums[named]
+		print("city_look_probe: t %.1f %-24s %9d triangles, %9d for shadows alone, %d copies" % [at, named, sum.x, sum.y, sum.z])
 
 
 # The picture at [param path] again with the set's lights told other things (`--try=Key.shadow_bias:0.02,Key.light_energy:2/...`,

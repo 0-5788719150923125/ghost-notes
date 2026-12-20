@@ -8,6 +8,7 @@ extends "res://tests/check_case.gd"
 ## - The fresh one says it is ready once what was open is open, shows only when the place is handed to it (control: never before),
 ##   and begins what a writing session begins only when the other has said it is gone.
 ## - A test's launch that takes over still writes nothing of the author's.
+## - Asked for before the note's show was up, it is ready only once that stands.
 ## - The one before says it is gone only where it handed over.
 ## - The one before leaves the fresh one running as it goes (control: one it did not hand over to is ended with it).
 ##
@@ -55,15 +56,46 @@ func _run() -> void:
 	(fresh.get("main") as Node).free()
 	fresh.free()
 	_ok(not OS.is_process_running(_left_by("getting")), "CONTROL: one still getting ready is ended as the one before closes")
+	await _late_show(settings)
 	var kept := _left_by("showing")
 	_ok(OS.is_process_running(kept), "one that shows goes on as the one before closes")
 	OS.kill(kept)
 	quit(0 if _fails == 0 else 1)
 
 
-## Whether file [param path] is there within five seconds.
-func _comes(path: String) -> bool:
-	var until := Time.get_ticks_msec() + 5000
+## Asked for before the note's show was up: not ready while nothing has come of it, nor while it is being made, and then it is.
+func _late_show(settings: Node) -> void:
+	var dir := OS.get_temp_dir().path_join("ghost_successor_check_%d_late" % OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(dir)
+	settings.set("successor", dir)
+	Files.write_json(dir.path_join("state"), {"pid": OS.get_process_id(), "note": "/a/note.md", "t": 0.0, "timed": false})
+	var show := {"length": 0.0, "held": PackedStringArray()}
+	var spectrum := root.get_node("Spectrum")
+	var by := Node.new()
+	spectrum.call("conduct", by, {"length": func() -> float: return show["length"],
+		"held": func() -> PackedStringArray: return show["held"], "position": func() -> float: return 0.0})
+	var fresh: Node = (load("res://src/app/successor.gd") as GDScript).new()
+	fresh.set("main", Node.new())
+	root.add_child(fresh)
+	await create_timer(4.0).timeout
+	_ok(not FileAccess.file_exists(dir.path_join("ready")), "asked for before its show was up, it waits for one to come")
+	show["length"] = 60.0
+	show["held"] = PackedStringArray(["the city"])
+	await create_timer(3.5).timeout
+	_ok(not FileAccess.file_exists(dir.path_join("ready")), "...and while that is made")
+	show["held"] = PackedStringArray()
+	_ok(await _comes(dir.path_join("ready"), 12.0), "...and is ready once it stands")
+	spectrum.call("release_conductor", by)
+	(fresh.get("main") as Node).free()
+	fresh.free()
+	by.free()
+	settings.set("successor", "")
+	Files.remove_tree(dir)
+
+
+## Whether file [param path] is there within [param most] seconds.
+func _comes(path: String, most := 8.0) -> bool:
+	var until := Time.get_ticks_msec() + int(most * 1000.0)
 	while Time.get_ticks_msec() < until:
 		if FileAccess.file_exists(path):
 			return true

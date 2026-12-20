@@ -26,4 +26,53 @@ func _init() -> void:
 	_ok(not Routines.problems(twice).is_empty(), "...and a row no routine twice")
 	var bells := Routines.bells_of(Routines.runs_of(file), 5)
 	_ok(not bells.is_empty() and bells == Routines.bells_of(Routines.runs_of(file), 5), "its bells are the number's")
+	_grown(rows)
+	_labeled()
 	quit(0 if _fails == 0 else 1)
+
+
+# A run on a label is every row's that has it, a row's own before it; what goes nowhere is not steered (control: the row with no
+# label is told nothing).
+func _labeled() -> void:
+	var along := {"use": "along", "of": "streets"}
+	var file := {"distributions": [{"key": "cars", "labels": ["driving"], "layout": along},
+		{"key": "vans", "labels": ["driving", "slow"], "layout": along}, {"key": "boats", "layout": along},
+		{"key": "houses", "labels": ["still"], "layout": {"use": "scatter"}}],
+		"routines": [{"use": "street_traffic", "labeled": "driving"}, {"use": "river_traffic", "of": "boats"},
+			{"use": "drives_by_hand", "labeled": "driving"}, {"use": "yaws", "of": "vans"}]}
+	_ok(Routines.problems(file).is_empty(), "a label's run is a run (%s)" % ", ".join(Routines.problems(file)))
+	var told := Routines.on_rows(file["distributions"], Routines.runs_of(file))
+	var by := {}
+	for r: Dictionary in told:
+		by[r["key"]] = DataPath.record(r.get("moves"))
+	_ok(by["cars"].get("does") == "travel" and by["vans"].get("does") == "travel", "both rows that have the label go")
+	_ok(is_equal_approx(float(by["cars"]["steers"]["drifts"]), 0.5) and float(by["vans"]["steers"]["drifts"]) > 1.0,
+		"steered as the label says, but for the one with its own")
+	_ok(not (by["boats"] as Dictionary).has("steers") and (by["houses"] as Dictionary).is_empty(), "CONTROL: no other is")
+	var off := Routines.runs_of(file, {"#driving.drives_by_hand": {"on": false}})
+	_ok(not (DataPath.record((Routines.on_rows(file["distributions"], off)[0] as Dictionary)["moves"])).has("steers"),
+		"turned off, it is every one's")
+	for bad: Dictionary in [{"use": "drives_by_hand", "labeled": "still"}, {"use": "drives_by_hand", "labeled": "flying"},
+		{"use": "drives_by_hand", "labeled": "driving", "of": "cars"}, {"use": "great_bells", "labeled": "driving"}]:
+		_ok(not Routines.problems(file.merged({"routines": [{"use": "street_traffic", "labeled": "driving"}, bad]},
+			true)).is_empty(),
+			"CONTROL: refused - %s" % [bad])
+
+
+# A row that grows is told when and how, its copies' material too; one that does not is not.
+func _grown(rows: Dictionary) -> void:
+	var runs := Routines.runs_of(rows.merged({"routines": [{"use": "creepers_climb", "of": "houses"}]}))
+	var told := Routines.on_rows(rows["distributions"], runs)
+	_ok((told[0] as Dictionary).has("grows") and not (told[1] as Dictionary).has("grows"),
+		"a row that grows is told so, no other")
+	var copies := InstancedProps.Copies.new()
+	for y: float in [0.5, 2.0, 1.0]:
+		copies.xforms.append(Transform3D(Basis.IDENTITY, Vector3(0, y, 0)))
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/prop.gdshader")
+	Routines.grow([mat], told[1], copies)
+	_ok(mat.get_shader_parameter("copy_rise") == null, "CONTROL: what does not grow is left as it is")
+	Routines.grow([mat], told[0], copies)
+	var how: Vector4 = mat.get_shader_parameter("copy_grows")
+	_ok(mat.get_shader_parameter("copy_rise") == Vector2(0.5, 2.0) and how.z > 0.0,
+		"its material knows the lowest and the highest")

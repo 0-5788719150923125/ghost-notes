@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name TextField
 
 ## TextField - words too long for a line on a card: a heading, their first lines, and a click from a
-## window to write them in, the way the Copies card shows a note's words ([ScriptWriter] draws its preview
+## window to write them in, the way the Episodes card shows a note's words ([ScriptWriter] draws its preview
 ## with this one's).
 ##
 ## Nothing on a card scrolls of its own: a box with a scroll of its own under a panel that scrolls takes

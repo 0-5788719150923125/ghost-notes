@@ -141,9 +141,10 @@ static func under(elements: Array, sky: Dictionary) -> Array:
 		if String(own["kind"]) == "low_fog":
 			own["color"] = "#" + Color.html(String(own.get("color", sky["horizon"]))).lerp(Color.html(String(sky["horizon"])),
 				0.8).to_html(false)
-			own["density"] = float(own.get("density", 0.1)) \
-				* (VEIL_LEFT if float(own.get("height", 0.0)) > VEIL_FROM else MIST_LEFT)
+			# (one told the most it may hide is as heavy as it is written: a morning's fog, a bank off the sea)
 			if not own.has("most"):
+				own["density"] = float(own.get("density", 0.1)) \
+					* (VEIL_LEFT if float(own.get("height", 0.0)) > VEIL_FROM else MIST_LEFT)
 				own["most"] = MIST_MOST
 		out.append(own)
 	return out

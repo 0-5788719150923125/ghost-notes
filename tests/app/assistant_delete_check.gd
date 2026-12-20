@@ -1,6 +1,6 @@
 extends Node
 
-## assistant_delete_check - deleting from the feedback list never holds the app up, and Delete all.
+## assistant_delete_check - deleting from the feedback list never holds the app up.
 ##
 ##   tests/run_boot_probe.sh tests/app/assistant_delete_check.gd 60
 ##
@@ -9,9 +9,7 @@ extends Node
 ##   - One note deleted leaves the list at once and takes its row alone (every other row is the same node;
 ##     control: a full refresh makes new ones); its files go on a worker, so a task is under way when the
 ##     call returns, and once done every file of the note is gone and no other note's is.
-##   - Delete all is pressed twice (the first press only arms it), takes every note not at work and every
-##     numbered file no remaining note owns, and leaves a run under way, one waiting its turn, their files
-##     and a file that is not a note's. With nothing left to take it is grayed (control: it was not before).
+##   - The list ends at the Assistant's name: nothing under its notes, and no count said of them.
 ##   - The folder is given no .gdignore from a test.
 ## No run is ever started: the Assistant is held at its concurrency limit throughout.
 
@@ -64,27 +62,11 @@ func _run() -> void:
 	_ok(not _any(dir, "%04d." % n), "once done, none of its files is left")
 	_ok(_any(dir, "0001.") and _any(dir, "0003.") and _any(dir, "0099."), "and no other note's file went")
 
-	print("-- delete all")
-	var running: Dictionary = a._entries[0]
-	running.status = "running"
-	running.pid = -1
-	var queued: Dictionary = a._entries[1]
-	queued.status = "queued"
-	a._refresh_list()
-	_ok(not a._delete_all_btn.disabled, "with notes to take, Delete all is live")
-	a._delete_all_btn.pressed.emit()
-	_ok(a._entries.size() == 4, "the first press only arms it (%d notes)" % a._entries.size())
-	a._delete_all_btn.pressed.emit()
-	a._reap_deleting(true)
-	_ok(a._entries == [running, queued], "the second takes every note not at work, and leaves the two that are")
-	_ok(_any(dir, "%04d." % int(running.index)) and _any(dir, "%04d." % int(queued.index)), "their files stay")
-	var taken := a._entries.size() == 2
-	for i in range(1, 6):
-		if i != int(running.index) and i != int(queued.index) and _any(dir, "%04d." % i):
-			taken = false
-	_ok(taken and not _any(dir, "0099."), "every other note's files went, and the import file no note owns")
+	print("-- the foot of the list")
+	var own: EntryCard = a._work.card("assistant")
+	_ok(own.options.get_child(-1) == a._list_col and not own.line_label.text.contains("queued"),
+		"the notes end at the Assistant's name")
 	_ok(FileAccess.file_exists(dir.path_join("listen.wav")), "a file that is not a note's stays")
-	_ok(a._delete_all_btn.disabled, "with nothing left to take, Delete all is grayed")
 	_ok(not FileAccess.file_exists(dir.path_join(".gdignore")), "the folder is given no .gdignore from a test")
 
 	a.queue_free()

@@ -144,7 +144,8 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 # its line kept in [member Designing.running]: its outcome ([method AgentJobs.run]).
 static func _asked(key: String, p: Dictionary, pick: Dictionary, label: String, dir: String) -> Dictionary:
 	return await AgentJobs.run("design|" + key,
-		{"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "dir": dir, "label": label,
+		{"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "role": "designer", "dir": dir,
+			"label": label,
 		"model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))}.merged(p, true), null,
 		func(line: String, id: String) -> void: Designing.running[key] = {"line": line, "job": id})
 

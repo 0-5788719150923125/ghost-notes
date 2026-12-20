@@ -35,6 +35,7 @@ func _ready() -> void:
 	_label.add_theme_constant_override("shadow_offset_y", 1)
 	_label.visible = false
 	add_child(_label)
+	Accessibility.place(_label)
 
 
 ## Under way: [param text] ("Exporting the song… 40%").

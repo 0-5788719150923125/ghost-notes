@@ -8,8 +8,11 @@ extends "res://tests/check_case.gd"
 ## - pieces: a caption's hashtags are typed one by one, a # inside a word left in it.
 ## - by hand: the author signs in in a browser started with no socket (control: the one that fills has it), and ghost waits for
 ##   them to close it; closed with nobody signed in, that is said, and nothing is kept.
+## - one browser: SIGNED IN THERE BY THE PERSON'S OWN BROWSING, NOTHING ASKS AGAIN; their window open, the fill waits and goes on
+##   as it closes (control: it has not begun before), or is given up; their own tab beside ghost's outlives it.
 ## - the sign-in: kept once the stand-in has given its cookie, its end noted and no value with it, its folder the owner's alone; A
-##   SECOND BROWSER ON THE SAME PROFILE IS SIGNED IN ALREADY; signed out, the profile is gone (control: the page asks again).
+##   SECOND BROWSER ON THE SAME PROFILE IS SIGNED IN ALREADY; signed out, another site's sign-in stays (control: the page asks
+##   again).
 ## - the fill: the page holds the file, the caption in place of the name it wrote there itself, its lines and hashtags whole, and
 ##   the AI-generated switch behind "Show more"; NOTHING PRESSED POST. A switch the page lacks is said to be missed, the rest
 ##   filled.
@@ -48,7 +51,8 @@ func _run() -> void:
 	Files.write_bytes(video, "not really a video".to_utf8_buffer())
 	_site = Site.new()
 	root.add_child(_site)
-	var keep := {"root": TikTok.root, "address": Page.address}
+	var keep := {"root": TikTok.root, "address": Page.address, "profile": Browsing.profile}
+	Browsing.profile = ROOT + "/browser"
 	TikTok.root = ROOT
 	Page.address = "http://127.0.0.1:%d/tiktokstudio/upload" % _site.start()
 	Page.look_every = 0.2
@@ -59,6 +63,7 @@ func _run() -> void:
 	await _pages(video)
 	WebWindow.extra_args = PackedStringArray()
 	TikTok.root = keep["root"]
+	Browsing.profile = keep["profile"]
 	Page.address = keep["address"]
 	_site.free()
 	Files.remove_tree(ROOT)
@@ -126,13 +131,66 @@ func _pages(video: String) -> void:
 	_ok(not tt.page_waiting() and TikTok.pending().is_empty() and kept is Dictionary
 		and ((kept as Dictionary).get("uploads", []) as Array).size() == 1, "the author's Post is recorded, once (%s)"
 			% str(kept))
+	await _shared(tt, video)
+	var other := Page.address.replace("127.0.0.1", "localhost")
+	await _window(tt).call("open", other.get_slice("/tiktokstudio", 0) + "/in")
+	await create_timer(0.5).timeout
+	_site.logins -= 1
 	await tt.page_sign_out()
-	_ok(not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(ROOT + "/browser")) and TikTok.page_until() == 0.0,
-		"signed out, the profile is gone")
+	var look := WebWindow.new(Browsing.profile)
+	root.add_child(look)
+	_ok(TikTok.page_until() == 0.0 and await look.held_until("sessionid", Page.address) == 0.0
+		and await look.held_until("sessionid", other) != 0.0, "signed out of it, the other site stays signed in")
+	look.free()
 	_leaves(tt)
 	err = await tt.page_sign_in()
 	_ok(err.is_empty() and _site.logins == 2, "control: the page asks again then (%s, %d logins)" % [err, _site.logins])
 	tt.free()
+
+
+## The person's own window and ghost's on the one profile.
+func _shared(tt: TikTok, video: String) -> void:
+	Files.remove(ROOT + "/page.json")
+	await _window(tt).call("close")
+	var dir := ProjectSettings.globalize_path(Browsing.profile)
+	var logins := _site.logins
+	_site.labeled = true
+	_browse(dir)
+	while Browsing.holder(dir) == 0:
+		await process_frame
+	TikTok.queue(video, {"mode": "page", "caption": CAPTION, "is_aigc": true}, "")
+	var got := []
+	var filled := func() -> void: got.append(await tt.resume())
+	filled.call()
+	await create_timer(1.5).timeout
+	_ok(tt.page_held_up() and got.is_empty(), "their window open, the fill waits for it")
+	tt.stop()
+	while got.is_empty():
+		await process_frame
+	_ok(str(got[0]).contains("stopped") and Browsing.holder(dir) != 0, "...and is given up, their window left to them (%s)"
+		% str(got[0]))
+	got.clear()
+	filled.call()
+	await create_timer(0.6).timeout
+	OS.execute("kill", ["-INT", str(Browsing.holder(dir))])
+	while got.is_empty():
+		await process_frame
+	_ok((got[0] as Dictionary).get("status") == "ON_PAGE" and _site.logins == logins and not tt.page_held_up(),
+		"...and goes on as it closes, SIGNED IN ALREADY (%s, %d logins)" % [str(got[0]), _site.logins - logins])
+	await _window(tt).call("ask", "Target.createTarget", {"url": "data:text/html,theirs"})
+	await create_timer(0.5).timeout
+	await _window(tt).call("close")
+	await create_timer(0.5).timeout
+	var left := Browsing.holder(dir)
+	_ok(left != 0 and not tt.page().is_open(), "a tab of theirs outlives ghost's")
+	OS.execute("kill", ["-INT", str(left)])
+	while Browsing.holder(dir) != 0:
+		await process_frame
+
+
+# The person's browser up on the profile at [param dir], as [method Browsing.open] starts it, with no window in sight.
+func _browse(dir: String) -> void:
+	Subprocess.start_detached(Browsing.program(), WebWindow.extra_args + Browsing.args(dir, "about:blank"))
 
 
 ## The author closing the window they sign in by: once they are in, or after a moment where nobody is let in.
@@ -145,7 +203,7 @@ func _leaves(tt: TikTok) -> void:
 		await process_frame
 	await create_timer(1.0).timeout
 	# (INT: the browser writes its cookies as it goes, as it does when its window is closed; TERM would lose them)
-	OS.execute("kill", ["-INT", str(_window(tt).get("_hand"))])
+	OS.execute("kill", ["-INT", str(Browsing.holder(ProjectSettings.globalize_path(Browsing.profile)))])
 
 
 func _window(tt: TikTok) -> Node:

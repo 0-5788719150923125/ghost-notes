@@ -259,7 +259,7 @@ func _adds() -> void:
 	_ok(world.makes.set_roles().has("piece") and world.makes.set_roles().has("dressing")
 		and world.makes.set_roles().has("dressing_2")
 		and world.makes.asked_words("dressing_2") == "a fern in a pot" and world.made_missing() and r.state == "missing"
-		and r.said.contains("the plan adds it: a fern in a pot"),
+		and r.said == "In the plan. Generate designs it." and r.about == "a fern in a pot",
 		"each add is a thing Generate designs, under a key of its own, from the plan's words (%s)" % str(world.makes.set_roles()))
 	_ok(world.makes.choose("dressing", {"kept": lights}).is_empty()
 		and String(world.makes.make_of("dressing").get("asked", "")) == "gold lights round the window",
@@ -267,6 +267,30 @@ func _adds() -> void:
 	world.makes.read_adds(world.hands.folder())
 	_ok(world.makes.adds.keys() == ["piece", "dressing_2"] and world.makes.designed("dressing"),
 		"...and is brought once; the control: the others still wanted (%s)" % str(world.makes.adds.keys()))
+	# carried, unlocked, and asked for in the same words by the plan of the episode it came to
+	var e2 := _episode(22, false)
+	at.up.dir = e2
+	at.up.number = 22
+	at.panel.emit_signal("episode_changed")
+	await get_tree().process_frame
+	world.makes.read_adds("")
+	var row_of := func() -> PipelineRow:
+		var now := PipelineRow.new()
+		world.step_row("thing:dressing", now)
+		return now
+	_ok(world.makes.to_drop("dressing") and (row_of.call() as PipelineRow).state == "left_over",
+		"THE CONTROL: carried unlocked and in no plan, it is left over, and said to be")
+	Files.write_text(e2.path_join("plan.json"), JSON.stringify({"adds": landed}))
+	world.makes.read_adds(e2)
+	_ok(not world.makes.to_drop("dressing") and (row_of.call() as PipelineRow).state == "made",
+		"asked for by this episode's plan in the words it was made from, it is this episode's")
+	world.makes.drop_unasked()
+	_ok(world.makes.designed("dressing"), "...and Generate leaves it")
+	at.up.dir = e
+	at.up.number = 21
+	at.panel.emit_signal("episode_changed")
+	await get_tree().process_frame
+	world.makes.read_adds(e)
 	var props: SetRoles = world.props
 	var listed := props.rows().filter(func(x: Dictionary) -> bool: return String(x["key"]) == "role:dressing")
 	_ok(listed.size() == 1 and (listed[0] as Dictionary).has("remove_tip") and props.remove("role:dressing").is_empty()

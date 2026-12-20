@@ -77,7 +77,7 @@ func _init() -> void:
 	CityStages.code_said = "a test"
 	var flat := {"distributions": [ROWS[0], CARS] + ROWS.slice(1), "colors": COLORS, "courses": [RIVER, ROAD],
 		"world": {"tiles": 2},
-		"seen": {"land": HILLS}, "roads": PAVED, "routines": [{"use": "street_traffic", "of": "cars"}]}
+		"seen": {"land": HILLS}, "roads": PAVED, "routines": [{"use": "street_traffic", "of": "cars", "with": {"passes": true}}]}
 	var band := {"distributions": ROWS, "colors": COLORS, "courses": [RIVER], "world": {"tiles": 4, "ribbon": BAND},
 		"seen": {"land": VALE},
 			"through": {"distributions": ROWS.slice(0, 3), "colors": COLORS, "courses": [RIVER],

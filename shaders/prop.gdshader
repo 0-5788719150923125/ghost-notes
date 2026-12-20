@@ -33,14 +33,18 @@ uniform sampler2D skin_finish : filter_linear, repeat_disable;
 const vec2 SKIN_TAPS[4] = vec2[4](vec2(0.375, 0.125), vec2(-0.375, -0.125), vec2(-0.125, 0.375), vec2(0.125, -0.375));
 #include "res://shaders/whole_hash.gdshaderinc"
 #include "res://shaders/show_state.gdshaderinc"
+#include "res://shaders/grown.gdshaderinc"
+// Whether it is a copy in a scene told of the moment (ShowState): its sun comes and goes with the clouds
+uniform bool told = false;
 #define CLOTH
 #include "res://shaders/prop_common.gdshaderinc"
 #include "res://shaders/rooms_lit.gdshaderinc"
+#include "res://shaders/foliage.gdshaderinc"
 // This part is a building's windows (rooms_lit.gdshaderinc)
 uniform bool window = false;
-// Whether it is a copy in a scene told of the moment (ShowState): its sun comes and goes with the clouds
-uniform bool told = false;
 uniform vec2 copy_wakes = vec2(0.0);
+// This part is a mass of leaves ([Crown]), of whatever material: its sheets are cut into them (foliage.gdshaderinc)
+uniform bool leafy = false;
 // A cutaway, while `cut_on` (a room looked into from outside): what stands between the eye and the box from `cut_lo` to `cut_hi`
 // (world, m) is left out, so the box's inside is seen through it. An eye inside the box (and a light inside it) cuts nothing.
 uniform float cut_on = 0.0;
@@ -190,7 +194,7 @@ void fragment() {
 	} else if (kind == 12) {
 		// PLANT: fresh or dried (wear), a paler midrib
 		albedo = mix(color, color2, wear) * (0.88 + 0.2 * n1);
-		float rib = 1.0 - smoothstep(0.0, 0.035, abs(UV.x - 0.5));
+		float rib = leafy ? 0.0 : 1.0 - smoothstep(0.0, 0.035, abs(UV.x - 0.5));
 		albedo = mix(albedo, albedo * 1.35, rib * pattern);
 		rough = 0.68;
 		sss = 0.3 * (1.0 - wear);
@@ -309,10 +313,37 @@ void fragment() {
 		emit += color * (glow * own * inst_lit + inst_glow) * 1.6 * on_now;
 	}
 	// ...and a copy's lit windows, in their own color (divided by the copy's tint, which EMISSION is multiplied by)
-	emit += copy_window_light(tag) * on_now / max(inst_tint, vec3(0.05));
+	emit += copy_window_light(tag, length(VERTEX)) * on_now / max(inst_tint, vec3(0.05));
 	// The play of light (Props.PLAYS). Where the flames are is the renderer's business, so what catches them is made of
 	// surface: a patch of layers or a flake is a small mirror facing its own way, colored as a metal is
 	vec3 nrm = NORMAL;
+	if (leafy) {
+		if (UV.x >= 8.0) {
+			vec2 p = vec2((fract(UV.x) - 0.5) / 0.48 * SHEET_ACROSS, UV.y);
+			vec2 at = vec2(UV.x / 0.96 * 2.0 * SHEET_ACROSS, UV.y);
+			Leaf leaf = leaf_at(p, floor(UV.x), max(length(dFdx(at)), length(dFdy(at))));
+			if (leaf.there < 0.5) {
+				discard;
+			}
+			albedo *= leaf_shade(leaf, UV.y) * leaf_hue(leaf, UV.y);
+			nrm = normalize(nrm + vec3(leaf.tilt, 0.0) * 0.4);
+		} else {
+			// what is behind them: darker leaves as large as theirs, with nothing between them where it turns away from the eye
+			vec3 at = cpos / max(part_own.y * 0.08, 0.01);
+			Leaf leaf = leaf_behind(at, onrm, max(length(dFdx(at)), length(dFdy(at))));
+			if (leaf.there < 0.5 && abs(dot(normalize(nrm), VIEW)) < 0.55) {
+				discard;
+			}
+			albedo *= 0.16 + 0.85 * leaf.tone;
+			nrm = normalize(nrm + vec3(leaf.tilt, 0.0) * 0.5);
+			spec = 0.0;
+		}
+		relief = 0.0;
+		rough = max(rough, 0.6);
+		spec = min(spec, 0.12);
+		sss = 0.0;
+		back = albedo * 0.5;
+	}
 	vec3 tilt = vec3(0.0);      // the mirrors' facing, a nudge to the normal (the thing's space)
 	float mirror = 0.0;         // how much of the surface here is one
 	float aniso = 0.0;

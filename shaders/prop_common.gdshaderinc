@@ -52,6 +52,8 @@ uniform float copy_glow = 1.0;
 uniform vec4 copy_flicker = vec4(0.0);
 uniform vec4 copy_windows = vec4(0.0);
 uniform float copy_window_glow = 2.0;
+// ...and how near the eye comes before they are gone (meters, all there at twice that): the building's own are seen by then
+uniform float copy_windows_from = 0.0;
 
 // Cloth ([HungCloth]), in a shader that is told of the show's moment (`CLOTH`, show_state.gdshaderinc before this): its numbers, the
 // way it faces, and whether its ground is bent through space (cloth_wind.gdshaderinc). It is held at its copy's CUSTOM0
@@ -202,9 +204,9 @@ float copy_flickered(float own_n) {
 }
 
 // The light of a copy's lit windows here ([member copy_windows]): a grid of floors and windows on its upright faces, a few lit by
-// each window's own number, whole floors dark now and then, warm or cool. None on a copy drawn alone, a roof or a floor.
-vec3 copy_window_light(float own) {
-	if (!instanced || copy_windows.x <= 0.0 || abs(inst_wnrm.y) > 0.35)
+// each window's own number, whole floors dark now and then, warm or cool. None on a copy drawn alone, a roof or a floor; `off` is how far from the eye it is (meters).
+vec3 copy_window_light(float own, float off) {
+	if (!instanced || copy_windows.x <= 0.0 || abs(inst_wnrm.y) > 0.35 || off < copy_windows_from)
 		return vec3(0.0);
 	vec2 along = normalize(vec2(-inst_wnrm.z, inst_wnrm.x) + vec2(1e-5));
 	vec2 at = vec2(dot(inst_wpos.xz, along) / max(copy_windows.z, 0.001), inst_wpos.y / max(copy_windows.y, 0.001));
@@ -219,7 +221,8 @@ vec3 copy_window_light(float own) {
 	vec3 warm = vec3(1.0, 0.6, 0.28);
 	vec3 cool = vec3(0.4, 0.66, 1.0);
 	vec3 c = mix(cool, warm, step(fract(h * 7.7), copy_windows.w));
-	return c * pane * lit * (0.5 + 0.9 * fract(h * 3.1)) * copy_window_glow * copy_glow;
+	return c * pane * lit * (0.5 + 0.9 * fract(h * 3.1)) * copy_window_glow * copy_glow
+		* (copy_windows_from > 0.0 ? smoothstep(1.0, 2.0, off / copy_windows_from) : 1.0);
 }
 
 void vertex() {
@@ -407,6 +410,11 @@ void vertex() {
 	if (cloth.x > 0.5 && cloth_told()) {
 		vec3 by = instanced ? vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) : vec3(1.0);
 		cloth_moved(VERTEX, NORMAL, CUSTOM0.xyz, cloth, cloth_face, cloth_blow(MODEL_MATRIX, own_n, cloth_turned), by, own_n);
+	}
+#endif
+#ifdef CLOTH
+	if (instanced && told) {
+		VERTEX = grown(VERTEX, MODEL_MATRIX, own_n);
 	}
 #endif
 	// ...and how much of this copy is drawn another way (TieredProps)

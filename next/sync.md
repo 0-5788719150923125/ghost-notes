@@ -1,24 +1,23 @@
 # One repository, every platform
 
 **Status.** Built: every note is listed on every platform, gray where it has parts that platform cannot run
-(`Components.out_of_reach`, from `Capabilities`), its words open to writing; the desktop's history is sent to a private
-repository in SHA-256 (`HistoryBackup`, `Git.rehash`). Not built: anything coming back by itself, and any connection from a
-phone or a browser.
+(`Components.out_of_reach`, from `Capabilities`); the desktop's history is sent to a private repository in SHA-256
+(`HistoryBackup`); a phone joins that repository with a token of the person's (`PhoneLink`, `LinkedNotes`, `GitHub`), shows the
+desktop's notes, copies and episodes beside its own and writes their words; the desktop takes those in by itself
+(`HistoryArrivals`). Held by a phone and a desktop in one test over a stand-in GitHub, and tried on copies of the author's own
+history. No phone has run it, and nothing has been put into the real repository by GitHub's web interface.
 
 ## Next
 
-1. **The desktop takes in what changed elsewhere.** Fetched as ghost starts, as its window is come back to and on a quiet
-   interval. A note only the other side changed is written; one both changed keeps both, the other's beside it as a copy, and
-   says so. A note open with words not yet written is never replaced. `HistoryBackup.take_in` joins the histories and
-   `bring_back` writes only what is missing: a changed note is the new part.
-2. **A phone connects.** GitHub's web API in place of git: the tree of `main`, the notes' files, then a blob, a tree, a commit
-   and the branch moved, never forced. It reads a SHA-256 repository, and answers a browser (it allows any origin). Notes and
-   their briefs alone; a phone commits as the desktop does (`Kept:`, `By:`, `At:`).
-3. **The sign-in.** A fine-grained token for that one repository, kept in the app's own storage. In a browser any script on
-   the page could read it: kept for the session unless asked.
-4. **The web.** An export preset and the Compatibility renderer, opening the phone's shell; then which parts can run there, a
-   row of `Capabilities` at a time.
+1. **On the phone.** `scripts/build.sh --install android`, joined to the real repository, a passage changed and seen on the desktop.
+2. **A second desktop.** Its settings and made things still wait for a person ("Take in what is there"), and only what is missing
+   is written: a changed plan, a changed setting need rules of their own.
+3. **The web.** An export preset and the Compatibility renderer, opening the phone's shell, which can join as a phone does (GitHub
+   answers any origin). In a browser any script on the page could read the token: kept for the session unless asked. Then which parts
+   can run there, a row of `Capabilities` at a time.
 
 ## To judge
 
 - Whether a gray note reads as "waits for a desktop" or as "broken".
+- Whether a passage with its marks showing (`<!-- speaker: Warm -->`) is pleasant to write in on a phone, or wants them drawn as chips.
+- Whether making the token is easy enough, or a sign-in page (an OAuth app of the author's own) is worth it.

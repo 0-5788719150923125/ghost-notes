@@ -22,10 +22,10 @@ class_name Assistant
 ## Conversations persist to feedback/NNNN.assistant.json (beside the console's NNNN.json/.png) and are
 ## resumable: a typed follow-up continues the same session via --resume.
 ##
-## UI: bottom-right in the export button's row, right of it, closed by default (a chat-bubble toggle
-## with an activity badge). Expanded, it is a scrollable list of entries, each expandable to the full
-## exchange, with a delete button. Both export buttons leave room for it (their offset_right), so
-## move none without the others.
+## UI: the Agents panel, opened by the chat bubble in the row (a badge says how many are at work), closed by default. It is the
+## Agents card's other end ([AgentsAtWork]): an entry a role, saying what that agent does now and did last, larger than the note's
+## cards and on the other edge of the window. The Assistant's own entry, open as the panel first opens, holds the notes left in
+## the feedback console, each expandable to the full exchange, with a delete button.
 
 ## The muted caption under the picker.
 const COL_USES := Color(0.42, 0.48, 0.58)
@@ -39,7 +39,7 @@ static func _feedback_dir() -> String:
 	if not root.is_empty():
 		return root
 	return FeedbackFile.dir()
-const PANEL_W := 380
+const PANEL_W := 540.0
 ## A test's hold: while set, nothing queued is started. Never set by the app.
 var hold := false
 
@@ -60,9 +60,14 @@ var _closing := false
 var _panel: Control
 var _list_col: VBoxContainer
 var _header: Label
-var _head_row: HBoxContainer        # the header and its Delete all
-var _delete_all_btn: Button
+var _work: AgentsAtWork             # an entry a role; the Assistant's holds its notes
 var _toggle_btn: Button
+var _scroll: ScrollContainer
+var _pinned: PinnedHead
+var _from_end := 0.0                 # how far over its end the list is scrolled
+var _staying := false
+var _content: Control               # all the panel scrolls
+var _told_at := -1                  # how many at work the header says
 var _expanded := false # closed by default - see _build_ui
 
 
@@ -249,7 +254,8 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	entry.status = "running"
 	entry.started_at = Time.get_ticks_msec()
 	entry.read_offset = 0
-	entry.progress = "starting…"
+	_log(entry).begin()
+	entry.log_from = _log(entry).lines.size()
 	var base := ProjectSettings.globalize_path(_feedback_dir())
 	entry.out_path = "%s/%04d.out.json" % [base, int(entry.index)]
 	entry.err_path = "%s/%04d.err.log" % [base, int(entry.index)]
@@ -269,7 +275,7 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	var wrote := Files.write_text(prompt_path, prompt).is_empty()
 	var cli := Backends.argv(backend, _bin_for(backend), String(entry.session_id), _repo_root, run)
 	entry.pid = Subprocess.start_redirected(cli[0], cli.slice(1), {"cwd": _repo_root,
-		"stdin": prompt_path, "out": entry.out_path, "err": entry.err_path}, "assistant") \
+		"stdin": prompt_path, "out": entry.out_path, "err": entry.err_path, "kept": true}, "assistant") \
 		if wrote else -1
 	if int(entry.pid) < 0:
 		#The launch failed outright. _process only calls _finish() on an actual pid, so without this the
@@ -328,6 +334,7 @@ func _process(_dt: float) -> void:
 		return
 	if not _deleting.is_empty():
 		_reap_deleting()
+	_tell_head()
 	var any_running := false
 	for e: Variant in _entries:
 		if e.status == "running" and int(e.pid) >= 0:
@@ -335,17 +342,37 @@ func _process(_dt: float) -> void:
 			_poll_progress(e)
 			if not Subprocess.alive(int(e.pid)):
 				_finish(e)
-	#The elapsed timer and progress line repaint about once a second: rebuilding the list is real UI work.
+	#What a run says is brought up to date about once a second, in place.
 	if any_running:
 		_timer_tick += _dt
 		if _timer_tick >= 1.0:
 			_timer_tick = 0.0
-			_refresh_list()
+			_tell_running()
+
+
+## What each run under way says now, on its own row and on the Assistant's line.
+func _tell_running() -> void:
+	_refresh_head()
+	for e: Dictionary in _entries:
+		if String(e.status) != "running" or not is_instance_valid(e.get("_row")):
+			continue
+		(e._title as Button).text = _title(e)
+		if is_instance_valid(e.get("_view")):
+			(e._view as AgentLogView).tell(_log(e), true)
+			(e._time as Label).text = _time_of(e)
+		elif is_instance_valid(e.get("_latest")):
+			(e._latest as Label).text = _log(e).latest()
+
+
+## What [param entry]'s agent has said and done.
+static func _log(entry: Dictionary) -> AgentLog:
+	if not entry.get("log") is AgentLog:
+		entry.log = AgentLog.new()
+	return entry.log
 
 
 ## Tails entry.out_path for newly written, complete stream-json lines (a partial trailing line is left
-## for the next poll) and keeps entry.progress at the most recent meaningful event, so the UI can show
-## what a run in flight is doing.
+## for the next poll) into the entry's [AgentLog], kept with the entry as soon as something is said.
 func _poll_progress(entry: Dictionary) -> void:
 	if not FileAccess.file_exists(entry.out_path):
 		return
@@ -354,6 +381,10 @@ func _poll_progress(entry: Dictionary) -> void:
 	for raw: Variant in since.lines:
 		var line := String(raw).strip_edges()
 		if line == "":
+			continue
+		#(what a tool answered may be a picture's megabytes: that it answered is all there is to know)
+		if line.begins_with("{\"type\":\"user\""):
+			_log(entry).answered()
 			continue
 		var evt: Variant = Backends.json_object(line)
 		if evt is Dictionary:
@@ -367,12 +398,13 @@ func _poll_progress(entry: Dictionary) -> void:
 				if sid != "":
 					entry.session_id = sid
 					_save_entry(entry)
-			var desc := Backends.describe(_backend_of(entry), evt)
-			if desc != "" and desc != String(entry.get("progress", "")):
-				#Marks the moment the agent did something new; _build_row flickers the collapsed title from it.
+			var was := _log(entry).doing
+			var said := _log(entry).read(_backend_of(entry), evt)
+			if said or _log(entry).doing != was:
+				#Marks the moment the agent did something new; _title flickers from it.
 				entry._flicker_pulse_at = Time.get_ticks_msec()
-			if desc != "":
-				entry.progress = desc
+			if said:
+				_save_entry(entry)
 
 
 ## Dig a session id out of a captured output/error blob when the field was never saved (an interrupted run).
@@ -382,6 +414,7 @@ func _recover_session_id(text: String, backend: String = Backends.LEGACY) -> Str
 
 func _finish(entry: Dictionary) -> void:
 	var backend := _backend_of(entry)
+	_poll_progress(entry)
 	var out_text := _read_file(entry.out_path)
 	var res: Dictionary = Backends.result(backend, Backends.events_in(out_text))
 	if bool(res.ok):
@@ -414,7 +447,6 @@ func _finish(entry: Dictionary) -> void:
 	_delete_file(entry.err_path)
 	_delete_file(String(entry.out_path).replace(".out.json", ".prompt.txt"))
 	entry.pid = -1
-	entry.progress = ""
 	_save_entry(entry)
 	_refresh_list()
 	_running_count -= 1
@@ -444,6 +476,77 @@ func _delete_file(path: String) -> void:
 		Files.remove(path)
 
 
+# --- a fresh Ghost Notes taking this one's place ([Successor]) -------------------
+
+## Whether every run goes on where this app closes for a fresh one ([method hand_on]): none is waiting to start.
+func can_hand() -> bool:
+	return not hold and _entries.all(func(e: Dictionary) -> bool:
+		return String(e.status) != "queued" and (String(e.status) != "running" or Subprocess.can_hand(int(e.pid))))
+
+
+## Every run given to process [param to], going on as this app closes, and the panel as it stands: what [method take_on] takes.
+## Nothing here watches or saves a run from now on.
+func hand_on(to: int) -> Dictionary:
+	var runs: Array = []
+	var open: Array = []
+	var drafts := {}
+	for e: Dictionary in _entries.duplicate():
+		if String(e.status) == "running" and not Subprocess.alive(int(e.pid)):
+			_finish(e)
+		if bool(e.get("expanded", false)):
+			open.append(int(e.index))
+		for k: String in ["draft_followup", "draft_resume"]:
+			if not String(e.get(k, "")).is_empty():
+				drafts["%d %s" % [int(e.index), k]] = String(e[k])
+		if String(e.status) != "running":
+			continue
+		var word := Subprocess.hand(int(e.pid), to)
+		if not word.is_empty():
+			runs.append({"index": int(e.index), "pid": int(e.pid), "word": word, "out": e.out_path, "err": e.err_path,
+				"for": Time.get_ticks_msec() - int(e.started_at), "said": int(e.get("log_from", 0)),
+					"code": float(e.get("code_mtime", 0.0))})
+	_closing = true
+	return {"runs": runs, "open": open, "drafts": drafts, "shown": _expanded, "roles": _work.held}
+
+
+## What the app before this one handed over ([method hand_on]): its runs watched here from where they are, the notes read again
+## (one may have come since this app began), the panel as it stood.
+func take_on(told: Dictionary) -> void:
+	_load_existing()
+	var by := {}
+	for e: Dictionary in _entries:
+		by[int(e.index)] = e
+	for r: Dictionary in told.get("runs", []):
+		var e: Dictionary = by.get(int(r["index"]), {})
+		if e.is_empty() or not Subprocess.adopt(int(r["pid"]), String(r["word"]), "assistant"):
+			continue
+		e.merge({"status": "running", "error_text": "", "pid": int(r["pid"]), "out_path": String(r["out"]),
+			"err_path": String(r["err"]), "read_offset": 0, "started_at": Time.get_ticks_msec() - int(r["for"]),
+			"code_mtime": float(r["code"])}, true)
+		#its stream is read again from its start, so what it said so far is
+		_log(e).begin()
+		e.log_from = int(r.get("said", 0))
+		_log(e).lines.resize(mini(int(e.log_from), _log(e).lines.size()))
+		_running_count += 1
+		_save_entry(e)
+	for i: Variant in told.get("open", []):
+		if by.has(int(i)):
+			(by[int(i)] as Dictionary).expanded = true
+	var drafts: Dictionary = told.get("drafts", {})
+	for k: String in drafts:
+		var e: Dictionary = by.get(int(k.get_slice(" ", 0)), {})
+		if not e.is_empty():
+			e[k.get_slice(" ", 1)] = String(drafts[k])
+	var roles: Dictionary = told.get("roles", {})
+	for role: String in roles:
+		if NoteAgents.ROLES.has(role):
+			_work.open(role, bool(roles[role]))
+	if bool(told.get("shown", false)):
+		_set_expanded(true)
+	else:
+		_refresh_list()
+
+
 # --- persistence -------------------------------------------------------------
 
 func _save_entry(entry: Dictionary) -> void:
@@ -454,6 +557,7 @@ func _save_entry(entry: Dictionary) -> void:
 		"cost_usd": entry.cost_usd, "error_text": entry.get("error_text", ""),
 		"backend": entry.get("backend", ""), "usage": entry.get("usage", ""),
 		"model": entry.get("model", ""), "effort": entry.get("effort", ""), "from": entry.get("from", ""),
+		"log": _log(entry).told(),
 	}
 	Files.write_text(path, JSON.stringify(data, "\t"))
 
@@ -504,7 +608,7 @@ func _load_existing() -> void:
 			"pid": - 1, "out_path": "", "err_path": "", "error_text": error_text, "expanded": false,
 			"pending_prompt": "", "backend": backend, "usage": str((data as Dictionary).get("usage", "")),
 			"model": str((data as Dictionary).get("model", "")), "effort": str((data as Dictionary).get("effort", "")),
-			"from": str((data as Dictionary).get("from", "")),
+			"from": str((data as Dictionary).get("from", "")), "log": AgentLog.of((data as Dictionary).get("log")),
 		})
 		has_record[idx] = true
 	#Orphaned feedback: a NNNN.json with no matching NNNN.assistant.json (submitted while the picker was
@@ -601,25 +705,6 @@ static func _at_work(entry: Dictionary) -> bool:
 	return String(entry.status) == "running" or String(entry.status) == "queued"
 
 
-## Every note not at work, in one press: a run under way or waiting stays, since a bulk delete never
-## stops an agent mid-edit. The numbered files no remaining note owns go with them (listed now, so a
-## note submitted meanwhile is untouched) and are deleted on a worker.
-func _delete_all() -> void:
-	var kept := _entries.filter(_at_work)
-	var keep := {}
-	for e: Variant in kept:
-		keep[int(e.index)] = true
-	var dir := ProjectSettings.globalize_path(_feedback_dir())
-	var paths := PackedStringArray()
-	for fn in DirAccess.get_files_at(dir):
-		var num := fn.get_slice(".", 0)
-		if num.length() == 4 and num.is_valid_int() and fn.length() > 5 and not keep.has(int(num)):
-			paths.append(dir.path_join(fn))
-	_entries = kept
-	_remove_away(paths)
-	_refresh_list()
-
-
 # --- UI ------------------------------------------------------------------------
 
 const _TOGGLE_SIZE := Shell.ROW_BUTTON
@@ -633,7 +718,7 @@ func _build_ui() -> void:
 	#exists on screen only while expanded.
 	_toggle_btn = Button.new()
 	_toggle_btn.text = "💬"
-	_toggle_btn.tooltip_text = "Assistant"
+	_toggle_btn.tooltip_text = "Agents"
 	_toggle_btn.focus_mode = Control.FOCUS_NONE
 	_toggle_btn.custom_minimum_size = Vector2(_TOGGLE_SIZE, _TOGGLE_SIZE)
 	_toggle_btn.pressed.connect(func() -> void:
@@ -653,51 +738,78 @@ func _build_ui() -> void:
 		Shell.in_corner(_toggle_btn)
 		add_child(_toggle_btn)
 
-	_panel = PanelContainer.new()
-	#BOTTOM_RIGHT (not RIGHT_WIDE) so the panel is a small window above the toggle that grows upward:
+	_panel = Control.new()
+	#BOTTOM_RIGHT (not RIGHT_WIDE) so the panel stands above the toggle and grows upward:
 	#offset_top and offset_bottom are both measured from the viewport's bottom edge (see _resize_panel).
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_panel.offset_right = -Shell.ROW_MARGIN
 	_panel.offset_left = -Shell.ROW_MARGIN - PANEL_W
 	_panel.offset_bottom = -Shell.ROW_TOP - _TOGGLE_GAP # above the toggle, not overlapping it
 	_panel.offset_top = _panel.offset_bottom # sized properly on the first _resize_panel() call
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.visible = false
 	add_child(_panel)
 
-	var outer := Controls.column(6)
-	_panel.add_child(outer)
-
-	_header = Label.new()
-	_header.text = "Assistant"
-	#Wrap, or a long header reports its full width as a minimum and drags the right-anchored panel off-screen.
-	_header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_header.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0, 0.9))
-	_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	#beside it, Delete all: pressed twice, as every delete that cannot be undone is ([ArmedDelete])
-	_head_row = HBoxContainer.new()
-	outer.add_child(_head_row)
-	_head_row.add_child(_header)
-	_delete_all_btn = ArmedDelete.button("Delete all", _delete_all,
-		"Delete every note in this list, with its screenshot and conversation - all but a run under way or "
-		+ "waiting its turn. Press twice: it cannot be undone.")
-	_delete_all_btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_head_row.add_child(_delete_all_btn)
-	#Godot does not lay out invisible controls, so the deferred _resize_panel() can land while an autowrapped
-	#Label is mid-reflow and report an inflated minimum height. Recomputing whenever the minimum size
-	#actually changes converges on the true content height.
-	_header.minimum_size_changed.connect(_resize_panel)
-	_build_backend_pick(outer)
-
+	var inside := Control.new()
+	inside.set_anchors_preset(Control.PRESET_FULL_RECT)
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(inside)
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
+	var bar := scroll.get_v_scroll_bar()
+	bar.changed.connect(_stay)
+	bar.value_changed.connect(func(v: float) -> void:
+		if not _staying:
+			_from_end = maxf(bar.max_value - bar.page - v, 0.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	outer.add_child(scroll)
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	inside.add_child(scroll)
+	_pinned = PinnedHead.new(scroll)
+	_pinned.heads = _heads
+	inside.add_child(_pinned)
+	Accessibility.place(_panel, inside)
+	var col := Controls.column(6)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(col)
 
-	_list_col = VBoxContainer.new()
-	_list_col.add_theme_constant_override("separation", 4)
+	#on a ground of its own, snug to the edge the entries stand on
+	_header = Controls.label("Agents", 20)
+	_header.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_header.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0, 0.95))
+	var ground := Controls.box(AgentsAtWork.GROUND, 5)
+	ground.set_content_margin_all(6)
+	ground.content_margin_left = 14
+	ground.content_margin_right = 14
+	_header.add_theme_stylebox_override("normal", ground)
+	col.add_child(_header)
+
+	_work = AgentsAtWork.new(["assistant"])
+	col.add_child(_work)
+	#the fan of those at rest is the panel's foot, under what scrolls and always in sight
+	_work.fan.reparent(inside, false)
+	inside.move_child(_work.fan, 0)
+	_work.fan.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_work.fan.minimum_size_changed.connect(_resize_panel)
+	#Godot lays out no invisible control, and an autowrapped label mid-reflow reports an inflated minimum height:
+	#recomputing whenever the minimum size actually changes converges on the true content height.
+	col.minimum_size_changed.connect(_resize_panel)
+	_content = col
+
+	var own := _work.card("assistant")
+	_build_backend_pick(own.options)
+	_list_col = Controls.column(4)
 	_list_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list_col)
-	_list_col.minimum_size_changed.connect(_resize_panel)
+	#the notes end at the card's name, with nothing between: who runs them is said over the oldest
+	own.options.add_child(_list_col)
+	own.open = true
+	_work.held["assistant"] = true
+	_work.toggled.connect(func(role: String, on: bool) -> void:
+		if role == "assistant":
+			_refresh_list()
+		else:
+			_resize_panel.call_deferred()
+		if on:
+			_bring_in(_work.card(role)))
 
 
 func _refresh_list() -> void:
@@ -706,18 +818,19 @@ func _refresh_list() -> void:
 		c.queue_free()
 	#Rows only while the panel is open: building every row at startup and each second a run was under way
 	#was most of what the panel cost.
-	if not _expanded:
+	if not _expanded or not _work.card("assistant").open:
 		return
+	# (the newest at the foot, nearest its name)
 	for e: Variant in _entries:
 		var row := _build_row(e)
 		e._row = row
 		_list_col.add_child(row)
+		_list_col.move_child(row, 0)
 	#Deferred: new rows have no layout pass yet, so autowrapped labels report no accurate minimum height.
 	call_deferred("_resize_panel")
 
 
-## What the panel says above its list - the header, the badge, whether Delete all has anything to delete -
-## with no row built.
+## What the panel says above its list - the header, the badge - with no row built.
 func _refresh_head() -> void:
 	var running := 0
 	var queued := 0
@@ -726,17 +839,102 @@ func _refresh_head() -> void:
 			running += 1
 		elif e.status == "queued":
 			queued += 1
-	if AssistantBackends.runnable() == "":
-		_header.text = "Feedback (assistant %s - browse/delete only)" \
-			% ("off" if AssistantBackends.choice() == "" else "not installed")
-	elif running == 0 and queued == 0:
-		_header.text = "Assistant"
-	else:
-		_header.text = "Assistant - %d running, %d queued" % [running, queued]
-	#The toggle carries an activity badge even while collapsed.
-	_toggle_btn.text = "💬" if running + queued == 0 else "💬 %d" % (running + queued)
+	_tell_own(running, queued)
+	_tell_head()
 	_panel.visible = _expanded
-	_delete_all_btn.disabled = not _entries.any(func(e: Dictionary) -> bool: return not _at_work(e))
+
+
+## The Assistant's own entry: what it is at, or what was left for it last.
+func _tell_own(running: int, queued: int) -> void:
+	var own := _work.card("assistant")
+	var line := "Nothing yet: a note left with ` comes here"
+	var how := ""
+	if running + queued > 0:
+		how = "running" if running > 0 else "queued"
+		var at: Array = _entries.filter(func(e: Dictionary) -> bool: return String(e.status) == how)
+		line = "#%04d  %s" % [int(at[0].index), _preview(at[0])]
+		if running > 0:
+			line += "\n" + _log(at[0]).latest()
+	elif not _entries.is_empty():
+		var last: Dictionary = _entries[0]
+		how = {"done": "done", "orphaned": "", "interrupted": "queued"}.get(String(last.status), "failed")
+		line = "#%04d  %s" % [int(last.index), _preview(last)]
+	# (open, its notes are there to see: its name stands alone, but for why none would be run)
+	if own.open and not _entries.is_empty():
+		line = _backend_row.text if not AssistantBackends.gap().is_empty() else ""
+	_work.tell("assistant", how, line)
+	own.line_label.tooltip_text = ""
+
+
+static func _preview(entry: Dictionary) -> String:
+	var t := String(entry.query).replace("\n", " ").strip_edges()
+	return t if t.length() <= 90 else t.left(90).strip_edges() + "…"
+
+
+## How many agents are at work, over the list and on the bubble, which says so while the panel is closed too.
+func _tell_head() -> void:
+	var at := AgentJobs.busy()
+	for e: Variant in _entries:
+		if _at_work(e):
+			at += 1
+	if at == _told_at:
+		return
+	_told_at = at
+	_header.text = "Agents" if at == 0 else "Agents - %d at work" % at
+	_toggle_btn.text = "💬" if at == 0 else "💬 %d" % at
+
+
+# The list runs upward, so it is held by its end: what grows or comes pushes the rest up, and what is looked at stays.
+func _stay() -> void:
+	var bar := _scroll.get_v_scroll_bar()
+	_staying = true
+	bar.value = bar.max_value - bar.page - _from_end
+	_staying = false
+
+
+# What the list is scrolled through: the cards that are out, and the note open on the Assistant's.
+func _heads() -> Array:
+	var out: Array = []
+	for role: String in NoteAgents.ROLES:
+		var c := _work.card(role)
+		if _work.is_ancestor_of(c) and not _work.fan.is_ancestor_of(c):
+			out.append({"part": c, "name": c.name_label.text, "color": c.name_label.get_theme_color("font_color")})
+			if role == "assistant":
+				for e: Dictionary in _entries:
+					if bool(e.expanded) and is_instance_valid(e.get("_row")) and is_instance_valid(e.get("_title")):
+						out.append({"part": e._row, "name": _title(e), "color": _title_color(e.status)})
+	return out
+
+
+## How long what was just opened is followed as it takes its room (seconds), and how quickly the list goes to it, per second.
+const _FOLLOWS := 0.8
+const _GLIDES := 14.0
+
+
+## Brings [param part], just opened in the list, into view whole, or its foot where it is taller than the panel: as what it opens
+## to is laid out, the panel grows for it or the list goes to it. A wheel or a drag meanwhile is the person's, and ends it.
+func _bring_in(part: Control) -> void:
+	var t := 0.0
+	var last := -1.0
+	while t < _FOLLOWS:
+		await get_tree().process_frame
+		if not is_instance_valid(part) or not part.is_visible_in_tree():
+			return
+		var dt := get_process_delta_time()
+		t += dt
+		_resize_panel()
+		var at := _scroll.get_v_scroll_bar().value
+		if last >= 0.0 and absf(at - last) > 1.0 and at < _scroll.get_v_scroll_bar().max_value - _scroll.size.y - 1.0:
+			return
+		var y := part.global_position.y - _scroll.global_position.y
+		var by := 0.0
+		var under := y + part.size.y - _scroll.size.y + _pinned.room(part)
+		if under > 0.0 or part.size.y >= _scroll.size.y:
+			by = under
+		elif y < 0.0:
+			by = maxf(y, under)
+		_scroll.get_v_scroll_bar().value = at + by * (1.0 if t >= _FOLLOWS else 1.0 - exp(-_GLIDES * dt))
+		last = _scroll.get_v_scroll_bar().value
 
 
 ## Keeps the panel sized to its content (small by default, above the toggle): it grows upward, capped at
@@ -748,13 +946,12 @@ func _resize_panel() -> void:
 	_panel.offset_bottom = offset_bottom
 	var viewport_h := get_viewport().get_visible_rect().size.y
 	var max_h: float = max(viewport_h + offset_bottom - _PANEL_TOP_MARGIN, 0.0)
-	var chrome_h := 0.0
-	var style := _panel.get_theme_stylebox("panel")
-	if style:
-		chrome_h = style.get_minimum_size().y
-	var content_h: float = _head_row.get_combined_minimum_size().y + 6.0 \
-		+ _backend_row.get_combined_minimum_size().y + 6.0 + _list_col.get_combined_minimum_size().y + chrome_h
-	_panel.offset_top = offset_bottom - clamp(content_h, 0.0, max_h)
+	var wide := minf(PANEL_W, get_viewport().get_visible_rect().size.x - Shell.ROW_MARGIN * 2.0)
+	_panel.offset_left = _panel.offset_right - wide
+	var foot := _work.fan.get_combined_minimum_size().y
+	_work.fan.offset_top = -foot
+	_scroll.offset_bottom = -foot
+	_panel.offset_top = offset_bottom - clampf(_content.get_combined_minimum_size().y + foot, 0.0, max_h)
 
 
 func _status_glyph(status: String) -> String:
@@ -810,16 +1007,11 @@ func _build_row(entry: Dictionary) -> Control:
 	var toggle := Button.new()
 	toggle.flat = true
 	toggle.focus_mode = Control.FOCUS_NONE
-	var preview: String = String(entry.query)
-	if preview.length() > 40:
-		preview = preview.substr(0, 40) + "…"
-	#Flicker only while something is happening (a new progress event landed recently).
-	var pulsing: bool = String(entry.status) == "running" and \
-		(Time.get_ticks_msec() - float(entry.get("_flicker_pulse_at", -_FLICKER_WINDOW_MS * 10.0))) < _FLICKER_WINDOW_MS
-	if pulsing:
-		preview = _flicker_text(preview)
-	toggle.text = "%s #%04d  %s%s" % [_status_glyph(entry.status), int(entry.index),
-		"agent: " if String(entry.get("from", "")) == "agent" else "", preview]
+	var glyph := Controls.label(_status_glyph(entry.status))
+	glyph.add_theme_color_override("font_color", _title_color(entry.status))
+	head.add_child(glyph)
+	toggle.text = _title(entry)
+	entry._title = toggle
 	if String(entry.get("from", "")) == "agent":
 		toggle.tooltip_text = "Reported by an agent about what its tools could not do. Send hands it to the Assistant."
 	toggle.add_theme_color_override("font_color", _title_color(entry.status))
@@ -829,23 +1021,65 @@ func _build_row(entry: Dictionary) -> Control:
 	#delete button out of the row. SIZE_EXPAND_FILL takes whatever is left after `del` claims its width.
 	toggle.clip_text = true
 	toggle.pressed.connect(func() -> void:
-		entry.expanded = not entry.expanded
-		_refresh_list())
+		# (one at a time: the list is a list, and one of it is read)
+		var on := not bool(entry.expanded)
+		for e: Dictionary in _entries:
+			e.expanded = false
+		entry.expanded = on
+		_refresh_list()
+		if entry.expanded:
+			_bring_in(entry["_row"]))
 	head.add_child(toggle)
 
 	var del := Controls.button("✕", "Delete this feedback + conversation", func() -> void: _delete_entry(entry))
 	del.custom_minimum_size = Vector2(28, 0) # guaranteed footprint regardless of the toggle's width
 	head.add_child(del)
 
+	entry._view = null
+	entry._latest = null
 	if entry.expanded:
 		col.add_child(_build_body(entry))
+		col.move_child(head, -1)
+	elif String(entry.status) == "running":
+		entry._latest = _dim_label(_log(entry).latest())
+		(entry._latest as Label).max_lines_visible = 2
+		(entry._latest as Label).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		col.add_child(entry._latest)
+		col.move_child(head, -1)
 	return row
+
+
+## What [param entry] is called on its row, flickering just after its agent did something new.
+func _title(entry: Dictionary) -> String:
+	var preview: String = String(entry.query)
+	if preview.length() > 40:
+		preview = preview.substr(0, 40) + "…"
+	var pulsing: bool = String(entry.status) == "running" and \
+		(Time.get_ticks_msec() - float(entry.get("_flicker_pulse_at", -_FLICKER_WINDOW_MS * 10.0))) < _FLICKER_WINDOW_MS
+	if pulsing:
+		preview = _flicker_text(preview)
+	return "#%04d  %s%s" % [int(entry.index), "agent: " if String(entry.get("from", "")) == "agent" else "", preview]
+
+
+static func _time_of(entry: Dictionary) -> String:
+	return "At work for " + Clock.text((Time.get_ticks_msec() - int(entry.get("started_at", Time.get_ticks_msec()))) / 1000.0)
+
+
+## What [param entry]'s agent said and did, under its note; [param shown] is its answer, which stands by itself.
+func _add_log(body: Control, entry: Dictionary, shown := "") -> void:
+	var view := AgentLogView.new()
+	view.tell(_log(entry), String(entry.status) == "running", shown)
+	if view.count() == 0 and String(entry.status) != "running":
+		view.free()
+		return
+	entry._view = view
+	body.add_child(view)
 
 
 func _build_body(entry: Dictionary) -> Control:
 	var body := Controls.column(4)
 
-	var query_lbl := Controls.words(String(entry.query))
+	var query_lbl := FoldedWords.new(String(entry.query), 4)
 	query_lbl.add_theme_color_override("font_color", Color(0.85, 0.9, 1.0, 0.9))
 	body.add_child(query_lbl)
 
@@ -857,22 +1091,23 @@ func _build_body(entry: Dictionary) -> Control:
 			else:
 				body.add_child(_dim_label("not sent - %s" % AssistantBackends.gap()))
 		"queued":
+			_add_log(body, entry)
 			body.add_child(_dim_label("queued - waiting for the current run to finish"))
 		"interrupted":
+			_add_log(body, entry)
 			body.add_child(_dim_label(String(entry.error_text)))
 			body.add_child(_build_resume_row(entry))
 		"running":
-			var elapsed_s: int = (Time.get_ticks_msec() - int(entry.get("started_at", Time.get_ticks_msec()))) / 1000
-			var time_str := "%ds" % elapsed_s if elapsed_s < 60 else Clock.text(float(elapsed_s))
-			body.add_child(_dim_label("running (%s)" % time_str))
-			var prog := String(entry.get("progress", ""))
-			if prog != "":
-				var prog_lbl := Controls.words("▸ " + prog)
-				prog_lbl.add_theme_color_override("font_color", Color(0.6, 0.85, 0.7, 0.9))
-				body.add_child(prog_lbl)
-			body.add_child(_build_interrupt_row(entry))
+			# (over the log: what it is at now is the last thing over its title)
+			entry._time = _dim_label(_time_of(entry))
+			var going := _build_interrupt_row(entry)
+			(entry._time as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			going.add_child(entry._time)
+			body.add_child(going)
+			_add_log(body, entry)
 		"done":
-			var resp := Controls.words(String(entry.response))
+			_add_log(body, entry, String(entry.response))
+			var resp := FoldedWords.new(String(entry.response), 14)
 			body.add_child(resp)
 			#Claude reports dollars; Codex reports tokens and no price. An entry saved before `usage` existed
 			#still has its dollar figure.
@@ -886,8 +1121,9 @@ func _build_body(entry: Dictionary) -> Control:
 			body.add_child(_dim_label("%s · %s" % [", ".join(ran), usage]))
 			body.add_child(_build_followup_row(entry))
 		_:
-			var err := Controls.words(String(entry.error_text))
+			var err := FoldedWords.new(String(entry.error_text), 8)
 			err.add_theme_color_override("font_color", Color(1.0, 0.6, 0.55, 0.9))
+			_add_log(body, entry)
 			body.add_child(err)
 	return body
 
@@ -940,6 +1176,7 @@ func _build_followup_row(entry: Dictionary) -> Control:
 		entry.status = "queued"
 		entry.response = ""
 		entry.pending_prompt = text
+		_log(entry).ask(text)
 		entry.draft_followup = ""
 		_entries.erase(entry)
 		_entries.push_front(entry)
@@ -1001,6 +1238,7 @@ func _build_resume_row(entry: Dictionary) -> Control:
 		entry.response = ""
 		entry.error_text = ""
 		entry.pending_prompt = prompt
+		_log(entry).ask(edit.text)
 		entry.draft_resume = ""
 		_entries.erase(entry)
 		_entries.push_front(entry)
@@ -1053,6 +1291,7 @@ func _build_backend_pick(parent: Control) -> void:
 	# one line, cut where the panel ends and said whole on hover: a wrapped one is measured too tall before the panel is sized
 	_backend_row = Controls.label("", 11)
 	_backend_row.clip_text = true
+	_backend_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_backend_row.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_backend_row.mouse_filter = Control.MOUSE_FILTER_STOP
 	parent.add_child(_backend_row)
@@ -1063,7 +1302,9 @@ func _build_backend_pick(parent: Control) -> void:
 	# A rescan after installing a CLI says so without a restart.
 	var ch := Chrome.of(self)
 	if ch != null and ch.environment != null:
-		ch.environment.probed.connect(_refresh_backend_pick)
+		ch.environment.probed.connect(func() -> void:
+			_refresh_backend_pick()
+			_refresh_head())
 
 
 ## The line as `[assistant]` keeps it now, and the list with it.

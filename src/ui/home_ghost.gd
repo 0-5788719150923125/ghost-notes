@@ -11,6 +11,8 @@ class_name HomeGhost
 ## He is in nobody's way: he takes no click, keeps to the air beside the notes ([member keep_clear]) and passes behind them, never
 ## over them. His face is drawn on a worker once; hidden, he does nothing and is not drawn.
 ##
+## LED (`led`), he goes where another says ([GhostVisit]) and is seen only in the twins of him it asks for ([method twin]).
+##
 ## Use: added under the notes' grid, filling the screen, [member keep_clear] the rectangle the notes fill.
 ##
 ## Test: tests/ui/home_ghost_check.gd.
@@ -71,6 +73,10 @@ var at := Vector2.ZERO
 var near := 1.0
 ## How much of him is seen: 0 not there, 1 all of him.
 var seen := 0.0
+## Whether another says where he is and what he does ([method lead]), and shows him.
+var led := false
+## The most pixels he is tall near by: more where everything is drawn larger.
+var tallest := TALLEST
 
 var _design := {}
 var _dice := RandomNumberGenerator.new()
@@ -254,7 +260,7 @@ func _sprite(tex: Texture2D) -> Sprite2D:
 
 ## How tall he is near by (px).
 func tall() -> float:
-	return minf(size.y * TALL, TALLEST)
+	return minf(size.y * TALL, tallest)
 
 
 ## A place in the air beside the notes for him to hang, whole; anywhere over the screen where they leave no room.
@@ -321,6 +327,10 @@ func _choose() -> String:
 
 func _process(delta: float) -> void:
 	var here := is_visible_in_tree() and size.y >= 1.0
+	if led:
+		if here and not _placed:
+			_stands()
+		return
 	if _view != null:
 		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if here else SubViewport.UPDATE_DISABLED
 	if not here:
@@ -328,12 +338,54 @@ func _process(delta: float) -> void:
 		seen = 0.0
 		return
 	if not _placed:
-		if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
-			WorkerThreadPool.wait_for_task_completion(_task)
-			_task = -1
-			_stand()
+		_stands()
 		return
 	go(minf(delta, 0.1))
+
+
+# Stood once the worker has drawn his pieces.
+func _stands() -> void:
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_stand()
+
+
+## Whether there is anything of him to lead yet: his face is drawn.
+func ready_to_go() -> bool:
+	return _placed
+
+
+## Led: he is at [param to], [param how_near] (0 far off to 1), [param how_seen] of him there, [param u] of the way through what
+## he is doing, [param delta] seconds on. He is drawn for his twins alone.
+func lead(to: Vector2, how_near: float, how_seen: float, u: float, delta: float) -> void:
+	_t += delta
+	at = to
+	near = how_near
+	seen = how_seen
+	_pose(delta, clampf(u, 0.0, 1.0), get_local_mouse_position())
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if seen > 0.0 else SubViewport.UPDATE_DISABLED
+	_root.visible = false
+
+
+## Another picture of him, to be put anywhere and told where he is ([method twin_told]).
+func twin() -> Node2D:
+	var out := Node2D.new()
+	for of: Sprite2D in [_glow, _shown]:
+		var s := Sprite2D.new()
+		s.texture = of.texture
+		s.scale = of.scale
+		s.texture_filter = of.texture_filter
+		out.add_child(s)
+	return out
+
+
+## Twin [param t] of him shown as he is now: [param by] takes his place to its parent's, [param tint] is the light he is in and
+## [param glow] how much of his own glow there is.
+func twin_told(t: Node2D, by: Transform2D, tint: Color, glow: float) -> void:
+	t.transform = by * _root.transform
+	t.modulate = Color(tint, _root.modulate.a)
+	(t.get_child(0) as Sprite2D).self_modulate.a = glow
 
 
 ## He goes on by [param delta] seconds.

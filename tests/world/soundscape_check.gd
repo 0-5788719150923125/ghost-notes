@@ -31,6 +31,8 @@ extends SceneTree
 ## - It steps back for the voice: under speech the place is quieter than in the gaps (control: the same place with no voice).
 ## - Cicadas are a chorus: their loudness over 2 ms wobbles little round its 50 ms average while they sing (control: one narrow
 ##   band a group, chopped deep at one rate, is rough).
+## - When a sound is heard: an insect's song told to begin and to last is silent before and after and heard between (control: told
+##   neither, heard all through); told never to rest, its crickets never fall quiet together (control: told to rest, they do).
 ## - The insects' dials: how many (one cricket to a field), pitch and pace each move what is drawn; left out, they are drawn as
 ##   they always were (the control).
 ## - (Nothing pulses at one rate is a test of its own, tests/world/soundscape_pulse_unit.gd.)
@@ -53,7 +55,7 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	for check: Variant in [_sanitize, _table_wind, _floor, _churn, _entry, _space, _follows, _sides, _sliced, _dial, _duck,
 		_every,
-		_cicadas, _insect_dials]:
+		_cicadas, _insect_dials, _spans]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("soundscape_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -267,6 +269,35 @@ func _insect_dials() -> bool:
 	_ok(own.all(func(c: Dictionary) -> bool: return float(c["f"]) >= 3900.0 and float(c["f"]) <= 5200.0)
 		and not (Soundscape.sanitize({"insects": {"kind": "crickets"}})["insects"] as Dictionary).has("amount"),
 		"the control: told nothing, they sing where they always did, and nothing is told for them")
+	return true
+
+
+## When it is heard, and how much of that it rests.
+func _spans() -> bool:
+	# how loud each two seconds are (a slow cricket may leave one second bare between two chirps)
+	var loud_in := func(extra: Dictionary, twos: int) -> PackedFloat32Array:
+		var ins := {"kind": "crickets", "strength": 0.6, "amount": 0.0}
+		ins.merge(extra, true)
+		var sr := 11025
+		var sc := Soundscape.new(Soundscape.sanitize({"insects": ins}), {}, 5, sr)
+		var heard := sc.render(sr * 2 * twos)
+		var out := PackedFloat32Array()
+		for s in twos:
+			var sum := 0.0
+			for i in range(s * 2 * sr, (s + 1) * 2 * sr):
+				sum += heard[i].length_squared()
+			out.append(sqrt(sum / float(2 * sr)))
+		return out
+	const HEARD := 1e-5
+	var told: PackedFloat32Array = loud_in.call({"starts": 4.0, "lasts": 6.0, "rests": 0.0}, 8)
+	var plain: PackedFloat32Array = loud_in.call({"rests": 0.0}, 20)
+	var resting: PackedFloat32Array = loud_in.call({"rests": 1.0}, 20)
+	var quiet := func(v: PackedFloat32Array) -> int:
+		return Array(v).filter(func(x: float) -> bool: return x < HEARD).size()
+	_ok(quiet.call(told.slice(0, 2)) == 2 and quiet.call(told.slice(2, 5)) == 0 and quiet.call(told.slice(5)) == 3,
+		"told to begin at 4 s and last 6, heard then and at no other time (%s)" % str(told))
+	_ok(quiet.call(plain) == 0, "told never to rest, a lone cricket sings all through (the control for both)")
+	_ok(quiet.call(resting) > 1, "THE CONTROL: told to rest, it falls quiet (%d of 20)" % quiet.call(resting))
 	return true
 
 

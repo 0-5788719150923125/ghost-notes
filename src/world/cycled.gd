@@ -53,6 +53,7 @@ var _frames: Array[Transform3D] = []       # each copy's, its size left out
 var _homes: Array[Transform3D] = []        # ...and the way back out of it
 var _whole: Node3D = null                  # the copies' node, where they all move as one
 var _meshes: Array[MultiMesh] = []
+var _which: Array[PackedInt32Array] = []   # ...and which of the copies each draws, none where it is all of them in order
 # each mesh's copies as they stand ([method InstancedProps.buffer]), read as it is first moved
 var _stand: Array[PackedFloat32Array] = []
 
@@ -91,13 +92,16 @@ static func over(drawn: Node3D, copies: InstancedProps.Copies, box: AABB, said: 
 		out._whole = drawn
 		out._frames.resize(1)
 		out._homes.resize(1)
-	fills = fills.grow(reach * maxf(1.0, copies.xforms[0].basis.y.length()))
+	reach *= maxf(1.0, copies.xforms[0].basis.y.length())
+	fills = fills.grow(reach)
 	for c in drawn.get_children():
 		var mmi := c as MultiMeshInstance3D
 		if mmi == null or mmi.multimesh == null:
 			continue
-		mmi.custom_aabb = fills
+		# (a square keeps its own middle: how far off it is drawn is measured from there)
+		mmi.custom_aabb = mmi.custom_aabb.grow(reach) if mmi.custom_aabb.has_volume() else fills
 		out._meshes.append(mmi.multimesh)
+		out._which.append(mmi.get_meta(InstancedProps.WHICH) if mmi.has_meta(InstancedProps.WHICH) else PackedInt32Array())
 	return out
 
 
@@ -113,17 +117,27 @@ func tick(t: float) -> void:
 	for i in _frames.size():
 		now.append(_frames[i] * moved(t, i) * _homes[i])
 	for k in _meshes.size():
-		var was := _stand[k]
-		var told := was.duplicate()
-		for i in mini(now.size(), was.size() / InstancedProps.STRIDE):
-			var o := i * InstancedProps.STRIDE
-			var m := now[i]
-			for r in 3:
-				var of := r * 4
-				for c in 4:
-					told[o + of + c] = m.basis.x[r] * was[o + c] + m.basis.y[r] * was[o + 4 + c] + m.basis.z[r] * was[o + 8 + c]
-				told[o + of + 3] += m.origin[r]
-		_meshes[k].buffer = told
+		_meshes[k].buffer = told(_stand[k], _meshes[k].instance_count, _which[k], now)
+
+
+## Buffer [param was] of [param count] copies with each moved by its own of [param now] (a move a copy of the row): [param which]
+## says which of the row's each is, none where they are all of them in order.
+static func told(was: PackedFloat32Array, count: int, which: PackedInt32Array, now: Array[Transform3D]) -> PackedFloat32Array:
+	var out := was.duplicate()
+	# (a far drawing holds a color a copy too: [method TieredProps.buffer])
+	var stride := was.size() / maxi(count, 1)
+	for i in count:
+		var at := which[i] if i < which.size() else i
+		if at >= now.size():
+			continue
+		var o := i * stride
+		var m := now[at]
+		for r in 3:
+			var of := r * 4
+			for c in 4:
+				out[o + of + c] = m.basis.x[r] * was[o + c] + m.basis.y[r] * was[o + 4 + c] + m.basis.z[r] * was[o + 8 + c]
+			out[o + of + 3] += m.origin[r]
+	return out
 
 
 # Whether its copies, all facing one way, are only ever carried, and all at once: then one of them says where every one is.

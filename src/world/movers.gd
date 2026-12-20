@@ -22,6 +22,7 @@ const HOWS := {
 	"travel": {"code": 0, "blurb": "Along the lines its layout is laid on (`along`, `rounds`), facing the way it goes."},
 	"rise": {"code": 1, "blurb": "Up from where it stands, growing and thinning out, over and over: smoke, steam, spray."},
 	"turn": {"code": 2, "blurb": "Round and round about its own middle, facing as it stands: a mill's sails, a wheel."},
+	"roost": {"code": 3, "blurb": "At rest where it stands, its wings folded; now and then all of one patch fly up together, wheel round and come back: birds on a roof, on a wire, in a field."},
 }
 ## What a routine of each way of going says ([constant Routines.SCHEMA]).
 const SHAPES := {
@@ -34,22 +35,48 @@ const SHAPES := {
 			"blurb": "How wide a lane is (m): each keeps to the middle of a lane of its own, as many as its road has room for (0: it keeps `side` instead)."},
 		"park": {"type": "centimeters", "label": "Left to park in", "max": 20.0, "default": 0.0,
 			"blurb": "How much is left clear along each side of the road for what stands there (m)."},
+		"passes": {"type": "toggle", "label": "Minds the others", "default": false,
+			"blurb": "Whether each drives among the rest as people do ([Traffic]): its pace wandering, slowing behind whoever is slower (a member's `goes`), waiting there, and passing where the way is clear."},
+		"edge": {"type": "toggle", "label": "From the edge", "default": false,
+			"blurb": "Whether `side` is from the edge of the road and not from its middle, above 0 out beyond it: people on the pavement."},
 		"both": {"type": "toggle", "label": "Both ways", "default": true, "blurb": "Whether half of them go the other way."},
 		"bob": {"type": "centimeters", "label": "Bobs", "max": 20.0, "default": 0.0,
 			"blurb": "How far it rises and falls as it goes (m): a boat, a bird."},
 		"flap": {"type": "number", "label": "Wingbeats", "min": 0.0, "max": 12.0, "default": 0.0,
 			"blurb": "How often it beats its wings in a second, gliding now and then (0: it has none)."}}},
 	"rise": {"type": "record", "fields": {
-		"height": {"type": "centimeters", "label": "Height", "max": 400.0, "default": 7.0, "blurb": "How high it goes (m)."},
+		"height": {"type": "centimeters", "label": "Height", "min": -400.0, "max": 400.0, "default": 7.0,
+			"blurb": "How high it goes (m), below 0 how far it falls: the spray of a waterfall."},
 		"seconds": {"type": "number", "label": "Takes", "min": 0.5, "max": 120.0, "default": 9.0,
 			"blurb": "How many seconds it takes to get there."},
 		"grow": {"type": "number", "label": "Grows", "min": 0.1, "max": 12.0, "default": 3.0,
 			"blurb": "How many times as large it ends."},
 		"drift": {"type": "vec2", "length": true, "label": "Drifts", "default": [3.0, 1.0],
 			"blurb": "How far the wind has carried it by then, across and toward the viewer (m)."}}},
+	"roost": {"type": "record", "fields": {
+		"patch": {"type": "centimeters", "label": "Patch", "min": 0.5, "max": 400.0, "default": 60.0,
+			"blurb": "How wide the ground is whose birds go up together (m)."},
+		"every": {"type": "number", "label": "Every", "min": 6.0, "max": 600.0, "default": 45.0,
+			"blurb": "About how long from one time a patch flies up to the next (seconds)."},
+		"aloft": {"type": "number", "label": "Aloft", "min": 3.0, "max": 60.0, "default": 15.0,
+			"blurb": "How long they are up (seconds)."},
+		"height": {"type": "centimeters", "label": "Height", "min": 0.1, "max": 400.0, "default": 18.0,
+			"blurb": "How high over where they sat they go (m)."},
+		"wheel": {"type": "centimeters", "label": "Wheels", "min": 0.1, "max": 400.0, "default": 20.0,
+			"blurb": "How far from the middle of its round the flock wheels (m)."},
+		"spread": {"type": "centimeters", "label": "Spread", "min": 0.05, "max": 200.0, "default": 7.0,
+			"blurb": "How far from one another they keep in the air: half as wide as the flock is then (m)."},
+		"flap": {"type": "number", "label": "Wingbeats", "min": 0.5, "max": 12.0, "default": 5.0,
+			"blurb": "How often each beats its wings in a second."},
+		"pecks": {"type": "fraction", "label": "Pecks", "default": 0.0,
+			"blurb": "How many of those at rest are pecking about, as in a field; the rest sit and look round."}}},
 	"turn": {"type": "record", "fields": {
 		"rate": {"type": "number", "label": "Turns a minute", "min": -600.0, "max": 600.0, "default": 6.0,
 			"blurb": "How many turns it makes in a minute, below 0 the other way."}}}}
+## Who walks beside another ([method peopled]): how far to the side of them and how far ahead (m, times how many are between).
+const BESIDE := Vector2(0.72, 0.14)
+## ...and how far out of step with them, of a cycle.
+const OUT_OF_STEP := 0.21
 ## How far apart the places of a way are handed (m), the picture's width that holds them, and the most of them.
 const PACE := 0.03
 const ROW := 2048
@@ -131,12 +158,13 @@ static func picture(places: PackedVector3Array) -> Image:
 
 
 ## The numbers a copy that travels is handed where others are handed where they stand: its size (times the prop's own), how far to
-## its right it keeps, its speed and whether its way is a ring, how far over it it goes, the way's length, places and first, where
-## it begins.
+## its right it keeps (of one with a line: past where the line has it), its speed and whether its way is a ring, how far over it
+## it goes, the way's length, places and first, where it begins - and, of one that minds the others, its line of their picture
+## ([method among]).
 static func travelling(size: Vector3, side: float, speed: float, round: bool, lift: float, length: float, count: int, first: int,
-		from: float) -> Transform3D:
+		from: float, line := -1) -> Transform3D:
 	return Transform3D(Basis(size, Vector3(side, speed, 1.0 if round else 0.0), Vector3(lift, length, float(count))),
-		Vector3(float(first), from, 0.0))
+		Vector3(float(first), from, float(line + 1)))
 
 
 ## Where a copy handed [param told] ([method travelling]) is at show time [param t] among [param places]: what the shader works.
@@ -151,17 +179,19 @@ static func place_at(told: Transform3D, places: PackedVector3Array, t: float) ->
 ## Copies [param copies] of a prop whose faces are [param faces] and box [param box], moving as [param moves] says (a routine's
 ## numbers and what it `does`): along [param ways] ([method laid]'s answer and their [method picture]) where they travel. [param
 ## shadows] whether they cast them, [param far] (m; 0: a distance its size earns) past which they are not drawn. Its materials are
-## its `mats` metadata. With a [param gait] they are figures walking, [param ghost] how much of a ghost each is.
+## its `mats` metadata. With a [param gait] they are figures walking, [param ghost] how much of a ghost each is. [param others]:
+## how each goes among the rest of its row ([method among]), `lines` its own copies'. [param beside] draws who goes beside each of
+## them instead: how far to its left and ahead (m, of one its own size) and what share have such company.
 static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, moves: Dictionary, ways: Dictionary, seed: int,
-		shadows := true, far := 0.0, gait: LivingFigures.Gait = null, ghost := 0.0) -> Node3D:
+		shadows := true, far := 0.0, gait: LivingFigures.Gait = null, ghost := 0.0, others := {},
+		beside := Vector3.ZERO) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Moving"
 	var how := String(moves["does"])
 	var told := Schema.filled(moves, SHAPES[how]) as Dictionary
 	if copies.count() == 0 or how == "travel" and (ways.get("count", PackedInt32Array()) as PackedInt32Array).is_empty():
 		return holder
-	var foot := Vector3(box.get_center().x, box.position.y, box.get_center().z)
-	var pivot := foot if how == "travel" else box.get_center()
+	var pivot := foot_of(box) if how in ["travel", "roost"] else box.get_center()
 	var shifted := faces.duplicate()
 	var verts := PackedVector3Array()
 	for v: Vector3 in faces["verts"]:
@@ -171,36 +201,11 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 	here.parts = copies.parts
 	here.tint = copies.tint
 	here.glow = copies.glow
-	here.own = copies.own
+	here.own = copies.own.duplicate()
 	here.lit = copies.lit
 	var fills := AABB()
 	if how == "travel":
-		var first: PackedInt32Array = ways["first"]
-		var count: PackedInt32Array = ways["count"]
-		var length: PackedFloat32Array = ways["length"]
-		var round: PackedByteArray = ways["round"]
-		var wide: PackedFloat32Array = ways.get("wide", PackedFloat32Array())
-		var speed: Vector2 = Layouts._v2(told, "speed", Vector2.ONE)
-		var side: Vector2 = Layouts._v2(told, "side", Vector2.ZERO)
-		for i in copies.count():
-			var w := clampi(roundi(copies.on[i].x), 0, count.size() - 1)
-			var b := copies.xforms[i].basis
-			var size := Vector3(b.x.length(), b.y.length(), b.z.length())
-			var dice := absi(hash([seed, copies.own[i], i]))
-			var back := bool(told["both"]) and dice % 2 == 1
-			# (all that go one way down one lane go at one pace, one behind another: none is run through)
-			var right := lerpf(side.x, side.y, float(dice / 2 % 997) / 997.0)
-			var lane := _num(told, "lane")
-			var which := 0
-			if lane > 0.0 and w < wide.size():
-				which = dice / 2 % RoadStrips.lanes_in(wide[w], lane, _num(told, "park"))
-				right = (float(which) + 0.5) * lane
-			var pace := float(absi(hash([seed, w, back, which])) % 991) / 991.0
-			if w < wide.size() and wide[w] > 0.0:
-				right = minf(right, maxf(wide[w] * 0.5 - box.size.x * size.x * 50.0, 0.0))
-			here.xforms.append(travelling(size if count[w] >= 2 else Vector3.ZERO,
-				right * 0.01, lerpf(speed.x, speed.y, pace) * 0.01 * (-1.0 if back else 1.0), round[w] != 0,
-				copies.lift[i] * 0.01, length[w], count[w], first[w], copies.on[i].y * length[w]))
+		here.xforms = going(copies, box, told, ways, seed, others.get("lines", []), beside)
 		var places: PackedVector3Array = ways["places"]
 		for i in range(0, places.size(), 7):
 			fills = AABB(places[i], Vector3.ZERO) if i == 0 else fills.expand(places[i])
@@ -210,7 +215,7 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 			here.xforms.append(copies.xforms[i] * Transform3D(Basis.IDENTITY, pivot))
 			var b := copies.xforms[i] * box
 			fills = b if i == 0 else fills.merge(b)
-		fills = fills.grow(_num(told, "height") * 0.01 + 0.2)
+		fills = fills.grow((absf(_num(told, "height")) + _num(told, "wheel") * 2.0 + _num(told, "spread")) * 0.01 + 0.2)
 	var asked := copies.parts.keys().slice(0, TieredProps.PARTS_MOST)
 	var mat := ShaderMaterial.new()
 	mat.shader = SOFT if how == "rise" else GHOST if gait != null and ghost > 0.0 else SHADER
@@ -219,6 +224,7 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 		mat.set_shader_parameter("gait_frames", gait.frames)
 		mat.set_shader_parameter("gait_goes", gait.goes)
 		mat.set_shader_parameter("gait_tall", gait.tall)
+		mat.set_shader_parameter("gait_from", 0.0 if beside == Vector3.ZERO else OUT_OF_STEP * (1.0 + beside.x / BESIDE.x))
 		if ghost > 0.0:
 			mat.set_shader_parameter("how_ghostly", ghost)
 	mat.set_shader_parameter("how", int((HOWS[how] as Dictionary)["code"]))
@@ -230,6 +236,14 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 	mat.set_shader_parameter("grow", _num(told, "grow"))
 	mat.set_shader_parameter("drift", Layouts._v2(told, "drift", Vector2.ZERO) * 0.01)
 	mat.set_shader_parameter("rate", _num(told, "rate") / 60.0)
+	if how == "roost":
+		mat.set_shader_parameter("patch_wide", _num(told, "patch") * 0.01)
+		mat.set_shader_parameter("every", _num(told, "every"))
+		mat.set_shader_parameter("aloft", _num(told, "aloft"))
+		mat.set_shader_parameter("wheel", _num(told, "wheel") * 0.01)
+		mat.set_shader_parameter("spread", _num(told, "spread") * 0.01)
+		mat.set_shader_parameter("pecks", _num(told, "pecks"))
+		mat.set_shader_parameter("half_span", box.size.x * 0.5)
 	var most := 0.0
 	for x in copies.xforms:
 		most = maxf(most,
@@ -238,6 +252,9 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 		else WorldTiers.distance(most * (_num(told, "grow") if how == "rise" else 1.0), SEEN, 38.0))
 	if ways.has("picture"):
 		mat.set_shader_parameter("ways", ways["picture"])
+	if others.has("picture"):
+		mat.set_shader_parameter("others", others["picture"])
+		mat.set_shader_parameter("others_every", Traffic.EVERY)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -257,6 +274,154 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 	var mats: Array[ShaderMaterial] = [mat]
 	holder.set_meta("mats", mats)
 	return holder
+
+
+## The numbers each of [param copies] of a prop whose box is [param box] is handed ([method travelling]), going as [param told]
+## says along [param ways]; [param lines] are theirs among the others, [param beside] as in [method drawn].
+static func going(copies: InstancedProps.Copies, box: AABB, told: Dictionary, ways: Dictionary, seed: int, lines: Array,
+		beside := Vector3.ZERO) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	var first: PackedInt32Array = ways["first"]
+	var count: PackedInt32Array = ways["count"]
+	var length: PackedFloat32Array = ways["length"]
+	var round: PackedByteArray = ways["round"]
+	var wide: PackedFloat32Array = ways.get("wide", PackedFloat32Array())
+	var speed: Vector2 = Layouts._v2(told, "speed", Vector2.ONE)
+	var side: Vector2 = Layouts._v2(told, "side", Vector2.ZERO)
+	for i in copies.count():
+		var w := clampi(roundi(copies.on[i].x), 0, count.size() - 1)
+		var b := copies.xforms[i].basis
+		if i < lines.size():
+			var g: Traffic.Goer = lines[i][1]
+			var big := Vector3(b.x.length(), b.y.length(), b.z.length()) if int(lines[i][0]) >= 0 and count[w] >= 2 \
+				else Vector3.ZERO
+			var at := copies.on[i].y * length[w]
+			var off := 0.0
+			if beside != Vector3.ZERO:
+				if float(g.seed / 7 % 983) / 983.0 >= beside.z:
+					big = Vector3.ZERO
+				off = -beside.x * b.y.length()
+				at += beside.y * b.y.length() * g.dir
+			out.append(travelling(big, off, g.pace * g.dir * 0.01, round[w] != 0, copies.lift[i] * 0.01, length[w],
+				count[w], first[w], at, int(lines[i][0])))
+			continue
+		var size := Vector3(b.x.length(), b.y.length(), b.z.length())
+		var dice := absi(hash([seed, copies.own[i], i]))
+		var back := bool(told["both"]) and dice % 2 == 1
+		# (all that go one way down one lane go at one pace, one behind another: none is run through)
+		var right := lerpf(side.x, side.y, float(dice / 2 % 997) / 997.0)
+		var lane := _num(told, "lane")
+		var which := 0
+		if lane > 0.0 and w < wide.size():
+			which = dice / 2 % RoadStrips.lanes_in(wide[w], lane, _num(told, "park"))
+			right = (float(which) + 0.5) * lane
+		var pace := float(absi(hash([seed, w, back, which])) % 991) / 991.0
+		if w < wide.size() and wide[w] > 0.0:
+			right = wide[w] * 0.5 + right if bool(told["edge"]) \
+				else minf(right, maxf(wide[w] * 0.5 - box.size.x * size.x * 50.0, 0.0))
+		var from := copies.on[i].y * length[w]
+		var alone := false
+		if beside != Vector3.ZERO:
+			alone = float(dice / 7 % 983) / 983.0 >= beside.z
+			right -= beside.x * size.y * 100.0
+			from += beside.y * size.y * (-1.0 if back else 1.0)
+		out.append(travelling(size if count[w] >= 2 and not alone else Vector3.ZERO,
+			right * 0.01, lerpf(speed.x, speed.y, pace) * 0.01 * (-1.0 if back else 1.0), round[w] != 0,
+			copies.lift[i] * 0.01, length[w], count[w], first[w], from))
+	return out
+
+
+## Who walks beside the figures of [param lead] ([method drawn] of the row's own, with the same [param copies], [param moves],
+## [param ways] and [param others]), put under it: a drawing of each of `with` in the row's [param acts], as many as `company`
+## says.
+static func peopled(lead: Node3D, faces: Dictionary, box: AABB, copies: InstancedProps.Copies, moves: Dictionary,
+	ways: Dictionary,
+		seed: int, shadows: bool, far: float, acts: Dictionary, others := {}) -> void:
+	var told: Dictionary = Schema.filled(acts, LivingFigures.SCHEMA)
+	var mats: Array[ShaderMaterial] = []
+	mats.assign(lead.get_meta("mats", []) as Array)
+	for k in (told["with"] as Array).size():
+		var gait := LivingFigures.gait(String(told["with"][k]))
+		if gait == null:
+			continue
+		var off := BESIDE * float(k + 1)
+		var one := drawn(faces, box, copies, moves, ways, seed, shadows, far, gait, float(told["ghost"]), others,
+			Vector3(off.x, off.y, float(told["company"])))
+		mats.append_array(one.get_meta("mats", []) as Array)
+		lead.add_child(one)
+	lead.set_meta("mats", mats)
+
+
+## The middle of the foot of a prop whose box is [param box]: what goes along a way is carried by it.
+static func foot_of(box: AABB) -> Vector3:
+	return Vector3(box.get_center().x, box.position.y, box.get_center().z)
+
+
+## How the copies of a row [param p] that mind one another, or are steered, go ([Traffic]), all its members together: `{picture,
+## by}`, the picture of it and, a built member, each copy's line of that and its [Traffic.Goer] (a line below 0: the road has no
+## room for it). [param moves] its routine's numbers, [param ways] its ways ([method laid]), [param boxes] each member's box,
+## [param goes] how fast each thing goes beside the routine's speed. {} where it goes by itself.
+static func among(p: Distribution.Placed, moves: Dictionary, ways: Dictionary, boxes: Dictionary, goes: Dictionary,
+	seed: int) -> Dictionary:
+	var minds := bool(moves.get("passes", false))
+	if String(moves["does"]) != "travel" or not minds and not moves.has("steers"):
+		return {}
+	var steers := {}
+	if moves.has("steers"):
+		steers = (moves["steers"] as Dictionary).duplicate()
+		steers["ahead"] = Layouts._v2(steers, "ahead", Vector2(18.0, 45.0))
+	var told := Schema.filled(moves, SHAPES["travel"]) as Dictionary
+	var length: PackedFloat32Array = ways["length"]
+	var wide: PackedFloat32Array = ways.get("wide", PackedFloat32Array())
+	var speed := Layouts._v2(told, "speed", Vector2.ONE)
+	var side := Layouts._v2(told, "side", Vector2.ZERO)
+	var lane := _num(told, "lane")
+	var park := _num(told, "park")
+	var all: Array[Traffic.Goer] = []
+	var by := {}
+	for vk: String in p.copies:
+		var copies: InstancedProps.Copies = p.copies[vk]
+		var box: AABB = boxes[vk]
+		var share := float(goes.get(vk.get_slice("#", 1), 1.0))
+		var mine: Array = []
+		for i in copies.count():
+			var g := Traffic.Goer.new()
+			var dice := absi(hash([seed, vk, copies.own[i], i]))
+			var b := copies.xforms[i].basis
+			g.way = clampi(roundi(copies.on[i].x), 0, length.size() - 1)
+			g.dir = -1.0 if bool(told["both"]) and dice % 2 == 1 else 1.0
+			g.from = copies.on[i].y * length[g.way] * 100.0
+			g.pace = lerpf(speed.x, speed.y, float(dice / 2 % 991) / 991.0) * share
+			g.half = box.size.x * b.x.length() * 50.0
+			g.long = box.size.z * b.z.length() * 100.0
+			g.seed = dice
+			g.passes = share > 0.7
+			g.minds = minds
+			g.steers = steers
+			g.keeps = lerpf(side.x, side.y, float(dice / 3 % 997) / 997.0)
+			var room := wide[g.way] * 0.5 - park if g.way < wide.size() and wide[g.way] > 0.0 else INF
+			if lane > 0.0 and is_finite(room):
+				# (the lane by the edge is for those who are in no hurry, and most are not)
+				var lanes := RoadStrips.lanes_in(wide[g.way], lane, park)
+				g.keeps = (float(lanes - 1 if dice / 5 % 4 > 0 or not g.passes else 0) + 0.5) * lane
+			if bool(told["edge"]) and g.way < wide.size() and wide[g.way] > 0.0:
+				g.keeps += wide[g.way] * 0.5
+			else:
+				g.keeps = minf(g.keeps, room - g.half)
+				g.outer = maxf(room - g.half, g.keeps)
+			var fits := (g.keeps > g.half * 0.5 or not minds) and all.size() < Traffic.MOST
+			mine.append([all.size() if fits else -1, g])
+			if fits:
+				all.append(g)
+		by[vk] = mine
+	var lengths := PackedFloat32Array()
+	for l in length:
+		lengths.append(l * 100.0)
+	Traffic.work(all, lengths, seed)
+	var image := Traffic.picture(all)
+	var picture := ImageTexture.create_from_image(image)
+	MadeOf.tell(picture, image)
+	return {"picture": picture, "by": by}
 
 
 # A number its way of going has, else one that does nothing to it.

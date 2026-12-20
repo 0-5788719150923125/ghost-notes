@@ -40,9 +40,8 @@ const NUMBERS := ["girth", "head", "horns", "wings", "legs"]
 const RINGS_DOWN := 64
 const SKIN := 9
 const SCALLOP := 0.17
-
-static var _meshes := {}
-static var _lock := Mutex.new()
+## How its picture turns it, and looks down on it (radians).
+const SEEN := Vector2(0.6, 0.75)
 
 var _p := {}
 var _girth := 1.0
@@ -59,26 +58,20 @@ var _c := PackedColorArray()
 
 ## The mesh of an agent with [param values] ([method SmallAgent.values_of]) in [param proportions], built once and shared.
 static func mesh(values: Dictionary, proportions: Dictionary) -> ArrayMesh:
-	var key: Array = [proportions]
-	for k: String in NUMBERS:
-		key.append(snappedf(float(values.get(k, 1.0)), 0.01))
-	_lock.lock()
-	var m: ArrayMesh = _meshes.get(key)
-	_lock.unlock()
-	if m != null:
-		return m
+	return BodyMesh.once("wyvern", NUMBERS, values, proportions, func() -> ArrayMesh:
+		return sized(values, proportions).built())
+
+
+## A body of [param values] and [param proportions], nothing of it built.
+static func sized(values: Dictionary, proportions: Dictionary) -> WyvernBody:
 	var b := WyvernBody.new()
 	b._p = proportions
-	b._girth = float(key[1])
-	b._head_size = float(key[2])
-	b._horn = float(key[3])
-	b._wing = float(key[4])
-	b._leg = float(key[5])
-	m = b.built()
-	_lock.lock()
-	_meshes[key] = m
-	_lock.unlock()
-	return m
+	b._girth = snappedf(float(values.get("girth", 1.0)), 0.01)
+	b._head_size = snappedf(float(values.get("head", 1.0)), 0.01)
+	b._horn = snappedf(float(values.get("horns", 1.0)), 0.01)
+	b._wing = snappedf(float(values.get("wings", 1.0)), 0.01)
+	b._leg = snappedf(float(values.get("legs", 1.0)), 0.01)
+	return b
 
 
 static func material(values: Dictionary, proportions: Dictionary) -> ShaderMaterial:
@@ -103,7 +96,28 @@ static func paint(mat: ShaderMaterial, values: Dictionary, proportions: Dictiona
 	mat.set_shader_parameter("wrist", out + (float((bones[2] as Array)[0]) - out) * float(values.get("wings", 1.0)))
 
 
-func built() -> ArrayMesh:
+## The wyvern with [param values] in flight, seen from over its shoulder, drawn into [param img].
+static func picture(values: Dictionary, proportions: Dictionary, _seed: int, img: Image) -> void:
+	var b := sized(values, proportions)
+	b._lay()
+	# (lifted off the dark behind it: a black hide is seen by its light)
+	var body := Color.from_string(String(values.get("color", "")), Color("#2a2624")).lightened(0.2)
+	var paints := [body, body.lerp(Color(String(proportions["belly_color"])), float(proportions["belly_mix"])),
+		Color.from_string(String(values.get("mane_color", "")), Color("#5a1f18")).lightened(0.12),
+		Color(String(proportions["horn_color"])), Color.ORANGE]
+	var pic := BodyPicture.new()
+	for i in range(0, b._v.size(), 3):
+		pic.add(_flown(b._v[i], b._uv[i].x), _flown(b._v[i + 1], b._uv[i + 1].x), _flown(b._v[i + 2], b._uv[i + 2].x),
+			(paints[clampi(roundi(b._c[i].r * SLOT_SCALE), 0, 4)] as Color) * b._c[i].g)
+	pic.draw(img, SEEN.x, SEEN.y)
+
+
+## Where a point off the spine [param u] down the body is as it glides: the tail swung aside, the wings a little raised.
+static func _flown(p: Vector3, u: float) -> Vector3:
+	return Vector3(p.x + 0.12 * sin(u * 5.0), p.y + absf(p.x) * 0.2, p.z - u)
+
+
+func _lay() -> void:
 	_body()
 	_head()
 	if _horn > 0.0:
@@ -113,16 +127,11 @@ func built() -> ArrayMesh:
 		_legs()
 	for s: float in [-1.0, 1.0]:
 		_winged(s)
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _v
-	arrays[Mesh.ARRAY_NORMAL] = _n
-	arrays[Mesh.ARRAY_TEX_UV] = _uv
-	arrays[Mesh.ARRAY_TEX_UV2] = _uv2
-	arrays[Mesh.ARRAY_COLOR] = _c
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return m
+
+
+func built() -> ArrayMesh:
+	_lay()
+	return BodyMesh.of(_v, _n, _uv, _uv2, _c)
 
 
 ## One corner: at [param p] facing [param n], [param u] down the body, [param skin] on its skin.

@@ -328,8 +328,8 @@ static func _clear_windows(clip: Dictionary) -> void:
 
 ## Add a clip to the library. Returns "" on success, or why it could not be added. An import is a
 ## probe: it reads the duration, writes the entry and returns; the first window is asked for on the way
-## out as a head start, in the background.
-static func add(source: String) -> String:
+## out as a head start, in the background. [param called], its name, "" for its file's.
+static func add(source: String, called := "") -> String:
 	if not FileAccess.file_exists(source):
 		return "there is no file at that path"
 	if not Deps.has("ffprobe") or not Deps.has("ffmpeg"):
@@ -343,7 +343,7 @@ static func add(source: String) -> String:
 	for c: Variant in list:
 		if String((c as Dictionary).get("source", "")) == source:
 			return "that clip is already in the library"
-	var entry := {"source": source, "name": source.get_file().get_basename(),
+	var entry := {"source": source, "name": called if not called.is_empty() else source.get_file().get_basename(),
 		"duration": duration, "slug": slug, "aspect": _probe_aspect(source)}
 	list.append(entry)
 	_store(list)

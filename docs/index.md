@@ -8,18 +8,19 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Actor](actor.md) (28 steps) - a person made from video of them, their face and their voice learned on this machine, who then reads a note in their own room.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Cartoon](cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
-- [Components](components.md) (22 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
+- [Components](components.md) (24 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Delivery](delivery.md) (129 deliveries, 19 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
-- [Environment](surroundings.md) (36 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
+- [Environment](surroundings.md) (41 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
-- [Format parts](parts.md) (64 parts) - what a format's definition is made of, by key, and each part's settings.
-- [Formats](formats.md) (16 formats) - what a note is shown in.
+- [Format parts](parts.md) (68 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Formats](formats.md) (17 formats) - what a note is shown in.
+- [Laws](laws.md) (12 toolsets) - every check a toolset makes of an agent's work - when it is asked, what breaks it and what it says - and the limits its rules state that nothing is known to hold.
 - [Layers](layers.md) (41 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Making things](making.md) (14 building steps, 7 finishes, 9 ways a tool lays paint, 6 brushes) - what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.
 - [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
-- [Pipeline](pipeline.md) (10 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
+- [Pipeline](pipeline.md) (12 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
 - [Props and the library](props.md) (25 shapes, 19 materials, 53 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [Scene catalog](scenes.md) (57 scenes) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Sound](sound.md) (40 instruments, 8 parts, 62 patterns, 19 progressions, 9 scales) - what a note is timed by and heard with: a song from a file, or one composed for the note from its choices and its seed, every instrument synthesized and the note's words sung - and the one mixer all of it plays through.
@@ -104,6 +105,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`terms.gd`](../src/core/terms.gd) **Terms** - a law's body
 - [`text_diff.gd`](../src/core/text_diff.gd) **TextDiff** - what changed from one text to another, line by line as a code editor shows it (`rows`)
 - [`types.gd`](../src/core/types.gd) **Types** - what a setting is, by inheritance
+- [`used.gd`](../src/core/used.gd) **Used** - one part of how a thing was made, as it is shown to a person
 - [`whole_hash.gd`](../src/core/whole_hash.gd) **WholeHash** - shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line ...
 - [`written_json.gd`](../src/core/written_json.gd) **WrittenJson** - the JSON in a text somebody wrote, read leniently
 - [`yaml.gd`](../src/core/yaml.gd) **MiniYaml** - an in-house parser for the YAML subset storyboards are written in
@@ -112,17 +114,22 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 
 The machine under Ghost Notes: the one owner of its settings file, the earliest hook of a launch, the icon drawn for the machine (and for a build's package), every child program in one place, what ghost installs for itself and keeps current, the app's own update, and what this platform can do.
 
+- [`accessibility.gd`](../src/platform/accessibility.gd) **Accessibility** - how the interface is turned to the person at it, in two choices that never touch one another (`[accessibility]` in ghost.cfg, the Setup panel's rows):
 - [`app_icon.gd`](../src/platform/app_icon.gd) **AppIcon** - Ghost Notes' icon, drawn where it is needed and never shipped as a file
 - [`app_icon_tool.gd`](../src/platform/app_icon_tool.gd) **app_icon_tool** - headless CLI: write the icons a package carries ([const AppIcon.PACKAGED]) for one seed
 - [`app_update.gd`](../src/platform/app_update.gd) **AppUpdate** - the portable desktop updater
+- [`background.gd`](../src/platform/background.gd) **Background** - a program of this app's that gives way to everything else on the machine until it is to be what the person uses
 - [`boot.gd`](../src/platform/boot.gd) **boot** - the earliest hook (first autoload), for things that must happen before the window is drawn into
+- [`browsing.gd`](../src/platform/browsing.gd) **Browsing** - ghost's own browser
 - [`bundled_hosts.gd`](../src/platform/bundled_hosts.gd) **BundledHosts** - the Python hosts a build carries, put where its own processes can read them
 - [`capabilities.gd`](../src/platform/capabilities.gd) **Capabilities** - what this platform can do, and what is ready now
+- [`card_share.gd`](../src/platform/card_share.gd) **CardShare** - the graphics card divided between every Ghost Notes drawing on it
 - [`code_stamp.gd`](../src/platform/code_stamp.gd) **CodeStamp** - the code and data that make a thing, as one digest
 - [`deps.gd`](../src/platform/deps.gd) **Deps** - every external program and environment ghost uses, in one place
 - [`file_watch.gd`](../src/platform/file_watch.gd) **FileWatch** - the one place a file changing on the disk is noticed
 - [`folder_read.gd`](../src/platform/folder_read.gd) **FolderRead** - the files of one folder as they were read
 - [`git.gd`](../src/platform/git.gd) **Git** - the git ghost runs, over a repository of its own
+- [`github.gd`](../src/platform/github.gd) **GitHub** - one private repository of a person's, read and written through GitHub's web interface, for a platform that runs no git (a phone
 - [`kept_stages.gd`](../src/platform/kept_stages.gd) **KeptStages** - slow work written as a chain of stages, each kept on the disk under a key of what it was made from, so that what has not changed is opened and only what has, with all that reads it, is worked again
 - [`library.gd`](../src/platform/library.gd) **Library** - what a person keeps to use on every note
 - [`linked_process.gd`](../src/platform/linked_process.gd) **LinkedProcess** - a process of Ghost Notes started by this one, spoken with by events (`ProcessLink`) and looked after
@@ -137,7 +144,8 @@ The machine under Ghost Notes: the one owner of its settings file, the earliest 
 - [`ui_scale.gd`](../src/platform/ui_scale.gd) **UiScale** - how large the interface is drawn on a person's screen
 - [`url_cache.gd`](../src/platform/url_cache.gd) **UrlCache** - a file fetched from the web once and kept for good
 - [`warm_up.gd`](../src/platform/warm_up.gd) **WarmUp** - what the app makes by itself so that Play never waits
-- [`web_window.gd`](../src/platform/web_window.gd) **web_window** - a web page in a browser window of ghost's own, which ghost can read and fill
+- [`web_ask.gd`](../src/platform/web_ask.gd) **WebAsk** - one HTTP exchange with a site's own interface, the frames going on meanwhile (`send`)
+- [`web_window.gd`](../src/platform/web_window.gd) **web_window** - a web page in ghost's browser (`Browsing`) which ghost can read and fill, in a window or in none and shown inside the app (`WebView`), on the profile it is made with
 - [`window_frame.gd`](../src/platform/window_frame.gd) **WindowFrame** - the maximize button in the title bar of every window in the app, beside its close
 - [`work_watch.gd`](../src/platform/work_watch.gd) **WorkWatch** - the one place work beginning or ending is told
 - [`workers.gd`](../src/platform/workers.gd) **Workers** - A WORKER IS NEVER WAITED FOR AS ITS OWNER IS FREED: a task its owner lets go of is handed here instead (`release`) and waited for at a safe moment
@@ -236,6 +244,7 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 - [`channel.gd`](../src/motion/channel.gd) **Channel** - a property's value over show time
 - [`close_spell.gd`](../src/motion/close_spell.gd) **CloseSpell** - when a camera comes in close on something read and when it leaves it again, in the reading's own time
 - [`ease.gd`](../src/motion/ease.gd) **Ease** - how a move's progress goes from 0 to 1 over its time
+- [`eye_flight.gd`](../src/motion/eye_flight.gd) **EyeFlight** - one unbroken move of the eye from a shot into another, both going on as it flies
 - [`eye_shot.gd`](../src/motion/eye_shot.gd) **EyeShot** - a camera's shot of a top
 - [`flat_shot.gd`](../src/motion/flat_shot.gd) **FlatShot** - what the owner of something flat hands the camera over it each frame (`FlatCameraPart`, asked `page_shot`)
 - [`flow.gd`](../src/motion/flow.gd) **Flow2D** - a divergence-free curl-noise vector field
@@ -281,6 +290,7 @@ Geometry a live part builds from: a seeded noise field (`Field`), the helpers sh
 - [`convex.gd`](../src/geometry/convex.gd) **Convex** - a convex solid from nothing but its corners (`of`)
 - [`course.gd`](../src/geometry/course.gd) **Course** - a path without an end, made as it is followed
 - [`courses.gd`](../src/geometry/courses.gd) **Courses** - lines that run across a whole world from one horizon to the other, each bending through the places written for it and wandering between and past them
+- [`crags.gd`](../src/geometry/crags.gd) **Crags** - a wide land's steep ground meshed as finely as it is broken
 - [`crown.gd`](../src/geometry/crown.gd) **Crown** - leaves as a mass
 - [`crystal.gd`](../src/geometry/crystal.gd) **Crystal** - a bank of snow crystals, generated once from sampled morphology
 - [`deforms.gd`](../src/geometry/deforms.gd) **Deforms** - a chain of nonlinear transforms worked on a whole shape, each on what the one before it made
@@ -292,6 +302,8 @@ Geometry a live part builds from: a seeded noise field (`Field`), the helpers sh
 - [`fanfold.gd`](../src/geometry/fanfold.gd) **Fanfold** - a creased strip fed out of a slot, folding itself onto its heap
 - [`field.gd`](../src/geometry/field.gd) **Field** - a composable procedural scalar field
 - [`filament.gd`](../src/geometry/filament.gd) **Filament** - an organic growing path
+- [`flowing.gd`](../src/geometry/flowing.gd) **Flowing** - rows winding over a place along smooth curves
+- [`gathered.gd`](../src/geometry/gathered.gd) **Gathered** - where what grows is gathered
 - [`geometry.gd`](../src/geometry/geometry.gd) **Geo** - small reusable polygon helpers (area, centroid, convex split, fracture, footprints)
 - [`glyphs.gd`](../src/geometry/glyphs.gd) **GlyphSet** - a seeded alphabet of invented characters, baked as strokes ready to be written
 - [`grades.gd`](../src/geometry/grades.gd) **Grades** - the level each great road runs at, and the land cut back or banked up to it
@@ -299,6 +311,7 @@ Geometry a live part builds from: a seeded noise field (`Field`), the helpers sh
 - [`in_space.gd`](../src/geometry/in_space.gd) **InSpace** - where a node stands, and what it draws reaches, in the space of one above it
 - [`landform.gd`](../src/geometry/landform.gd) **Landform** - the ground a distribution stands on
 - [`layouts.gd`](../src/geometry/layouts.gd) **Layouts** - where the things of a distribution go (`Distribution`)
+- [`massifs.gd`](../src/geometry/massifs.gd) **Massifs** - a few great mountains standing far apart, as a `Field`
 - [`massing.gd`](../src/geometry/massing.gd) **Massing** - how a building is put together out of blocks, so a street of one house is not one house many times
 - [`outlines.gd`](../src/geometry/outlines.gd) **Outlines** - the shapes a flat thing is cut or ruled in (`SHAPES`, each with its words
 - [`picture_fit.gd`](../src/geometry/picture_fit.gd) **PictureFit** - a picture fitted to a place
@@ -310,10 +323,12 @@ Geometry a live part builds from: a seeded noise field (`Field`), the helpers sh
 - [`rounded_slab.gd`](../src/geometry/rounded_slab.gd) **RoundedSlab** - a thin flat thing with rounded corners (a card, a ticket, a coaster)
 - [`shadow_field.gd`](../src/geometry/shadow_field.gd) **ShadowField** - a cheap CPU shadow map in light space for the canvas 3D scenes
 - [`sheet_wrap.gd`](../src/geometry/sheet_wrap.gd) **SheetWrap** - a flat sheet (a label, the words printed on it) laid round a curved surface, as paper is wrapped on a jar
+- [`spans.gd`](../src/geometry/spans.gd) **Spans** - level ways through the air from one tall thing to another, each a smooth curve
 - [`squares.gd`](../src/geometry/squares.gd) **Squares** - the open ground where ways meet, and ways that go somewhere
 - [`street_growth.gd`](../src/geometry/street_growth.gd) **StreetGrowth** - a town's streets as it grows them, and the plots along both sides of each
 - [`surface_points.gd`](../src/geometry/surface_points.gd) **SurfacePoints** - the surfaces of solid things as points a step apart, kept by the cube of space they fall in
 - [`surface_way.gd`](../src/geometry/surface_way.gd) **SurfaceWay** - ways over a flat rect, found round what stands on it
+- [`swell.gd`](../src/geometry/swell.gd) **Swell** - the sea's long waves as they come in on a coast
 - [`terrain.gd`](../src/geometry/terrain.gd) **Terrain** - a heightfield assembled from `Field`s and drawn through a `Lens3D`
 - [`tiles.gd`](../src/geometry/tiles.gd) **Tiles** - a land cut into square tiles round the middle one, each `ACROSS` centimeters across
 - [`torn_land.gd`](../src/geometry/torn_land.gd) **TornLand** - a place where a piece of the land has been lifted out of the ground, all its earth with it
@@ -425,21 +440,26 @@ The note as a file: where notes live, a document kept in step with its file, the
 - [`episode_steps.gd`](../src/note/episode_steps.gd) **EpisodeSteps** - the steps one card makes from the episode another card makes (`EpisodeStep`, `EpisodeFeed`), the maker of its own section of the note's Pipeline card (`MadeSteps`)
 - [`evidence.gd`](../src/note/evidence.gd) **Evidence** - what a computer checked of an episode's problem, and the code that ran for it
 - [`history.gd`](../src/note/history.gd) **History** - every save of everything a person or an agent writes, kept for good in one git repository of ghost's own (`DEFAULT`, `Git`), and read back
+- [`history_arrivals.gd`](../src/note/history_arrivals.gd) **HistoryArrivals** - what a phone wrote (`LinkedNotes`) taken into this machine's own files, by itself
 - [`history_backup.gd`](../src/note/history_backup.gd) **HistoryBackup** - the history (`History`) sent somewhere else, and read back from there
 - [`history_import.gd`](../src/note/history_import.gd) **HistoryImport** - what was kept before there was a history, moved into it once (`run`, by `History` the first time it opens)
+- [`history_listed.gd`](../src/note/history_listed.gd) **HistoryListed** - which notes and episodes a machine has now, kept in the history beside them as `listed/<machine>.json`
 - [`history_roll.gd`](../src/note/history_roll.gd) **HistoryRoll** - saves made readable
 - [`history_sources.gd`](../src/note/history_sources.gd) **HistorySources** - what the history keeps (`History`)
 - [`history_stream.gd`](../src/note/history_stream.gd) **HistoryStream** - what goes to git and comes back, as git reads and writes it
 - [`kept_steps.gd`](../src/note/kept_steps.gd) **KeptSteps** - an episode's steps, kept, never deleted, for every show that makes episodes a step at a time (`Episode`)
+- [`linked_notes.gd`](../src/note/linked_notes.gd) **LinkedNotes** - a phone's notes and a desktop's kept as one, through the private repository the desktop sends its history to (`HistoryBackup`), by `GitHub`'s web interface
 - [`listed.gd`](../src/note/listed.gd) **Listed** - what a show's brief lists under a heading of its own, and the order a show's number puts it in
 - [`made_steps.gd`](../src/note/made_steps.gd) **MadeSteps** - THE PIPELINE'S ONE VIEW (`PipelineCard`)
 - [`note_copies.gd`](../src/note/note_copies.gd) **NoteCopies** - a note's COPIES: its words as many markdown files, each read its own way (`READS`)
 - [`note_history.gd`](../src/note/note_history.gd) **NoteHistory** - a note's newest saved states, what Ctrl+Z walks
+- [`note_merge.gd`](../src/note/note_merge.gd) **NoteMerge** - one text changed on two machines since they last agreed, made one again
 - [`note_store.gd`](../src/note/note_store.gd) **NoteStore** - where notes live
 - [`pipeline.gd`](../src/note/pipeline.gd) **Pipeline** - a show made in steps, as data
 - [`pipeline_row.gd`](../src/note/pipeline_row.gd) **PipelineRow** - one thing made for a note, as one line of its Pipeline card (`PipelineSection`, `PipelineCard`)
 - [`pipeline_section.gd`](../src/note/pipeline_section.gd) **PipelineSection** - what one card hands a note's Pipeline card (`PipelineCard`)
 - [`pipeline_state.gd`](../src/note/pipeline_state.gd) **PipelineState** - what a pipeline is doing now, as one of a few states, and the one thing a press does from there
+- [`portfolio.gd`](../src/note/portfolio.gd) **Portfolio** - the pictures of what was made, shown in a paper
 - [`quiet_save.gd`](../src/note/quiet_save.gd) **QuietSave** - the autosave for words kept anywhere but a note's own file
 - [`references.gd`](../src/note/references.gd) **References** - what a note's agents and author plan from and come back to
 - [`save_mark.gd`](../src/note/save_mark.gd) **SaveMark** - the small mark beside a script's file name that says where its words stand with the file
@@ -453,15 +473,17 @@ The note as a file: where notes live, a document kept in step with its file, the
 
 ### `ui/` - The panel kit
 
-What every note's panel is built from, and what it asks of the window it is in: a side panel that cannot outgrow the window and its "+", a component's card in its family's color and the chips over the cards, the cards a note's components bring (built from the registry's rows, attached and detached), the one list of what is made for a note (`PipelineCard`), the Copies card every note has (its editor window and highlighter), rows drawn from a table of fields, two small controls, and `Shell` - the bottom-right row, room along the bottom edge, the way back to the notes. Above `note/` because it is a kit for a note's components.
+What every note's panel is built from, and what it asks of the window it is in: a side panel that cannot outgrow the window and its "+", a component's card in its family's color and the chips over the cards, the cards a note's components bring (built from the registry's rows, attached and detached), the one list of what is made for a note (`PipelineCard`), the Episodes card every note has (its editor window and highlighter), rows drawn from a table of fields, two small controls, and `Shell` - the bottom-right row, room along the bottom edge, the way back to the notes. Above `note/` because it is a kit for a note's components.
 
 - [`armed_delete.gd`](../src/ui/armed_delete.gd) **ArmedDelete** - a delete pressed twice, because it cannot be undone
 - [`backup_window.gd`](../src/ui/backup_window.gd) **BackupWindow** - where the history is backed up to, and what comes back from there (`HistoryBackup`)
+- [`browser_panel.gd`](../src/ui/browser_panel.gd) **BrowserPanel** - ghost's browser (`Browsing`) inside the app, behind the row's globe
 - [`card.gd`](../src/ui/card.gd) **Card** - one component's settings on a side panel
 - [`card_row.gd`](../src/ui/card_row.gd) **CardRow** - the chips under a panel's title, one per `Card` in its color
+- [`comings.gd`](../src/ui/comings.gd) **Comings** - whatever comes onto a side panel by an event comes softly
 - [`controls.gd`](../src/ui/controls.gd) **Controls** - the buttons and labels every card, window and bar builds, made one way
-- [`copies_list.gd`](../src/ui/copies_list.gd) **CopiesList** - the Copies card's list of a note's copies (`NoteCopies`)
-- [`copy_editor.gd`](../src/ui/copy_editor.gd) **CopyEditor** - one copy beside a note (`NoteCopies`) written in the Copies editor, a tab of its own beside the note's words (`ScriptWriter`)
+- [`copies_list.gd`](../src/ui/copies_list.gd) **CopiesList** - the Episodes card's list of a note's copies (`NoteCopies`)
+- [`copy_editor.gd`](../src/ui/copy_editor.gd) **CopyEditor** - one copy beside a note (`NoteCopies`) written in the Episodes editor, a tab of its own beside the note's words (`ScriptWriter`)
 - [`curve_edit.gd`](../src/ui/curve_edit.gd) **CurveEdit** - a curve of points dragged in a box
 - [`design_window.gd`](../src/ui/design_window.gd) **DesignWindow** - a painted design's elements as rows
 - [`dex_window.gd`](../src/ui/dex_window.gd) **DexWindow** - the Dex
@@ -469,8 +491,11 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`direction_card.gd`](../src/ui/direction_card.gd) **DirectionCard** - the note's Direction (`Direction`)
 - [`entry.gd`](../src/ui/entry.gd) **Entry** - one entry of a card's list as data, drawn by `EntryCard.of`
 - [`entry_card.gd`](../src/ui/entry_card.gd) **EntryCard** - one entry in a card's list (a prop on the Props card, an element on the Environment card, a picture on the Pictures card), one look for every such list
+- [`entry_list.gd`](../src/ui/entry_list.gd) **EntryList** - the entries of a card's list kept in step with what they show, whatever it is (props, small agents, pictures, sounds, routines)
 - [`field_focus.gd`](../src/ui/field_focus.gd) **FieldFocus** - a text box let go by a click anywhere else
 - [`find_bar.gd`](../src/ui/find_bar.gd) **FindBar** - find and replace in a `TextEdit`, as a code editor has it
+- [`folded_words.gd`](../src/ui/folded_words.gd) **FoldedWords** - words of any length in a panel that has no room for any length
+- [`ghost_visit.gd`](../src/ui/ghost_visit.gd) **GhostVisit** - the home screen's ghost (`HomeGhost`) dropping in while a show plays
 - [`graphics_panel.gd`](../src/ui/graphics_panel.gd) **GraphicsPanel** - how finely the picture is drawn, live and in an export, above the bottom-right row (Chrome's framed-picture button, beside the Environment's)
 - [`growing_text.gd`](../src/ui/growing_text.gd) **GrowingText** - a box written in that is as tall as what is written in it, its lines counted as they wrap at its width
 - [`history_window.gd`](../src/ui/history_window.gd) **HistoryWindow** - every state a note, a script or an episode has been in (`History`), what changed in each, and any of it put back
@@ -482,16 +507,19 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`log_highlighter.gd`](../src/ui/log_highlighter.gd) **LogHighlighter** - a log's lines colored by what they say (`kind_of`)
 - [`made_text.gd`](../src/ui/made_text.gd) **MadeText** - the words a step of an episode made, read and edited in a window of their own
 - [`mark_palette.gd`](../src/ui/mark_palette.gd) **MarkPalette** - the Insert list beside a text that takes marks
-- [`name_rows.gd`](../src/ui/name_rows.gd) **NameRows** - what an entry of the Copies card is called, as lines to edit
+- [`name_rows.gd`](../src/ui/name_rows.gd) **NameRows** - what an entry of the Episodes card is called, as lines to edit
 - [`note_cards.gd`](../src/ui/note_cards.gd) **NoteCards** - a note's component cards, built one way on whichever panel shows the note, and the two edits that change what a note is made of
 - [`note_editor.gd`](../src/ui/note_editor.gd) **NoteEditor** - a note opened as a notes app opens one
 - [`note_grid.gd`](../src/ui/note_grid.gd) **NoteGrid** - the notes, as a notes app shows them
-- [`note_kept.gd`](../src/ui/note_kept.gd) **NoteKept** - what is kept of a note, on its Copies card, the card every note has:
+- [`note_kept.gd`](../src/ui/note_kept.gd) **NoteKept** - what is kept of a note, on its Episodes card, the card every note has:
 - [`note_tile.gd`](../src/ui/note_tile.gd) **NoteTile** - one note on the notes list, a square card
 - [`offered_form.gd`](../src/ui/offered_form.gd) **OfferedForm** - a titled form of the rows its owner offers now (`SchemaForm`)
 - [`panel_deck.gd`](../src/ui/panel_deck.gd) **PanelDeck** - a side panel's cards as a deck
+- [`phone_ghost.gd`](../src/ui/phone_ghost.gd) **PhoneGhost** - the home screen's ghost (`HomeGhost`) on a phone
 - [`picture_window.gd`](../src/ui/picture_window.gd) **PictureWindow** - one picture at full size, in a window of its own
+- [`pinned_head.gd`](../src/ui/pinned_head.gd) **PinnedHead** - the titles of what is being scrolled through in a list that runs upward (`EntryCard.upward`), held at the foot of the view while their own are below it
 - [`pipeline_card.gd`](../src/ui/pipeline_card.gd) **PipelineCard** - everything agents and tools make for a note, one list in one place
+- [`progress_notice.gd`](../src/ui/progress_notice.gd) **ProgressNotice** - a small notice at the top of the frame with a bar under its line, up for as long as something is under way and never taking a click
 - [`prop_refine.gd`](../src/ui/prop_refine.gd) **PropRefine** - a Refine handed to one agent at once, docked into the window it is opened from (`RefineDock`
 - [`prop_refining.gd`](../src/ui/prop_refining.gd) **PropRefining** - every prop an agent is refining now, at once
 - [`prop_section.gd`](../src/ui/prop_section.gd) **PropSection** - the props a presentation sets down, handed to the panel's Props card (`PropsCard`) by whatever shows them
@@ -508,17 +536,22 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`shell.gd`](../src/ui/shell.gd) **Shell** - what a panel asks of the window it is in
 - [`side_panel.gd`](../src/ui/side_panel.gd) **SidePanel** - a mode's control panel, bound to the window rather than to its contents
 - [`source_window.gd`](../src/ui/source_window.gd) **SourceWindow** - the edit button on a row
+- [`spinner.gd`](../src/ui/spinner.gd) **Spinner** - the mark of what is being made
 - [`spread.gd`](../src/ui/spread.gd) **Spread** - a panel's building spread over frames, so the window never holds still for it
 - [`state_button.gd`](../src/ui/state_button.gd) **StateButton** - a button that says where a pipeline stands (`PipelineState`), and under the pointer what a press would do
 - [`status_log.gd`](../src/ui/status_log.gd) **StatusLog** - what the panels, cards and the Pipeline card say on screen, written to the log as well (the log console and the log file), where it can be copied
 - [`tag_field.gd`](../src/ui/tag_field.gd) **tag_field** - tags as chips, the way YouTube Studio shows them
 - [`text_field.gd`](../src/ui/text_field.gd) **TextField** - words too long for a line on a card
-- [`text_refine.gd`](../src/ui/text_refine.gd) **TextRefine** - Refine… for a note's text, opened from the window the text is written in (the Copies' editor, the Direction's box)
+- [`text_refine.gd`](../src/ui/text_refine.gd) **TextRefine** - Refine… for a note's text, opened from the window the text is written in (the Episodes' editor, the Direction's box)
 - [`text_versions.gd`](../src/ui/text_versions.gd) **TextVersions** - the row under an editor that steps through the versions its text has had
+- [`time_field.gd`](../src/ui/time_field.gd) **TimeField** - a moment or a length typed as a clock says it
 - [`touch_text.gd`](../src/ui/touch_text.gd) **TouchText** - a TextEdit a finger can use
 - [`typing_tooltips.gd`](../src/ui/typing_tooltips.gd) **TypingTooltips** - a tooltip never covers what is being typed
+- [`under_fan.gd`](../src/ui/under_fan.gd) **UnderFan** - cards tucked under one another, seen from behind
 - [`undo_walk.gd`](../src/ui/undo_walk.gd) **undo_walk** - the `Shell`'s undo and redo
+- [`used_list.gd`](../src/ui/used_list.gd) **UsedList** - how a thing was made, shown and not changed
 - [`volume_knob.gd`](../src/ui/volume_knob.gd) **VolumeKnob** - a pull-rope volume control
+- [`web_view.gd`](../src/ui/web_view.gd) **WebView** - a web page shown and worked inside the app
 - [`window_keys.gd`](../src/ui/window_keys.gd) **WindowKeys** - the keys the whole app answers, heard in every window it opens
 
 ### `voice/` - Synthesis (voice)
@@ -607,17 +640,22 @@ The player: the Director's schedule and transitions, the one transport, karaoke 
 - [`director.gd`](../src/show/director.gd) **director** - the scene registry, scheduler and transition engine (autoload)
 - [`facet_card.gd`](../src/show/facet_card.gd) **FacetCard** - a card that is a view
 - [`facet_list.gd`](../src/show/facet_list.gd) **FacetList** - a card that is a view of one of the note's facets (`Facets`), as a list of what is put on it
+- [`film_files.gd`](../src/show/film_files.gd) **FilmFiles** - what a video file or an address is to whoever plays it (`ScreenFilm`)
+- [`film_over.gd`](../src/show/film_over.gd) **FilmOver** - the note's videos over the whole frame (`VideoCard`, `Director.videos`)
 - [`filters.gd`](../src/show/filters.gd) **Filters** - the look the whole picture is put through, after the scenes have drawn
 - [`format_card.gd`](../src/show/format_card.gd) **FormatCard** - what the note is shown in, one card
 - [`made_pictures.gd`](../src/show/made_pictures.gd) **MadePictures** - what a show's agents painted for its episode, seen
 - [`nested_show.gd`](../src/show/nested_show.gd) **NestedShow** - another note's show played inside this one, live (a Dispatch desk's terminal, `play (terminal)
 - [`part_rows.gd`](../src/show/part_rows.gd) **PartRows** - what a note may set of its format's parts, on the Format card (`FormatCard`)
 - [`pictures_card.gd`](../src/show/pictures_card.gd) **PicturesCard** - the note's pictures, one card
+- [`research_card.gd`](../src/show/research_card.gd) **ResearchCard** - pictures of the note's shows kept for a paper (`Portfolio`), one of each episode
+- [`screen_film.gd`](../src/show/screen_film.gd) **ScreenFilm** - a film played on a screen in a scene (a Dispatch desk's terminal, its little monitors) or over the whole frame (`FilmOver`)
 - [`show_away.gd`](../src/show/show_away.gd) **ShowAway** - the show as it stands in another process, for the `Director` of one that plays none itself (`Director.away`)
 - [`stage_look.gd`](../src/show/stage_look.gd) **StageLook** - the paused stage looked over (`Director.look_by`, `FreeLook`)
 - [`subtitle_sea.gd`](../src/show/subtitle_sea.gd) **SubtitleSea** - the water the subtitles' color moves on
 - [`subtitles.gd`](../src/show/subtitles.gd) **Subtitles** - the karaoke overlay, session-owned rather than editor-owned
 - [`transport.gd`](../src/show/transport.gd) **Transport** - play, pause, stop and the scrub rail along the bottom of the stage
+- [`video_card.gd`](../src/show/video_card.gd) **VideoCard** - the note's videos, each from an address or a file, seen over the whole frame (`FilmOver`)
 
 ### `timeline/` - The storyboard's editor
 
@@ -666,6 +704,7 @@ Rendering a session to video (bake + Movie Maker, background processes) and uplo
 - [`audit_steps.gd`](../src/export/audit_steps.gd) **AuditSteps** - the show audit before the export
 - [`export_space.gd`](../src/export/export_space.gd) **ExportSpace** - how much disk an export needs, and whether the disk it is saved to has that much
 - [`exporter.gd`](../src/export/exporter.gd) **Exporter** - renders the visualization to a video in the background, as separate processes polled by PID
+- [`google_setup.gd`](../src/export/google_setup.gd) **GoogleSetup** - the Google client an upload needs, made by the person in three steps
 - [`oauth.gd`](../src/export/oauth.gd) **oauth** - what every upload site's sign-in and requests share
 - [`render_audit.gd`](../src/export/render_audit.gd) **RenderAudit** - an audit run's show audit (`AuditSteps`
 - [`render_watch.gd`](../src/export/render_watch.gd) **RenderWatch** - a render stops itself once its frames are no longer being drawn, and leaves the exporter the reason (kept whole by the render through `Files`, in main's `_stop_export`
@@ -743,6 +782,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`air_part.gd`](../src/world/air_part.gd) **AirPart** - the air over a set
 - [`animation_part.gd`](../src/world/animation_part.gd) **AnimationPart** - a voiced cartoon
 - [`approaches.gd`](../src/world/approaches.gd) **Approaches** - a road's own surface from a bridge's end to where the road goes on
+- [`aprons.gd`](../src/world/aprons.gd) **Aprons** - the ground people have made round what they built
 - [`assembly.gd`](../src/world/assembly.gd) **Assembly** - a thing built of many small parts on a lattice
 - [`assembly_bake.gd`](../src/world/assembly_bake.gd) **assembly_bake** - the hands at work on real bricks
 - [`assembly_heap.gd`](../src/world/assembly_heap.gd) **AssemblyHeap** - where an assembly's parts wait, as the plan knows it
@@ -755,8 +795,11 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`axis_suns.gd`](../src/world/axis_suns.gd) **AxisSuns** - the suns hung down the middle of a ribbon's coil (`Ribbon.hung_suns`)
 - [`ball_surface.gd`](../src/world/ball_surface.gd) **BallSurface** - a ball's layer (`HandLayer.SURFACES` `ball`)
 - [`band_sound.gd`](../src/world/band_sound.gd) **BandSound** - a shortwave band's own sound, as numbers
+- [`bare_part.gd`](../src/world/bare_part.gd) **BarePart** - a format with nothing of its own in the frame
 - [`beats_part.gd`](../src/world/beats_part.gd) **BeatsPart** - a work's acts placed in beats under the words a voice reads
 - [`between_leaves.gd`](../src/world/between_leaves.gd) **BetweenLeaves** - where a flat thing fixed to one of many closed leaves lies
+- [`body_mesh.gd`](../src/world/body_mesh.gd) **BodyMesh** - the meshes of small agents' bodies (`SmallAgent.MAKERS`)
+- [`body_picture.gd`](../src/world/body_picture.gd) **BodyPicture** - a body drawn small from its own triangles on the processor, for its picture on a card
 - [`body_surface.gd`](../src/world/body_surface.gd) **BodySurface** - a body's layer (`HandLayer.SURFACES` `body`)
 - [`boil.gd`](../src/world/boil.gd) **Boil** - a liquid's bubbles, one stream seen and heard
 - [`book_framing_part.gd`](../src/world/book_framing_part.gd) **BookFramingPart** - what of a book its page camera frames (`FlatCameraPart`, answering its `page_shot`
@@ -786,6 +829,8 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`city_stages.gd`](../src/world/city_stages.gd) **CityStages** - a city's distributions built as a chain of stages (`KeptStages`), each kept on the disk
 - [`climes.gd`](../src/world/climes.gd) **Climes** - stretches of a world with a season and an hour of their own (a world's `climes`, `SCHEMA`)
 - [`clipped_photos_part.gd`](../src/world/clipped_photos_part.gd) **ClippedPhotosPart** - photos paper-clipped to a book's pages, lifted off while the words under them are read
+- [`cloudscape.gd`](../src/world/cloudscape.gd) **Cloudscape** - a whole sky of cloud at one scale, as an Environment card's Cloudscape says (`Surroundings.CLOUDSCAPE_FIELDS`) and the kind it names (a file of data/cloudscapes/, `SCHEMA`, its ...
+- [`cloudscape_part.gd`](../src/world/cloudscape_part.gd) **CloudscapePart** - the skies of cloud over a format's world (`Cloudscape`), one to each Cloudscape in use on the Environment card
 - [`contact_sounds.gd`](../src/world/contact_sounds.gd) **ContactSounds** - what hands do heard
 - [`cord_lay.gd`](../src/world/cord_lay.gd) **CordLay** - cords laid between things as a row says (a layout recipe's row, `Layout`)
 - [`counted.gd`](../src/world/counted.gd) **Counted** - a number running over show time, shown on wheels whose marks turn over one at a time
@@ -823,6 +868,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`episode_set_part.gd`](../src/world/episode_set_part.gd) **EpisodeSetPart** - a show whose set is an episode's files, stood as they land
 - [`episode_sounds.gd`](../src/world/episode_sounds.gd) **EpisodeSounds** - the sounds an episode's acts call, as classes (`SoundClasses`)
 - [`episode_top_rows.gd`](../src/world/episode_top_rows.gd) **EpisodeTopRows** - the rows on the Format card of a table show whose episodes are worked at a dressed top (`TopPart`)
+- [`episode_used.gd`](../src/world/episode_used.gd) **EpisodeUsed** - how an episode was made, read off what its steps kept, as a person is shown it on its entry (`Used`, `UsedList`)
 - [`eye_trail.gd`](../src/world/eye_trail.gd) **EyeTrail** - where a show's eye was over the last `SECONDS`, handed to everything drawn one way near and another far (`TieredProps`), so that each copy fades from one drawing to the next over that long ...
 - [`face_form.gd`](../src/world/face_form.gd) **FaceForm** - a mask
 - [`face_laid.gd`](../src/world/face_laid.gd) **FaceLaid** - a thing's face where it lies in the world (`of`, a `PropRig`'s)
@@ -831,6 +877,9 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`face_shapes.gd`](../src/world/face_shapes.gd) **FaceShapes** - a layer of a face drawn from rows (`Faces`, its kind `shapes`)
 - [`face_words.gd`](../src/world/face_words.gd) **FaceWords** - the words on a prop's face (`Props.SHAPES` `face`)
 - [`faces.gd`](../src/world/faces.gd) **Faces** - the picture on a screen's or a printed thing's face, written as rows and one hook
+- [`falling.gd`](../src/world/falling.gd) **Falling** - rain or snow at every distance from an eye at once, as an Environment card's Rain and snow says (`Surroundings.FALLING_FIELDS`)
+- [`falling_part.gd`](../src/world/falling_part.gd) **FallingPart** - rain and snow round a format's eye at every distance at once (`Falling`)
+- [`far_shade.gd`](../src/world/far_shade.gd) **FarShade** - the shade past where a light's own shadows reach
 - [`fed_paper.gd`](../src/world/fed_paper.gd) **FedPaper** - one long folded sheet fed out of a thing's slot
 - [`figure_acting.gd`](../src/world/figure_acting.gd) **FigureActing** - an action worked on with an animator in a figure's view
 - [`figure_build.gd`](../src/world/figure_build.gd) **FigureBuild** - a 3D figure built from its spec (a figure's `figure.json`)
@@ -906,6 +955,8 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`leaf_tabs.gd`](../src/world/leaf_tabs.gd) **LeafTabs** - the little flags stuck on bound leaves to find them again
 - [`leaf_turns.gd`](../src/world/leaf_turns.gd) **LeafTurns** - how bound leaves go over as their reading moves on
 - [`ledger.gd`](../src/world/ledger.gd) **Ledger** - what is so in something played by agents, kept by no one who could fudge it
+- [`legged_walk.gd`](../src/world/legged_walk.gd) **LeggedWalk** - the walk of a thing made with legs of its own
+- [`level_ground.gd`](../src/world/level_ground.gd) **LevelGround** - where a thing that must stand level stands
 - [`library_props.gd`](../src/world/library_props.gd) **LibraryProps** - the library's props on the Dex's one props shelf (`DexWindow`, `PropSection.SHELF`)
 - [`library_versions.gd`](../src/world/library_versions.gd) **LibraryVersions** - the versions of the library's props, and refining one (`PropVersions`, `ThingLibrary`)
 - [`light_part.gd`](../src/world/light_part.gd) **LightPart** - a set's light as a part
@@ -917,7 +968,9 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`lit_row.gd`](../src/world/lit_row.gd) **LitRow** - a plain light as a row (`SCHEMA`)
 - [`live_view_part.gd`](../src/world/live_view_part.gd) **LiveViewPart** - the world seen live by a second camera, for a screen that shows it
 - [`living_figures.gd`](../src/world/living_figures.gd) **LivingFigures** - figures that do things where a distribution's row stood them
+- [`living_rows.gd`](../src/world/living_rows.gd) **LivingRows** - what lives in the open episode's place, listed on the Agents card (`AgentsCard`)
 - [`loose_part.gd`](../src/world/loose_part.gd) **LoosePart** - a free part that lies loose (`WorkPhysics`)
+- [`made_figure.gd`](../src/world/made_figure.gd) **MadeFigure** - a 3D figure of the figure tools (`FigureBuild`
 - [`make_dress.gd`](../src/world/make_dress.gd) **MakeDress** - a make dressed by what a note keeps of it in a form (`Roll`
 - [`make_shelf.gd`](../src/world/make_shelf.gd) **MakeShelf** - the makes that may play one role on the Dex (`PropMakes`)
 - [`menu_program.gd`](../src/world/menu_program.gd) **MenuProgram** - a program of panels and keys on a fixed screen, worked by a script's blocks of lines
@@ -968,6 +1021,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`pictures_part.gd`](../src/world/pictures_part.gd) **PicturesPart** - the pictures over the whole frame a script's passages are read over
 - [`pile.gd`](../src/world/pile.gd) **Pile** - flat things lying on a floor and on each other
 - [`pinned.gd`](../src/world/pinned.gd) **Pinned** - what a small screen shows over show time
+- [`placed_rows.gd`](../src/world/placed_rows.gd) **PlacedRows** - the rows of the open episode's `distributions.json` (`Distribution`) as a card lists and tunes them
 - [`plan_part.gd`](../src/world/plan_part.gd) **PlanPart** - a part that works from the acts as they are placed (`Format.ActPlan`) and the words as they are heard
 - [`played_kind.gd`](../src/world/played_kind.gd) **PlayedKind** - a kind of session told round a top, as a row of `data/played/` (`SCHEMA`) says
 - [`played_out.gd`](../src/world/played_out.gd) **PlayedOut** - a session as it is played
@@ -1013,7 +1067,6 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`scene_look.gd`](../src/world/scene_look.gd) **SceneLook** - a set as an agent placing its things sees it (`PropTools`, `SceneTools`)
 - [`scene_pack.gd`](../src/world/scene_pack.gd) **ScenePack** - what a worker built off the tree, as plain data a file can hold (`bytes_to_var`), and made again from it
 - [`screen_browsing.gd`](../src/world/screen_browsing.gd) **ScreenBrowsing** - a hand browsing the web on a device's screen
-- [`screen_film.gd`](../src/world/screen_film.gd) **ScreenFilm** - a film played on a screen in a scene (a Dispatch desk's terminal, its little monitors)
 - [`screen_part.gd`](../src/world/screen_part.gd) **ScreenPart** - a recording camera's flip screen in a format's world, a part a format with a camera among its things names
 - [`screen_plays.gd`](../src/world/screen_plays.gd) **ScreenPlays** - what a screen plays when a script says `play (terminal)
 - [`script_part.gd`](../src/world/script_part.gd) **ScriptPart** - a show walked from its script (`ScriptWalk`) as it is read aloud
@@ -1087,6 +1140,9 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`stood_on.gd`](../src/world/stood_on.gd) **StoodOn** - what stands on a top (`stand`)
 - [`story_time.gd`](../src/world/story_time.gd) **StoryTime** - the time in a story, at any moment of the show that tells it
 - [`substances.gd`](../src/world/substances.gd) **Substances** - what small hard things are made of, as rows (data/substances/, `SCHEMA`)
+- [`sun_air.gd`](../src/world/sun_air.gd) **SunAir** - what the sun does in the air over a place
+- [`sun_air_part.gd`](../src/world/sun_air_part.gd) **SunAirPart** - the sun's rays and the rainbows in the air over a format's world (`SunAir`), as the Environment card's Sun rays and Rainbow say
+- [`surf_spray.gd`](../src/world/surf_spray.gd) **SurfSpray** - the sea thrown up the rocks it strikes
 - [`surface_waves.gd`](../src/world/surface_waves.gd) **SurfaceWaves** - a liquid's surface, moved
 - [`surfaces_worn.gd`](../src/world/surfaces_worn.gd) **SurfacesWorn** - the kept ornaments and textures the things of a described document wear (`OrnamentLibrary`), as rows of a Props section
 - [`surroundings.gd`](../src/world/surroundings.gd) **Surroundings** - what is round a scene (`EnvironmentCard`)
@@ -1112,6 +1168,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`top_props.gd`](../src/world/top_props.gd) **TopProps** - a dressed top on the Props card (`PropsCard`)
 - [`top_rows.gd`](../src/world/top_rows.gd) **TopRows** - what a note sets of a dressed top (`TopPart`, `DressedTop`) and what is on it
 - [`top_view.gd`](../src/world/top_view.gd) **TopView** - what a camera over a top sees of it
+- [`traffic.gd`](../src/world/traffic.gd) **Traffic** - what goes down the ways of a row among others going there, each minding the rest as a driver does
 - [`tried_aside.gd`](../src/world/tried_aside.gd) **TriedAside** - files tried before they are kept
 - [`tripod_part.gd`](../src/world/tripod_part.gd) **TripodPart** - the world's eye from a seat
 - [`true_lengths.gd`](../src/world/true_lengths.gd) **TrueLengths** - the one door between what a place is written in and what it is drawn in
@@ -1204,10 +1261,13 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`acts_told.gd`](../src/agent/acts_told.gd) **ActsTold** - what is done and said in a show as an agent is told it
 - [`agent_backend.gd`](../src/agent/agent_backend.gd) **AgentBackend** - what `AgentJobs` asks of every agent that runs a job, a writer (`TextGen`) or a painter (`ImageGen`)
 - [`agent_jobs.gd`](../src/agent/agent_jobs.gd) **AgentJobs** - every piece of writing and painting ghost asks an AI for, in one queue
+- [`agent_log.gd`](../src/agent/agent_log.gd) **AgentLog** - what an agent said and did over its runs, as a list a person reads (`AgentLogView`)
+- [`agent_log_view.gd`](../src/agent/agent_log_view.gd) **AgentLogView** - an `AgentLog` on a panel
 - [`agent_pick.gd`](../src/agent/agent_pick.gd) **AgentPick** - who does one role, as one row
 - [`agent_resume.gd`](../src/agent/agent_resume.gd) **AgentResume** - durable progress for interrupted authoring tools
 - [`agent_tools.gd`](../src/agent/agent_tools.gd) **AgentTools** - the tools an agent can call while it works, served by ghost itself
 - [`agent_toolset.gd`](../src/agent/agent_toolset.gd) **AgentToolset** - the tools an agent calls while it works, declared as rows and served from them (`AgentTools`)
+- [`agents_at_work.gd`](../src/agent/agents_at_work.gd) **AgentsAtWork** - the Agents card seen from its other end
 - [`agents_card.gd`](../src/agent/agents_card.gd) **AgentsCard** - the Agents component's card
 - [`agents_here.gd`](../src/agent/agents_here.gd) **AgentsHere** - what the agents do for the app, registered with it as it starts (`Asking`)
 - [`asked_steps.gd`](../src/agent/asked_steps.gd) **AskedSteps** - the steps of a show (`ShowProducer`) an agent makes
@@ -1218,6 +1278,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`doll_maker.gd`](../src/agent/doll_maker.gd) **DollMaker** - a character made a paper doll
 - [`draft_tools.gd`](../src/agent/draft_tools.gd) **DraftTools** - the tools an agent works on a draft with, from a file of `data/toolsets/`
 - [`environment_sound_tools.gd`](../src/agent/environment_sound_tools.gd) **EnvironmentSoundTools** - what a designer refining a sound round a scene can do while it works on it with the author (`EnvironmentSoundDesign`, `WriterChat`)
+- [`feedback_tools.gd`](../src/agent/feedback_tools.gd) **FeedbackTools** - what a writer helping with a report can do (`FeedbackConsole`'s Refine…, `WriterChat`)
 - [`figure_acting_tools.gd`](../src/agent/figure_acting_tools.gd) **FigureActingTools** - what an animator can do to one action while it works on it with the author in a figure's view (`WriterChat`, `FigureActing`)
 - [`figure_compare.gd`](../src/agent/figure_compare.gd) **FigureCompare** - a 3D figure measured against its character's painted turnaround (`Turnaround`, data/turnaround.json)
 - [`figure_tools.gd`](../src/agent/figure_tools.gd) **FigureTools** - what a designer can do to one 3D figure's spec while it works on it with the author (`WriterChat`, `FigureDesign`)
@@ -1238,7 +1299,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`text_tools.gd`](../src/agent/text_tools.gd) **TextTools** - what a writer can do to one text while it talks it over with its author (`WriterChat`)
 - [`things_tools.gd`](../src/agent/things_tools.gd) **ThingsTools** - the one toolset over a note's things
 - [`turnaround_painter.gd`](../src/agent/turnaround_painter.gd) **TurnaroundPainter** - a character's turnaround painted over its stand-in (`StandInGuide`), so each of its five drawings is turned as the stand-in is, built to the character's proportions, and what it carries ...
-- [`writer_chat.gd`](../src/agent/writer_chat.gd) **WriterChat** - a conversation with a writer about one text (the Copies' and the Direction's Refine…, `TextRefine`)
+- [`writer_chat.gd`](../src/agent/writer_chat.gd) **WriterChat** - a conversation with a writer about one text (the Episodes' and the Direction's Refine…, `TextRefine`)
 
 ### `app/` - The shell
 
@@ -1252,12 +1313,16 @@ The lifecycle around everything, and the one folder that names every other: main
 - [`deps_panel.gd`](../src/app/deps_panel.gd) **DepsPanel** - the Setup panel above the bottom-right row, behind its ⚙ (Chrome)
 - [`feedback.gd`](../src/app/feedback.gd) **FeedbackConsole** - the authoring feedback channel
 - [`main.gd`](../src/app/main.gd) **main** - the entry point
+- [`new_code.gd`](../src/app/new_code.gd) **NewCode** - changed code noticed by the app that is open, and taken up by itself
 - [`note_defaults.gd`](../src/app/note_defaults.gd) **NoteDefaults** - the values the code falls back on where a note says nothing, as `data/defaults.yaml` holds them (`Defaults`)
 - [`note_home.gd`](../src/app/note_home.gd) **NoteHome** - notes kept somewhere else brought into Ghost Notes' own folder, with everything they have
 - [`note_panel.gd`](../src/app/note_panel.gd) **NotePanel** - a note's own panel
 - [`note_rewrite.gd`](../src/app/note_rewrite.gd) **NoteRewrite** - a note written once as a note keeps it now
 - [`notes_list.gd`](../src/app/notes_list.gd) **NotesList** - where Ghost Notes opens
+- [`phone_inside.gd`](../src/app/phone_inside.gd) **PhoneInside** - what a desktop's note holds, on a phone
+- [`phone_link.gd`](../src/app/phone_link.gd) **PhoneLink** - where a phone is joined to a desktop's notes (`LinkedNotes`)
 - [`phone_shell.gd`](../src/app/phone_shell.gd) **PhoneShell** - Ghost Notes on a phone
+- [`portfolio_keeper.gd`](../src/app/portfolio_keeper.gd) **PortfolioKeeper** - the pictures in the papers of research/ kept as what they show is now
 - [`prop_rewrite.gd`](../src/app/prop_rewrite.gd) **PropRewrite** - the prop library written once as it keeps props now
 - [`provision_badge.gd`](../src/app/provision_badge.gd) **provision_badge** - a small notice at the top of the frame while ghost installs or updates its own dependencies, in every mode
 - [`showcase.gd`](../src/app/showcase.gd) **Showcase** - the README's animation, recorded from the real app
@@ -1265,6 +1330,7 @@ The lifecycle around everything, and the one folder that names every other: main
 - [`stage_front.gd`](../src/app/stage_front.gd) **StageFront** - the front's side of the stage process
 - [`stage_main.gd`](../src/app/stage_main.gd) **stage_main** - the stage process
 - [`stage_window.gd`](../src/app/stage_window.gd) **StageWindow** - where the stage process (`StageMain`) has its window, which nobody is to meet and which draws all the same
+- [`still_taker.gd`](../src/app/still_taker.gd) **still_taker** - one picture of one episode at one moment, as the stage process draws it (`StageMain`) and for nobody's window
 - [`successor.gd`](../src/app/successor.gd) **Successor** - Ghost Notes takes up new code without its window going
 
 Scene scripts (58) are cataloged separately in [scenes.md](scenes.md).

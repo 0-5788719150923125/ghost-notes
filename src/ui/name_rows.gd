@@ -1,9 +1,9 @@
 extends GridContainer
 class_name NameRows
 
-## NameRows - what an entry of the Copies card is called, as lines to edit: a label and a box each (a show's Title and Byline, an
-## episode's Title and Hook, a copy's Name). Enter or leaving a box commits it, and the box then shows what its owner holds, so a
-## refused name shows as a revert and its reason is told. A box is never drawn again under the hand typing in it.
+## NameRows - what an entry of the Episodes card is called, as lines to edit: a label and a box each (a show's Title and Byline,
+## an episode's Title and Hook, a copy's Name). Enter or leaving a box commits it, and the box then shows what its owner holds, so
+## a refused name shows as a revert and its reason is told. A box is never drawn again under the hand typing in it.
 
 ## How wide the labels stand: room for the longest of them, the rest the box's (a hook is a whole line).
 const LABEL_W := 48.0

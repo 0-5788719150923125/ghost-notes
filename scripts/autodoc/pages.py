@@ -1025,9 +1025,30 @@ def layout_block(link_prefix: str = "") -> List[str]:
     return out
 
 
+def research_block() -> str:
+    """The README's way to the papers of research/: each by its name and what it claims (its first words in italics), under it
+    the newest piece its portfolio has a picture of, small, the same one its page shows first ([Portfolio])."""
+    out = []
+    for paper in sorted((ROOT / "research").glob("*.md")):
+        text_ = paper.read_text()
+        title = re.search(r"^# (.+)$", text_, re.M)
+        claim = re.search(r"(?<!\*)\*([^*]+)\*(?!\*)", text_)
+        href = f"research/{paper.name}"
+        said = " ".join(claim.group(1).split()).rstrip(".") if claim else ""
+        out.append(f"**Research:** [{title.group(1) if title else paper.stem}]({href})" + (f" - {said}." if said else ""))
+        kept = paper.with_suffix("") / "portfolio.json"
+        pieces = json.loads(kept.read_text())["pieces"] if kept.exists() else []
+        if pieces:
+            last = pieces[-1]
+            out.append(f'<p align="center"><a href="{href}"><img src="research/{paper.stem}/{last["file"]}" width="130" '
+                       f'alt="{last["title"]}"></a><br><sub>{last["title"]}</sub></p>')
+    return "\n\n".join(out)
+
+
 def readme_blocks(features: List[Tuple[str, str, str, str]], subsystems: List[Tuple[str, str, str]]) -> Dict[str, str]:
     """The README's AUTODOC blocks: the registry pages, the standalone ones, the top-level layout."""
     return {
+        "RESEARCH": research_block(),
         "FEATURES": "\n".join(
             ["Ghost Notes is built from registries. Each page below is generated from one, listing "
              "every entry and where it lives; [docs/index.md](docs/index.md) is the whole map.", ""]

@@ -247,6 +247,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"live": {"type": "map", "default": {}, "of": {"type": "data"},
 			"blurb": "A step -> the names the playing show follows as it changes."},
 		"cameras": {"type": "key", "blurb": "The name of the cameras its set is seen through."},
+		"used": {"type": "list", "default": [], "of": {"type": "data"},
+			"blurb": "How an episode was made, as its entry shows it: the reads of its parts ([Used]), in order, handed `crowd_mix` and `own`."},
 		"bed": {"type": "record", "blurb": "Where it is heard.",
 			"fields": {"step": {"type": "key", "required": true, "blurb": "The step that says."},
 			"asks": {"type": "key", "required": true, "blurb": "The gatherer that makes the place of it."},
@@ -279,6 +281,8 @@ const SCHEMA := {"type": "record", "fields": {
 ## it is handed, and is the only code a step keeps. One with no script is asked of whoever does it here ([Asking], by the second):
 ## null where nobody does.
 const ASKS := {
+	"used_plan": ["res://src/world/episode_used.gd", "planned"], "used_crowd": ["res://src/world/episode_used.gd", "crowd"],
+	"used_place": ["res://src/world/episode_used.gd", "place"], "used_air": ["res://src/world/episode_used.gd", "air"],
 	"format_row": ["res://src/format/format.gd", "row_of"],
 	"references_stood": ["res://src/note/references.gd", "stands_on"],
 	"deep": ["res://src/world/built_top.gd", "lies_deep"],

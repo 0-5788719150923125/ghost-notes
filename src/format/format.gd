@@ -656,6 +656,8 @@ var _note_parts := {}                   # the note's own settings as last taken 
 
 ## The registry key this instance was built from.
 var key := "full"
+## How many copies of its things stand in the world, set by the part that places them.
+var placed := 0
 
 ## What this format reads of the show ([ShowFeed]): the session's seed, the camera and handwriting a
 ## person chose, the holds at each end, the fade, and the hold left on the scene that is up. Handed by

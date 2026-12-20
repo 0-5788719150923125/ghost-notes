@@ -26,6 +26,7 @@ var _about: Label
 var _pick: OptionButton
 var _form: SchemaForm
 var _tiers_box: VBoxContainer
+var _tiers_shown: EntryList
 var _seen := "-"                # what the card was drawn from: drawn again only when it changes
 var _wait := 0.0
 
@@ -59,6 +60,7 @@ func _init() -> void:
 	add_child(row)
 	_tiers_box = Controls.column(4)
 	add_child(_tiers_box)
+	_tiers_shown = EntryList.new(_tiers_box)
 
 
 func _process(delta: float) -> void:
@@ -111,15 +113,19 @@ func _draw() -> void:
 	_form = SchemaForm.bound(rows, _read, _write)
 	add_child(_form)
 	move_child(_form, _tiers_box.get_index())
-	for c in _tiers_box.get_children():
-		c.queue_free()
+	var shown: Array[EntryList.Row] = []
 	var middle := middle_of(voices)
 	for t: String in tiers:
 		var d: Dictionary = tiers[t]
-		var e := EntryCard.of(Entry.new("tier:" + t, "%s · %d voice%s"
-			% [t.capitalize(), int(d["n"]), "" if int(d["n"]) == 1 else "s"],
-			tier_line(t, d, middle, _block), "The crowd's %s voices, as the episode drew them." % t))
-		_tiers_box.add_child(e)
+		var called := "%s · %d voice%s" % [t.capitalize(), int(d["n"]), "" if int(d["n"]) == 1 else "s"]
+		var line := tier_line(t, d, middle, _block)
+		shown.append(EntryList.Row.new("tier:" + t, [called, line], func() -> Control:
+			return EntryCard.of(Entry.new("tier:" + t, called, line, "The crowd's %s voices, as the episode drew them." % t)),
+			func(c: Control) -> void:
+				(c as EntryCard).name_label.text = called
+				(c as EntryCard).line_label.text = line
+				(c as EntryCard).line_label.visible = not line.is_empty()))
+	_tiers_shown.show_rows(shown)
 	changed.emit()
 
 
@@ -228,7 +234,7 @@ static func middle_of(voices: Array) -> float:
 ## The card's line: who the crowd is, or that the open episode has none.
 static func about_line(voices: Array, tiers: Dictionary, readers: int) -> String:
 	if voices.is_empty():
-		return ("No crowd in the open episode yet: a city's episode writes one (its step Crowd), and a corpus copy said by a crowd "
+		return ("No crowd in the open episode yet: a city's episode writes one (its step Crowd), and a corpus said by a crowd "
 			+ "has one. Its dials wait here for it.")
 	var of := (" of %d" % readers) if readers > 0 else ""
 	return ("%d voices in %d tier%s, each its own reader%s, its own tone and pace, seat and distance, drawn by the episode's "

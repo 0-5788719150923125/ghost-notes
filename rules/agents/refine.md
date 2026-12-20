@@ -1,4 +1,4 @@
-{{! REFINE - a conversation with a writer about one of a note's texts: its words (the Copies card) or its Direction (WriterChat,
+{{! REFINE - a conversation with a writer about one of a note's texts: its words (the Episodes card) or its Direction (WriterChat,
 TextRefine). The author says what to change, turn after turn; the writer changes the text with its tools,
 where the author sees each change land, and says briefly what it did.
 

@@ -4,11 +4,14 @@
 #include "res://shaders/whole_hash.gdshaderinc"
 #include "res://shaders/show_state.gdshaderinc"
 
-// How it goes (Movers.HOWS): 0 travels, 1 rises, 2 turns
+// How it goes (Movers.HOWS): 0 travels, 1 rises, 2 turns, 3 roosts
 uniform int how = 0;
 // The lines travelled, a place every `pace` meters, one after another (world meters)
 uniform sampler2D ways : filter_nearest, repeat_disable;
 uniform float pace = 0.03;
+// How each goes among the others, a line each ([Traffic]): how far, its pace, how far to its right, how fast that changes
+uniform sampler2D others : filter_nearest, repeat_disable;
+uniform float others_every = 0.5;
 uniform float bob = 0.0;      // meters
 uniform float flap = 0.0;     // beats a second
 uniform float flap_deep = 0.6;
@@ -17,6 +20,15 @@ uniform float seconds = 8.0;
 uniform float grow = 2.5;
 uniform vec2 drift = vec2(0.0);
 uniform float rate = 0.1;     // turns a second
+// Of one that roosts: how wide the ground is whose birds go up together, how far they wheel and keep apart (meters), how often and
+// how long (seconds), how many peck at rest, and half its span as made (meters)
+uniform float patch_wide = 0.6;
+uniform float every = 45.0;
+uniform float aloft = 15.0;
+uniform float wheel = 0.2;
+uniform float spread = 0.07;
+uniform float pecks = 0.0;
+uniform float half_span = 0.01;
 uniform float far = 60.0;     // meters past which it is not drawn
 uniform float copy_glow = 1.0;
 // A figure's walk (LivingFigures.Gait): each of its `gait_bones` as three texels a moment, `gait_frames` of them to a cycle, which
@@ -25,6 +37,7 @@ uniform sampler2D gait : filter_nearest, repeat_disable;
 uniform int gait_frames = 0;
 uniform float gait_goes = 1.0;
 uniform float gait_tall = 1.8;
+uniform float gait_from = 0.0;  // how far on in its cycle each is
 #ifdef GHOST
 uniform float how_ghostly = 1.0;
 varying flat float its_own;
@@ -66,6 +79,58 @@ vec3 way_at(float first, float count, float d, bool round) {
 	return mix(texelFetch(ways, ivec2(a % w, a / w), 0).xyz, texelFetch(ways, ivec2((a + 1) % w, (a + 1) / w), 0).xyz, f - i);
 }
 
+float between(float a, float va, float b, float vb, float u) {
+	float u2 = u * u;
+	float u3 = u2 * u;
+	return a * (2.0 * u3 - 3.0 * u2 + 1.0) + va * others_every * (u3 - 2.0 * u2 + u) + b * (3.0 * u2 - 2.0 * u3) + vb * others_every * (u3 - u2);
+}
+
+// Where the one of line `who` is at `t`: how far it has gone, its pace, how far to its right it is, how fast that changes
+vec4 among(int who, float t) {
+	int last = textureSize(others, 0).x - 1;
+	float f = clamp(t / others_every, 0.0, float(last));
+	int i = min(int(f), last - 1);
+	float u = f - float(i);
+	vec4 a = texelFetch(others, ivec2(i, who), 0);
+	vec4 b = texelFetch(others, ivec2(i + 1, who), 0);
+	return vec4(between(a.x, a.y, b.x, b.y, u) + b.y * max(t - float(last) * others_every, 0.0), mix(a.y, b.y, u),
+		between(a.z, a.w, b.z, b.w, u), mix(a.w, b.w, u));
+}
+
+float dice(float a, float b) {
+	return lcell(int(floor(a)), int(floor(b)), 77u);
+}
+
+// Where one that sits at `home` is at `t`, its own number `mine`; `up` is how much it is in the air by then (0 it sits)
+vec3 roosting(vec3 home, float mine, float t, out float up) {
+	vec2 cell = floor(home.xz / patch_wide);
+	float its = dice(cell.x, cell.y);
+	float round_now = t / every + its;
+	float turn = floor(round_now);
+	float which = dice(cell.x + turn * 131.0, cell.y - turn * 57.0);
+	// (the alarm runs through them from one side, each a moment behind the one before)
+	vec2 middle = (cell + 0.5) * patch_wide;
+	float behind = dot(home.xz - middle, vec2(cos(which * 6.283), sin(which * 6.283))) / patch_wide + 0.7 + mine * 0.5;
+	float lasts = min(aloft, every * 0.8);
+	float s = clamp((fract(round_now) * every - behind * 1.1) / lasts, 0.0, 1.0);
+	// up first and then away, home and then down
+	float high = smoothstep(0.0, 0.3, s) * (1.0 - smoothstep(0.66, 1.0, s));
+	float away = smoothstep(0.04, 0.34, s) * (1.0 - smoothstep(0.62, 0.95, s));
+	up = smoothstep(0.0, 0.03, s) * (1.0 - smoothstep(0.965, 1.0, s));
+	float first = which * 6.28318;
+	float hand = which > 0.5 ? 1.0 : -1.0;
+	float gone = first + hand * 6.28318 * (lasts > 18.0 ? 2.0 : 1.0) * s;
+	vec3 at = vec3(middle.x, 0.0, middle.y) + wheel * (vec3(cos(gone), 0.0, sin(gone)) - vec3(cos(first), 0.0, sin(first)));
+	// its own place in the flock, which rolls through it
+	float a = mine * 47.0 + s * 4.0;
+	float b = fract(mine * 13.7) * 2.0 - 1.0;
+	at += spread * pow(fract(mine * 29.3), 0.4) * vec3(cos(a) * sqrt(1.0 - b * b), b * 0.5, sin(a) * sqrt(1.0 - b * b));
+	vec3 p = home;
+	p.xz = mix(home.xz, at.xz, away);
+	p.y += height * high * (0.85 + 0.15 * sin(s * 19.0)) + at.y * away;
+	return p;
+}
+
 void vertex() {
 	float packed = INSTANCE_CUSTOM.x;
 	if (UV.x > 0.5) {
@@ -98,12 +163,27 @@ void vertex() {
 		float first = MODEL_MATRIX[3][0];
 		float d = mod(MODEL_MATRIX[3][1] + speed * t, total);
 		float s = speed < 0.0 ? -1.0 : 1.0;
+		float stepped = d * s;
+		float leans = 0.0;
+		int who = int(MODEL_MATRIX[3][2] + 0.5) - 1;
+		if (who >= 0) {
+			vec4 now = among(who, t);
+			d = mod(MODEL_MATRIX[3][1] + s * now.x, total);
+			stepped = now.x;
+			side += now.z;
+			leans = atan(now.w, max(now.y, 0.004));
+		}
 		float ends = min(0.06, total * 0.15);
 		float there = round ? 1.0 : smoothstep(0.0, ends, d) * smoothstep(0.0, ends, total - d);
 		if (gait_frames > 0) {
-			walked(stood, faced, d * s / (gait_goes * size.y) + mine * 7.0, CUSTOM1, CUSTOM2);
+			walked(stood, faced, stepped / (gait_goes * size.y) + mine * 7.0 + gait_from, CUSTOM1, CUSTOM2);
 		}
 		vec3 v = stood * size * there;
+		if (leans != 0.0) {
+			mat2 turned = mat2(vec2(cos(leans), sin(leans)), vec2(-sin(leans), cos(leans)));
+			v.xz = turned * v.xz;
+			faced.xz = turned * faced.xz;
+		}
 		float beat = sin((t * flap + mine) * 6.28318) * step(0.001, flap) * step(0.0, sin(t * 0.35 + mine * 40.0) + 0.55);
 		v.y += abs(v.x) * beat * flap_deep;
 		// each part of it over its own place on the way, so what is long bends round a bend
@@ -123,6 +203,37 @@ void vertex() {
 		w = at + mat3(MODEL_MATRIX) * VERTEX * big + vec3(drift.x * away, height * life, drift.y * away)
 			+ vec3(sin(t * 0.5 + mine * 31.0), 0.0, cos(t * 0.43 + mine * 17.0)) * height * 0.07 * life;
 		n = mat3(MODEL_MATRIX) * NORMAL;
+	} else if (how == 3) {
+		vec3 home = MODEL_MATRIX[3].xyz;
+		float up;
+		float soon;
+		vec3 p = roosting(home, mine, t, up);
+		vec3 next = roosting(home, mine, t + 0.08, soon);
+		float out_by = max(abs(stood.x) - half_span * 0.08, 0.0);
+		float to_side = sign(stood.x);
+		// folded along its back, the tips to its tail
+		vec3 shut = vec3(to_side * (min(abs(stood.x), half_span * 0.08) + out_by * 0.05), stood.y - out_by * 0.03,
+			stood.z * (1.0 - 0.45 * smoothstep(0.0, half_span * 0.3, out_by)) - out_by * 0.28);
+		vec3 open = stood;
+		open.y += out_by * sin((t * flap * (0.9 + 0.2 * mine) + mine) * 6.28318) * 0.75;
+		vec3 v = mix(shut, open, up);
+		vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+		// at rest it looks about, or pecks
+		float beat = t * 0.45 + mine * 31.0;
+		float looks = mix(dice(floor(beat), mine * 997.0), dice(floor(beat) + 1.0, mine * 997.0), smoothstep(0.82, 1.0, fract(beat)));
+		float turned = (looks - 0.5) * 2.2;
+		vec3 sat = mat3(MODEL_MATRIX) * vec3(sin(turned), 0.0, cos(turned));
+		vec3 going = next - p;
+		vec3 fwd = normalize(mix(normalize(vec3(sat.x, 0.0, sat.z) + vec3(1e-6)), normalize(going + vec3(1e-6, 0.0, 0.0)), up));
+		fwd.y *= 0.6;
+		float dips = step(fract(mine * 5.3), pecks) * smoothstep(0.25, 0.6, sin(t * 2.6 + mine * 60.0)) * (1.0 - up);
+		// (it sits with its breast up, and tips over to peck)
+		fwd = normalize(fwd + vec3(0.0, (0.55 - dips * 1.4) * (1.0 - up), 0.0));
+		vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
+		vec3 over = cross(fwd, x);
+		v *= size;
+		w = p + x * v.x + over * v.y + fwd * v.z;
+		n = x * faced.x + over * faced.y + fwd * faced.z;
 	} else {
 		float a = t * rate * 6.28318 * (mine < 0.5 ? 0.8 + mine * 0.4 : 1.0 + mine * 0.2) + mine * 6.28318;
 		mat2 m = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));

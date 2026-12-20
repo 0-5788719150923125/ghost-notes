@@ -18,6 +18,10 @@ class_name PanelDeck
 ## taller than the view ([method reveal]); a chip's press does the same ([method Card.reveal]). A card
 ## never folds. The fan: pointing at a bar in a pile spreads the pile there, so the whole bar shows.
 ##
+## A card comes softly, with its bar ([method _bring]): it is clear until it has stopped growing, and every one above it has, so
+## nothing seen is pushed about while a panel is being put up; then they fade in, in order. [constant COMES_MOST] is the longest
+## one keeps the rest waiting.
+##
 ## A view at the end stays there: what grows while the view is at the end of the scroll keeps it at the
 ## end ([method _on_length]), and a turn of the wheel lets go. A panel that fits is at its end only
 ## trivially, so it follows its last card alone. A card in view above the last one growing is what is
@@ -35,6 +39,11 @@ const BAR := 30.0
 const GLIDE := 0.22
 ## How quickly a pile fans, per second.
 const FAN := 18.0
+## How long a card is to keep its height before it is shown, the longest it is waited for, and how long it takes to come
+## (seconds).
+const COMES_STILL := 0.1
+const COMES_MOST := 0.7
+const COMES := 0.22
 ## How near the end of the scroll counts as at it, px.
 const AT_END := 1.0
 
@@ -45,6 +54,7 @@ var _clip: Control                  # the bars' layer: exactly over the scroll v
 var _glider: Tween
 var _sides := {}                    # Card -> -1 in the top pile, 1 in the bottom one, 0 where it is
 var _lift := {}                     # Card -> how far the fan has moved its bar
+var _coming := {}                   # Card, by id -> [seconds looked at, seconds at this height, the height, frames at it]
 var _above := 0.0                   # how far down the top pile covers what scrolls
 var _below := 0.0                   # ...and where the bottom one begins
 var _at_end := true                 # whether the view stands at the end of what scrolls
@@ -77,6 +87,45 @@ func adopt(card: Card) -> void:
 	card.reveal_asked.connect(reveal.bind(card))
 	card.part_asked.connect(_reveal_part)
 	card.visibility_changed.connect(_place)
+	_coming[card.get_instance_id()] = [0.0, 0.0, -1.0, 0]
+	card.modulate.a = 0.0
+	bar.modulate.a = 0.0
+
+
+## Whether [param c] is on a card that is still to come.
+func is_coming(c: Control) -> bool:
+	if _coming.is_empty():
+		return false
+	var n: Node = c
+	while n != null and n != _body:
+		if _coming.has(n.get_instance_id()):
+			return true
+		n = n.get_parent()
+	return false
+
+
+# The cards still to come, top to bottom: those that stand, with all above them, are shown.
+func _bring(delta: float) -> void:
+	var clear := true
+	for card: Card in cards():
+		var how: Array = _coming.get(card.get_instance_id(), [])
+		if how.is_empty():
+			continue
+		var tall := card.get_combined_minimum_size().y
+		how[0] += delta
+		if is_equal_approx(tall, float(how[2])):
+			how[1] += delta
+			how[3] += 1
+		else:
+			how[1] = 0.0
+			how[2] = tall
+			how[3] = 0
+		clear = clear and (float(how[0]) >= COMES_MOST or (float(how[1]) >= COMES_STILL and int(how[3]) >= 2))
+		if clear:
+			_coming.erase(card.get_instance_id())
+			for c: Control in [card, card.head]:
+				c.modulate.a = 1.0
+				Comings.fade(c, COMES)
 
 
 func _ready() -> void:
@@ -98,6 +147,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if is_visible_in_tree():
+		if not _coming.is_empty():
+			_bring(delta)
 		_place(delta)
 
 

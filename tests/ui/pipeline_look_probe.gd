@@ -7,7 +7,7 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/ui/pipeline_look_probe.gd 60 [--out=<dir>]
 ##
-## Writes `top.png` (scrolled to the top, its piles), `middle.png` (a pile at each end), `list.png` (the Pipeline's own list),
+## Writes `top.png` (scrolled to the top, its piles), `middle.png` (a pile at each end), `list.png` (the Pipeline's own list), `working.png` (its head, a step at work),
 ## `fanned.png` (the pointer on a bar in a pile) and `small.png` (a 720-tall window) under the out folder, and the panel's numbers
 ## to the log.
 
@@ -68,6 +68,14 @@ func _ready() -> void:
 	await _shot("middle")
 	bar.value = bar.max_value
 	await _shot("list")
+	bar.value = _pipe.card.position.y - 260.0
+	await _shot("working")
+	for k: String in ["say:2", "image:card:2"]:
+		var r: Dictionary = _pipe.row(k)
+		if not r.is_empty():
+			(r["entry"] as EntryCard).open = true
+			(r["entry"] as EntryCard).toggled.emit(true)
+	await _shot("opened")
 	bar.value = 0.0
 	await _shot("fanned", _ed._panel.cards()[_ed._panel.cards().size() - 3])
 	get_tree().root.size = Vector2i(1280, 720)

@@ -19,6 +19,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - a turn that dissolves ([method CirclingPart.seen]) is its own shot from the start, the shot before laid over it fading - half
 ##   of it half way, none at its end; one through black shows the shot before going dark to black half way, then its own coming
 ##   out of it, clear at its end (control: a cut lays nothing over it and nothing goes dark).
+## - one that flies goes from the one shot to the other with no jump, round what both look at and past the towers between ([method
+##   CirclingPart.flown]; control: the same towers are met where it is not told of them), and is there before the change after
+##   it begins, however long it is told to take.
 ## - a story that moves ([method Cameras.story_turns]) takes a turn there over another part of the place, and over the same part
 ##   when it comes back; it is come to about as its people speak, however long the camera before takes over a drawn turn, and
 ##   never slower than that camera (control: one that stays put is seen by the very turns and shots it was without, to the frame).
@@ -35,6 +38,7 @@ func _init() -> void:
 	_district()
 	_street()
 	_turned()
+	_flown()
 	_story()
 	print("circling_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -230,6 +234,65 @@ func _turned() -> void:
 		1, 3, BOX, []).eye) and coming.black > 0.0 and CirclingPart.seen(54.0, dark, 100.0, 3, BOX, dark_takes).black == 0.0,
 		"through black: the shot before going dark, black half way, its own coming out of it, clear at the end")
 
+
+
+func _flown() -> void:
+	var at := Vector3(0.0, 1.0, 0.0)
+	var way := func(from: float, a: Vector3, b: Vector3, look: Vector3) -> Dictionary:
+		var line := PackedVector3Array()
+		for i in Passes.PLACES + 1:
+			line.append(a.lerp(b, float(i) / Passes.PLACES))
+		return {"sort": "pass", "line": line, "look": look, "from": from, "drawn": 0.0, "transition": "fly", "glide": 4.0,
+			"ahead": 60.0, "lens": 50.0, "miniature": 0.0}
+	var list := [way.call(0.0, Vector3(-6.0, 1.5, 2.0), Vector3(-6.0, 2.0, -1.0), at),
+		way.call(0.5, Vector3(4.0, 1.2, -2.0), Vector3(3.0, 1.2, -3.0), at)]
+	var starts := Cameras.turn_starts(list, 100.0, 3)
+	var takes := CirclingPart.taken(list, 3, BOX, [])
+	CirclingPart.timed(takes, starts, 100.0)
+	CirclingPart.flown(takes, starts, BOX)
+	var eye := func(t: float) -> EyeShot: return CirclingPart.seen(t, list, 100.0, 3, BOX, takes, 2.6, starts).shot
+	var most := 0.0
+	var near := INF
+	var held := true
+	for i in range(1, 181):
+		var s: EyeShot = eye.call(49.0 + i / 30.0)
+		var was: EyeShot = eye.call(49.0 + (i - 1) / 30.0)
+		most = maxf(most, s.eye.distance_to(was.eye))
+		near = minf(near, s.eye.distance_to(at))
+		held = held and s.at.is_equal_approx(at)
+	_ok(most < 0.35 and held and near > 4.0, "flying it never jumps, round what both look at (%.3f m a frame at most, %.2f m off)"
+		% [most, near])
+	# (a tower on the way round)
+	var mid: EyeShot = eye.call(52.0)
+	var low := PackedVector3Array([Vector3(mid.eye.x - 0.2, 0.0, mid.eye.z - 0.2)])
+	var high := PackedVector3Array([Vector3(mid.eye.x + 0.2, 3.0, mid.eye.z + 0.2)])
+	var sky := Skyline.of(low, high, AABB(Vector3(-7.0, 0.0, -7.0), Vector3(14.0, 3.0, 14.0)), 0.0)
+	var tower := AABB(low[0], high[0] - low[0])
+	var met := func() -> int:
+		var n := 0
+		for i in 121:
+			n += int(tower.has_point((eye.call(50.0 + i / 30.0) as EyeShot).eye))
+		return n
+	var blind: int = met.call()
+	CirclingPart.flown(takes, starts, BOX, 2.6, false, null, sky)
+	var left: int = met.call()
+	_ok(left == 0 and takes[0].flight.arc != Vector3.ZERO, "a tower between is gone over or round (%d frames in it, bent by %s)"
+		% [left, takes[0].flight.arc])
+	_ok(blind > 0, "control: not told of it, it goes through (%d frames)" % blind)
+	# (a turn shorter than the one before it takes to hand over)
+	var quick := [list[0], (list[1] as Dictionary).merged({"from": 0.5}, true),
+		way.call(0.52, Vector3(0.0, 4.0, 5.0), Vector3(1.0, 4.0, 5.0), at)]
+	var at_once := Cameras.turn_starts(quick, 100.0, 3)
+	var cut: Array[CirclingPart.Taken] = CirclingPart.taken(quick, 3, BOX, [])
+	var jump := func() -> float:
+		return (CirclingPart.seen(51.999, quick, 100.0, 3, BOX, cut, 2.6, at_once).shot.eye).distance_to(
+			CirclingPart.seen(52.001, quick, 100.0, 3, BOX, cut, 2.6, at_once).shot.eye)
+	var before: float = jump.call()
+	CirclingPart.timed(cut, at_once, 100.0)
+	CirclingPart.flown(cut, at_once, BOX)
+	_ok(float(jump.call()) < 0.05 and before > 1.0,
+		"it is there before the next change begins (control: cut off, it jumps %.1f m)"
+		% before)
 
 
 func _story() -> void:

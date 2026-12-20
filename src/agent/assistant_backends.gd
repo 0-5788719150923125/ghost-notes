@@ -138,51 +138,51 @@ static func recover_session(key: String, text: String) -> String:
 	return ""
 
 
-## One event -> a short "what is it doing now" line, or "" for events not worth showing.
-static func describe(key: String, evt: Dictionary) -> String:
-	match key:
-		"codex_cli":
-			var t := String(evt.get("type", ""))
-			if t != "item.started" and t != "item.completed":
-				return ""
-			var item: Dictionary = evt.get("item", {})
-			match String(item.get("type", "")):
-				"command_execution":
-					return "shell  " + _clip(String(item.get("command", "")), 55)
-				"agent_message":
-					var s := String(item.get("text", "")).strip_edges()
-					return _clip(s, 70) if not s.is_empty() else ""
-				"file_change":
-					return "edit  " + _clip(_file_change_paths(item), 55)
-				"reasoning":
-					return "thinking…"
-				"error":
-					return "⚠ " + _clip(String(item.get("message", "")), 65)
-				"":
-					return ""
-				var other:
-					return String(other)
-			return ""
-		_:
-			if String(evt.get("type", "")) != "assistant":
-				return ""
-			var blocks: Array = (evt.get("message", {}) as Dictionary).get("content", [])
-			for b: Dictionary in blocks:
-				if String(b.get("type", "")) == "tool_use":
-					var input: Dictionary = b.get("input", {})
-					var hint := ""
-					for k: Variant in ["file_path", "command", "pattern", "path", "prompt"]:
-						if input.has(k):
-							hint = String(input[k])
-							break
-					hint = _clip(hint, 55)
-					return "%s  %s" % [String(b.get("name", "tool")), hint] if hint != "" else String(b.get("name", "tool"))
-			for b: Dictionary in blocks:
-				if String(b.get("type", "")) == "text":
-					var t := String(b.get("text", "")).strip_edges()
-					if t != "":
-						return _clip(t, 70)
-			return "thinking…"
+## What event [param evt] says was said or done, in order, for an [AgentLog]: rows of `{kind, text}`, the kind "said" (the agent's
+## own words, whole), "answered" (what it called has come back) or one of [constant AgentLog.KINDS], with its `name` and `raw`
+## ([method AgentLog.act]). `aside` on what an agent it handed work to did.
+static func steps(key: String, evt: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var type := String(evt.get("type", ""))
+	if key == "codex_cli":
+		var item: Dictionary = evt["item"] if evt.get("item") is Dictionary else {}
+		match "%s %s" % [type, item.get("type", "")]:
+			"item.started command_execution":
+				out.append(AgentLog.command(String(item.get("command", ""))))
+			"item.completed command_execution":
+				out.append({"kind": "answered", "text": ""})
+			"item.completed agent_message":
+				_said(out, String(item.get("text", "")))
+			"item.completed file_change":
+				for f: String in _file_change_paths(item):
+					out.append(AgentLog.act("Edit", {"file_path": f}))
+					out.append({"kind": "answered", "text": ""})
+			"item.completed error":
+				_said(out, "⚠ " + String(item.get("message", "")))
+		return out
+	if type == "user":
+		out.append({"kind": "answered", "text": ""})
+	if type != "assistant" or not evt.get("message") is Dictionary:
+		return out
+	var aside := evt.get("parent_tool_use_id") is String
+	for b: Variant in (evt["message"] as Dictionary).get("content", []):
+		if not b is Dictionary:
+			continue
+		match String((b as Dictionary).get("type", "")):
+			"text":
+				_said(out, String((b as Dictionary).get("text", "")))
+			"tool_use":
+				var input: Variant = (b as Dictionary).get("input")
+				out.append(AgentLog.act(String((b as Dictionary).get("name", "a tool")), input if input is Dictionary else {}))
+	if aside:
+		for s in out:
+			s["aside"] = true
+	return out
+
+
+static func _said(out: Array[Dictionary], text: String) -> void:
+	if not text.strip_edges().is_empty():
+		out.append({"kind": "said", "text": text.strip_edges()})
 
 
 ## The outcome of a finished run, from every event it wrote: `{ok, response, session, cost_usd, usage}`;
@@ -295,20 +295,16 @@ static func json_object(line: String) -> Variant:
 	return json.data
 
 
-static func _clip(s: String, n: int) -> String:
-	return s.substr(0, n) + "…" if s.length() > n else s
-
-
 static func _k(n: int) -> String:
 	return ("%.1fk" % (n / 1000.0)) if n >= 1000 else str(n)
 
 
-static func _file_change_paths(item: Dictionary) -> String:
+static func _file_change_paths(item: Dictionary) -> PackedStringArray:
 	var paths := PackedStringArray()
 	for c: Variant in item.get("changes", []):
 		if c is Dictionary:
-			paths.append(String((c as Dictionary).get("path", "")).get_file())
-	return ", ".join(paths)
+			paths.append(String((c as Dictionary).get("path", "")))
+	return paths
 
 
 # --- which assistant runs ------------------------------------------------------------------------

@@ -1,0 +1,3 @@
+{"does": "grow", "label": "Flowers open",
+	"blurb": "Flowers open one here and one there, more and more of them as the show goes on.", "during": [0.1, 0.9],
+	"takes": 0.03, "climbs": 0.15}

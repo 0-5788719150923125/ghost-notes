@@ -56,6 +56,8 @@ void vertex() {
 	float until = (sort < 0.5 ? fades.x : sort < 1.5 ? fades.y : sort < 2.5 ? fades.z : fades.w) * max(length(along), 0.01);
 	strength = clamp(thick / wide, 0.0, 1.0) * (1.0 - smoothstep(until * 0.55, until, far));
 	strength *= smoothstep(0.03, 0.08, strength);
+	// (one right at the eye is a bar across the picture: it goes as it nears)
+	strength *= smoothstep(50.0, 160.0, far / max(thick, 1e-6));
 	vec3 side = cross(normalize(ways), normalize(CAMERA_POSITION_WORLD - p));
 	side = dot(side, side) > 1e-8 ? normalize(side) : east;
 	p += side * (UV.y - 0.5) * wide;

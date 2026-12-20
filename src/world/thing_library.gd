@@ -32,7 +32,7 @@ class_name ThingLibrary
 
 const SHELF := "things"
 ## What a thing keeps when it is kept: what it is, never where it stood or why.
-const OWN := ["name", "parts", "scale", "holds", "bridge"]
+const OWN := ["name", "parts", "scale", "holds", "bridge", "legs"]
 ## The most props a search answers with ([method search]).
 const FOUND := 6
 ## The longest line saying what a prop is.
@@ -311,8 +311,8 @@ static var _units_heard := {}
 static var _units_lock := Mutex.new()
 
 
-## What one centimeter of the prop, or the version of one, whose hash is [param h] truly is, in meters: [constant LIFE] for one that
-## says nothing or is neither kept nor heard of ([method hear_unit]).
+## What one centimeter of the prop, or the version of one, whose hash is [param h] truly is, in meters: [constant LIFE] for one
+## that says nothing or is neither kept nor heard of ([method hear_unit]).
 static func unit_of(h: String) -> float:
 	var all := shelf.entries()
 	_units_lock.lock()
@@ -328,8 +328,8 @@ static func unit_of(h: String) -> float:
 	return out
 
 
-## Prop [param e] (as [method sanitized] hands one), kept on no shelf - one shipped with the app - heard of for what its centimeters
-## truly are.
+## Prop [param e] (as [method sanitized] hands one), kept on no shelf - one shipped with the app - heard of for what its
+## centimeters truly are.
 static func hear_unit(e: Dictionary) -> void:
 	if e.has("hash") and _unit(e) > 0.0:
 		_units_lock.lock()
@@ -343,8 +343,8 @@ static func size_said(h: String, drawn: String) -> String:
 	return Measure.sides(drawn, unit_of(h))
 
 
-## Version [param h] (its hash) of the prop kept as [param name] said to be [param unit] meters in life a centimeter of it: "" done,
-## else why not.
+## Version [param h] (its hash) of the prop kept as [param name] said to be [param unit] meters in life a centimeter of it: ""
+## done, else why not.
 static func say_unit(name: String, h: String, unit: float) -> String:
 	var e := read(name)
 	var vs := versions_of(e)

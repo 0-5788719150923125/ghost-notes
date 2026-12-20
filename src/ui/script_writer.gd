@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name ScriptWriter
 
-## ScriptWriter - where a note's words are written: the Copies card on its panel, and an editor window it
+## ScriptWriter - where a note's words are written: the Episodes card on its panel, and an editor window it
 ## opens. A show's Brief keeps its own words ([constant WORDING]).
 ##
 ## The panel holds a card - a row of buttons, then an entry for each of the note's copies ([CopiesList], [NoteCopies]), its own
@@ -418,7 +418,7 @@ func toggle_refine(button: BaseButton = null) -> void:
 
 func _made_refine() -> TextRefine:
 	if _refine == null or not is_instance_valid(_refine):
-		_refine = TextRefine.new(chat(), _wording("window", "Copies"))
+		_refine = TextRefine.new(chat(), _wording("window", "Episodes"))
 		add_child(_refine)
 	return _refine
 
@@ -468,7 +468,7 @@ func _past() -> Array:
 
 func _build_window(section: String, blocks: PackedStringArray) -> void:
 	_window = Window.new()
-	_window.title = _wording("window", "Copies")
+	_window.title = _wording("window", "Episodes")
 	_window.visible = false
 	_window.transient = true
 	_window.min_size = Vector2i(760, 440)
@@ -567,10 +567,10 @@ func _refresh() -> void:
 		return
 	var text := text_edit.text
 	var source := doc.doc_path().get_file() if doc.is_sync() \
-		else "Unsaved %s" % _wording("window", "Copies").to_lower()
+		else "Unsaved %s" % _wording("window", "Episodes").to_lower()
 	copies.own.set_file(doc.doc_path() if doc.is_sync() else "")
-	_window.title = "%s - %s" % [_wording("window", "Copies"), source]
-	_tabs.set_tab_title(0, source.get_basename() if doc.is_sync() else _wording("window", "Copies"))
+	_window.title = "%s - %s" % [_wording("window", "Episodes"), source]
+	_tabs.set_tab_title(0, source.get_basename() if doc.is_sync() else _wording("window", "Episodes"))
 	_names.refresh()
 	var spoken := Manuscript.unspoken(text)
 	CopiesList.mark(copies.own, "brief" if _mode == "table" else "script", _wording("window", "Script").to_lower())

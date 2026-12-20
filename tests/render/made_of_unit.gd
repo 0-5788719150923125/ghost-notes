@@ -54,6 +54,23 @@ func _init() -> void:
 	var as_is: PackedFloat32Array = turned.surface_get_arrays(0)[Mesh.ARRAY_TANGENT]
 	_ok(MadeOf.as_held(with)[Mesh.ARRAY_TANGENT] == as_is, "tangents given are as the server has them")
 	_ok(t != as_is, "control: as they were made they are not")
+	var bones := PackedInt32Array()
+	var much := PackedFloat32Array()
+	for i in v.size():
+		var a := rng.randf()
+		bones.append_array([i % 7, i % 5, 0, 0])
+		much.append_array([a, 1.0 - a, 0.0, 0.0])
+	var worn := arrays.duplicate()
+	worn[Mesh.ARRAY_BONES] = bones
+	worn[Mesh.ARRAY_WEIGHTS] = much
+	other.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, worn)
+	MadeOf.tell_surface(other, 1, worn)
+	asked = MadeOf.asked
+	var second := MadeOf.arrays(other, 1)
+	_ok(MadeOf.asked == asked and MadeOf.of(other) == null, "a surface told by itself is not asked for")
+	var theirs := other.surface_get_arrays(1)
+	for k in Mesh.ARRAY_MAX:
+		_ok(second[k] == theirs[k], "array %d of a figure's surface is as the server has it" % k)
 	MadeOf.end()
 	_ok(MadeOf.of(mesh) == null, "let go with the build")
 	quit(1 if _fails > 0 else 0)

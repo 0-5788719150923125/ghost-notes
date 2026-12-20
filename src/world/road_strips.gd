@@ -34,6 +34,8 @@ const SCHEMA := {"type": "record", "blurb": "Whole roads modeled along the stree
 	"kerb": {"type": "centimeters", "max": 2.0, "default": 0.12, "blurb": "How high the pavement stands over the road (m)."},
 	"stone": {"type": "centimeters", "max": 5.0, "default": 0.32,
 		"blurb": "How long one paving stone is (m; 0: smooth, as tarmac is)."},
+	"rough": {"type": "fraction", "default": 0.0,
+		"blurb": "How rough they are: 0 laid in courses and kept, 0.5 worn to rock and rubble with ruts in it, 1 hardly more than broken rock, its lines long gone."},
 	"reach": {"type": "centimeters", "min": 10.0, "max": 6000.0, "default": 1200.0,
 		"blurb": "How far out from the middle they are modeled (m)."},
 	"color": {"type": "color", "default": "#6d675f", "blurb": "The paving's color."},
@@ -163,7 +165,7 @@ static func built(spec: Dictionary, placed: Array[Distribution.Placed], courses:
 	mat.shader = SHADER
 	for k: String in ["color", "edge_color", "mark_color"]:
 		mat.set_shader_parameter(k, Color.html(String(spec[k])))
-	for k: String in ["lane", "park", "stone", "marks"]:
+	for k: String in ["lane", "park", "stone", "marks", "rough"]:
 		mat.set_shader_parameter(k, float(spec[k]))
 	# (a square is another road's ground to every road that comes into it)
 	var lines: Array[PackedVector2Array] = []

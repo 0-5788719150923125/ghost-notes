@@ -13,7 +13,7 @@ extends "res://tests/check_case.gd"
 ## answered, no file goes: the step is made again over what stands, and what was made from it goes stale
 ## (the control: invalidate, which moves them a version back, out of place). A made row carries a lock, and locked it is kept.
 ## Generate includes stale unlocked outputs even when every file exists; Script's lock remains available without a ⟳. An unused
-## optional Voice recording leaves a completed 15-step tally at 15/15; requested and saved recordings count normally. A take being
+## optional Voice recording leaves a completed 15-step tally at 15; requested and saved recordings count normally. A take being
 ## said is its episode's alone: left, the episode stops it (the control: opened again, it goes on), a take still stopping for
 ## another is not this one's, Stop stops this episode's take and holds it back (the control: another's take is not busy), and a
 ## take is never kept into an episode thrown away while it was said. What it takes with it is
@@ -316,20 +316,20 @@ func _optional_voice() -> void:
 	var voice: PipelineRow = (_show.call("pipeline") as MadeSteps).row_of("take")
 	section.listed = completed + [voice]
 	counter.call("refresh")
-	_ok((counter.get("_tally") as Label).text.ends_with("15/15") and voice.said.contains("on its own")
+	_ok(String(counter.call(&"tally")) == "15" and voice.said.contains("on its own")
 		and not bool((_show.get("take") as Object).call(&"busy")),
-		"a Voice recording not yet said leaves a completed pipeline at 15/15, and a test never says it on its own")
+		"a Voice recording not yet said leaves a completed pipeline at 15 made, and a test never says it on its own")
 	_ok(not voice.open and (counter.call("row", "take") as Dictionary)["redo"].disabled,
 		"without a ready voice, the recording action is unavailable even when Script exists")
 	(_show.get("take") as Object).set("_saying", _ep.dir)
 	section.listed = completed + [(_show.call("pipeline") as MadeSteps).row_of("take")]
 	counter.call("refresh")
-	_ok((counter.get("_tally") as Label).text.ends_with("15/16"),
+	_ok(String(counter.call(&"tally")) == "15/1",
 		"the control: a recording explicitly being made counts as work in progress")
 	(_show.get("take") as Object).set("_saying", _ep.dir + "_another")
 	section.listed = completed + [(_show.call("pipeline") as MadeSteps).row_of("take")]
 	counter.call("refresh")
-	_ok((counter.get("_tally") as Label).text.ends_with("15/15"),
+	_ok(String(counter.call(&"tally")) == "15",
 		"a take still stopping for an episode left is not this episode's")
 	# ...left: the take being said of it is stopped (the control: opening the episode it is of stops nothing)
 	(_show.get("take") as Object).set("_stop", {})
@@ -376,12 +376,12 @@ func _optional_voice() -> void:
 	_ok(_ep.keep_take(scratch).is_empty(), "a saved recording is kept in the test's episode")
 	section.listed = completed + [(_show.call("pipeline") as MadeSteps).row_of("take")]
 	counter.call("refresh")
-	_ok((counter.get("_tally") as Label).text.ends_with("16/16"),
+	_ok(String(counter.call(&"tally")) == "16",
 		"the control: a matching saved Voice recording counts as completed")
 	_ep.write_text("script", _ep.read_text("script") + " A changed script.")
 	section.listed = completed + [(_show.call("pipeline") as MadeSteps).row_of("take")]
 	counter.call("refresh")
-	_ok((counter.get("_tally") as Label).text.ends_with("15/16"),
+	_ok(String(counter.call(&"tally")) == "15/1",
 		"the control: a saved recording made stale by changed words remains visible as stale work")
 	counter.free()
 

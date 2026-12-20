@@ -7,6 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   high there as round it), dry though it lies under the land's water.
 ## - Aboard, the land is the piece's turf, as high over the land as it says.
 ## - Nothing is stood across its rim or a shelf's edge; places laid on its shelves each have one under them, facing its middle.
+## - A crater of one shelf is a sheer wall, its places' storeys straight over one another at its foot (control: the crater in
+##   shelves leans, its highest places far outside its lowest).
 ## - A grown town with its heart outside keeps out of it, one with its heart on its floor keeps in (control: the land with none,
 ##   whose town crosses the same ground).
 ## - The land's own mesh has no face over it, and its crater's and its piece's close on it.
@@ -71,6 +73,20 @@ func _stood(land: Landform) -> void:
 			faces += 1
 	_ok(pts.count() > 200 and held > pts.count() * 0.97 and faces == pts.count(),
 		"%d places on its shelves, %d with a shelf under all of them" % [pts.count(), held])
+	var sheer := TornLand.of(TornLand.sanitize(TORN.merged({"floor": 0.8, "steps": 1, "ragged": 0}, true)), 3,
+		func(_x: float, _z: float) -> float: return 0.0)
+	var faced := Layouts.shelves({"spacing": 9.0, "lane": 3.0, "deep": 8.0, "storeys": 5}, sheer)
+	var storey := faced.named("storey")
+	var over := faced.count() % 5 == 0
+	for i in faced.count():
+		over = over and int(storey[i]) == i % 5 and faced.at[i] == faced.at[i - i % 5]
+	var lean := func(p: Layouts.Points, middle: Vector2) -> float:
+		var far := Array(p.at).map(func(v: Vector2) -> float: return v.distance_to(middle))
+		return float(far.max()) - float(far.min())
+	var foot := sheer.level_at(sheer.middle.x + 195.0, sheer.middle.y)
+	_ok(over and faced.count() > 200 and float(lean.call(faced, sheer.middle)) < 0.1 and is_equal_approx(foot, -120.0),
+		"a sheer wall: five storeys of places straight over one another, its foot %.0f cm down 5 cm inside its rim" % -foot)
+	_ok(float(lean.call(pts, t.middle)) > 50.0, "THE CONTROL: in shelves, the cells lean out as they go up")
 
 
 func _towns(land: Landform, whole: Landform) -> void:
@@ -109,11 +125,45 @@ func _drawn(land: Landform) -> void:
 	_ok(meshes.size() == 3 and absf(hole.position.y + 1.2) < 0.02 and absf(hole.end.y) < 0.02,
 		"its crater runs from its floor up to the land %s" % hole)
 	var under := (meshes[2] as Mesh).get_aabb()
-	_ok(under.end.y < 0.61 and under.position.y > -0.4 and under.size.y > 0.4, "its earth and its roots hang under its piece %s"
+	_ok(under.end.y < 0.61 and under.position.y > -1.2 and under.size.y > 0.4, "its earth and its roots hang under its piece %s"
 		% under)
+	_rooted(meshes[2], t)
 	for k in 3:
 		var arrays := (meshes[k] as Mesh).surface_get_arrays(0)
 		var ok := true
 		for n: Vector3 in arrays[Mesh.ARRAY_NORMAL]:
 			ok = ok and n.is_finite()
 		_ok(ok, "its light is sound")
+
+
+# Its roots hang out of the middle of it, half as far again there as at the tangle's side (control: its stone is as wide as it
+# is).
+func _rooted(under: ArrayMesh, t: TornLand) -> void:
+	var arrays := under.surface_get_arrays(0)
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var what: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var wide := float(t.spec["piece"]) * 0.005
+	var lowest := INF
+	for i in at.size():
+		if what[i].g < 0.5:
+			lowest = minf(lowest, at[i].y)
+	var hang := 0
+	var close := 0
+	var mid := 0.0
+	var side := 0.0
+	var stone := 0
+	for i in at.size():
+		var out := Vector2(at[i].x - t.middle.x * 0.01, at[i].z - t.middle.y * 0.01).length() / wide
+		if what[i].g < 0.5:
+			stone += 1 if out > 0.5 else 0
+			continue
+		if at[i].y < lowest:
+			hang += 1
+			close += 1 if out < 0.35 else 0
+			if out < 0.06:
+				mid = maxf(mid, lowest - at[i].y)
+			elif out > 0.16 and out < 0.3:
+				side = maxf(side, lowest - at[i].y)
+	_ok(hang > 200 and close > hang * 0.9, "its roots hang from its middle (%d of %d points under the stone)" % [close, hang])
+	_ok(mid > side * 1.15, "...farthest in the middle (%.3f m, %.3f at the side)" % [mid, side])
+	_ok(stone > 200, "control: its stone goes out to its edge")

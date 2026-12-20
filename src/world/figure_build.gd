@@ -724,6 +724,7 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 			shapes.append(sa)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, {},
 		Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	MadeOf.tell_surface(mesh, 0, arrays)
 	var mi := MeshInstance3D.new()
 	mi.name = String(part.get("name", p.get("name", "piece")))
 	mi.mesh = mesh
@@ -794,16 +795,11 @@ static func _parts(p: Dictionary, rest: Dictionary, sk: Skeleton3D, skin: Skin, 
 				var mi: MeshInstance3D
 				if not joint.is_empty() and sk.find_bone(joint) >= 0:
 					var m_meters := _meters(mesh)
-					mi = _part(part_name, m_meters, joint, sk, skin, ink, not bool(one[4]))
-					var pm := mi.get_surface_override_material(0) as ShaderMaterial
 					var colored := mesh.get("colors") is PackedColorArray
 					if colored:
-						var am := mi.mesh as ArrayMesh
-						var arrays := am.surface_get_arrays(0)
-						arrays[Mesh.ARRAY_COLOR] = mesh["colors"]
-						am.clear_surfaces()
-						am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
-							Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+						m_meters["colors"] = mesh["colors"]
+					mi = _part(part_name, m_meters, joint, sk, skin, ink, not bool(one[4]))
+					var pm := mi.get_surface_override_material(0) as ShaderMaterial
 					pm.set_shader_parameter("color", Color.WHITE if colored else one[3] as Color)
 					pm.set_shader_parameter("tinted", colored)
 				else:
@@ -1155,7 +1151,7 @@ static func _surface_made(p: Dictionary) -> Array:
 			t = (up as Node3D).transform * t
 			up = up.get_parent()
 		for s in mi.mesh.get_surface_count():
-			var arr := mi.mesh.surface_get_arrays(s)
+			var arr := MadeOf.arrays(mi.mesh, s)
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			var idx: Variant = arr[Mesh.ARRAY_INDEX]
@@ -1307,6 +1303,7 @@ static func _part(name: String, made: Dictionary, joint: String, sk: Skeleton3D,
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
 		Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	MadeOf.tell_surface(mesh, 0, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = load(CEL)
 	mat.set_shader_parameter("color", Color.WHITE)

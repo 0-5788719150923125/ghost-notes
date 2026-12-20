@@ -19,7 +19,7 @@ The Upload card: whether an export goes up, where to (YouTube, TikTok or both, `
 
 The title, description and tags are shared: YouTube takes them as they are, TikTok as one caption with the tags as hashtags (`TikTok.caption`). WHAT IS SET MOST IS HIGHEST, where the card opens, and what grows is last: under the title, a group per target while it is picked - YouTube's (the rest of this header) and TikTok's (tiktok_rows.gd), each with its sign-in - then the description and the tags. A target that cannot take an upload yet (TikTok not signed in, a post's privacy not picked) is said under the title and refused before the export renders (`why_not_targets`). An old block names no targets: YouTube.
 
-The title is a template (`Macros.line`) of the macros in `Macros.ROWS`, so one note makes many videos; the description takes them too, as prose (`Macros.fill`). Its names are the Copies card's: every panel that shows this card binds it to its Copies card (`name_from`), which shows every field a macro names (`Macros.fields`), and the card reads %title%, %episode%, %author% and %book% from there. A panel adds only what it alone knows (`values`: a show's own name, its episode's seed), and what it hands with an export (the episode rendered) is laid over the note's names. The card claims only what the note fills: the title box's tooltip names only those macros, and a title naming one the note does not fill is said under it and does not go up, the export refusing before it renders (`why_not`). The rest of an upload only the panel knows (a show's description and tags, its thumbnail's moment) comes through `extra`, a slot under the card's rows, and `meta`.
+The title is a template (`Macros.line`) of the macros in `Macros.ROWS`, so one note makes many videos; the description takes them too, as prose (`Macros.fill`). Its names are the Episodes card's: every panel that shows this card binds it to its Episodes card (`name_from`), which shows every field a macro names (`Macros.fields`), and the card reads %title%, %episode%, %author% and %book% from there. A panel adds only what it alone knows (`values`: a show's own name, its episode's seed), and what it hands with an export (the episode rendered) is laid over the note's names. The card claims only what the note fills: the title box's tooltip names only those macros, and a title naming one the note does not fill is said under it and does not go up, the export refusing before it renders (`why_not`). The rest of an upload only the panel knows (a show's description and tags, its thumbnail's moment) comes through `extra`, a slot under the card's rows, and `meta`.
 
 The category is the card's too (`YouTube.CATEGORIES`): People & Blogs until changed.
 
@@ -33,7 +33,7 @@ The thumbnail is chosen here (`YouTube.THUMBNAILS`): YouTube's own choice (a new
 
 A note read as it is written is described here: its panel shows the box (`describe`) when nothing on the note writes its episodes' descriptions, and the block keeps what is written; an upload takes it first, then what the panel adds.
 
-NOTHING OPENS A BROWSER OR A FILE DIALOG BUT A PRESS: Sign in (shown while the channel is not signed in, or may not yet see its playlists and change its videos), + and Import client…. Ticking "Upload after export" only ticks; what an upload still needs is said under the title (`why_not_signed`), and an export goes on without it, saved, its upload waiting for Sign in and Resume. The dialogs are the exporter's (see `Exporter.youtube_sign_in`).
+NOTHING OPENS A BROWSER OR A FILE DIALOG BUT A PRESS: Sign in (shown while the channel is not signed in, or may not yet see its playlists and change its videos), + and Set up…. Ticking "Upload after export" only ticks; what an upload still needs is said under the title (`why_not_signed`), and an export goes on without it, saved, its upload waiting for Sign in and Resume. The dialogs are the exporter's (see `Exporter.youtube_sign_in`).
 
 The playlists load by themselves once the channel's sign-in may see them, as the card opens and again as the list opens (`_look_quietly`); a loaded list's title is the block's.
 
@@ -47,7 +47,7 @@ Sign in to the author's YouTube channel and upload a finished export to it.
 
 The Google client is the author's own: a Cloud project's "Desktop app" OAuth client, imported once from the JSON file Google hands out (`import_client`) and kept in `user://youtube/clients/`, never in the repository. Every client is kept (`clients`); `client_for` says which a sign-in goes through: a note's pick, else the client the channel signed in with, else the one imported last. A channel goes back through its own client (a test-user list is one Cloud project's).
 
-Signing in is Google's installed-app flow (`sign_in`): the system browser opens the consent page, Google redirects to a one-shot listener on 127.0.0.1 with a code, and the code is traded for tokens with its PKCE verifier. Every sign-in asks for all it may need at once (`ALL`: uploads, playlists, the channel's name), so no later step signs in again; one whose person granted less is asked again for what it lacks (`granted`). The refresh token is kept owner read/write only with the scopes granted; it lapses after 7 days while the Cloud project is in "Testing".
+Signing in is Google's installed-app flow (`sign_in`): ghost's browser (`Browsing`) opens the consent page, Google redirects to a one-shot listener on 127.0.0.1 with a code, and the code is traded for tokens with its PKCE verifier. Every sign-in asks for all it may need at once (`ALL`: uploads, playlists, the channel's name), so no later step signs in again; one whose person granted less is asked again for what it lacks (`granted`). The refresh token is kept owner read/write only with the scopes granted; it lapses after 7 days while the Cloud project is in "Testing".
 
 A sign-in is a channel, kept under the channel it landed on (`channels/<id>.json`), named by its handle else its title, with a copy of the client it signed in with. A lapsed sign-in keeps its channel and client, to sign in again.
 
@@ -77,7 +77,7 @@ Source: [src/export/tiktok.gd](../src/export/tiktok.gd)
 
 ## Signing in
 
-What every upload site's sign-in and requests share: the one-shot listener on 127.0.0.1 that catches the browser's redirect (`await_code`), the page it answers with, and one HTTP exchange (`send`).
+What every upload site's sign-in and requests share: the one-shot listener on 127.0.0.1 that catches the browser's redirect (`await_code`) and the page it answers with. What is asked of the site itself goes by `WebAsk`.
 
 A site's own script (youtube.gd, tiktok.gd) builds its consent page and trades the code; this only waits for it, and keeps which sign-in is the newest (`Waiting`). Loaded by path (no class_name), as those are.
 

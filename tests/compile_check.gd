@@ -29,8 +29,13 @@ func _run() -> void:
 	await process_frame
 	var bad: Array = []
 	var n := 0
+	# (`-- --listed=FILE`: the scripts its lines `script res://...` name, alone, as scripts/steady.sh asks of a changed copy)
+	var listed := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--listed="):
+			listed = FileAccess.get_file_as_string(a.trim_prefix("--listed="))
 	for root: String in ROOTS:
-		for path: String in _scripts(root):
+		for path: String in _scripts(root) if listed.is_empty() else _named(listed, root):
 			n += 1
 			# Through the cache: a script already loaded (an autoload, a dependency) compiled to
 			# get there, and reloading one that is live - CACHE_MODE_IGNORE - trips an internal
@@ -60,13 +65,18 @@ func _run() -> void:
 			loose.append(d)
 	for d: String in loose:
 		print("compile_check: FAIL - %s is held to its types, but a script there that leaves one out compiled" % d)
-	if bad.is_empty() and control_caught and loose.is_empty() and n > 0:
+	if bad.is_empty() and control_caught and loose.is_empty() and (n > 0 or not listed.is_empty()):
 		print("compile_check: ALL OK - %d scripts compile, %d folders held to their types" % [n, typed.size()])
 		quit(0)
 		return
 	for p: String in bad:
 		print("compile_check: FAIL - %s does not compile" % p)
 	quit(1)
+
+
+func _named(listed: String, root: String) -> Array:
+	return Array(listed.split("\n", false)).filter(func(l: String) -> bool: return l.begins_with("script " + root + "/")).map(
+		func(l: String) -> String: return l.trim_prefix("script "))
 
 
 func _scripts(dir: String) -> Array:

@@ -263,20 +263,20 @@ func _write_and_edit(song: String) -> void:
 		if (n as Control).is_visible_in_tree():
 			side = n
 	var vis0: Vector2 = get_viewport().get_visible_rect().size
-	_ok(side != null and absf(ch.stage_left - side.get_global_rect().end.x) <= 0.5
+	_ok(side != null and absf(ch.stage_side - side.get_global_rect().end.x) <= 0.5
 		and absf(whole.position.x - side.get_global_rect().end.x) <= 1.0,
 		"an open side panel claims its width, and the frame is fitted to the right of it, touching its edge (%s, claimed %.0f)"
-			% [str(whole), ch.stage_left])
+			% [str(whole), ch.stage_side])
 	if side != null:
 		side.visible = false
 		await _frames(2)
 		var full := _main._frame_rect() as Rect2
-		_ok(is_zero_approx(ch.stage_left) and is_equal_approx(full.get_center().x, vis0.x * 0.5) and full.size.x >= whole.size.x
+		_ok(is_zero_approx(ch.stage_side) and is_equal_approx(full.get_center().x, vis0.x * 0.5) and full.size.x >= whole.size.x
 			and Director.frame_rect == full,
 				"hidden, it gives the room back: the frame is the window's (%s; the control: open, %s)" % [str(full), str(whole)])
 		side.visible = true
 		await _frames(2)
-		_ok(ch.stage_left > 0.0 and (_main._frame_rect() as Rect2) == whole, "shown again, it claims it again")
+		_ok(ch.stage_side > 0.0 and (_main._frame_rect() as Rect2) == whole, "shown again, it claims it again")
 	card.open_editor()
 	await _frames(4)
 	var ed := card.editor()
@@ -531,7 +531,7 @@ func _voice(_song: String) -> void:
 	if reading != null:
 		var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
 		# (the Camera card stands away: the full-frame format has no camera to steer)
-		_ok(titles == ["Copies", "Voice", "Format"], "its cards are the note's: %s" % str(titles))
+		_ok(titles == ["Episodes", "Voice", "Format"], "its cards are the note's: %s" % str(titles))
 		var plan: Dictionary = reading.show_plan()
 		_ok(bool(plan["picture"]) and ((plan["board"] as Dictionary).get("sequence", []) as Array).size() == 2,
 			"the plan it hands main is a song's: a picture, and the storyboard to walk")

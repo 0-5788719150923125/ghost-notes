@@ -111,8 +111,8 @@ static func _event_said(by: MarkedScript, kind: String, e: Dictionary) -> String
 ## text}}`, the passages changed here alone - one the same as in [param base], the text as it was read, is left as [param ep] has
 ## it, so a passage made again meanwhile is never written back as it was. Its marks are the show's moves, the same in the same
 ## order: the words between them, and every mark among the words, are the hand's. `{"error": why}` where a mark of the show's was
-## changed, or words hold one that nothing plays ([param marks], the pattern of those a passage may carry). One [param played]
-## has what happened in it marked among its words ([method _happened]), and its events' files are `beside`.
+## changed, or words hold a new one that nothing plays ([param marks], the pattern of those a passage may carry). One [param
+## played] has what happened in it marked among its words ([method _happened]), and its events' files are `beside`.
 static func taken_back(key: String, text: String, base: String, moves: Array, ep: Episode, marks: Variant,
 	played: bool) -> Dictionary:
 	var by := MarkedScript.of(key)
@@ -144,8 +144,10 @@ static func taken_back(key: String, text: String, base: String, moves: Array, ep
 		if before.size() == marked.size() and String((before[i] as Dictionary)["text"]) == String(p["text"]):
 			continue
 		if ep.read_text(say).strip_edges() != String(p["text"]):
-			var odd := PassageText.odd_marks(String(p["text"]), String(marks) if marks is String else "") if not played \
+			var odd: Array = PassageText.odd_marks(String(p["text"]), String(marks) if marks is String else "") if not played \
 				else PackedStringArray()
+			# (one its writer put there is its work's, whose names only the making of it knows)
+			odd = odd.filter(func(m: String) -> bool: return not ep.read_text(say).contains(m))
 			if not odd.is_empty():
 				return {"error": "%s after mark %d (%s) is no mark the show plays: write it as one it knows, or take it out" \
 					% [odd[0], i + 1, String(mv["kind"])]}

@@ -13,7 +13,8 @@ class_name WindowEye
 const SCHEMA := {"type": "record",
 	"blurb": "Where the eye stands in a world seen through another's back ([WindowEye]): in a street of it, drifting along.",
 	"fields": {
-		"at": {"type": "vec2", "length": true, "default": [0.0, 0.0], "blurb": "The place whose nearest long street it stands in (x, z; m)."},
+		"at": {"type": "vec2", "length": true, "default": [0.0, 0.0],
+			"blurb": "The place whose nearest long street it stands in (x, z; m)."},
 		"height": {"type": "centimeters", "min": 0.5, "max": 400.0, "default": 3.0,
 			"blurb": "How high over the street it is (m): under the roofs, or they are all it sees."},
 		"speed": {"type": "number", "length": true, "min": -20.0, "max": 20.0, "default": 1.2,
