@@ -435,6 +435,8 @@ static func plan(seed: int, fliers: Array[Flier], box: AABB, until: float, deck 
 const SHOWN_SIZE := 0.5
 const SHOWN_PAST := 1.9
 const SHOWN_TIME := Vector2(5.0, 9.0)
+## The most of a shot one flying beside the eye takes up, from the shot's start to its going (s): a long one goes on without it.
+const BESIDE_MOST := 21.0
 ## Once in how many of its comings an agent crosses the frame, and the most times a show.
 const SHOWN_ONE_IN := 2.0
 const SHOWN_MOST := 8
@@ -518,6 +520,7 @@ static func beside(shots: ShownShots, row: Dictionary, f: Flier, k: int, sky: Sk
 	const COMES := Vector2(0.25, 0.4)
 	const HOLDS := Vector2(0.34, 0.3)
 	var span: Vector2 = row["span"]
+	span.y = minf(span.y, span.x + BESIDE_MOST)
 	var side := float(row["side"])
 	var to: Vector3 = row["to"]
 	var enters := float(row["settled"])

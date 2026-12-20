@@ -59,7 +59,6 @@ var _closing := false
 
 var _panel: Control
 var _list_col: VBoxContainer
-var _header: Label
 var _work: AgentsAtWork             # an entry a role; the Assistant's holds its notes
 var _toggle_btn: Button
 var _scroll: ScrollContainer
@@ -770,16 +769,6 @@ func _build_ui() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(col)
 
-	#on a ground of its own, snug to the edge the entries stand on
-	_header = Controls.label("Agents", 20)
-	_header.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_header.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0, 0.95))
-	var ground := Controls.box(AgentsAtWork.GROUND, 5)
-	ground.set_content_margin_all(6)
-	ground.content_margin_left = 14
-	ground.content_margin_right = 14
-	_header.add_theme_stylebox_override("normal", ground)
-	col.add_child(_header)
 
 	_work = AgentsAtWork.new(["assistant"])
 	col.add_child(_work)
@@ -870,7 +859,7 @@ static func _preview(entry: Dictionary) -> String:
 	return t if t.length() <= 90 else t.left(90).strip_edges() + "…"
 
 
-## How many agents are at work, over the list and on the bubble, which says so while the panel is closed too.
+## How many agents are at work, on the bubble.
 func _tell_head() -> void:
 	var at := AgentJobs.busy()
 	for e: Variant in _entries:
@@ -879,7 +868,6 @@ func _tell_head() -> void:
 	if at == _told_at:
 		return
 	_told_at = at
-	_header.text = "Agents" if at == 0 else "Agents - %d at work" % at
 	_toggle_btn.text = "💬" if at == 0 else "💬 %d" % at
 
 

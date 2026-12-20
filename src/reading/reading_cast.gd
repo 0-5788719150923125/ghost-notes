@@ -1,12 +1,12 @@
 extends RefCounted
 class_name ReadingCast
 
-## ReadingCast - the voices a reading is read in, a part of [ReadingPanel]: one per speaker the script cues
-## ([method refresh]), each a whole settings page (the voice, the reader within it, the tone, the pace and
-## pauses and hesitations, the delivery dials, the room, the ink) - and the rows that edit the one on screen, with the Turn
-## and Level rows that belong to no one voice. On the Voice card the voice on screen is its model, Test, who reads
-## and its ink; everything else of its sound is in its Lab ([ReaderBrowser]), whose rows this builds and reads.
-## Its block is the document's `voice:` ([method capture], [method apply]): the Voice card's.
+## ReadingCast - the voices a reading is read in, a part of [ReadingPanel]: one per speaker the script cues ([method refresh]),
+## each a whole settings page (the voice, the reader within it, the tone, the pace and pauses and hesitations, the delivery dials,
+## the room, the ink) - and the rows that edit the one on screen, with the Turn and Level rows that belong to no one voice. On the
+## Voice card each voice is an entry ([EntryCard]), the one open the voice on screen: its model, Test, who reads and its ink;
+## everything else of its sound is in its Lab ([ReaderBrowser]), whose rows this builds and reads. Its block is the document's
+## `voice:` ([method capture], [method apply]): the Voice card's.
 ##
 ## EVERY VOICE IS ONE OF THE LIBRARY'S ([VoiceLibrary], [VoiceKeep]): its row names it (`kept:`) and holds a copy of what it last
 ## read. A note read in takes, for each voice its words cue that names none, the library's of its speaker's name where it sounds
@@ -44,7 +44,7 @@ var panel: ReadingPanel
 # copy of the first voice, and nothing of it is written into the note, stashed or handed to a show as one of its voices. A
 # rename gives it a name of its own, and with it a voice the note keeps.
 #
-# A voice is renamed on the card ([method rename_voice]: Rename…, or a double click on its row): every cue naming it in
+# A voice is renamed on the card ([method rename_voice]: Rename…): every cue naming it in
 # the note's words is rewritten to the new name (one undo), and its settings go with it. The reader, who has the words
 # before the first cue, is renamed without a cue: it is whichever voice the block lists first. Where the words read are not
 # the note's (an episode's script), the walk renames where they come from ([method TextWalk.rename_read],
@@ -160,10 +160,14 @@ var _doubling := {}              # backend -> the make it reads a take for both 
 ## Ghost Notes' own voice as the tab on screen has it ([FormantVoice], the row's `formant:`): bred in the Lab's
 ## fishing game, read where the tab's voice is the formant one.
 var _formant := {}
-var _tabs: VBoxContainer      # one row per speaker the script names
+var _tabs: VBoxContainer      # an entry ([EntryCard]) per speaker the script names
+var _shown: EntryList
+var _editor: VBoxContainer    # the rows that edit a voice, in the open entry ([method _seat_editor])
+var _parked: VBoxContainer    # ...and where they wait, out of sight
+var _opened := false          # whether the voice on screen stands open
+var _closed := false          # whether it was closed by hand: a cast of one stands open until it is
 var _cast_head: Label
 var _rename: Button
-var _tab_group: ButtonGroup
 var _names := PackedStringArray()  # the tabs, in order of first appearance in the script
 var _slots: Array = []         # [SLOT_DEFAULTS-shaped Dictionary], one per tab, beside _names
 var _stash := {}               # name -> settings, for voices the script no longer cues
@@ -208,32 +212,34 @@ func build_cast(box: VBoxContainer) -> void:
 		panel.touch())
 	box.add_child(_cast_form)
 
-		# The tabs: one per name the script cues, derived rather than managed (see the note on the speaker cues above).
-		# Everything below this row belongs to the selected tab; the Play button beside the voice picker does not, it
-		# reads the whole script. A list with a heading, one row per person, each saying what voice they have now.
+		# An entry a name the script cues, derived rather than managed (see the note on the speaker cues above), opened to the
+		# rows that edit its voice.
 	_cast_head = Label.new()
 	_cast_head.add_theme_font_size_override("font_size", 12)
 	_cast_head.mouse_filter = Control.MOUSE_FILTER_STOP
 	_cast_head.tooltip_text = ("The voices are the speakers the script names - a line of its "
 		+ "own reading <!-- speaker: Emily --> hands the text after it to Emily - and the "
-		+ "list follows the script as it changes. Pick a person to edit their voice below; "
+		+ "list follows the script as it changes. Open one to edit its voice; "
 		+ "Test hears it on its own. A name that drops out of the script keeps its settings "
 		+ "for when it comes back. Play still reads the whole script.")
 	var head := Controls.row(6)
 	_cast_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_cast_head)
-	_rename = Button.new()
-	_rename.text = "Rename…"
-	_rename.focus_mode = Control.FOCUS_NONE
-	_rename.add_theme_font_size_override("font_size", 12)
-	_rename.pressed.connect(func() -> void: ask_rename(slot))
-	head.add_child(_rename)
+	_gpu = Button.new()
+	_gpu.toggle_mode = true
+	_gpu.focus_mode = Control.FOCUS_NONE
+	_gpu.button_pressed = VoiceHost.gpu()
+	Card.toggle_look(_gpu, &"voice", "GPU")
+	_gpu.tooltip_text = GPU_TIP
+	_gpu.toggled.connect(_gpu_toggled)
+	head.add_child(_gpu)
 	box.add_child(head)
-	_tabs = VBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", 2)
-	_tabs.tooltip_text = _cast_head.tooltip_text
+	_tabs = Controls.column(4)
 	box.add_child(_tabs)
-	_tab_group = ButtonGroup.new()
+	_shown = EntryList.new(_tabs)
+	_parked = Controls.column(0)
+	_parked.visible = false
+	box.add_child(_parked)
 	_cast_timer = Timer.new()
 	_cast_timer.one_shot = true
 	_cast_timer.wait_time = 0.4
@@ -245,8 +251,10 @@ func build_cast(box: VBoxContainer) -> void:
 ## pauses, the delivery dials and the room in the Lab ([ReaderBrowser]). Every one of them belongs to the tab that
 ## is showing.
 func build_voice(box: VBoxContainer) -> void:
+	_editor = Controls.column(6)
+	_parked.add_child(_editor)
 	var vrow := Controls.row(8)
-	box.add_child(vrow)
+	_editor.add_child(vrow)
 	var vl := Controls.label("Voice", 12)
 	vl.custom_minimum_size = Vector2(72, 0)
 	vrow.add_child(vl)
@@ -290,14 +298,6 @@ func build_voice(box: VBoxContainer) -> void:
 		+ "is this tab's. Every change reaches the reading as it is made.")
 	lab.pressed.connect(_open_lab)
 	vrow.add_child(lab)
-	_gpu = Button.new()
-	_gpu.toggle_mode = true
-	_gpu.focus_mode = Control.FOCUS_NONE
-	_gpu.button_pressed = VoiceHost.gpu()
-	Card.toggle_look(_gpu, &"voice", "GPU")
-	_gpu.tooltip_text = GPU_TIP
-	_gpu.toggled.connect(_gpu_toggled)
-	vrow.add_child(_gpu)
 	keep = VoiceKeep.new(self)
 
 	_speaker_about = Label.new()
@@ -307,14 +307,22 @@ func build_voice(box: VBoxContainer) -> void:
 	_speaker_about.visible = false
 	_speaker_about.mouse_filter = Control.MOUSE_FILTER_STOP
 	_speaker_about.tooltip_text = "Who reads, on a voice of more than one reader: perceived gender and a description - for libritts how the voice sounds (LibriTTS-P, LINE Corporation, CC BY 4.0), for kokoro its accent and Kokoro's own grade of its training data - or the blend made in Lab…; on formant, the seed the tab reads in and the traits it leans on."
-	box.add_child(_speaker_about)
+	_editor.add_child(_speaker_about)
 
-		# The rest of the voice is the Lab's: built once, hung on the Voice row, so its rows are in the tree with the card.
+		# The rest of the voice is the Lab's: built once, hung on the card and never on a row that moves between entries, which
+		# would close its window.
 	_lab = ReaderBrowser.new(self)
-	var sound := _lab.build(vrow)
+	var sound := _lab.build(box)
 	sound.add_child(ReaderBrowser._heading("Delivery"))
 	_build_sound(sound)
-	_build_ink_row(box)
+	_build_ink_row(_editor)
+	_rename = Button.new()
+	_rename.text = "Rename…"
+	_rename.focus_mode = Control.FOCUS_NONE
+	_rename.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_rename.add_theme_font_size_override("font_size", 12)
+	_rename.pressed.connect(func() -> void: ask_rename(slot))
+	_editor.add_child(_rename)
 
 
 ## The voice's own rows, in the Lab's column [param box] ([constant SLOT_ROWS]): a form a section, each under its heading (Sing
@@ -1129,41 +1137,53 @@ func _apply_slot(i: int) -> void:
 func _rebuild_tabs() -> void:
 	if _tabs == null:
 		return
-	for c in _tabs.get_children():
-		_tabs.remove_child(c)
-		c.queue_free()
-	var on := StyleBoxFlat.new()
-	on.bg_color = Color(0.30, 0.55, 0.75, 0.45)
-	on.border_color = Color(0.55, 0.85, 1.0, 0.9)
-	on.border_width_left = 3
-	on.set_content_margin_all(4)
-	var off := Controls.box(Color(1, 1, 1, 0.04))
-	off.set_content_margin_all(4)
-	off.content_margin_left = 7
-	var hover := off.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(1, 1, 1, 0.10)
-	for i in _names.size():
-		var b := Button.new()
-		b.toggle_mode = true
-		b.button_group = _tab_group
-		b.focus_mode = Control.FOCUS_NONE
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.clip_text = true
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b.add_theme_font_size_override("font_size", 12)
-		b.add_theme_stylebox_override("normal", off)
-		b.add_theme_stylebox_override("hover", hover)
-		b.add_theme_stylebox_override("pressed", on)
-		b.add_theme_stylebox_override("hover_pressed", on)
-		b.set_pressed_no_signal(i == slot)
-		var at := i
-		b.pressed.connect(func() -> void: _on_tab_selected(at))
-		b.gui_input.connect(func(e: InputEvent) -> void:
-			if e is InputEventMouseButton and (e as InputEventMouseButton).double_click \
-				and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-				ask_rename(at))
-		_tabs.add_child(b)
+	_park_editor()
+	if _names.size() == 1 and not _closed:
+		_opened = true
+	var rows: Array[EntryList.Row] = []
+	for who in _names:
+		rows.append(EntryList.Row.new(who, who, _voice_entry.bind(who)))
+	_shown.show_rows(rows)
 	_refresh_tab_labels()
+	_seat_editor()
+
+
+## The entry of voice [param who]: opened, it is the voice on screen, and the rows that edit one stand in it.
+func _voice_entry(who: String) -> EntryCard:
+	var e := EntryCard.new(who)
+	e.options.add_child(Controls.column(6))
+	e.toggled.connect(func(open: bool) -> void:
+		_opened = open
+		_closed = not open
+		if open and _names.has(who):
+			_on_tab_selected(_names.find(who))
+		_seat_editor())
+	return e
+
+
+## The rows that edit a voice put in the entry of the one on screen, the only one that stands open.
+func _seat_editor() -> void:
+	if _tabs == null or _editor == null:
+		return
+	var entries := _shown.cards()
+	for i in entries.size():
+		(entries[i] as EntryCard).open = _opened and i == slot
+	if slot < entries.size():
+		_move_editor((entries[slot] as EntryCard).options.get_child(0))
+
+
+## ...and put by, out of an entry about to go.
+func _park_editor() -> void:
+	if _editor != null:
+		_move_editor(_parked)
+
+
+func _move_editor(to: Node) -> void:
+	if _editor.get_parent() == to:
+		return
+	if _editor.get_parent() != null:
+		_editor.get_parent().remove_child(_editor)
+	to.add_child(_editor)
 
 
 ## Each row: the name, then the voice it has now (model, reader, tone), so the whole cast reads at a glance and two
@@ -1172,17 +1192,18 @@ func _refresh_tab_labels() -> void:
 	if _tabs == null:
 		return
 	if _cast_head != null:
-		_cast_head.text = "Voices (%d)  -  from the script's speaker cues" % _names.size()
+		_cast_head.text = "Voices (%d)  -  from the script's cues" % _names.size()
 	if _rename != null:
 		var own := panel.walk == null or panel.walk.reads_source()
 		_rename.disabled = _names.is_empty()
 		_rename.tooltip_text = ("Rename the voice on screen: every cue in the words that hands a line to it names the new name, "
-			+ "and the voice keeps its settings. A double click on a voice does the same.") if own else \
+			+ "and the voice keeps its settings.") if own else \
 			("Rename the person on screen: the brief, every episode made from it (its script, what was played and what is still to "
 			+ "be painted) and the voice all name the new name, and the voice keeps its settings. Only lines that say the name are "
-			+ "read again; nothing else goes stale. A double click on a voice does the same.")
+			+ "read again; nothing else goes stale.")
 	var tones := Delivery.TONE_PRESETS.keys()
-	for i in mini(_tabs.get_child_count(), _names.size()):
+	var entries := _shown.cards()
+	for i in mini(entries.size(), _names.size()):
 		var s := slot_cfg(i)
 		var model := String(s["voice"])
 		var multi := false
@@ -1199,19 +1220,19 @@ func _refresh_tab_labels() -> void:
 		if not String(s.get("kept", "")).is_empty():
 			desc = "%s (kept)" % String(s["kept"])
 		desc += "  ·  " + String(tones[clampi(int(s["tone"]), 0, tones.size() - 1)])
-		var b := _tabs.get_child(i) as Button
-		b.text = "%s    %s" % [_names[i], desc]
-		b.tooltip_text = "%s - %s. Pick to edit this voice." % [_names[i], desc]
+		var e := entries[i] as EntryCard
+		e.line_label.text = desc
+		e.line_label.visible = true
+		e.set_tip("%s - %s. Open it to edit this voice." % [_names[i], desc])
 		if _borrowed.has(_names[i]):
-			b.text = "%s    %s  ·  not in the note" % [_names[i], desc]
-			b.tooltip_text = ("%s is cued by this episode's script, and no voice of the note's is called that: read in a copy of "
-				+ "%s's voice, never written into the note. Rename it to keep it as a voice of its own.") % [_names[i], reader()]
+			e.line_label.text = desc + "  ·  not in the note"
+			e.set_tip(("%s is cued by this episode's script, and no voice of the note's is called that: read in a copy of "
+				+ "%s's voice, never written into the note. Rename it to keep it as a voice of its own.") % [_names[i], reader()])
 
 
 func _select_tab(i: int) -> void:
 	_on_tab_selected(i)
-	for c in _tabs.get_children():
-		(c as Button).set_pressed_no_signal(c.get_index() == slot)
+	_seat_editor()
 
 
 func _on_tab_selected(i: int) -> void:

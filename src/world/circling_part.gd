@@ -19,7 +19,8 @@ class_name CirclingPart
 ## A camera takes over from the one before it by its Transition over its Transition over ([method seen]): dissolving, the shot
 ## before drawn by a camera of its own in the same world and laid over the stage, fading ([constant OVER_LAYER]; drawn only while
 ## it shows); flown there in one unbroken move past what stands between ([EyeFlight], [method flown]), taking longer than it says
-## where that would rush the picture ([constant FLIGHT_SHARE]); or through black. Each camera's tilt-shift sheet is on a layer of
+## where that would rush the picture ([constant FLIGHT_SHARE]), and dissolving after all where there is no time for it between two
+## different things ([constant RUSHED]); or through black. Each camera's tilt-shift sheet is on a layer of
 ## its own, left out of the other's.
 ##
 ## A pure function of show time ([method seen]): a render, a scrub and the live show see one shot at one moment. Which
@@ -74,6 +75,11 @@ const CHANGES := {"dissolve": Change.DISSOLVE, "fly": Change.FLY, "black": Chang
 ## often its time is worked out anew, the shots at either end going on for longer as it does.
 const FLIGHT_SHARE := 0.5
 const FLIGHT_TRIES := 3
+## How fast the picture of a flight between two different things may move before it takes more of that turn than its share ([method EyeFlight.rush] a second), the
+## most it then takes, and how fast it may still be: faster, it dissolves.
+const HURRIED := 1.1
+const HURRIED_SHARE := 0.75
+const RUSHED := 1.6
 ## How many longer times are tried, up to the whole of that turn, for a flight that would turn back ([method _kept_round]).
 const FLIGHT_LONGER := 12
 
@@ -410,14 +416,15 @@ static func of_entry(t: float, since: float, entry: Dictionary, index: int, seed
 
 
 ## [param gone] seconds into a `ride` by [param entry]'s numbers along [param ribbon]: at its Height over the ground (or out over
-## the ribbon's back), looking at the ground ahead of it, its up the ribbon's.
+## the ribbon's back), drifting aside at its Drifts aside, looking at the ground ahead of it the way it Faces, its up the ribbon's.
 static func ride(gone: float, entry: Dictionary, ribbon: Ribbon) -> EyeShot:
 	var speed := Cameras.value(entry, "speed")
 	var s := Cameras.value(entry, "along") + speed * gone
 	var high := Cameras.value(entry, "height")
-	var aside := Cameras.value(entry, "side") * 0.01
+	var aside := (Cameras.value(entry, "side") + Cameras.value(entry, "drift") * gone) * 0.01
 	var side := signf(high) if high != 0.0 else 1.0
-	var ahead := s + Cameras.value(entry, "ahead") * (signf(speed) if speed != 0.0 else 1.0)
+	var looks := (signf(speed) if speed != 0.0 else 1.0) * (-1.0 if Cameras.choice(entry, "faces") == "back" else 1.0)
+	var ahead := s + Cameras.value(entry, "ahead") * looks
 	var eye := ribbon.point(Vector3(aside, high * 0.01, s * 0.01))
 	var out := EyeShot.of(eye, ribbon.point(Vector3(aside * 0.4, 0.0, ahead * 0.01)), Cameras.value(entry, "lens"),
 		Cameras.value(entry, "miniature"))
@@ -426,7 +433,7 @@ static func ride(gone: float, entry: Dictionary, ribbon: Ribbon) -> EyeShot:
 	# (over its back, the back is the ground: turned over along the way it goes)
 	if side < 0.0:
 		under = under * Basis(Vector3.BACK, PI)
-	var before := Cameras.value(entry, "ahead") * (signf(speed) if speed != 0.0 else 1.0)
+	var before := Cameras.value(entry, "ahead") * looks
 	out.level = Transform3D(under.inverse() * out.transform().basis,
 		Vector3(aside * side, absf(high) * 0.01, (speed * gone - before) * 0.01))
 	return out
@@ -441,7 +448,7 @@ static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, street
 	var fields: Dictionary = Registry.field(Cameras.REGISTRY, String(entry.get("sort", "")), "fields", {})
 	k.out = Cameras.value(entry, "out") if fields.has("out") else 0.0
 	k.glide = Cameras.value(entry, "glide") if fields.has("glide") else 0.0
-	k.change = CHANGES.get(Cameras.choice(entry, "transition"), Change.DISSOLVE) if fields.has("transition") else Change.FLY
+	k.change = CHANGES.get(Cameras.choice(entry, "transition"), Change.FLY) if fields.has("transition") else Change.FLY
 	match String(entry.get("sort", "")):
 		"aerial":
 			k.way = Way.DISTRICT
@@ -543,7 +550,7 @@ static func timed(takes: Array[Taken], starts: Array, length: float) -> void:
 ## turn it flies into ([constant FLIGHT_SHARE]) and the story leave it ([method timed] first), never turning back between two that
 ## go the same way round one thing while there is time not to ([method _kept_round]), over the land [param land] and the
 ## roofs of [param sky] (either null for none; with [param band] a ribbon's, which is flown round, [method Skyline.meets]); the
-## rest as [method seen] takes them.
+## rest as [method seen] takes them. One with too little time for where it goes dissolves ([method _unhurried]).
 static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, far := false, land: Landform = null,
 		sky: Skyline = null, band := false) -> void:
 	for i in range(1, starts.size()):
@@ -562,6 +569,7 @@ static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, f
 		var leaving := func(u: float) -> EyeShot: return of_taken(since + u * going.glide, was, going, box, width, far, land)
 		var coming := func(u: float) -> EyeShot: return of_taken(since + u * going.glide, since, next, box, width, far, land)
 		going.flight = EyeFlight.planned(leaving, coming, blocked)
+		var told := going.glide
 		var until := float((starts[i + 1] as Array)[0]) if i + 1 < starts.size() else since + next.lasts
 		var room := minf((until - since) * FLIGHT_SHARE, going.over_most)
 		for _n in FLIGHT_TRIES:
@@ -571,6 +579,24 @@ static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, f
 			_hand_over(going, longer)
 			going.flight = EyeFlight.planned(leaving, coming, blocked)
 		_kept_round(going, leaving, coming, blocked, minf(until - since, going.over_most))
+		_unhurried(going, leaving, coming, blocked, minf((until - since) * HURRIED_SHARE, going.over_most), told)
+
+
+# The flight of `going` from shot `leaving` to `coming`, where they look at two different things, given up to `most` (s) if it is
+# hurried; still rushed, they dissolve over the `told` seconds instead.
+static func _unhurried(going: Taken, leaving: Callable, coming: Callable, blocked: Callable, most: float, told: float) -> void:
+	var rush := going.flight.rush(leaving, coming)
+	if rush <= HURRIED * going.glide or EyeFlight.one_thing(leaving.call(0.5), coming.call(0.5)):
+		return
+	var longer := minf(rush / HURRIED, most)
+	if longer > going.glide:
+		_hand_over(going, longer)
+		going.flight = EyeFlight.planned(leaving, coming, blocked)
+		rush = going.flight.rush(leaving, coming)
+	if rush > RUSHED * going.glide:
+		_hand_over(going, told)
+		going.change = Change.DISSOLVE
+		going.flight = null
 
 
 # Camera `k` handing over in `secs`, seen for as much longer or less.

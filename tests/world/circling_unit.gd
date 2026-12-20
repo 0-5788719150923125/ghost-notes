@@ -208,7 +208,7 @@ func _turned() -> void:
 	var after := CirclingPart.turned(60.0, list, 100.0, 3, BOX, takes)
 	_ok(before.eye.is_equal_approx(high.eye), "before the district's turn it is overhead")
 	_ok(after.eye.is_equal_approx(CirclingPart.of_entry(60.0, 50.0, list[1], 1, 3, BOX, []).eye), "after it, over the district")
-	var flown := [{"sort": "circle", "wander": 0.0, "glide": 4.0, "transition": "fly"}, list[1]]
+	var flown := [{"sort": "circle", "wander": 0.0, "glide": 4.0}, list[1]]
 	var mid := CirclingPart.turned(52.0, flown, 100.0, 3, BOX, CirclingPart.taken(flown, 3, BOX, []))
 	var from := CirclingPart.shot(52.0, list[0], BOX)
 	var to := CirclingPart.of_entry(52.0, 50.0, list[1], 1, 3, BOX, [])
@@ -219,7 +219,7 @@ func _turned() -> void:
 	var at_cut := CirclingPart.seen(50.01, cut, 100.0, 3, BOX, cut_takes)
 	_ok(at_cut.shot.eye.is_equal_approx(CirclingPart.of_entry(50.01, 50.0, cut[1], 1, 3, BOX, []).eye) and at_cut.away == null
 		and at_cut.black == 0.0, "control: a cut is there at once, nothing laid over it and nothing dark")
-	var melt := [{"sort": "circle", "wander": 0.0, "glide": 4.0}, list[1]]
+	var melt := [{"sort": "circle", "wander": 0.0, "glide": 4.0, "transition": "dissolve"}, list[1]]
 	var melt_takes := CirclingPart.taken(melt, 3, BOX, [])
 	var half := CirclingPart.seen(52.0, melt, 100.0, 3, BOX, melt_takes)
 	_ok(half.shot.eye.is_equal_approx(to.eye) and half.away != null and half.away.eye.is_equal_approx(from.eye)
@@ -313,6 +313,23 @@ func _flown() -> void:
 		"told 1 s it takes the %.1f s it needs (control: told longer, as told)" % free)
 	_ok(absf(float(over.call(1.0, 0.6, INF)) - 5.0) < 0.001 and absf(float(over.call(1.0, 0.95, 1.5)) - 1.5) < 0.001,
 		"never past half the turn it flies into, nor than the story leaves it")
+	# (to another thing, as many times as far off as it is from this one)
+	var off := func(far: float, most: float) -> CirclingPart.Taken:
+		var there := Vector3(far, 1.0, 0.0)
+		var two := [list[0], way.call(0.9, there + Vector3(-6.0, 1.0, 0.0), there + Vector3(-6.0, 1.0, 1.0), there)]
+		var each: Array[CirclingPart.Taken] = CirclingPart.taken(two, 3, BOX, [])
+		each[0].over_most = most
+		CirclingPart.timed(each, Cameras.turn_starts(two, 100.0, 3), 100.0)
+		CirclingPart.flown(each, Cameras.turn_starts(two, 100.0, 3), BOX)
+		return each[0]
+	var long: CirclingPart.Taken = off.call(24.0, INF)
+	var rushed: CirclingPart.Taken = off.call(24.0, 1.5)
+	var hasty: CirclingPart.Taken = off.call(400.0, INF)
+	_ok(long.change == CirclingPart.Change.FLY and long.glide > 5.0 and long.glide <= 7.5,
+		"far off, it flies there in more than half the turn where it must (%.1f of 10 s)" % long.glide)
+	_ok(rushed.change == CirclingPart.Change.DISSOLVE and rushed.flight == null and hasty.change
+		== CirclingPart.Change.DISSOLVE and hasty.glide == 4.0,
+		"with far too little time for it, it dissolves as long as it was told (control: the one it has time for)")
 
 
 func _kept_round() -> void:

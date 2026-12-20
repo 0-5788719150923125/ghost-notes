@@ -17,6 +17,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - two shots going round one thing the same way are known for it, and how far a flight between them turns back; told to, it goes
 ##   on all the way round, never back (control: two that go opposite ways, or look at two things, are no such pair).
 ## - between shots whose up is not the world's it turns from the one's to the other's.
+## - its picture gathers speed once and loses it once, from a thing close by to one far off and back (control: with no pace of its
+##   own it moves faster at its fastest).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=eye_flight_unit`)
 
@@ -31,6 +33,7 @@ func _init() -> void:
 	_ups()
 	_needs()
 	_all_round()
+	_paced()
 	print("eye_flight_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -211,3 +214,26 @@ func _all_round() -> void:
 	_ok(f.turned_back(a, b, -1) == 0.0 and f.round < -PI and f.shot(a.call(1.0), b.call(1.0), 1.0).eye
 		== (b.call(1.0) as EyeShot).eye,
 		"all the way round it never does, and ends in the same shot (%.0f degrees)" % rad_to_deg(f.round))
+
+
+func _paced() -> void:
+	var near := _still(EyeShot.of(Vector3(0.0, 1.0, 0.6), Vector3(0.0, 1.0, 0.0), 40.0))
+	var far := _still(EyeShot.of(Vector3(10.0, 5.0, 12.0), Vector3(-4.0, 1.0, 2.0), 40.0))
+	for way: Array in [[near, far, "leaving"], [far, near, "coming to"]]:
+		var a: Callable = way[0]
+		var b: Callable = way[1]
+		var f := EyeFlight.planned(a, b)
+		var speeds := PackedFloat32Array()
+		var top := 0
+		for i in 60:
+			speeds.append(EyeFlight._moved(f.shot(a.call(0.0), b.call(0.0), i / 60.0),
+				f.shot(a.call(0.0), b.call(0.0), (i + 1) / 60.0)))
+			top = i if speeds[i] > speeds[top] else top
+		var wrong := 0.0
+		for i in range(1, 60):
+			wrong = maxf(wrong, (speeds[i - 1] - speeds[i]) * (1.0 if i <= top else -1.0))
+		var own := f.rush(a, b)
+		f.pace = PackedFloat32Array()
+		var plain := f.rush(a, b)
+		_ok(wrong < speeds[top] * 0.1 and own < plain * 0.9,
+			"%s a thing close by it speeds up once and slows once (%.2f at most, %.3f against it; control: %.2f)" % [way[2], own, wrong / speeds[top], plain])

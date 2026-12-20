@@ -535,7 +535,7 @@ WHERE THE WORLD GOES ON PAST WHAT STANDS (`DistributedPart.world_reach`, a land 
 
 WHERE THE STORY MOVES to other people (`ShowFeed.story`) the eye takes a turn over their part of the place (`Cameras.story_turns`, `at_place`); a story that stays put is seen by the cameras' own turns alone.
 
-A camera takes over from the one before it by its Transition over its Transition over (`seen`): dissolving, the shot before drawn by a camera of its own in the same world and laid over the stage, fading (`OVER_LAYER`; drawn only while it shows); flown there in one unbroken move past what stands between (`EyeFlight`, `flown`), taking longer than it says where that would rush the picture (`FLIGHT_SHARE`); or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
+A camera takes over from the one before it by its Transition over its Transition over (`seen`): dissolving, the shot before drawn by a camera of its own in the same world and laid over the stage, fading (`OVER_LAYER`; drawn only while it shows); flown there in one unbroken move past what stands between (`EyeFlight`, `flown`), taking longer than it says where that would rush the picture (`FLIGHT_SHARE`), and dissolving after all where there is no time for it between two different things (`RUSHED`); or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
 
 A pure function of show time (`seen`): a render, a scrub and the live show see one shot at one moment. Which district and which street, and how far either way a turn is drawn, are the episode's number's - each entry taken once as the list, the show's length, the number or the streets change (`taken`), never by name in a frame.
 

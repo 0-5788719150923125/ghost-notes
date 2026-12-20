@@ -56,11 +56,13 @@ var tint := Color.TRANSPARENT:
 	set(v):
 		tint = v
 		_style()
-## Whether its head is its foot, what it can do standing over it: for a list that runs upward.
+## Whether its head is its foot, its line and what it can do standing over its name: for a list that runs upward.
 var upward := false:
 	set(v):
 		upward = v
 		_head.get_parent().move_child(_head, -1 if v else 0)
+		# (its line over its name, so the name stays at the foot whether it is open or not)
+		_words.move_child(line_label, 0 if v else -1)
 ## Without a frame of its own, for one whose list draws what it stands on.
 var bare := false:
 	set(v):

@@ -317,8 +317,9 @@ one with the layout `form`, its copies standing out from it, or in from the wall
 - `{{name}}`: {{what}}
 {{/each}}
 WAYS THROUGH, `world.passes`, where what matters is not seen from over the place: `{"only": true | false, "ways": [...]}`, four to six of
-them, each taking its turn from its `from`. Keep each slow, its path clear of everything that stands, and with one thing to look at. Two in a row that look at the same thing
-never dissolve into each other, which reads as a jump: the first flies to the second (its `transition`). A way flown to opens well back and wide,
+them, each taking its turn from its `from`. Keep each slow, its path clear of everything that stands, and with one thing to look at. The camera goes from each
+to the next in one unbroken flight (its `transition`), never fading between them, so order them as one journey: each begins where a
+camera could come to from the end of the one before in a few seconds. A way flown to opens well back and wide,
 so the camera draws out gently before it goes in. What the place is known
 for is held back, seen first about a third of the way in, and nothing before it gives it away: open looking away from it, backing in
 over the country round the place, and let the ways before it look across the place or low along the ground with it out of frame.

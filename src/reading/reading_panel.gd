@@ -587,6 +587,9 @@ func _note_cards(producers: bool) -> void:
 			var sound: SoundCard = built[key]
 			document_parts["captions"] = func() -> Dictionary:
 				return {"captions": sound.captions()} if is_instance_valid(sound) else {}
+	var voice := _block_cards.get(VoiceCard.KEY) as VoiceCard
+	if voice != null:
+		voice.hear(_song_card)
 	# the words each corpus said by one voice alone says in the open episode, for the voices reveal ([Subtitles] `said`)
 	document_parts["said"] = func() -> Dictionary:
 		var f := publish.feed()

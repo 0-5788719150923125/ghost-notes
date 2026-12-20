@@ -5,6 +5,11 @@ class_name AheadFrames
 ## while the bed is asked for none ([method start]), taken in once done ([method collect]), and whatever a mix lacks made at once
 ## ([method fill]). The bed hands its job's copies and the pure function that renders one (`(job) -> [left, right]`); the worker
 ## holds only those and its box, so it is let go, never waited for, as its bed is freed ([method release]).
+##
+## ITS WORK IS HIGH PRIORITY: the pool gives the rest (a city being built, pictures read) a few threads between them, and a
+## stretch queued behind those comes back after its moment, unheard.
+##
+## Test: tests/audio/ahead_frames_unit.gd.
 
 ## Frames made and not yet handed out, from [member at].
 var left := PackedFloat32Array()
@@ -39,7 +44,7 @@ func start(n: int, job_of: Callable, made: Callable) -> void:
 	var job: Dictionary = job_of.call(done, n)
 	var box := {}
 	_box = box
-	_task = WorkerThreadPool.add_task(func() -> void: box["out"] = made.call(job), false, "a bed ahead")
+	_task = WorkerThreadPool.add_task(func() -> void: box["out"] = made.call(job), true, "a bed ahead")
 
 
 ## The worker's block taken in once it is done ([param wait]: waited for).

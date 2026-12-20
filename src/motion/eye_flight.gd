@@ -13,6 +13,9 @@ class_name EyeFlight
 ## leaves the least in the way, and none where what it would spare is less than the bending costs. How it is at either end is the
 ## two shots' own.
 ##
+## BETWEEN TWO THINGS ITS PICTURE GATHERS SPEED ONCE AND LOSES IT ONCE ([member pace]): where the eye is near what it looks at it goes slower than where
+## it is far off, so leaving a thing close by for one a long way away draws back from it before it sweeps on.
+##
 ## HOW LONG IT NEEDS is its own to say ([method needs]): the picture never moves faster through it than [constant GENTLE], so a
 ## flight across a place takes longer than one across a room.
 ##
@@ -31,6 +34,8 @@ const STEEP := 78.0
 ## own size.
 const ARCS := [0.08, 0.16, 0.28, 0.44]
 const COST := 0.35
+## The least a stretch counts for in its pace, a share of what they all do: where its picture hardly moves it still goes on.
+const PACE_LEAST := 0.15
 ## The fastest a gentle flight moves its picture: how far the eye goes a second, a share of how far off what it looks at is, and
 ## how far it turns (radians a second).
 const GENTLE := 0.36
@@ -46,6 +51,8 @@ const BACK := 0.035
 var round := 0.0
 ## How far off its way it is halfway (m).
 var arc := Vector3.ZERO
+## How much of its way is behind it, by how much of its picture's moving is, evenly from none to all; empty, the same.
+var pace := PackedFloat32Array()
 var _turn := Quaternion.IDENTITY     # the turn from one shot to the other, where up is not the world's
 
 
@@ -66,6 +73,7 @@ static func planned(a: Callable, b: Callable, blocked := Callable(), turns := 0)
 	var out := between(a.call(0.5), b.call(0.5))
 	out.round += TAU * turns
 	if not blocked.is_valid():
+		out._pace(a, b)
 		return out
 	var going: Array[EyeShot] = []
 	var coming: Array[EyeShot] = []
@@ -84,6 +92,7 @@ static func planned(a: Callable, b: Callable, blocked := Callable(), turns := 0)
 		for way: Vector3 in ways:
 			# (one no better than free of everything is not looked at)
 			if best <= size * COST:
+				out._pace(a, b)
 				return out
 			var tried := EyeFlight.new()
 			tried.round = out.round
@@ -93,21 +102,88 @@ static func planned(a: Callable, b: Callable, blocked := Callable(), turns := 0)
 			if met < best:
 				best = met
 				out = tried
+	out._pace(a, b)
 	return out
+
+
+# Works out its pace from shot `a` to `b`, each as `planned` takes them: none between two of one thing, whose own going round
+# carries it evenly already.
+func _pace(a: Callable, b: Callable) -> void:
+	pace = PackedFloat32Array()
+	if one_thing(a.call(0.5), b.call(0.5)):
+		return
+	var many := STRETCHES * (1 + 2 * roundi(absf(round) / TAU))
+	var ways := PackedFloat32Array()
+	var moved := PackedFloat32Array()
+	var all := 0.0
+	var was := shot(a.call(0.0), b.call(0.0), 0.0)
+	for i in range(1, many + 1):
+		var u := i / float(many)
+		var now := shot(a.call(u), b.call(u), u)
+		ways.append(Hands.smooth(u))
+		moved.append(_moved(was, now))
+		all += moved[-1]
+		was = now
+	if all <= 0.0001:
+		return
+	var gone := PackedFloat32Array([0.0])
+	var before := 0.0
+	for i in many:
+		gone.append(gone[i] + moved[i] + all * PACE_LEAST * (ways[i] - before))
+		before = ways[i]
+	ways.insert(0, 0.0)
+	var out := PackedFloat32Array([0.0])
+	var k := 1
+	for i in range(1, many):
+		var want := gone[-1] * i / many
+		while gone[k] < want:
+			k += 1
+		out.append(lerpf(ways[k - 1], ways[k], (want - gone[k - 1]) / maxf(gone[k] - gone[k - 1], 0.000001)))
+	out.append(1.0)
+	pace = out
+
+
+# How much of its way is behind it `u` of the way through its time.
+func _along(u: float) -> float:
+	var w := Hands.smooth(u)
+	var last := pace.size() - 1
+	if last < 1:
+		return w
+	var i := mini(int(w * last), last - 1)
+	var before := pace[i - 1] if i > 0 else -pace[1]
+	var after := pace[i + 2] if i + 2 <= last else 2.0 - pace[last - 1]
+	return clampf(cubic_interpolate(pace[i], pace[i + 1], before, after, w * last - i), 0.0, 1.0)
+
+
+# How far the picture moves from shot `was` to `now`: how far the eye goes, a share of how far off what it looks at is, and how
+# far it turns (radians).
+static func _moved(was: EyeShot, now: EyeShot) -> float:
+	var off := maxf(minf(was.eye.distance_to(was.at), now.eye.distance_to(now.at)), 0.0001)
+	return was.eye.distance_to(now.eye) / off + (was.at - was.eye).angle_to(now.at - now.eye)
 
 
 ## How long it has to take (s) from shot [param a] to [param b], each as [method planned] takes them, for its picture to move no
 ## faster than [constant GENTLE] anywhere along it.
 func needs(a: Callable, b: Callable) -> float:
+	return rush(a, b) / GENTLE
+
+
+## How fast its picture moves where it moves fastest, from shot [param a] to [param b] as [method planned] takes them, were it
+## flown in one second: over its time, the speed [constant GENTLE] is said in.
+func rush(a: Callable, b: Callable) -> float:
 	var most := 0.0
 	var was := shot(a.call(0.0), b.call(0.0), 0.0)
 	for i in range(1, STRETCHES + 1):
 		var u := i / float(STRETCHES)
 		var now := shot(a.call(u), b.call(u), u)
-		var off := maxf(minf(was.eye.distance_to(was.at), now.eye.distance_to(now.at)), 0.0001)
-		most = maxf(most, was.eye.distance_to(now.eye) / off + (was.at - was.eye).angle_to(now.at - now.eye))
+		most = maxf(most, _moved(was, now))
 		was = now
-	return most * STRETCHES / GENTLE
+	return most * STRETCHES
+
+
+## Whether shots [param s] and [param n] look at one thing.
+static func one_thing(s: EyeShot, n: EyeShot) -> bool:
+	return s.at.distance_to(n.at) <= ONE_THING * minf(s.eye.distance_to(s.at), n.eye.distance_to(n.at))
 
 
 ## Which way round both shots [param a] and [param b], each as [method planned] takes them, go round one thing as it is flown
@@ -116,8 +192,7 @@ static func both_round(a: Callable, b: Callable) -> int:
 	for u: float in [0.0, 1.0]:
 		var s: EyeShot = a.call(u)
 		var n: EyeShot = b.call(u)
-		if s.up != Vector3.UP or n.up != Vector3.UP \
-			or s.at.distance_to(n.at) > ONE_THING * minf(s.eye.distance_to(s.at), n.eye.distance_to(n.at)):
+		if s.up != Vector3.UP or n.up != Vector3.UP or not one_thing(s, n):
 			return 0
 	var gone := Vector2.ZERO
 	for i in STRETCHES:
@@ -148,7 +223,7 @@ func shot(a: EyeShot, b: EyeShot, u: float) -> EyeShot:
 		return a
 	if u >= 1.0:
 		return b
-	var w := Hands.smooth(u)
+	var w := _along(u)
 	var far_a := maxf(a.eye.distance_to(a.at), 0.0001)
 	var far_b := maxf(b.eye.distance_to(b.at), 0.0001)
 	var far := lerpf(far_a, far_b, w)

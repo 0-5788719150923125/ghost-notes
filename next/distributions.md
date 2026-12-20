@@ -94,7 +94,7 @@ breaks, and is thrown up the rocks it strikes (`SurfSpray`).
 (`SharedPlace`).
 
 **Ways through it.** `world.passes` writes the camera's own ways (`Passes`): along a path, down the laid street nearest a place, round a
-form, each taking over where it says, by its own `transition`: two in a row that look at one thing fly from the one to the other
+form, each taking over where it says, by its own `transition`: flying from the one to the other in one move unless it says otherwise
 (`EyeFlight`).
 
 **Things that move and live there.** A row's `cycle` takes its copies through the same moves over and over (`Cycled`); figures stand,

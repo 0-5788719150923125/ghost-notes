@@ -94,6 +94,7 @@ var _shots := Callable()          # the shots known ahead ([ShownShots])
 var _acting: Array[LivingFigures] = []      # the rows that act
 var _cycling: Array[Cycled] = []            # ...and those that go round by the beat
 var _state: ShowState = null      # what its materials are told of the moment
+var _hangs := false               # whether a piece of its land hangs over it ([method FarShade.hung_over])
 var _weather := Callable()        # the wind its cloth moves in ([HungCloth]; the format's `weather_plan`)
 var _key_now := Callable()        # ...and the light that is its sun ([method SkyPart.key_light])
 var _sky_now := Callable()        # the sky as it is tuned now ([method SkyPart.sky_now])
@@ -455,8 +456,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 				_state.under(sky)
 				var key := _key_now.call() as DirectionalLight3D if _key_now.is_valid() else null
 				_state.cast_by(key)
-				var under := land_under()
-				if key != null and under != null and not under.torn.is_empty():
+				if key != null and _hangs:
 					FarShade.hung_over(key)
 		var length := format.feed.whole_length() if format.feed != null else 0.0
 		var eye := format.world_camera.global_position if not _acting.is_empty() and format.world_camera != null else Vector3.ZERO
@@ -1540,6 +1540,8 @@ func _put(city: Dictionary) -> void:
 	stood = city
 	format.placed = int(city.get("count", 0))
 	_state = city.get("state") as ShowState
+	var under := land_under()
+	_hangs = under != null and not under.torn.is_empty()
 	_acting.clear()
 	_cycling.clear()
 	if not city.is_empty():

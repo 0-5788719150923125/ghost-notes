@@ -4,6 +4,8 @@ extends Node
 ## hand a passage to one of them. Each claim fails silently if it breaks (an unrecognized cue reads
 ## on in the narrator's voice; a per-tab setting that never reaches the request changes nothing).
 ##
+## A recording of the Sound card's that is a voice is listed on the Voice card, one song on two cards.
+##
 ## A panel opened on a note starts its cast from one reader in the default voice, never from the cast the panel last
 ## held (the last note read); a panel opened on no note takes up what it held (control).
 ##
@@ -61,6 +63,7 @@ func _ready() -> void:
 	_check_turn_rest()
 	_check_handover_is_sample_accurate()
 	_check_tabs()
+	_check_recordings()
 	_check_reader_is_first()
 	_check_rename()
 	_check_borrowed()
@@ -483,6 +486,36 @@ func _check_handover_is_sample_accurate() -> void:
 		"the second voice's room did not arrive at its own frame")
 
 
+## A recording heard in the crowd is an entry of the Voice card too, the Sound card's own: set on either, both say it, and it is
+## in no block of the Voice's. One only laid under the reading is none (control).
+func _check_recordings() -> void:
+	var block := {"voice": {}, "sound": {"songs": [{"kind": "stream", "address": "/nowhere/rain.wav"},
+		{"kind": "stream", "address": "/nowhere/speaker.wav", "crowd": true, "level": -7.0}]}}
+	var sound := SoundCard.for_note({"blocks": block, "path": "", "folder": ""})
+	var voice := VoiceCard.new(ReadingCast.new(_ed))
+	voice.hear(sound)
+	voice._recordings.show_rows(voice._recording_rows())
+	var shown := voice._recordings.cards()
+	_ok(sound.voices() == PackedInt32Array([1]) and shown.size() == 1 and voice._recorded.visible,
+		"the recordings listed are %s, %d shown" % [sound.voices(), shown.size()])
+	if not shown.is_empty():
+		var rows: Dictionary = shown[0].get_meta(&"rows")
+		(rows["loop"] as Button).button_pressed = true
+		_ok(bool((sound.songs()[1] as Dictionary).get("loop", false))
+			and ((sound._song_rows[1] as Dictionary)["loop"] as Button).button_pressed,
+			"a recording set on the Voice card is not set on the Sound card")
+		voice._recordings.show_rows(voice._recording_rows())
+		((sound._song_rows[1] as Dictionary)["loop"] as Button).button_pressed = false
+		voice._recordings.show_rows(voice._recording_rows())
+		_ok(voice._recordings.cards()[0] == shown[0] and not (rows["loop"] as Button).button_pressed,
+			"a recording set on the Sound card is not set on the Voice card, or its entry was made again")
+		sound._take_off(0)
+		voice._recordings.show_rows(voice._recording_rows())
+		_ok(sound.voices() == PackedInt32Array([0]) and voice._recordings.size() == 1, "a song taken off before it lost it")
+	voice.free()
+	sound.free()
+
+
 ## The tabs are the script's speakers: they appear in order of first cue, a new one copies the first voice,
 ## switching away and back returns what was left, and a name that leaves keeps its settings.
 func _check_tabs() -> void:
@@ -495,9 +528,15 @@ func _check_tabs() -> void:
 		+ "<!-- speaker: Judge -->\n\nOverruled.")
 	_ok(_ed._cast._names == PackedStringArray(["Narrator", "Emily White", "Judge"]),
 		"the tabs are not the script's names in order: %s" % [_ed._cast._names])
-	_ok(_ed._cast._tabs.get_child_count() == 3, "one button per name, got %d" % _ed._cast._tabs.get_child_count())
-	_ok(String((_ed._cast._tabs.get_child(1) as Button).text).begins_with("Emily White"),
-		"the tab is not labeled with the name")
+	_ok(_ed._cast._tabs.get_child_count() == 3, "one entry per name, got %d" % _ed._cast._tabs.get_child_count())
+	var emily := _ed._cast._tabs.get_child(1) as EntryCard
+	_ok(emily.name_label.text == "Emily White", "the entry is not labeled with the name")
+	_ok(not emily.is_ancestor_of(_ed._cast.voice_pick), "THE CONTROL: a voice never opened holds the rows that edit one")
+	emily.open = true
+	emily.toggled.emit(true)
+	_ok(_ed._cast.slot == 1 and emily.is_ancestor_of(_ed._cast.voice_pick) and emily.open
+		and not (_ed._cast._tabs.get_child(0) as EntryCard).open, "an opened voice is not the one edited, alone and in its entry")
+	_ed._cast._select_tab(0)
 	_ok(_ed._cast.slot == 0 and absf(float(_ed._cast.slot_cfg(_ed._cast.slot)["arc"]) - 0.20) < 0.001,
 		"the voice on screen moved when names were added")
 

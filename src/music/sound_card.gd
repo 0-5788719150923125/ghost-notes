@@ -119,6 +119,8 @@ signal chosen(path: String)
 signal baked(path: String)
 ## What the card says, for the panel's status line.
 signal noted(msg: String)
+## A song of the list changed, or what is said of one: for a card that shows some of them too ([method voices]).
+signal songs_changed
 
 var _block := {}
 var _note := ""                 # the note's file
@@ -642,16 +644,75 @@ static func _second_line() -> String:
 	return "Not heard: a note timed by its song plays its first. Take that one off (×) to hear this one."
 
 
-## Each song's entry said again as it stands: its name and its line.
-func _show_lines() -> void:
-	for i in mini(_song_rows.size(), songs().size()):
-		var e: EntryCard = (_song_rows[i] as Dictionary).get("entry")
-		if e == null or not is_instance_valid(e):
-			continue
+## The recordings among the songs that are a voice, by their places in the list: the streams heard as one of the crowd's speakers,
+## or whose words are shown.
+func voices() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in songs().size():
+		var song: Dictionary = songs()[i]
+		if not String(song.get("address", "")).is_empty() and String(song.get("kind", "")) == "stream" \
+			and not _clock_by.is_empty() and (bool(song.get("crowd", false)) or bool(song.get("subtitles", false))):
+			out.append(i)
+	return out
+
+
+## What song [param i]'s entry on another card is known by: the same while its rows are.
+func voice_key(i: int) -> String:
+	var song: Dictionary = songs()[i]
+	return "%d:%s:%s" % [i, song.get("address", ""), song.get("crowd", false)]
+
+
+## What that entry shows, all of it.
+func voice_sign(i: int) -> String:
+	return JSON.stringify([songs()[i], _said_of(i)])
+
+
+## Song [param i] as an entry of another card's list, the same song with the rows it has here: set on either, it is set on both.
+## [param held] keeps which stand open, [param row] is handed its rows ([method freshen_voice]).
+func voice_entry(i: int, held: Dictionary, row: Dictionary) -> EntryCard:
+	var said := _said_of(i)
+	var en := Entry.new(voice_key(i), String(said[0]), String(said[1]),
+		"A recording from the Sound card, its settings the same ones: set here or there, they are set in both.")
+	en.remove = _take_off.bind(i)
+	en.remove_tip = "Take this recording off the note: off the Sound card too."
+	en.opens.append(_under_rows(i, row))
+	en.opens.append(_crowd_rows(i, row))
+	var e := EntryCard.of(en, held)
+	e.set_tag("recording", Card.family_color(&"sound"))
+	row["entry"] = e
+	return e
+
+
+## Rows [param row] of song [param i] brought up to the song as it stands.
+func freshen_voice(i: int, row: Dictionary) -> void:
+	if i >= songs().size():
+		return
+	var song: Dictionary = songs()[i]
+	var e: EntryCard = row.get("entry")
+	if e != null and is_instance_valid(e):
 		var said := _said_of(i)
 		e.name_label.text = String(said[0])
 		e.line_label.text = String(said[1])
 		e.line_label.visible = not String(said[1]).is_empty()
+	for k: String in ["level", "place"]:
+		if row.get(k) is SchemaForm:
+			(row[k] as SchemaForm).refresh()
+	for k: String in ["loop", "subtitles", "crowd"]:
+		if row.get(k) is Button:
+			Card.put_toggle(row[k] as Button, bool(song.get(k, false)))
+	for k: String in ["into", "start"]:
+		var line := row.get(k) as LineEdit
+		if line != null and not line.has_focus():
+			line.text = _time_text(float(song.get(k, 0.0)))
+
+
+## Each song's entry said again as it stands: its name, its line and its rows.
+func _show_lines() -> void:
+	for i in mini(_song_rows.size(), songs().size()):
+		var e: Variant = (_song_rows[i] as Dictionary).get("entry")
+		if is_instance_valid(e):
+			freshen_voice(i, _song_rows[i])
+	songs_changed.emit()
 
 
 ## The songs drawn, an entry each, where the list changed since they were drawn (else only their lines said again), and "+ Add a
@@ -698,6 +759,7 @@ func _draw_songs() -> void:
 		var e := EntryCard.of(en, _open_songs)
 		row["entry"] = e
 		_songs_box.add_child(e)
+	songs_changed.emit()
 	_composed_box.visible = true
 	_none.visible = songs().is_empty()
 	_none.text = ("Nothing added: the note is timed by its %s, and the card holds its sound effects. + Add lays a sound under the "
@@ -1740,6 +1802,7 @@ func _changed(rebuild := true) -> void:
 		_refresh()
 	else:
 		_show_code()
+		_show_lines()
 	if _stream != null and is_inside_tree():
 		# counted, not timed: the timer runs on the frames' clock, which the wall clock does not keep pace with
 		_settle += 1

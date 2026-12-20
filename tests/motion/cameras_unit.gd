@@ -143,13 +143,13 @@ func _turns() -> void:
 		"a city's unset list is overhead, over a district, in a street and along a ribbon")
 	_ok(Cameras.seen(city, PackedStringArray()).size() == 4, "its cameras that take turns are seen with nothing registered")
 	var picked := Cameras.sanitize([{"sort": "aerial", "transition": "black"}, {"sort": "street", "transition": "wipe"},
-		{"sort": "street", "transition": "dissolve"}])
+		{"sort": "street", "transition": "fly"}])
 	var black: Dictionary = picked[0]
 	var wipe: Dictionary = picked[1]
 	var plain: Dictionary = picked[2]
 	_ok(String(black.get("transition", "")) == "black" and Cameras.choice(black, "transition") == "black",
 		"a choice is kept as one of its options and read back")
-	_ok(not wipe.has("transition") and not plain.has("transition") and Cameras.choice(wipe, "transition") == "dissolve",
+	_ok(not wipe.has("transition") and not plain.has("transition") and Cameras.choice(wipe, "transition") == "fly",
 		"control: an unknown option and the default are dropped, and read as the default")
 	var exact := [{"sort": "circle", "from": 0.2}, {"sort": "aerial", "from": 0.5, "drawn": 0.0},
 		{"sort": "street", "from": 0.75, "drawn": 0.0}]

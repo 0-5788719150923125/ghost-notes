@@ -848,7 +848,7 @@ func prefetch(seconds := 1.5) -> void:
 		var synth := _synth
 		var box := {}
 		_made = box
-		_task = WorkerThreadPool.add_task(func() -> void: box["out"] = synth.render_ahead(n), false, "soundscape")
+		_task = WorkerThreadPool.add_task(func() -> void: box["out"] = synth.render_ahead(n), true, "soundscape")
 
 
 func ahead() -> int:
