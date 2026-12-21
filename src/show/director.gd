@@ -499,6 +499,7 @@ func set_camera_follow(d: Dictionary) -> void:
 		return
 	camera_follow = f
 	_save_pacing()
+	camera_follow_changed.emit()
 
 
 ## The cameras a show sees through ([member ShowFeed.cameras]), every format's, made safe ([method Cameras.sanitize]). A playing

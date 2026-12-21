@@ -19,6 +19,8 @@ class_name ShowFeed
 
 ## The sorts of camera the show up sees through changed ([member cameras_seen]).
 signal cameras_seen_changed
+## The note's camera follow ([member camera_follow]) changed.
+signal camera_follow_changed
 
 static var _playing: ShowFeed
 

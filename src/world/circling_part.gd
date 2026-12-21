@@ -127,6 +127,9 @@ var _shown: ShownShots = null
 var _looks := WindowEye.Looks.new()      # how far it has turned, for an eye in another world ([method eye_looks])
 var _takes: Array[Taken] = []   # the list's entries as a frame takes them ([method taken])
 var _knocks := PackedVector4Array()   # where its shots snap ([method knocks_of])
+# the note's camera follow as last read ([method _followed]): its calm and how hard shots snap
+var _calm := 0.5
+var _hard := 1.0
 var _streets_of: Array = []     # ...for these streets and this box
 
 
@@ -829,6 +832,13 @@ func took_document(doc: Dictionary, _changed: PackedStringArray) -> void:
 		_seed = int(told["seed"])
 
 
+# The note's camera follow as it now is, read once each time it changes: how calm its flights are and how hard its shots snap.
+func _followed() -> void:
+	var f := format.camera_follow()
+	_calm = float(f["calm"])
+	_hard = float(f["knocks"])
+
+
 func settings_changed() -> void:
 	_sort = String(setting("camera"))
 	_width = float(setting("width"))
@@ -836,6 +846,9 @@ func settings_changed() -> void:
 
 func mount(st: SubViewport) -> void:
 	settings_changed()
+	_followed()
+	if format.feed != null and not format.feed.camera_follow_changed.is_connected(_followed):
+		format.feed.camera_follow_changed.connect(_followed)
 	var band := vec2("band")
 	_mini = MiniatureSheet.new(band, SHEET)
 	_mini.name = "Miniature"
@@ -930,8 +943,8 @@ func after_advance(_delta: float) -> void:
 	var story := format.feed.story if format.feed != null else PackedVector3Array()
 	var places := format.feed.story_places if format.feed != null else 0
 	list = _at_scale(list)
-	var calm := float(format.camera_follow().get("calm", 0.0))
-	var hard := float(format.camera_follow().get("knocks", 1.0))
+	var calm := _calm
+	var hard := _hard
 	var of := [list, length, _seed, story, places, calm]
 	var streets: Array = _streets.call() if _streets.is_valid() else []
 	var changed: bool = of != _starts_of or _streets_of.size() != 2 or not is_same(_streets_of[0], streets) or _streets_of[1] \
