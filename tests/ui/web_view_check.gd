@@ -66,7 +66,11 @@ func _page() -> void:
 	var view := _panel.view
 	_ok(_panel.visible and not view.visible and view.get(&"_picture") == null, "CONTROL: the tiles alone, and no picture")
 	_panel.open("file://" + ProjectSettings.globalize_path(ROOT + "/one.html"))
-	_ok(await _until(func() -> bool: return view.get(&"_picture") != null and view.title == "One"), "a page is shown (%s)" % view.title)
+	# (a browser's first start on a fresh profile may take a while on a busy machine)
+	var shown := await _until(func() -> bool: return view.get(&"_picture") != null and view.title == "One", 600)
+	_ok(shown, "a page is shown (%s)" % view.title)
+	if not shown:
+		return
 	var want := Vector2i((view.size * view.get_screen_transform().get_scale().x).round())
 	_ok(await _until(func() -> bool: return _pixels(view) == want), "its picture is the screen's pixels (%s of %s)" % [_pixels(view), want])
 	var blue := ((view.get(&"_picture") as ImageTexture).get_image()).get_pixel(want.x / 2, want.y / 2)
@@ -156,8 +160,8 @@ func _comes(js: String, want: Variant) -> bool:
 	return false
 
 
-func _until(what: Callable) -> bool:
-	for i in 200:
+func _until(what: Callable, tries := 200) -> bool:
+	for i in tries:
 		if await what.call():
 			return true
 		await get_tree().create_timer(0.05).timeout

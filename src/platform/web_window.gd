@@ -35,6 +35,8 @@ signal pictured(packet: PackedByteArray)
 ## Another of its pages is the one ghost has ([member follows]).
 signal turned
 
+## How large a window shown nowhere is (px): the most of a page a picture of it shows.
+const UNSEEN_SIZE := Vector2i(3840, 2400)
 const BROWSER := "browser"
 const NO_BROWSER := "this needs Chromium, Chrome, Brave or Edge on this machine (⚙ Setup says how to install one)"
 ## How long the browser may take to start, and an answer to come, in seconds.
@@ -174,6 +176,8 @@ func open(url: String, unseen := false) -> String:
 	_unseen = unseen
 	var args := _args(dir, url, true)
 	if unseen:
+		# (a window shown nowhere is as large as a picture of it may be: its page's picture is never cut to a default window's)
+		args.insert(0, "--window-size=%d,%d" % [UNSEEN_SIZE.x, UNSEEN_SIZE.y])
 		args.insert(0, "--headless=new")
 	_pid = Subprocess.start_logged(prog, args, "user://logs/browser.log", BROWSER)
 	if _pid <= 0:
