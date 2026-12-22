@@ -8,7 +8,9 @@ extends SceneTree
 ##
 ## - The tools: an edit changes the one place it names, and every place when told (control: a part that is not there, or is
 ##   there twice, changes nothing and says why); a text written whole; a text nobody holds any more refuses every call; where the
-##   text has a check, every change's answer says what it finds (control: nothing said with nothing found).
+##   text has a check, every change's answer says what it finds (control: nothing said with nothing found); where it has a
+##   limit, the writer is told it and an edit or a write past it changes nothing and says by how much (control: one within it,
+##   and one shortening a text already past it, are taken).
 ## - What the writer is told: the system prompt names every mark it is given with its sample, and the note's parts; a
 ##   Direction's says the note is not its to change (control: a Body's does not); an episode's script says its passages, marks
 ##   and all, are the author's, with the format's rules for their marks (control: none named where none are given); a session
@@ -101,6 +103,20 @@ func _tools() -> bool:
 		"a change's answer says what the check finds (%s)" % str(r))
 	r = t.call_tool("edit", {"old": "click", "new": "knock"})
 	_ok(not String(r["text"]).contains("fault"), "CONTROL: nothing said where the check finds nothing (%s)" % str(r))
+	t.check = Callable()
+	t.most = 12
+	_ok(t.instructions().contains("at most 12 characters"), "the writer is told the text's limit")
+	held.text = "A knock."
+	r = t.call_tool("edit", {"old": "knock", "new": "knock at the door"})
+	_ok(r.has("error") and String(r["error"]).contains("20 characters") and held.text == "A knock.",
+		"an edit past the limit changes nothing and says by how much (%s)" % str(r))
+	r = t.call_tool("write", {"text": "A knock, then two."})
+	_ok(r.has("error") and held.text == "A knock.", "a write past it changes nothing")
+	r = t.call_tool("edit", {"old": "knock", "new": "knock!"})
+	_ok(not r.has("error") and held.text == "A knock!.", "CONTROL: one within it is taken (%s)" % str(r))
+	t.most = 4
+	r = t.call_tool("write", {"text": "A rap."})
+	_ok(not r.has("error") and held.text == "A rap.", "CONTROL: a text already past it may be shortened (%s)" % str(r))
 	return true
 
 

@@ -684,6 +684,7 @@ A note that makes its own sound: the theory and the banks a song is composed fro
 - [`composer.gd`](../src/music/composer.gd) **Composer** - a composed Sound's score, worked out from its `sound:` block, the note's words and the song it imported
 - [`instruments.gd`](../src/music/instruments.gd) **Instruments** - every instrument a composed Sound plays, as rows
 - [`lyrics.gd`](../src/music/lyrics.gd) **Lyrics** - a note's words read as a song's
+- [`made_songs.gd`](../src/music/made_songs.gd) **MadeSongs** - the Sound card's songs composed for the episode (the kind `made`, `SoundCard.KINDS`)
 - [`made_sounds.gd`](../src/music/made_sounds.gd) **MadeSounds** - the sounds a show made for the note on its own, on the Sound card under its sound effects
 - [`music_theory.gd`](../src/music/music_theory.gd) **MusicTheory** - the theory a composed Sound is made of, as rows and pure functions
 - [`show_sounds.gd`](../src/music/show_sounds.gd) **ShowSounds** - the sounds a show makes for the note on its own, as the Sound card lists them beside the sound effects the words ask for (`MadeSounds`)
@@ -691,6 +692,7 @@ A note that makes its own sound: the theory and the banks a song is composed fro
 - [`singers.gd`](../src/music/singers.gd) **Singers** - who a composed Sound's voices may be
 - [`song_bake.gd`](../src/music/song_bake.gd) **SongBake** - a composed Sound made into a file, and a song file read for its patterns, off the app's thread
 - [`song_code.gd`](../src/music/song_code.gd) **SongCode** - a composed Sound's settings as one code
+- [`song_design.gd`](../src/music/song_design.gd) **SongDesign** - one song composed for an episode (or a note) from words, by the note's Composer (`NoteAgents`)
 - [`song_parts.gd`](../src/music/song_parts.gd) **SongParts** - what a composed Sound is made of, as rows
 - [`song_stream.gd`](../src/music/song_stream.gd) **SongStream** - a composed Sound heard as it is made, the reading's sliding window (`ReadingStream`) for a song
 - [`sound_card.gd`](../src/music/sound_card.gd) **SoundCard** - the note's Sound
@@ -1309,6 +1311,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`scene_tools.gd`](../src/agent/scene_tools.gd) **SceneTools** - what a designer can do to a whole scene while it works on it with the author (the Props card's Refine…, `PropSection.refines_all`, `WriterChat`)
 - [`set_told.gd`](../src/agent/set_told.gd) **SetTold** - a set as an agent is told it
 - [`small_agents_list.gd`](../src/agent/small_agents_list.gd) **SmallAgentsList** - the note's small agents on its Agents card (`AgentsCard`, `SmallAgent`), listed as Props are
+- [`song_tools.gd`](../src/agent/song_tools.gd) **SongTools** - what a composer can do to one song's settings while it works on it with the author
 - [`sound_tools.gd`](../src/agent/sound_tools.gd) **SoundTools** - what a composer can do to one sound's patch while it works on it with the author (`WriterChat`)
 - [`surveyor_tools.gd`](../src/agent/surveyor_tools.gd) **SurveyorTools** - the surveyor's tools
 - [`text_gen.gd`](../src/agent/text_gen.gd) **TextGen** - who writes the words

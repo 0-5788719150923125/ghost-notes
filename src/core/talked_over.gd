@@ -30,6 +30,8 @@ var role := "writer"
 var toolset: Callable
 ## What is wrong with the text as it stands: `func(text: String) -> String`; unset, nothing is checked.
 var check: Callable
+## The most characters the text holds: a change past it is refused, never cut ([member TextTools.most]); 0 for no limit.
+var most := 0
 ## Whether it may look things up on the web.
 var web := false
 var turns: Array = []

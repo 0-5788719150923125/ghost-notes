@@ -7,7 +7,8 @@ class_name TextTools
 ## change lands through [member apply] at once, where the author sees it and can take it back.
 ##
 ## A change names a part copied exactly from the text and what replaces it. A part that is not there, or is there more than
-## once when one place is meant, is refused with why, so a change never lands where it was not meant.
+## once when one place is meant, is refused with why, so a change never lands where it was not meant. A text with a limit
+## ([member most]) is told it, and a change that would take it past is refused with how much over: nothing is ever cut.
 ##
 ## Every writer works on its text with these tools, whatever its role: what it reads of them and their answers is the words every
 ## toolset shares ([constant AgentToolset.SHARED], rules/agents/tools.md).
@@ -34,10 +35,12 @@ var changed: Callable
 ## What is wrong with the text's marks as it now stands: `func(text: String) -> String`, "" for nothing. Unset, nothing is
 ## checked; set, every change's answer says it, so a mark nothing plays is put right before the author hears it.
 var check: Callable
+## The most characters the text holds, 0 for no limit: a change that leaves it longer than this, and longer than it was, is refused.
+var most := 0
 
 
 func instructions() -> String:
-	return say("instructions", {"has_note": read_note.is_valid()})
+	return say("instructions", {"has_note": read_note.is_valid(), "most": most})
 
 
 ## Every operation answers at once: a caller need not await it.
@@ -88,6 +91,9 @@ func edit(old: String, new: String, every := false) -> Dictionary:
 		return {"error": reply("not_found")}
 	if n > 1 and not every:
 		return {"error": reply("many", {"count": n})}
+	var over := _past_most(t.length(), t.length() + (n if every else 1) * (new.length() - old.length()))
+	if not over.is_empty():
+		return {"error": over}
 	# from the last place to the first, so each place found stands where it was found
 	var at := t.rfind(old)
 	while at >= 0:
@@ -103,10 +109,21 @@ func write(text: String) -> Dictionary:
 	var t := _text()
 	if text == t:
 		return {"text": reply("unchanged")}
+	var over := _past_most(t.length(), text.length())
+	if not over.is_empty():
+		return {"error": over}
 	_put(0, t.length(), text)
 	if changed.is_valid():
 		changed.call({"tool": "write", "words": text.split(" ", false).size()})
 	return {"text": reply("written") + _faults()}
+
+
+## Why a change from [param was] characters to [param would] is refused, "" where it is taken: past [member most], and longer than
+## it stood (one already over may still be shortened).
+func _past_most(was: int, would: int) -> String:
+	if most <= 0 or would <= most or would <= was:
+		return ""
+	return reply("too_long", {"most": most, "would": would, "over": would - most})
 
 
 ## What [member check] finds in the text as it now stands, said after a change's answer; "" for nothing.

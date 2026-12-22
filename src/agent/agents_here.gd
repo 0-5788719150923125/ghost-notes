@@ -65,6 +65,7 @@ const TOOLS := {
 	"ornament": "res://src/agent/ornament_tools.gd",
 	"prop": "res://src/agent/prop_tools.gd",
 	"sound": "res://src/agent/sound_tools.gd",
+	"song": "res://src/agent/song_tools.gd",
 	"things": "res://src/agent/things_tools.gd",
 }
 

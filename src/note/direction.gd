@@ -16,7 +16,9 @@ class_name Direction
 
 ## The block it keeps under `ghost:`.
 const KEY := "direction"
-## The most characters a direction may carry to an agent: a longer one is refused, never cut ([method problem]).
+## The most characters a direction holds: its field takes no more from a hand, a writer's change past it is refused
+## ([member TextField.most], [member TalkedOver.most]), and one already longer is refused, never cut, by whatever hands it on
+## ([method problem]).
 const MOST := 6000
 
 

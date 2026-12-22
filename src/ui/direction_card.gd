@@ -69,6 +69,7 @@ func _init() -> void:
 		+ "told this first, and follows it where the note says otherwise. Each episode keeps its own: a change here is this "
 		+ "episode's alone, and Generate brings what was made from it up to date."))
 	_field.window_title = "Direction"
+	_field.most = Direction.MOST
 	_field.versions = _versions_under
 	_field.text_changed.connect(_touch)
 	add_child(_field)
@@ -209,6 +210,7 @@ func chat() -> TalkedOver:
 		_chat = TalkedOver.at(TextRefine.folder_for(_folder, "direction"))
 	_chat.read_text = text
 	_chat.apply = _field.splice
+	_chat.most = Direction.MOST
 	_chat.read_note = _note_words
 	_chat.about = about
 	return _chat

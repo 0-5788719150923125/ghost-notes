@@ -13,12 +13,13 @@ Source: [src/music/sound_card.gd](../src/music/sound_card.gd)
 
 ## Where a song comes from
 
-`SoundCard.KINDS` in [src/music/sound_card.gd](../src/music/sound_card.gd), 4 rows.
+`SoundCard.KINDS` in [src/music/sound_card.gd](../src/music/sound_card.gd), 5 rows.
 
 | Key | Name | What it is |
 | --- | --- | --- |
 | `file` | A sound from a file | A sound from a file: the note's sound, its beat and spectrum driving the scenes - or, beside a voice reading the note, laid under the reading. |
 | `composed` | A composed song | A song composed for the note from its choices and its seed, every sound synthesized, the note's words sung. |
+| `made` | A song composed for the episode | A song the note's Composer writes from what you say it is to be: every sound synthesized, any words sung. Each episode keeps its own; locked, the next keeps it too, and unlocked, Generate writes it again there. |
 | `note` | Another note's song | The song another note plays: its composed mix (made again first, where its song changed since), or its file. Compose a song in a note of its own and add it here. |
 | `stream` | A stream | Sound from an address, opened as a media player opens one: a video's page (YouTube and the many sites like it), a radio station's or a stream's address, or a file. Fetched once and kept, so the show always hears the same sound; beside a reading it is laid under the voice, or heard in the crowd as one more speaker there. |
 

@@ -8,7 +8,8 @@ extends "res://tests/probe_case.gd"
 ## - For the left hand each stands where its mirror image was, to a pixel (a closed panel's height is not settled, so it is its
 ##   sides that are asked), and the show is fitted beside the cards; nothing is added or taken away. Turned back, all stands where
 ##   it did.
-## - The panel, made wider, stays against its edge; its words and those of the Agents panel lie from the outer edge either way.
+## - The panel, made wider, stays against its edge; its words and those of the Agents panel lie from the outer edge either way
+##   (the writer's entry there opened, so it stands: one with no job to show is not shown).
 ## - Read right to left, words start at the right on both sides and nothing else moves; read left to right again, every
 ##   label is as it was.
 
@@ -32,6 +33,7 @@ func _run() -> void:
 	var words := Controls.words("Words on a card.")
 	panel.add_card("one", "One", &"paper").add_child(words)
 	(ch.assistant as Assistant)._set_expanded(true)
+	(ch.assistant as Assistant)._work.card("writer").open = true
 	await _settle()
 	var wide := get_viewport().get_visible_rect().size.x
 	var parts := {"the cards": panel, "the row": ch.row, "the Agents": (ch.assistant as Assistant)._panel,

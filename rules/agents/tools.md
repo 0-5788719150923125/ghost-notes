@@ -45,7 +45,8 @@ The note's own words as they stand now. Not yours to change.
 
 The text you and the author are working on. read shows it as it stands now; edit changes a part of it, copied
 exactly; write replaces it whole. Every change shows to the author at once.{{#has_note}} read_note shows the
-note it stands beside, which is not yours to change.{{/has_note}}
+note it stands beside, which is not yours to change.{{/has_note}}{{#most}} It holds at most {{most}} characters: a
+change that would make it longer is refused, so keep it within that.{{/most}}
 
 {{! What the text's own tools answer, each by the name TextTools asks for it. }}
 # replies.closed
@@ -82,6 +83,11 @@ included.
 
 That part is in the text {{count}} times. Copy more around it so it is there once, or set every to change all
 {{count}}.
+
+{{! A change refused for the text's limit (TextTools.most): {{most}} the limit, {{would}} how long it would be, {{over}} by how much. }}
+# replies.too_long
+
+Nothing was changed: that would make the text {{would}} characters, and it holds at most {{most}}. Say it in {{over}} fewer.
 
 # replies.changed
 

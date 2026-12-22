@@ -56,7 +56,7 @@ func _lines() -> void:
 	var none: Array[AgentJobs.Job] = []
 	_ok(AgentsAtWork.line_of(none, 100) == "Nothing yet" and AgentsAtWork.standing(none) == "", "nothing yet")
 	var jobs: Array[AgentJobs.Job] = [_job("running", "city script"), _job("running", "b"), _job("queued", "c")]
-	_ok(AgentsAtWork.line_of(jobs, 100) == "City script\n1 more at work, 1 waiting", "what runs, and how much more")
+	_ok(AgentsAtWork.line_of(jobs, 100) == "City script · 1 more at work, 1 waiting", "what runs, and how much more")
 	var failed: Array[AgentJobs.Job] = [_job("failed", "prop_design", 40, "the limit was reached")]
 	_ok(AgentsAtWork.line_of(failed, 160) == "Prop design - failed 2 min ago: the limit was reached", "what failed and why")
 	var done: Array[AgentJobs.Job] = [_job("done", "plan", 100)]

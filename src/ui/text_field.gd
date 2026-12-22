@@ -19,6 +19,9 @@ class_name TextField
 ## A card that gives it the words' versions ([member versions]) has them stepped through under the words.
 ##
 ## Ctrl+F, or the magnifier in the window's foot, finds and replaces in the words ([FindBar]).
+##
+## A field with a limit ([member most]) takes no hand's edit past it: the edit is taken back whole and the window says by how much,
+## never cut to fit. Words that already stand longer are shown as they are, and may be shortened.
 
 ## The hand changed the words. Assigning [member text] does not say so.
 signal text_changed
@@ -38,6 +41,9 @@ var text := "":
 
 ## What the window is called, where the heading is not (a field shown with none).
 var window_title := ""
+
+## The most characters a hand may make the words, 0 for no limit.
+var most := 0
 
 ## The versions row a card puts under the words ([TextVersions]): `(edit: TextEdit, stack: Control, find: FindBar) -> Control`,
 ## asked as the window is first built. Made by the card and never named here: the row reads the history, which reads the
@@ -59,6 +65,7 @@ var _col: VBoxContainer
 ## Find and replace over the words (Ctrl+F, or its button in the foot).
 var _find: FindBar
 var _versions: Control = null
+var _refused: Label             # why the hand's last edit was taken back, under the words while it is so
 
 
 ## [param heading] names it on the card and on its window, [param placeholder] stands in for no words, and [param
@@ -187,6 +194,10 @@ func _build_window() -> void:
 		col.add_child(stack)
 	for c: Variant in _lines:
 		col.add_child(c)
+	_refused = Controls.words("", 12)
+	_refused.add_theme_color_override("font_color", Color(1.0, 0.55, 0.5))
+	_refused.visible = false
+	col.add_child(_refused)
 
 	var foot := HBoxContainer.new()
 	col.add_child(foot)
@@ -208,8 +219,36 @@ func _build_window() -> void:
 func take() -> void:
 	if _edit.text == text:
 		return
+	var n := _edit.text.length()
+	if most > 0 and n > most and n > text.length():
+		_take_back(n)
+		return
+	_refused.visible = false
 	text = _edit.text
 	text_changed.emit()
+
+
+# The hand's edit to [param would] characters taken back whole, the caret where it stood before it, and said why.
+func _take_back(would: int) -> void:
+	var at := _offset_of(_edit.get_caret_line(), _edit.get_caret_column()) - (would - text.length())
+	_edit.text = text
+	var line := 0
+	at = clampi(at, 0, text.length())
+	while line < _edit.get_line_count() - 1 and at > _edit.get_line(line).length():
+		at -= _edit.get_line(line).length() + 1
+		line += 1
+	_edit.set_caret_line(line)
+	_edit.set_caret_column(at)
+	_refused.text = "At most %d characters: that would make it %d. Nothing was cut - say it in %d fewer." \
+		% [most, would, would - most]
+	_refused.visible = true
+
+
+func _offset_of(line: int, column: int) -> int:
+	var at := column
+	for i in line:
+		at += _edit.get_line(i).length() + 1
+	return at
 
 
 ## The window's close, Done and Escape: a version stopped on is the words from now on.

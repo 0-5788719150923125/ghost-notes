@@ -105,7 +105,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **Sound** - a stream heard in the crowd by ear (`MediaFeed`, `PlacedSound`: its level, its place, its duck), its words heard by
   Whisper for the voices reveal (`MediaFeed.hear`, `Subtitles` `voices`), judged in a video; the chorus by
   ear, as a cast of singers; lyrics aligned by Whisper; a piano roll on the Timeline; a key's mode;
-  the band by ear; sound effects judged by ear.
+  the band by ear; sound effects judged by ear; a song composed for the episode (`SongDesign`) untried with a real Composer, and
+  heard only as its settings worked out, never its mix.
 - **Video** - the Video card and a web address on a desk's screen (`FilmOver`, `FilmFiles`, `ScreenFilm`) judged by eye in a real
   episode; a video's words heard as a stream's are (`MediaFeed.hear`); one placed in a part of the frame rather than all of it.
 - **Voices** - Manzanita by ear; delivery tuned by ear, with `{breath}`, `{sigh}` and `{um}` between words and the `energy`,

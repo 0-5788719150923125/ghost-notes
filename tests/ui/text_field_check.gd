@@ -13,6 +13,8 @@ extends Node
 ##   the window (control: a press elsewhere lets it go, and the next click only selects it again).
 ## - It answers as the box did: a hand's edit reaches the words and the preview and says so, once; words arriving say nothing,
 ##   and reach the window if it is open. Done and Esc shut it, and the words stay.
+## - A field with a limit takes no hand's edit past it: taken back whole, never cut, and the window says by how much (control: an
+##   edit within it, and shortening words that already stand past it, are taken).
 ## - Space is the words' while it is open: the window has a focus of its own - a key goes to it, and nothing behind hears it
 ##   (control: shut, it does).
 
@@ -82,6 +84,11 @@ func _panel_with(it: Control) -> SidePanel:
 	var below := Control.new()
 	below.custom_minimum_size.y = 3000.0
 	box.add_child(below)
+	# (a card that comes opens downward over a moment: measured once it stands open)
+	for _i in 300:
+		if panel._deck.settled():
+			break
+		await get_tree().process_frame
 	await _settle()
 	return panel
 
@@ -225,6 +232,24 @@ func _window() -> void:
 	field.open()
 	await _settle()
 	_ok(field.editing() and field._edit.text == "Arrived.", "it opens again on them")
+	field.most = 12
+	field._edit.set_caret_column(8)
+	field._edit.insert_text_at_caret(" Again.")
+	await _settle()
+	_ok(field.text == "Arrived." and field._edit.text == "Arrived." and said[0] == said_before + 1
+		and field._refused.visible and field._refused.text.contains("15"),
+		"an edit past the limit is taken back whole, and said (%s, %s)" % [field._edit.text, field._refused.text])
+	field._edit.insert_text_at_caret("!")
+	await _settle()
+	_ok(field.text == "Arrived.!" and said[0] == said_before + 2 and not field._refused.visible,
+		"CONTROL: an edit within it is taken (%s)" % field.text)
+	field.most = 4
+	field._edit.set_caret_column(9)
+	field._edit.backspace()
+	await _settle()
+	_ok(field.text == "Arrived." and said[0] == said_before + 3, "CONTROL: words already past it may be shortened")
+	field.most = 0
+	said_before = said[0]
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true

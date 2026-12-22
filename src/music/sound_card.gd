@@ -60,13 +60,15 @@ const KINDS := {
 		"blurb": "A sound from a file: the note's sound, its beat and spectrum driving the scenes - or, beside a voice reading the note, laid under the reading."},
 	"composed": {"label": "A composed song",
 		"blurb": "A song composed for the note from its choices and its seed, every sound synthesized, the note's words sung."},
+	"made": {"label": "A song composed for the episode",
+		"blurb": "A song the note's Composer writes from what you say it is to be: every sound synthesized, any words sung. Each episode keeps its own; locked, the next keeps it too, and unlocked, Generate writes it again there."},
 	"note": {"label": "Another note's song",
 		"blurb": "The song another note plays: its composed mix (made again first, where its song changed since), or its file. Compose a song in a note of its own and add it here."},
 	"stream": {"label": "A stream",
 		"blurb": "Sound from an address, opened as a media player opens one: a video's page (YouTube and the many sites like it), a radio station's or a stream's address, or a file. Fetched once and kept, so the show always hears the same sound; beside a reading it is laid under the voice, or heard in the crowd as one more speaker there."},
 }
 ## The kinds of song laid under a reading: a composed song is timed by its own grid, so it plays in a note of its own.
-const UNDER_KINDS := ["file", "note", "stream"]
+const UNDER_KINDS := ["file", "note", "stream", "made"]
 ## Where a stream heard in the crowd stands among the crowd's voices: the dials a crowd's speaker has, kept in its entry.
 const CROWD_ROWS := {
 	"seat": {"type": "angle", "label": "Seat", "default": PlacedSound.PLACE["seat"],
@@ -193,6 +195,7 @@ var _clock_by := ""            # what else times the note (a Voice reading it): 
 var _episode := ""             # the folder of the episode up now that keeps its own songs ("" none)
 var _note_songs: Array = []    # the note's own songs, as its block keeps them, while an episode's are shown
 var _effects: SoundEffectsPart = null
+var _made_songs: MadeSongs = null   # the songs composed for the episode
 var _show_made: MadeSounds = null   # the sounds a show made on its own ([ShowSounds])
 var _show_sounds := Callable()   # () -> Array of ShowSounds: the context's `show_sounds`
 var _brought := false          # made with no block, by the note's sound marks: it writes none until a setting changes
@@ -293,6 +296,9 @@ func keep_episode(folder: String) -> void:
 				if EpisodeOwn.to_replace(own, k, false):
 					own = EpisodeOwn.made_anew(own, k)
 					dropped = true
+					# (a song composed for the episode before is written again for this one, from the same words)
+					if MadeSongs.holds(song as Dictionary):
+						shown.append(MadeSongs.anew(song as Dictionary, folder))
 				else:
 					shown.append((song as Dictionary).duplicate(true))
 			if dropped:
@@ -310,6 +316,8 @@ func keep_episode(folder: String) -> void:
 
 ## The padlock's key of [param song]: what it plays.
 static func lock_key(song: Dictionary) -> String:
+	if MadeSongs.holds(song):
+		return "%s:%s:%s" % [KEY, MadeSongs.KIND, String(song.get("id", ""))]
 	var what := String(song.get("address", song.get("path", song.get("note", ""))))
 	return "%s:%s:%s" % [KEY, String(song.get("kind", "")), what]
 
@@ -397,6 +405,8 @@ func playable() -> String:
 			return String(song.get("path", ""))
 		"stream":
 			return MediaFeed.kept(String(song.get("address", "")))
+		MadeSongs.KIND:
+			return MadeSongs.mix_of(song)
 	return ""
 
 
@@ -464,6 +474,11 @@ func pipeline() -> PipelineSection:
 ## Where the composed Sound keeps what it makes: the note's own folder's `sound/`.
 func folder() -> String:
 	return _note_folder.path_join(FOLDER) if not _note_folder.is_empty() else "user://sound_unsaved"
+
+
+## Where a song composed for the episode is made: the episode's folder, else the card's.
+func _songs_base() -> String:
+	return _episode if not _episode.is_empty() else folder()
 
 
 func _composed() -> bool:
@@ -548,6 +563,8 @@ func _path_of(song: Dictionary) -> String:
 				return kept
 			var placed := PlacedSound.path_for(kept, song)
 			return placed if FileAccess.file_exists(placed) else ""
+		MadeSongs.KIND:
+			return MadeSongs.mix_of(song)
 	return String(song.get("path", ""))
 
 
@@ -570,6 +587,8 @@ func under_blocked() -> String:
 				return "the song laid under the reading is not there - %s" % String(other["why"]).trim_suffix(".")
 		elif kind == "file" and not String(song.get("path", "")).is_empty() and not FileAccess.file_exists(String(song["path"])):
 			return "the song laid under the reading, %s, is not there" % String(song["path"]).get_file()
+		elif kind == MadeSongs.KIND and not String(song.get("words", "")).strip_edges().is_empty() and _path_of(song).is_empty():
+			return "the song composed for the episode is not made yet - Generate writes it"
 		elif kind == "stream" and not String(song.get("address", "")).strip_edges().is_empty() and _path_of(song).is_empty():
 			return "the stream laid under the reading is not kept yet - %s" % String(_stream_said(song)).trim_suffix(".")
 	return ""
@@ -695,6 +714,9 @@ func _said_of(i: int) -> Array:
 	var laid := "Laid under the reading, from %s%s." % [_time_text(float(song.get("start", 0.0))), _played(song)]
 	var heard := laid if under else ("Plays from the transport below the stage: Space plays and pauses." if i == 0
 		else _second_line())
+	if kind == MadeSongs.KIND and _made_songs != null:
+		var made := _made_songs.said(song)
+		return [made[0], String(made[1]) + ("" if MadeSongs.mix_of(song).is_empty() else " · " + heard)]
 	if kind == "stream":
 		var address := String(song.get("address", "")).strip_edges()
 		if address.is_empty():
@@ -851,6 +873,10 @@ func _draw_songs() -> void:
 			en.opens.append(_note_row(i, row))
 		elif kind == "stream":
 			en.opens.append(_address_row(i, row))
+		elif kind == MadeSongs.KIND and _made_songs != null:
+			en.opens.append_array(_made_songs.opens(song, func(w: String) -> void:
+				song["words"] = w
+				_changed()))
 		elif kind == "composed" and _clock_by.is_empty() and _composed_box.get_parent() == _parked:
 			_parked.remove_child(_composed_box)
 			en.opens.append(_composed_box)
@@ -914,7 +940,7 @@ func _add_kind(kind: String) -> void:
 				chosen.emit(p))
 		return
 	songs().append({"kind": kind} if kind == "composed" else {"kind": kind, "address": ""} if kind == "stream"
-		else {"kind": kind, "note": ""})
+		else MadeSongs.entry("", _songs_base()) if kind == MadeSongs.KIND else {"kind": kind, "note": ""})
 	_open_songs["%d:%s" % [songs().size() - 1, kind]] = true
 	_changed()
 
@@ -1406,6 +1432,10 @@ func _build() -> void:
 		and FileAccess.file_exists(_note) else ""
 	_effects.noted.connect(_say)
 	add_child(_effects)
+	_made_songs = MadeSongs.new(self)
+	_made_songs.title = _effects.title
+	_made_songs.noted.connect(_say)
+	_made_songs.changed.connect(_show_lines)
 	_show_made = MadeSounds.new()
 	_show_made.follow(_made_sources)
 	add_child(_show_made)
@@ -2152,6 +2182,8 @@ const STEPS := {
 		"rules": "sound/song", "again": true, "local": true},
 	"sound:K": {"label": "Sound", "blurb": "A sound the script's marks ask for, made by a designer as a synth patch.",
 		"rules": "sound/designer", "again": true, "by": "composer"},
+	"song:K": {"label": "Song", "blurb": "A song composed for the episode, written by the Composer from its words and mixed.",
+		"rules": "sound/songwriter", "again": true, "by": "composer"},
 }
 
 
@@ -2181,7 +2213,13 @@ func made_steps() -> Array:
 		out.append("takes")
 	if composed_song():
 		out.append("mix")
-	return out + StepPlan.each("sound:K", effect_keys())
+	return out + StepPlan.each("sound:K", effect_keys()) + StepPlan.each("song:K", made_keys())
+
+
+## Each song composed for the episode's key, as its row on the Pipeline card has it.
+func made_keys() -> Array:
+	return (_made_songs.rows(songs()) if _made_songs != null else []).map(func(r: PipelineRow) -> String:
+		return r.key.trim_prefix(MadeSongs.ROW))
 
 
 ## Each sound effect's key, as its row on the Pipeline card has it.
@@ -2206,6 +2244,12 @@ func step_row(step: String, r: PipelineRow) -> void:
 			r.vars = {"made": _kept > 0}
 		"mix":
 			_mix_row(r, busy)
+		_ when step.begins_with(MadeSongs.ROW):
+			for mr: Variant in _made_songs.rows(songs()):
+				if (mr as PipelineRow).key == step:
+					r.label = (mr as PipelineRow).label
+					r.state = (mr as PipelineRow).state
+					r.said = (mr as PipelineRow).said
 		_:
 			for er: Variant in _effects.rows():
 				if (er as PipelineRow).key == step:
@@ -2245,6 +2289,10 @@ func step_redo(step: String) -> void:
 			sing_again()
 		"mix":
 			make()
+		_ when step.begins_with(MadeSongs.ROW):
+			for mr: Variant in _made_songs.rows(songs()):
+				if (mr as PipelineRow).key == step:
+					(mr as PipelineRow).redo.call()
 		_:
 			for er: Variant in _effects.rows():
 				if (er as PipelineRow).key == step:
@@ -2252,7 +2300,7 @@ func step_redo(step: String) -> void:
 
 
 func made_shown() -> bool:
-	return _composed() or (_effects != null and _effects.has_sounds())
+	return _composed() or (_effects != null and _effects.has_sounds()) or songs().any(func(sg: Dictionary) -> bool: return MadeSongs.holds(sg))
 
 
 func made_line() -> String:
@@ -2265,10 +2313,13 @@ func made_generate() -> void:
 		make()
 	if _effects != null:
 		_effects.make_missing()
+	if _made_songs != null:
+		_made_songs.make_missing(songs())
 
 
 func made_busy() -> bool:
-	return (_bake != null and _bake.busy()) or (_effects != null and _effects.busy())
+	return (_bake != null and _bake.busy()) or (_effects != null and _effects.busy()) \
+		or (_made_songs != null and _made_songs.busy(songs()))
 
 
 func made_blocked() -> String:
@@ -2277,6 +2328,8 @@ func made_blocked() -> String:
 
 func made_missing() -> bool:
 	if _effects != null and _effects.missing():
+		return true
+	if _made_songs != null and _made_songs.missing(songs()):
 		return true
 	if not _composed():
 		return false
@@ -2291,6 +2344,8 @@ func made_stop() -> void:
 		_bake.stop()
 	if _effects != null:
 		_effects.stop()
+	if _made_songs != null:
+		_made_songs.stop(songs())
 
 
 func _say(text: String) -> void:
