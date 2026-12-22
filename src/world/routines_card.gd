@@ -27,6 +27,8 @@ var _add: MenuButton
 var _choices: Array[Dictionary] = []      # what "+ Add" lists, by its items
 var _open := {}
 var _seen: Array = []
+var _seen_file := {}               # the file and the episode's own it was drawn from, the very ones held ([method Files.held])
+var _seen_own := {}
 
 
 ## The card for a note's panel, from [param ctx] ([method NoteCards.make]).
@@ -89,7 +91,7 @@ func _dir() -> String:
 
 ## How a hand has the open episode's runs, by their keys ([constant Routines.TUNED]).
 func tuning() -> Dictionary:
-	var rows: Variant = EpisodeOwn.read(_dir()).get("rows")
+	var rows: Variant = EpisodeOwn.held(_dir()).get("rows")
 	var t: Variant = (rows as Dictionary).get(Routines.TUNED) if rows is Dictionary else null
 	return (t as Dictionary).duplicate(true) if t is Dictionary else {}
 
@@ -156,11 +158,14 @@ func _file() -> Dictionary:
 func _retake() -> void:
 	if not is_inside_tree():
 		return
+	# (each file is held until it changes, so the same one is the very same object: nothing is hashed or compared whole)
 	var file := _file()
-	var now := [_dir(), file.hash(), tuning().hash()]
-	if now == _seen:
+	var own := EpisodeOwn.held(_dir())
+	if _seen == [_dir()] and Files.same_held(file, _seen_file) and Files.same_held(own, _seen_own):
 		return
-	_seen = now
+	_seen = [_dir()]
+	_seen_file = file
+	_seen_own = own
 	var runs := Routines.runs_of(file, tuning())
 	var scale := TrueLengths.scale_of(file)
 	var by := scale / 100.0 if scale > 0.0 else 1.0

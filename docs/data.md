@@ -2469,3 +2469,4 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `proportions` (maker `spark`) | record | yes | How a spark is made. |
 | `proportions.arcs` | count | yes | How many arcs feel about each. |
 | `proportions.pieces` | count | yes | How many pieces an arc is bent in. |
+| `proportions` (maker `prop`) | record | yes | None: its body is a prop. |

@@ -174,6 +174,7 @@ func _ready() -> void:
 		if (_cards[key] as Object).has_method("pipeline"):
 			if _pipeline == null:
 				_pipeline = PipelineCard.new()
+				_pipeline.builds = not Settings.is_read_only()
 				_pipeline.put_on(_panel)
 			var section: PipelineSection = (_cards[key] as Object).call("pipeline")
 			if section != null:

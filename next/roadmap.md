@@ -96,6 +96,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   feed; the other agents reading the Direction too (the sketcher, the painter, the upload); a change on the set seen without
   the table standing again (a move is; the table's own properties and a thing an act names are not), and a table built aside
   while the last one still shows.
+- **What a note makes** (pipeline_home.md) - listed by role on the Agents panel, Generate at its foot, the Builder's made with
+  no press; left: the Script's lock on the Episodes card, and agent steps made by themselves under a budget.
 - **History and backup** (history.md) - built: every save kept in a git repository of the app's own, its diff, put back and
   backed up; left: old history thinned by age, a thing's history in the window, what an agent was asked beside what it changed.
 - **Writing and print** (books.md) - proposed: a long work written, heard and set for paper from one manuscript; first, one note

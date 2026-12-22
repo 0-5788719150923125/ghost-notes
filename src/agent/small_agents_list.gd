@@ -26,7 +26,7 @@ const PICTURE := Vector2(88, 66)
 const FINER := 2
 ## How many lines an entry's line is held to, so what it says never moves the buttons under it.
 const LINE_LINES := 2
-const ADD_TIP := "Add a small agent, every value drawn from its safe range."
+const ADD_TIP := "Add a small agent from your Dex - or describe a new one with New agent…: a designer clones the nearest agent and changes what differs."
 
 ## Every agent of the note, each a spec ([method SmallAgent.clean]).
 var list: Array = []
@@ -60,6 +60,7 @@ var _ids: Array[int] = []        # each agent's number, in the list's order
 var _next := 1
 var _head: HBoxContainer
 var _add: Button
+var _dex: DexWindow
 var _roll_all: Button
 var _box: VBoxContainer
 var _entries: EntryList
@@ -73,11 +74,11 @@ func _init() -> void:
 	_head = Controls.row(6)
 	var label := Controls.label("Small agents", 11)
 	label.modulate = Color(1, 1, 1, 0.6)
-	label.tooltip_text = "Small 3D agents that live in this episode's world, each its body and the routines it flies. Another episode's are listed while it is open."
+	label.tooltip_text = "Small 3D agents that live in this episode's world - creatures, birds, dragons - each its body and the routines it flies. Another episode's are listed while it is open."
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_head.add_child(label)
-	_add = Controls.button("+ Add", ADD_TIP, add)
+	_add = Controls.button("+ Add", ADD_TIP, open_dex)
 	_add.add_theme_font_size_override("font_size", 12)
 	_head.add_child(_add)
 	_roll_all = Controls.button("Roll unlocked",
@@ -134,16 +135,36 @@ func count() -> int:
 
 # --- what a hand does -----------------------------------------------------------------------------------------------
 
-## One more agent, drawn from safe values by a fresh number, for the open episode; none past [constant SmallAgent.MOST].
-func add() -> void:
+## One more agent for the open episode, a copy of [param from] (a Dex agent, `{name, agent}`, [AgentLibrary]) named as it is - or,
+## given none, drawn from safe values by a fresh number; none past [constant SmallAgent.MOST].
+func add(from: Dictionary = {}) -> void:
 	var of := _adds_to()
 	if not SmallAgent.room(list, of):
 		return
-	list.append(SmallAgent.drawn(Roll.fresh(), list, of))
+	var spec := SmallAgent.drawn(Roll.fresh(), list, of)
+	if not from.is_empty():
+		var named := String(from.get("name", spec["name"]))
+		spec = SmallAgent.clean((from.get("agent", {}) as Dictionary).merged({"seed": spec["seed"], "only": spec.get("only"),
+			"name": SmallAgent.free_name(list, named) if list.any(func(a: Dictionary) -> bool: return a.get("name") == named)
+				else named, "from": named}, true))
+	list.append(spec)
 	_ids.append(_number())
 	_open[_key(list.size() - 1)] = true
 	_draw()
 	changed.emit()
+
+
+## The Dex opened on its agents ([AgentsShelf]): one picked there added here, as is one its New agent… designs.
+func open_dex() -> void:
+	if _dex == null or not is_instance_valid(_dex):
+		_dex = DexWindow.new()
+		add_child(_dex)
+	var shelf := AgentsShelf.new(func(name: String) -> void:
+		var e := AgentLibrary.shelf.find(name)
+		if not e.is_empty():
+			add(e))
+	shelf.show = title
+	_dex.open([shelf])
 
 
 # The episode one more is for: the open one, or every one where none is.
@@ -374,6 +395,8 @@ func _rows(spec: Dictionary) -> Dictionary:
 	var out := {"name": {"label": "Name", "type": "text", "default": String(spec.get("name", "")),
 		"blurb": "What it is called on this card."}}
 	var drawn := SmallAgent.shown(spec)
+	# (what it is cloned from is no menu of kinds: a designer changes it, by Refine…)
+	drawn.erase("maker")
 	for k: String in drawn:
 		var row: Dictionary = (drawn[k] as Dictionary).duplicate()
 		row["unset"] = null

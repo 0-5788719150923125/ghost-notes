@@ -43,10 +43,15 @@ const TALLY := {
 	"missing": {"label": "not made yet"},
 }
 
+## Who makes what is on no agent's role: the app itself.
+const BUILDER := "builder"
+
 ## Its name in its section: what a test and a press find it by, unchanged while it is the same thing.
 var key := ""
 ## What it is called.
 var label := ""
+## Who makes it: a role of the note's agents ([NoteAgents]), or [constant BUILDER]; "" for its section's.
+var role := ""
 ## The group it stands in (a card's rows, the table's), "" for none. Rows of one group stay together under its name.
 var group := ""
 ## A key of [constant STATES].
@@ -75,6 +80,8 @@ var vars := {}
 var again := ""
 ## Whether its ⟳ is offered now.
 var open := true
+## Generate passes it by stale: made under another look, it plays until its ⟳.
+var keeps_stale := false
 ## Its owner accepts requests while Generate walks, and waits for their dependencies before starting them.
 var queueable := false
 ## What its ⟳ throws away besides what it remakes, a sentence: "" starts at once, otherwise it asks first.

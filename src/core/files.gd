@@ -52,6 +52,12 @@ static func note_folder(root: String, note: String) -> String:
 	return ProjectSettings.globalize_path(root.path_join("%s-%s" % [base, abs.md5_text().substr(0, 8)]))
 
 
+## Whether [param a] and [param b], two answers of [method held] (or of what reads through it), are the same: the very same
+## object while the file has not changed, or both empty (no file gives a new empty one each time). Never compares them whole.
+static func same_held(a: Dictionary, b: Dictionary) -> bool:
+	return is_same(a, b) or a.is_empty() and b.is_empty()
+
+
 ## What [param read] (`(path) -> Variant`, a named function: its name keys what is held) answers for the file at [param path],
 ## read once and held until the file changes ([constant HELD_FRESH_S]); read every time where the file is missing. What is held is
 ## SHARED: a caller that would change it duplicates it first.

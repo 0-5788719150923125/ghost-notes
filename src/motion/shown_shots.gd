@@ -43,9 +43,17 @@ func settled(i: int) -> float:
 	return own + minf(ALONE, (span.y - own) * ALONE_SHARE)
 
 
+## How often in show time the older places of a trail are worked out again (s): the latest is where the eye is now, every frame.
+const TAIL_STEP := 0.1
+
+var _tails := {}          # whether away -> [what they were worked out for, the places]
+
+
 ## Where the eye was over the [param seconds] before show time [param t], [param many] places evenly, the latest first. One that
 ## was elsewhere before a cut, or before the show, was always where it was just after. [param away]: the eye of the shot a
-## dissolve is fading away, which goes on from before the cut; none where none does.
+## dissolve is fading away, which goes on from before the cut; none where none does. The latest is the eye at [param t]; the rest
+## are timed back from [param t] held to [constant TAIL_STEP] of show time, so a frame asks the eye twice, not [param many]
+## times, and is the same however it is played. The app's thread's.
 func trail(t: float, seconds: float, many: int, away := false) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if spans.is_empty() or (away and (not fading.is_valid() or fading.call(t) == null)):
@@ -60,8 +68,21 @@ func trail(t: float, seconds: float, many: int, away := false) -> PackedVector3A
 			turned = c
 		else:
 			from = c
-	for i in many:
-		var at := maxf(t - seconds * float(i) / float(maxi(many - 1, 1)), from)
-		var was := fading.call(at) as EyeShot if away and at >= turned else null
-		out.append(was.eye if was != null else (eye.call(minf(at, turned - 0.001)) as EyeShot).eye)
+	out.append(_eye_at(maxf(t, from), away, turned))
+	var held := floorf(t / TAIL_STEP) * TAIL_STEP
+	var key := [held, from, turned, seconds, many]
+	var kept: Array = _tails.get(away, [])
+	if kept.size() == 2 and kept[0] == key:
+		out.append_array(kept[1] as PackedVector3Array)
+		return out
+	var tail := PackedVector3Array()
+	for i in range(1, many):
+		tail.append(_eye_at(maxf(held - seconds * float(i) / float(maxi(many - 1, 1)), from), away, turned))
+	_tails[away] = [key, tail]
+	out.append_array(tail)
 	return out
+
+
+func _eye_at(at: float, away: bool, turned: float) -> Vector3:
+	var was := fading.call(at) as EyeShot if away and at >= turned else null
+	return was.eye if was != null else (eye.call(minf(at, turned - 0.001)) as EyeShot).eye

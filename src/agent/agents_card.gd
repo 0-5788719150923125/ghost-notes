@@ -14,7 +14,11 @@ class_name AgentsCard
 ## The list shows where the format shown flies them or the note keeps some. Dragons a note kept as an Environment element are
 ## moved onto it once, as the note is read ([method SmallAgent.moved]): the note is saved with them here and the element gone.
 ##
-## Under those, what lives in the open episode's place - its birds, animals and people ([LivingRows]).
+## AN AGENT IS AN AGENT, WHEREVER IT IS KEPT: the list holds the note's and, while an episode is open, those the episode keeps of
+## its own (what its Creatures step wrote, [Creatures]: its living things, each a designed thing of its as its body), listed
+## together and changed alike; the note keeps its own, and each of the episode's a hand changes is kept back in its folder (one
+## ticked for every episode becomes the note's). Under those, what lives laid out in its place - its birds, animals and people
+## ([LivingRows]).
 ##
 ## It stands beside every component that names roles and is attached by itself with "+" ([method Components.stands_with]). It
 ## keeps the note's `agents:` block through [NoteAgents], which every maker asks as it hands work, and writes none until a role is
@@ -38,6 +42,12 @@ var _card: Control = null
 var _stood := true
 var _format := ""
 var _small: SmallAgentsList
+var _dir := ""                     # the open episode's folder, where the agents it keeps of its own are ([Creatures])
+var _seed := 0
+var _kept_said: Array = []         # what was last read or kept there, and the note's own as last told
+var _noted_said: Array = []
+var _keeping := false
+var _shelving := false             # whether the agents listed are about to be kept in the Dex ([method _shelve])
 var _was: Array = []             # the small agents the note kept as it opened
 var _moved: Array = []           # the dragons its Environment kept, moved onto them ([method SmallAgent.moved])
 
@@ -54,6 +64,7 @@ static func for_note(ctx: Dictionary) -> AgentsCard:
 	c._moved = SmallAgent.moved(blocks)
 	c._small.folder = String(ctx.get("folder", ""))
 	c._small.title = String(ctx.get("path", "")).get_file().get_basename()
+	c._noted_said = c._was
 	c._small.show_list(c._was + c._moved)
 	var living := LivingRows.on(c._workspace as ReadingPanel)
 	c.add_child(living)
@@ -115,8 +126,9 @@ func capture() -> Variant:
 	if not _own:
 		return null
 	var b := NoteAgents.block()
-	if not _small.list.is_empty():
-		b[SmallAgent.KEY] = _small.list.duplicate(true)
+	var noted := _noted()
+	if not noted.is_empty():
+		b[SmallAgent.KEY] = noted
 	return b
 
 
@@ -128,14 +140,25 @@ func apply(block: Dictionary) -> void:
 	var small := SmallAgent.list_of({SmallAgent.BLOCK: block})
 	if not _moved.is_empty() and small == _was:
 		small = small + _moved
-	_small.show_list(small)
+	_noted_said = small
+	_small.show_list(small + _kept_said)
 	_publish()
 	_show()
 
 
 ## What the shows read of the card: the small agents in use, `{small}` ([SmallAgentsPart]).
 func document_block() -> Dictionary:
-	return {SmallAgent.KEY: SmallAgent.in_use(_small.list)}
+	return {SmallAgent.KEY: SmallAgent.in_use(_noted())}
+
+
+# The agents the note keeps: every one listed but those the open episode keeps of its own.
+func _noted() -> Array:
+	return _small.list.filter(func(a: Dictionary) -> bool: return a.get("kept") != SmallAgent.KEPT_EPISODE)
+
+
+# ...and those it does, each kept for it alone.
+func _kept() -> Array:
+	return _small.list.filter(func(a: Dictionary) -> bool: return a.get("kept") == SmallAgent.KEPT_EPISODE)
 
 
 ## The episode open now, or a file of it, changed ([signal ReadingPanel.episode_changed]): its small agents listed.
@@ -144,6 +167,16 @@ func _episode_moved() -> void:
 		return
 	var feed: EpisodeFeed = _workspace.call(&"episode_feed")
 	_small.episode = feed.seed() if feed != null else 0
+	var dir := feed.folder() if feed != null else ""
+	if dir != _dir:
+		_keep_kept()
+		_dir = dir
+		_seed = _small.episode
+	# (what the episode keeps of its own listed among the note's, read again as its file changes, unless a hand's change waits)
+	if not _keeping:
+		_kept_said = Creatures.of(dir).map(func(a: Dictionary) -> Dictionary:
+			return a.merged({"kept": SmallAgent.KEPT_EPISODE, "only": _seed}, true))
+		_small.show_list(_noted() + _kept_said)
 	_show()
 
 
@@ -152,7 +185,42 @@ func small_agents() -> SmallAgentsList:
 	return _small
 
 
+# Every agent listed kept in the Dex once a hand rests a moment, one name one agent ([method AgentLibrary.keep]).
+func _shelve() -> void:
+	_shelving = false
+	for a: Dictionary in _small.list:
+		var why := AgentLibrary.keep(a)
+		if not why.is_empty() and Library.writable():
+			push_warning("ghost: AgentsCard - %s was not kept in the Dex: %s" % [String(a.get("name", "")), why])
+
+
+# The episode's own agents kept in its folder once a hand rests a moment (a slider dragged is one change).
+func _keep_kept() -> void:
+	if not _keeping:
+		return
+	_keeping = false
+	_kept_said = _kept()
+	var why := Creatures.keep(_dir, _kept_said)
+	if not why.is_empty():
+		push_warning("ghost: AgentsCard - the episode's agents were not kept: %s" % why)
+
+
+# A hand changed the list: what the note keeps told to the note and the show, what the episode keeps written to its folder, and
+# each agent kept in the Dex. One of the episode's ticked for every episode is the note's from then on.
 func _small_changed() -> void:
+	for a: Dictionary in _small.list:
+		if a.get("kept") == SmallAgent.KEPT_EPISODE and not a.has("only"):
+			a.erase("kept")
+	if _kept() != _kept_said and not _keeping:
+		_keeping = true
+		get_tree().create_timer(0.4).timeout.connect(_keep_kept)
+	if not _shelving:
+		_shelving = true
+		get_tree().create_timer(1.0).timeout.connect(_shelve)
+	if _noted() == _noted_said:
+		_show()
+		return
+	_noted_said = _noted()
 	_moved = []
 	_own = true
 	_publish()

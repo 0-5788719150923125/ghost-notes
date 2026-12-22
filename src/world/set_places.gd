@@ -66,7 +66,7 @@ static func each_safe(raw: Dictionary) -> Dictionary:
 
 ## The places the episode kept in folder [param folder] moves its things by ([EpisodeOwn]), `{thing: place}`.
 static func of_episode(folder: String) -> Dictionary:
-	return places_in(EpisodeOwn.things_of(EpisodeOwn.read(folder)))
+	return places_in(EpisodeOwn.things_of(EpisodeOwn.held(folder)))
 
 
 ## Where episode [param pay] (as a document hands it: `moved`, its `dir`) moves its things: as its document says, else as its

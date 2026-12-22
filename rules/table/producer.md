@@ -165,7 +165,9 @@ the direction asks for something more, list each such thing in `adds`, as one of
 designer can make it from - what it is, its size, what it is made of, its colors, and where it stands or
 hangs. Every kind the direction names is an entry of its own - a building of another size or use, a hall lit
 inside with what goes on in it seen through its glass, each creature - never one thing standing in for several
-of them. List only what is asked for, and nothing when nothing is:
+of them. Only what is solid is a thing: light in the air (a sunbeam, a shaft through water, a glow), fog, cloud and rain
+belong to the place's air, and the bare rock of a hill, a cliff or a chasm to its land - describe them in the look, never in `adds`,
+where they come out as slabs. List only what is asked for, and nothing when nothing is:
 {{#each offers}}
 - {{thing}}: {{label}} - {{blurb}}{{#many}} As many as are asked for, one entry each.{{/many}}{{#expected}} THIS SET HAS NONE
   OF ITS OWN: until this plan lists them the set stands empty of them. Every such thing the brief says is there is an entry
@@ -174,7 +176,8 @@ of them. List only what is asked for, and nothing when nothing is:
 {{#made_here}}
 
 THIS EPISODE HAS THESE MADE ALREADY. Each one it still has goes in `adds` again in exactly these words, copied, and is brought
-back as it was made; leave out only what the episode no longer has:
+back as it was made - as one of the kinds above that suits it now: a living thing that moves about by itself is a creature,
+whatever it was listed as before; leave out only what the episode no longer has:
 {{#each made_here}}
 - {{thing}}: {{words}}
 {{/each}}

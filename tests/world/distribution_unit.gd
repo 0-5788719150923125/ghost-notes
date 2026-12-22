@@ -242,6 +242,27 @@ func _end_to_end() -> void:
 	_ok(steps[0] < 0.02, "each piece meets the next at one height (%.3f cm at the worst)" % steps[0])
 	_ok(steps[1] > 0.2, "control: pieces that do not reach each other stand level, a step between them (%.3f cm)" % steps[1])
 	_ok(plumb, "what stands up on them stays plumb")
+	# (over a chasm: a bridge that takes the land's height off is level from brink to brink; one that does not goes down its
+	# walls)
+	var cut := {"courses": [{"key": "gap", "through": [[0, -200], [0, 200]], "turn": 90, "wide": 60, "rise": -150, "ease": 5}]}
+	var courses := Courses.of(cut["courses"], 7)
+	var chasm := Landform.of({"shape": "plain", "height": 1, "size": 200, "reach": 800}, 5, 200.0, 0.0, courses)
+	var strays: Array[float] = []
+	for lift: String in ["3 - ground", "3"]:
+		var rows := Distribution.rows_of({"courses": cut["courses"],
+			"distributions": [{"key": "bridge", "members": [{"thing": "member"}],
+			"layout": {"use": "along", "points": [[-60, 0], [60, 0]], "at": "between", "spacing": 6},
+			"law": [{"name": "w", "formula": "3"}, {"name": "h", "formula": "3"}, {"name": "d", "formula": "step + 0.1"},
+				{"name": "lift", "formula": lift}]}]})
+		var key := Distribution.variant_key("member", 0, "bridge")
+		var stray := 0.0
+		for x in (Distribution.work(rows, {key: box}, 7, chasm, 0, [], {},
+			courses)[0].copies[key] as InstancedProps.Copies).xforms:
+			for end: float in [-0.75, 0.75]:
+				stray = maxf(stray, absf((x * Vector3(0.0, 0.0, end)).y * 100.0 - 3.0))
+		strays.append(stray)
+	_ok(strays[0] < 0.1, "a bridge over a chasm is level to both its ends (%.2f cm out)" % strays[0])
+	_ok(strays[1] > 50.0, "control: one that says nothing of the land follows it down (%.1f cm)" % strays[1])
 
 
 # What is built stands clear of a road or a track with the whole of its ground, though its law asks only for its middle (control:

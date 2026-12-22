@@ -303,7 +303,7 @@ func _take_episode() -> void:
 		if feed != null and feed.seed() != 0:
 			_dir = feed.folder()
 	_local = {}
-	var rows: Variant = EpisodeOwn.read(_dir).get("rows")
+	var rows: Variant = EpisodeOwn.held(_dir).get("rows")
 	var kept: Variant = (rows as Dictionary).get(local_row()) if rows is Dictionary else null
 	for key: Variant in kept if kept is Dictionary else {}:
 		if _option(String(key)) != null and kept[key] is Dictionary:

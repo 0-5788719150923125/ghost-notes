@@ -59,6 +59,10 @@ func _init(of: Pipeline) -> void:
 		step_rows[key] = _changed(more[key], (more[key] as Dictionary).duplicate())
 
 
+## The role whose agent makes a step, by its `makes`: what the app makes is the builder's ([constant PipelineRow.BUILDER]).
+const MAKERS := {"agent": "writer", "painter": "painter"}
+
+
 # Row [param key] of the pipeline ([param row]) as [MadeSteps] reads one.
 func _row_for(key: String, row: Dictionary) -> Dictionary:
 	var out := {"label": String(row.get("shown", row["label"])), "blurb": row["blurb"], "rules": _rules}
@@ -69,6 +73,7 @@ func _row_for(key: String, row: Dictionary) -> Dictionary:
 		out["local"] = true
 	else:
 		out["by"] = by
+	out["role"] = String(MAKERS.get(String(row.get("makes", "")), PipelineRow.BUILDER))
 	return _changed(row, out)
 
 
@@ -312,7 +317,11 @@ func _again(steps: Array) -> void:
 	moved.call()
 
 
+## [param step] made again by its ⟳: what a hand kept it as is let go ([method KeptSteps.set_kept]), for a press is the
+## person's own asking.
 func step_redo(step: String) -> void:
+	if episode != null and episode.kept(step):
+		episode.set_kept(step, false)
 	if beside.has(step):
 		(beside[step] as Object).call(&"step_redo", step)
 	elif episode != null:

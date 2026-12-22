@@ -71,6 +71,13 @@ uniform vec4 hung = vec4(0.0);
 uniform vec4 cloth = vec4(0.0);
 uniform vec4 cloth_face = vec4(0.0, 0.0, 1.0, 0.0);
 uniform bool cloth_turned = false;
+// A creature's part that beats as it goes ([PropBody]): 0 none, 1 it flaps (a wing, a fin, a flipper), 2 it sweeps (a tail, an
+// arm); how many times a second and how far either way (radians); where this mesh stands in its prop, and the prop's middle it
+// swings about.
+uniform int beat_part = 0;
+uniform vec2 beats = vec2(0.0);
+uniform mat4 beat_inner = mat4(1.0);
+uniform vec3 beat_hinge = vec3(0.0);
 #endif
 
 varying vec3 opos;          // the thing's own space, in pattern units
@@ -251,6 +258,24 @@ void vertex() {
 		inst_glow *= shine;
 		inst_lit *= shine;
 #ifdef CLOTH
+		if (beat_part > 0 && beats.x > 0.0) {
+			vec3 bp = (beat_inner * vec4(VERTEX, 1.0)).xyz - beat_hinge;
+			vec3 bn = mat3(beat_inner) * NORMAL;
+			float ba = sin((show_clock() * beats.x + own_n * 7.0) * 6.28318) * beats.y;
+			if (beat_part == 1) {
+				// (each side up and down together, about the middle of its body)
+				ba *= sign(bp.x);
+				mat2 bm = mat2(vec2(cos(ba), sin(ba)), vec2(-sin(ba), cos(ba)));
+				bp.xy = bm * bp.xy;
+				bn.xy = bm * bn.xy;
+			} else {
+				mat2 bm = mat2(vec2(cos(ba), sin(ba)), vec2(-sin(ba), cos(ba)));
+				bp.xz = bm * bp.xz;
+				bn.xz = bm * bn.xz;
+			}
+			VERTEX = (inverse(beat_inner) * vec4(bp + beat_hinge, 1.0)).xyz;
+			NORMAL = normalize(inverse(mat3(beat_inner)) * bn);
+		}
 		vec3 hung_v = VERTEX;
 		vec3 hung_n = NORMAL;
 		swing_by(hung, own_n, hung_v, hung_n);

@@ -30,10 +30,11 @@ func _fanned() -> void:
 	w.tell(roles[0], "running", "x")
 	w.tell(roles[2], "queued", "y")
 	_ok(_in(w) == [roles[2], roles[0]], "those at work are out, the roles running backward (%s)" % str(_in(w)))
-	var rest := roles.filter(func(r: String) -> bool: return not r in [roles[0], roles[2]])
+	# (the builder's, first of all, lies deepest)
+	var rest := [PipelineRow.BUILDER] + roles.filter(func(r: String) -> bool: return not r in [roles[0], roles[2]])
 	_ok(_in(w.fan) == rest, "every other is in the fan, the last role on top (%s)" % str(_in(w.fan)))
 	await _frames(60)
-	var ribs := w.fan.get_children()
+	var ribs := w.fan.get_children().filter(func(n: Node) -> bool: return (n as Control).visible)
 	var top: Control = ribs[-1]
 	var next: Control = ribs[-2]
 	_ok(is_equal_approx(top.position.y + top.size.y - next.position.y, UnderFan.OVER) and next.get_index() < top.get_index()

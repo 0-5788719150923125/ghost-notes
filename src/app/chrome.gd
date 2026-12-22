@@ -51,7 +51,7 @@ const DEX_SHELVES := [["res://src/world/library_props.gd", "res://src/world/set_
 		"res://src/world/environment_section.gd",
 	"res://src/music/sound_shelf.gd", "res://src/world/sound_class_shelf.gd",
 		"res://src/world/sticker_shelf.gd",
-	"res://src/world/ornament_shelf.gd", "res://src/world/figure_shelf.gd"]
+	"res://src/world/ornament_shelf.gd", "res://src/world/figure_shelf.gd", "res://src/agent/agents_shelf.gd"]
 const UNION := "res://src/ui/shelf_union.gd"
 ## The figures shelf, left off the Dex where the app does not offer 3D figures ([method FigureLibrary.offered], asked by path).
 const FIGURE_SHELF := "res://src/world/figure_shelf.gd"

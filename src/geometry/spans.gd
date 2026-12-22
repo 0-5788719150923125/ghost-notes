@@ -42,9 +42,53 @@ class Way:
 	extends RefCounted
 	var line := PackedVector2Array()
 	var level := 0.0
+	var box := Rect2()
+
+
+# Numbers kept in square cells by the boxes they cover, to be asked for by a box: every number whose box may meet it, each once.
+class Near:
+	extends RefCounted
+	var _cell := 1.0
+	var _cells := {}                 # Vector2i -> PackedInt32Array
+	var _seen := PackedInt32Array()  # a number -> the ask it was last given in
+	var _ask := 0
+
+	func _init(cell: float) -> void:
+		_cell = cell
+
+	func add(n: int, box: Rect2) -> void:
+		var lo := Vector2i((box.position / _cell).floor())
+		var hi := Vector2i((box.end / _cell).floor())
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var c := Vector2i(x, y)
+				if not _cells.has(c):
+					_cells[c] = PackedInt32Array()
+				var held: PackedInt32Array = _cells[c]
+				held.append(n)
+				_cells[c] = held
+		if n >= _seen.size():
+			_seen.resize(n + 1)
+
+	func within(box: Rect2) -> PackedInt32Array:
+		_ask += 1
+		var out := PackedInt32Array()
+		var lo := Vector2i((box.position / _cell).floor())
+		var hi := Vector2i((box.end / _cell).floor())
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var held: Variant = _cells.get(Vector2i(x, y))
+				if held == null:
+					continue
+				for n in held as PackedInt32Array:
+					if _seen[n] != _ask:
+						_seen[n] = _ask
+						out.append(n)
+		return out
 
 
 ## The ways [param spec] joins the things with, each at [param at], its foot [param bottom] high, [param size] large (cm).
+## What is near is found by a grid of cells as wide as the longest way ([Near]): the same ways as looking at every thing.
 static func ways(spec: Dictionary, at: PackedVector2Array, bottom: PackedFloat32Array, size: PackedVector3Array,
 	seed: int) -> Array[Way]:
 	var out: Array[Way] = []
@@ -55,12 +99,22 @@ static func ways(spec: Dictionary, at: PackedVector2Array, bottom: PackedFloat32
 	var dice := Roll.rng(seed, "spans")
 	var may := PackedInt32Array()
 	var left: Array[PackedVector2Array] = []
+	var cell := maxf(reach.y, 1.0)
+	var things := Near.new(cell)
+	var widest := 0.0
 	for i in at.size():
 		may.append(roundi(dice.randf_range(count.x, count.y)))
 		left.append(PackedVector2Array())
+		things.add(i, Rect2(at[i], Vector2.ZERO))
+		widest = maxf(widest, Vector2(size[i].x, size[i].z).length() * 0.5)
+	var laid := Near.new(cell)
+	var clear := float(spec["clear"])
+	var side := float(spec["side"])
 	for i in at.size():
 		var others: Array[Vector2i] = []
-		for j in range(i + 1, at.size()):
+		for j in things.within(Rect2(at[i], Vector2.ZERO).grow(reach.y)):
+			if j <= i:
+				continue
 			var far := at[i].distance_to(at[j])
 			if far >= reach.x and far <= reach.y:
 				others.append(Vector2i(roundi(far * 100.0), j))
@@ -77,10 +131,11 @@ static func ways(spec: Dictionary, at: PackedVector2Array, bottom: PackedFloat32
 			var off := (way.line[1] - way.line[0]).normalized()
 			var home := (way.line[PIECES - 1] - way.line[PIECES]).normalized()
 			if _beside(left[i], off) or _beside(left[j], home) \
-				or _meets(way, i, j, at, bottom, size, out, float(spec["clear"]), float(spec["side"])):
+				or _meets(way, i, j, at, bottom, size, out, clear, side, things, laid, widest + side):
 				continue
 			left[i].append(off)
 			left[j].append(home)
+			laid.add(out.size(), way.box)
 			out.append(way)
 	return out
 
@@ -107,6 +162,9 @@ static func _between(at: PackedVector2Array, bottom: PackedFloat32Array, size: P
 	var pull := a.distance_to(b) * 0.38
 	for k in PIECES + 1:
 		way.line.append(a.bezier_interpolate(a + out * pull, b - into * pull, b, float(k) / float(PIECES)))
+	way.box = Rect2(way.line[0], Vector2.ZERO)
+	for p in way.line:
+		way.box = way.box.expand(p)
 	return way
 
 
@@ -117,14 +175,12 @@ static func _beside(left: PackedVector2Array, way: Vector2) -> bool:
 	return false
 
 
-# Whether [param way], from thing [param i] to [param j], runs through a thing, or over or under another way too near it.
+# Whether [param way], from thing [param i] to [param j], runs through a thing, or over or under another way too near it: only
+# the things of [param things] within [param round_most] of it, and the ways of [param laid] whose boxes meet its, are looked at.
 static func _meets(way: Way, i: int, j: int, at: PackedVector2Array, bottom: PackedFloat32Array, size: PackedVector3Array,
-	others: Array[Way],
-		clear: float, side: float) -> bool:
-	var box := Rect2(way.line[0], Vector2.ZERO)
-	for p in way.line:
-		box = box.expand(p)
-	for k in at.size():
+	others: Array[Way], clear: float, side: float, things: Near, laid: Near, round_most: float) -> bool:
+	var box := way.box
+	for k in things.within(box.grow(round_most)):
 		if k == i or k == j or bottom[k] + size[k].y < way.level:
 			continue
 		var round_it := Vector2(size[k].x, size[k].z).length() * 0.5 + side
@@ -133,8 +189,9 @@ static func _meets(way: Way, i: int, j: int, at: PackedVector2Array, bottom: Pac
 		for p in way.line:
 			if p.distance_squared_to(at[k]) < round_it * round_it:
 				return true
-	for o in others:
-		if absf(o.level - way.level) >= clear:
+	for w in laid.within(box):
+		var o := others[w]
+		if absf(o.level - way.level) >= clear or not o.box.intersects(box, true):
 			continue
 		for a in o.line.size() - 1:
 			for b in way.line.size() - 1:

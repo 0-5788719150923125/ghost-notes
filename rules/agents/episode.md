@@ -53,7 +53,7 @@ Make everything in {{group}} again
 # job.group_asks
 
 {{n}} steps go a version back and are made again, and then everything made from them, in order - but those
-locked (🔒).
+changed by hand.
 
 # job.again_any
 
@@ -61,7 +61,8 @@ Make {{name}} again
 
 # job.locked_stale
 
-Locked, and older than what it is made from: nothing changes it while it is locked - unlock it (🔒) to bring it up to date
+Changed by hand, and older than what it is made from: Generate leaves it as the hand left it - ⟳ makes it again from them,
+the hand's version kept a version back
 
 # job.updates
 
@@ -88,7 +89,7 @@ Update: bring it up to what it is made from now, changing only what that needs a
 # job.remakes
 
 Nothing is thrown away - what stands goes a version back - and everything made from it is made again after it,
-in order, unless it is locked (🔒 stops it there): {{named}}{{#more}} and {{more}} more{{/more}}.
+in order, unless a hand changed it (that stops it there): {{named}}{{#more}} and {{more}} more{{/more}}.
 
 # job.by_hand
 

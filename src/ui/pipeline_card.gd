@@ -1,12 +1,12 @@
 extends VBoxContainer
 class_name PipelineCard
 
-## PipelineCard - everything agents and tools make for a note, one list in one place.
+## PipelineCard - everything agents and tools make for a note, and the one button that makes it.
 ##
-## Last in the deck, always one click away: a card like any other, its list scrolling with the panel,
-## and its title bar lies on the panel's bottom pile until it is scrolled to ([PanelDeck]). Its one button and
-## how far along it is are on that bar. There is no component and no "+": it stands while
-## anything on the note has something to make.
+## ON THE APP'S PANEL IT IS NO CARD ([method put_on]): it stands unseen, and the Agents panel ([AgentsAtWork]) shows its rows,
+## each in the entry of the role whose agent makes it ([member PipelineRow.role], [method list_of]) and what no agent makes in
+## the Builder's, with its bar - the tally and the button - at that panel's foot ([method bar]). What no agent makes is made with
+## no press once it settles ([method _build_by_itself]). Put on nothing (a test), its bar and its one list stand in it.
 ##
 ## One way in: a card hands a [PipelineSection] ([method add]). The list is made of what those say
 ## ([PipelineRow]); nothing here knows what a card, a sketch or a tag is.
@@ -46,11 +46,15 @@ const ORDER := {"running": 0, "queued": 0, "warm": 1, "idle": 1, "made": 2, "mis
 	"left_over": 3,
 	"found": 3,
 	"failed": 5}
+## ...and in a role's list, which runs upward from the role's name ([member by_role]): from the name up, what is at work, what
+## failed, what there is to look at, what is not made yet, what is made by itself, and what is made furthest off.
+const UPWARD := {"running": 0, "queued": 0, "failed": 1, "stale": 2, "unplaced": 2, "left_over": 2, "found": 2, "missing": 3,
+	"warm": 4, "idle": 4, "made": 5}
 ## How tall the picture of an opened row's thing is.
 const PICTURE := 150.0
 ## What a row's glyph is drawn in by its state, and the frame of one with something to be done about it.
-const GLYPHS := {"made": Color(0.5, 0.85, 0.55), "warm": Color(0.5, 0.85, 0.55), "running": Color(0.55, 0.75, 1.0),
-	"queued": Color(0.55, 0.75, 1.0, 0.6), "failed": Color(1.0, 0.5, 0.45), "stale": Color(0.95, 0.8, 0.4),
+const GLYPHS := {"made": OpenPipeline.MADE, "warm": OpenPipeline.MADE, "running": OpenPipeline.RUNNING,
+	"queued": OpenPipeline.QUEUED, "failed": OpenPipeline.FAILED, "stale": OpenPipeline.STALE,
 		"found": WARNS, "unplaced": WARNS, "left_over": WARNS, "missing": Color.WHITE}
 ## What each number of the tally is drawn in.
 const TALLIES := {"made": Color(0.5, 0.85, 0.55), "look": WARNS, "failed": Color(1.0, 0.5, 0.45),
@@ -67,12 +71,29 @@ const PIECE_MS := 2.0
 ## How long a change a person makes rests before the rows are asked again: a drag asks once a second at most, as a list of
 ## thirty rows made again is most of a frame of the app's thread.
 const SETTLE := 1.0
+## How long a builder's step waits, not made or stale and ready to be made, before it is made with no press (seconds): edits
+## settle first, so typing does not set it going again and again.
+const BUILDS_AFTER := 20.0
+
 ## How many times Generate asks one section again within a round, and how many rounds it goes again for what is still missing.
 const AGAIN_MOST := 3
 const ROUNDS_MOST := 3
 
-## The [Card] it is on, once [method put_on] a panel.
+## The [Card] it is on, where it is put on one by hand; the app's panel holds none ([method put_on]).
 var card: Card = null
+## Its rows by who makes them ([member PipelineRow.role]): set, each role's stand in a list of their own ([method list_of]) for
+## whoever shows them, the Agents panel ([AgentsAtWork]); unset, all in one under its bar.
+var by_role := false
+## Whether a builder's step is made with no press ([method _build_by_itself]): set by the note's panel, never where nothing may
+## be written.
+var builds := false
+## Where everything stands, as last read ([PipelineState]); null before the first look.
+var state: PipelineState = null
+## The one of the open note, for what shows it from elsewhere ([OpenPipeline]); null where there is none.
+static var open_one: PipelineCard = null:
+	set(v):
+		open_one = v
+		OpenPipeline.card = v
 ## What a person's question looks like while it is up: for a test to answer.
 var asking: ConfirmationDialog = null
 
@@ -101,10 +122,13 @@ var _between := {}               # ...and the stroke before it
 var _button: StateButton
 var _line: Label
 var _list: VBoxContainer
+var _lists := {}                 # a role -> the list of its rows, where [member by_role]
+var _panel: SidePanel = null     # the panel it was put on: the cards a row's thing is worked on are there
 var _built := ""                 # what the list was built for
 var _rows := {}                  # "<section>/<key>" -> {section, row, glyph, name, text, redo, make, line}
 var _waits := false              # whether the list is to be put in order once the pointer is off it
 var _opened := {}                # "<section>/<key>" -> whether its row is open
+var _wanted := {}                # a builder's row that wants making, by "<section>/<key>" -> since when (ms)
 
 
 func _init() -> void:
@@ -169,13 +193,57 @@ func _show_tally(of: Dictionary) -> void:
 ##
 ## The card and its bar come first, and it joins last: the app's panel is in the tree as it is built, so
 ## joining runs [method _ready] there and then, and with no card yet that takes the bar into the list.
+##
+## On the app's panel it is no card: it stands unseen, its rows shown by role in the Agents panel ([member by_role], [member
+## open_one]) and its bar at that panel's foot ([method bar]).
 func put_on(panel: SidePanel) -> void:
-	var box := panel.add_card("pipeline", "Pipeline", &"producer", "", BLURB)
-	card = Card.holding(box)
-	if card != null:
-		card.add_title_bar_control(_bar)
-		card.visible = false
-	box.add_child(self)
+	_panel = panel
+	by_role = true
+	visible = false
+	panel.add_child(self)
+	open_one = self
+
+
+## Its tally and its button, for whoever shows them where it is not seen itself.
+func bar() -> HBoxContainer:
+	return _bar
+
+
+## The list of role [param role]'s rows, made where there is none ([member by_role]).
+func list_of(role: String) -> VBoxContainer:
+	var l: VBoxContainer = _lists.get(role)
+	if l == null or not is_instance_valid(l):
+		l = VBoxContainer.new()
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.add_theme_constant_override("separation", 3)
+		_lists[role] = l
+	return l
+
+
+## The roles with rows now, in the order they were first listed.
+func roles() -> PackedStringArray:
+	var out := PackedStringArray()
+	for r: Dictionary in _rows.values():
+		var role := role_of(r["section"], r["row"])
+		if not out.has(role):
+			out.append(role)
+	return out
+
+
+## The rows of role [param role] now.
+func rows_of(role: String) -> Array[PipelineRow]:
+	var out: Array[PipelineRow] = []
+	for r: Dictionary in _rows.values():
+		if role_of(r["section"], r["row"]) == role:
+			out.append(r["row"])
+	return out
+
+
+## Who makes [param it], a row of [param section]: its own role, else its section's, else the builder's.
+static func role_of(section: PipelineSection, it: PipelineRow) -> String:
+	if not it.role.is_empty():
+		return it.role
+	return section.role if not section.role.is_empty() else PipelineRow.BUILDER
 
 
 func _ready() -> void:
@@ -230,6 +298,20 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if open_one == self:
+		open_one = null
+	# (what stands elsewhere answers to this one: it goes with it)
+	if by_role:
+		for l: Variant in _lists.values():
+			if is_instance_valid(l):
+				if (l as Node).get_parent() != null:
+					(l as Node).get_parent().remove_child(l)
+				(l as Node).queue_free()
+		_lists = {}
+		_rows = {}
+		_built = ""
+		if _bar.get_parent() != null and _bar.get_parent() != self:
+			_bar.get_parent().remove_child(_bar)
 	_queue = []
 	_begun = false
 	_carried = false
@@ -616,7 +698,7 @@ func _show_all() -> void:
 		for r: Variant in rows:
 			var it := r as PipelineRow
 			plan.append("%s|%s|%s|%s|%s|%s|%s"
-				% [it.key, it.group, it.label, not it.again.is_empty(), not it.go.is_empty(), it.lockable,
+				% [it.key, it.group, it.label, not it.again.is_empty(), not it.go.is_empty(), it.lockable and it.locked,
 				not it.edit_tip.is_empty()])
 	var key := "\n".join(plan)
 	if key != _built:
@@ -626,9 +708,10 @@ func _show_all() -> void:
 
 
 func _build(shown: Array, of: Dictionary) -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	for l: VBoxContainer in [_list] + _lists.values().filter(is_instance_valid):
+		for c in l.get_children():
+			l.remove_child(c)
+			c.queue_free()
 	_rows = {}
 	for section: PipelineSection in shown:
 		var groups := {}
@@ -644,14 +727,27 @@ func _build(shown: Array, of: Dictionary) -> void:
 # press: [param now] for a list just built, which nobody has reached for.
 func _put_in_order(now := false) -> void:
 	var rows: Array = _rows.values()
-	var want: Array = []
+	var by_list := {}
 	for at: int in [0, 1, 2, 3, 4, 5]:
 		for r: Dictionary in rows:
-			if int(ORDER.get((r["row"] as PipelineRow).state, ORDER["made"])) == at:
-				want.append(r["line"])
-	if want == _list.get_children():
+			var line: Control = r["line"]
+			var upward := by_role and line.get_parent() != _list
+			var order: Dictionary = UPWARD if upward else ORDER
+			var place := int(order.get((r["row"] as PipelineRow).state, order["made"]))
+			if (5 - place if upward else place) == at and line.get_parent() != null:
+				if not by_list.has(line.get_parent()):
+					by_list[line.get_parent()] = []
+				(by_list[line.get_parent()] as Array).append(line)
+	var moved := false
+	for l: Node in by_list:
+		moved = moved or by_list[l] != l.get_children()
+	if not moved:
 		return
-	if not now and is_visible_in_tree() and _list.get_global_rect().has_point(get_global_mouse_position()):
+	var under := false
+	for l: Node in by_list:
+		under = under or ((l as Control).is_visible_in_tree() and (l as Control).get_global_rect().has_point(
+			(l as Control).get_global_mouse_position()))
+	if not now and under:
 		if not _waits:
 			_waits = true
 			await get_tree().create_timer(1.0).timeout
@@ -659,9 +755,11 @@ func _put_in_order(now := false) -> void:
 			if is_inside_tree():
 				_put_in_order()
 		return
-	for i in want.size():
-		if (want[i] as Node).get_index() != i:
-			_list.move_child(want[i], i)
+	for l: Node in by_list:
+		var want: Array = by_list[l]
+		for i in want.size():
+			if (want[i] as Node).get_index() != i:
+				l.move_child(want[i], i)
 
 
 func _small_button(text: String, tip: String) -> Button:
@@ -687,7 +785,7 @@ func _tight() -> StyleBoxEmpty:
 ## ([method _tell_all]). [param of] is what it is said to belong to, "" for nothing.
 func _add_row(section: PipelineSection, it: PipelineRow, of: String) -> void:
 	var e := EntryCard.new(it.label)
-	_list.add_child(e)
+	(list_of(role_of(section, it)) if by_role else _list).add_child(e)
 	var glyph := Label.new()
 	glyph.custom_minimum_size.x = 14.0
 	glyph.add_theme_font_size_override("font_size", 12)
@@ -710,13 +808,17 @@ func _add_row(section: PipelineSection, it: PipelineRow, of: String) -> void:
 		make = _small_button(it.go_text, it.go)
 		make.pressed.connect(_press_make.bind(at))
 		e.add_button(make)
-	# A lock beside its refresh button ([member PipelineRow.locked]): locked, it is kept - Generate passes it by, stale or not
+	# (no lock to set: a step a hand changed keeps itself until its ⟳, and what a person keeps is locked on the thing itself - a
+	# prop, a sound. One kept with no ⟳ to let it go is let go here.)
 	var lock_b: Button = null
-	if it.lockable:
-		lock_b = _small_button("", "")
-		lock_b.icon = Icons.padlock(true)
-		lock_b.pressed.connect(_press_lock.bind(at))
-		e.add_button(lock_b)
+	if it.lockable and it.locked and it.again.is_empty() and it.lock.is_valid():
+		var free_b := _small_button("", "Kept as a hand left it: Generate passes it by. Press to let Generate make it again.")
+		free_b.icon = Icons.padlock(true)
+		free_b.pressed.connect(func() -> void:
+			it.lock.call(false)
+			refresh())
+		e.add_button(free_b)
+		lock_b = free_b
 	# An edit button beside them ([member PipelineRow.edit]): what it made, changed by hand
 	var edit_b: Button = null
 	if not it.edit_tip.is_empty():
@@ -834,8 +936,9 @@ static func _telling(it: PipelineRow) -> Array:
 func _home_of(r: Dictionary) -> Card:
 	var it: PipelineRow = r["row"]
 	var found: Card = null
-	if card != null and not it.on_card.is_empty():
-		for c in card.get_parent().get_children():
+	var cards: Node = card.get_parent() if card != null else _panel.body if _panel != null else null
+	if cards != null and not it.on_card.is_empty():
+		for c in cards.get_children():
 			if c is Card and ((c as Card).key == it.on_card or (c as Card).key.ends_with("." + it.on_card)):
 				found = c
 	elif (r["section"] as PipelineSection).owner is Control:
@@ -875,8 +978,10 @@ func _show(shown: Array, of: Dictionary) -> void:
 				tallied[at] = those
 			_show_row(section, it, walking_now)
 	_put_in_order()
+	_build_by_itself()
 	_show_tally(tallied)
 	var now := PipelineState.read(parts, walking_now, _ending(parts))
+	state = now
 	if now.going.is_empty():
 		_stopping = {}
 	_button.stand(now, "\n\n".join(tips) if now.action in ["generate", "retry"] else "")
@@ -933,15 +1038,39 @@ func _show_row(section: PipelineSection, it: PipelineRow, walking_now: bool) -> 
 	if edit_b is Button:
 		(edit_b as Button).disabled = walking_now
 		(edit_b as Button).tooltip_text = it.edit_tip
-	var lock_b: Variant = r.get("lock")
-	if lock_b is Button:
-		(lock_b as Button).icon = Icons.padlock(it.locked)
-		# (unlocked while Generate walks too: it is made when the walk comes to it, or by the next Generate)
-		(lock_b as Button).disabled = walking_now and not it.locked
-		(lock_b as Button).tooltip_text = ("Kept: Generate passes this by, even once what it was made from has changed. "
-			+ ("Its ⟳ still makes it again. " if not it.again.is_empty() else "")
-			+ "Press to let Generate make it again when it goes stale." if it.locked
-			else "Press to keep this: Generate passes a kept part by, even once what it was made from has changed.")
+
+
+## WHAT NO AGENT MAKES IS MADE WITH NO PRESS ([member by_role]): a builder's step not made or stale, ready to be made and throwing
+## nothing else away, is made once it has wanted it [constant BUILDS_AFTER] seconds, one at a time, never while Generate walks
+## or another builder's step is at work. It costs the computer's time and no tokens; one that failed waits for a press.
+func _build_by_itself() -> void:
+	if not by_role or not builds:
+		return
+	var now := Time.get_ticks_msec()
+	var wanting := {}
+	var busy_here := false
+	var due := ""
+	for at: String in _rows:
+		var r: Dictionary = _rows[at]
+		var it: PipelineRow = r["row"]
+		if role_of(r["section"], it) != PipelineRow.BUILDER:
+			continue
+		busy_here = busy_here or it.state in ["running", "queued"]
+		var wants := it.state == "missing" or it.state == "stale" and not it.keeps_stale and not it.locked
+		if wants and it.open and it.asks.is_empty() and it.redo.is_valid():
+			wanting[at] = _wanted.get(at, now)
+			if due.is_empty() and now - int(wanting[at]) >= BUILDS_AFTER * 1000.0:
+				due = at
+	_wanted = wanting
+	if due.is_empty() or busy_here or walking():
+		# (looked at again when the first of them is due)
+		if not wanting.is_empty() and not is_processing():
+			var first: int = wanting.values().min()
+			owe(maxf(BUILDS_AFTER - (now - first) / 1000.0, EVERY))
+		return
+	_wanted.erase(due)
+	((_rows[due] as Dictionary)["row"] as PipelineRow).redo.call()
+	owe(EVERY)
 
 
 ## A row's edit button pressed: what it made, opened to be changed by hand ([member PipelineRow.edit]).
@@ -952,17 +1081,6 @@ func _press_edit(at: String) -> void:
 	var it: PipelineRow = r["row"]
 	if it.edit.is_valid():
 		it.edit.call()
-
-
-## A row's lock pressed: locked becomes unlocked and back ([member PipelineRow.lock]), its refresh button's words read again.
-func _press_lock(at: String) -> void:
-	var r: Dictionary = _rows.get(at, {})
-	if r.is_empty():
-		return
-	var it: PipelineRow = r["row"]
-	if it.lock.is_valid():
-		it.lock.call(not it.locked)
-	refresh()
 
 
 ## All of group [param group] of [param section] made again: as a row's ⟳, asking first where it throws finished work away.
@@ -1024,7 +1142,8 @@ func _ask(title: String, words: String, yes: String, go: Callable) -> void:
 	ask.canceled.connect(func() -> void:
 		ask.queue_free()
 		asking = null)
-	add_child(ask)
+	# (where it is not seen itself, from its button, which is)
+	(_bar if not is_visible_in_tree() and _bar.is_inside_tree() else self as Node).add_child(ask)
 	asking = ask
 	if is_inside_tree():
 		ask.popup_centered(Vector2i(480, 0))

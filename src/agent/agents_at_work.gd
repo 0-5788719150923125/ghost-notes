@@ -16,18 +16,25 @@ class_name AgentsAtWork
 ## its foot showing, deeper ones further back. A click brings one out. Whoever scrolls the rest takes the fan and stands it
 ## beneath.
 ##
+## WHAT THE NOTE MAKES STANDS HERE TOO ([PipelineCard], by [OpenPipeline]): each step in the entry of the role that
+## makes it, what no agent makes in the Builder's ([constant BUILDER]), first by the button, and the button that says where it all
+## stands - Generate, Stop - at the panel's foot ([method PipelineCard.bar]).
+##
 ## Read from [AgentJobs], once a second while it is seen. A role whose runs are not jobs of that queue (the Assistant's) is
 ## told by its owner: [method tell] its line, and what it opens to put in its [method card]'s `options`.
 ##
 ## Test: tests/agent/agents_at_work_unit.gd.
 
-## The colors a state is said in.
+## The entry of what the app makes by itself, with no agent ([constant PipelineRow.BUILDER]), first of all.
+const BUILDER := {PipelineRow.BUILDER: {"label": "Builder",
+	"blurb": "What the app makes by itself, with no agent: places laid out, voices said, what plays warmed up. It costs the computer's time and no tokens."}}
 ## The figure library, by its path: named, it and the worlds it names would be compiled before the home screen.
 const FIGURE_LIBRARY := "res://src/world/figure_library.gd"
-const WORKING := Color(0.3, 1.0, 0.85)
-const WAITING := Color(0.7, 0.55, 1.0)
-const DONE := Color(0.55, 1.0, 0.45)
-const FAILED := Color(1.0, 0.35, 0.55)
+## The colors a state is said in: the Pipeline's, so a role's border, its steps and the corner button agree.
+const WORKING := OpenPipeline.RUNNING
+const WAITING := Color(OpenPipeline.QUEUED, 1.0)
+const DONE := OpenPipeline.MADE
+const FAILED := OpenPipeline.FAILED
 const REST := Color(0.55, 0.6, 0.7)
 const STATES := {
 	"running": {"glyph": "⚙", "color": WORKING},
@@ -86,7 +93,7 @@ func _init(by_owner: PackedStringArray = []) -> void:
 	add_theme_constant_override("separation", 5)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(fan)
-	for role: String in NoteAgents.ROLES:
+	for role: String in roles():
 		_build(role)
 
 
@@ -98,12 +105,48 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_LAYOUT_DIRECTION_CHANGED and not _ribs.is_empty():
 		_frame()
+	# (the steps shown here are the note's, and outlive this panel)
+	if what == NOTIFICATION_PREDELETE:
+		for role: String in _cards:
+			var steps := _steps(role)
+			if steps != null and steps.get_parent() != null and is_ancestor_of(steps):
+				steps.get_parent().remove_child(steps)
 
 
 func _process(dt: float) -> void:
 	_since += dt
 	if _since >= LOOK_S and is_visible_in_tree():
 		look()
+
+
+## Every entry's role, the builder's first, then the note's agents' ([constant NoteAgents.ROLES]).
+static func roles() -> Dictionary:
+	return BUILDER.merged(NoteAgents.ROLES)
+
+
+# What the open note's [PipelineCard] lists for [param role], null for nothing.
+func _steps(role: String) -> VBoxContainer:
+	var p := OpenPipeline.card
+	if p == null or not (p.call(&"roles") as PackedStringArray).has(role):
+		return null
+	return p.call(&"list_of", role)
+
+
+# How the builder stands, by what it makes: at work, waiting, failed, or at rest; and its line.
+func _builder() -> Array:
+	var p := OpenPipeline.card
+	var rows: Array[PipelineRow] = []
+	if p != null:
+		rows = p.call(&"rows_of", PipelineRow.BUILDER)
+	var how := ""
+	for want: Array in [["running", "running"], ["queued", "queued"], ["failed", "failed"]]:
+		if how.is_empty() and rows.any(func(r: PipelineRow) -> bool: return r.state == want[0]):
+			how = want[1]
+	var at := rows.filter(func(r: PipelineRow) -> bool: return r.state in ["running", "queued"])
+	var line := "Nothing to make" if rows.is_empty() else ", ".join(at.map(func(r: PipelineRow) -> String: return r.label)) \
+		if not at.is_empty() else "%d made of %d" % [rows.filter(func(r: PipelineRow) -> bool: return r.state == "made").size(),
+		rows.filter(func(r: PipelineRow) -> bool: return PipelineRow.counted(r.state)).size()]
+	return [how, line, not rows.is_empty()]
 
 
 ## Role [param role]'s entry.
@@ -150,6 +193,15 @@ func look() -> void:
 	var now := int(Time.get_unix_time_from_system())
 	for role: String in _cards:
 		if told.has(role):
+			continue
+		if role == PipelineRow.BUILDER:
+			var b := _builder()
+			tell(role, b[0], b[1])
+			if (_ribs[role] as Control).visible != bool(b[2]):
+				(_ribs[role] as Control).visible = b[2]
+				_frame()
+			if (_cards[role] as EntryCard).open:
+				_fill(role, [] as Array[AgentJobs.Job], now)
 			continue
 		var jobs: Array[AgentJobs.Job] = by[role]
 		_fresh[role] = not jobs.is_empty() and jobs[0].ended > 0 and now - jobs[0].ended < FRESH_S
@@ -227,7 +279,7 @@ func _build(role: String) -> void:
 	var rib := MarginContainer.new()
 	var ground := PanelContainer.new()
 	rib.add_child(ground)
-	var c := EntryCard.new(Registry.label(NoteAgents.ROLES, role), "", Registry.blurb(NoteAgents.ROLES, role))
+	var c := EntryCard.new(Registry.label(roles(), role), "", Registry.blurb(roles(), role))
 	c.name_label.add_theme_font_size_override("font_size", NAME_SIZE)
 	c.line_label.add_theme_font_size_override("font_size", LINE_SIZE)
 	c.line_label.modulate = Color(1, 1, 1, 0.8)
@@ -278,7 +330,7 @@ func _stand(role: String) -> void:
 			rib.get_parent().remove_child(rib)
 		home.add_child(rib)
 		# (those out run down from the last role; a fan's first child is its deepest)
-		var roles: Array = NoteAgents.ROLES.keys()
+		var roles: Array = roles().keys()
 		var after := home.get_children().filter(func(n: Node) -> bool:
 			return n != rib and n.has_meta(ROLE) and (roles.find(n.get_meta(ROLE)) > roles.find(role)) == out)
 		home.move_child(rib, after.size())
@@ -340,7 +392,7 @@ func _reach(role: String, to: int) -> void:
 # Role [param role]'s open entry over [param jobs]: made again where they are others than before, and else what is going said
 # anew.
 func _fill(role: String, jobs: Array[AgentJobs.Job], now: int) -> void:
-	var sign := NoteAgents.said(role)
+	var sign := ("" if role == PipelineRow.BUILDER else NoteAgents.said(role)) + "|%s" % _steps(role)
 	for j in jobs:
 		sign += "|%s %s" % [j.id, j.state]
 	if _signs.get(role) == sign:
@@ -353,12 +405,16 @@ func _fill(role: String, jobs: Array[AgentJobs.Job], now: int) -> void:
 		if not is_instance_valid(_lines[id]):
 			_lines.erase(id)
 	var box := (_cards[role] as EntryCard).options
+	var blurb := Registry.blurb(roles(), role)
+	(_cards[role] as EntryCard).set_tip(blurb if role == PipelineRow.BUILDER else "%s\n\n%s" % [blurb, NoteAgents.said(role)])
+	var steps := _steps(role)
+	if steps != null and steps.get_parent() != null:
+		steps.get_parent().remove_child(steps)
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
-	(_cards[role] as EntryCard).set_tip("%s\n\n%s" % [Registry.blurb(NoteAgents.ROLES, role), NoteAgents.said(role)])
-	if jobs.is_empty():
-		box.add_child(quiet(Registry.blurb(NoteAgents.ROLES, role)))
+	if jobs.is_empty() and steps == null:
+		box.add_child(quiet(blurb))
 	var ended := 0
 	for j in jobs:
 		if j.ended > 0:
@@ -367,6 +423,10 @@ func _fill(role: String, jobs: Array[AgentJobs.Job], now: int) -> void:
 				break
 		box.add_child(_job(j, now))
 	_upward(box)
+	# (what it makes over what it did: the steps stand furthest from its name)
+	if steps != null:
+		box.add_child(steps)
+		box.move_child(steps, 0)
 
 
 # What stands on [param col] the other way round: its first at the foot.

@@ -21,7 +21,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Making things](making.md) (14 building steps, 7 finishes, 9 ways a tool lays paint, 6 brushes) - what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.
 - [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Pipeline](pipeline.md) (13 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
-- [Props and the library](props.md) (25 shapes, 19 materials, 53 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
+- [Props and the library](props.md) (25 shapes, 19 materials, 54 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [Scene catalog](scenes.md) (57 scenes) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Sound](sound.md) (40 instruments, 8 parts, 62 patterns, 19 progressions, 9 scales) - what a note is timed by and heard with: a song from a file, or one composed for the note from its choices and its seed, every instrument synthesized and the note's words sung - and the one mixer all of it plays through.
 - [Stage](stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
@@ -456,6 +456,7 @@ The note as a file: where notes live, a document kept in step with its file, the
 - [`note_history.gd`](../src/note/note_history.gd) **NoteHistory** - a note's newest saved states, what Ctrl+Z walks
 - [`note_merge.gd`](../src/note/note_merge.gd) **NoteMerge** - one text changed on two machines since they last agreed, made one again
 - [`note_store.gd`](../src/note/note_store.gd) **NoteStore** - where notes live
+- [`open_pipeline.gd`](../src/note/open_pipeline.gd) **OpenPipeline** - the open note's `PipelineCard`, for what shows it from elsewhere and is built before any note is
 - [`pipeline.gd`](../src/note/pipeline.gd) **Pipeline** - a show made in steps, as data
 - [`pipeline_row.gd`](../src/note/pipeline_row.gd) **PipelineRow** - one thing made for a note, as one line of its Pipeline card (`PipelineSection`, `PipelineCard`)
 - [`pipeline_section.gd`](../src/note/pipeline_section.gd) **PipelineSection** - what one card hands a note's Pipeline card (`PipelineCard`)
@@ -519,7 +520,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`phone_ghost.gd`](../src/ui/phone_ghost.gd) **PhoneGhost** - the home screen's ghost (`HomeGhost`) on a phone
 - [`picture_window.gd`](../src/ui/picture_window.gd) **PictureWindow** - one picture at full size, in a window of its own
 - [`pinned_head.gd`](../src/ui/pinned_head.gd) **PinnedHead** - the titles of what is being scrolled through in a list that runs upward (`EntryCard.upward`), held at the foot of the view while their own are below it
-- [`pipeline_card.gd`](../src/ui/pipeline_card.gd) **PipelineCard** - everything agents and tools make for a note, one list in one place
+- [`pipeline_card.gd`](../src/ui/pipeline_card.gd) **PipelineCard** - everything agents and tools make for a note, and the one button that makes it
 - [`progress_notice.gd`](../src/ui/progress_notice.gd) **ProgressNotice** - a small notice at the top of the frame with a bar under its line, up for as long as something is under way and never taking a click
 - [`prop_refine.gd`](../src/ui/prop_refine.gd) **PropRefine** - a Refine handed to one agent at once, docked into the window it is opened from (`RefineDock`
 - [`prop_refining.gd`](../src/ui/prop_refining.gd) **PropRefining** - every prop an agent is refining now, at once
@@ -782,6 +783,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`act_cue.gd`](../src/world/act_cue.gd) **ActCue** - a burst at a moment of an act (`Act`)
 - [`act_track.gd`](../src/world/act_track.gd) **ActTrack** - a law on a thing's part, typed
 - [`acts_walk.gd`](../src/world/acts_walk.gd) **ActsWalk** - the reading of a note whose parts act in the voice's silences (`ScriptWalk`)
+- [`agent_library.gd`](../src/world/agent_library.gd) **AgentLibrary** - every small agent made, kept in the Dex for every note (`Library` shelf `SHELF`, shown by `AgentsShelf`)
 - [`air_field.gd`](../src/world/air_field.gd) **AirField** - a distribution of the air a place is seen through, and the land it stands on
 - [`air_part.gd`](../src/world/air_part.gd) **AirPart** - the air over a set
 - [`animation_part.gd`](../src/world/animation_part.gd) **AnimationPart** - a voiced cartoon
@@ -839,6 +841,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`cord_lay.gd`](../src/world/cord_lay.gd) **CordLay** - cords laid between things as a row says (a layout recipe's row, `Layout`)
 - [`counted.gd`](../src/world/counted.gd) **Counted** - a number running over show time, shown on wheels whose marks turn over one at a time
 - [`creased.gd`](../src/world/creased.gd) **Creased** - a printed sheet folded upright into panels, standing on two leaves hinged along a line
+- [`creatures.gd`](../src/world/creatures.gd) **Creatures** - what lives and moves about an episode's place
 - [`critter_body.gd`](../src/world/critter_body.gd) **CritterBody** - a small creature of the ground, a small agent's maker (`SmallAgent.MAKERS`)
 - [`cumulus.gd`](../src/world/cumulus.gd) **Cumulus** - billowing clouds heaped over what stands, as the Environment card's Billowing clouds say (`Surroundings.CUMULUS_FIELDS`) and the kind of cloud they name (`shape`, a file of data/billows/, ...
 - [`cumulus_band.gd`](../src/world/cumulus_band.gd) **CumulusBand** - billowing clouds (`Cumulus`) over a world bent onto a `Ribbon`, and the rain or snow falling from some of them
@@ -1038,6 +1041,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`pose_tool.gd`](../src/world/pose_tool.gd) **pose_tool** - a character's key poses made from the command line (`PoseMaker`)
 - [`printed_face.gd`](../src/world/printed_face.gd) **PrintedFace** - a small flat thing as it is printed
 - [`printed_lines.gd`](../src/world/printed_lines.gd) **PrintedLines** - words printed a line at a time by a head going across paper
+- [`prop_body.gd`](../src/world/prop_body.gd) **PropBody** - a small agent whose body is a designed prop (`SmallAgent.MAKERS` `prop`, data/small_agents/creature.json)
 - [`prop_builds.gd`](../src/world/prop_builds.gd) **PropBuilds** - each prop built once and handed out as copies
 - [`prop_design.gd`](../src/world/prop_design.gd) **PropDesign** - one kept prop refined with its designer
 - [`prop_liquids.gd`](../src/world/prop_liquids.gd) **PropLiquids** - a built thing's liquids drawn as a work draws them (`WorkPhysics`) wherever no work holds the thing
@@ -1267,6 +1271,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 
 - [`acts_told.gd`](../src/agent/acts_told.gd) **ActsTold** - what is done and said in a show as an agent is told it
 - [`agent_backend.gd`](../src/agent/agent_backend.gd) **AgentBackend** - what `AgentJobs` asks of every agent that runs a job, a writer (`TextGen`) or a painter (`ImageGen`)
+- [`agent_design.gd`](../src/agent/agent_design.gd) **AgentDesign** - a new small agent made from a person's words by a designer
 - [`agent_jobs.gd`](../src/agent/agent_jobs.gd) **AgentJobs** - every piece of writing and painting ghost asks an AI for, in one queue
 - [`agent_log.gd`](../src/agent/agent_log.gd) **AgentLog** - what an agent said and did over its runs, as the steps a person reads (`AgentLogView`), in the order they came
 - [`agent_log_view.gd`](../src/agent/agent_log_view.gd) **AgentLogView** - an `AgentLog` on a panel
@@ -1278,6 +1283,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`agents_at_work.gd`](../src/agent/agents_at_work.gd) **AgentsAtWork** - the Agents card seen from its other end
 - [`agents_card.gd`](../src/agent/agents_card.gd) **AgentsCard** - the Agents component's card
 - [`agents_here.gd`](../src/agent/agents_here.gd) **AgentsHere** - what the agents do for the app, registered with it as it starts (`Asking`)
+- [`agents_shelf.gd`](../src/agent/agents_shelf.gd) **AgentsShelf** - the small agents the library keeps, on the Dex's shelves (`KeptShelf`, `AgentLibrary`)
 - [`asked_steps.gd`](../src/agent/asked_steps.gd) **AskedSteps** - the steps of a show (`ShowProducer`) an agent makes
 - [`assistant_backends.gd`](../src/agent/assistant_backends.gd) **AssistantBackends** - the CLIs `Assistant` can dispatch a feedback note to, and everything that differs between them
 - [`bedrock_catalog.gd`](../src/agent/bedrock_catalog.gd) **BedrockCatalog** - which Amazon Bedrock models this AWS account can call, and how to reach each

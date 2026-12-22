@@ -82,7 +82,7 @@ func tuning() -> Dictionary:
 
 
 static func tuning_in(at: String) -> Dictionary:
-	var rows: Variant = EpisodeOwn.read(at).get("rows")
+	var rows: Variant = EpisodeOwn.held(at).get("rows")
 	var t: Variant = (rows as Dictionary).get(OWN_ROW) if rows is Dictionary else null
 	return (t as Dictionary).duplicate(true) if t is Dictionary else {}
 

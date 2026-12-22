@@ -436,9 +436,9 @@ func _check_round_trip() -> void:
 				_ok(not bool(reading.show_plan()["picture"]), "...so its reading puts no stage up")
 				# The real way in: a panel built in the tree, which the panel tests' are not
 				var pipe: PipelineCard = reading._pipeline
-				_ok(pipe.card != null and pipe.card.head.is_ancestor_of(pipe._button)
-					and not pipe.card.body.is_ancestor_of(pipe._button),
-					"opened for real, the Pipeline's button stands on its title bar, not in its list")
+				_ok(pipe.card == null and pipe.bar().is_ancestor_of(pipe._button) and OpenPipeline.card == pipe
+					and not (pipe as Control).visible,
+					"opened for real, the Pipeline is no card: unseen, the note's one, its button on its bar to be shown elsewhere")
 			ch._home_button.pressed.emit()
 			await _frames(12)
 			await _quiet(int(home["procs"]))

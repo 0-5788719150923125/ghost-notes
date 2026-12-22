@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-36 scripts, 8,156 lines; the aim is under 5,000, 3,156 over it.
+36 scripts, 8,170 lines; the aim is under 5,000, 3,170 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -21,7 +21,7 @@
 | [`Draws`](#draws) | 326 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
 | [`Facets`](#facets) | 271 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
-| [`Files`](#files) | 488 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
+| [`Files`](#files) | 494 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`Formula`](#formula) | 345 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
 | [`FrontMatter`](#frontmatter) | 410 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`Glance`](#glance) | 39 | one look at how things stand, in which each thing asked is worked out once (`once`): what lists many rows asks the same few things of the same files over and over, and nothing changes while it looks. While one is open, what asks through `once` is answered from it; with none open it is ... |
@@ -34,7 +34,7 @@
 | [`Measure`](#measure) | 177 | a true length in words and back (next/true_size.md). A length is stored in meters, whatever it is of - a cell, an apple, a galaxy - and shown in the unit that suits it (`UNITS`): `said(0.08)` is "8 cm", `said(2300.0)` "2.3 km", `said(1.2e22)` "1.27 million ly". `read` takes words back: "12 ... |
 | [`Registry`](#registry) | 63 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Resized`](#resized) | 231 | a formula (`Formula`) written again for lengths in another unit: the same arithmetic, its numbers changed and its names left as they are. Each name it reads is so many times what it was (`by`: name -> times, 1 where it is not told), and its own result is to be `to` times what it was: |
-| [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
+| [`Roll`](#roll) | 180 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 515 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here. |
 | [`Schema`](#schema) | 274 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
 | [`TalkedOver`](#talkedover) | 111 | a conversation about a text: a person says what to change, and whoever is on the other end changes it. What the text is, how a change lands in it and what it is told are its owner's; who answers is whoever registered as `talk` (`Asking`). Where nobody did it is silent: nothing sent is taken, and a ... |
@@ -208,7 +208,7 @@ Offers `feed`, `dir`, `writable`, `write`, `next_index`, `pictures_of`.
 
 ## Files
 
-[`src/core/files.gd`](../src/core/files.gd), 488 lines.
+[`src/core/files.gd`](../src/core/files.gd), 494 lines.
 
 Files - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, `save_image`, `save_wav`, `save_config`, `copy`; `put_in_place` for a part another program wrote), so a crash mid-write never leaves half a file where a whole one was, and two writers never share a part. What is written as it goes - a log, a stream a program reads while it grows, a file appended to - is opened by `stream`, and a file changed where it stands (a header written last) by `patch`. `docs.py --check` fails a file opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file read often must be read again (`held`).
 
@@ -218,7 +218,7 @@ IT IS THE ONE PLACE A FILE IS TAKEN AWAY too (`remove`, `remove_tree`, `trash`; 
 
 Test: tests/core/files_check.gd.
 
-Offers `note_folder`, `held`, `json`, `settings`, `authors_writable`, `made_writable`, `plain`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
+Offers `note_folder`, `same_held`, `held`, `json`, `settings`, `authors_writable`, `made_writable`, `plain`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
 
 ## Formula
 
@@ -382,7 +382,7 @@ Offers `formula`, `cost`, `is_one`, `parsed`.
 
 ## Roll
 
-[`src/core/roll.gd`](../src/core/roll.gd), 172 lines.
+[`src/core/roll.gd`](../src/core/roll.gd), 180 lines.
 
 Roll - a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same thing, never a wild one. A field set is pinned and no roll moves it; unset, it is the number's again (`SchemaForm` shows it with no ↺). A field with no `roll` is its `default` until set.
 

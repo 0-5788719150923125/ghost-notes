@@ -1,7 +1,8 @@
 extends "res://tests/probe_case.gd"
 
 ## agents_look_probe - the Agents panel photographed over a stand-in show, its jobs made up: the Assistant's notes open with one
-## of them at work, its messages listed, and then two more entries open; and a Pipeline card with things to look at. For looking.
+## of them at work, its messages listed, and then two more entries open; and what the note makes, by role, with things to look at.
+## For looking.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/app/agents_look_probe.gd 60 --out=dist/agents_look
 
@@ -34,6 +35,7 @@ func _run() -> void:
 			{"index": i, "query": "The windmills on the hill should stand on level ground.",
 			"status": "done", "session_id": "s", "response": "They stand level now.", "backend": "claude_cli"})
 	Assistant.root = dir
+	_pipeline()
 	var a: Assistant = preload("res://src/app/assistant.gd").new()
 	a.hold = true
 	add_child(a)
@@ -52,9 +54,15 @@ func _run() -> void:
 		e.status = "done"
 	a._refresh_list()
 	await _shot(out, "open")
-	a.queue_free()
-	_pipeline()
+	a._work.open("painter", false)
+	a._work.open("designer", false)
+	a._work.open(PipelineRow.BUILDER)
+	a._work.open("writer")
+	var well: Dictionary = PipelineCard.open_one.row("old stone well")
+	(well["entry"] as EntryCard).open = true
+	(well["entry"] as EntryCard).toggled.emit(true)
 	await _shot(out, "pipeline")
+	a.queue_free()
 	Assistant.root = ""
 	AgentJobs.lately_path = AgentJobs.LATELY_PATH
 	AgentJobs._running.clear()
@@ -116,6 +124,7 @@ class Rows extends PipelineSection:
 			r.said = d[2]
 			r.about = d[3]
 			r.again = "Design it again"
+			r.role = "writer" if d[0] == "Script" else ""
 			out.append(r)
 		return out
 
@@ -124,12 +133,9 @@ func _pipeline() -> void:
 	var panel := SidePanel.new()
 	add_child(panel)
 	var card := PipelineCard.new()
-	panel.add_child(card)
+	card.put_on(panel)
 	card.add(Rows.new())
 	card.refresh()
-	var well: Dictionary = card.row("old stone well")
-	(well["entry"] as EntryCard).open = true
-	(well["entry"] as EntryCard).toggled.emit(true)
 
 
 func _put(path: String, d: Dictionary) -> void:

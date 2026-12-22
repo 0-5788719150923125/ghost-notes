@@ -234,6 +234,9 @@ one bank), and `abs(...)` is how near. A row goes `along` one by its key as `of`
 A course with a `road` is graded by itself: the land is cut and banked to it, and a hill too high for that has a tunnel through it,
 so lay it where it ought to go and leave the ground to it. Where ways meet there is an open square by itself, as large as they
 ask; no way is left ending in the open, and none is drawn under water, up a cliff or over mountains.
+A GORGE OR A CHASM is a course with a `rise` below 0 and a short `ease`, and its walls are the land's own: broken rock all the way down,
+made by itself. Lay no row of ledges, slabs or stones down them: copies spaced over a wall are seen from above as blocks floating
+in rows. What is on a wall is fixed to it and touches it - a stair, a house on its struts, a cable from the brink.
 A COAST is a course with a `sea`, and a bay is a bend of it: take its `through` out along one headland, round its tip, deep in
 to the head of the bay and out round the other, the mouth narrower than the water inside, with a `bend` small enough to keep those turns.
 Put the town and its jetties at the head of it, boats few and gathered near them, a light on a headland. An ocean's coast has a
@@ -425,6 +428,8 @@ one. Neither is turned to a camera, so a way of `world.passes` has to look the r
 {{#each ray_fields}}
   - `{{name}}`: {{what}}
 {{/each}}
+  Shafts falling through deep water, dust or smoke are these too, with `around` so that they show from above and from the side. Never
+  lay light as copies of a thing, whatever the plan lists: a pane or a cone standing in the air is seen as a solid slab.
 - `"rainbow": {...}`: opposite the sun, 42 degrees out from the point its light goes to. Seen with the sun behind the camera, looking some
   30 to 40 degrees to one side of straight away from it, with the land low in the picture. None with the sun higher than 35.
 {{#each bow_fields}}

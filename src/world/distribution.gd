@@ -770,6 +770,8 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 	var n := pts.count()
 	var stepped := pts.names.has("step")
 	var joined := grounded and stepped and level == null and stood_on == null and not placed.moving and _end_to_end(lay_of)
+	# (a line whose own `lift` takes the land's height off, as a bridge's does, is where that puts it and never climbs the land)
+	var spans_over := joined and _worked_from(made["code"], "lift", "ground")
 	var points := Points.new()
 	points.take(made["code"], slots, parted, reads, seed, salt, own_seed, many)
 	points.pts = pts
@@ -879,7 +881,9 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 		if use == "on_lines":
 			bottom -= h        # (it hangs: its top is at the line)
 		var climb := Vector2.ZERO
-		if joined and span == null:
+		if spans_over:
+			bottom += land.height_at(p.x, p.y) - low
+		elif joined and span == null:
 			var ends := _ends_of(land, at, Vector2(w, d), yaw, pts.yaw[i], _named_at(pts, "step", i))
 			if ends != Vector2.INF:
 				bottom += (ends.x + ends.y) * 0.5 - low
@@ -1270,20 +1274,30 @@ static func _named_at(pts: Layouts.Points, name: String, i: int) -> float:
 ## The terms of [param code] parted in two, each in its order: those `keep` is worked from, and the rest; none and all where no
 ## term is named so.
 static func _parted(code: Array) -> Array:
-	var need := {}
 	var first: Array = []
 	var rest: Array = []
 	if not _named(code, "keep"):
 		return [first, code]
-	need["keep"] = true
+	var need := _needed(code, "keep")
+	for t: Array in code:
+		(first if need.has(String(t[0])) else rest).append(t)
+	return [first, rest]
+
+
+# The names the term [param name] of [param code] is worked from, its own and theirs in turn (a set).
+static func _needed(code: Array, name: String) -> Dictionary:
+	var need := {name: true}
 	for i in range(code.size() - 1, -1, -1):
 		if need.has(String(code[i][0])):
 			for step: Array in code[i][1]:
 				if int(step[0]) == Formula.VAR:
 					need[String(step[1])] = true
-	for t: Array in code:
-		(first if need.has(String(t[0])) else rest).append(t)
-	return [first, rest]
+	return need
+
+
+# Whether term [param name] of [param code] is there and is worked from [param from].
+static func _worked_from(code: Array, name: String, from: String) -> bool:
+	return _named(code, name) and _needed(code, name).has(from)
 
 
 ## The road along course [param c], as far as [param far] cm out, put in [param lanes] as a street is.

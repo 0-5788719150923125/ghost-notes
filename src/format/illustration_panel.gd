@@ -600,6 +600,7 @@ static func _paintable(im: Dictionary) -> bool:
 
 ## What it hands the note's Pipeline card: its pictures, a step each ([constant STEPS]).
 func pipeline() -> PipelineSection:
+	_section.role = "painter"
 	return _section
 
 

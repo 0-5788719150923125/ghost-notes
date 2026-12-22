@@ -30,6 +30,9 @@ const RAY_FIELDS := {
 	"solids": {"label": "Cut by what stands",
 		"blurb": "How much what stands before the sun cuts rays of its own: a tower, a ridge, a thing in the air.",
 		"type": "fraction", "default": 0.6},
+	"around": {"label": "From every side",
+		"blurb": "How much they show looking down or away from the sun too: 0 only toward it, as in air; 0.3 to 0.6 in deep water or thick dust, which throw light every way.",
+		"type": "fraction", "default": 0.0},
 }
 const BOW_FIELDS := {
 	"strength": {"label": "Strength", "blurb": "How bright the rainbow is.", "type": "fraction", "default": 0.5,
@@ -120,6 +123,7 @@ static func tell(mat: ShaderMaterial, rays: Dictionary, bow: Dictionary, km: flo
 		mat.set_shader_parameter("wide", float(rays["wide"]) * GAPS_KM)
 		mat.set_shader_parameter("gaps", float(rays["gaps"]))
 		mat.set_shader_parameter("solids", float(rays["solids"]))
+		mat.set_shader_parameter("around", float(rays["around"]))
 	mat.set_shader_parameter("bow", float(bow.get("strength", 0.0)))
 	if not bow.is_empty():
 		mat.set_shader_parameter("second", float(bow["second"]))

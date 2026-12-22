@@ -25,6 +25,7 @@ uniform float rays = 0.0;               // how bright they are; 0 none
 uniform float wide = 0.4;               // how far apart the gaps are (km)
 uniform float gaps = 0.4;               // how much of the sun comes through
 uniform float solids = 0.6;             // how much what stands before the sun cuts them
+uniform float around = 0.0;             // how much they show looking any other way than toward the sun
 uniform float haze_tall = 1.2;          // how high the haze they show in reaches (km)
 uniform float reach = 14.0;             // how far off they are followed (km)
 
@@ -73,7 +74,7 @@ void fragment() {
 	float mu = dot(rd, s);
 	vec3 col = vec3(0.0);
 
-	if (rays > 0.0 && mu > -0.3) {
+	if (rays > 0.0 && (mu > -0.3 || around > 0.0)) {
 		vec3 right = normalize(cross(abs(s.y) < 0.98 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), s));
 		vec3 up = cross(s, right);
 		vec3 ro = CAMERA_POSITION_WORLD * km;
@@ -81,14 +82,16 @@ void fragment() {
 		vec2 a0 = vec2(dot(from, right), dot(from, up)) / wide;
 		vec2 a1 = vec2(dot(rd, right), dot(rd, up)) / wide;
 		float far = min(behind, reach);
+		// (seen across, shafts are near and thin: followed only as far as a step is shorter than one is wide)
+		float span = around > 0.0 ? min(far, float(STEPS) * wide * 0.5) : reach;
 		float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		float sum = 0.0;
 		// (its steps lengthen with how far off they are)
 		for (int i = 0; i < STEPS; i++) {
 			float u0 = float(i) / float(STEPS);
 			float u1 = float(i + 1) / float(STEPS);
-			float t0 = reach * u0 * u0;
-			float t1 = min(reach * u1 * u1, far);
+			float t0 = span * u0 * u0;
+			float t1 = min(span * u1 * u1, far);
 			if (t0 >= far) {
 				break;
 			}
@@ -111,6 +114,7 @@ void fragment() {
 		}
 		// (the haze throws most of the light on the way it was going)
 		float ahead = 0.06 * smoothstep(-0.3, 0.3, mu) + 0.94 * pow(max(mu, 0.0), 4.0);
+		ahead = mix(ahead, 1.0, around);
 		col += mix(sun, glow, 0.35) * light * rays * seen * ahead * (1.0 - exp(-sum * 0.55));
 	}
 

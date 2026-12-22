@@ -50,6 +50,7 @@ var _palette: SchemaForm
 var _open := {}
 var _rows := PlacedRows.new()                  # which entries are open
 var _seen: Array = []            # what the lists were drawn from
+var _seen_file := {}             # ...the file, the very one held ([method Files.held])
 
 
 ## The card for a note's panel, from [param ctx] ([method NoteCards.make]): its `workspace`, handed the crowd it is heard with and
@@ -149,14 +150,16 @@ static func sets_of(block: Dictionary) -> Dictionary:
 func _retake() -> void:
 	if not is_inside_tree():
 		return
+	# (the file is held until it changes, so the same one is the very same object: never hashed whole)
 	var file := _rows.file()
 	var small := _small_agents()
-	var now := [_rows.dir(), file.hash(), sets_of(_block).hash(), small]
-	if now != _seen:
+	var now := [_rows.dir(), sets_of(_block).hash(), small]
+	if now != _seen or not Files.same_held(file, _seen_file):
 		_seen = now
+		_seen_file = file
 		_draw_rows(file, small)
 		_draw_sets(file)
-	_crowd_changed()
+		_crowd_changed()
 
 
 func _process(_delta: float) -> void:

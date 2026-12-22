@@ -595,6 +595,9 @@ static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, f
 # The flight of `going` from shot `leaving` to `coming`, where they look at two different things, given up to `most` (s) if it is
 # hurried; still rushed, they dissolve over the `told` seconds instead.
 static func _unhurried(going: Taken, leaving: Callable, coming: Callable, blocked: Callable, most: float, told: float) -> void:
+	# (one [method _kept_round] made a dissolve flies nothing)
+	if going.flight == null:
+		return
 	var rush := going.flight.rush(leaving, coming)
 	if rush <= HURRIED * going.glide or EyeFlight.one_thing(leaving.call(0.5), coming.call(0.5)):
 		return
@@ -958,7 +961,7 @@ func _at_scale(list: Array) -> Array:
 	return _staged
 
 
-## What a camera plan is worked from ([method planned]), every answer asked of the other parts taken on this thread first.
+## What a camera plan is worked from ([method plan_of]), every answer asked of the other parts taken on this thread first.
 class Asked:
 	var list: Array = []
 	var length := 0.0
@@ -993,7 +996,7 @@ class Planned:
 
 
 ## The plan for [param a]: pure but for [member EyeFlight.calm], set as it begins.
-static func planned(a: Asked) -> Planned:
+static func plan_of(a: Asked) -> Planned:
 	var out := Planned.new()
 	var alone := bool(a.passes.get("only", false))
 	var turns := Cameras.story_turns(with_passes(a.list, a.passes, a.ribbon != null), a.length, a.seed,
@@ -1048,7 +1051,7 @@ var _plan_next: Asked = null         # asked again while one was being made
 func _plan_begun(a: Asked) -> void:
 	var box: Array = []
 	_plan_box = box
-	_plan_task = WorkerThreadPool.add_task(func() -> void: box.append(CirclingPart.planned(a)), true, "the camera's plan")
+	_plan_task = WorkerThreadPool.add_task(func() -> void: box.append(CirclingPart.plan_of(a)), true, "the camera's plan")
 
 
 # The plan [param p] taken as the one the frame follows.
@@ -1108,7 +1111,7 @@ func after_advance(_delta: float) -> void:
 		asked.sky = _asks_sky.call() as Skyline if _asks_sky.is_valid() else null
 		asked.kept_out = _sky_now()
 		if ShowFeed.render_waits() or not is_inside_tree():
-			_took(planned(asked))
+			_took(plan_of(asked))
 		elif _plan_task >= 0:
 			_plan_next = asked
 		else:

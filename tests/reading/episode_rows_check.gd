@@ -10,15 +10,15 @@ extends "res://tests/check_case.gd"
 ## script is only the readings put together. And only when that work exists (the control: the same row, on an episode with nothing
 ## made after it, asks nothing). A ⟳ only what can start: one whose inputs are not made is not offered, saying so. While the
 ## episode is being made other ⟳ buttons accept queued requests; an active or queued step takes no duplicate. Pressed and
-## answered, no file goes: the step is made again over what stands, and what was made from it goes stale
-## (the control: invalidate, which moves them a version back, out of place). A made row carries a lock, and locked it is kept.
-## Generate includes stale unlocked outputs even when every file exists; Script's lock remains available without a ⟳. An unused
-## optional Voice recording leaves a completed 15-step tally at 15; requested and saved recordings count normally. A take being
-## said is its episode's alone: left, the episode stops it (the control: opened again, it goes on), a take still stopping for
-## another is not this one's, Stop stops this episode's take and holds it back (the control: another's take is not busy), and a
-## take is never kept into an episode thrown away while it was said. What it takes with it is
-## worked out once, the same as [method Episode.dependents] says for every step (the control: a card's painting takes its
-## reading), and read again only when the episode's files change (the control: a new file).
+## answered, no file goes: the step is made again over what stands, and what was made from it goes stale (the control: invalidate,
+## which moves them a version back, out of place). No row carries a lock to set; a step a hand kept is let go by its ⟳. Generate
+## includes stale unlocked outputs even when every file exists; Script, kept with no ⟳, can be let go. An unused optional Voice
+## recording leaves a completed 15-step tally at 15; requested and saved recordings count normally. A take being said is its
+## episode's alone: left, the episode stops it (the control: opened again, it goes on), a take still stopping for another is not
+## this one's, Stop stops this episode's take and holds it back (the control: another's take is not busy), and a take is never
+## kept into an episode thrown away while it was said. What it takes with it is worked out once, the same as [method
+## Episode.dependents] says for every step (the control: a card's painting takes its reading), and read again only when the
+## episode's files change (the control: a new file).
 
 const ROOT := "user://episode_rows_check"
 const Stub := preload("res://tests/ui/pipeline_stub_section.gd")
@@ -179,12 +179,18 @@ func _check() -> void:
 		and not _ep.versions("image:card:1").is_empty(), "the control: invalidate takes them out of place, each a version back")
 	_write(["image:card:1", "check:1", "say:1", "say:2", "say:close", "script"])
 
-	# A made row carries a lock, and locked it is kept
+	# No step is locked by a press: one a hand kept is let go by its ⟳
 	_pipe.call("refresh")
-	var lock_b: Variant = _row("say:1").get("lock")
-	_ok(lock_b is Button and not _ep.kept("say:1"), "a made row carries a lock, open")
-	(lock_b as Button).pressed.emit()
-	_ok(_ep.kept("say:1"), "pressed, the step is kept")
+	_ok(_row("say:1").get("lock") == null, "a made row carries no lock")
+	_ep.set_kept("say:1", true)
+	_pipe.call("refresh")
+	_ok(_row("say:1").get("lock") == null and _ep.kept("say:1"), "...nor one a hand kept, which has its ⟳")
+	_redo("say:1").pressed.emit()
+	var asked: Variant = _pipe.get("asking")
+	if asked is ConfirmationDialog:
+		(asked as ConfirmationDialog).confirmed.emit()
+	_ok(not _ep.kept("say:1"), "its ⟳ lets it go")
+	_ep.set_kept("say:1", true)
 
 	# ✎ on a row: what it made, changed by hand, kept as a hand's version
 	_pipe.call("refresh")

@@ -69,6 +69,17 @@ static func read(folder: String) -> Dictionary:
 	return (got as Dictionary).duplicate(true) if got is Dictionary else {}
 
 
+## What [param folder]'s episode keeps of its own as [method read] answers it, but SHARED: for a question that only reads it (a
+## lock, a row), never changed; the helpers here that take one copy it before they change anything.
+static func held(folder: String) -> Dictionary:
+	if folder.is_empty():
+		return {}
+	if _unwritten.has(folder):
+		return _unwritten[folder]
+	var got: Variant = Files.held(folder.path_join(FILE), _parsed)
+	return got if got is Dictionary else {}
+
+
 static func _parsed(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null

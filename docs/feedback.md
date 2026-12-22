@@ -27,6 +27,6 @@ Every submission starts at once, however many are running. Each run edits the sa
 
 Conversations persist to feedback/NNNN.assistant.json (beside the console's NNNN.json/.png) and are resumable: a typed follow-up continues the same session via --resume.
 
-UI: the Agents panel, opened by the chat bubble in the row (a badge says how many are at work), closed by default. It is the Agents card's other end (`AgentsAtWork`): an entry a role, saying what that agent does now and did last, larger than the note's cards and on the other edge of the window. The Assistant's own entry, open as the panel first opens, holds the notes left in the feedback console, each expandable to the full exchange, with a delete button.
+UI: the Agents panel, opened by the button in the corner (its color says where the note's making stands, its number how many are at work), closed by default. What the note makes is listed there under who makes it, and its Generate is at the foot (`PipelineCard`). It is the Agents card's other end (`AgentsAtWork`): an entry a role, saying what that agent does now and did last, larger than the note's cards and on the other edge of the window. The Assistant's own entry, open as the panel first opens, holds the notes left in the feedback console, each expandable to the full exchange, with a delete button.
 
 Source: [src/app/assistant.gd](../src/app/assistant.gd)

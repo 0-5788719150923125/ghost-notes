@@ -134,6 +134,8 @@ class Flier:
 	var wander := 0.0
 	## The largest it is ever seen, a share of the frame's width: never nearer the eye than that. 0: as it comes.
 	var seen := 0.0
+	## Where in the show it comes, once and no other time, a share of its length ([method once]); 0: as its routines say.
+	var once := 0.0
 	var weights := {}
 
 
@@ -896,6 +898,47 @@ static func appearance(routine: String, start: float, who: Array[int], r: Random
 	return a
 
 
+## How far below where it flies one that comes [member Flier.once] rises from, in its own lengths at least, and how long it
+## lingers at the top at least (s).
+const ONCE_RISE := 4.0
+const ONCE_STAY := 6.0
+
+
+## Flier [param f], agent [param k], come once in a show [param length] seconds long ([member Flier.once]): risen from below what
+## stands in [param box] at a point near its middle drawn by [param seed], at its height as the moment comes, lingering a while
+## as it drifts, and sunk back down out of sight. Never planned with the rest ([method plan]).
+static func once(f: Flier, k: int, box: AABB, length: float, seed: int) -> Appearance:
+	var o := over_of(f, box)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed, "once", k])
+	var top := o.mid + Vector3(r.randf_range(-0.35, 0.35) * o.half, 0.0, r.randf_range(-0.35, 0.35) * o.half)
+	var rise := maxf(o.mid.y - o.box.position.y, o.size * ONCE_RISE)
+	var drift := _flat(r.randf() * TAU) * o.size * 1.5
+	var up := rise / maxf(o.speed * 0.6, 0.01)
+	var stay := maxf(f.stay, ONCE_STAY)
+	var at := clampf(f.once, 0.0, 1.0) * length
+	var fl := Flight.new()
+	fl.points = PackedVector3Array([top - Vector3(0.0, rise, 0.0) - drift, top - Vector3(0.0, rise * 0.45, 0.0) - drift * 0.6,
+		top, top + drift * 0.5 + Vector3(0.0, o.size * 0.3, 0.0), top + drift - Vector3(0.0, rise * 0.45, 0.0),
+		top + drift * 1.4 - Vector3(0.0, rise, 0.0)])
+	fl.times = PackedFloat32Array([at - up, at - up * 0.45, at, at + stay, at + stay + up * 0.55, at + stay + up])
+	var n := fl.points.size()
+	fl.vels.resize(n)
+	for j in n:
+		var a := maxi(j - 1, 0)
+		var b := mini(j + 1, n - 1)
+		fl.vels[j] = (fl.points[b] - fl.points[a]) / maxf(fl.times[b] - fl.times[a], 0.01)
+	_bend_through(fl)
+	_wanders(fl, f, hash([seed, k, "once"]), 1.0)
+	fl.gone = fl.ends() + 0.5
+	var out := Appearance.new()
+	out.routine = "once"
+	out.start = fl.times[0]
+	out.end = fl.gone
+	out.flights[k] = fl
+	return out
+
+
 ## The flight agent [param agent] flies at show time [param t] among [param plan]'s appearances, null where it is not up (not in
 ## the appearance then, or gone from it). An appearance that would not be gone by the end of a show [param length] seconds long
 ## (0: not known) is never up.
@@ -903,12 +946,12 @@ static func flying(plan: Array[Appearance], agent: int, t: float, length := 0.0)
 	for a in plan:
 		if t < a.start:
 			return null
-		if t > a.end:
+		if t > a.end or length > 0.0 and a.end > length:
 			continue
-		if length > 0.0 and a.end > length:
-			return null
+		# (one that comes once may come while another appearance is up: each agent's own is looked for)
 		var f := a.flights.get(agent) as Flight
-		return f if f != null and t <= f.gone else null
+		if f != null and t <= f.gone:
+			return f
 	return null
 
 

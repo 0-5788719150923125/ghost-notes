@@ -557,6 +557,8 @@ _The note's small agents flying over what stands now and then, as its Agents car
 
 SmallAgentsPart - the note's small agents flying over what stands now and then, as its Agents card lists them (`SmallAgent`, the document's `agents` / `small`; none while it lists none): their flights a pure function of show time drawn from the episode's number and theirs (`Flights`), so a render, a scrub and the live show see the same. Each is one low-poly mesh its kind's maker built from its numbers and its kind's proportions (`SmallAgent.MAKERS`, data/small_agents/), bent along its spine by its shader and rippling as its kind says: a frame sets a spine of `Flights.POINTS` points and a few numbers each, and builds nothing. They cast shadows on the city.
 
+Beside the note's own it flies the creatures the open episode keeps (`Creatures`, its folder's `creatures.json`, watched): each a prop of the episode's that follows its spine (`PropBody`), built again as the set's makes change.
+
 Those that live on the ground (`SmallAgent.flies`) are put about the ground what stands is on (`GroundLife`, none where a part answers `what_stands` with nothing): told the clock each frame, and no part of any flight's plan.
 
 Over the box what stands fills (`stood_box`, `DistributedPart`); before anything stands, over a city `Flights.WIDTH` wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no clouds): there they play up in it. Where the show's shots are known ahead (`shown_shots`), now and then one crosses the frame itself (`Flights.before_eye`), every one listed at least once. An appearance that would not be gone before the show ends is never flown.

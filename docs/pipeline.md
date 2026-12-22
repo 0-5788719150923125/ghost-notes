@@ -3,13 +3,13 @@
 
 Everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
 
-Everything agents and tools make for a note, one list in one place.
+Everything agents and tools make for a note, and the one button that makes it.
 
-Last in the deck, always one click away: a card like any other, its list scrolling with the panel, and its title bar lies on the panel's bottom pile until it is scrolled to (`PanelDeck`). Its one button and how far along it is are on that bar. There is no component and no "+": it stands while anything on the note has something to make.
+ON THE APP'S PANEL IT IS NO CARD (`put_on`): it stands unseen, and the Agents panel (`AgentsAtWork`) shows its rows, each in the entry of the role whose agent makes it (`PipelineRow.role`, `list_of`) and what no agent makes in the Builder's, with its bar - the tally and the button - at that panel's foot (`bar`). What no agent makes is made with no press once it settles (`_build_by_itself`). Put on nothing (a test), its bar and its one list stand in it.
 
 One way in: a card hands a `PipelineSection` (`add`). The list is made of what those say (`PipelineRow`); nothing here knows what a card, a sketch or a tag is.
 
-A ROW IS AN ENTRY AS EVERY CARD'S ARE (`EntryCard`): lit under the pointer, its name whole, opened by a click to all it says, what it is, its thing as that thing's own card shows it, and a button that goes there (`PipelineRow.on_card`, else the card its section is of).
+A ROW IS AN ENTRY AS EVERY CARD'S ARE (`EntryCard`): lit under the pointer, its name whole, opened by a click to all it says, what it is, and its thing as that thing's own card shows it (`PipelineRow.on_card`, else the card its section is of).
 
 One refresh button per row, all one color: it starts its one thing at once - unless that throws other finished work away, when it says so on hover and asks once, a yes or a no, naming it (`PipelineRow.asks`). Never a list.
 

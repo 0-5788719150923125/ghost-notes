@@ -19,7 +19,9 @@
 			"settings": {"seed": 1,
 				"things": [
 					{"key": "member", "salt": "city member", "asked": true, "many": true, "expected": true,
-						"drawn_by": "distributed", "at": [0.0, -5.0, 0.0]}],
+						"drawn_by": "distributed", "at": [0.0, -5.0, 0.0]},
+					{"key": "creature", "salt": "city creature", "asked": true, "many": true, "drawn_by": "small_agents",
+						"at": [0.0, -5.0, 0.0]}],
 				"lights": [
 					{"kind": "directional", "name": "Key", "color": "#a9bcff", "energy": 0.85, "rotation": [-38.0, 25.0, 0.0],
 						"casts": true, "reach": 8.0},

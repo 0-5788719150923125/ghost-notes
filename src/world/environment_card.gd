@@ -241,7 +241,7 @@ static func lock_key(els: Array, i: int) -> String:
 func locked(i: int) -> Variant:
 	if _episode.is_empty() or i < 0 or i >= (_spec["elements"] as Array).size():
 		return null
-	return EpisodeOwn.locked(EpisodeOwn.read(_episode), lock_key(_spec["elements"], i))
+	return EpisodeOwn.locked(EpisodeOwn.held(_episode), lock_key(_spec["elements"], i))
 
 
 ## Element [param i] locked ([param on]: the next episode keeps it as it is) or unlocked (the next draws it again); the episode

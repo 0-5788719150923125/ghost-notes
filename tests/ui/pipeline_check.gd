@@ -4,10 +4,9 @@ extends "res://tests/check_case.gd"
 ##
 ##   godot --headless --path . --script tests/ui/pipeline_check.gd
 ##
-## - One place: it stands last among a panel's cards, in the one scroll (control: the footer, which holds Masking's markers
-##   alone, stays empty), its list scrolling with the panel however long it grows, with no scroll of its own (control: the
-##   list really is longer than the window); with nothing to list it is gone and takes no room. New steps in the list leave a
-##   view at the end at the end, the last of them in sight (control: a view anywhere else stays where it is).
+## - One place, elsewhere: on the app's panel it is no card but stands unseen, the note's one ([member PipelineCard.open_one]),
+##   its rows in a list for each role that makes them, one that names none in the builder's (control: not in the other), and
+##   its bar to be shown elsewhere; freed, it takes those lists and that bar from where they stand.
 ## - Each row is counted once, in the number of its own color: made, to look at, being made, not made yet (control: one the app
 ##   made by itself is in none), and one to look at is opened, told of in parts.
 ## - One refresh button: a plain Button, never a menu (control: a MenuButton is what the walk would find). Pressed, it does
@@ -20,6 +19,8 @@ extends "res://tests/check_case.gd"
 ##   available; Stop stops all of it.
 ##   Carried into a panel built anew over the same note, the walk leaves the section still making what it was asked as it is and
 ##   makes the next at its turn (control: Generate pressed over the same sections asks the busy one again).
+## - What no agent makes is made with no press once it has wanted making a while (control: an agent's step, one that failed and
+##   one that would throw other work away wait for a press).
 ## - One button ([StateButton]): it says where it all stands, under the pointer what a press does, at one width; a press that
 ##   comes as those words change does nothing (control: one that could be read does); stopped work that has not ended is Stopping
 ##   (control: work begun since is Active); with all of it made, Regenerate asks first and makes it again once.
@@ -62,6 +63,7 @@ func _run() -> void:
 	_carried_on()
 	_one_button()
 	_locks()
+	_builds_by_itself()
 	_groups_and_rebuilds()
 	await _opened_rows()
 	_gone_with_its_card()
@@ -107,79 +109,40 @@ func _resume_action() -> void:
 func _one_place() -> void:
 	var panel: PanelContainer = (load("res://src/ui/side_panel.gd") as GDScript).new()
 	root.add_child(panel)
-	var usual: VBoxContainer = panel.call("add_card", "usual", "Usual", &"paper")
+	panel.call("add_card", "usual", "Usual", &"paper")
 	var card: VBoxContainer = _Card.new()
 	card.call("put_on", panel)
 	await process_frame
 	card.call("refresh")
-	_ok(card.get("card") != null and not (card.get("card") as Container).visible, "with no section it is hidden")
-	# Put on a panel already in the tree, as the app does: joining it runs the card's _ready there and then, which must not take
-	# the bar for a card never put on a panel
-	_ok(((card.get("card") as Container).get("head") as PanelContainer).is_ancestor_of(card.get("_button"))
-		and not ((card.get("card") as Container).get("body") as VBoxContainer).is_ancestor_of(card.get("_button")),
-		"its button stands on the title bar, not in the list")
+	_ok(card.get("card") == null and not (card as Control).visible and PipelineCard.open_one == card,
+		"on the app's panel it is no card: it stands unseen, the note's one to be shown elsewhere")
+	_ok((card.call("bar") as Control).is_ancestor_of(card.get("_button")), "its button stands on its bar, to be shown elsewhere")
 	var s: RefCounted = Stub.new("A")
 	card.call("add", s)
+	var written := _row("words")
+	written.role = "writer"
+	var laid := _row("place")
+	s.set("listed", [written, laid])
 	card.call("refresh")
-	_ok(not (card.get("card") as Container).visible, "a section with nothing listed: still hidden")
-	var rows: Array = []
-	for i in 4:
-		rows.append(_row("r%d" % i))
-	s.set("listed", rows)
-	card.call("refresh")
+	var by: VBoxContainer = card.call("list_of", "writer")
+	var built: VBoxContainer = card.call("list_of", PipelineRow.BUILDER)
+	_ok(by.is_ancestor_of(card.call("row", "words")["line"]) and built.is_ancestor_of(card.call("row", "place")["line"])
+		and not by.is_ancestor_of(card.call("row", "place")["line"]),
+		"each row in its role's list, one that names none in the builder's (control: not in the other)")
+	_ok(Array(card.call("roles")) == ["writer", PipelineRow.BUILDER], "the roles with rows are told (%s)" % [card.call("roles")])
+	# (shown elsewhere, as the Agents panel shows them)
+	var away := VBoxContainer.new()
+	root.add_child(away)
+	away.add_child(by)
+	away.add_child(card.call("bar"))
+	card.free()
 	await process_frame
-	await process_frame
-	_ok((card.get("card") as Container).visible, "a row to list: it stands")
-	_ok((panel.get("_scroll") as ScrollContainer).is_ancestor_of(card)
-		and (panel.get("_scroll") as ScrollContainer).is_ancestor_of(usual)
-		and not (panel.get("_foot_pad") as MarginContainer).visible,
-		"it stands in what scrolls, as a card added the usual way does, and the footer stays empty")
-	_ok((card.get("card") as Container).get_index() > usual.get_parent().get_parent().get_index(), "...after the note's cards")
-	rows = []
-	for i in 200:
-		rows.append(_row("r%d" % i))
-	s.set("listed", rows)
-	card.call("refresh")
-	await process_frame
-	await process_frame
-	# (a card that comes opens below its bar first)
-	var t0 := Time.get_ticks_msec()
-	while not (panel.get("_deck") as PanelDeck).settled() and Time.get_ticks_msec() - t0 < 3000:
-		await process_frame
-	await process_frame
-	_ok(card.find_children("*", "ScrollContainer", true, false).is_empty(), "a long list has no scroll of its own")
-	_ok((card.get("_list") as VBoxContainer).get_combined_minimum_size().y > root.get_visible_rect().size.y
-		and (panel.get("_scroll") as ScrollContainer).get_v_scroll_bar().max_value
-		> (panel.get("_scroll") as ScrollContainer).size.y,
-		"the control: the list is longer than the window, and the panel's one scroll takes it (%d px)"
-			% int((card.get("_list") as VBoxContainer).get_combined_minimum_size().y))
-	var bar: ScrollBar = (panel.get("_scroll") as ScrollContainer).get_v_scroll_bar()
-	bar.value = 100.0
-	await process_frame
-	for i in range(200, 220):
-		rows.append(_row("r%d" % i))
-	s.set("listed", rows.duplicate())
-	card.call("refresh")
-	await process_frame
-	await process_frame
-	_ok(is_equal_approx(bar.value, 100.0), "the control: new steps in the list leave a view short of the end where it is")
-	bar.value = bar.max_value
-	await process_frame
-	var was: float = bar.value
-	for i in range(220, 240):
-		rows.append(_row("r%d" % i))
-	s.set("listed", rows.duplicate())
-	card.call("refresh")
-	await process_frame
-	await process_frame
-	var foot: Control = card.call("row", "r239")["line"]
-	_ok(bar.value > was and bar.value >= bar.max_value - bar.page - 1.0 and foot.get_global_rect().end.y
-		<= (panel.get("_scroll") as ScrollContainer).global_position.y + (panel.get("_scroll") as ScrollContainer).size.y + 1.0,
-		"at the end, new steps in the list: it stays at the end, the last of them in sight (%d to %d)"
-			% [int(was), int(bar.value)])
-	s.set("listed", [])
-	card.call("refresh")
-	_ok(not (card.get("card") as Container).visible, "nothing left to list: gone again")
+	_ok(not is_instance_valid(by) or by.is_queued_for_deletion() or by.get_parent() == null,
+		"freed, it takes its lists from where they are shown")
+	_ok(away.get_child_count() == 0 or away.get_children().all(func(n: Node) -> bool: return n.is_queued_for_deletion()),
+		"...and its bar")
+	_ok(PipelineCard.open_one == null, "...and is no note's any more")
+	away.queue_free()
 	panel.queue_free()
 	await process_frame
 
@@ -511,27 +474,57 @@ func _action(card: VBoxContainer) -> String:
 	return _state(card).action
 
 
-## A lock beside a refresh button: a made row carries one, open until pressed; pressed, the row is
-## kept and its tooltip says Generate passes it by. Control: a row that is not lockable carries none.
+## What no agent makes is made with no press once it has wanted it a while, one at a time; one an agent makes waits for a
+## press (control), and so does one that failed, or would throw other work away.
+func _builds_by_itself() -> void:
+	var card: VBoxContainer = _Card.new()
+	card.set("by_role", true)
+	card.set("builds", true)
+	var s: RefCounted = Stub.new("A")
+	card.call("add", s)
+	var ran: Array = []
+	var built := _row("place", "missing", "Lay it out again")
+	built.redo = func() -> void: ran.append("place")
+	var costly := _row("lights", "stale", "Light it again")
+	costly.asks = "It also throws away: the shadows."
+	costly.redo = func() -> void: ran.append("lights")
+	var failed := _row("sky", "failed", "Make it again")
+	failed.redo = func() -> void: ran.append("sky")
+	var written := _row("words", "missing", "Write them again")
+	written.role = "writer"
+	written.redo = func() -> void: ran.append("words")
+	s.set("listed", [built, costly, failed, written])
+	root.add_child(card)
+	card.call("refresh")
+	_ok(ran.is_empty(), "nothing is made at once: edits settle first")
+	var wanted: Dictionary = card.get("_wanted")
+	for at: String in wanted:
+		wanted[at] = int(wanted[at]) - int(PipelineCard.BUILDS_AFTER * 1000.0) - 1
+	card.call("refresh")
+	_ok(ran == ["place"], "a builder's step that has wanted making a while is made with no press (control: an agent's, one that "
+		+ "failed and one that would throw work away wait; %s)" % [ran])
+	card.free()
+
+
+## No step carries a lock, even one that could be kept: what a person keeps is locked on the thing itself. Control: an entry
+## given a lock, as a prop's is, does carry one.
 func _locks() -> void:
 	var card: VBoxContainer = _Card.new()
 	var s: RefCounted = Stub.new("Episode")
-	var calls: Array = []
 	var held := _row("painted", "made", "Paint it again")
 	held.lockable = true
-	held.lock = func(on: bool) -> void:
-		calls.append(on)
-		held.locked = on
-	var last := _row("tags", "made", "Write them again")
-	s.set("listed", [held, last])
+	held.lock = func(_on: bool) -> void: pass
+	s.set("listed", [held])
 	card.call("add", s)
 	card.call("refresh")
-	var lock_b: Variant = (card.call("row", "painted") as Dictionary).get("lock")
-	_ok(lock_b is Button and (lock_b as Button).tooltip_text.begins_with("Press to keep"), "a made row carries a lock, open")
-	(lock_b as Button).pressed.emit()
-	_ok(calls == [true] and (card.call("row", "painted")["lock"] as Button).tooltip_text.begins_with("Kept"),
-		"pressed, it is kept and says so: %s" % str(calls))
-	_ok((card.call("row", "tags") as Dictionary).get("lock") == null, "the control: a row that is not lockable carries none")
+	var e: EntryCard = card.call("row", "painted")["entry"]
+	var padlocks := func(n: Node) -> int:
+		return n.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.icon != null).size()
+	var a_prop := EntryCard.new("gable")
+	a_prop.set_lock(false, "Lock it", func() -> void: pass)
+	_ok(padlocks.call(e) == 0 and padlocks.call(a_prop) == 1,
+		"no step carries a lock (the control: a prop's entry does, %d)" % padlocks.call(a_prop))
+	a_prop.free()
 	card.free()
 
 
@@ -612,6 +605,11 @@ func _opened_rows() -> void:
 	one.entry = "gable"
 	s.set("listed", [one, _row("two")])
 	card.call("refresh")
+	# (shown where the Agents panel shows the builder's)
+	var shown := VBoxContainer.new()
+	shown.size = Vector2(380, 600)
+	root.add_child(shown)
+	shown.add_child(card.call("list_of", PipelineRow.BUILDER))
 	for i in 3:
 		await process_frame
 	var r: Dictionary = card.call("row", "one")
@@ -642,6 +640,7 @@ func _opened_rows() -> void:
 	card.call("refresh")
 	_ok(card.call("row", "one")["entry"] != e and (card.call("row", "one")["entry"] as EntryCard).open
 		and not (card.call("row", "two")["entry"] as EntryCard).open, "built again, the one open is open")
+	shown.queue_free()
 	panel.queue_free()
 	await process_frame
 

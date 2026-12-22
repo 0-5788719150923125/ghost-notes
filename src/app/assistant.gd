@@ -22,10 +22,18 @@ class_name Assistant
 ## Conversations persist to feedback/NNNN.assistant.json (beside the console's NNNN.json/.png) and are
 ## resumable: a typed follow-up continues the same session via --resume.
 ##
-## UI: the Agents panel, opened by the chat bubble in the row (a badge says how many are at work), closed by default. It is the
+## UI: the Agents panel, opened by the button in the corner (its color says where the note's making stands, its number how many
+## are at work), closed by default. What the note makes is listed there under who makes it, and its Generate is at the foot
+## ([PipelineCard]). It is the
 ## Agents card's other end ([AgentsAtWork]): an entry a role, saying what that agent does now and did last, larger than the note's
 ## cards and on the other edge of the window. The Assistant's own entry, open as the panel first opens, holds the notes left in
 ## the feedback console, each expandable to the full exchange, with a delete button.
+
+## The corner button's mark, and the color it is said in by where the making stands ([PipelineState]).
+const HEAD := "⚙"
+## The colors are the Pipeline's own, so the button and the steps it speaks for say a state alike ([OpenPipeline]).
+const HEAD_COLORS := {"active": OpenPipeline.RUNNING, "stopping": OpenPipeline.QUEUED, "failed": OpenPipeline.FAILED,
+	"unfinished": OpenPipeline.STALE, "stale": OpenPipeline.STALE}
 
 ## The muted caption under the picker.
 const COL_USES := Color(0.42, 0.48, 0.58)
@@ -68,7 +76,8 @@ var _pinned: PinnedHead
 var _from_end := 0.0                 # how far over its end the list is scrolled
 var _staying := false
 var _content: Control               # all the panel scrolls
-var _told_at := -1                  # how many at work the header says
+var _told := ""                     # what the corner button says, as it was last told
+var _pipe_foot: HBoxContainer       # the open note's Pipeline button, at the panel's foot
 var _expanded := false # closed by default - see _build_ui
 
 
@@ -351,6 +360,10 @@ func _build_prompt(entry: Dictionary) -> String:
 ## WM_CLOSE_REQUEST reaches every node when the main window is asked to close; EXIT_TREE/PREDELETE cover
 ## programmatic quits. Latching here, before the frame's _process, prevents the ECHILD race (see _closing).
 func _notification(what: int) -> void:
+	# (the note's Pipeline button outlives this panel)
+	if what == NOTIFICATION_PREDELETE and _pipe_foot != null:
+		for c in _pipe_foot.get_children():
+			_pipe_foot.remove_child(c)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE \
 			or what == NOTIFICATION_PREDELETE:
 		_closing = true
@@ -425,11 +438,7 @@ func _poll_progress(entry: Dictionary) -> void:
 				if sid != "":
 					entry.session_id = sid
 					_save_entry(entry)
-			var was := _log(entry).doing
 			var said := _log(entry).read(_backend_of(entry), evt)
-			if said or _log(entry).doing != was:
-				#Marks the moment the agent did something new; _title flickers from it.
-				entry._flicker_pulse_at = Time.get_ticks_msec()
 			if said:
 				_save_entry(entry)
 
@@ -747,8 +756,8 @@ func _build_ui() -> void:
 	#Closed by default: the toggle in the bottom-right corner is the whole UI until clicked; the panel
 	#exists on screen only while expanded.
 	_toggle_btn = Button.new()
-	_toggle_btn.text = "💬"
-	_toggle_btn.tooltip_text = "Agents"
+	_toggle_btn.text = HEAD
+	_toggle_btn.tooltip_text = "Making and agents"
 	_toggle_btn.focus_mode = Control.FOCUS_NONE
 	_toggle_btn.custom_minimum_size = Vector2(_TOGGLE_SIZE, _TOGGLE_SIZE)
 	_toggle_btn.pressed.connect(func() -> void:
@@ -797,6 +806,10 @@ func _build_ui() -> void:
 	_pinned = PinnedHead.new(scroll)
 	_pinned.heads = _heads
 	inside.add_child(_pinned)
+	var over := PinnedHead.new(scroll)
+	over.top = true
+	over.heads = _heads
+	inside.add_child(over)
 	Accessibility.place(_panel, inside)
 	var col := Controls.column(6)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -810,6 +823,13 @@ func _build_ui() -> void:
 	inside.move_child(_work.fan, 0)
 	_work.fan.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_work.fan.minimum_size_changed.connect(_resize_panel)
+	_pipe_foot = HBoxContainer.new()
+	# (from the edge the entries stand on, as they do)
+	_pipe_foot.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_pipe_foot.visible = false
+	inside.add_child(_pipe_foot)
+	_pipe_foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_pipe_foot.minimum_size_changed.connect(_resize_panel)
 	#Godot lays out no invisible control, and an autowrapped label mid-reflow reports an inflated minimum height:
 	#recomputing whenever the minimum size actually changes converges on the true content height.
 	col.minimum_size_changed.connect(_resize_panel)
@@ -892,16 +912,38 @@ static func _preview(entry: Dictionary) -> String:
 	return t if t.length() <= 90 else t.left(90).strip_edges() + "…"
 
 
-## How many agents are at work, on the bubble.
+## Where the note's making stands, on the corner button, wherever the person is: in its color (at work, failed, something to
+## make), with how many are at work, and in words on hover; and the Pipeline's button at the panel's foot ([OpenPipeline]).
 func _tell_head() -> void:
 	var at := AgentJobs.busy()
 	for e: Variant in _entries:
 		if _at_work(e):
 			at += 1
-	if at == _told_at:
+	var p := OpenPipeline.card
+	_hold_bar(p)
+	var now: PipelineState = p.get("state") if p != null else null
+	var key := now.key if now != null else "idle"
+	var said := "%s|%d|%s" % [key, at, now.said() if now != null else ""]
+	if said == _told:
 		return
-	_told_at = at
-	_toggle_btn.text = "💬" if at == 0 else "💬 %d" % at
+	_told = said
+	_toggle_btn.text = HEAD + (" %d" % at if at > 0 else "")
+	_toggle_btn.add_theme_color_override("font_color", HEAD_COLORS.get(key, Color.WHITE))
+	_toggle_btn.tooltip_text = "Making and agents" + ("\n" + now.said() if now != null else "") \
+		+ ("\n%d at work" % at if at > 0 else "")
+
+
+# The open note's Pipeline button at the panel's foot, once each note.
+func _hold_bar(p: Control) -> void:
+	var bar: HBoxContainer = p.call(&"bar") if p != null else null
+	if bar != null and bar.get_parent() != _pipe_foot:
+		if bar.get_parent() != null:
+			bar.get_parent().remove_child(bar)
+		_pipe_foot.add_child(bar)
+	var shown := _pipe_foot.get_child_count() > 0
+	if _pipe_foot.visible != shown:
+		_pipe_foot.visible = shown
+		_resize_panel.call_deferred()
 
 
 # The list runs upward, so it is held by its end: what grows or comes pushes the rest up, and what is looked at stays.
@@ -915,7 +957,7 @@ func _stay() -> void:
 # What the list is scrolled through: the cards that are out, and the note open on the Assistant's.
 func _heads() -> Array:
 	var out: Array = []
-	for role: String in NoteAgents.ROLES:
+	for role: String in AgentsAtWork.roles():
 		var c := _work.card(role)
 		if _work.is_ancestor_of(c) and not _work.fan.is_ancestor_of(c):
 			out.append({"part": c, "name": c.name_label.text, "color": c.name_label.get_theme_color("font_color")})
@@ -968,7 +1010,10 @@ func _resize_panel() -> void:
 	var max_h: float = max(viewport_h + offset_bottom - _PANEL_TOP_MARGIN, 0.0)
 	var wide := minf(PANEL_W, get_viewport().get_visible_rect().size.x - Shell.ROW_MARGIN * 2.0)
 	_panel.offset_left = _panel.offset_right - wide
-	var foot := _work.fan.get_combined_minimum_size().y
+	var strip := _pipe_foot.get_combined_minimum_size().y + 4.0 if _pipe_foot.visible else 0.0
+	_pipe_foot.offset_top = -strip
+	_work.fan.offset_bottom = -strip
+	var foot := _work.fan.get_combined_minimum_size().y + strip
 	_work.fan.offset_top = -foot
 	_scroll.offset_bottom = -foot
 	_panel.offset_top = offset_bottom - clampf(_content.get_combined_minimum_size().y + foot, 0.0, max_h)
@@ -984,26 +1029,6 @@ func _title_color(status: String) -> Color:
 		"queued": return Color(0.7, 0.55, 1.0, 0.9) # violet - waiting
 		"orphaned": return Color(0.55, 0.6, 0.7, 0.85) # dim - nothing happening yet
 		_: return Color(1.0, 0.35, 0.55, 0.95) # pink - error
-
-
-## How long after a genuine progress change (_poll_progress's _flicker_pulse_at) a title still flickers:
-## long enough to land on the next ~1/sec repaint, short enough not to read as a steady state.
-const _FLICKER_WINDOW_MS := 1800.0
-const _FLICKER_GLYPHS := ["▚", "▞", "░", "▓", "◇", "∴", "≈"]
-
-## Glitches one character of a title: half the time it goes dark, half it flickers to a brighter glyph.
-## Never touches the status glyph/index prefix or whitespace/ellipsis.
-func _flicker_text(text: String) -> String:
-	var candidates: Array = []
-	for i in range(text.length()):
-		var ch := text[i]
-		if ch != " " and ch != "…":
-			candidates.append(i)
-	if candidates.is_empty():
-		return text
-	var idx: int = candidates[randi() % candidates.size()]
-	var replacement: String = " " if randi() % 2 == 0 else _FLICKER_GLYPHS[randi() % _FLICKER_GLYPHS.size()]
-	return text.substr(0, idx) + replacement + text.substr(idx + 1)
 
 
 func _build_row(entry: Dictionary) -> Control:
@@ -1024,7 +1049,7 @@ func _build_row(entry: Dictionary) -> Control:
 	toggle.text = _title(entry)
 	entry._title = toggle
 	toggle.tooltip_text = _title_tip(entry)
-	toggle.add_theme_color_override("font_color", _title_color(entry.status))
+	# (white: how it stands is said by its status line, open)
 	toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	#clip_text, or the button's minimum width fits its full text, exceeds the panel's width and pushes the
@@ -1050,21 +1075,14 @@ func _build_row(entry: Dictionary) -> Control:
 	if entry.expanded:
 		col.add_child(_build_body(entry))
 		col.move_child(head, -1)
-	elif String(entry.status) == "running":
-		_add_log(col, entry, 1)
-		col.move_child(head, -1)
 	return row
 
 
-## What [param entry] is called on its row, flickering just after its agent did something new.
+## What [param entry] is called on its row: one line, closed or open.
 func _title(entry: Dictionary) -> String:
 	var preview: String = String(entry.query)
 	if preview.length() > 40:
 		preview = preview.substr(0, 40) + "…"
-	var pulsing: bool = String(entry.status) == "running" and \
-		(Time.get_ticks_msec() - float(entry.get("_flicker_pulse_at", -_FLICKER_WINDOW_MS * 10.0))) < _FLICKER_WINDOW_MS
-	if pulsing:
-		preview = _flicker_text(preview)
 	return "#%04d  %s%s" % [int(entry.index), "agent: " if String(entry.get("from", "")) == "agent" else "", preview]
 
 

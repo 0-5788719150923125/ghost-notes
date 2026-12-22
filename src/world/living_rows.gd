@@ -20,6 +20,7 @@ var teller := _tell
 var _rows := PlacedRows.new()
 var _list: EntryList
 var _seen: Array = []
+var _seen_file := {}               # the file it was drawn from, the very one held ([method Files.held])
 var _shown := {}                     # row key -> Shown
 var _viewer: PropViewer = null
 var _looked := ""                    # the row whose figure the view holds
@@ -125,10 +126,12 @@ func count() -> int:
 func _retake() -> void:
 	if not is_inside_tree():
 		return
+	# (the file is held until it changes, so the same one is the very same object: never hashed whole)
 	var file := _rows.file()
-	var now := [_rows.dir(), file.hash(), _note_block().hash()]
-	if now != _seen:
+	var now := [_rows.dir(), _note_block().hash()]
+	if now != _seen or not Files.same_held(file, _seen_file):
 		_seen = now
+		_seen_file = file
 		show_file(file)
 	for key: String in _shown:
 		_freshen(key)

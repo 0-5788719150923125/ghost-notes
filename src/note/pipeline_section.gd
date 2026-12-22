@@ -13,6 +13,8 @@ class_name PipelineSection
 
 ## Its heading.
 var title := ""
+## Who makes its rows where a row does not say ([member PipelineRow.role]); "" for the builder.
+var role := ""
 ## The card it is of: gone with it, so a card freed under the Pipeline card takes its section along ([method alive]).
 ## None for a section of nobody's.
 var owner: Object = null:

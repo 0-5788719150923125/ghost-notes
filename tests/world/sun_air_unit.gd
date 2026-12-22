@@ -22,6 +22,9 @@ func _init() -> void:
 	SunAir.tell(mat, rays, bow, 0.1)
 	_ok(is_equal_approx(float(mat.get_shader_parameter("wide")), 0.9) and float(mat.get_shader_parameter("rain")) == 3.0,
 		"its lengths in kilometers")
+	_ok(float(mat.get_shader_parameter("around")) == 0.0, "CONTROL: rays not told otherwise show toward the sun alone")
+	SunAir.tell(mat, SunAir.said({"sun_rays": {"around": 0.5}})["sun_rays"] as Dictionary, bow, 0.1)
+	_ok(is_equal_approx(float(mat.get_shader_parameter("around")), 0.5), "an episode's rays show from every side as it says")
 	SunAir.tell(mat, {}, bow, 0.1)
 	_ok(float(mat.get_shader_parameter("rays")) == 0.0 and float(mat.get_shader_parameter("bow")) == 0.7,
 		"rays taken off are none")

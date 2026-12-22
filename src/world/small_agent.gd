@@ -13,7 +13,9 @@ class_name SmallAgent
 ##
 ## Kept in the note's `agents:` block under `small` ([constant KEY]), a list, each agent `{name, seed, locked, off, only, <its
 ## values set>}` ([constant OWN_KEYS] its own): `locked` keeps it as it is when it or the list is rolled, `off` sets it aside,
-## `only` names the one episode it flies in (its number; unset, every one). [method clean] makes one safe, [method values_of] is
+## `only` names the one episode it flies in (its number; unset, every one), `kept` says one is kept in that episode's folder
+## rather than the note (what its Creatures step wrote, [Creatures]), `from` names the agent it was cloned from ([AgentLibrary]).
+## [method clean] makes one safe, [method values_of] is
 ## every value it flies with, [method flier] what the routines fly. The Agents card lists them ([SmallAgentsList]) and the show
 ## flies them ([SmallAgentsPart]), handed the block in the document.
 ##
@@ -29,13 +31,15 @@ class_name SmallAgent
 const KEY := "small"
 const BLOCK := "agents"
 ## The most small agents an episode has: its own and every episode's.
-const MOST := 8
+const MOST := 24
 ## The most of each that fly ([method flock]).
 const MANY_MOST := 8
 ## The largest an agent is drawn (its model's centimeters): one that flies, and one of the ground.
 const STAGE_MOST := {"flies": {"length": 150.0, "speed": 300.0, "height": 300.0}, "ground": {"length": 4.0, "speed": 60.0}}
 ## What an agent keeps of its own beside its values.
-const OWN_KEYS := ["name", "seed", "locked", "off", "only"]
+const OWN_KEYS := ["name", "seed", "locked", "off", "only", "kept", "from"]
+## What an agent's `kept` says of one an episode keeps in its own folder ([Creatures]), never in the note.
+const KEPT_EPISODE := "episode"
 ## The longest name.
 const NAME_MOST := 40
 ## The kind an agent is where it names none there is (data/small_agents/).
@@ -58,6 +62,8 @@ const MAKERS := {
 		"blurb": "A small creature of the ground on four legs or six, with ears or feelers, a tail or a shell ([CritterBody], put about the land by [GroundLife])."},
 	"spark": {"label": "Spark", "script": "res://src/world/spark_body.gd",
 		"blurb": "A living spark of electricity on the ground: a bright core, thin arcs feeling about it, and a pool of its light ([SparkBody], put about the land by [GroundLife])."},
+	"prop": {"label": "Prop", "script": "res://src/world/prop_body.gd",
+		"blurb": "One of the episode's designed things, alone or many together as a school: a fish, a ray, a turtle, a bird ([PropBody])."},
 }
 ## A kind of small agent (data/small_agents/): what it is and is called, its maker and the maker's proportions, the rows of its
 ## values with their safe ranges, the routines it flies and how its body ripples.
@@ -91,7 +97,8 @@ const SCHEMA := {"type": "one_of", "by": "maker", "fields": {
 		"raptor": {"type": "record", "fields": {"proportions": RaptorBody.PROPORTIONS}},
 		"flock": {"type": "record", "fields": {"proportions": FlockBody.PROPORTIONS}},
 		"critter": {"type": "record", "fields": {"proportions": CritterBody.PROPORTIONS}},
-		"spark": {"type": "record", "fields": {"proportions": SparkBody.PROPORTIONS}}}}
+		"spark": {"type": "record", "fields": {"proportions": SparkBody.PROPORTIONS}},
+		"prop": {"type": "record", "fields": {"proportions": PropBody.PROPORTIONS}}}}
 ## An agent's kind, the first of its values: the kinds there are, by their labels.
 const KIND_ROW := {"label": "Body", "type": "choice", "default": KIND, "blurb": "What builds its body from the numbers below."}
 ## How each of the dragons an Environment element kept is moved here ([method moved]): the element's values by their keys there,
@@ -192,6 +199,10 @@ static func clean(raw: Variant) -> Dictionary:
 		out["off"] = true
 	if typeof(d.get("only")) in [TYPE_INT, TYPE_FLOAT]:
 		out["only"] = int(d["only"])
+	if d.get("kept") == KEPT_EPISODE:
+		out["kept"] = KEPT_EPISODE
+	if d.get("from") is String and not String(d["from"]).strip_edges().is_empty():
+		out["from"] = String(d["from"]).strip_edges().left(NAME_MOST)
 	return out
 
 
@@ -367,6 +378,7 @@ static func flier(values: Dictionary) -> Flights.Flier:
 	f.stay = float(values["stay"])
 	f.wander = float(values["wander"])
 	f.seen = float(values.get("seen", 0.0))
+	f.once = float(values.get("once", 0.0))
 	f.weights = weights_of(values)
 	return f
 
@@ -383,7 +395,7 @@ static func plan_seed(seed: int, list: Array) -> int:
 ## the ground how many to a square meter.
 static func line_of(spec: Dictionary) -> String:
 	var v := values_of(spec)
-	var label := String(kind_of(v)["label"])
+	var label := String(v.get("body", "")) if not String(v.get("body", "")).is_empty() else String(kind_of(v)["label"])
 	var long := Measure.said(float(v["length"]))
 	if not flies(v):
 		return "%s, %s, on the ground, about %d to a square meter" % [label, long, roundi(float(v["many"]))]

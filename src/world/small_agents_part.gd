@@ -8,6 +8,9 @@ class_name SmallAgentsPart
 ## its spine by its shader and rippling as its kind says: a frame sets a spine of [constant Flights.POINTS] points and a few
 ## numbers each, and builds nothing. They cast shadows on the city.
 ##
+## Beside the note's own it flies the creatures the open episode keeps ([Creatures], its folder's `creatures.json`, watched): each
+## a prop of the episode's that follows its spine ([PropBody]), built again as the set's makes change.
+##
 ## Those that live on the ground ([method SmallAgent.flies]) are put about the ground what stands is on ([GroundLife], none where
 ## a part answers `what_stands` with nothing): told the clock each frame, and no part of any flight's plan.
 ##
@@ -50,6 +53,11 @@ var _read := false
 var _listed: Array = []        # the agents in use, and the scale their world is drawn at (0: it names none)
 var _scale := 0.0
 var _of_episode := 0           # the episode its agents were read for
+var _dir := ""                 # its folder, and the agents of the note and the creatures it keeps ([Creatures])
+var _noted: Array = []
+var _creatures: Array = []
+var _makes := {}               # the set's makes a creature's body is built from
+var _follows: Array[Node3D] = []   # what follows each body's spine ([PropBody]), null where its maker draws it all
 ## The agents that fly: each `[spec, values]`, in the card's order.
 var _agents: Array = []
 var _fliers: Array[Flights.Flier] = []
@@ -98,13 +106,36 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	if told.has("seed") and int(told["seed"]) != _of_episode:
 		_of_episode = int(told["seed"])
 		_read = false
+	var dir := String(told.get("dir", _dir)) if told.has("dir") else _dir
+	if dir != _dir:
+		FileWatch.unwatch("", self)
+		_dir = dir
+		_creatures = Creatures.of(dir)
+		if not dir.is_empty():
+			FileWatch.watch(dir.path_join(Creatures.FILE), self, func(_path: String) -> void:
+				_creatures = Creatures.of(_dir)
+				_list())
+		_read = false
+	var set_part := format.part_by("set") if format != null else null
+	var makes: Variant = set_part.setting("makes") if set_part != null else {}
+	if makes is Dictionary and makes != _makes:
+		_makes = (makes as Dictionary).duplicate(true)
+		# (a creature's body is the make playing it: built again as it changes)
+		if _agents.any(func(a: Array) -> bool: return SmallAgent.kind_key(a[1]) == Creatures.KIND):
+			_agents = []
+			_read = false
 	if changed.has(SmallAgent.BLOCK) or changed.has("distributions") or not _read:
 		_read = true
 		# how many of each: the Distributions card's
 		var many := int(DataPath.at(doc, ["distributions", "agents", "many"], 1))
-		var listed := SmallAgent.flock(SmallAgent.in_use(SmallAgent.list_of(doc), _seed), many)
-		_listed = listed
-		_say()
+		_noted = SmallAgent.flock(SmallAgent.in_use(SmallAgent.list_of(doc), _seed), many)
+		_list()
+
+
+# The note's agents and the episode's creatures, flown.
+func _list() -> void:
+	_listed = _noted + SmallAgent.in_use(_creatures)
+	_say()
 
 
 ## The scale the episode standing is drawn at, taken as the world is dressed: every agent as large as it is there.
@@ -167,6 +198,7 @@ func _build() -> void:
 		body.queue_free()
 	_bodies.clear()
 	_coats.clear()
+	_follows.clear()
 	for m in _motes:
 		if m != null:
 			m.queue_free()
@@ -208,6 +240,13 @@ func _build() -> void:
 		body.set_meta(&"agent", k)
 		_root.add_child(body)
 		_bodies.append(body)
+		# what follows its spine, where its maker draws it so ([PropBody])
+		var follows: Node3D = null
+		if script.has_method(&"follows"):
+			follows = script.call(&"follows", values.merged({"seed": _numbers[k]}), kind["proportions"], _fliers[k].length,
+				{"dir": _dir, "makes": _makes, "seed": _seed})
+			body.add_child(follows)
+		_follows.append(follows)
 		# what its maker draws over it (a bird's feathers), told each frame what the body is
 		var over: Array[GeometryInstance3D] = []
 		if script.has_method(&"coat"):
@@ -278,6 +317,8 @@ func after_advance(_delta: float) -> void:
 		var effort := Flights.effort(f, t, size, float(_numbers[k] % 97))
 		var bounds := Flights.bounds(spine, size)
 		_told(body.material_override as ShaderMaterial, spine, size, wave, t, effort)
+		if _follows[at] != null:
+			_follows[at].call(&"follow", spine, size, t)
 		body.custom_aabb = bounds
 		var over: Array[GeometryInstance3D] = _coats[at]
 		for g in over:
@@ -292,9 +333,29 @@ func after_advance(_delta: float) -> void:
 ## while a show plays, seconds of a wide world's being too long for a frame.
 static func flights_of(seed: int, fliers: Array[Flights.Flier], box: AABB, until: float, deck: AABB, sky: Skyline,
 		shots: ShownShots, length: float) -> Array[Flights.Appearance]:
-	var out := Flights.plan(seed, fliers, box, until, deck)
-	Flights.kept_clear(out, fliers, sky)
-	return out if shots == null else Flights.before_eye(out, fliers, shots, seed, length, sky)
+	# (one that comes once is planned apart, as the show's length is known: the rest by their routines)
+	var rest: Array[Flights.Flier] = []
+	var index: Array[int] = []
+	for k in fliers.size():
+		if fliers[k].once <= 0.0:
+			rest.append(fliers[k])
+			index.append(k)
+	var out := Flights.plan(seed, rest, box, until, deck)
+	Flights.kept_clear(out, rest, sky)
+	if shots != null:
+		out = Flights.before_eye(out, rest, shots, seed, length, sky)
+	if index.size() == fliers.size():
+		return out
+	for a in out:
+		var by := {}
+		for k: int in a.flights:
+			by[index[k]] = a.flights[k]
+		a.flights = by
+	for k in fliers.size():
+		if fliers[k].once > 0.0 and length > 0.0:
+			out.append(Flights.once(fliers[k], k, box, length, seed))
+	out.sort_custom(func(a: Flights.Appearance, b: Flights.Appearance) -> bool: return a.start < b.start)
+	return out
 
 
 ## Flights still being planned let go, never waited for.
@@ -366,6 +427,7 @@ func release() -> void:
 		_root.queue_free()
 	_root = null
 	_bodies.clear()
+	_follows.clear()
 	_motes.clear()
 	_let_go()
 	_plan = []

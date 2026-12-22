@@ -11,6 +11,10 @@ class_name Roll
 ## of choices grows - a code kept for later, a row added - is [method pick] and [method rng], keyed by name and salt.
 
 
+## The most characters a value in words keeps ([method clean]).
+const TEXT_MOST := 200
+
+
 ## Whether [param v] is a range written in data, `{"roll": [lo, hi]}` (two numbers): what a value draws from once per instance
 ## ([method Storyboard.sample]).
 static func is_range(v: Variant) -> bool:
@@ -147,7 +151,8 @@ static func shown(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary:
 
 
 ## What [param raw] sets of [param fields], made safe: a number held to its field's bounds (a whole one for `whole`), a choice its
-## field offers, a color as `#rrggbb`, a switch a bool; anything else, and any key with no field, left out.
+## field offers, a color as `#rrggbb`, a switch a bool, words on one line no longer than [constant TEXT_MOST]; anything else, and
+## any key with no field, left out.
 static func clean(fields: Dictionary, raw: Dictionary) -> Dictionary:
 	var out := {}
 	for k: Variant in raw:
@@ -169,4 +174,7 @@ static func clean(fields: Dictionary, raw: Dictionary) -> Dictionary:
 			"toggle":
 				if v is bool:
 					out[k] = v
+			"text":
+				if v is String and not String(v).strip_edges().is_empty():
+					out[k] = String(v).strip_edges().replace("\n", " ").left(TEXT_MOST)
 	return out

@@ -371,7 +371,7 @@ class Bed extends ReadingBed:
 		if now != _held:
 			_held = now
 			_place = ReadingBed.Place.new()
-			var own: Variant = EpisodeOwn.read(ep.dir).get("rows")
+			var own: Variant = EpisodeOwn.held(ep.dir).get("rows")
 			var take := HeardWave.wav_info(ep.take_file())
 			var length := float(take.get("frames", 0)) / float(take["rate"]) if not take.is_empty() else 0.0
 			for b: Dictionary in beds:

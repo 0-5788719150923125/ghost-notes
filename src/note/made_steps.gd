@@ -16,6 +16,7 @@ class_name MadeSteps
 ##                filled with its row's [member PipelineRow.vars] and `made`; none: no ⟳
 ##   asks         what its ⟳ throws away besides what it remakes, a job of the same file, said once something is made
 ##   edit         what its ✎ does, in words (`{{label}}` its name), offered where its row's vars say `edits`
+##   role         who makes it: a role of the note's agents, or the builder ([member PipelineRow.role]); none, its section's
 ##   keeps_stale  Generate passes it by stale: made under another look, it plays until its ⟳
 ##   lasts how long it takes, in words, where that is long enough to say on its heading (`about an hour, on the graphics card`) by
 ##   who makes it; none where code makes it and names nobody local true where it is made here with no agent rules the `rules/`
@@ -48,7 +49,7 @@ class_name MadeSteps
 ## Test: tests/note/made_steps_unit.gd.
 
 ## The fields of a row the view reads, besides its label and blurb.
-const FIELDS := ["group", "again", "asks", "edit", "keeps_stale", "lasts", "by", "local", "rules"]
+const FIELDS := ["group", "again", "asks", "edit", "keeps_stale", "lasts", "by", "local", "rules", "role"]
 ## The section's own answers a maker may give, each with the default it replaces.
 const HOOKS := ["made_needs", "made_shown", "made_generate", "made_busy", "made_missing", "made_stop", "made_tick", "made_leave",
 	"made_left", "made_line", "made_blocked", "made_stops", "made_walked",
@@ -129,6 +130,8 @@ func _row_of(step: String) -> PipelineRow:
 	var key := _row_key(step)
 	var row: Dictionary = step_rows.get(key, {})
 	var r := PipelineRow.new(step, String(row.get("label", step)), String(row.get("group", "")))
+	r.role = String(row.get("role", ""))
+	r.keeps_stale = bool(row.get("keeps_stale", false))
 	r.about = about(String(row.get("blurb", "")), step)
 	maker.call(&"step_row", step, r)
 	var going := r.state == "running" or r.state == "queued"

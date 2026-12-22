@@ -488,6 +488,7 @@ func _build_panel() -> void:
 	_build_header(box)
 	# made before the cards, which hand it what they make; pinned once they are, its chip after theirs
 	_pipeline = PipelineCard.new()
+	_pipeline.builds = not Settings.is_read_only()
 	if not note_path.is_empty():
 		_pipeline.kept_at = Files.note_folder(WALKS, note_path).path_join("walk.json")
 		# The cards: each section a colored card that folds, its chip in the row under the

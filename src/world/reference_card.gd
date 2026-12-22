@@ -306,7 +306,7 @@ func _readying() -> bool:
 ## kept as they stand, and what is said of the pictures set in place ([method _header], [method _live]).
 func _draw() -> void:
 	var pics := _all_pictures()
-	var own := EpisodeOwn.read(_folder) if not _folder.is_empty() else {}
+	var own := EpisodeOwn.held(_folder) if not _folder.is_empty() else {}
 	var all := References.entries(_shown())
 	var want: Array = []
 	var cards := {}
@@ -364,7 +364,7 @@ func _changed() -> bool:
 	if all.size() != _order.size():
 		return true
 	var pics := _all_pictures()
-	var own := EpisodeOwn.read(_folder) if not _folder.is_empty() else {}
+	var own := EpisodeOwn.held(_folder) if not _folder.is_empty() else {}
 	var beat := 0
 	for i in all.size():
 		var e: Dictionary = all[i]
@@ -465,7 +465,7 @@ func _entry(e: Dictionary, beat: int) -> EntryCard:
 	card.on_open = _open_editor.bind(id)
 	card.set_remove(_remove.bind(id), "Take this reference away (its pictures stay in the picture library).")
 	if not _folder.is_empty():
-		var on := EpisodeOwn.locked(EpisodeOwn.read(_folder), id)
+		var on := EpisodeOwn.locked(EpisodeOwn.held(_folder), id)
 		card.set_lock(on, PropSection.lock_tip(on, not String(_episode.get("from", "")).is_empty(),
 			"has it written anew from the guide"), func() -> void:
 				var why := EpisodeOwn.set_lock(_folder, id, not on)
@@ -837,7 +837,7 @@ func _edit(id: String, field: String, value: String) -> void:
 		if String(e["kind"]) == "beat":
 			beat = References.entries(_shown()).filter(func(o: Dictionary) -> bool: return String(o["kind"]) == "beat") \
 				.map(func(o: Dictionary) -> String: return String(o["id"])).find(id) + 1
-		_built[id] = _sign_of(e, beat, _pictures(e), EpisodeOwn.read(_folder) if not _folder.is_empty() else {})
+		_built[id] = _sign_of(e, beat, _pictures(e), EpisodeOwn.held(_folder) if not _folder.is_empty() else {})
 		var was: Variant = _cards.get(id)
 		if is_instance_valid(was):
 			var card: EntryCard = was
