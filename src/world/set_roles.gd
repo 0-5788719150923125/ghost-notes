@@ -71,9 +71,9 @@ func rows() -> Array:
 			row["name"] = String((PropMakes.ROLES[PropMakes.role_of_key(role)] as Dictionary)["label"])
 			row["line"] += " - not designed yet: Generate on the Pipeline card designs it"
 		if makes.to_replace(role):
-			row["line"] += " - unlocked from episode #%s: Generate designs another" % makes.carried_from()
+			row["line"] += " - unlocked from %s: Generate designs another" % makes.carried_from()
 		elif makes.to_drop(role):
-			row["line"] += " - unlocked from episode #%s: Generate takes it off" % makes.carried_from()
+			row["line"] += " - unlocked from %s: Generate takes it off" % makes.carried_from()
 		if not makes.asked_words(role).is_empty():
 			row["line"] += " - asked for: %s" % makes.asked_words(role)
 		(row["verbs"] as Array).append_array(_verbs(role))

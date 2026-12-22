@@ -42,8 +42,15 @@ class_name SoundCard
 ## Under the sound effects, THE SOUNDS A SHOW MAKES ON ITS OWN ([MadeSounds]: a studio's acts, each heard from its motion), handed
 ## through the context's `show_sounds` ([ShowSounds]) so the card names no show; a show that makes them brings the card.
 ##
+## EACH EPISODE KEEPS ITS OWN SONGS where its format keeps episodes' own things ([member episode], [EpisodeOwn]'s row [constant
+## OWN_ROW]): the list shown is the episode's, the note's block keeps its own all the while, and an episode that keeps none yet
+## shows the note's until its first change. Each song has a padlock: a new episode begun from another keeps the locked songs and
+## starts without the unlocked ones, which stay with the episodes that had them ([method keep_episode]).
+##
 ## The block this card keeps under a document's `ghost:` key.
 const KEY := "sound"
+## The row of an episode's own ([EpisodeOwn]) its songs are kept in.
+const OWN_ROW := "sound.songs"
 ## What a song of the list can be, each an entry of its own kind: what "+ Add" offers.
 const KINDS := {
 	"file": {"label": "A sound from a file",
@@ -180,6 +187,8 @@ var _history: Array = []       # the codes before each roll or code entered, the
 var _back: Button
 var _saving_as := ""           # the file the mix is being exported to
 var _clock_by := ""            # what else times the note (a Voice reading it): its label, "" for nothing - the song is not played
+var _episode := ""             # the folder of the episode up now that keeps its own songs ("" none)
+var _note_songs: Array = []    # the note's own songs, as its block keeps them, while an episode's are shown
 var _effects: SoundEffectsPart = null
 var _show_made: MadeSounds = null   # the sounds a show made on its own ([ShowSounds])
 var _show_sounds := Callable()   # () -> Array of ShowSounds: the context's `show_sounds`
@@ -213,6 +222,7 @@ static func for_note(ctx: Dictionary) -> SoundCard:
 
 func _init(block := {}, note := "", note_folder := "", clock_by := "") -> void:
 	_block = listed(block)
+	_note_songs = (_block["songs"] as Array).duplicate(true)
 	_note = note
 	_note_folder = note_folder
 	_clock_by = clock_by
@@ -257,7 +267,77 @@ func _exit_tree() -> void:
 func capture() -> Variant:
 	if _brought and _block == {"songs": []}:
 		return null
-	return _block.duplicate(true)
+	var out := _block.duplicate(true)
+	if not _episode.is_empty():
+		out["songs"] = _note_songs.duplicate(true)
+	return out
+
+
+## The episode up now is the one kept in [param folder] ("" where none keeps its own songs): its songs shown. Carried from the
+## episode before, an unlocked song not yet let go is let go now: the new episode starts without it.
+func keep_episode(folder: String) -> void:
+	_episode = folder
+	var shown := _note_songs.duplicate(true)
+	if not folder.is_empty():
+		var own := EpisodeOwn.read(folder)
+		var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
+		if rows.get(OWN_ROW) is Array:
+			shown = []
+			var dropped := false
+			for song: Variant in rows[OWN_ROW] as Array:
+				var k := lock_key(song as Dictionary)
+				if EpisodeOwn.to_replace(own, k, false):
+					own = EpisodeOwn.made_anew(own, k)
+					dropped = true
+				else:
+					shown.append((song as Dictionary).duplicate(true))
+			if dropped:
+				rows[OWN_ROW] = shown.duplicate(true)
+				own["rows"] = rows
+				EpisodeOwn.write(folder, own)
+	if JSON.stringify(shown) == JSON.stringify(_block["songs"]):
+		return
+	_block["songs"] = shown
+	_open_songs = {}
+	_refresh()
+
+
+## The padlock's key of [param song]: what it plays.
+static func lock_key(song: Dictionary) -> String:
+	var what := String(song.get("address", song.get("path", song.get("note", ""))))
+	return "%s:%s:%s" % [KEY, String(song.get("kind", "")), what]
+
+
+## Whether the next episode keeps song [param i]: null where no episode keeps its own songs.
+func locked(i: int) -> Variant:
+	if _episode.is_empty() or i < 0 or i >= songs().size():
+		return null
+	return EpisodeOwn.locked(EpisodeOwn.read(_episode), lock_key(songs()[i]), false)
+
+
+## Song [param i] locked ([param on]: the next episode keeps it) or unlocked (the next starts without it).
+func set_locked(i: int, on: bool) -> void:
+	if _episode.is_empty() or i < 0 or i >= songs().size():
+		return
+	_keep_songs(EpisodeOwn.with_lock(EpisodeOwn.read(_episode), lock_key(songs()[i]), on))
+	_songs_stamp = "-"
+	_draw_songs()
+
+
+# The songs shown kept: in the episode's own where one keeps its own songs (with [param own] as it is to be written), else as
+# the note's.
+func _keep_songs(own: Dictionary = {}) -> void:
+	if _episode.is_empty():
+		_note_songs = songs().duplicate(true)
+		return
+	var handed := not own.is_empty()
+	if not handed:
+		own = EpisodeOwn.read(_episode)
+	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
+	if handed or rows.get(OWN_ROW) != songs():
+		rows[OWN_ROW] = songs().duplicate(true)
+		own["rows"] = rows
+		EpisodeOwn.write(_episode, own)
 
 
 ## The block from the note, shown - and shown again where the note's words changed though the block did not (a section
@@ -269,6 +349,9 @@ func apply(block: Dictionary) -> void:
 	if _effects != null:
 		_effects.refresh(_words_text)
 	var now := listed(block)
+	_note_songs = (now["songs"] as Array).duplicate(true)
+	if not _episode.is_empty():
+		now["songs"] = (_block["songs"] as Array).duplicate(true)
 	if JSON.stringify(now) == JSON.stringify(_block):
 		if new_words:
 			_changed()
@@ -718,7 +801,7 @@ func _show_lines() -> void:
 ## The songs drawn, an entry each, where the list changed since they were drawn (else only their lines said again), and "+ Add a
 ## song" offering what can be added now.
 func _draw_songs() -> void:
-	var stamp := JSON.stringify([_clock_by, songs().map(func(sg: Dictionary) -> Array:
+	var stamp := JSON.stringify([_clock_by, _episode, songs().map(func(sg: Dictionary) -> Array:
 		return [sg.get("kind", ""), sg.get("path", ""), sg.get("note", ""), sg.get("address", ""), sg.get("crowd", false)])])
 	_offer_songs()
 	if stamp == _songs_stamp:
@@ -738,6 +821,11 @@ func _draw_songs() -> void:
 		var said := _said_of(i)
 		var en := Entry.new("%d:%s" % [i, kind], String(said[0]), String(said[1]), Registry.blurb(KINDS, kind))
 		en.remove = _take_off.bind(i)
+		en.locked = locked(i)
+		en.lock = func() -> void: set_locked(i, locked(i) != true)
+		en.lock_tip = ("Locked: a new episode keeps it. Press to unlock it, and a new episode starts without it; this one and those "
+			+ "before keep it.") if locked(i) == true else ("Unlocked: a new episode starts without it, and this one keeps it. "
+			+ "Press to lock it, and every new episode keeps it.")
 		en.remove_tip = "Take this song off the note." if kind != "composed" \
 			else "Take the composed song off the note, and its settings with it (Ctrl+Z brings them back)."
 		if kind == "file":
@@ -885,7 +973,63 @@ func _address_row(i: int, row: Dictionary) -> VBoxContainer:
 	line.focus_exited.connect(func() -> void: _take_address(i, line.text))
 	r.add_child(line)
 	row["address"] = line
+	var a := _row("Actor", box)
+	var actor := LineEdit.new()
+	actor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actor.placeholder_text = "Whose voice, to sample it"
+	actor.text = String((songs()[i] as Dictionary).get("actor", ""))
+	actor.tooltip_text = "Who speaks in it. Named, its words are heard by Whisper and cut into lines, the samples kept in that actor's bank in the library: every stream that names the same actor adds to one bank, on the Dex's Actors shelf."
+	actor.text_submitted.connect(func(t: String) -> void:
+		_take_actor(i, t)
+		actor.release_focus())
+	actor.focus_exited.connect(func() -> void: _take_actor(i, actor.text))
+	a.add_child(actor)
+	var again := _button("Sample again", "Cut its words into lines again, in place of the lines its actor's bank keeps from it.",
+		func() -> void: _sample(i, true))
+	a.add_child(again)
+	var said := Label.new()
+	said.add_theme_font_size_override("font_size", 11)
+	said.modulate = Color(1, 1, 1, 0.7)
+	box.add_child(said)
+	row["sampled"] = said
 	return box
+
+
+## The actor typed into stream [param i] taken: its words heard and sampled into that actor's bank.
+func _take_actor(i: int, t: String) -> void:
+	if i >= songs().size() or t.strip_edges() == String((songs()[i] as Dictionary).get("actor", "")):
+		return
+	if t.strip_edges().is_empty():
+		(songs()[i] as Dictionary).erase("actor")
+	else:
+		songs()[i]["actor"] = t.strip_edges()
+	_changed(false)
+	_sample(i)
+
+
+## Stream [param i]'s words heard and cut into its actor's bank ([SampleBank]) once heard; [param again] cuts them anew where the
+## bank holds them already. What it says of it is shown under its Actor.
+func _sample(i: int, again := false) -> String:
+	if i >= songs().size():
+		return ""
+	var song: Dictionary = songs()[i]
+	var actor := String(song.get("actor", "")).strip_edges()
+	var address := String(song.get("address", "")).strip_edges()
+	if actor.is_empty() or address.is_empty():
+		return ""
+	var hearing := MediaFeed.hear(address)
+	var why := ""
+	if not hearing.is_empty():
+		why = "Its words: %s." % hearing
+	elif again or not SampleBank.holds(actor, address):
+		why = SampleBank.take(actor, address)
+	if why.is_empty():
+		var lines := (SampleBank.shelf.find(actor, false).get("sources", {}) as Dictionary).get(address, {}) as Dictionary
+		why = "%d lines sampled into %s's bank (%s in all)." % [(lines.get("lines", []) as Array).size(), actor,
+			SampleBank.said(SampleBank.shelf.find(actor, false))]
+	if i < _song_rows.size() and (_song_rows[i] as Dictionary).get("sampled") is Label:
+		((_song_rows[i] as Dictionary)["sampled"] as Label).text = why
+	return why
 
 
 ## An address typed into stream [param i], taken and fetched: why not said where it cannot be.
@@ -984,6 +1128,9 @@ func _look_at_streams() -> void:
 			# ...and its words heard, where subtitles are to show them
 			if _subtitled(song):
 				MediaFeed.hear(address)
+			# ...and sampled into its actor's bank, where it names one
+			if not String(song.get("actor", "")).strip_edges().is_empty():
+				_sample(songs().find(song))
 		said.append(_path_of(song) + "|" + (_stream_said(song) if _path_of(song).is_empty() else "")
 			+ "|" + MediaFeed.words_of(address))
 	var now := "\n".join(said)
@@ -1798,6 +1945,7 @@ static func _number(v: Variant) -> bool:
 ## The block changed: shown again ([param rebuild] false for a dial, whose own row is under the hand), the timeline if it
 ## is open, and the stream once the dials settle (STREAM_SETTLE).
 func _changed(rebuild := true) -> void:
+	_keep_songs()
 	if rebuild:
 		_refresh()
 	else:

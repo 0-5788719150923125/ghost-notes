@@ -91,7 +91,7 @@ func rows() -> Array:
 		var own := held.parts() if PropMakes.ROLES.has(k) and held.parts().keeps_own() else null
 		if own != null and own.to_replace(String(k)):
 			line = ("%s - " % line if not line.is_empty() else "") \
-				+ "unlocked from episode #%s: Generate designs another" % own.carried_from()
+				+ "unlocked from %s: Generate designs another" % own.carried_from()
 		var verbs: Array = []
 		if PropMakes.ROLES.has(k):
 			verbs.append({"key": "choose", "label": "Choose…", "opens": true,

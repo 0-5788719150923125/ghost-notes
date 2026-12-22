@@ -114,7 +114,7 @@ func step_row(step: String, r: PipelineRow) -> void:
 		r.said = String(_errors[kind])
 	else:
 		r.state = "missing"
-		r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
+		r.said = "from %s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
 			% _top.parts().carried_from()
 
 

@@ -164,7 +164,7 @@ func _sound_row(cls: String, r: PipelineRow) -> void:
 	if r.state == "failed":
 		r.said = sounds.why_of(cls)
 	elif _rows.to_replace(SoundClasses.LOCK + cls, true):
-		r.said = "from episode #%s, unlocked: Generate makes another of it for this episode where an act calls it, else takes it off (lock it on the Sound card to keep it)" \
+		r.said = "from %s, unlocked: Generate makes another of it for this episode where an act calls it, else takes it off (lock it on the Sound card to keep it)" \
 			% makes.carried_from()
 	elif r.state == "queued" and not hands.said():
 		r.said = "waits for the episode's voice: its calls are made where their words are said - %s" % line
@@ -195,11 +195,11 @@ func _thing_row(role: String, r: PipelineRow) -> void:
 		r.said = String(makes.errors[role])
 	elif makes.to_replace(role):
 		r.state = "stale"
-		r.said = "Episode #%s's. Generate designs another." % makes.carried_from()
+		r.said = "Carried from %s. Generate designs another." % makes.carried_from()
 		r.tip = "Lock it on the Props card to keep this one."
 	elif makes.to_drop(role):
 		r.state = "left_over"
-		r.said = "Episode #%s's, not in this one's plan. Generate takes it off." % makes.carried_from()
+		r.said = "Carried from %s, not in this one's plan. Generate takes it off." % makes.carried_from()
 		r.tip = "Lock it on the Props card to keep it here."
 	elif makes.unplaced(role):
 		r.state = "unplaced"

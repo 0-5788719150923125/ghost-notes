@@ -61,9 +61,21 @@ func _ok(cond: bool, msg: String) -> void:
 		_fails.append(msg)
 
 
+## [param frames] frames, then until every panel's cards have come and opened, and every row's room ([Comings]).
 func _settle(frames := 6) -> void:
 	for i in frames:
 		await get_tree().process_frame
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 3000 and get_children().any(func(n: Node) -> bool:
+			return n is SidePanel and (not (n as SidePanel)._deck.settled() or _opening(n))):
+		await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _opening(n: Node) -> bool:
+	if n.has_meta(Comings.ROOM):
+		return true
+	return n.get_children().any(_opening)
 
 
 ## A panel in the tree with [param count] cards, each [param rows] rows tall.

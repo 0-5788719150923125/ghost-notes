@@ -142,6 +142,11 @@ func _one_place() -> void:
 	card.call("refresh")
 	await process_frame
 	await process_frame
+	# (a card that comes opens below its bar first)
+	var t0 := Time.get_ticks_msec()
+	while not (panel.get("_deck") as PanelDeck).settled() and Time.get_ticks_msec() - t0 < 3000:
+		await process_frame
+	await process_frame
 	_ok(card.find_children("*", "ScrollContainer", true, false).is_empty(), "a long list has no scroll of its own")
 	_ok((card.get("_list") as VBoxContainer).get_combined_minimum_size().y > root.get_visible_rect().size.y
 		and (panel.get("_scroll") as ScrollContainer).get_v_scroll_bar().max_value

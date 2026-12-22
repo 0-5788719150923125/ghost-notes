@@ -91,8 +91,8 @@ func _run() -> void:
 		and card.locked("tripod"), "a thing is unlocked until a hand locks it")
 	panel.up(2)
 	doc = card.shown()
-	_ok(_makes(doc).get("camera") == {"kept": "mirrorless camera"} and card.carried_from() == "1",
-		"a new episode begins with the things of the one before (%s, from #%s)" % [_makes(doc), card.carried_from()])
+	_ok(_makes(doc).get("camera") == {"kept": "mirrorless camera"} and card.carried_from() == "episode #1",
+		"a new episode begins with the things of the one before (%s, from %s)" % [_makes(doc), card.carried_from()])
 	_ok(card.to_replace("camera") and not card.locked("camera"), "an unlocked thing carried is to be replaced")
 	_ok(not card.to_replace("tripod") and card.locked("tripod"), "control: a locked thing carried is kept")
 	card.put("set", "makes", {"camera": {"kept": "box camera"}, "tripod": {"kept": "aluminum tripod"}})
@@ -103,9 +103,9 @@ func _run() -> void:
 	# left with nothing made, it is taken away, and the next new one is begun from the episode it was begun from
 	panel.up(3)
 	doc = card.shown()
-	_ok(EpisodeOwn.read(SHOWS.path_join("2")).is_empty() and card.carried_from() == "1"
+	_ok(EpisodeOwn.read(SHOWS.path_join("2")).is_empty() and card.carried_from() == "episode #1"
 		and _makes(doc).get("camera") == {"kept": "box camera"} and card.to_replace("camera"),
-		"a new episode left with nothing made is taken away, the next begun from the one it was begun from (#%s, %s)"
+		"a new episode left with nothing made is taken away, the next begun from the one it was begun from (%s, %s)"
 			% [card.carried_from(), _makes(doc)])
 	panel.up(4)
 	doc = card.shown()
@@ -141,8 +141,8 @@ func _run() -> void:
 	desk.put("desk_look", "seed", 42)
 	dpanel.up(7)
 	desk.shown()
-	_ok(int(desk.value("desk_look", "seed")) == 42 and desk.carried_from() == "4",
-		"control: one set by hand is carried as it is (%s, from #%s)" % [desk.value("desk_look", "seed"), desk.carried_from()])
+	_ok(int(desk.value("desk_look", "seed")) == 42 and desk.carried_from() == "episode #4",
+		"control: one set by hand is carried as it is (%s, from %s)" % [desk.value("desk_look", "seed"), desk.carried_from()])
 	# ...each thing a role plays on the desk has its padlock; one carried unlocked is designed again on Generate
 	var rows := EpisodeTopRows.for_note({"format": "desk", "parts_rows": desk})
 	var props: TopProps = rows._top.props()

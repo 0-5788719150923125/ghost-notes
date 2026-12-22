@@ -590,6 +590,10 @@ func _note_cards(producers: bool) -> void:
 		_add_block(built[key])
 		if built[key] is SoundCard:
 			_song_card = built[key]
+			_song_card.keep_episode(_own_episode())
+			episode_changed.connect(func() -> void:
+				if is_instance_valid(_song_card):
+					_song_card.keep_episode.call_deferred(_own_episode()))
 			# the words of each stream under the reading, for subtitles that show more than the reading's ([Subtitles] `voices`)
 			var sound: SoundCard = built[key]
 			document_parts["captions"] = func() -> Dictionary:
@@ -602,6 +606,16 @@ func _note_cards(producers: bool) -> void:
 		var f := publish.feed()
 		var alone := ChorusBank.alone_in(f.folder(), f.seed()) if f != null else []
 		return {"said": alone} if not alone.is_empty() else {}
+
+
+## The folder of the episode up now where its format keeps each episode's own things ([method Format.episode_own]), "" for none.
+func _own_episode() -> String:
+	var fb: Variant = block_now("format")
+	var shown_in := String((fb as Dictionary).get("use", "")) if fb is Dictionary else ""
+	if shown_in.is_empty() or not Format.makes_episodes(shown_in) or Format.episode_own(shown_in).is_empty():
+		return ""
+	var feed := episode_feed()
+	return feed.folder() if feed != null else ""
 
 
 ## How the note's crowd is heard and drawn, as its Distributions card has it ([CrowdMix]'s `{level, spread, duck, tiers}`, and its

@@ -44,6 +44,8 @@ const FAN := 18.0
 const COMES_STILL := 0.1
 const COMES_MOST := 0.7
 const COMES := 0.22
+## How long a card that comes takes to open below its bar (seconds).
+const OPENS := 0.22
 ## How near the end of the scroll counts as at it, px.
 const AT_END := 1.0
 
@@ -88,8 +90,14 @@ func adopt(card: Card) -> void:
 	card.part_asked.connect(_reveal_part)
 	card.visibility_changed.connect(_place)
 	_coming[card.get_instance_id()] = [0.0, 0.0, -1.0, 0]
+	card.opened = 0.0
 	card.modulate.a = 0.0
 	bar.modulate.a = 0.0
+
+
+## Whether every card has come and stands open.
+func settled() -> bool:
+	return _coming.is_empty() and cards().all(func(c: Card) -> bool: return c.opened >= 1.0)
 
 
 ## Whether [param c] is on a card that is still to come.
@@ -111,7 +119,7 @@ func _bring(delta: float) -> void:
 		var how: Array = _coming.get(card.get_instance_id(), [])
 		if how.is_empty():
 			continue
-		var tall := card.get_combined_minimum_size().y
+		var tall := card.full_size().y
 		how[0] += delta
 		if is_equal_approx(tall, float(how[2])):
 			how[1] += delta
@@ -123,9 +131,12 @@ func _bring(delta: float) -> void:
 		clear = clear and (float(how[0]) >= COMES_MOST or (float(how[1]) >= COMES_STILL and int(how[3]) >= 2))
 		if clear:
 			_coming.erase(card.get_instance_id())
-			for c: Control in [card, card.head]:
-				c.modulate.a = 1.0
-				Comings.fade(c, COMES)
+			card.head.modulate.a = 1.0
+			Comings.fade(card.head, COMES)
+			card.modulate.a = 1.0
+			Comings.fade(card, COMES + OPENS)
+			card.create_tween().tween_property(card, "opened", 1.0, OPENS) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _ready() -> void:
@@ -349,14 +360,15 @@ func _go_to_end() -> void:
 	bar.value = bar.max_value - bar.page
 
 
-## Whether the last card is taller than at the last look, and the same card (one that has just come to stand has not grown).
+## Whether the last card is taller than at the last look, and the same card (one that has just come to stand, or is opening,
+## has not grown).
 func _last_grew() -> bool:
 	var shown := cards()
 	if shown.is_empty():
 		_last_id = 0
 		return false
 	var last: Card = shown[shown.size() - 1]
-	var tall := last.get_combined_minimum_size().y
+	var tall := last.full_size().y
 	var grew := last.get_instance_id() == _last_id and tall > _last_tall
 	_last_id = last.get_instance_id()
 	_last_tall = tall
@@ -372,7 +384,7 @@ func _read_grew() -> bool:
 	for i in shown.size():
 		var card: Card = shown[i]
 		var id := card.get_instance_id()
-		var tall := card.get_combined_minimum_size().y
+		var tall := card.full_size().y
 		talls[id] = tall
 		if i == shown.size() - 1 or not _talls.has(id) or tall <= float(_talls[id]):
 			continue

@@ -49,8 +49,9 @@ const MEMORY := 0.6
 const SWAP_GB := 2
 
 # A group of its own for what follows, where the person's systemd makes them; else the program as it is. The number stays its own.
-const _WITHIN := '''if systemd-run --user --scope -q --collect true 2>/dev/null; then
-	exec systemd-run --user --scope -q --collect -p MemoryMax=%d%% -p MemorySwapMax=%dG -- "$@"
+# Its words are passed as they are: systemd-run would otherwise read `$$` and `$NAME` in them as its own.
+const _WITHIN := '''if systemd-run --user --scope -q --collect --expand-environment=no true 2>/dev/null; then
+	exec systemd-run --user --scope -q --collect --expand-environment=no -p MemoryMax=%d%% -p MemorySwapMax=%dG -- "$@"
 fi
 exec "$@"
 '''

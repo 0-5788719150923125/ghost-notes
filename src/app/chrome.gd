@@ -47,7 +47,7 @@ var _dex_shelves: Array = []    # what the Dex opened on its own shows: the libr
 const DEX := "res://src/ui/dex_window.gd"
 const DEX_SHELVES := [["res://src/world/library_props.gd", "res://src/world/set_things.gd",
 	"res://src/world/laid_top_props.gd"],
-	"res://src/voice/library_voices.gd", "res://src/voice/delivery_shelf.gd", "res://src/world/environment_section.gd",
+	"res://src/voice/library_voices.gd", "res://src/voice/sampled_actors.gd", "res://src/voice/delivery_shelf.gd", "res://src/world/environment_section.gd",
 	"res://src/music/sound_shelf.gd", "res://src/world/sound_class_shelf.gd",
 		"res://src/world/sticker_shelf.gd",
 	"res://src/world/ornament_shelf.gd", "res://src/world/figure_shelf.gd"]

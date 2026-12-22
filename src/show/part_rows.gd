@@ -334,6 +334,9 @@ func _sync_episode(publish := true) -> void:
 				EpisodeOwn.things_of(before))
 		else:
 			own = EpisodeOwn.with_things({"rows": held}, _note_entries())
+			# an episode nothing is made of yet takes the note's as carried, so Generate makes its own of what is unlocked
+			if not held.is_empty() and EpisodeOwn.unmade(dir):
+				own["from"] = EpisodeOwn.FROM_NOTE
 			# (the note written again without what moved into the episode)
 			if not held.is_empty() and _panel.has_method("touch"):
 				_panel.call_deferred("touch")
@@ -447,9 +450,9 @@ func made_anew(thing: String, by_default := false) -> void:
 			_publish()
 
 
-## The episode the one up now was begun from (its folder's name), "" for none.
+## What the episode up now was begun from, as a line says it ("episode #130507", "the note"), "" for nothing carried.
 func carried_from() -> String:
-	return String(EpisodeOwn.read(_episode).get("from", "")) if keeps_own() else ""
+	return EpisodeOwn.from_said(String(EpisodeOwn.read(_episode).get("from", ""))) if keeps_own() else ""
 
 
 # --- the facets of the things each episode keeps of its own -------------------------------------------------------------

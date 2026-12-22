@@ -228,7 +228,7 @@ func _episodes() -> void:
 	at.up.number = 222
 	at.rows.shown()
 	var carried := EpisodeOwn.things_of(EpisodeOwn.read(e2))
-	_ok(carried == own and at.desk.thing_turns() == {"mug": 35.0, "pencil": 200.0} and at.rows.carried_from() == "1"
+	_ok(carried == own and at.desk.thing_turns() == {"mug": 35.0, "pencil": 200.0} and at.rows.carried_from() == "episode #1"
 		and at.rows.to_replace("pencil") and not at.rows.to_replace("mug"),
 		"a second episode begun from it carries its entries, the unlocked pencil's still there to be seen (%s)" % str(carried))
 	at.desk.set_make("pencil", {"kept": "test pencil", "v": "f00"})

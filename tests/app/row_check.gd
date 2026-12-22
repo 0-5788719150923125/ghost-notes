@@ -167,6 +167,12 @@ func _clears_transport(ch: Chrome, vp: Vector2) -> void:
 
 func _one_at_a_time(ch: Chrome) -> void:
 	print("-- one panel at a time")
+	# the machine's probe landed first: a problem it finds opens the Setup panel by itself, which on a slow machine would come
+	# in the middle of what is pressed here
+	var t0 := Time.get_ticks_msec()
+	while (ch.environment.get("_rows") as Array).is_empty() and Time.get_ticks_msec() - t0 < 60000:
+		await get_tree().process_frame
+	await _frames(2)
 	var env_btn: Button = ch._row_buttons[&"environment"]
 	var con_btn: Button = ch._row_buttons[&"console"]
 	var ast_btn: Button = ch._row_buttons[&"assistant"]

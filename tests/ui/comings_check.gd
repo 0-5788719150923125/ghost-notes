@@ -48,7 +48,13 @@ func _run() -> void:
 	come.modulate.a = 0.6
 	box.add_child(come)
 	await get_tree().process_frame
-	_ok(come.modulate.a < 0.5 and inner.modulate.a == 1.0, "a row that comes is clear, as one thing (%.2f)" % come.modulate.a)
+	_ok(not come.visible and inner.modulate.a == 1.0, "a row that comes waits unseen, as one thing")
+	var room := box.get_child(come.get_index() - 1) as Control
+	_ok(room != null and room.has_meta(Comings.ROOM) and room.custom_minimum_size.y < come.get_combined_minimum_size().y,
+		"...while its room opens where it stands")
+	await _wait(Comings.OPENS + 0.03)
+	_ok(come.visible and come.modulate.a < 0.5 and (not is_instance_valid(room) or room.get_parent() == null),
+		"its room open, it is shown in it, clear (%.2f)" % come.modulate.a)
 	await _wait(0.4)
 	_ok(is_equal_approx(come.modulate.a, 0.6), "...and ends as it was made (%.2f)" % come.modulate.a)
 

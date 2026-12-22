@@ -172,11 +172,8 @@ func _moves() -> bool:
 
 
 func _come(c: Control) -> void:
-	if not _moves():
-		return
-	var full := c.modulate.a
-	c.modulate.a = 0.0
-	c.create_tween().tween_property(c, "modulate:a", full, COMES)
+	if _moves():
+		Comings.open(c)
 
 
 ## [param c] let go of: faded in a place of its own that closes, where the list is looked at, and freed.

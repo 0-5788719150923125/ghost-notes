@@ -61,6 +61,14 @@ var blurb := "":
 		if head != null:
 			head.tooltip_text = t
 
+## How much of it below its bar is open, 0 to 1: a card that comes opens downward ([PanelDeck]), its rows laid out whole and
+## cut where it ends.
+var opened := 1.0:
+	set(v):
+		opened = clampf(v, 0.0, 1.0)
+		clip_contents = opened < 1.0
+		_changed()
+
 var _hover := false
 var _name: Label
 var _bar_row: HBoxContainer
@@ -131,6 +139,13 @@ func _bar_height() -> float:
 
 
 func _get_minimum_size() -> Vector2:
+	var whole := full_size()
+	var bar := _bar_height() if head != null else 0.0
+	return Vector2(whole.x, bar + (whole.y - bar) * opened)
+
+
+## How big it is with all of it open, whatever [member opened] says.
+func full_size() -> Vector2:
 	if body == null or _box == null:
 		return Vector2.ZERO
 	var inner := body.get_combined_minimum_size()
@@ -144,8 +159,9 @@ func _lay_out() -> void:
 		fit_child_in_rect(head, Rect2(0.0, 0.0, size.x, from))
 	var top := from + _box.get_margin(SIDE_TOP)
 	var left := _box.get_margin(SIDE_LEFT)
+	var tall := maxf(size.y, full_size().y)
 	fit_child_in_rect(body,
-		Rect2(left, top, size.x - left - _box.get_margin(SIDE_RIGHT), maxf(0.0, size.y - top - _box.get_margin(SIDE_BOTTOM))))
+		Rect2(left, top, size.x - left - _box.get_margin(SIDE_RIGHT), maxf(0.0, tall - top - _box.get_margin(SIDE_BOTTOM))))
 	queue_redraw()
 
 

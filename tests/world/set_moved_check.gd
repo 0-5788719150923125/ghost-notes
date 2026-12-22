@@ -197,7 +197,7 @@ func _episodes() -> void:
 	at.up.number = 222
 	at.rows.shown()
 	var carried := EpisodeOwn.things_of(EpisodeOwn.read(e2))
-	_ok(carried == own and at.world.moves.place_of("tripod") == {"x": 3.5} and at.rows.carried_from() == "1"
+	_ok(carried == own and at.world.moves.place_of("tripod") == {"x": 3.5} and at.rows.carried_from() == "episode #1"
 		and at.rows.to_replace("tripod") and not at.rows.to_replace("camera"),
 		"a second episode begun from it carries their places, the unlocked tripod's with them (%s)" % str(carried))
 	at.world.makes.choose("tripod", _makes["tripod"])

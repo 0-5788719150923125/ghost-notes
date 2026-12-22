@@ -38,6 +38,8 @@ const FILE := "own.json"
 ## The settings that say something of what one episode alone has, which a new one is not begun with (how its distributions are
 ## tuned, row by row, its routines run, and the looks put on it alone: [DistributionsCard], [RoutinesCard], [FacetList]).
 const STAYS: Array[String] = ["distributions.rows", "routines.rows", "environment.heard", "look.local"]
+## What `from` says of an episode begun from the note's own settings, no episode before it shown.
+const FROM_NOTE := "note"
 ## The folder beside it where each state of it is kept.
 const HISTORY := "own_history"
 ## A hand's writes closer together than this (ms) are one state kept.
@@ -203,6 +205,11 @@ static func sweep(folder: String) -> void:
 	for d in DirAccess.get_directories_at(root):
 		if root.path_join(d) != folder and FileAccess.file_exists(root.path_join(d).path_join(FILE)):
 			drop(root.path_join(d))
+
+
+## What an episode begun from [param from] (its `from`) was begun from, as a line says it: "episode #130507", "the note", "" for none.
+static func from_said(from: String) -> String:
+	return "" if from.is_empty() else "the note" if from == FROM_NOTE else "episode #" + from
 
 
 ## A new episode's own, begun from [param before] (the episode kept as [param name]'s): its settings and entries as they stand
