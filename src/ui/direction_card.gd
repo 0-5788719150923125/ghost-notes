@@ -1,8 +1,11 @@
 extends VBoxContainer
 class_name DirectionCard
 
-## DirectionCard - the note's Direction ([Direction]): where to take what is made next, written beside the note's own words and
-## handed to every agent above them, the same for each new episode until it is changed. It is AN ENTRY OF THE COPIES CARD
+## DirectionCard - the Direction ([Direction]): where to take an episode, written beside the note's own words and handed to every
+## agent above them. IT IS THE OPEN EPISODE'S: one made shows the direction it keeps in its folder, and a change is written there
+## once the hand rests ([member EpisodeFeed] `put_text`: the version before kept, what was made from it then stale, and Generate
+## brings it up to date); one not made yet shows the note's own (its `direction:` block), which that episode takes up as its first
+## step - and which the next new one starts from. It is AN ENTRY OF THE COPIES CARD
 ## ([method listed_in]), framed in a color of its own ([constant CopiesList.KINDS]): a click selects it and shows its first lines,
 ## the next opens the window it is written in, its × takes it off the note.
 ##
@@ -18,6 +21,10 @@ class_name DirectionCard
 
 ## The block this card keeps under `ghost:`.
 const KEY := Direction.KEY
+## The file an episode keeps its direction in (the `direction` step's).
+const FILE := "direction.md"
+## How long the hand rests before an episode's direction is written (s).
+const RESTS := 1.2
 ## What its entry is called in the list: no copy's file name.
 const ENTRY := ":direction"
 
@@ -34,6 +41,11 @@ var _folder := ""
 var _attached: Array = []
 var _chat: TalkedOver = null
 var _refine: TextRefine = null
+var _noted := ""                 # the note's own direction, what it keeps whichever episode is shown
+var _local := ""                 # the open episode's direction file where it keeps one, else "": what the card shows and writes
+var _due := ""                   # that file while a change waits for the hand to rest, and its episode's feed
+var _due_feed: EpisodeFeed = null
+var _rest: Timer
 
 
 ## The card for a note's panel. From [param ctx]: `workspace` (what it reads the note's words from and tells of a change), `path`
@@ -45,19 +57,26 @@ static func for_note(ctx: Dictionary) -> DirectionCard:
 	c._note_path = String(ctx.get("path", ""))
 	c._folder = String(ctx.get("folder", ""))
 	c._attached = Components.attached_of(ctx["blocks"]) if ctx.get("blocks") is Dictionary else []
+	if c._workspace is Object and is_instance_valid(c._workspace) and (c._workspace as Object).has_signal(&"episode_changed"):
+		(c._workspace as Object).connect(&"episode_changed", c._episode_moved, CONNECT_DEFERRED)
 	return c
 
 
 func _init() -> void:
 	add_theme_constant_override("separation", 6)
-	_field = TextField.new("", "Where should what is made next go? - double-click to write it",
-		("What the next episode is about or does, beyond the note's own words, and above them: every agent that makes it is "
-		+ "told this first, and follows it where the note says otherwise. An episode keeps the direction it was made from, so "
-		+ "change this for the next one freely."))
+	_field = TextField.new("", "Where should this episode go? - double-click to write it",
+		("What the open episode is about or does, beyond the note's own words, and above them: every agent that makes it is "
+		+ "told this first, and follows it where the note says otherwise. Each episode keeps its own: a change here is this "
+		+ "episode's alone, and Generate brings what was made from it up to date."))
 	_field.window_title = "Direction"
 	_field.versions = _versions_under
 	_field.text_changed.connect(_touch)
 	add_child(_field)
+	_rest = Timer.new()
+	_rest.one_shot = true
+	_rest.wait_time = RESTS
+	_rest.timeout.connect(_write_due)
+	add_child(_rest)
 	_refine_btn = Button.new()
 	_refine_btn.text = "Refine…"
 	_refine_btn.visible = TalkedOver.offered()
@@ -83,8 +102,8 @@ func _init() -> void:
 ## Stood on [param list] as an entry, this what it shows once open; its × calls [param remove].
 func listed_in(list: CopiesList, remove: Callable) -> void:
 	entry = EntryCard.new("Direction", " ",
-		("What every new episode is told first, above the note's own words. Click to select it, "
-		+ "again to write it."))
+		("What the open episode is told first, above the note's own words: each episode keeps its own. Click to select "
+		+ "it, again to write it."))
 	CopiesList.mark(entry, "direction")
 	entry.on_open = _field.open
 	entry.set_remove(remove, "Take the Direction off this note: its words go with it, kept in the note's history.")
@@ -101,12 +120,13 @@ var _words := 0
 func _say() -> void:
 	if entry == null:
 		return
-	entry.set_file(_note_file())
+	entry.set_file(_local if not _local.is_empty() else _note_file())
 	if _field.text != _counted:
 		_counted = _field.text
 		_words = Manuscript.word_count(_counted)
 	var n := _words
-	var line := "%d word%s · for every new episode" % [n, "" if n == 1 else "s"] if n > 0 else "Nothing written yet"
+	var line := "%d word%s · %s" % [n, "" if n == 1 else "s", "this episode's" if not _local.is_empty()
+		else "for this new episode"] if n > 0 else "Nothing written yet"
 	if not _problem.text.is_empty():
 		line += " · ⚠ too long"
 	if _status.visible:
@@ -117,11 +137,54 @@ func _say() -> void:
 
 func _ready() -> void:
 	chat()
+	_episode_moved()
 
 
 func _exit_tree() -> void:
+	_write_due()
 	if _chat != null:
 		_chat.let_go()
+
+
+# --- whose direction ------------------------------------------------------------------------------------------------------
+
+## The episode open now, or a file of it, changed: its own direction shown, where it keeps one, else the note's. A change waiting
+## for the hand to rest is written to the episode it was made in first.
+func _episode_moved() -> void:
+	var feed := _feed()
+	var dir := feed.folder() if feed != null else ""
+	var at := dir.path_join(FILE) if not dir.is_empty() and FileAccess.file_exists(dir.path_join(FILE)) else ""
+	if at != _local:
+		_write_due()
+		_local = at
+	elif _field.editing():
+		# (words arriving never write over the hand's while the window is open)
+		return
+	var now := FileAccess.get_file_as_string(_local) if not _local.is_empty() else _noted
+	if _field.text != now:
+		_field.text = now
+	_judge()
+
+
+func _feed() -> EpisodeFeed:
+	return _workspace.call(&"episode_feed") as EpisodeFeed if _workspace != null and is_instance_valid(_workspace) \
+		and _workspace.has_method(&"episode_feed") else null
+
+
+## The change the hand made to the open episode's direction written there, as the episode keeps a hand's ([EpisodeFeed]
+## `put_text`): what stood before kept as a version.
+func _write_due() -> void:
+	if _due.is_empty():
+		return
+	var feed := _due_feed
+	_due = ""
+	_due_feed = null
+	_rest.stop()
+	if feed == null or FileAccess.get_file_as_string(feed.folder().path_join(FILE)) == _field.text:
+		return
+	var err := feed.put_text(FILE, _field.text)
+	if not err.is_empty():
+		StatusLog.say("Direction", "⚠  " + err)
 
 
 func _process(_delta: float) -> void:
@@ -153,7 +216,7 @@ func chat() -> TalkedOver:
 
 ## What the writer is told it works on ([method TalkedOver.system_of]).
 func about() -> Dictionary:
-	return {"what": "the note's Direction", "title": _note_title(), "direction": true, "parts": TextRefine.parts_of(_attached),
+	return {"what": "this episode's Direction" if not _local.is_empty() else "the note's Direction", "title": _note_title(), "direction": true, "parts": TextRefine.parts_of(_attached),
 		"marks": []}
 
 
@@ -180,19 +243,28 @@ func _made_refine() -> TextRefine:
 	return _refine
 
 
+## The note's own direction, whichever episode is shown: an episode's own is kept in its folder.
 func capture() -> Dictionary:
-	return {"text": _field.text}
+	return {"text": _noted}
 
 
 func apply(block: Dictionary) -> void:
-	if block.has("text") and not _field.editing() and _field.text != String(block["text"]):
-		_field.text = String(block["text"])
+	if block.has("text"):
+		_noted = String(block["text"])
+		if _local.is_empty() and not _field.editing() and _field.text != _noted:
+			_field.text = _noted
 	_judge()
 
 
-## The panel told of a change, so the note keeps it.
+## A hand changed the words: the open episode's own written there once it rests, else the note told, so it keeps them.
 func _touch() -> void:
 	_judge()
+	if not _local.is_empty():
+		_due = _local
+		_due_feed = _feed()
+		_rest.start()
+		return
+	_noted = _field.text
 	if _workspace != null and is_instance_valid(_workspace) and _workspace.has_method("touch"):
 		_workspace.call("touch")
 
@@ -229,10 +301,10 @@ func _versions_under(edit: TextEdit, stack: Control, find: FindBar) -> Control:
 	return v
 
 
-## The direction's versions before the one that stands, from every save of the note's settings.
+## The direction's versions before the one that stands, from every save of the note's settings: the note's own alone.
 func _past() -> Array:
 	var path := _note_file()
-	if path.is_empty():
+	if path.is_empty() or not _local.is_empty():
 		return []
 	return await History.versions("notes/" + String(HistorySources.names_of(PackedStringArray([path]))[path]), text(),
 		Direction.in_note, "settings")

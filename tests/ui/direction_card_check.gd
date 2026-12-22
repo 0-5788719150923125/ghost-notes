@@ -16,6 +16,9 @@ extends SceneTree
 ## - Refine… stands in the direction's window, not on the card; the writer is told it works on a Direction, what the note is
 ##   made of, and can read the note (control: the card's own text is not the note); a writer's change lands in the open
 ##   window's box as one step its undo takes back, and the card is told so it keeps it.
+## - IT IS THE OPEN EPISODE'S: one that keeps a direction shows it, and a hand's change is written to that episode alone once the
+##   hand rests - even one left before it rested - while the note keeps its own (control: an episode with none shows the note's,
+##   and a change there is the note's).
 
 const ROOT := "user://direction_card_check"
 
@@ -35,7 +38,7 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	await process_frame
 	TextRefine.root = ROOT
-	for check: Variant in [_component, _keeps, _refine, _in_window]:
+	for check: Variant in [_component, _keeps, _refine, _in_window, _episodes]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	for i in 3:
@@ -145,4 +148,72 @@ func _in_window() -> bool:
 	box.undo()
 	_ok(box.text == "Explain a Turing machine", "one step the window's undo takes back (%s)" % box.text)
 	card.queue_free()
+	return true
+
+
+# A workspace showing one episode at a time, each a feed whose put_text is kept as said.
+class Shows:
+	extends Node
+	signal episode_changed
+	var feed: EpisodeFeed = null
+	var touched := 0
+
+	func episode_feed() -> EpisodeFeed:
+		return feed
+
+	func touch() -> void:
+		touched += 1
+
+
+class Folder:
+	extends EpisodeFeed
+	var at := ""
+	var put: Array = []
+
+	func _init(dir: String) -> void:
+		at = dir
+
+	func folder() -> String:
+		return at
+
+	func put_text(file: String, text: String) -> String:
+		put.append([file, text])
+		return Files.write_text(at.path_join(file), text)
+
+
+func _episodes() -> bool:
+	var root := ProjectSettings.globalize_path(ROOT)
+	var made := root.path_join("made")
+	var fresh := root.path_join("fresh")
+	DirAccess.make_dir_recursive_absolute(made)
+	DirAccess.make_dir_recursive_absolute(fresh)
+	Files.write_text(made.path_join(DirectionCard.FILE), "The made one goes under the sea.")
+	var shows := Shows.new()
+	get_root().add_child(shows)
+	var one := Folder.new(made)
+	shows.feed = one
+	var card := DirectionCard.for_note({"workspace": shows, "folder": ROOT, "blocks": {"direction": {}}})
+	get_root().add_child(card)
+	card.apply({"text": "The note's own: a city on a chip."})
+	await process_frame
+	await process_frame
+	_ok(card.text() == "The made one goes under the sea." and card.capture()["text"] == "The note's own: a city on a chip.",
+		"a made episode's own direction is shown, and the note keeps its own (%s)" % card.text())
+	card._field.text = "The made one goes under the ice."
+	card._field.text_changed.emit()
+	var other := Folder.new(fresh)
+	shows.feed = other
+	shows.episode_changed.emit()
+	await process_frame
+	await process_frame
+	_ok(one.put == [[DirectionCard.FILE, "The made one goes under the ice."]] and shows.touched == 0
+		and card.capture()["text"] == "The note's own: a city on a chip.",
+		"a hand's change is written to its episode alone, even one left before the hand rested (%s)" % str(one.put))
+	_ok(card.text() == "The note's own: a city on a chip.", "CONTROL: an episode with none shows the note's (%s)" % card.text())
+	card._field.text = "A city on a chip, at night."
+	card._field.text_changed.emit()
+	_ok(card.capture()["text"] == "A city on a chip, at night." and shows.touched == 1 and other.put.is_empty(),
+		"CONTROL: a change there is the note's")
+	card.queue_free()
+	shows.queue_free()
 	return true

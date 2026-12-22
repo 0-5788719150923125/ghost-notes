@@ -78,11 +78,11 @@ func card(key: String) -> Control:
 	return _cards.get(key)
 
 
-## Every entry standing, in order; one on its way out is none.
+## Every entry standing, in order; one on its way out is none, nor the room one coming in opens ([method Comings.open]).
 func cards() -> Array[Control]:
 	var out: Array[Control] = []
 	for c in _box.get_children():
-		if c is Control and not c.has_meta(GOING):
+		if c is Control and not c.has_meta(GOING) and not c.has_meta(Comings.ROOM):
 			out.append(c)
 	return out
 
@@ -148,8 +148,8 @@ func _place(order: Array[Control], cards: Dictionary, signs: Dictionary) -> void
 				_go(c)
 	var i := 0
 	for c in order:
-		# (one on its way out keeps its place until it is gone)
-		while i < _box.get_child_count() and _box.get_child(i).has_meta(GOING):
+		# (one on its way out keeps its place until it is gone, as does the room one coming in opens)
+		while i < _box.get_child_count() and (_box.get_child(i).has_meta(GOING) or _box.get_child(i).has_meta(Comings.ROOM)):
 			i += 1
 		if c.get_parent() != _box:
 			_box.add_child(c)

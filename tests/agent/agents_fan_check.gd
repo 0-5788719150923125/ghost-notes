@@ -40,6 +40,20 @@ func _fanned() -> void:
 	_ok(is_equal_approx(top.position.y + top.size.y - next.position.y, UnderFan.OVER) and next.get_index() < top.get_index()
 		and is_equal_approx((ribs[0] as Control).position.y + (ribs[0] as Control).size.y, w.fan.size.y),
 		"each lies under the one before it, the deepest on the foot")
+	var was := AgentJobs.lately_path
+	AgentJobs.lately_path = "user://agents_fan_check_none.json"
+	var by_owner := w.told
+	w.told = PackedStringArray()
+	w.look()
+	w.told = by_owner
+	var shown := w.fan.get_children().filter(func(n: Node) -> bool: return (n as Control).visible)
+	_ok(shown.is_empty(), "with no job to show, no role is shown (%d are)" % shown.size())
+	_ok(ribs.size() > 1, "THE CONTROL: told, they were")
+	AgentJobs.lately_path = was
+	for r: Control in w.fan.get_children():
+		r.visible = true
+	w.tell(roles[0], "running", "x")
+	w.tell(roles[2], "queued", "y")
 	w.open(rest[0])
 	_ok(_in(w).has(rest[0]) and not _in(w.fan).has(rest[0]), "opened, it comes out")
 	w.open(rest[0], false)

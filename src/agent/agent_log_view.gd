@@ -2,9 +2,9 @@ extends VBoxContainer
 class_name AgentLogView
 
 ## AgentLogView - an [AgentLog] on a panel: its last few steps, a line each, the newest at the foot and each older one over it and
-## fainter, all in one color but the step under way. A step with more to say than its line is whole on hover, and a click stands
-## it whole in its place until another. Under them, what it has changed so far ([AgentTally]): where, and by how much. [method
-## tell] brings it up to date in place.
+## fainter, all in one color but the step under way, which a wave of fading runs along now and then ([GhostWave]). A step with
+## more to say than its line is whole on hover, and a click stands it whole in its place until another. Under them, what it has
+## changed so far ([AgentTally]): where, and by how much. [method tell] brings it up to date in place.
 ##
 ##   AgentLogView.new()       AgentLogView.new(1)       the last [constant SHOWN], or as many as said
 ##
@@ -20,7 +20,6 @@ const STRONG := [0.95, 0.75, 0.6, 0.48, 0.38]
 var _rows: Array[Label] = []         # the oldest first
 var _steps: Array[AgentLog.Step] = []  # ...the step each says, null for none
 var _whole: AgentLog.Step            # the one standing whole
-var _told := false
 var _tally: Label                    # what it has changed so far
 ## The color of what it has changed.
 const CHANGED := Color(0.98, 0.82, 0.55)
@@ -51,7 +50,6 @@ func _init(most := SHOWN) -> void:
 ## What [param log] says now; [param going] while its agent is at work.
 func tell(log: AgentLog, going: bool) -> void:
 	var most := _rows.size()
-	var newest := _steps[-1]
 	for i in most:
 		var at := log.steps.size() - most + i
 		var step: AgentLog.Step = log.steps[at] if at >= 0 else null
@@ -66,14 +64,12 @@ func tell(log: AgentLog, going: bool) -> void:
 		var live := going and i == most - 1 and (step == null or log.live())
 		l.add_theme_color_override("font_color", NOW if live
 			else Color(PAST, float(STRONG[mini(most - 1 - i, STRONG.size() - 1)])))
+		GhostWave.on(l, live)
 	var changed := log.tally.said()
 	_tally.visible = not changed.is_empty()
 	if _tally.text != "Changed: " + changed:
 		_tally.text = "Changed: " + changed
 		_tally.tooltip_text = "What this agent has changed so far, and where"
-	if _told and _steps[-1] != newest:
-		Comings.fade(_rows[-1])
-	_told = true
 
 
 ## What is shown, the oldest first.

@@ -1015,6 +1015,7 @@ func _show_row(section: PipelineSection, it: PipelineRow, walking_now: bool) -> 
 	var text: Label = r["text"]
 	if text.text != it.said:
 		text.text = it.said
+	GhostWave.on(text, it.state == "running")
 	var e: EntryCard = r["entry"]
 	_show_line("%s/%s" % [section.title, it.key])
 	if TINTS.has(it.state) != (e.tint.a > 0.0) or (TINTS.has(it.state) and e.tint != TINTS[it.state]):

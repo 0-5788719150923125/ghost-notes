@@ -490,7 +490,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`design_window.gd`](../src/ui/design_window.gd) **DesignWindow** - a painted design's elements as rows
 - [`dex_window.gd`](../src/ui/dex_window.gd) **DexWindow** - the Dex
 - [`diff_view.gd`](../src/ui/diff_view.gd) **DiffView** - what changed from one text to another, side by side as a code editor shows it
-- [`direction_card.gd`](../src/ui/direction_card.gd) **DirectionCard** - the note's Direction (`Direction`)
+- [`direction_card.gd`](../src/ui/direction_card.gd) **DirectionCard** - the Direction (`Direction`)
 - [`entry.gd`](../src/ui/entry.gd) **Entry** - one entry of a card's list as data, drawn by `EntryCard.of`
 - [`entry_card.gd`](../src/ui/entry_card.gd) **EntryCard** - one entry in a card's list (a prop on the Props card, an element on the Environment card, a picture on the Pictures card), one look for every such list
 - [`entry_list.gd`](../src/ui/entry_list.gd) **EntryList** - the entries of a card's list kept in step with what they show, whatever it is (props, small agents, pictures, sounds, routines)
@@ -498,6 +498,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`find_bar.gd`](../src/ui/find_bar.gd) **FindBar** - find and replace in a `TextEdit`, as a code editor has it
 - [`folded_words.gd`](../src/ui/folded_words.gd) **FoldedWords** - words of any length in a panel that has no room for any length
 - [`ghost_visit.gd`](../src/ui/ghost_visit.gd) **GhostVisit** - the home screen's ghost (`HomeGhost`) dropping in while a show plays
+- [`ghost_wave.gd`](../src/ui/ghost_wave.gd) **GhostWave** - the wave of fading that runs along a live line now and then, left to right, to show it is live (shaders/ghost_wave.gdshader)
 - [`graphics_panel.gd`](../src/ui/graphics_panel.gd) **GraphicsPanel** - how finely the picture is drawn, live and in an export, above the bottom-right row (Chrome's framed-picture button, beside the Environment's)
 - [`growing_text.gd`](../src/ui/growing_text.gd) **GrowingText** - a box written in that is as tall as what is written in it, its lines counted as they wrap at its width
 - [`history_window.gd`](../src/ui/history_window.gd) **HistoryWindow** - every state a note, a script or an episode has been in (`History`), what changed in each, and any of it put back

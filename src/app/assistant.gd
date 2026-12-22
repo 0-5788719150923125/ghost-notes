@@ -892,13 +892,13 @@ func _tell_own(running: int, queued: int) -> void:
 	if running + queued > 0:
 		how = "running" if running > 0 else "queued"
 		var at: Array = _entries.filter(func(e: Dictionary) -> bool: return String(e.status) == how)
-		line = "#%04d  %s" % [int(at[0].index), _preview(at[0])]
+		line = _preview(at[0])
 		if running > 0:
-			line += "\n" + _log(at[0]).latest()
+			line = _log(at[0]).latest() if not _log(at[0]).latest().is_empty() else line
 	elif not _entries.is_empty():
 		var last: Dictionary = _entries[0]
 		how = {"done": "done", "orphaned": "", "interrupted": "queued"}.get(String(last.status), "failed")
-		line = "#%04d  %s" % [int(last.index), _preview(last)]
+		line = _preview(last)
 	# (open, its notes are there to see: its name stands alone, but for why none would be run)
 	if own.open and not _entries.is_empty():
 		line = _backend_row.text if not AssistantBackends.gap().is_empty() else ""
@@ -1083,7 +1083,7 @@ func _title(entry: Dictionary) -> String:
 	var preview: String = String(entry.query)
 	if preview.length() > 40:
 		preview = preview.substr(0, 40) + "…"
-	return "#%04d  %s%s" % [int(entry.index), "agent: " if String(entry.get("from", "")) == "agent" else "", preview]
+	return "%s%s" % ["agent: " if String(entry.get("from", "")) == "agent" else "", preview]
 
 
 ## The whole note, and how long it has been at work.

@@ -146,7 +146,8 @@ func after_last() -> float:
 
 
 ## The show opens on the world at rest: the title and the blur clear a settle ([method Openings.settle]) before the first word or
-## the first act, so the world is seen whole first, never under the title; INF until either is placed.
+## the first act, so the world is seen whole first, never under the title; INF until either is placed. A show whose words no part
+## follows, or with none ([method unscripted]), opens as its intro's hold ends: it waits for no word.
 func opening() -> float:
 	var plan := format.act_plan()
 	var acts: Array = plan.get("acts", [])
@@ -155,11 +156,22 @@ func opening() -> float:
 	for i in mini(t0.size(), acts.size()):
 		if int((acts[i] as Dictionary)["after"]) == 0 and t0[i] < first:
 			first = t0[i]
+	if first == INF and unscripted() and format != null and format.feed != null:
+		return format.feed.lead()
 	return first - Openings.settle(first) if first < INF else INF
 
 
-## Where the close begins: the last word and what is done after it ([method after_last]); INF until the last word is heard.
+## Whether the words have been handed on with no script to match them to: nobody speaks in the show, or no part of its format
+## follows what is said (a city).
+func unscripted() -> bool:
+	return spoken_n == 0 and built_n >= 0
+
+
+## Where the close begins: the last word and what is done after it ([method after_last]); INF until the last word is heard. Where
+## nobody speaks, where the outro's hold begins; INF while the show's length is not known.
 func close_from() -> float:
+	if unscripted() and built_n == 0 and format != null and format.feed != null and format.feed.show_length() > 0.0:
+		return maxf(format.feed.show_length() - format.feed.tail(), 0.0)
 	var last := follower.known_last()
 	if spoken_n == 0 or last < spoken_n - 1:
 		return INF

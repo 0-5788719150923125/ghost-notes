@@ -13,8 +13,8 @@ class_name AgentsAtWork
 ## THE ENTRIES ARE THE BACK OF THE NOTE'S CARDS: each stands against the window's edge (the right one where its layout is
 ## mirrored, [Accessibility]), what is on it lying from there inward, in the note's order turned round. One at work, waiting, open
 ## or done in the last [constant FRESH_S] is out, whole; every other is tucked under those in the [member fan], only its name at
-## its foot showing, deeper ones further back. A click brings one out. Whoever scrolls the rest takes the fan and stands it
-## beneath.
+## its foot showing, deeper ones further back; a role with no job to show is not shown at all. A click brings one out. Whoever
+## scrolls the rest takes the fan and stands it beneath.
 ##
 ## WHAT THE NOTE MAKES STANDS HERE TOO ([PipelineCard], by [OpenPipeline]): each step in the entry of the role that
 ## makes it, what no agent makes in the Builder's ([constant BUILDER]), first by the button, and the button that says where it all
@@ -28,8 +28,6 @@ class_name AgentsAtWork
 ## The entry of what the app makes by itself, with no agent ([constant PipelineRow.BUILDER]), first of all.
 const BUILDER := {PipelineRow.BUILDER: {"label": "Builder",
 	"blurb": "What the app makes by itself, with no agent: places laid out, voices said, what plays warmed up. It costs the computer's time and no tokens."}}
-## The figure library, by its path: named, it and the worlds it names would be compiled before the home screen.
-const FIGURE_LIBRARY := "res://src/world/figure_library.gd"
 ## The colors a state is said in: the Pipeline's, so a role's border, its steps and the corner button agree.
 const WORKING := OpenPipeline.RUNNING
 const WAITING := Color(OpenPipeline.QUEUED, 1.0)
@@ -163,6 +161,7 @@ func state(role: String) -> String:
 func tell(role: String, how: String, line: String) -> void:
 	var c: EntryCard = _cards[role]
 	c.line_label.text = line
+	GhostWave.on(c.line_label, how == "running")
 	var row: Dictionary = STATES[how]
 	var l: Label = _glyphs[role]
 	l.text = String(row["glyph"])
@@ -206,7 +205,8 @@ func look() -> void:
 		var jobs: Array[AgentJobs.Job] = by[role]
 		_fresh[role] = not jobs.is_empty() and jobs[0].ended > 0 and now - jobs[0].ended < FRESH_S
 		tell(role, standing(jobs), line_of(jobs, now))
-		var offered := not jobs.is_empty() or role != "animator" or bool((load(FIGURE_LIBRARY) as GDScript).call(&"offered"))
+		# (a role with nothing to show is not shown: one never used here takes no room)
+		var offered := not jobs.is_empty() or (_cards[role] as EntryCard).open
 		if (_ribs[role] as Control).visible != offered:
 			(_ribs[role] as Control).visible = offered
 			_frame()
@@ -236,7 +236,7 @@ static func line_of(jobs: Array[AgentJobs.Job], now: int) -> String:
 			if waiting > 0:
 				more.append("%d waiting" % waiting)
 			return what + (" - " + doing if not doing.is_empty() else "") \
-				+ ("\n" + ", ".join(more) if not more.is_empty() else "")
+				+ (" · " + ", ".join(more) if not more.is_empty() else "")
 		"queued":
 			return what + " - waiting its turn" + (", and %d more" % (waiting - 1) if waiting > 1 else "")
 		"failed":
@@ -283,6 +283,9 @@ func _build(role: String) -> void:
 	c.name_label.add_theme_font_size_override("font_size", NAME_SIZE)
 	c.line_label.add_theme_font_size_override("font_size", LINE_SIZE)
 	c.line_label.modulate = Color(1, 1, 1, 0.8)
+	# (two rows at most: its name and one line of how it stands)
+	c.line_label.max_lines_visible = 1
+	c.line_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	c.options.add_theme_constant_override("separation", 8)
 	c.upward = true
 	var glyph := Controls.label("○", NAME_SIZE)

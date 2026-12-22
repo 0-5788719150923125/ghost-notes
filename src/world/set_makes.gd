@@ -207,8 +207,10 @@ func to_replace(role: String) -> bool:
 
 ## Whether role [param role] is on the set only once someone describes it and its make came from the episode before, unlocked:
 ## Generate takes it off this one. One made for the very words this episode's plan has is this episode's, wherever it came from.
+## An episode with a plan of its own drops one its plan never asked for wherever it came from, unless a hand locked it.
 func to_drop(role: String) -> bool:
-	return SetPart.asked(key, PropMakes.role_of_key(role)) and not planned(role) and kept.to_replace(role) and designed(role)
+	return SetPart.asked(key, PropMakes.role_of_key(role)) and not planned(role) and designed(role) \
+		and (kept.to_replace(role) or (not _plan_adds.is_empty() and kept.keeps_own() and not kept.locked(role)))
 
 
 ## Whether what the thing [param role] was made from is what this episode's plan, or someone here, asks for.
@@ -240,7 +242,8 @@ func drop_unasked() -> void:
 
 ## The episode this one was begun from (its number), "" for none.
 func carried_from() -> String:
-	return kept.carried_from()
+	var from := kept.carried_from()
+	return from if not from.is_empty() else "another episode"
 
 
 ## A thing asked for in [param words] beyond the plan's, by a hand or an agent arranging the scene: the first thing the set takes

@@ -165,8 +165,12 @@ var _own_fade := true
 func opening_from() -> float:
 	if spine_st != null and spine_st.dark0 and not spine_st.midway:
 		return spine_st.opening()
-	return maxf(float(format.asked("opening_held_at", [], spine_st.opening() if spine_st != null else opening())),
-		format.feed.lead())
+	var own := spine_st.opening() if spine_st != null else opening()
+	var held := float(format.asked("opening_held_at", [], own))
+	# (a format that waits for a word or an act of its own never gets one where nobody speaks and nothing opens it)
+	if held == INF and spine_st != null and spine_st.unscripted():
+		held = own
+	return maxf(held, format.feed.lead())
 
 
 ## The focus pull at show time [param now] (0 the intro's blur, 1 sharp).
