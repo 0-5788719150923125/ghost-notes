@@ -323,9 +323,9 @@ func design(role: String, another := false) -> void:
 	designed_now.emit(role, name, pick)
 
 
-## What the episode in [param dir] has made already of what its plan added: `{thing, words}` for each of the plan's adds whose words
-## a make of its own was brought for ([constant EpisodeOwn.FILE]'s `set.makes`, their `asked`). Told to a plan made again, so a
-## thing still wanted is asked for in the same words and is brought back as it was, never designed again ([method planned]).
+## What the episode in [param dir] has made already of what its plan added: `{thing, words}` for each of the plan's adds whose
+## words a make of its own was brought for ([constant EpisodeOwn.FILE]'s `set.makes`, their `asked`). Told to a plan made again,
+## so a thing still wanted is asked for in the same words and is brought back as it was, never designed again ([method planned]).
 static func made_here(dir: Variant) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not dir is String or (dir as String).is_empty():

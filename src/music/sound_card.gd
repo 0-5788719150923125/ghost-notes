@@ -524,6 +524,9 @@ func under_voice() -> Array:
 		var path := _path_of(song)
 		if not UNDER_KINDS.has(String(song.get("kind", ""))) or path.is_empty() or not FileAccess.file_exists(path):
 			continue
+		# (a muted one is kept and not heard: a recording an actor's lines are sampled from, said in the script)
+		if bool(song.get("mute", false)):
+			continue
 		var start := maxf(float(song.get("start", 0.0)), 0.0)
 		var into := maxf(float(song.get("into", 0.0)), 0.0)
 		var loop := bool(song.get("loop", false))
@@ -703,6 +706,9 @@ func _said_of(i: int) -> Array:
 		var length := float(MediaFeed.about(address).get("length", 0.0))
 		if _in_crowd(song):
 			heard = "Heard in the crowd, from %s%s." % [_time_text(float(song.get("start", 0.0))), _played(song)]
+		if bool(song.get("mute", false)):
+			heard = ("Not heard: %s's lines are sampled from it." % String(song["actor"])) \
+				if not String(song.get("actor", "")).is_empty() else "Not heard: muted."
 		return [name, (Clock.text(length) + " · " if length > 0.0 else "") + heard]
 	if kind == "note":
 		var title := String(song.get("note", ""))

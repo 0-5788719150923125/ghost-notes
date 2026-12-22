@@ -409,7 +409,8 @@ func _with_standing(step: String, prompt: String) -> String:
 	var now := show.made.made_from(step)
 	for need: Variant in now:
 		if String(was.get(need, "")) != String(now[need]):
-			changed.append(String(show.made.pipeline.row(show.made, String(need)).get("label", need)) if show.made.pipeline != null
+			changed.append(String(show.made.pipeline.row(show.made, String(need)).get("label", need)) if show.made.pipeline
+				!= null
 				else String(need))
 	return prompt + "\n\n" + Rules.say("agents/episode.standing", {"standing":
 		FileAccess.get_file_as_string(show.made.file_of(step)), "changed": ", ".join(changed)})

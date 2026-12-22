@@ -443,8 +443,8 @@ func _redo() -> bool:
 	ep.invalidate("image:back")
 	_ok(not ep.has("image:back") and ep.has("image:card:3"), "redoing the back took a card's picture with it")
 	# A step is kept, never deleted: made, it is recorded from what it was made from; that changed, it is
-	# stale and still there; kept, Generate passes it by; what is written over or thrown away is a version back, and comes back,
-	# kept
+	# stale and still there; locked, Generate passes it by; changed by a hand it is no lock, and stale it is brought up to date;
+	# what is written over or thrown away is a version back, and comes back, kept
 	ep.write_text("say:2", "Two.")
 	ep.write_text("say:intro", "Hello.")
 	ep.note_made("say:intro", "reader")
@@ -462,7 +462,14 @@ func _redo() -> bool:
 	var hand := FileAccess.open(ep.file_of("say:2"), FileAccess.WRITE)
 	hand.store_string("Changed by hand.")
 	hand.close()
-	_ok(ep.kept("say:2") and ep.changed_by_hand("say:2"), "a step changed by hand is not kept")
+	_ok(not ep.kept("say:2") and ep.changed_by_hand("say:2"), "a step changed by hand is locked, or not seen changed")
+	hand = FileAccess.open(ep.file_of("say:1"), FileAccess.WRITE)
+	hand.store_string("One, by hand.")
+	hand.close()
+	_ok(ep.updates("say:1") and not ep.updates("design:1"),
+		"a stale step a hand changed is not brought up to date (control: one no hand changed is)")
+	_ok(ep.set_kept("say:1", true).is_empty() and not ep.updates("say:1") and ep.set_kept("say:1", false).is_empty(),
+		"a locked one is brought up to date")
 	_ok(ep.restore("say:intro", ep.versions("say:intro").size() - 1).is_empty() and ep.read_text("say:intro") == "Hello."
 		and ep.kept("say:intro"),
 		"a version did not come back, kept: %s" % ep.read_text("say:intro"))

@@ -628,8 +628,8 @@ func _opened_rows() -> void:
 	_ok(e.open and e.line_label.max_lines_visible == -1 and _words_of(e).contains("A thing of the set.")
 		and _words_of(e).contains("Design it again"),
 		"a press opens it to all of it")
-	_ok(e.options.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text == "Open on Props"),
-		"...and the way to the card it is worked on")
+	_ok(not e.options.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text.begins_with("Open on")),
+		"...and no button away to another card")
 	_ok(_words_of(e).contains("9 m tall") and not e.options.find_children("*", "TextureRect", true, false).is_empty(),
 		"...its thing said and shown as that card has it")
 	var props: PropsCard = card.call("_props_on", card.call("_home_of", r))

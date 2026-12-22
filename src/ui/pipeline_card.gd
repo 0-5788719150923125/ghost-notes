@@ -12,8 +12,7 @@ class_name PipelineCard
 ## ([PipelineRow]); nothing here knows what a card, a sketch or a tag is.
 ##
 ## A ROW IS AN ENTRY AS EVERY CARD'S ARE ([EntryCard]): lit under the pointer, its name whole, opened by a click to all it says,
-## what it is, its thing as that thing's own card shows it, and a button that goes there ([member PipelineRow.on_card], else the
-## card its section is of).
+## what it is, and its thing as that thing's own card shows it ([member PipelineRow.on_card], else the card its section is of).
 ##
 ## One refresh button per row, all one color: it starts its one thing at once - unless that throws other
 ## finished work away, when it says so on hover and asks once, a yes or a no, naming it
@@ -811,13 +810,6 @@ func _tell_all(at: String) -> void:
 		all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		all.add_theme_font_size_override("font_size", 12)
 		e.options.add_child(all)
-	if home != null:
-		var go := Controls.button("Open on %s" % home.title, "", func() -> void:
-			if shown.is_empty() or not props.show_entry(it.entry):
-				home.reveal())
-		go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		go.add_theme_font_size_override("font_size", 12)
-		e.options.add_child(go)
 
 
 # One thing said of an opened row: what it is about, small and over it, [param color] where it has one, then the words.
