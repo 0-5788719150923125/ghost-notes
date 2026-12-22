@@ -11,17 +11,22 @@ class_name PinnedHead
 ## `heads` are asked once a frame while the list is seen, the outer before the inner; `part` is the whole of what is named.
 ##
 ## [member top]: the other end - a card scrolled wholly past the top of the view keeps its name there, the nearest one, so no
-## card leaves the view altogether; a click on it brings the card back.
+## card leaves the view altogether; a click on it brings the card back. With [member over_view] too it is held in the room its
+## owner leaves above the view ([constant BAND] tall), covering none of the list.
 
 ## How much of a part's foot is gone before its title is held, and how tall a title held is.
 const FOOT := 8.0
 const TALL := 32.0
 const SIZES := [17, 14]
 const GROUND := Color(0.085, 0.09, 0.105, 0.98)
+## The room a title held over the view takes ([member over_view]).
+const BAND := TALL + 6.0
 
 var heads := Callable()
 ## Held at the top of the view, for what has gone over it, rather than at its foot.
 var top := false
+## ...over the top of the view, in room left for it there, rather than on it.
+var over_view := false
 
 var _scroll: ScrollContainer
 var _names: Array[Label] = []
@@ -137,4 +142,4 @@ func _above() -> void:
 	_box.border_width_left = 0 if turned else 5
 	_box.border_width_right = 5 if turned else 0
 	size = Vector2(part.size.x, get_combined_minimum_size().y)
-	global_position = Vector2(part.global_position.x, _scroll.global_position.y)
+	global_position = Vector2(part.global_position.x, _scroll.global_position.y - (BAND if over_view else 0.0))

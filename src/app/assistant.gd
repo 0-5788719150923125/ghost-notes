@@ -808,6 +808,7 @@ func _build_ui() -> void:
 	inside.add_child(_pinned)
 	var over := PinnedHead.new(scroll)
 	over.top = true
+	over.over_view = true
 	over.heads = _heads
 	inside.add_child(over)
 	Accessibility.place(_panel, inside)
@@ -1016,7 +1017,11 @@ func _resize_panel() -> void:
 	var foot := _work.fan.get_combined_minimum_size().y + strip
 	_work.fan.offset_top = -foot
 	_scroll.offset_bottom = -foot
-	_panel.offset_top = offset_bottom - clampf(_content.get_combined_minimum_size().y + foot, 0.0, max_h)
+	# (more than fits: the list shrinks under a band kept at its top, where the name of a card scrolled past stands)
+	var tall := _content.get_combined_minimum_size().y + foot
+	var band := PinnedHead.BAND if tall > max_h else 0.0
+	_scroll.offset_top = band
+	_panel.offset_top = offset_bottom - clampf(tall + band, 0.0, max_h)
 
 
 ## Neon accent per status, distinct from the near-white body text and from each other, so a title reads

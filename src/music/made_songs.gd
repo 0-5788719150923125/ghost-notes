@@ -92,7 +92,8 @@ func said(song: Dictionary) -> Array:
 ## What [param song]'s entry shows open, its words changed through [param set_words].
 func opens(song: Dictionary, set_words: Callable) -> Array[Control]:
 	var out: Array[Control] = []
-	var asked := TextField.new("What it is to be", "Nothing yet - click to say: its mood, its instruments, whether anyone sings and "
+	var asked := TextField.new("What it is to be",
+		"Nothing yet - click to say: its mood, its instruments, whether anyone sings and "
 		+ "what about", "What the Composer writes the song from. Generate writes it once it says something.")
 	asked.text = String(song.get("words", ""))
 	asked.text_changed.connect(func() -> void: set_words.call(asked.text.strip_edges()))

@@ -34,26 +34,27 @@ func _run() -> void:
 	panel.add_card("one", "One", &"paper").add_child(words)
 	(ch.assistant as Assistant)._set_expanded(true)
 	(ch.assistant as Assistant)._work.card("writer").open = true
-	await _settle()
+	await _shown(panel, words, _name(ch))
 	var wide := get_viewport().get_visible_rect().size.x
 	var parts := {"the cards": panel, "the row": ch.row, "the Agents": (ch.assistant as Assistant)._panel,
 		"the Setup": ch.environment, "the Graphics": ch.graphics}
 	var right := _where(parts)
 	var show := main._frame_rect() as Rect2
-	var count := get_tree().get_node_count()
+	var count := await _still()
 	_ok((right["the cards"] as Rect2).position.x < 40.0 and (right["the row"] as Rect2).end.x > wide - 40.0,
 		"for the right hand the cards are at the left and the row at the right")
 	_ok(_outer(words, false) and _outer(_name(ch), true), "words lie from the outer edges")
 
 	Settings.write(Accessibility.SECTION, Accessibility.HAND, "left")
-	await _settle()
+	await _shown(panel, words, _name(ch))
 	var left := _where(parts)
 	for k: String in parts:
 		var want := Accessibility.turned(right[k], wide)
 		_ok(_near(left[k], want), "%s in the mirror (%s)" % [k, left[k]])
 	_ok(_near(main._frame_rect(), Accessibility.turned(show, wide)), "the show beside the cards (%s)" % main._frame_rect())
-	_ok(absi(get_tree().get_node_count() - count) <= 2, "nothing added or taken away (%d, %d)"
-		% [count, get_tree().get_node_count()])
+	var after := await _still()
+	_ok(absi(after - count) <= 2, "nothing added or taken away (%d, %d)"
+		% [count, after])
 	_ok(_outer(words, true) and _outer(_name(ch), false), "words lie from the outer edges there too")
 	panel.custom_minimum_size.x += 90.0
 	panel._fit()
@@ -113,6 +114,31 @@ func _where(parts: Dictionary) -> Dictionary:
 
 func _near(a: Rect2, b: Rect2) -> bool:
 	return absf(a.position.x - b.position.x) < 1.5 and absf(a.end.x - b.end.x) < 1.5
+
+
+## The tree's node count once it holds for 60 frames (the app goes on building after it boots, and an opened entry fills its
+## rows over a few): at most 10 s, measured.
+func _still() -> int:
+	var n := get_tree().get_node_count()
+	var same := 0
+	var t0 := Time.get_ticks_msec()
+	while same < 60 and Time.get_ticks_msec() - t0 < 10000:
+		await get_tree().process_frame
+		var now := get_tree().get_node_count()
+		same = same + 1 if now == n else 0
+		n = now
+	return n
+
+
+## Until the cards have come and opened ([method PanelDeck.settled]) and [param labels] are laid out where they show: the Agents
+## panel shows an opened entry at its next look, on a clock of its own. At most 3 s, measured.
+func _shown(panel: SidePanel, ...labels: Array) -> void:
+	await _settle()
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 3000 and (not panel._deck.settled() or labels.any(func(l: Label) -> bool:
+			return not l.is_visible_in_tree() or l.size.x < 1.0 or l.get_character_bounds(0).size.x <= 0.0)):
+		await get_tree().process_frame
+	await _settle()
 
 
 func _settle() -> void:
