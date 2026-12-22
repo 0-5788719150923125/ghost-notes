@@ -14,6 +14,8 @@ uniform float size = 0.0001;
 uniform float long = 0.003;
 uniform float falls = 0.08;
 uniform bool snow = false;
+// each a bubble: a ring, brighter at its rim and a point of light near its top
+uniform bool ring = false;
 uniform float strays = 0.5;
 uniform int salt = 0;
 uniform float share = 1.0;
@@ -66,6 +68,10 @@ void vertex() {
 
 void fragment() {
 	float d = snow ? 1.0 - smoothstep(0.25, 1.0, length(q)) : (1.0 - q.x * q.x) * (1.0 - q.y * q.y);
+	if (ring) {
+		float l = length(q);
+		d = smoothstep(0.55, 0.85, l) * (1.0 - smoothstep(0.85, 1.0, l)) + 0.6 * (1.0 - smoothstep(0.0, 0.25, length(q - vec2(-0.3, 0.35))));
+	}
 	float o = d * a * (snow ? 0.95 : 0.7);
 	if (o < 0.004) {
 		discard;

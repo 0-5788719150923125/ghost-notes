@@ -145,7 +145,7 @@ func after_advance(_delta: float) -> void:
 			m.set_shader_parameter("carried", blown)
 			m.set_shader_parameter("lit", lit * (1.15 if f.snow else 0.85))
 			if far:
-				m.set_shader_parameter("lean", wind * _per / maxf(Falling.pace(f), 0.1))
+				m.set_shader_parameter("lean", wind * _per / maxf(absf(Falling.pace(f)), 0.1))
 			else:
 				m.set_shader_parameter("share", f.share(k))
 				m.set_shader_parameter("wind", wind)

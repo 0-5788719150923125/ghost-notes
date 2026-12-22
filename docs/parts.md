@@ -531,7 +531,7 @@ _The world's eye circling what stands, lazily and from high above, as a tilt-shi
 
 CirclingPart - the world's eye over what stands, its cameras taking turns over the show (`Cameras.turns_at`: the Camera card's cameras of the format, each from where its Takes over at puts it, taking over by its Transition): circling the city lazily from high above (`circle`, round the middle of the box the format's distributions fill, `stood_box`, `DistributedPart`), circling one district of it lower and nearer (`aerial`), or drifting down one of its streets a little over the heads of whoever walks there (`street`, along the streets the distributions cut, `streets`). Overhead and over a district it rises and falls and draws nearer and farther a little as it goes, so it never feels like a turntable. Seen as a tilt-shift photograph of a model (`MiniatureSheet`), the sheet hung nearer the lower the eye is, so a street's walls stand behind it.
 
-WHERE THE WORLD GOES ON PAST WHAT STANDS (`DistributedPart.world_reach`, a land of many tiles) a camera over it looks out as well as down, as far as its Looks out says (`outward`): the roofs under it, the land beyond, the sky; and it never flies into a hill (`clear_of`). A lane that winds is gone down looking at the lane ahead, round each bend.
+WHERE THE WORLD GOES ON PAST WHAT STANDS (`DistributedPart.world_reach`, a land of many tiles) a camera over it looks out as well as down, as far as its Looks out says (`outward`): the roofs under it, the land beyond, the sky; and it never flies into a hill (`clear_of`), nor its eye into anything standing, whatever shot or flight it is in (`kept_out`). A lane that winds is gone down looking at the lane ahead, round each bend.
 
 WHERE THE STORY MOVES to other people (`ShowFeed.story`) the eye takes a turn over their part of the place (`Cameras.story_turns`, `at_place`); a story that stays put is seen by the cameras' own turns alone.
 
@@ -559,7 +559,7 @@ SmallAgentsPart - the note's small agents flying over what stands now and then, 
 
 Those that live on the ground (`SmallAgent.flies`) are put about the ground what stands is on (`GroundLife`, none where a part answers `what_stands` with nothing): told the clock each frame, and no part of any flight's plan.
 
-Over the box what stands fills (`stood_box`, `DistributedPart`); before anything stands, over a city `Flights.WIDTH` wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no clouds): there they play up in it. Where the show's shots are known ahead (`shown_shots`), now and then one crosses the frame itself (`Flights.before_eye`). An appearance that would not be gone before the show ends is never flown.
+Over the box what stands fills (`stood_box`, `DistributedPart`); before anything stands, over a city `Flights.WIDTH` wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no clouds): there they play up in it. Where the show's shots are known ahead (`shown_shots`), now and then one crosses the frame itself (`Flights.before_eye`), every one listed at least once. An appearance that would not be gone before the show ends is never flown.
 
 Test: tests/world/small_agent_unit.gd, tests/world/flights_unit.gd, tests/world/small_life_check.gd (drawn).
 

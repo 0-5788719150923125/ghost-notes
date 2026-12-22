@@ -23,6 +23,8 @@ Then say what you checked and how, and what you could not check. This runs unatt
 
 {{> kit}}
 
+{{> data}}
+
 {{> progress}}
 
 {{! How to get from a report to its fix in minutes: where the answer usually is, the commands that find the owner of a thing at
@@ -61,6 +63,14 @@ The previous run was interrupted before finishing.{{#extra}} The user has additi
 "{{extra}}"{{/extra}} Please pick up exactly where you left off and complete the work.
 
 {{> progress}}
+
+{{! A run on the open note is served its things as its cards set them ([ThingsTools]); every file it changes is counted where it
+lands for the person ([AgentTally]). }}
+# data
+
+Where a report is about what a note or an episode holds (its sounds, voices, props, words, settings) rather than how the
+app behaves, change that data and leave the code alone. When the `ghost` tools are listed, they set the open note's things
+exactly as its cards do: use them for a card's values. Say at the end which you changed: code, data, or both, and where.
 
 {{! What the person sees of a run under way is the messages it writes ([AgentLog], on the Agents panel), its commands never: one is
 shown by its description. }}

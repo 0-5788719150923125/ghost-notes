@@ -573,6 +573,8 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`placed_sound.gd`](../src/voice/placed_sound.gd) **PlacedSound** - a sound heard from where a voice would be
 - [`room_fx.gd`](../src/voice/room_fx.gd) **RoomFX** - the room, decided once and rendered by two engines
 - [`room_mark.gd`](../src/voice/room_mark.gd) **RoomMark** - where the room under a reading's voice changes, at a frame of its take (`ReadingJoin.marks`)
+- [`sample_bank.gd`](../src/voice/sample_bank.gd) **SampleBank** - an actor's samples
+- [`sampled_actors.gd`](../src/voice/sampled_actors.gd) **SampledActors** - the actors whose samples the library keeps, on the Dex's shelves under Voices (`KeptShelf`, `SampleBank`)
 - [`speech.gd`](../src/voice/speech.gd) **Speech** - who is speaking at a moment, and how far their mouth is open, for a drawn character's mouth
 - [`splice.gd`](../src/voice/splice.gd) **Splice** - the cuts a reading makes in a voice's take once the model has rendered it
 - [`stretched.gd`](../src/voice/stretched.gd) **Stretched** - a word spelled with a letter held ("sooo", "Heeeey", "guuuys")
@@ -751,6 +753,7 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 - [`reading_publish.gd`](../src/reading/reading_publish.gd) **ReadingPublish** - how a reading goes out
 - [`reading_stream.gd`](../src/reading/reading_stream.gd) **ReadingStream** - the reading on the stream
 - [`reading_timeline.gd`](../src/reading/reading_timeline.gd) **ReadingTimeline** - a note's words as a timeline
+- [`sampled_take.gd`](../src/reading/sampled_take.gd) **SampledTake** - a script's line said by an actor's own recording
 - [`show_publish.gd`](../src/reading/show_publish.gd) **ShowPublish** - how a show's episodes go out (`ReadingPublish`)
 - [`song_under.gd`](../src/reading/song_under.gd) **SongUnder** - a Sound card's songs laid under a reading (`SoundCard.under_voice`
 - [`take_cache.gd`](../src/reading/take_cache.gd) **TakeCache** - every sentence the voice has said, kept by what it said and how
@@ -879,7 +882,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`face_shapes.gd`](../src/world/face_shapes.gd) **FaceShapes** - a layer of a face drawn from rows (`Faces`, its kind `shapes`)
 - [`face_words.gd`](../src/world/face_words.gd) **FaceWords** - the words on a prop's face (`Props.SHAPES` `face`)
 - [`faces.gd`](../src/world/faces.gd) **Faces** - the picture on a screen's or a printed thing's face, written as rows and one hook
-- [`falling.gd`](../src/world/falling.gd) **Falling** - rain or snow at every distance from an eye at once, as an Environment card's Rain and snow says (`Surroundings.FALLING_FIELDS`)
+- [`falling.gd`](../src/world/falling.gd) **Falling** - rain or snow, or bubbles rising under water, at every distance from an eye at once, as an Environment card's Rain and snow says (`Surroundings.FALLING_FIELDS`)
 - [`falling_part.gd`](../src/world/falling_part.gd) **FallingPart** - rain and snow round a format's eye at every distance at once (`Falling`)
 - [`far_shade.gd`](../src/world/far_shade.gd) **FarShade** - the shade past where a light's own shadows reach
 - [`fed_paper.gd`](../src/world/fed_paper.gd) **FedPaper** - one long folded sheet fed out of a thing's slot
@@ -1269,6 +1272,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`agent_log_view.gd`](../src/agent/agent_log_view.gd) **AgentLogView** - an `AgentLog` on a panel
 - [`agent_pick.gd`](../src/agent/agent_pick.gd) **AgentPick** - who does one role, as one row
 - [`agent_resume.gd`](../src/agent/agent_resume.gd) **AgentResume** - durable progress for interrupted authoring tools
+- [`agent_tally.gd`](../src/agent/agent_tally.gd) **AgentTally** - what an agent has changed so far, counted where it lands
 - [`agent_tools.gd`](../src/agent/agent_tools.gd) **AgentTools** - the tools an agent can call while it works, served by ghost itself
 - [`agent_toolset.gd`](../src/agent/agent_toolset.gd) **AgentToolset** - the tools an agent calls while it works, declared as rows and served from them (`AgentTools`)
 - [`agents_at_work.gd`](../src/agent/agents_at_work.gd) **AgentsAtWork** - the Agents card seen from its other end

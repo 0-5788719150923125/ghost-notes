@@ -24,6 +24,12 @@ const CUT := 0.45
 ## Where a sound heard in a crowd stands, where its settings say nothing: a little nearer than most of the crowd.
 const PLACE := {"seat": 40.0, "near": 0.35, "lean": 0.3, "presence": 0.75, "room": 0.25, "echo": 0.05}
 
+## The most of a sound placed past where it is begun (s): more than any show plays, and a long recording's whole hour of work
+## (its chain is GDScript, a sizable share of a second per second) is never spent on what is never heard.
+const LONGEST := 600.0
+## Beside a sound being placed: the number of the process placing it.
+const CLAIM := ".placing"
+
 # what is being placed, each kept path to true; and why each that failed did, kept path to words
 static var _making := {}
 static var _failed := {}
@@ -39,6 +45,7 @@ static func path_for(from: String, s: Dictionary) -> String:
 	for k: String in PLACE:
 		said.append("%s=%.3f" % [k, float(place[k])])
 	said.append("rate=%d" % RATE)
+	said.append("from=%.1f,most=%d" % [maxf(float(s.get("start", 0.0)), 0.0), int(LONGEST)])
 	return "%s.placed-%s.wav" % [from.get_basename(), ",".join(said).sha256_text().substr(0, 10)]
 
 
@@ -46,9 +53,14 @@ static func path_for(from: String, s: Dictionary) -> String:
 static func begin(from: String, s: Dictionary, to: String) -> void:
 	if _making.has(to) or _failed.has(to) or FileAccess.file_exists(to) or not Settings.keeps_made():
 		return
+	# (one process places a sound: another that wants it - the window and the stage both open the note - waits for the file)
+	if _claimed_elsewhere(to):
+		return
+	Files.write_text(to + CLAIM, str(OS.get_process_id()))
 	_making[to] = true
 	var why: String = await Workers.away(placed.bind(from, s.duplicate(), to), "a sound placed", "it could not be placed")
 	_making.erase(to)
+	Files.remove(to + CLAIM)
 	if not why.is_empty():
 		_failed[to] = why
 		push_warning("ghost: PlacedSound - %s: %s" % [to.get_file(), why])
@@ -61,9 +73,18 @@ static func begin(from: String, s: Dictionary, to: String) -> void:
 			Files.remove(dir.path_join(f))
 
 
+# Whether another process that is still running is placing the sound for `to` (its claim beside it); a claim left by one that
+# has ended is taken over.
+static func _claimed_elsewhere(to: String) -> bool:
+	if not FileAccess.file_exists(to + CLAIM):
+		return false
+	var pid := FileAccess.get_file_as_string(to + CLAIM).strip_edges().to_int()
+	return pid > 0 and pid != OS.get_process_id() and OS.is_process_running(pid)
+
+
 ## Whether the sound for [param to] is being placed now.
 static func making(to: String) -> bool:
-	return _making.has(to)
+	return _making.has(to) or _claimed_elsewhere(to)
 
 
 ## How much of the sound for [param to] is placed so far (0-1), 0 where none is being placed.
@@ -95,6 +116,8 @@ static func placed(from: String, s: Dictionary, to: String) -> String:
 		return "there is no sound to place at %s" % from
 	var sr := int(info["rate"])
 	var frames := int(info["frames"])
+	# (only as much as a show can hear: a long recording is placed from its start up to [constant LONGEST] seconds past it)
+	frames = mini(frames, int((maxf(float(s.get("start", 0.0)), 0.0) + LONGEST) * sr))
 	var channels := maxi(int(info["channels"]), 1)
 	var is_float := bool(info["float"])
 	var width := 4 if is_float else 2

@@ -79,6 +79,8 @@ const SLOT_DEFAULTS := {
 		# the pen this voice writes in, in a format that writes by hand - a name from HandLayout.INKS or a hex
 		# color; "" is the default black
 	"ink": "",
+	# the actor whose own recordings say this voice's lines ([SampledTake]), "" for the voice itself
+	"actor": "",
 }
 
 var _host: VoiceHost
@@ -175,7 +177,8 @@ var _dirty := false
 var _last_edit_ms := 0
 ## How long nothing is touched after an edit before the reading is put up again at its top ([method _cue_tick]), ms.
 const CUE_SETTLE_MS := 1200
-var _cue_tried: Array = []               # the edit and the Stop the last cue was tried after
+var _cue_tried: Array = []               # the edit, the Stop and the episode the last cue was tried after
+var _episodes_up := 0                    # each episode put up counts one: a cue is tried again for it
 
 ## The [Settings] section this panel's own state lives in (its draft, remembered document, an unsynced script's
 ## cast): the workspace's (its row's `section`). A synced document's settings are not per mode: its blocks are
@@ -296,6 +299,7 @@ const SEEK_SETTLE := 0.4
 
 func _ready() -> void:
 	_spread = Spread.new(away.is_valid())
+	episode_changed.connect(func() -> void: _episodes_up += 1)
 	up = false
 	set_process(false)
 	layer = 10
@@ -443,13 +447,14 @@ func _cue_tick() -> void:
 		return
 	if Time.get_ticks_msec() - _last_edit_ms < CUE_SETTLE_MS:
 		return
-	if [_last_edit_ms, _stream.stops] == _cue_tried:
+	if [_last_edit_ms, _stream.stops, _episodes_up] == _cue_tried:
+		return
+	# (words not in hand yet - an episode still being read in - are no try: the cue waits for them)
+	if not _has_reading():
 		return
 	if cued:
 		_stream.stop()
-	_cue_tried = [_last_edit_ms, _stream.stops]
-	if not _has_reading():
-		return
+	_cue_tried = [_last_edit_ms, _stream.stops, _episodes_up]
 	_stream.cue()
 
 
@@ -2117,6 +2122,18 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		cfgs[who] = s
 		var args := _request_args(s, chunks[i])
 		var key := take_key(s, args)
+		# (a speaker an actor samples says it in their own recording, cut on a worker: [SampledTake])
+		if not String(s.get("actor", "")).is_empty() and not (chunks[i] as Dictionary).has("still"):
+			var box := {}
+			var ch: Dictionary = chunks[i]
+			var to := ProjectSettings.globalize_path(TAKE_DIR + "/export_%d_%d.wav" % [stamp, i])
+			var task := WorkerThreadPool.add_task(func() -> void: box.merge(SampledTake.reply(String(s["actor"]), ch, _sr, to)),
+				false, "a sampled line")
+			while not WorkerThreadPool.is_task_completed(task):
+				await frames.process_frame
+			WorkerThreadPool.wait_for_task_completion(task)
+			parts.append({"wav": String(box.get("wav", "")), "out": box, "temp": true, "s": s})
+			continue
 		var hit := TakeCache.find(key)
 		while hit.is_empty() and yields and _voice_heard() and not bool(stop.get("stop", false)):
 			await frames.process_frame

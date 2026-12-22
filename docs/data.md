@@ -2386,6 +2386,11 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `during` (does `grow`) | vec2 |  | When the first and the last of them begin, in shares of the show: 0 its start, 1 its end. |
 | `takes` (does `grow`) | fraction |  | How long each takes to grow, a share of the show. |
 | `climbs` (does `grow`) | fraction |  | How much they go in order from the lowest up: 0 here and there, 1 a creeper climbing from the ground. |
+| `at` (does `once`) | fraction |  | When it begins to rise, a share of the show: 0 its start, 1 its end. |
+| `rises` (does `once`) | fraction |  | How long it takes to come up, and to sink again, a share of the show. |
+| `stays` (does `once`) | fraction |  | How long it stays up before it sinks, a share of the show. |
+| `depth` (does `once`) | number |  | How far below where it stands it starts and ends, times its own height. |
+| `drift` (does `once`) | number |  | How far it goes sideways from rising to gone, times its own height. |
 | `bells` (does `ring`) | whole |  | How many bells, each in a place of its own, ringing in its own time. |
 | `size` (does `ring`) | vec2 |  | How big each is, the least and the most: 0 a handbell, 0.5 a chapel's, 1 the great bell of a cathedral. |
 | `distance` (does `ring`) | vec2 |  | How far off, the least and the most: 0 overhead, 1 over the hills - quieter, and only its low hum left. |

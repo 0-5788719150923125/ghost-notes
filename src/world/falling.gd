@@ -1,9 +1,9 @@
 extends RefCounted
 class_name Falling
 
-## Falling - rain or snow at every distance from an eye at once, as an Environment card's Rain and snow says ([constant
-## Surroundings.FALLING_FIELDS]): single drops close by, the air full of them over the streets, and past those whole curtains,
-## thick in some places and thin in others, closing in the farther the eye looks.
+## Falling - rain or snow, or bubbles rising under water, at every distance from an eye at once, as an Environment card's Rain and
+## snow says ([constant Surroundings.FALLING_FIELDS]): single drops close by, the air full of them over the streets, and past
+## those whole curtains, thick in some places and thin in others, closing in the farther the eye looks.
 ##
 ## THE NEAR AND THE MIDDLE are drops with places of their own ([constant BOXES], each a box about the eye filled over and over:
 ## a drop that leaves one side comes in at the other, so a few thousand are rain without end, and each passes the eye as a thing
@@ -25,6 +25,8 @@ const BOXES := [{"key": "near", "wide": 14.0, "most": 6000, "big": 1.3},
 ## How fast rain and snow come down (m/s), how wide one is (m), and how long a picture's shutter draws a drop out (s).
 const RAIN := {"falls": 8.5, "wide": 0.006, "shutter": 0.035}
 const SNOW := {"falls": 1.3, "wide": 0.035, "shutter": 0.0}
+## Bubbles rise (a fall below 0), drawn as snow is but each a ring.
+const BUBBLES := {"falls": -0.9, "wide": 0.014, "shutter": 0.0}
 ## The most over one place.
 const MOST := 4
 
@@ -34,6 +36,7 @@ static var _meshes := {}
 ## One fall of rain or snow as it stands, worked out of its element.
 class Fall:
 	var snow := false
+	var bubbles := false
 	var amount := 0.5
 	var near := 0.5
 	var middle := 0.5
@@ -63,7 +66,8 @@ static func of(spec: Dictionary) -> Array[Fall]:
 ## Values [param v] on number [param seed] as they stand.
 static func stands(v: Dictionary, seed: int) -> Fall:
 	var f := Fall.new()
-	f.snow = String(v.get("what", "rain")) == "snow"
+	f.bubbles = String(v.get("what", "rain")) == "bubbles"
+	f.snow = String(v.get("what", "rain")) == "snow" or f.bubbles
 	f.seed = seed
 	for k: String in ["amount", "near", "middle", "far", "scale", "speed", "patches", "patch", "reach", "strays"]:
 		f.set(k, float(v.get(k, f.get(k))))
@@ -72,7 +76,7 @@ static func stands(v: Dictionary, seed: int) -> Fall:
 
 ## How fast [param f] comes down (true m/s).
 static func pace(f: Fall) -> float:
-	return float((SNOW if f.snow else RAIN)["falls"]) * f.speed
+	return float(_like(f)["falls"]) * f.speed
 
 
 ## The drops of box [param k] of [param f] as one node, [param per] true meters to a meter of its place's model.
@@ -83,14 +87,15 @@ static func drops(f: Fall, k: int, per: float) -> MultiMeshInstance3D:
 	node.multimesh = _mesh(int(box["most"]))
 	var mat := ShaderMaterial.new()
 	mat.shader = DROPS
-	var like: Dictionary = SNOW if f.snow else RAIN
+	var like := _like(f)
 	var wide := float(box["wide"]) * sqrt(f.scale) / per
 	mat.set_shader_parameter("wide", wide)
 	mat.set_shader_parameter("inner", 0.0 if k == 0 else float((BOXES[k - 1] as Dictionary)["wide"]) / float(box["wide"]) * 0.5)
 	mat.set_shader_parameter("size", float(like["wide"]) * float(box["big"]) * f.scale / per)
-	mat.set_shader_parameter("long", pace(f) * float(like["shutter"]) * sqrt(float(box["big"]) * f.scale) / per)
+	mat.set_shader_parameter("long", absf(pace(f)) * float(like["shutter"]) * sqrt(float(box["big"]) * f.scale) / per)
 	mat.set_shader_parameter("falls", pace(f) / per)
 	mat.set_shader_parameter("snow", f.snow)
+	mat.set_shader_parameter("ring", f.bubbles)
 	mat.set_shader_parameter("strays", f.strays)
 	mat.set_shader_parameter("salt", f.seed * 7 + k)
 	node.material_override = mat
@@ -114,6 +119,10 @@ static func curtains(f: Fall, per: float) -> MeshInstance3D:
 	mat.set_shader_parameter("snow", f.snow)
 	mat.set_shader_parameter("salt", float(absi(f.seed) % 997))
 	return node
+
+
+static func _like(f: Fall) -> Dictionary:
+	return BUBBLES if f.bubbles else SNOW if f.snow else RAIN
 
 
 static func _mesh(most: int) -> MultiMesh:

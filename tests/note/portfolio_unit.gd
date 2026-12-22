@@ -26,7 +26,7 @@ func _init() -> void:
 	_ok(three.contains("<td valign=\"top\">Copies</td><td valign=\"top\">20</td><td valign=\"top\">10</td><td valign=\"top\">0</td>"), "their numbers stand under them")
 	_ok(three.contains("<a href=\"a_paper/002_place.webp\"><img src=\"a_paper/002_place.webp\""), "each opens whole")
 	var sized := RegEx.create_from_string("width=\"(\\d+)\"").search_all(three).map(func(m: RegExMatch) -> int: return int(m.get_string(1)))
-	_ok(sized == [260, 208, 156], "the newest the widest, each after it a fifth of that narrower (%s)" % [sized])
+	_ok(sized == [260, 260, 260], "each the same width (%s)" % [sized])
 	_ok(three.count("<td valign=\"top\"><a href") == 3, "and each stands at the top of its cell")
 	_ok(Portfolio.with(three, "a_paper", _pieces(3)) == three, "written again, the same")
 	var nine := Portfolio.with(three, "a_paper", _pieces(9))

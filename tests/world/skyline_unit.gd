@@ -20,6 +20,17 @@ func _init() -> void:
 	_ok(sky.top_at(0.0, 0.0) > 0.27 and sky.top_at(-0.7, -0.7) < 0.01,
 		"as high as the roof over it, the ground far off (%.3f, %.3f)"
 		% [sky.top_at(0.0, 0.0), sky.top_at(-0.7, -0.7)])
+	# (the little box at 0.6..0.7, as a street sign: under the blur it is all but gone, and the eye is still kept out of it)
+	var in_sign := Vector3(0.66, 0.05, 0.62)
+	var out_of := sky.kept_out(in_sign, 0.01)
+	_ok(sky.top_at(in_sign.x, in_sign.z) < 0.1 + 0.01, "control: the blurred skyline keeps no eye out of a sign (%.3f)"
+		% sky.top_at(in_sign.x, in_sign.z))
+	_ok(out_of.z <= 0.6 - 0.01 + 1e-4 and is_equal_approx(out_of.x, in_sign.x) and is_equal_approx(out_of.y, in_sign.y),
+		"an eye in a sign goes out of it the least way, by its room (%s)" % out_of)
+	_ok(sky.kept_out(Vector3(-0.7, 0.05, -0.7), 0.01) == Vector3(-0.7, 0.05, -0.7), "control: where nothing stands it is left be")
+	var walled := sky.kept_out(Vector3(0.0, 0.1, 0.0), 0.02)
+	_ok(not (absf(walled.x) < TOWER_HI.x + 0.02 - 1e-4 and absf(walled.z) < TOWER_HI.z + 0.02 - 1e-4 and walled.y < TOWER_HI.y),
+		"an eye inside the tower is put outside its walls or over its roof (%s)" % walled)
 	var high := Vector3(0.0, 0.9, 0.0)
 	_ok(sky.steer(high, 0.1).is_equal_approx(high), "control: well over the roof it is left be")
 	var into := sky.steer(Vector3(0.03, 0.1, 0.0), 0.1)

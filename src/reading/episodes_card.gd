@@ -602,6 +602,11 @@ func _episode_moved() -> void:
 	_moving = false
 	for step: String in _episode.steps() + (made_by.card.get("read_from", []) as Array):
 		FileWatch.watch(_episode.file_of(step), self, _episode_file.bind(step))
+	# (its own settings changed by another program - an agent, an editor - taken up as they are; never the cards' own writes)
+	FileWatch.watch(_episode.dir.path_join(EpisodeOwn.FILE), self, func(_p: String) -> void:
+		if EpisodeOwn.from_outside(_episode.dir) and not _moving:
+			_moving = true
+			_episode_moved.call_deferred())
 	if made_by.card.has("cameras"):
 		Director.see_cameras(PackedStringArray(DataPath.strings(_episode.fact(String(made_by.card["cameras"])))))
 	if _pacing != null:

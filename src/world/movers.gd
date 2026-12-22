@@ -360,12 +360,100 @@ static func foot_of(box: AABB) -> Vector3:
 ## How the copies of a row [param p] that mind one another, or are steered, go ([Traffic]), all its members together: `{picture,
 ## by}`, the picture of it and, a built member, each copy's line of that and its [Traffic.Goer] (a line below 0: the road has no
 ## room for it). [param moves] its routine's numbers, [param ways] its ways ([method laid]), [param boxes] each member's box,
-## [param goes] how fast each thing goes beside the routine's speed. {} where it goes by itself.
+## [param goes] how fast each thing goes beside the routine's speed. {} where it goes by itself. A row alone: [method among_all]
+## works every row on the same streets together.
 static func among(p: Distribution.Placed, moves: Dictionary, ways: Dictionary, boxes: Dictionary, goes: Dictionary,
 	seed: int) -> Dictionary:
+	return among_all([{"key": "", "placed": p, "moves": moves, "ways": ways, "boxes": boxes, "goes": goes, "seed": seed}],
+		seed).get("", {})
+
+
+## [method among] for each row of [param rows] (`{key, placed, moves, ways, boxes, goes, seed}`), worked together: every way two
+## rows go down - the same line of points, either way along it - is one way, so what goes down it in one row minds what goes
+## down it in another, a walker over the middle of the street the cars coming at it. `{key: {picture, by}}`, a row going by
+## itself left out; [param seed] draws them together.
+static func among_all(rows: Array, seed: int) -> Dictionary:
+	var all: Array[Traffic.Goer] = []
+	var lengths := PackedFloat32Array()
+	var canon := {}
+	var mine := {}
+	# (each goer's own way, direction and start, given back once worked: its row draws it along its own ways)
+	var own: Array[Vector3] = []
+	for row: Dictionary in rows:
+		var p: Distribution.Placed = row["placed"]
+		var got := _goers(p, row["moves"], row["ways"], row["boxes"], row["goes"], int(row["seed"]))
+		if got.is_empty():
+			continue
+		var length: PackedFloat32Array = (row["ways"] as Dictionary)["length"]
+		# each of its ways as the one way all rows share, and whether it runs the other way along it
+		var as_one := PackedInt32Array()
+		var turned := PackedByteArray()
+		for w in length.size():
+			var line: PackedVector2Array = p.ways[w] if w < p.ways.size() else PackedVector2Array()
+			var there := _way_key(line, false)
+			var back := _way_key(line, true)
+			if not line.is_empty() and canon.has(back) and not canon.has(there):
+				as_one.append(int(canon[back]))
+				turned.append(1)
+				continue
+			if line.is_empty() or not canon.has(there):
+				canon[there if not line.is_empty() else "%s %d" % [String(row["key"]), w]] = lengths.size()
+				lengths.append(length[w] * 100.0)
+				as_one.append(lengths.size() - 1)
+			else:
+				as_one.append(int(canon[there]))
+			turned.append(0)
+		var by: Dictionary = got[1]
+		var lines := {}
+		for vk: String in by:
+			var each: Array = []
+			for pair: Array in by[vk]:
+				var g: Traffic.Goer = pair[1]
+				var at := -1
+				if int(pair[0]) >= 0 and all.size() < Traffic.MOST:
+					var w := g.way
+					own.append(Vector3(g.way, g.dir, g.from))
+					g.way = as_one[w]
+					if turned[w] == 1:
+						g.dir = -g.dir
+						g.from = length[w] * 100.0 - g.from
+					at = all.size()
+					all.append(g)
+				each.append([at, g])
+			lines[vk] = each
+		mine[String(row["key"])] = lines
+	if all.is_empty():
+		return {}
+	Traffic.work(all, lengths, seed)
+	for k in all.size():
+		all[k].way = int(own[k].x)
+		all[k].dir = own[k].y
+		all[k].from = own[k].z
+	var image := Traffic.picture(all)
+	var picture := ImageTexture.create_from_image(image)
+	MadeOf.tell(picture, image)
+	var out := {}
+	for key: String in mine:
+		out[key] = {"picture": picture, "by": mine[key]}
+	return out
+
+
+# A way's line as a key: its ends and how many points, taken from the end it is gone down from or ([param back]) the other.
+static func _way_key(line: PackedVector2Array, back: bool) -> String:
+	if line.is_empty():
+		return ""
+	var a := line[line.size() - 1 if back else 0].snappedf(0.01)
+	var b := line[0 if back else line.size() - 1].snappedf(0.01)
+	return "%s %s %d" % [a, b, line.size()]
+
+
+# The goers of row [param p] ([method among]'s numbers): `[all, by]`, each member's `[line in all or -1, goer]`; [] where it goes
+# by itself.
+static func _goers(p: Distribution.Placed, moves: Dictionary, ways: Dictionary, boxes: Dictionary, goes: Dictionary,
+	seed: int) -> Array:
 	var minds := bool(moves.get("passes", false))
 	if String(moves["does"]) != "travel" or not minds and not moves.has("steers"):
-		return {}
+		return []
 	var steers := {}
 	if moves.has("steers"):
 		steers = (moves["steers"] as Dictionary).duplicate()
@@ -409,22 +497,15 @@ static func among(p: Distribution.Placed, moves: Dictionary, ways: Dictionary, b
 			else:
 				g.keeps = minf(g.keeps, room - g.half)
 				g.outer = maxf(room - g.half, g.keeps)
-			var fits := (g.keeps > g.half * 0.5 or not minds) and all.size() < Traffic.MOST
+			# (one as wide as the middle of the street is worked too, where the street has room for it: it minds and is minded)
+			var fits := (g.keeps > g.half * 0.5 or not minds or room > g.half * 1.5) and all.size() < Traffic.MOST
 			mine.append([all.size() if fits else -1, g])
 			if fits:
 				all.append(g)
 		by[vk] = mine
-	var lengths := PackedFloat32Array()
-	for l in length:
-		lengths.append(l * 100.0)
-	Traffic.work(all, lengths, seed)
-	var image := Traffic.picture(all)
-	var picture := ImageTexture.create_from_image(image)
-	MadeOf.tell(picture, image)
-	return {"picture": picture, "by": by}
+	return [all, by]
 
 
-# A number its way of going has, else one that does nothing to it.
 static func _num(told: Dictionary, k: String) -> float:
 	return float(told.get(k, 1.0 if k in ["seconds", "grow"] else 0.0))
 

@@ -321,3 +321,24 @@ func design(role: String, another := false) -> void:
 		adds[role] = {"role": r, "words": words}
 	choose(role, {"kept": name})
 	designed_now.emit(role, name, pick)
+
+
+## What the episode in [param dir] has made already of what its plan added: `{thing, words}` for each of the plan's adds whose words
+## a make of its own was brought for ([constant EpisodeOwn.FILE]'s `set.makes`, their `asked`). Told to a plan made again, so a
+## thing still wanted is asked for in the same words and is brought back as it was, never designed again ([method planned]).
+static func made_here(dir: Variant) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not dir is String or (dir as String).is_empty():
+		return out
+	var plan := DataPath.record(JSON.parse_string(FileAccess.get_file_as_string((dir as String).path_join("plan.json")))
+		if FileAccess.file_exists((dir as String).path_join("plan.json")) else null)
+	var makes := DataPath.record(DataPath.record(EpisodeOwn.read(dir as String).get("rows")).get("set.makes"))
+	var asked := {}
+	for m: Variant in makes.values():
+		if m is Dictionary:
+			asked[String((m as Dictionary).get("asked", "")).strip_edges()] = true
+	for a: Variant in (plan.get("adds", []) as Array) if plan.get("adds") is Array else []:
+		var add := DataPath.record(a)
+		if asked.has(String(add.get("words", "")).strip_edges()):
+			out.append({"thing": String(add.get("thing", "")), "words": String(add["words"])})
+	return out

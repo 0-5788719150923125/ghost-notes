@@ -534,6 +534,7 @@ const ASKS := {
 	"words_in": ["res://src/note/pipeline.gd", "words_in"],
 	"members_told": ["res://src/world/distributed_part.gd", "members_told"],
 	"place_told": ["res://src/world/shared_place.gd", "told"],
+	"made_here": ["res://src/world/set_makes.gd", "made_here"],
 	"distributions_kept": ["res://src/world/distributed_part.gd", "distributions_kept"],
 	"distribution_language": ["res://src/world/distributed_part.gd", "language"],
 }

@@ -163,12 +163,22 @@ IN ANOTHER EPISODE'S PLACE, {{title}}, which stands already, whole: its building
 WHAT THIS EPISODE BRINGS ONTO THE SET. The set's own things stand in every episode already. Where the brief or
 the direction asks for something more, list each such thing in `adds`, as one of these and in words its
 designer can make it from - what it is, its size, what it is made of, its colors, and where it stands or
-hangs. List only what is asked for, and nothing when nothing is:
+hangs. Every kind the direction names is an entry of its own - a building of another size or use, a hall lit
+inside with what goes on in it seen through its glass, each creature - never one thing standing in for several
+of them. List only what is asked for, and nothing when nothing is:
 {{#each offers}}
 - {{thing}}: {{label}} - {{blurb}}{{#many}} As many as are asked for, one entry each.{{/many}}{{#expected}} THIS SET HAS NONE
   OF ITS OWN: until this plan lists them the set stands empty of them. Every such thing the brief says is there is an entry
   here, each on its own - the brief describing them is the asking.{{/expected}}
 {{/each}}
+{{#made_here}}
+
+THIS EPISODE HAS THESE MADE ALREADY. Each one it still has goes in `adds` again in exactly these words, copied, and is brought
+back as it was made; leave out only what the episode no longer has:
+{{#each made_here}}
+- {{thing}}: {{words}}
+{{/each}}
+{{/made_here}}
 
 {{/has_offers}}
 {{> problem}}
@@ -627,6 +637,14 @@ Take up the Direction's words again: what was made from the old ones goes stale
 # job.plan
 
 Make a new plan
+
+# job.distribution
+
+Lay the place out again from the plan: what stands, where, and what goes on in it
+
+# job.crowd
+
+Write the crowd's lines again
 
 # job.image:back
 

@@ -14,6 +14,10 @@ class_name Traffic
 ## line it is as a share of the room it has there, some of that taken back, and a little chance. Reckoned in shares of the room,
 ## so it never leaves it, however long it goes and however wide the road; over the middle only while nobody comes.
 ##
+## One coming the other way that is too wide to pass in its lane (a walker over the middle) is let by: each keeps to its own side
+## as far as its lane lets it, and stops short where that is not room enough. Every row on the same streets is worked together
+## ([method Movers.among_all]).
+##
 ## A way that is no ring is gone down again from its other end. Lengths are cm, seconds and cm a second.
 ##
 ##   var all: Array[Traffic.Goer] = ...          # each on its way, where it begins, how fast it would go, how wide and long it is
@@ -39,6 +43,8 @@ const BESIDE := 0.25
 const WAITS := Vector2(1.5, 6.0)
 ## How quickly it goes over from one side to the other (a second).
 const SLIDES := 1.5
+## How far ahead one coming the other way is minded by one not passing, beyond their lengths and closing speed (cm).
+const ONCOMING := 8.0
 
 
 ## How what goes about is steered: a routine's numbers ([constant Routines.DOES]).
@@ -205,9 +211,28 @@ static func _mind(g: Goer, i: int, same: Array, other: Array, long: float, t: fl
 	var held := g.aims + weaves * minf(g.half, 0.8)
 	if not g.steers.is_empty():
 		held = g.aims if g.past != null else _within(g, at.x, same, other, long)
+	# (one coming the other way too wide to pass it in its lane - a walker's legs over the middle: each keeps to its own side as
+	# far as its lane lets it, and where that is not room enough, it stops short and waits)
+	if g.past == null and g.minds:
+		var room := _lane_edge(g)
+		for o: Goer in other:
+			var to := fposmod(-o.along() - g.along(), long)
+			if to > ONCOMING + g.long + o.long + (g.v + o.v) * 3.0:
+				continue
+			var needs := g.half + o.half + 0.08 - o.right
+			if needs <= g.right and needs <= held:
+				continue
+			held = maxf(held, minf(needs, room))
+			if needs > room + maxf(_lane_edge(o) - o.right, 0.0) and to < 6.0 + (g.long + o.long) * 0.5 + g.v * 2.0:
+				g.v = maxf(g.v - SLOWS * 2.5 * STEP, 0.0)
 	var turns := SLIDES * SLIDES * (held - g.right) - 2.0 * SLIDES * g.slide
 	# (it goes aside only as it goes on)
 	g.slide = clampf(g.slide + turns * STEP, -0.45 * g.v, 0.45 * g.v)
+
+
+# How far to its right [param g] can go to let one coming the other way by: its lane's edge, where its road has room.
+static func _lane_edge(g: Goer) -> float:
+	return minf(g.outer, maxf(g.keeps, 2.0 * g.keeps - g.half))
 
 
 # Where [param g] is between the two points it goes by, as shares: how far off its line, how much quicker. Come to one, the next

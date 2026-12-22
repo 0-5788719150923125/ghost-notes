@@ -262,7 +262,7 @@ static func offered(file: Dictionary, tuned: Dictionary) -> Array[Dictionary]:
 					# (only what travels is steered)
 					if does == "steer" and not runs.any(func(x: Routines.Run) -> bool: return x.rows.has(of) and x.does == "travel"):
 						continue
-					if taken or not does in ["wake", "grow", "steer"] \
+					if taken or not does in ["wake", "grow", "steer", "once"] \
 						and not Movers.problems(does, DataPath.record((row as Dictionary).get("layout")), "").is_empty():
 						continue
 					# (a light's waking is for what shines, and what moves or grows stands by itself: a house would rise)

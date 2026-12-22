@@ -263,7 +263,7 @@ func _land_program(step: String, h: Dictionary) -> void:
 		return
 	var by: Variant = _with(step, "from")
 	for after: String in _row(step, "remakes", []):
-		if not made.has(after) or made.kept(after):
+		if not made.has(after) or _passed(after):
 			continue
 		_hand(after)
 		var stands: Variant = _with(after, "stands")
@@ -868,7 +868,14 @@ func _starts(s: String) -> bool:
 func owed(step: String) -> bool:
 	if again.has(step):
 		return true
-	return (only.is_empty() or _local(step)) and made.stale(step) and not made.kept(step)
+	return (only.is_empty() or _local(step)) and made.stale(step) and not _passed(step)
+
+
+## Whether Generate leaves [param step] as it stands though it is stale: locked, or changed by a hand where nobody can bring it up
+## to date (made here by code: making it again would throw the hand's changes away). One an agent makes and a hand changed is
+## brought up to date ([method KeptSteps.updates]).
+func _passed(step: String) -> bool:
+	return made.kept(step) or made.changed_by_hand(step) and _local(step)
 
 
 ## Whether Generate has work: requested remakes, missing outputs, or stale outputs that are not kept.
@@ -885,7 +892,7 @@ func _needs_work() -> bool:
 		if not made.has(s):
 			if not _optional(s):
 				return true
-		elif made.stale(s) and not made.kept(s):
+		elif made.stale(s) and not _passed(s):
 			return true
 	return false
 

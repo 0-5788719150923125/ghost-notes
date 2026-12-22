@@ -55,6 +55,28 @@ Make everything in {{group}} again
 {{n}} steps go a version back and are made again, and then everything made from them, in order - but those
 locked (🔒).
 
+# job.again_any
+
+Make {{name}} again
+
+# job.locked_stale
+
+Locked, and older than what it is made from: nothing changes it while it is locked - unlock it (🔒) to bring it up to date
+
+# job.updates
+
+Changed by hand, and older than what it is made from: Generate brings it up to date, changing only what those need and keeping
+the hand's changes
+
+# job.hand_stale
+
+Changed by hand, and older than what it is made from: Generate leaves it as the hand left it - ⟳ makes it again from them,
+the hand's version kept a version back
+
+# job.update
+
+Update: bring it up to what it is made from now, changing only what that needs and keeping the hand's changes
+
 # job.queue_after
 
 {{again}} - queue after its inputs are ready
@@ -132,6 +154,16 @@ Edit what was made, as JSON: taken back if it is still a map, kept as yours, wha
 Use a picture of your own instead: imported over this one, kept as yours, what stood a version back.
 
 {{! What a writer asked again is told where its last answer could not be kept ({{reply}}, {{why}}), after the same question. }}
+# standing
+
+THIS STANDS ALREADY, and a hand has changed it since it was made. What it is made from has changed since too: {{changed}}.
+Bring it up to date: answer as you would make it, but starting from it as it stands below, and change only what the changed
+{{changed}} needs. Everything else stays exactly as it is, and what the hand changed most of all.
+
+<as_it_stands>
+{{standing}}
+</as_it_stands>
+
 # unkept
 
 YOU HAVE ANSWERED THIS ONCE ALREADY, and the answer could not be kept. It was:

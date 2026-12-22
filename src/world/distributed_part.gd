@@ -711,6 +711,24 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 	var faces := {}
 	var ways := {}
 	var minding := {}
+	# (every row going about the streets laid first and worked together: one row's walkers mind another's cars)
+	var on_streets: Array = []
+	for i in placed.size() if ribbon == null else 0:
+		var p: Distribution.Placed = placed[i]
+		if not p.moving or p.copies.is_empty():
+			continue
+		var laid := Movers.laid(p.ways, p.way_up, land, p.way_wide,
+			Grades.Carried.new(Distribution.spans_of(placed), grades.bores))
+		laid["wide"] = p.way_wide
+		laid["picture"] = ImageTexture.create_from_image(Movers.picture(laid["places"]))
+		ways[p.key] = laid
+		var goes := {}
+		for member: Dictionary in rows[i]["members"]:
+			goes[String(member["thing"])] = float(member.get("goes", 1.0))
+		on_streets.append({"key": p.key, "placed": p, "moves": rows[i]["moves"], "ways": laid, "boxes": boxes, "goes": goes,
+			"seed": hash([seed, p.key])})
+		minding[p.key] = {}
+	minding.merge(Movers.among_all(on_streets, hash([seed, "the streets"])), true)
 	var look := look_of(file)
 	for i in placed.size():
 		var p: Distribution.Placed = placed[i]
@@ -778,6 +796,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 				for mat in CityLights.mats_of(node):
 					mat.set_shader_parameter("copy_wakes", wakes)
 			Routines.grow(CityLights.mats_of(node), row, copies)
+			Routines.once(CityLights.mats_of(node), row, boxes[vk] if boxes.get(vk) is AABB else AABB())
 			root.add_child(node)
 			var going := Cycled.over(node, copies, boxes[vk], row["cycle"]) if row.get("cycle") is Dictionary else null
 			if going != null:

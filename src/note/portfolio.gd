@@ -25,10 +25,8 @@ const HEADING := "## Portfolio"
 const KEPT := "portfolio.json"
 const LATEST := 3
 const ACROSS := 4
-## How wide a picture is shown (pixels): the newest of the latest, each after it by [constant LATEST_STEP] of that less, and at
-## the foot.
+## How wide a picture is shown (pixels): each of the latest, and at the foot.
 const LATEST_WIDE := 260
-const LATEST_STEP := 0.2
 const FOOT_WIDE := 140
 ## Where a project keeps its papers.
 const PAPERS := "res://research"
@@ -198,7 +196,7 @@ static func _latest(pieces: Array[Dictionary], folder: String) -> String:
 		for what: String in p.get("facts", {}):
 			if not whats.has(what):
 				whats.append(what)
-		pictures.append(_picture(p, folder, roundi(LATEST_WIDE * (1.0 - LATEST_STEP * (titles.size() - 1)))))
+		pictures.append(_picture(p, folder, LATEST_WIDE))
 		titles.append(_plain(String(p["title"])))
 		said.append(_plain(String(p["line"])))
 	var rows := PackedStringArray([_row(titles, "th"), _row(pictures), _row(said)])

@@ -864,6 +864,9 @@ func _pump() -> void:
 		var key: String = panel.take_key(s, args)
 				# A sentence said before ([TakeCache]) lands as the host's reply would - no host asked - read by the worker where
 				# it is kept, its reply with it: nothing of it is read on this thread
+		# a speaker the Voice card's Actor samples says the line in that actor's own recording ([SampledTake])
+		if _land_sampled(s, idx):
+			continue
 		if TakeCache.has(key):
 			_land_kept(key, idx)
 			continue
@@ -1057,6 +1060,38 @@ func _land_kept(key: String, idx: int) -> void:
 		box[1] = got[1]
 	take.task = WorkerThreadPool.add_task(read, true, "a reading's kept take")
 	_landing.append(take)
+
+
+## Chunk [param idx] said by the actor speaker [param s] samples, in their own recording, read on a worker as a kept take is:
+## false where it samples none. A line the bank has no words for is silence as long as the words would take, and says so.
+func _land_sampled(s: Dictionary, idx: int) -> bool:
+	var actor := String(s.get("actor", ""))
+	var ch: Dictionary = chunks[idx]
+	if actor.is_empty() or ch.has("still"):
+		return false
+	var take := Take.new()
+	take.index = idx
+	take.epoch = _epoch
+	var box := take.box
+	var rate := panel._sr
+	var n := (ch.get("tokens", []) as Array).size()
+	var text := SampledTake.text_of(ch)
+	var read := func() -> void:
+		var line := SampledTake.line_for(SampleBank.shelf.find(actor, false), text)
+		var got := SampledTake.made(line, n, rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
+		if (got[0] as PackedFloat32Array).is_empty():
+			push_warning("ghost: SampledTake - %s has no line for \"%s\"" % [actor, text])
+			var quiet := PackedFloat32Array()
+			quiet.resize(int(rate * 0.35 * maxi(n, 1)))
+			got[0] = quiet
+		box[0] = got[0]
+		box[1] = got[1]
+		box[2] = got[2]
+		box[3] = []
+		box[4] = rate
+	take.task = WorkerThreadPool.add_task(read, true, "a reading's sampled line")
+	_landing.append(take)
+	return true
 
 
 ## Every take a worker has finished reading, into the queue in order ([method _drain_ready]) - one asked for before a

@@ -6,9 +6,10 @@ class_name KeptSteps
 ## `hand`), when, a digest of its file and of each file it was made from ([method made_from]) - and whatever replaces
 ## or throws away a step's file first moves it a version back (`versions/<step>/vNNN/`, the newest [constant
 ## VERSIONS_KEPT]: [method keep_version], [method restore]). A step made from something changed since is stale
-## ([method stale]): it still plays, and Generate makes it again unless it is kept ([method kept]) - its row's 🔒, or a
-## file changed since it was made (a hand's edit). ⟳ makes one step again and throws nothing away: what was made from
-## it goes stale.
+## ([method stale]): it still plays, and Generate makes it again unless it is locked ([method kept], its row's 🔒, the author's
+## alone) - or brings it up to date where a hand changed it since it was made ([method updates]): its agent changes only what
+## the new inputs need, keeping the hand's changes. ⟳ makes one step again and throws nothing away: what was made from it goes
+## stale.
 ##
 ## An episode made before records has none until it is first worked on ([method adopt]): every made step is recorded
 ## as it stands, and one whose file changed after its job ended is kept. Nothing is written by reading: a probe or a
@@ -184,10 +185,17 @@ func stale(step: String) -> bool:
 	return false
 
 
-## Whether Generate passes [param step] by, stale or not: its 🔒 ([method set_kept]), or its file changed since made.
+## Whether [param step] is locked: its 🔒 ([method set_kept]), the author's alone. Locked, nothing changes it - Generate passes
+## it by, stale or not.
 func kept(step: String) -> bool:
-	var r := record(step)
-	return bool(r.get("kept", false)) or changed_by_hand(step)
+	return bool(record(step).get("kept", false))
+
+
+## Whether [param step] is brought up to what it is made from rather than made again: stale, changed since it was made (a hand's
+## edit), and not locked. Its agent is handed it as it stands and changes only what the new inputs need ([AskedSteps]); a step
+## nobody asks (made by code) is passed by, the hand's changes kept.
+func updates(step: String) -> bool:
+	return not kept(step) and changed_by_hand(step) and stale(step)
 
 
 ## Whether [param step]'s file is not what was made: changed since, by a hand or a tool outside the producer.

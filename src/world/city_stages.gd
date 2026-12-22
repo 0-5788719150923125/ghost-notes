@@ -226,6 +226,17 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 		g.add(w.at + "forms", _by_code(["forms", (world as Dictionary)["forms"], w.seed]), [],
 			func(_v: Dictionary) -> Dictionary: return {"nodes": FormsDrawn.nodes(w.forms)})
 	_rows(g, w, "row:", w.rows, true)
+	# (every row going about the streets worked together, so one row's walkers mind another's cars: made again each time, a
+	# picture and the lines into it being quicker to work than to open)
+	var moving := w.rows.filter(func(r: Dictionary) -> bool: return r.get("moves") is Dictionary)
+	var reads: Array = [w.at + "land"]
+	for r: Dictionary in moving:
+		reads.append(w.at + "row:" + String(r["key"]))
+		reads.append_array(_members_of(w, r))
+		for c: Dictionary in _crossings(w, r):
+			if not reads.has(w.at + "row:" + String(c["key"])):
+				reads.append(w.at + "row:" + String(c["key"]))
+	g.add(w.at + "traffic", _by_code(["traffic", w.seed, moving]), reads, _traffic.bind(w, moving), false)
 	var all: Array = [w.at + "land"]
 	var out: Array = [w.at + "land", w.at + "far", w.at + "ground", w.at + "seen"]
 	if not w.forms.is_empty():
@@ -242,7 +253,7 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 		g.add(w.at + "drawn:" + key,
 			_by_code(["drawn", w.tiers, w.tiles, w.seed, row,
 			LivingFigures.digest_of(DataPath.record(row.get("acts")))]),
-			[w.at + "row:" + key, w.at + "land"]
+			[w.at + "row:" + key, w.at + "land"] + ([w.at + "traffic"] if row.get("moves") is Dictionary else [])
 			+ _members_of(w, row) + _crossings(w, row).map(func(r: Dictionary) -> String: return w.at + "row:" + String(r["key"])),
 				_drawn.bind(w, row))
 	g.add(w.at + "ground", _by_code(["ground", w.sky, paved, w.seed, courses]), all + [w.at + "crags"], _ground.bind(w, paved))
@@ -471,6 +482,39 @@ static func _place(v: Dictionary, w: World, as_named: String, row: Dictionary, r
 		w.strip())
 
 
+# The ways of each row of [param moving] that goes about, laid, and how its copies go among all the others ([method
+# Movers.among_all]): `{key: {ways, others}}`.
+static func _traffic(v: Dictionary, w: World, moving: Array) -> Dictionary:
+	var land: Landform = v[w.at + "land"]["land"]
+	var out := {}
+	if v[w.at + "land"]["ribbon"] != null:
+		return out
+	var on_streets: Array = []
+	for row: Dictionary in moving:
+		var p: Distribution.Placed = v[w.at + "row:" + String(row["key"])]
+		if not p.moving or p.copies.is_empty():
+			continue
+		var ways := Movers.laid(p.ways, p.way_up, land, p.way_wide, Grades.Carried.new(Distribution.spans_of(
+			_placed(v, w.at + "row:", _crossings(w, row))), _bores(v, w)))
+		ways["wide"] = p.way_wide
+		var lines := Movers.picture(ways["places"])
+		ways["picture"] = ImageTexture.create_from_image(lines)
+		MadeOf.tell(ways["picture"] as Texture2D, lines)
+		var boxes := {}
+		var goes := {}
+		for k: String in p.copies:
+			boxes[k] = v["%smember:%s" % [w.at, k]]["size"]
+		for member: Dictionary in row["members"]:
+			goes[String(member["thing"])] = float(member.get("goes", 1.0))
+		out[p.key] = {"ways": ways, "others": {}}
+		on_streets.append({"key": p.key, "placed": p, "moves": row["moves"], "ways": ways, "boxes": boxes, "goes": goes,
+			"seed": hash([w.seed, p.key])})
+	var minding := Movers.among_all(on_streets, hash([w.seed, "the streets"]))
+	for key: String in minding:
+		out[key]["others"] = minding[key]
+	return out
+
+
 static func _placed(v: Dictionary, as_named: String, rows: Array) -> Array[Distribution.Placed]:
 	var out: Array[Distribution.Placed] = []
 	for r: Dictionary in rows:
@@ -504,19 +548,9 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 		var node: Node3D
 		if p.moving:
 			if ways.is_empty():
-				ways = Movers.laid(p.ways, p.way_up, land, p.way_wide, Grades.Carried.new(Distribution.spans_of(
-					_placed(v, w.at + "row:", _crossings(w, row))), _bores(v, w)))
-				ways["wide"] = p.way_wide
-				var lines := Movers.picture(ways["places"])
-				ways["picture"] = ImageTexture.create_from_image(lines)
-				MadeOf.tell(ways["picture"] as Texture2D, lines)
-				var boxes := {}
-				var goes := {}
-				for k: String in p.copies:
-					boxes[k] = v["%smember:%s" % [w.at, k]]["size"]
-				for member: Dictionary in row["members"]:
-					goes[String(member["thing"])] = float(member.get("goes", 1.0))
-				others = Movers.among(p, row["moves"], ways, boxes, goes, hash([w.seed, p.key]))
+				var streets: Dictionary = (v[w.at + "traffic"] as Dictionary).get(String(row["key"]), {})
+				ways = streets.get("ways", {})
+				others = streets.get("others", {})
 			var acts := DataPath.record(row.get("acts"))
 			var faces := TieredProps.faces_of(m, asked)
 			var gait: LivingFigures.Gait = LivingFigures.gait(String(acts.get("figure", ""))) if not acts.is_empty() \
@@ -553,6 +587,7 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 			for mat in CityLights.mats_of(node):
 				mat.set_shader_parameter("copy_wakes", wakes)
 		Routines.grow(CityLights.mats_of(node), row, copies)
+		Routines.once(CityLights.mats_of(node), row, m["size"] if m.get("size") is AABB else AABB())
 		nodes.append(node)
 	if p.lines != null and p.lines.count() > 0:
 		nodes.append(HungLines.node_of(p, ribbon))

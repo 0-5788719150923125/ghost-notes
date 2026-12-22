@@ -105,6 +105,7 @@ func _init() -> void:
 				if n > 0 else 0.0)
 	_ok(jump < 0.09, "no pace jumps: %.3f cm" % jump)
 	_steered(lengths)
+	_wide_met(lengths)
 	quit(1 if _fails > 0 else 0)
 
 
@@ -156,3 +157,35 @@ func _span(g: Traffic.Goer) -> Vector2:
 	for p in g.told:
 		out = Vector2(minf(out.x, p.z), maxf(out.y, p.z))
 	return out
+
+
+# A walker wide enough to stand over the middle, steered from side to side, and cars coming at it the other way.
+func _wide_met(lengths: PackedFloat32Array) -> void:
+	var how := {"ahead": Vector2(18.0, 45.0), "drifts": 0.9, "corrects": 0.45, "surges": 0.12}
+	var made := func(minds: bool) -> Array[Traffic.Goer]:
+		var all: Array[Traffic.Goer] = []
+		var walker := _goer(0, 1.0, 0.0, 1.4, 1.0, 1, 1.15, 2.6)
+		walker.steers = how
+		walker.outer = 2.2
+		all.append(walker)
+		for k in 6:
+			var car := _goer(0, -1.0, 140.0 * k + 60.0, 2.8, 0.9, 10 + k, 0.5, 2.2)
+			car.outer = 2.2
+			all.append(car)
+		for g in all:
+			g.minds = minds
+			if not minds:
+				g.way = g.seed
+		return all
+	var blind: Array[Traffic.Goer] = made.call(false)
+	var each := PackedFloat32Array()
+	each.resize(20)
+	each.fill(LONG)
+	Traffic.work(blind, each, 3)
+	for g in blind:
+		g.way = 0
+	_ok(_meets(blind) > 0, "control: minding nobody, the walker's legs go through the cars coming (%d moments)" % _meets(blind))
+	var seeing: Array[Traffic.Goer] = made.call(true)
+	Traffic.work(seeing, lengths, 3)
+	_ok(_meets(seeing) == 0, "a walker over the middle and the cars coming at it each keep to their side, or wait: %d moments"
+		% _meets(seeing))

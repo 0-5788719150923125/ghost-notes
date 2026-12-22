@@ -42,6 +42,8 @@ static func _feedback_dir() -> String:
 const PANEL_W := 540.0
 ## A test's hold: while set, nothing queued is started. Never set by the app.
 var hold := false
+## The open note's things for a run to be served: `() -> Object`, a toolset or null ([method NotePanel.agent_tools]).
+var note_tools: Callable = Callable()
 
 ## The pure half: per-backend command lines and stream parsing. Preloaded rather than named by class so
 ## a headless run does not depend on the class cache.
@@ -273,6 +275,8 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	#child: the run and whatever it starts end with the app.
 	var wrote := Files.write_text(prompt_path, prompt).is_empty()
 	var cli := Backends.argv(backend, _bin_for(backend), String(entry.session_id), _repo_root, run)
+	if wrote:
+		cli.append_array(_note_tools_for(entry, backend))
 	entry.pid = Subprocess.start_redirected(cli[0], cli.slice(1), {"cwd": _repo_root,
 		"stdin": prompt_path, "out": entry.out_path, "err": entry.err_path, "kept": true}, "assistant") \
 		if wrote else -1
@@ -289,6 +293,32 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 		return
 	_save_entry(entry)
 	_refresh_list()
+
+
+## The open note's things, served to a Claude run of [param entry] beside its own tools ([member note_tools], [AgentTools]):
+## the arguments that point it at them, [] where no note is open or the CLI is another. Closed as the run ends ([method _finish]).
+func _note_tools_for(entry: Dictionary, backend: String) -> PackedStringArray:
+	_close_note_tools(entry)
+	var tools: Object = note_tools.call() if note_tools.is_valid() and backend == "claude_cli" else null
+	if tools == null:
+		return PackedStringArray()
+	var dir := String(entry.stem).get_base_dir()
+	var url := AgentTools.open(dir, tools)
+	if url.is_empty():
+		return PackedStringArray()
+	var cfg := String(entry.stem) + ".mcp.json"
+	if not Files.write_text(cfg, JSON.stringify({"mcpServers": {"ghost": {"type": "http", "url": url,
+			"timeout": TextGen.Claude.TOOL_TIMEOUT_MS}}}, "\t")).is_empty():
+		AgentTools.close(url)
+		return PackedStringArray()
+	entry["tools_url"] = url
+	return PackedStringArray(["--mcp-config", cfg])
+
+
+func _close_note_tools(entry: Dictionary) -> void:
+	if not String(entry.get("tools_url", "")).is_empty():
+		AgentTools.close(String(entry["tools_url"]))
+		entry["tools_url"] = ""
 
 
 ## What a run of [param entry] takes ([method AssistantBackends.argv]'s `run`), on the CLI pinned to it:
@@ -410,6 +440,7 @@ func _recover_session_id(text: String, backend: String = Backends.LEGACY) -> Str
 
 
 func _finish(entry: Dictionary) -> void:
+	_close_note_tools(entry)
 	var backend := _backend_of(entry)
 	_poll_progress(entry)
 	var out_text := _read_file(entry.out_path)
@@ -555,6 +586,7 @@ func _save_entry(entry: Dictionary) -> void:
 		"backend": entry.get("backend", ""), "usage": entry.get("usage", ""),
 		"model": entry.get("model", ""), "effort": entry.get("effort", ""), "from": entry.get("from", ""),
 		"log": _log(entry).told(),
+		"tally": _log(entry).tally.told(),
 	}
 	Files.write_text(path, JSON.stringify(data, "\t"))
 
@@ -607,6 +639,7 @@ func _load_existing() -> void:
 			"model": str((data as Dictionary).get("model", "")), "effort": str((data as Dictionary).get("effort", "")),
 			"from": str((data as Dictionary).get("from", "")), "log": AgentLog.of((data as Dictionary).get("log")),
 		})
+		(loaded[-1]["log"] as AgentLog).tally = AgentTally.of((data as Dictionary).get("tally"))
 		has_record[idx] = true
 	#Orphaned feedback: a NNNN.json with no matching NNNN.assistant.json (submitted while the picker was
 	#Off). Listed, never auto-dispatched, so turning the assistant on cannot fire a permission-bypassed
@@ -941,16 +974,6 @@ func _resize_panel() -> void:
 	_panel.offset_top = offset_bottom - clampf(_content.get_combined_minimum_size().y + foot, 0.0, max_h)
 
 
-func _status_glyph(status: String) -> String:
-	match status:
-		"orphaned": return "○"
-		"queued": return "⏳"
-		"running": return "⚙"
-		"done": return "✓"
-		"interrupted": return "↻"
-		_: return "✕"
-
-
 ## Neon accent per status, distinct from the near-white body text and from each other, so a title reads
 ## at a glance even collapsed.
 func _title_color(status: String) -> Color:
@@ -994,9 +1017,10 @@ func _build_row(entry: Dictionary) -> Control:
 	var toggle := Button.new()
 	toggle.flat = true
 	toggle.focus_mode = Control.FOCUS_NONE
-	var glyph := Controls.label(_status_glyph(entry.status))
-	glyph.add_theme_color_override("font_color", _title_color(entry.status))
-	head.add_child(glyph)
+	# (the ✕ at the end of the title's line, on the side the panel reads to: the color says how it stands)
+	var del := Controls.button("✕", "Delete this feedback + conversation", func() -> void: _delete_entry(entry))
+	del.custom_minimum_size = Vector2(28, 0) # guaranteed footprint regardless of the toggle's width
+	head.add_child(del)
 	toggle.text = _title(entry)
 	entry._title = toggle
 	toggle.tooltip_text = _title_tip(entry)
@@ -1017,12 +1041,10 @@ func _build_row(entry: Dictionary) -> Control:
 			_bring_in(entry["_row"]))
 	head.add_child(toggle)
 	if String(entry.status) == "running":
-		head.add_child(Controls.button("⏸", "Interrupt: halt this run now, so you can add context and resume it",
-			func() -> void: _interrupt_entry(entry)))
-
-	var del := Controls.button("✕", "Delete this feedback + conversation", func() -> void: _delete_entry(entry))
-	del.custom_minimum_size = Vector2(28, 0) # guaranteed footprint regardless of the toggle's width
-	head.add_child(del)
+		var halt := Controls.button("⏸", "Interrupt: halt this run now, so you can add context and resume it",
+			func() -> void: _interrupt_entry(entry))
+		head.add_child(halt)
+		head.move_child(halt, 1)
 
 	entry._view = null
 	if entry.expanded:

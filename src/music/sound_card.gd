@@ -51,6 +51,9 @@ class_name SoundCard
 const KEY := "sound"
 ## The row of an episode's own ([EpisodeOwn]) its songs are kept in.
 const OWN_ROW := "sound.songs"
+## The episode whose songs this card last read ("" none yet), and its list as read or last written here.
+var _songs_for := ""
+var _songs_read: Array = []
 ## What a song of the list can be, each an entry of its own kind: what "+ Add" offers.
 const KINDS := {
 	"file": {"label": "A sound from a file",
@@ -277,6 +280,7 @@ func capture() -> Variant:
 ## episode before, an unlocked song not yet let go is let go now: the new episode starts without it.
 func keep_episode(folder: String) -> void:
 	_episode = folder
+	_songs_for = ""
 	var shown := _note_songs.duplicate(true)
 	if not folder.is_empty():
 		var own := EpisodeOwn.read(folder)
@@ -295,6 +299,8 @@ func keep_episode(folder: String) -> void:
 				rows[OWN_ROW] = shown.duplicate(true)
 				own["rows"] = rows
 				EpisodeOwn.write(folder, own)
+		_songs_for = folder
+		_songs_read = shown.duplicate(true)
 	if JSON.stringify(shown) == JSON.stringify(_block["songs"]):
 		return
 	_block["songs"] = shown
@@ -331,6 +337,10 @@ func _keep_songs(own: Dictionary = {}) -> void:
 		_note_songs = songs().duplicate(true)
 		return
 	var handed := not own.is_empty()
+	# (only what a hand changed here is written: a list this card never read from the episode, or one as it was read, is no
+	# change of its - writing it would put what this card happens to show over what the episode has)
+	if not handed and (_songs_for != _episode or JSON.stringify(songs()) == JSON.stringify(_songs_read)):
+		return
 	if not handed:
 		own = EpisodeOwn.read(_episode)
 	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
@@ -338,6 +348,7 @@ func _keep_songs(own: Dictionary = {}) -> void:
 		rows[OWN_ROW] = songs().duplicate(true)
 		own["rows"] = rows
 		EpisodeOwn.write(_episode, own)
+	_songs_read = songs().duplicate(true)
 
 
 ## The block from the note, shown - and shown again where the note's words changed though the block did not (a section

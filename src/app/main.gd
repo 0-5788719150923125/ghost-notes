@@ -322,6 +322,9 @@ func _ready() -> void:
 	#assistant dispatch survive the return to the home screen.
 	_chrome = _script(CHROME).new()
 	add_child(_chrome)
+	# (the Assistant's runs are served the open note's things, as its cards set them)
+	(_chrome.get("assistant") as Node).set(&"note_tools", func() -> Object:
+		return _note_panel.call(&"agent_tools") if _note_panel != null and is_instance_valid(_note_panel) else null)
 	#something docked under the show took, or gave back, part of the frame: the stage refits
 	_chrome.stage_room_changed.connect(_follow_room)
 	if args.has("--showcase"):

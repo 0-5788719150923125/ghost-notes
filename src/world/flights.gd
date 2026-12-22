@@ -505,6 +505,25 @@ static func before_eye(plan: Array[Appearance], fliers: Array[Flier], shots: Sho
 			out.append(a)
 			break
 	out.append_array(asked)
+	# (every flier the show lists is seen at least once: one no crossing found room for is lifted over what stands)
+	for k in fliers.size():
+		if not fliers[k].weights.values().any(func(w: Variant) -> bool: return float(w) > 0.0):
+			continue
+		if out.any(func(a: Appearance) -> bool: return a.flights.has(k) and a.start < length):
+			continue
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([seed, "seen at least once", k])
+		var whole := Vector2(SOONEST, length)
+		for n in SHOWN_TRIES:
+			var a := _crossing(shots, whole, fliers[k], k, r, sky, n >= SHOWN_TRIES / 2)
+			if a == null or not clear_of.call(a):
+				continue
+			out = out.filter(func(b: Appearance) -> bool: return b.end < a.start or b.start > a.end)
+			out.append(a)
+			break
+		if not out.any(func(a: Appearance) -> bool: return a.flights.has(k)):
+			push_warning("Flights: small agent %d never crosses the frame: no settled shot of %.0f s has room for it" % [k,
+				SHOWN_TIME.x])
 	out.sort_custom(func(a: Appearance, b: Appearance) -> bool: return a.start < b.start)
 	return out
 
@@ -671,8 +690,10 @@ static func wide_of(s: EyeShot, aspect: float) -> float:
 
 
 # Flier [param f] (the [param k]th) crossing the frame within [param part] of the show (s), as [param r] draws it; null where the
-# shot drawn is too short or what stands is in the way.
-static func _crossing(shots: ShownShots, part: Vector2, f: Flier, k: int, r: RandomNumberGenerator, sky: Skyline) -> Appearance:
+# shot drawn is too short or what stands is in the way. [param lift]: a point under the roofs is raised over them, and only what
+# stands between the eye and it stops it.
+static func _crossing(shots: ShownShots, part: Vector2, f: Flier, k: int, r: RandomNumberGenerator, sky: Skyline,
+		lift := false) -> Appearance:
 	var fits := PackedVector2Array()
 	var weights := PackedFloat32Array()
 	# (it comes nearest at this share of how deep it crosses)
@@ -717,8 +738,10 @@ static func _crossing(shots: ShownShots, part: Vector2, f: Flier, k: int, r: Ran
 		var p := eye * Vector3(sense * lerpf(-past, past, u) * wide * d,
 			(lerpf(from_y, to_y, u) - 0.12 * sin(PI * u)) * tall * d, -d)
 		if sky != null and p.y < sky.top_at(p.x, p.z) + f.length * CLEAR:
-			return null
-		if sky != null and (j > 0 and sky.meets(flight.points[j - 1], p, f.length * 0.6)
+			if not lift:
+				return null
+			p.y = sky.top_at(p.x, p.z) + f.length * CLEAR
+		if sky != null and (j > 0 and not lift and sky.meets(flight.points[j - 1], p, f.length * 0.6)
 				or j == STEPS / 2 and sky.meets((shots.eye.call(at) as EyeShot).eye, p, 0.0)):
 			return null
 		flight.points.append(p)

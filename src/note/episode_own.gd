@@ -35,6 +35,8 @@ class_name EpisodeOwn
 
 ## The file in an episode's folder.
 const FILE := "own.json"
+## What this session last wrote to each episode's file, as it reads back ([method from_outside]).
+static var _written := {}
 ## The settings that say something of what one episode alone has, which a new one is not begun with (how its distributions are
 ## tuned, row by row, its routines run, and the looks put on it alone: [DistributionsCard], [RoutinesCard], [FacetList]).
 const STAYS: Array[String] = ["distributions.rows", "routines.rows", "environment.heard", "look.local"]
@@ -118,6 +120,7 @@ static func write(folder: String, own: Dictionary, put_back := false) -> String:
 	var err := Files.write_json(folder.path_join(FILE), own)
 	if not err.is_empty():
 		return err
+	_written[folder] = JSON.parse_string(JSON.stringify(own))
 	var dir := folder.path_join(HISTORY)
 	if put_back or not FileAccess.file_exists(dir.path_join(NoteHistory.INDEX)):
 		_pending.erase(folder)
@@ -126,6 +129,14 @@ static func write(folder: String, own: Dictionary, put_back := false) -> String:
 	_pending[folder] = own.duplicate(true)
 	_last[folder] = now
 	return ""
+
+
+## Whether the episode's own file in [param folder] holds other than this session last wrote there: changed by another program (an
+## agent, a hand in an editor), for whoever follows the file ([FileWatch]) to take up, where the session's own writes are not.
+static func from_outside(folder: String) -> bool:
+	var path := folder.path_join(FILE)
+	var now: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return not _written.has(folder) or now != _written[folder]
 
 
 ## The state a hand's writes left in the episode in [param folder] kept in its history now, where it is not yet: before a state is
@@ -207,7 +218,8 @@ static func sweep(folder: String) -> void:
 			drop(root.path_join(d))
 
 
-## What an episode begun from [param from] (its `from`) was begun from, as a line says it: "episode #130507", "the note", "" for none.
+## What an episode begun from [param from] (its `from`) was begun from, as a line says it: "episode #130507", "the note", "" for
+## none.
 static func from_said(from: String) -> String:
 	return "" if from.is_empty() else "the note" if from == FROM_NOTE else "episode #" + from
 

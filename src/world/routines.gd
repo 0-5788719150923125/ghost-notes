@@ -40,6 +40,8 @@ const DOES := {
 		"blurb": "The row's lights come on one by one (its `glow`, what of its things shines, its windows), each at a moment of its own."},
 	"grow": {"label": "Grows", "on": "row",
 		"blurb": "The row's copies grow from nothing where they stand, each at a moment of its own, and stay: vines creeping up a wall, flowers opening, frost."},
+	"once": {"label": "Comes once", "on": "row",
+		"blurb": "The row's copies are nowhere until a moment of the show, then rise from below where they stand, drifting as they go, stay a while, and sink away again, gone for the rest of it: a great creature passing once, late."},
 	"ring": {"label": "Rings", "on": "place",
 		"blurb": "Bells heard from somewhere in the place, a few strokes at a time, then quiet a while."},
 	"fly": {"label": "Flies", "on": "agent", "blurb": "The way a small agent flies over what stands."},
@@ -56,6 +58,19 @@ const GROW := {"type": "record", "fields": {
 		"blurb": "How long each takes to grow, a share of the show."},
 	"climbs": {"type": "fraction", "label": "Climbs", "default": 0.0,
 		"blurb": "How much they go in order from the lowest up: 0 here and there, 1 a creeper climbing from the ground."}}}
+## What comes once: when, how long it takes to rise and how long it stays (shares of the show), how far below it starts and how
+## far it drifts as it goes (times its own height).
+const ONCE := {"type": "record", "fields": {
+	"at": {"type": "fraction", "label": "At", "default": 0.75,
+		"blurb": "When it begins to rise, a share of the show: 0 its start, 1 its end."},
+	"rises": {"type": "fraction", "label": "Rises", "default": 0.06,
+		"blurb": "How long it takes to come up, and to sink again, a share of the show."},
+	"stays": {"type": "fraction", "label": "Stays", "default": 0.08,
+		"blurb": "How long it stays up before it sinks, a share of the show."},
+	"depth": {"type": "number", "label": "From below", "min": 0.0, "max": 20.0, "default": 3.0,
+		"blurb": "How far below where it stands it starts and ends, times its own height."},
+	"drift": {"type": "number", "label": "Drifts", "min": -20.0, "max": 20.0, "default": 1.5,
+		"blurb": "How far it goes sideways from rising to gone, times its own height."}}}
 ## Bells heard: how many, and what each is drawn between ([method Soundscape.sanitize]'s `bells`).
 const RING := {"type": "record", "fields": {
 	"bells": {"type": "whole", "label": "Bells", "min": 1, "max": Soundscape.LAYERS_MOST, "default": 1,
@@ -86,7 +101,7 @@ const SCHEMA := {"type": "one_of", "by": "does", "fields": {
 	"blurb": {"type": "text", "required": true, "blurb": "What it is, in a sentence a person and an agent read."}},
 	"shapes": {"fly": Flights.SHAPE, "travel": Movers.SHAPES["travel"], "rise": Movers.SHAPES["rise"],
 		"turn": Movers.SHAPES["turn"], "roost": Movers.SHAPES["roost"], "steer": Traffic.STEER, "wake": WAKE, "grow": GROW,
-			"ring": RING}}
+			"once": ONCE, "ring": RING}}
 ## One run of a routine, as an episode writes it.
 const RUN := {"type": "record", "fields": {
 	"use": {"type": "key", "required": true, "blurb": "The routine's name (data/routines/)."},
@@ -149,7 +164,7 @@ static func key_of(run: Dictionary) -> String:
 ## What kind of thing one that [param does] is to a row, which has one of each: how it goes, how that is steered, its lights'
 ## waking, its growing.
 static func kind(does: String) -> String:
-	return does if does in ["wake", "grow", "steer"] else "move"
+	return does if does in ["wake", "grow", "steer", "once"] else "move"
 
 
 ## The rows of [param file] that have label [param label], by their keys.
@@ -299,11 +314,12 @@ static func _run(written: Dictionary, key: String, how: Variant, rows: Dictionar
 ## Rows [param rows] ([method Distribution.rows_of]) told what is run on each of them by [param runs]: `moves`, how its copies go
 ## ([Movers]: the numbers, what it `does`, and how it `steers` where it is driven), and `wakes`, when its lights come on. A row
 ## whose going is off is not shown - what travels is nowhere when it does not - and one whose waking or growing is off is lit, or
-## grown, throughout.
+## grown, throughout; `once`, when it comes once, and one whose coming is off stands throughout.
 static func on_rows(rows: Array, runs: Array[Run]) -> Array:
 	var moves := {}
 	var wakes := {}
 	var grows := {}
+	var onces := {}
 	var steers := {}
 	# (a label's first, so a row's own takes its place)
 	for own: bool in [false, true]:
@@ -317,12 +333,16 @@ static func on_rows(rows: Array, runs: Array[Run]) -> Array:
 					wakes[k] = run
 				elif run.does == "grow" and run.on:
 					grows[k] = run
+				elif run.does == "once" and run.on:
+					onces[k] = run
 				elif run.does == "steer":
 					steers[k] = run
 	var out: Array = []
 	for r: Dictionary in rows:
 		var key := String(r["key"])
-		var now := r.duplicate() if moves.has(key) or wakes.has(key) or grows.has(key) else r
+		var now := r.duplicate() if moves.has(key) or wakes.has(key) or grows.has(key) or onces.has(key) else r
+		if onces.has(key):
+			now["once"] = (onces[key] as Run).numbers
 		if wakes.has(key):
 			now["wakes"] = (wakes[key] as Run).numbers["during"]
 		if grows.has(key):
@@ -351,6 +371,18 @@ static func grow(mats: Array, row: Dictionary, copies: InstancedProps.Copies) ->
 	for mat: ShaderMaterial in mats:
 		mat.set_shader_parameter("copy_grows", Vector4(during.x, maxf(during.y, 0.0001), float(n["takes"]), float(n["climbs"])))
 		mat.set_shader_parameter("copy_rise", rise)
+
+
+## Materials [param mats], which draw [param mesh] for the copies of row [param row], told when they come once ([method on_rows]'s
+## `once`; nothing where it has none).
+static func once(mats: Array, row: Dictionary, mesh: AABB) -> void:
+	if not row.get("once") is Dictionary:
+		return
+	var n: Dictionary = row["once"]
+	for mat: ShaderMaterial in mats:
+		mat.set_shader_parameter("copy_once", Vector4(float(n["at"]), maxf(float(n["rises"]), 0.0001), float(n["stays"]),
+			float(n["depth"])))
+		mat.set_shader_parameter("copy_once_goes", Vector2(float(n["drift"]), maxf(mesh.size.y, 0.0001)))
 
 
 ## The bells [param runs] ring in the episode numbered [param seed], each as a [Soundscape]'s `bells` has one: its size, place and

@@ -11,7 +11,8 @@ class_name CirclingPart
 ##
 ## WHERE THE WORLD GOES ON PAST WHAT STANDS ([method DistributedPart.world_reach], a land of many tiles) a camera over it looks
 ## out as well as down, as far as its Looks out says ([method outward]): the roofs under it, the land beyond, the sky; and it
-## never flies into a hill ([method clear_of]). A lane that winds is gone down looking at the lane ahead, round each bend.
+## never flies into a hill ([method clear_of]), nor its eye into anything standing, whatever shot or flight it is in ([method
+## kept_out]). A lane that winds is gone down looking at the lane ahead, round each bend.
 ##
 ## WHERE THE STORY MOVES to other people ([member ShowFeed.story]) the eye takes a turn over their part of the place ([method
 ## Cameras.story_turns], [method at_place]); a story that stays put is seen by the cameras' own turns alone.
@@ -51,6 +52,8 @@ const ENDS := 0.06
 ## (m).
 const LEVEL := -0.07
 const OVER_LAND := 0.18
+## How far the eye keeps from the face of anything standing (m), so the near plane never cuts into it.
+const EYE_ROOM := 0.04
 ## ...and off a ribbon's band, flying from one shot to another (m).
 const OVER_FLOWN := 0.08
 ## ...what stands taken as so much taller than its skyline, whose smoothing rounds a spire's top off.
@@ -747,11 +750,29 @@ static func turned(t: float, list: Array, length: float, seed: int, box: AABB, t
 ## turn's own coming out of it. [param starts] is [method Cameras.turn_starts]' answer where kept, [param far] and [param land] as
 ## [method of_taken] takes them.
 static func seen(t: float, list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width := 2.6,
-		starts: Array = [], far := false, land: Landform = null, knocks := PackedVector4Array(), hard := 1.0) -> Seen:
+		starts: Array = [], far := false, land: Landform = null, knocks := PackedVector4Array(), hard := 1.0,
+		sky: Skyline = null) -> Seen:
 	var out := _seen(t, list, length, seed, box, takes, width, starts, far, land)
 	if not knocks.is_empty() and hard > 0.0:
 		out.shot = Knocked.over(out.shot, t, knocks, hard)
+	out.shot = kept_out(out.shot, sky)
+	if out.away != null:
+		out.away = kept_out(out.away, sky)
 	return out
+
+
+## Shot [param s] with its eye out of whatever stands in [param sky] ([method Skyline.kept_out]), its look moved with it: never
+## through a wall or a sign, whatever way it was going.
+static func kept_out(s: EyeShot, sky: Skyline) -> EyeShot:
+	if sky == null or s == null:
+		return s
+	var to := sky.kept_out(s.eye, EYE_ROOM)
+	if to == s.eye:
+		return s
+	var by := to - s.eye
+	s.eye = to
+	s.at += by
+	return s
 
 
 ## Where the shots of [param takes] snap ([method Knocked.found]) over the whole show, what a fade or black hides left out; the
@@ -806,6 +827,13 @@ static func _seen(t: float, list: Array, length: float, seed: int, box: AABB, ta
 ## eye's height over it, between [constant SHEET_LEAST] and [constant SHEET].
 static func sheet_for(s: EyeShot, floor_y: float) -> float:
 	return clampf((s.eye.y - floor_y) * SHEET_SHARE, SHEET_LEAST, SHEET)
+
+
+# What stands now, as the eye is kept out of it: none on a ribbon, whose band is flown round as it is.
+func _sky_now() -> Skyline:
+	if not _asks_sky.is_valid() or _asks_ribbon.is_valid() and _asks_ribbon.call() != null:
+		return null
+	return _asks_sky.call() as Skyline
 
 
 func took_parts() -> void:
@@ -930,6 +958,111 @@ func _at_scale(list: Array) -> Array:
 	return _staged
 
 
+## What a camera plan is worked from ([method planned]), every answer asked of the other parts taken on this thread first.
+class Asked:
+	var list: Array = []
+	var length := 0.0
+	var seed := 0
+	var story := PackedVector3Array()
+	var places := 0
+	var calm := 0.0
+	var hard := 1.0
+	var box := AABB()
+	var streets: Array = []
+	var width := 2.6
+	var aspect := 1.0
+	var ribbon: Ribbon = null
+	var passes := {}
+	var reach := 0.0
+	var land: Landform = null
+	var flown_land: Landform = null
+	var sky: Skyline = null
+	var kept_out: Skyline = null
+
+
+## A camera plan for the whole show: its turns, each turn taken, where it snaps, and its shots as others ask them ahead.
+class Planned:
+	var list: Array = []
+	var starts: Array = []
+	var length := 0.0
+	var reach := 0.0
+	var land: Landform = null
+	var takes: Array[Taken] = []
+	var knocks := PackedVector4Array()
+	var shown: ShownShots = null
+
+
+## The plan for [param a]: pure but for [member EyeFlight.calm], set as it begins.
+static func planned(a: Asked) -> Planned:
+	var out := Planned.new()
+	var alone := bool(a.passes.get("only", false))
+	var turns := Cameras.story_turns(with_passes(a.list, a.passes, a.ribbon != null), a.length, a.seed,
+		a.story if not alone else PackedVector3Array(), a.places if not alone else 0)
+	out.list = turns.list
+	out.starts = turns.starts
+	out.length = turns.length
+	out.reach = a.reach
+	out.land = a.land
+	out.takes = taken_at(turns, a.places, a.seed, a.box, a.streets, a.width, a.ribbon)
+	EyeFlight.calm = a.calm
+	timed(out.takes, out.starts, out.length)
+	fitted(out.takes, a.ribbon, a.box, out.starts, out.length, a.width, a.reach > 0.0)
+	flown(out.takes, out.starts, a.box, a.width, a.reach > 0.0, a.flown_land, a.sky, a.ribbon != null)
+	out.knocks = knocks_of(out.list, out.length, a.seed, a.box, out.takes, a.width, out.starts, a.reach > 0.0, a.land)
+	if a.length <= 0.0 or a.box.size.length() <= 0.0 or out.starts.is_empty():
+		return out
+	var spans := PackedVector2Array()
+	for i in out.starts.size():
+		spans.append(Vector2(float((out.starts[i] as Array)[0]),
+			float((out.starts[i + 1] as Array)[0]) if i + 1 < out.starts.size() else a.length))
+	var by := out.list
+	var long := out.length
+	var takes := out.takes
+	var starts := out.starts
+	var far := a.reach > 0.0
+	var land := out.land
+	var knocks := out.knocks
+	out.shown = ShownShots.new(spans, func(at: float) -> EyeShot:
+		return CirclingPart.seen(at, by, long, a.seed, a.box, takes, a.width, starts, far, land, knocks, a.hard, a.kept_out).shot,
+		a.aspect)
+	out.shown.fading = func(at: float) -> EyeShot:
+		return CirclingPart.seen(at, by, long, a.seed, a.box, takes, a.width, starts, far, land, PackedVector4Array(), 1.0,
+			a.kept_out).away
+	for i in out.starts.size():
+		out.shown.overs.append(out.takes[int((out.starts[i - 1] as Array)[1])].glide if i > 0 else 0.0)
+		var entry := out.takes[int((out.starts[i] as Array)[1])].entry
+		if entry.has("flown"):
+			out.shown.beside.append((entry["flown"] as Dictionary).merged({"span": spans[i], "settled": out.shown.settled(i)}))
+	for i in range(1, out.starts.size()):
+		var going := out.takes[int((out.starts[i - 1] as Array)[1])]
+		if going.change != Change.FLY or going.glide <= 0.0:
+			out.shown.cuts.append(spans[i].x + (going.glide * 0.5 if going.change == Change.BLACK else 0.0))
+	return out
+
+
+var _plan_task := -1
+var _plan_box: Array = []            # what the worker made, handed back
+var _plan_next: Asked = null         # asked again while one was being made
+
+
+func _plan_begun(a: Asked) -> void:
+	var box: Array = []
+	_plan_box = box
+	_plan_task = WorkerThreadPool.add_task(func() -> void: box.append(CirclingPart.planned(a)), true, "the camera's plan")
+
+
+# The plan [param p] taken as the one the frame follows.
+func _took(p: Planned) -> void:
+	_list = p.list
+	_starts = p.starts
+	_length = p.length
+	_reach = p.reach
+	_land = p.land
+	_takes = p.takes
+	_knocks = p.knocks
+	_shown = p.shown
+
+
 func after_advance(_delta: float) -> void:
 	# a show stopped lets go of its sheets and its changes' overlay ([method release]) and the format lives on to play again
 	if _over == null and format.stage != null:
@@ -952,56 +1085,49 @@ func after_advance(_delta: float) -> void:
 	if changed:
 		_starts_of = of
 		_streets_of = [streets, box]
+		# the whole show's shots, flights and snaps worked from what is asked now: seconds for a wide city, so a worker's while
+		# the show plays (the frame that waited would starve the sound), at once for a render
 		var ribbon := _asks_ribbon.call() as Ribbon if _asks_ribbon.is_valid() else null
-		var passes: Dictionary = _asks_passes.call() if _asks_passes.is_valid() else {}
-		var alone := bool(passes.get("only", false))
-		var turns := Cameras.story_turns(with_passes(list, passes, ribbon != null), length, _seed,
-			story if not alone else PackedVector3Array(), places if not alone else 0)
-		_list = turns.list
-		_starts = turns.starts
-		_length = turns.length
-		_reach = float(_asks_reach.call()) if _asks_reach.is_valid() else 0.0
-		_land = _asks_land.call() as Landform if _asks_land.is_valid() and _reach > 0.0 else null
-		_takes = taken_at(turns, places, _seed, box, streets, _width, ribbon)
-		EyeFlight.calm = calm
-		timed(_takes, _starts, _length)
-		fitted(_takes, ribbon, box, _starts, _length, _width, _reach > 0.0)
-		flown(_takes, _starts, box, _width, _reach > 0.0, _land if _land != null or not _asks_land.is_valid()
-			else _asks_land.call() as Landform, _asks_sky.call() as Skyline if _asks_sky.is_valid() else null,
-			ribbon != null)
-		_knocks = knocks_of(_list, _length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land)
-		_shown = null
-		if length > 0.0 and box.size.length() > 0.0 and not _starts.is_empty():
-			var spans := PackedVector2Array()
-			for i in _starts.size():
-				spans.append(Vector2(float((_starts[i] as Array)[0]),
-					float((_starts[i + 1] as Array)[0]) if i + 1 < _starts.size() else length))
-			# (holding what it is asked of and never this part: a worker may ask it, [SmallAgentsPart])
-			var by := _list
-			var long := _length
-			var drawn := _seed
-			var takes := _takes
-			var wide := _width
-			var starts := _starts
-			var far := _reach > 0.0
-			var land := _land
-			var knocks := _knocks
-			_shown = ShownShots.new(spans, func(at: float) -> EyeShot:
-				return CirclingPart.seen(at, by, long, drawn, box, takes, wide, starts, far, land, knocks, hard).shot, _aspect)
-			_shown.fading = func(at: float) -> EyeShot:
-				return CirclingPart.seen(at, by, long, drawn, box, takes, wide, starts, far, land).away
-			for i in _starts.size():
-				_shown.overs.append(_takes[int((_starts[i - 1] as Array)[1])].glide if i > 0 else 0.0)
-				var entry := _takes[int((_starts[i] as Array)[1])].entry
-				if entry.has("flown"):
-					_shown.beside.append((entry["flown"] as Dictionary).merged({"span": spans[i], "settled": _shown.settled(i)}))
-			for i in range(1, _starts.size()):
-				var going := _takes[int((_starts[i - 1] as Array)[1])]
-				if going.change != Change.FLY or going.glide <= 0.0:
-					_shown.cuts.append(spans[i].x + (going.glide * 0.5 if going.change == Change.BLACK else 0.0))
+		var asked := Asked.new()
+		asked.list = list
+		asked.length = length
+		asked.seed = _seed
+		asked.story = story
+		asked.places = places
+		asked.calm = calm
+		asked.hard = hard
+		asked.box = box
+		asked.streets = streets
+		asked.width = _width
+		asked.aspect = _aspect
+		asked.ribbon = ribbon
+		asked.passes = _asks_passes.call() if _asks_passes.is_valid() else {}
+		asked.reach = float(_asks_reach.call()) if _asks_reach.is_valid() else 0.0
+		asked.land = _asks_land.call() as Landform if _asks_land.is_valid() and asked.reach > 0.0 else null
+		asked.flown_land = asked.land if asked.land != null or not _asks_land.is_valid() else _asks_land.call() as Landform
+		asked.sky = _asks_sky.call() as Skyline if _asks_sky.is_valid() else null
+		asked.kept_out = _sky_now()
+		if ShowFeed.render_waits() or not is_inside_tree():
+			_took(planned(asked))
+		elif _plan_task >= 0:
+			_plan_next = asked
+		else:
+			_plan_begun(asked)
+	if _plan_task >= 0 and WorkerThreadPool.is_task_completed(_plan_task):
+		WorkerThreadPool.wait_for_task_completion(_plan_task)
+		_plan_task = -1
+		var got: Planned = _plan_box[0] if not _plan_box.is_empty() else null
+		_plan_box = []
+		if got != null:
+			_took(got)
+		if _plan_next != null:
+			var next := _plan_next
+			_plan_next = null
+			_plan_begun(next)
 	var v: Seen = null
 	if not _starts.is_empty():
-		v = seen(format.whole_now(), _list, _length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land, _knocks, hard)
+		v = seen(format.whole_now(), _list, _length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land, _knocks, hard,
+			_sky_now())
 	else:
 		v = Seen.new()
 		v.shot = shot(format.whole_now(), _force.entry(format.feed.cameras if format.feed != null else [], format.key, _sort),

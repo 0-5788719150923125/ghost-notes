@@ -944,7 +944,8 @@ func _show_row(section: PipelineSection, it: PipelineRow, walking_now: bool) -> 
 	var lock_b: Variant = r.get("lock")
 	if lock_b is Button:
 		(lock_b as Button).icon = Icons.padlock(it.locked)
-		(lock_b as Button).disabled = walking_now
+		# (unlocked while Generate walks too: it is made when the walk comes to it, or by the next Generate)
+		(lock_b as Button).disabled = walking_now and not it.locked
 		(lock_b as Button).tooltip_text = ("Kept: Generate passes this by, even once what it was made from has changed. "
 			+ ("Its ⟳ still makes it again. " if not it.again.is_empty() else "")
 			+ "Press to let Generate make it again when it goes stale." if it.locked

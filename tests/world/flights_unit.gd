@@ -591,6 +591,20 @@ func _before_eye() -> void:
 	var walls := Skyline.of(PackedVector3Array([Vector3(40, 0, -20)]), PackedVector3Array([Vector3(80, 30, 20)]),
 		AABB(Vector3(40, 0, -20), Vector3(40, 30, 40)), 0.0)
 	_ok(Flights.before_eye(alone, fliers, shots, SEED, 170.0, walls).size() == alone.size(), "never through what stands")
+	# an eye just over a city's roofs looking down into it: every crossing as drawn dips under them
+	var roofs := Skyline.of(PackedVector3Array([Vector3(0, 0, 0)]), PackedVector3Array([Vector3(200, 10, 200)]),
+		AABB(Vector3(0, 0, 0), Vector3(200, 10, 200)), 0.0)
+	var low := func(_t: float) -> EyeShot: return EyeShot.of(Vector3(100.0, 10.5, 100.0), Vector3(100.0, 9.5, 101.0), 38.0)
+	var over_roofs := ShownShots.new(PackedVector2Array([Vector2(0.0, 170.0)]), low, 9.0 / 16.0)
+	var r := RandomNumberGenerator.new()
+	r.seed = SEED
+	var any := false
+	for _n in Flights.SHOWN_TRIES:
+		any = any or Flights._crossing(over_roofs, Vector2(Flights.SOONEST, 170.0), f, 0, r, roofs) != null
+	var seen_once := Flights.before_eye([] as Array[Flights.Appearance], fliers, over_roofs, SEED, 170.0, roofs)
+	_ok(not any and seen_once.any(func(a: Flights.Appearance) -> bool: return a.routine == "cross"),
+		"every flier listed crosses the frame once at least, lifted over the roofs where it would dip under them (control: "
+		+ "no crossing as drawn is clear of them)")
 	# a world bent onto a band: the same crossings, none of them through it
 	var band := Ribbon.of({"width": 440.0, "thick": 14.0, "wall": 54.0,
 		"ahead": [{"length": 2600.0, "bend": 330.0, "aside": 500.0}],

@@ -13,6 +13,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a name where an address says none: its file's, else its site's.
 ## - nothing is fetched in a read-only process, and a fetch of no address says why (control: neither begins a fetch); a stream
 ##   not kept has no words and none are heard for it.
+## - a site's captions are its words: each word at its event's start plus its offset, ending where the next begins or its event
+##   ends, blank segments left out; yt-dlp is asked for them beside the sound (control: words that are no captions give none).
 
 
 func _init() -> void:
@@ -21,6 +23,7 @@ func _init() -> void:
 	_asked()
 	_titled()
 	_refused()
+	_captioned()
 	print("media_feed_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -56,7 +59,7 @@ func _asked() -> void:
 	_ok(not MediaFeed.decode_args("/music/a.flac", "/x/k.part.wav").has("-reconnect"), "control: a file, no reconnecting")
 	var page := MediaFeed.page_args("https://youtu.be/HT8ZEPVXSsE", "/x/k", "deno:/env/bin/deno")
 	_ok(page[page.find("-f") + 1] == "bestaudio/best" and page.has("--no-playlist") and page.has("--write-info-json")
-		and page[page.find("-o") + 1] == "/x/k.src.%(ext)s" and page[page.size() - 1] == "https://youtu.be/HT8ZEPVXSsE",
+		and page[page.rfind("-o") + 1] == "/x/k.src.%(ext)s" and page[page.size() - 1] == "https://youtu.be/HT8ZEPVXSsE",
 		"yt-dlp is asked for the page's best sound, one video, what it says of it beside it")
 	_ok(page[page.find("--js-runtimes") + 1] == "deno:/env/bin/deno", "with the runtime that answers a site's challenges")
 	_ok(not MediaFeed.page_args("https://a.example/v", "/x/k").has("--js-runtimes"), "control: none, no runtime asked")
@@ -85,3 +88,18 @@ func _refused() -> void:
 	_ok(MediaFeed.words_of("https://youtu.be/HT8ZEPVXSsE") == "" and MediaFeed.hear("https://youtu.be/HT8ZEPVXSsE") == "waiting",
 		"a stream not kept has no words, and none are heard for it")
 	MediaFeed.root = was
+
+
+func _captioned() -> void:
+	var events := {"events": [{"tStartMs": 1000, "dDurationMs": 2000, "segs": [{"utf8": "Hello"},
+		{"utf8": " there", "tOffsetMs": 400}]}, {"tStartMs": 3000, "dDurationMs": 10, "segs": [{"utf8": "\n"}]},
+		{"tStartMs": 5000, "dDurationMs": 1000, "segs": [{"utf8": "again"}]}]}
+	var w := MediaFeed.caption_words_of(JSON.stringify(events))
+	_ok(w.size() == 3, "three words, the blank left out (%d)" % w.size())
+	if w.size() == 3:
+		_ok(is_equal_approx(float(w[0]["t0"]), 1.0) and is_equal_approx(float(w[0]["t1"]), 1.4),
+			"a word ends where the next begins")
+		_ok(is_equal_approx(float(w[1]["t1"]), 3.0) and String(w[1]["text"]) == "there", "the last ends with its event")
+		_ok(is_equal_approx(float(w[2]["t0"]), 5.0), "another event's word at its start")
+	_ok(MediaFeed.caption_words_of("not captions").is_empty(), "control: words that are no captions give none")
+	_ok(" ".join(MediaFeed.page_args("https://youtu.be/x", "/s/k")).contains("--write-auto-subs"), "captions asked beside it")

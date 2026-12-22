@@ -127,6 +127,11 @@ const INK_ROWS := {
 	"ink": {"type": "choice", "label": "Ink", "default": "black",
 		"blurb": "The pen this voice writes in, in the Notebook: a color per speaker tells the voices apart on the page without naming them. Black unless set. Saved on the voice as `ink:` - a hex color written there works too."},
 }
+## The actor, on the card: whose own recordings say this voice's lines ([SampledTake]), an actor of the Dex's banks.
+const ACTOR_ROWS := {
+	"actor": {"type": "choice", "label": "Actor", "default": "",
+		"blurb": "Someone whose own recordings say this voice's lines: each line of the script is found among what they said, so write their lines from their bank (the Dex, Voices). None for the voice itself. Saved on the voice as `actor:`."},
+}
 var voice_pick: OptionButton
 var _test: Button
 ## The rows above the tabs ([constant CAST_ROWS]) of a new cast.
@@ -316,6 +321,7 @@ func build_voice(box: VBoxContainer) -> void:
 	sound.add_child(ReaderBrowser._heading("Delivery"))
 	_build_sound(sound)
 	_build_ink_row(_editor)
+	_build_actor_row(_editor)
 	_rename = Button.new()
 	_rename.text = "Rename…"
 	_rename.focus_mode = Control.FOCUS_NONE
@@ -488,6 +494,15 @@ func _build_ink_row(box: VBoxContainer) -> void:
 		"labels": labels})})
 		# Only where the format inks a voice's words (the Notebook's `ink`); a Letter is written in its pens' inks.
 	(panel._format_rows.get_or_add("ink", []) as Array).append(ink)
+
+
+func _build_actor_row(box: VBoxContainer) -> void:
+	var names: Array = [""]
+	var labels := {"": "None"}
+	for n: Variant in SampleBank.shelf.names():
+		names.append(String(n))
+		labels[String(n)] = String(n)
+	_slot_form(box, {"actor": (ACTOR_ROWS["actor"] as Dictionary).merged({"options": names, "labels": labels})})
 
 
 ## The script is being typed: the tabs follow it once the typing pauses.

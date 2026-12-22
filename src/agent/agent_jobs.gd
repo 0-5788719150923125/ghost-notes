@@ -28,9 +28,9 @@ class_name AgentJobs
 ## subprocess end. Nothing starts on its own (a person pressed something), and a read-only process (a
 ## render, a probe) refuses every submission, so a render never spends the author's quota.
 
-## How many runs of each kind at once. Each mostly waits on a network round trip, but more than a couple
-## is a burst against the author's quota.
-const LIMITS := {"text": 2, "image": 8, "aside": 4}
+## How many runs of each kind at once. Each mostly waits on a network round trip; what depends on another waits for it in its
+## own queue (a lane, a step's needs), so these are only the burst against the author's quota.
+const LIMITS := {"text": 6, "image": 8, "aside": 4}
 ## A job another job is waiting on ([method answers]: a player asked what they do while the game master's job
 ## runs) takes a `slot` of its own, so a parent waiting on its children does not hold the place they would
 ## start in.

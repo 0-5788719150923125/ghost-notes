@@ -184,7 +184,7 @@ func _ask(step: String, p: Dictionary, tier: String, extra: Dictionary = {}) -> 
 		return
 	var job := {"kind": "text", "backend": String(show.spec.get("writer", "claude")),
 		"tier": tier, "dir": show.made.job_dir(step), "system": with_direction(String(p["system"]), step),
-		"prompt": _with_unkept(step, _with_asked(step, String(p["prompt"]))), "images": p.get("images", []),
+		"prompt": _with_unkept(step, _with_asked(step, _with_standing(step, String(p["prompt"])))), "images": p.get("images", []),
 			"label": show._job_label(step),
 		"model": String(show.spec.get("writer_model", "")), "effort": String(show.spec.get("writer_effort", ""))}
 	job.merge(extra, true)
@@ -397,6 +397,22 @@ func _resume_tools(step: String) -> Object:
 ## [param system] (an agent's system prompt) with what every agent of the show is told after it ([method Pipeline.with_after]).
 func with_direction(system: String, step := "") -> String:
 	return show.made.pipeline.with_after(show.made, system, step) if show.made.pipeline != null else system
+
+
+## [param prompt] for [param step], where it is brought up to date ([method KeptSteps.updates]): with it as it stands, a hand's
+## changes in it, and what it is made from that changed since, so its agent changes only what those need.
+func _with_standing(step: String, prompt: String) -> String:
+	if not show.made.updates(step):
+		return prompt
+	var changed := PackedStringArray()
+	var was: Dictionary = DataPath.record(show.made.record(step).get("from"))
+	var now := show.made.made_from(step)
+	for need: Variant in now:
+		if String(was.get(need, "")) != String(now[need]):
+			changed.append(String(show.made.pipeline.row(show.made, String(need)).get("label", need)) if show.made.pipeline != null
+				else String(need))
+	return prompt + "\n\n" + Rules.say("agents/episode.standing", {"standing":
+		FileAccess.get_file_as_string(show.made.file_of(step)), "changed": ", ".join(changed)})
 
 
 ## [param prompt] for [param step], with the author's note where it was asked again with one ([member asked]).

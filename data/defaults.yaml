@@ -38,6 +38,7 @@ blocks:
     turn: 1.0
     voices:
       *:
+        actor: ""
         ambience: 0.0
         arc: 0.4
         blend: ""

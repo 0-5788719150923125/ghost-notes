@@ -68,16 +68,17 @@ func _within() -> void:
 	_ok(limit.call(OS.get_process_id()) != limit.call(pid), "THE CONTROL: this one is not")
 	OS.kill(pid)
 	# (started as a program is, never through a shell of OS.execute's own, which would read the words first)
-	var to := OS.get_cache_dir().path_join("ghost_background_check_%d" % OS.get_process_id())
+	var to := ProjectSettings.globalize_path("user://ghost_background_check_%d" % OS.get_process_id())
 	var own := Background.within(PackedStringArray(["sh", "-c", "echo \"$$ $HOME\" > \"$1\"", "sh", to]))
 	var said_by := OS.create_process(own[0], own.slice(1))
 	var t0 := Time.get_ticks_msec()
 	while OS.is_process_running(said_by) and Time.get_ticks_msec() - t0 < 5000:
 		await create_timer(0.1).timeout
 	var said := FileAccess.get_file_as_string(to).strip_edges()
-	DirAccess.remove_absolute(to)
+	var gone := Files.remove(to)
 	_ok(said.get_slice(" ", 0) == str(said_by) and said.ends_with(OS.get_environment("HOME")),
 		"its words are passed as they are, a shell's \"$$\" its own number (%s of %d)" % [said, said_by])
+	_ok(gone.is_empty(), "...and what it wrote is taken away (%s)" % gone)
 
 
 func _stat(pid: int) -> PackedStringArray:

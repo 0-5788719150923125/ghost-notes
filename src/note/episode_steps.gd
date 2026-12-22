@@ -110,6 +110,8 @@ func step_row(key: String, r: PipelineRow) -> void:
 	if not words:
 		r.again = Rules.job("agents/episode", "wordless", {"again": r.again})
 	r.open = words and not step.busy(feed)
+	# (made from the words alone, it is asked for while Generate walks: its job waits its turn in the queue)
+	r.queueable = true
 
 
 func step_redo(key: String) -> void:

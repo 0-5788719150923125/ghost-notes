@@ -377,6 +377,14 @@ func _stands(step: String, r: PipelineRow) -> void:
 		r.wraps = true
 	r.lockable = episode.has(step)
 	r.locked = episode.kept(step)
+	# (older than what it is made from, and left so: why, and what Generate does with it)
+	if r.state == "stale" and r.said.is_empty():
+		if r.locked:
+			r.said = Rules.job("agents/episode", "locked_stale")
+		elif episode.changed_by_hand(step):
+			r.said = Rules.job("agents/episode", "hand_stale") if bool(pipeline.said(step, "local", false)) \
+				else Rules.job("agents/episode", "updates")
+		r.wraps = not r.said.is_empty()
 	r.lock = func(on: bool) -> void:
 		var err := episode.set_kept(step, on)
 		if not err.is_empty():
@@ -386,6 +394,12 @@ func _stands(step: String, r: PipelineRow) -> void:
 	if by_hand or not row.has("again"):
 		return
 	r.again = Rules.job(String(row["rules"]), String(row["again"]), {"made": episode.has(step)})
+	# (a hand changed it and what it is made from changed since: its ⟳ brings it up to date, keeping the hand's changes)
+	if episode.updates(step):
+		r.again = Rules.job("agents/episode", "update")
+	# (a step that is made again always says so, its own words or these)
+	if r.again.strip_edges().is_empty():
+		r.again = Rules.job("agents/episode", "again_any", {"name": named(step)})
 	# (a request may wait for what is queued already; an active or queued step takes only one)
 	var ready := producer.can_queue(step)
 	r.queueable = true

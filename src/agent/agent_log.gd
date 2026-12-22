@@ -63,6 +63,8 @@ var steps: Array[Step] = []
 var doing := "Starting"
 var since := 0
 var raw := ""
+## What it has changed so far, counted where it lands ([AgentTally]).
+var tally := AgentTally.new()
 var _began := 0                      # when this run began (Unix seconds), 0 before its first event
 var _open := 0                       # what it called and has not been answered
 var _from := 0                       # the first step of this run
@@ -110,6 +112,7 @@ func read(key: String, evt: Dictionary) -> bool:
 	if _began == 0:
 		_began = at
 	var said := false
+	tally.read(key, evt)
 	for s: Dictionary in AssistantBackends.steps(key, evt):
 		var aside := bool(s.get("aside", false))
 		match String(s["kind"]):

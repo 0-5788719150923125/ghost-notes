@@ -57,6 +57,16 @@ var _blocks := {}             # the note's blocks, as it opened
 var _attached: Array = []     # the components it has (Components.attached_of)
 var _cards := {}              # block key -> a card with capture() / apply()
 var _things := Things.new()   # what the note sets of its own facets, shared by the cards that show them
+var _writer_ready := false
+
+
+## The tools an agent working on this note from outside it is served ([AgentTools]): every card's things, set as a card's
+## control sets them ([ThingsTools]). Null before the note is open.
+func agent_tools() -> Object:
+	if not _writer_ready:
+		return null
+	return Asking.ask("tools", ["things", {"text": null, "store": _things,
+		"shown": func() -> Array: return FacetCard.shown_in(_cards)}])
 var _sound: SoundCard
 # the Cartoon card, by what it answers (its class named here would compile it with every note)
 var _cartoon: Object = null
@@ -112,6 +122,7 @@ func _ready() -> void:
 			"shown": func() -> Array: return FacetCard.shown_in(_cards)}])
 	_writer.bind_note()
 	_writer.doc.moved.connect(_on_note_moved)
+	_writer_ready = true
 	script_card.add_child(_writer)
 	await _spread.breath()
 	#...and what is kept of the note ([NoteKept]): its cache and every state to go back to

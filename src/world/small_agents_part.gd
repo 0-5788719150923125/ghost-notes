@@ -14,7 +14,8 @@ class_name SmallAgentsPart
 ## Over the box what stands fills (`stood_box`, [DistributedPart]); before anything stands, over a city [constant Flights.WIDTH]
 ## wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no
 ## clouds): there they play up in it. Where the show's shots are known ahead (`shown_shots`), now and then one crosses the frame
-## itself ([method Flights.before_eye]). An appearance that would not be gone before the show ends is never flown.
+## itself ([method Flights.before_eye]), every one listed at least once. An appearance that would not be gone before the show ends
+## is never flown.
 ##
 ## Test: tests/world/small_agent_unit.gd, tests/world/flights_unit.gd, tests/world/small_life_check.gd (drawn).
 

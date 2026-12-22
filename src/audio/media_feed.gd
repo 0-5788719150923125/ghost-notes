@@ -13,9 +13,9 @@ class_name MediaFeed
 ## built first where a page needs it and it is not ([Provision], [constant ENV]). [method look] moves a fetch along and says where
 ## it is - whoever shows one asks it as they draw; a fetch that failed says why until it is asked again.
 ##
-## ITS WORDS ARE HEARD ONCE IT IS KEPT ([method hear]): Whisper (hosts/speech/transcribe.py, in [constant HEAR_ENV]) writes each
-## word and its time, in the stream's own seconds, beside its sound (`<key>.words.json`, [method words_of]), for subtitles to
-## show.
+## ITS WORDS ARE HEARD ONCE IT IS KEPT ([method hear]): the site's own captions where it has them (fetched with its sound, read on
+## a worker), else Whisper (hosts/speech/transcribe.py, in [constant HEAR_ENV]), each word and its time, in the stream's own
+## seconds, beside its sound (`<key>.words.json`, [method words_of]), for subtitles and an actor's bank ([SampleBank]).
 ##
 ## ITS PICTURE IS KEPT THE SAME WAY, ASKED FOR AS A FILM ([param film] in [method fetch] and [method look]): the whole video as
 ## one file ([method film_of]), no larger than [constant FILM_LINES] on its short side, as the site has it - nothing is encoded
@@ -35,6 +35,8 @@ const LIVE_MOST := 600.0
 const FILM := "_film"
 ## The environment yt-dlp runs in, and its folder (as [Deps] keeps it).
 const ENV := "ytdlp_venv"
+## The captions fetched beside a page's sound: its own English, else the site's made ones.
+const CAPTION_LANGS := "en,en-orig,en.*"
 const ENV_DIR := "user://ytdlp_venv"
 ## The ends of an address that name media itself, read by ffmpeg with no page between; and the schemes of a stream.
 const MEDIA := ["mp3", "ogg", "oga", "opus", "aac", "m4a", "wav", "flac", "m3u8", "m3u", "pls", "mpd", "webm", "mp4", "mkv",
@@ -146,6 +148,9 @@ static func page_args(address: String, stem: String, runtime := "", ffmpeg := ""
 			ffmpeg, "--downloader-args", "ffmpeg_o:-t %d" % int(LIVE_MOST)]))
 	if not runtime.is_empty():
 		args.append_array(PackedStringArray(["--js-runtimes", runtime]))
+	# (its captions, where the site has them, beside it: the words heard without Whisper, [method hear])
+	args.append_array(PackedStringArray(["--write-subs", "--write-auto-subs", "--sub-langs", CAPTION_LANGS, "--sub-format",
+		"json3", "-o", "subtitle:" + stem + ".captions.%(ext)s"]))
 	args.append_array(PackedStringArray(["-o", stem + ".src.%(ext)s", address.strip_edges()]))
 	return args
 
@@ -345,6 +350,19 @@ static func hear(address: String) -> String:
 	if sound.is_empty() or Settings.is_read_only():
 		return "waiting"
 	var job: Dictionary = _hearing.get(address, {})
+	# a site's own captions are its words: read on a worker, Whisper never started
+	if job.has("task"):
+		if not WorkerThreadPool.is_task_completed(int(job["task"])):
+			return "hearing"
+		WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+		_hearing.erase(address)
+		return "" if not words_of(address).is_empty() else "failed: its captions hold no words"
+	var captions := captions_of(address)
+	if not captions.is_empty():
+		var out := folder().path_join(key_of(address) + ".words.json")
+		_hearing[address] = {"task": WorkerThreadPool.add_task(func() -> void: _caption_words(captions, out),
+			false, "a stream's captions")}
+		return "hearing"
 	if job.has("pid"):
 		if Subprocess.alive(int(job["pid"])):
 			return "hearing"
@@ -375,6 +393,46 @@ static func hear(address: String) -> String:
 		return "failed: Whisper could not be started"
 	_hearing[address] = {"pid": pid, "log": log}
 	return "hearing"
+
+
+## The captions kept beside [param address]'s sound (its own before a site's made ones), "" for none.
+static func captions_of(address: String) -> String:
+	var key := key_of(address)
+	var found := ""
+	for f in DirAccess.get_files_at(folder()):
+		if f.begins_with(key + ".captions.") and f.ends_with(".json3") and (found.is_empty() or not f.contains("-orig")):
+			found = folder().path_join(f)
+	return found
+
+
+## The words of a site's captions (json3: events, each with segments offset from its start) as Whisper's are kept:
+## `{words: [{text, t0, t1}], seconds}`, each word ending where the next begins or its event ends.
+static func caption_words_of(text: String) -> Array[Dictionary]:
+	var d: Variant = JSON.parse_string(text)
+	var words: Array[Dictionary] = []
+	if not d is Dictionary:
+		return words
+	for e: Variant in ((d as Dictionary).get("events", []) as Array):
+		if not e is Dictionary or not (e as Dictionary).has("segs"):
+			continue
+		var ev := e as Dictionary
+		var at := float(ev.get("tStartMs", 0.0)) / 1000.0
+		var ends := at + float(ev.get("dDurationMs", 0.0)) / 1000.0
+		for g: Variant in (ev["segs"] as Array):
+			var w := String((g as Dictionary).get("utf8", "")).strip_edges()
+			if w.is_empty():
+				continue
+			var t0 := at + float((g as Dictionary).get("tOffsetMs", 0.0)) / 1000.0
+			if not words.is_empty() and float(words[-1]["t1"]) > t0:
+				words[-1]["t1"] = maxf(t0, float(words[-1]["t0"]))
+			words.append({"text": w, "t0": t0, "t1": maxf(ends, t0)})
+	return words
+
+
+static func _caption_words(from: String, to: String) -> void:
+	var words := caption_words_of(FileAccess.get_file_as_string(from))
+	if not words.is_empty():
+		Files.write_json(to, {"words": words, "seconds": float(words[-1]["t1"])})
 
 
 static func title_of(address: String) -> String:
