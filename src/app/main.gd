@@ -30,6 +30,10 @@ const MASK_EDITOR := "res://src/masking/mask_editor.gd"
 const EPISODE := "res://src/note/episode.gd"
 const NOTE_AGENTS := "res://src/agent/note_agents.gd"
 const THING_LIBRARY := "res://src/world/thing_library.gd"
+const CITY_STAGES := "res://src/world/city_stages.gd"
+const NOTE_CARDS := "res://src/ui/note_cards.gd"
+## An audit run's recorder, by its path: named, it and all it names would be compiled before the home screen.
+const RENDER_AUDIT := "res://src/export/render_audit.gd"
 const CARTOON_TOOL := "res://src/agent/cartoon_tool.gd"
 const POSE_TOOL := "res://src/world/pose_tool.gd"
 const NOTE_SKETCHES := "res://src/format/sketches.gd"
@@ -97,7 +101,8 @@ var _clock_frames := 0
 var _draw_watch := RenderWatch.new()
 var _fault_file := ""
 # an audit run's, which records nothing ([RenderAudit], `--audit-run`); null in an export
-var _render_audit: RenderAudit = null
+var _render_audit: RefCounted = null    # a RenderAudit, by its path ([constant RENDER_AUDIT])
+var _audit_parted := false              # ...which has parted from the run it was kept beside
 
 func _ready() -> void:
 	# the stage process of another Ghost Notes: what plays the note, and none of the window ([StageMain], named by path)
@@ -284,15 +289,17 @@ func _ready() -> void:
 			return
 		Spectrum.song_finished.connect(func() -> void:
 			if _render_audit != null:
-				_render_audit.finish()
+				_render_audit.call(&"finish")
 			get_tree().quit())
 		_begin_session()
 		if _audit_run:
-			_render_audit = RenderAudit.new(_format, _arg_value(args, "--audit-file"), func() -> float: return Spectrum.current.time)
-			_render_audit.length = Spectrum.song_length()
+			_render_audit = (load(RENDER_AUDIT) as GDScript).new(_format, _arg_value(args, "--audit-file"),
+				func() -> float: return Spectrum.current.time)
+			_render_audit.set(&"length", Spectrum.song_length())
 			if not _arg_value(args, "--audit-onto").is_empty():
-				_render_audit.onto(_arg_value(args, "--audit-onto"), float(_arg_value(args, "--audit-from")))
-			_render_audit.watch(self)
+				_render_audit.call(&"onto", _arg_value(args, "--audit-onto"), float(_arg_value(args, "--audit-from")))
+			_render_audit.connect(&"parted_now", func() -> void: _audit_parted = true)
+			_render_audit.call(&"watch", self)
 		#`--from <seconds>`: render only a stretch from there (Stitch puts it back into the earlier export)
 		var from := float(_arg_value(args, "--from")) if not _arg_value(args, "--from").is_empty() else 0.0
 		if from > 0.0 and Spectrum.has_audio():
@@ -488,13 +495,17 @@ func _make_ahead() -> void:
 		((load(THING_LIBRARY) as GDScript).get(&"shelf") as Library).entries(), false, "the props kept"))
 	while not ScriptsAhead.idle():
 		await get_tree().process_frame
-	Workers.release(WorkerThreadPool.add_task(CityStages.hold, false, "the code a city is built by"))
+	# (by its path: named, it and all it names would be compiled before the home screen)
+	Workers.release(WorkerThreadPool.add_task(func() -> void: (load(CITY_STAGES) as GDScript).call(&"hold"), false,
+		"the code a city is built by"))
 
 
 ## What any note's panel is made of, by path: the workspaces, every card and what a card holds by name.
 func _panel_scripts() -> Array[String]:
 	var out: Array[String] = [NOTE_PANEL, READING_PANEL]
-	out.append_array(NoteCards.scripts())
+	# (by its path: named, the cards and all they name would be compiled before the home screen)
+	for s: Variant in (load(NOTE_CARDS) as GDScript).call(&"scripts"):
+		out.append(String(s))
 	out.append_array(Facets.PANELS.values())
 	return out
 
@@ -1036,7 +1047,7 @@ func _stop_export(why: String) -> void:
 	if not _fault_file.is_empty():
 		Files.write_text(_fault_file, why)
 	if _render_audit != null:
-		_render_audit.finish()
+		_render_audit.call(&"finish")
 	get_tree().quit(3)
 
 
@@ -1171,11 +1182,11 @@ func _process(delta: float) -> void:
 	if _until > 0.0 and Spectrum.current.time >= _until:
 		print("ghost: --until %.1fs reached" % _until)
 		if _render_audit != null:
-			_render_audit.finish()
+			_render_audit.call(&"finish")
 		get_tree().quit()
 		return
 	if _audit_run:
-		if _render_audit != null and _render_audit.parted:
+		if _audit_parted:
 			get_tree().quit()
 		return
 	if _export_mode:

@@ -22,6 +22,8 @@ class_name AgentsAtWork
 ## Test: tests/agent/agents_at_work_unit.gd.
 
 ## The colors a state is said in.
+## The figure library, by its path: named, it and the worlds it names would be compiled before the home screen.
+const FIGURE_LIBRARY := "res://src/world/figure_library.gd"
 const WORKING := Color(0.3, 1.0, 0.85)
 const WAITING := Color(0.7, 0.55, 1.0)
 const DONE := Color(0.55, 1.0, 0.45)
@@ -152,7 +154,7 @@ func look() -> void:
 		var jobs: Array[AgentJobs.Job] = by[role]
 		_fresh[role] = not jobs.is_empty() and jobs[0].ended > 0 and now - jobs[0].ended < FRESH_S
 		tell(role, standing(jobs), line_of(jobs, now))
-		var offered := not jobs.is_empty() or role != "animator" or FigureLibrary.offered()
+		var offered := not jobs.is_empty() or role != "animator" or bool((load(FIGURE_LIBRARY) as GDScript).call(&"offered"))
 		if (_ribs[role] as Control).visible != offered:
 			(_ribs[role] as Control).visible = offered
 			_frame()

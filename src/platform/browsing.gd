@@ -97,4 +97,4 @@ static func holder(dir: String) -> int:
 			if words[i] == 0:
 				words[i] = 32                  # its words are parted by zeros, which would end the text
 		return pid if words.get_string_from_utf8().contains(dir) else 0
-	return pid if OS.execute("kill", ["-0", str(pid)]) == 0 else 0
+	return pid if OS.is_process_running(pid) else 0

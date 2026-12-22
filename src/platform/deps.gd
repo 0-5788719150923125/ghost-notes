@@ -527,6 +527,20 @@ const TOOLS := [
 		"site": "https://www.chromium.org/getting-involved/download-chromium/",
 	},
 	{
+		"key": "nvidia_smi",
+		"name": "nvidia-smi",
+		"bins": ["nvidia-smi"],
+		"no_version": true,
+		"tier": TIER_EXTRA,
+		"platforms": ["linux"],
+		"used_for": "Telling how much memory an NVIDIA graphics card has free, so a second Ghost Notes open beside the first takes "
+			+ "only its share. Part of NVIDIA's driver; without it the card is taken to have room.",
+		"install": {
+			"linux": "comes with NVIDIA's proprietary driver (nvidia-utils)",
+		},
+		"site": "https://developer.nvidia.com/system-management-interface",
+	},
+	{
 		"key": "curl",
 		"name": "curl",
 		"bins": ["curl"],

@@ -1631,12 +1631,14 @@ func _repair_avi_sizes(path: String) -> void:
 ## formant synthesizer's rate if the file cannot be read.
 static func _wav_rate(path: String) -> int:
 	var f := FileAccess.open(path, FileAccess.READ)
+	# (the voice by its path: named, it and all it names would be compiled before the home screen)
+	var synth := int((load("res://src/voice/voice.gd") as GDScript).get_script_constant_map()["SR"])
 	if f == null or f.get_length() < 44:
-		return Voice.SR
+		return synth
 	f.seek(24)
 	var rate := f.get_32()
 	f.close()
-	return rate if rate > 0 else Voice.SR
+	return rate if rate > 0 else synth
 
 
 ## How long the PCM WAV at [param path] plays (seconds; 0 when unreadable) - [method _wav_seconds], for whoever else makes one.

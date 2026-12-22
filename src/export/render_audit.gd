@@ -41,6 +41,8 @@ var _before := {}                # the audit it goes on from, {} for none
 var _on_from := 0.0              # ...and from when
 ## Whether it found things elsewhere than the audit it was to go on from had them: the show is played whole.
 var parted := false
+## The run has parted from the kept one ([member parted]).
+signal parted_now
 
 
 ## A run of [param format], its findings kept at [param path], its show time read from [param clock] (a Callable giving
@@ -121,6 +123,8 @@ func _mark(t: float, frame: Dictionary) -> void:
 	if not _before.is_empty() and int(key) == int(_on_from):
 		var why := differs((_before["marks"] as Dictionary)[key], there)
 		parted = not why.is_empty()
+		if parted:
+			parted_now.emit()
 		print("ghost audit: at %s s %s" % [key, "all stands as it did" if why.is_empty() else "not as it did - " + why])
 
 
