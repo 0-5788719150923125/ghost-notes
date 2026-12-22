@@ -20,8 +20,8 @@ class_name TextField
 ##
 ## Ctrl+F, or the magnifier in the window's foot, finds and replaces in the words ([FindBar]).
 ##
-## A field with a limit ([member most]) takes no hand's edit past it: the edit is taken back whole and the window says by how much,
-## never cut to fit. Words that already stand longer are shown as they are, and may be shortened.
+## A field with a limit ([member most]) takes no hand's edit past it: the edit is taken back whole and the window says by how
+## much, never cut to fit. Words that already stand longer are shown as they are, and may be shortened.
 
 ## The hand changed the words. Assigning [member text] does not say so.
 signal text_changed

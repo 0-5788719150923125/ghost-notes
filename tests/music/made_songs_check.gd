@@ -83,7 +83,8 @@ func _carried(c: SoundCard, root: String) -> void:
 			_ok(String(now.get("dir", "")) == String(song["dir"]), "THE CONTROL: locked, it is the same song where it was made")
 		else:
 			_ok(String(now.get("id", "")) == String(song["id"]) and String(now.get("words", "")) == String(song["words"])
-				and String(now.get("dir", "")).begins_with(ep), "carried unlocked, it is the same song, made again in the new episode")
+				and String(now.get("dir", "")).begins_with(ep),
+					"carried unlocked, it is the same song, made again in the new episode")
 	c.keep_episode("")
 
 

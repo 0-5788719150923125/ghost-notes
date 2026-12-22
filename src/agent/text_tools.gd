@@ -35,7 +35,8 @@ var changed: Callable
 ## What is wrong with the text's marks as it now stands: `func(text: String) -> String`, "" for nothing. Unset, nothing is
 ## checked; set, every change's answer says it, so a mark nothing plays is put right before the author hears it.
 var check: Callable
-## The most characters the text holds, 0 for no limit: a change that leaves it longer than this, and longer than it was, is refused.
+## The most characters the text holds, 0 for no limit: a change that leaves it longer than this, and longer than it was, is
+## refused.
 var most := 0
 
 

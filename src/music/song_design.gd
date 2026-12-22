@@ -302,7 +302,8 @@ static func told(p: Dictionary) -> String:
 	var key: Dictionary = s.get("key", {})
 	var lines := PackedStringArray()
 	lines.append("%d beats a minute, %s, %s long (%d bars)" % [roundi(float(s.get("tempo", 0.0))),
-		MusicTheory.key_name(int(key.get("tonic", 0)), String(key.get("scale", "major"))), Clock.text(float(s.get("length", 0.0))),
+		MusicTheory.key_name(int(key.get("tonic", 0)), String(key.get("scale", "major"))),
+			Clock.text(float(s.get("length", 0.0))),
 		int(s.get("bars", 0))])
 	lines.append("sections:")
 	var has := (s.get("parts", []) as Array).map(func(d: Dictionary) -> String: return String(d.get("key", "")))
@@ -318,7 +319,8 @@ static func told(p: Dictionary) -> String:
 	for part: Variant in s.get("parts", []):
 		var d: Dictionary = part
 		lines.append("- %s: %s on %s, %d dB%s, %d notes" % [String(d.get("key", "")), String(d.get("pattern", "")),
-			String(d.get("instrument_key", "")), roundi(float(d.get("level", 0.0))), ", muted" if bool(d.get("mute", false)) else "",
+			String(d.get("instrument_key", "")), roundi(float(d.get("level", 0.0))), ", muted" if bool(d.get("mute", false))
+				else "",
 			(d.get("notes", []) as Array).size()])
 	var voices: Array = s.get("voices", [])
 	if not voices.is_empty():
@@ -328,6 +330,7 @@ static func told(p: Dictionary) -> String:
 		var named := PackedStringArray()
 		for c: Variant in chords.slice(0, 8):
 			if c is Dictionary:
-				named.append(MusicTheory.chord_name(int((c as Dictionary).get("root", 0)), String((c as Dictionary).get("quality", ""))))
+				named.append(MusicTheory.chord_name(int((c as Dictionary).get("root", 0)),
+					String((c as Dictionary).get("quality", ""))))
 		lines.append("first chords: " + ", ".join(named))
 	return "\n".join(lines)

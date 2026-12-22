@@ -218,7 +218,8 @@ func chat() -> TalkedOver:
 
 ## What the writer is told it works on ([method TalkedOver.system_of]).
 func about() -> Dictionary:
-	return {"what": "this episode's Direction" if not _local.is_empty() else "the note's Direction", "title": _note_title(), "direction": true, "parts": TextRefine.parts_of(_attached),
+	return {"what": "this episode's Direction" if not _local.is_empty() else "the note's Direction", "title": _note_title(),
+		"direction": true, "parts": TextRefine.parts_of(_attached),
 		"marks": []}
 
 

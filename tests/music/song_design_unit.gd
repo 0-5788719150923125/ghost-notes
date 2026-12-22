@@ -5,8 +5,8 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ##   a unit of tests/music/music_units_check.gd (`-- --only=song_design_unit`)
 ##
-## - Settings a composer would write are playable: an instrumental song with no words, and one sung (control: each wrong
-##   field is refused, and says what is wrong - words that are no text, a tempo out of range, a key no song is in, no parts, a part no song
+## - Settings a composer would write are playable: an instrumental song with no words, and one sung (control: each wrong field is
+##   refused, and says what is wrong - words that are no text, a tempo out of range, a key no song is in, no parts, a part no song
 ##   has, a pattern or an instrument another part plays).
 ## - What it is told it makes is the score's: its tempo and key, its sections in order with their bars and only the song's own
 ##   parts in them, each part with its pattern and instrument (control: another tempo and instrument are told so).
@@ -35,7 +35,8 @@ func _with(field: String, v: Variant) -> Dictionary:
 
 func _playable() -> void:
 	_ok(SongDesign.problem(PLAIN).is_empty(), "an instrumental song with no words is playable (%s)" % SongDesign.problem(PLAIN))
-	var sung := _with("words", "<!-- verse -->\nDown in the hollow of the log\nwe wait until it rains\n<!-- chorus -->\nRain, rain")
+	var sung := _with("words",
+		"<!-- verse -->\nDown in the hollow of the log\nwe wait until it rains\n<!-- chorus -->\nRain, rain")
 	(sung["parts"] as Dictionary)["vocal"] = {}
 	_ok(SongDesign.problem(sung).is_empty(), "a sung song is playable (%s)" % SongDesign.problem(sung))
 	var wrong := {
