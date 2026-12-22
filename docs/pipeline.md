@@ -21,6 +21,8 @@ ONE LIST, with no headings in it: what is being made first, then what the app ma
 
 Generate: every section's missing work, top to bottom, each waiting for the one before (`generate`): the words first, then what is made from them. Regenerate (`regenerate`) is the same walk with each section's own made again at its turn, asked first. While either walks, rows whose owners accept queued requests remain available. A note opened again while it walks (a format picked, a card attached) walks on in the panel built anew (`carry_on`).
 
+A PRESS OF GENERATE OUTLIVES THE APP: while the walk has further to go it is written down (`kept_at`), what Regenerate has yet to reach with it, and taken off once the walk ends or Stop is pressed, so the app started again (an update, a crash) walks on where it was (`carry_on`).
+
 Source: [src/ui/pipeline_card.gd](../src/ui/pipeline_card.gd)
 
 ## Where a row stands

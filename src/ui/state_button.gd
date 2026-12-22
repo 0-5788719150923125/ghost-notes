@@ -2,8 +2,9 @@ extends Button
 class_name StateButton
 
 ## StateButton - a button that says where a pipeline stands ([PipelineState]), and under the pointer what a press would do: "Idle"
-## becomes "Regenerate", "Active" becomes "Stop". One width whatever it says, so nothing beside it moves. Where a press does
-## nothing it is frozen: the same words under the pointer as at rest.
+## becomes "Regenerate", "Active" becomes "Stop". Where a press would make what waits, it says so at rest too, with how many steps
+## wait ("Generate 7", "Try again 1"); where it stands is in the tooltip. One width whatever it says, so nothing beside it moves.
+## Where a press does nothing it is frozen: the same words under the pointer as at rest.
 ##
 ## A PRESS DOES ONLY WHAT WAS READ: what a press does changes as work ends, so one that comes within [constant SETTLE] of the
 ## words changing under the pointer is let go, never a Stop that starts something.
@@ -17,9 +18,11 @@ signal acted(action: String)
 ## How long new words stand under the pointer before a press is taken (ms).
 const SETTLE := 450
 ## What it says is colored by where it stands.
-## Green at work, yellow where something waits for a press, red where something failed, and gray at rest.
-const COLORS := {"stopping": Color(1.0, 0.8, 0.45), "active": Color(0.45, 0.9, 0.55), "failed": Color(1.0, 0.5, 0.45),
-	"stale": Color(0.95, 0.85, 0.5), "unfinished": Color(0.95, 0.85, 0.5), "idle": Color(0.72, 0.74, 0.78)}
+## Green at work, blue where something waits for a press, red where something failed, and gray at rest; never yellow.
+const COLORS := {"stopping": Color(0.72, 0.74, 0.78), "active": Color(0.45, 0.9, 0.55), "failed": Color(1.0, 0.5, 0.45),
+	"stale": Color(0.6, 0.8, 1.0), "unfinished": Color(0.6, 0.8, 1.0), "idle": Color(0.72, 0.74, 0.78)}
+## The actions said at rest as well as under the pointer, with their count.
+const SAID_AT_REST := ["generate", "retry"]
 
 var state: PipelineState = null
 
@@ -57,9 +60,17 @@ func stand(now: PipelineState, more := "") -> void:
 func _say() -> void:
 	if state == null:
 		return
-	var words := state.offered() if _over else state.said()
+	var words := state.offered() if _over else _at_rest()
 	if text != words:
 		text = words
+
+
+# What it says away from the pointer: the action with its count where a press would make what waits, else where it stands.
+func _at_rest() -> String:
+	if not state.action in SAID_AT_REST:
+		return state.said()
+	var label := String(PipelineState.ACTIONS[state.action]["label"])
+	return label if state.named.is_empty() else "%s %d" % [label, state.named.size()]
 
 
 func _point(over: bool) -> void:
@@ -82,7 +93,8 @@ func _widest() -> float:
 		var count := " 00" if key in ["failed", "unfinished", "stale"] else ""
 		wide = maxf(wide, font.get_string_size(String(row["label"]) + count, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x)
 	for key: String in PipelineState.ACTIONS:
-		wide = maxf(wide,
-			font.get_string_size(String(PipelineState.ACTIONS[key]["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, points).x)
+		var with := " 00" if key in SAID_AT_REST else ""
+		wide = maxf(wide, font.get_string_size(String(PipelineState.ACTIONS[key]["label"]) + with,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, points).x)
 	var box := get_theme_stylebox("normal")
 	return ceilf(wide + box.get_minimum_size().x)

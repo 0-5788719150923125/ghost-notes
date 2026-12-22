@@ -42,9 +42,11 @@ static func in_note(raw: String) -> String:
 	return String((got["data"] as Dictionary).get("text", "")) if bool(got["ok"]) and got["data"] is Dictionary else ""
 
 
-## What an episode not made yet goes by: the first sentence of its direction [param text].
+## What an episode not made yet goes by: the name its direction [param text] gives it on a line of its own,
+## `**The name.** Wetware.`, or else its first sentence.
 static func opening(text: String) -> String:
-	var line := text.strip_edges().get_slice("\n", 0)
+	var named := RegEx.create_from_string("(?m)^\\*\\*The name\\.\\*\\* *(.+)$").search(text)
+	var line := named.get_string(1).strip_edges() if named != null else text.strip_edges().get_slice("\n", 0)
 	var end := line.find(". ")
 	return line.left(end) if end > 0 else line.trim_suffix(".")
 

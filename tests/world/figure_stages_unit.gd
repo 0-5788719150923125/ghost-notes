@@ -18,7 +18,8 @@ func _initialize() -> void:
 	var info := {"name": "Small", "worn_language": worn, "stages": FigureTools.stages_said(), "joints": "", "slots": ""}
 	var with := WriterChat.system_of(info, true, FigureTools.RULES)
 	var without := WriterChat.system_of(info, false, FigureTools.RULES)
-	var marker := worn.substr(worn.length() / 2, 60)
+	var language := FigureDesign._thing_language()     # the same with or without props in the library
+	var marker := language.substr(language.length() / 2, 60)
 	_ok(not with.contains(marker) and with.contains("WORK IN STAGES") and with.contains("costume ("),
 		"with tools, the system prompt names the stages and holds no props' language (%d chars, %d without tools)"
 			% [with.length(), without.length()])

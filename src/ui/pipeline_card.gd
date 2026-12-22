@@ -35,6 +35,10 @@ class_name PipelineCard
 ## then what is made from them. Regenerate ([method regenerate]) is the same walk with each section's own made again at its turn,
 ## asked first. While either walks, rows whose owners accept queued requests remain available. A note opened again while it walks
 ## (a format picked, a card attached) walks on in the panel built anew ([method carry_on]).
+##
+## A PRESS OF GENERATE OUTLIVES THE APP: while the walk has further to go it is written down ([member kept_at]), what Regenerate
+## has yet to reach with it, and taken off once the walk ends or Stop is pressed, so the app started again (an update, a crash)
+## walks on where it was ([method carry_on]).
 
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
 const BLURB := "Everything agents and tools make for this note, in one list. The button says what is going on, and what a press does when you point at it. A row's ⟳ makes that one thing again."
@@ -73,6 +77,10 @@ var card: Card = null
 ## What a person's question looks like while it is up: for a test to answer.
 var asking: ConfirmationDialog = null
 
+## The file a walk under way is written to, set by the note's panel; "" keeps none.
+var kept_at := ""
+
+var _kept_on := false            # whether a walk is written at [member kept_at]
 var _sections: Array = []        # [PipelineSection], top to bottom
 var _queue: Array = []           # the sections Generate has still to walk
 var _begun := false              # ...and whether the first of them was started
@@ -359,6 +367,7 @@ func _go() -> void:
 	_carried = false
 	_stopping = {}
 	_fresh_walk()
+	_keep(true)
 	refresh()
 
 
@@ -406,7 +415,27 @@ func carry_on(still := PackedStringArray()) -> void:
 	_carried = true
 	_remaking = sections().filter(func(s: PipelineSection) -> bool: return still.has(s.title))
 	_fresh_walk()
+	_kept_on = true
 	owe(0.0)
+
+
+# The walk written down while it has further to go ([param on]), or taken off.
+func _keep(on: bool) -> void:
+	if kept_at.is_empty() or not Files.authors_writable() or (not on and not _kept_on):
+		return
+	_kept_on = on
+	if on:
+		Files.write_json(kept_at, {"still": Array(still_remaking())})
+	elif FileAccess.file_exists(kept_at):
+		Files.remove(kept_at)
+
+
+## What the walk written at [param path] had yet to remake ([method still_remaking]), or null where none was written.
+static func kept_walk(path: String) -> Variant:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return null
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return PackedStringArray((got as Dictionary).get("still", []) as Array) if got is Dictionary else PackedStringArray()
 
 
 ## The sections Regenerate has yet to reach, by title: what a panel built anew carries on with.
@@ -430,6 +459,8 @@ func _walk() -> void:
 			_begun = true
 			var again := _remaking.has(s)
 			_remaking.erase(s)
+			if again and _kept_on:
+				_keep(true)
 			if s.shown() and (again or s.missing()) and not (_carried and s.busy()):
 				if again:
 					s.remake()
@@ -461,6 +492,7 @@ func _walk() -> void:
 			_walk()
 			return
 	_carried = false
+	_keep(false)
 
 
 ## Stop: all of it. What is finished is kept.
@@ -470,6 +502,7 @@ func stop() -> void:
 	_carried = false
 	_remaking = []
 	_fresh_walk()
+	_keep(false)
 	_stopped(sections())
 	refresh()
 

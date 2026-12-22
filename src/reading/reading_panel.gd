@@ -147,6 +147,8 @@ var reopening := false
 ## The note whose Generate was walking as it was opened again: the panel built anew over it walks on ([method
 ## PipelineCard.carry_on]).
 static var _walk_carried := ""
+## Where a note's Generate under way is written down, so it walks on when the app starts again ([member PipelineCard.kept_at]).
+const WALKS := "user://pipeline_walks"
 ## ...and what Regenerate had yet to reach ([method PipelineCard.still_remaking]).
 static var _remake_carried := PackedStringArray()
 
@@ -323,10 +325,13 @@ func _ready() -> void:
 			_stream.refused(id))
 	await _load_persisted()
 	# ...deferred: the cards open what they show on this panel's `ready`, which ends any walk on the episode shown
+	var kept: Variant = PipelineCard.kept_walk(_pipeline.kept_at)
 	if not _walk_carried.is_empty():
 		if _walk_carried == note_path:
 			_pipeline.carry_on.call_deferred(_remake_carried)
 		_walk_carried = ""
+	elif kept is PackedStringArray:
+		_pipeline.carry_on.call_deferred(kept)        # a Generate pressed before the app last closed walks on
 	_set_status("Starting the voice host…")
 	_host.start()
 		# The reading conducts: registered while the panel is up, so the transport shows a Play before anything has
@@ -478,6 +483,8 @@ func _build_panel() -> void:
 	_build_header(box)
 	# made before the cards, which hand it what they make; pinned once they are, its chip after theirs
 	_pipeline = PipelineCard.new()
+	if not note_path.is_empty():
+		_pipeline.kept_at = Files.note_folder(WALKS, note_path).path_join("walk.json")
 		# The cards: each section a colored card that folds, its chip in the row under the
 		# heading, in the families' order: the text, what produces it, the voice, the picture, the Look.
 	_panel.card_prefix = _section

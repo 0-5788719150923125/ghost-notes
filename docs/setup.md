@@ -68,6 +68,8 @@ A few programs are part of the system or keep their own logins, so they stay you
   - Linux: `sudo pacman -S chromium   ·   sudo apt install chromium   ·   sudo dnf install chromium`
   - macOS: `brew install --cask google-chrome`
   - Windows: `part of Windows 10 and later (Microsoft Edge)`
+- **nvidia-smi**, Linux - Telling how much memory an NVIDIA graphics card has free, so a second Ghost Notes open beside the first takes only its share. Part of NVIDIA's driver; without it the card is taken to have room.
+  - Linux: `comes with NVIDIA's proprietary driver (nvidia-utils)`
 - **curl** - Mathlib's cache tool downloads the compiled library with it when the Lean workbench is built. Part of macOS and of Windows 10 and later.
   - Linux: `sudo pacman -S curl   ·   sudo apt install curl   ·   sudo dnf install curl`
   - macOS: `part of macOS`
