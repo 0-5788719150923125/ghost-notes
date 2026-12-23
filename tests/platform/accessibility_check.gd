@@ -52,7 +52,14 @@ func _run() -> void:
 		var want := Accessibility.turned(right[k], wide)
 		_ok(_near(left[k], want), "%s in the mirror (%s)" % [k, left[k]])
 	_ok(_near(main._frame_rect(), Accessibility.turned(show, wide)), "the show beside the cards (%s)" % main._frame_rect())
-	var after := await _still(parts.values())
+	# (the Agents panel is not counted: its opened entry loads its past jobs on a clock of its own; the Setup's rows come from
+	# its probe of the machine, so it is counted once that is in)
+	var t0 := Time.get_ticks_msec()
+	while ch.environment._rows.is_empty() and Time.get_ticks_msec() - t0 < 30000:
+		await get_tree().process_frame
+	var counted := parts.keys().filter(func(k: String) -> bool: return k != "the Agents")
+	var after := await _still(counted.map(func(k: String) -> Node: return parts[k]))
+	var each := counted.map(func(k: String) -> String: return "%s %d" % [k, _nodes_in(parts[k])])
 	_ok(_outer(words, true) and _outer(_name(ch), false), "words lie from the outer edges there too")
 	panel.custom_minimum_size.x += 90.0
 	panel._fit()
@@ -71,8 +78,9 @@ func _run() -> void:
 	for k: String in parts:
 		_ok(_near(back[k], right[k]), "%s back where it stood (%s)" % [k, back[k]])
 	# (counted mirrored and turned back, each once all that loads on its own clock - an opened entry's past jobs - is in)
-	var count := await _still(parts.values())
-	_ok(absi(after - count) <= 2, "nothing added or taken away (%d mirrored, %d turned back)" % [after, count])
+	var count := await _still(counted.map(func(k: String) -> Node: return parts[k]))
+	_ok(absi(after - count) <= 2, "nothing added or taken away (%d mirrored, %d turned back: %s, then %s)" % [after, count,
+		", ".join(each), ", ".join(counted.map(func(k: String) -> String: return "%s %d" % [k, _nodes_in(parts[k])]))])
 
 	Settings.write(Accessibility.SECTION, Accessibility.READING, "left")
 	await _settle()
@@ -117,8 +125,6 @@ func _near(a: Rect2, b: Rect2) -> bool:
 	return absf(a.position.x - b.position.x) < 1.5 and absf(a.end.x - b.end.x) < 1.5
 
 
-## The tree's node count once it holds for 60 frames (the app goes on building after it boots, and an opened entry fills its
-## rows over a few): at most 10 s, measured.
 # How many nodes [param parts] hold once that number holds for 60 frames (at most 10 s, measured): the mirrored parts only, so
 # what the rest of the app builds as it settles is not counted.
 func _still(parts: Array) -> int:

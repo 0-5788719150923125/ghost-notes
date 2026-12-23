@@ -149,8 +149,7 @@ func _test_button(song: Dictionary) -> Button:
 				b.set_pressed_no_signal(false)
 			return
 		if _tester == null:
-			_tester = AudioStreamPlayer.new()
-			_host.add_child(_tester)
+			_tester = Mixer.player(&"alone", _host)
 		_tester.stream = stream
 		_tester.play()
 		_tester.finished.connect(func() -> void:

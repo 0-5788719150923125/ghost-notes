@@ -31,6 +31,9 @@ class_name Assistant
 
 ## The corner button's mark, and the color it is said in by where the making stands ([PipelineState]).
 const HEAD := "⚙"
+## The line a finished run's answer ends with when it waits on the person ([method needs_of]), and its color there.
+const NEEDS := "NEEDS YOU:"
+const NEEDS_COLOR := Color(1.0, 0.8, 0.3)
 ## The colors are the Pipeline's own, so the button and the steps it speaks for say a state alike ([OpenPipeline]).
 const HEAD_COLORS := {"active": OpenPipeline.RUNNING, "stopping": OpenPipeline.QUEUED, "failed": OpenPipeline.FAILED,
 	"unfinished": OpenPipeline.STALE, "stale": OpenPipeline.STALE}
@@ -1082,11 +1085,14 @@ func _build_row(entry: Dictionary) -> Control:
 	elif String(entry.status) != "queued":
 		# (where a running row's ⏸ stands: ✓ finished, ⚠ stopped before it finished)
 		var done := String(entry.status) == "done"
-		var mark := Controls.label("✓" if done else "⚠", 16)
-		mark.add_theme_color_override("font_color", _title_color("done" if done else "interrupted"))
+		var waits := String(needs_of(String(entry.get("response", "")))[1]) if done else ""
+		var mark := Controls.label("?" if not waits.is_empty() else "✓" if done else "⚠", 16)
+		mark.add_theme_color_override("font_color", NEEDS_COLOR if not waits.is_empty()
+			else _title_color("done" if done else "interrupted"))
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.custom_minimum_size.x = 28
-		mark.tooltip_text = "Finished" if done else "Stopped before it finished"
+		mark.tooltip_text = ("Finished, and needs you: " + waits) if not waits.is_empty() \
+			else "Finished" if done else "Stopped before it finished"
 		mark.mouse_filter = Control.MOUSE_FILTER_PASS
 		head.add_child(mark)
 		head.move_child(mark, 1)
@@ -1151,7 +1157,10 @@ func _build_body(entry: Dictionary) -> Control:
 		"running":
 			_add_log(body, entry)
 		"done":
-			var resp := FoldedWords.new(String(entry.response), 14)
+			var read := needs_of(String(entry.response))
+			if not String(read[1]).is_empty():
+				body.add_child(_needs_box(String(read[1])))
+			var resp := _reply_box(String(read[0]))
 			body.add_child(resp)
 			#Claude reports dollars; Codex reports tokens and no price. An entry saved before `usage` existed
 			#still has its dollar figure.
@@ -1170,6 +1179,17 @@ func _build_body(entry: Dictionary) -> Control:
 			_add_log(body, entry)
 			body.add_child(err)
 	return body
+
+
+## [param response] read for what it waits on: `[words, needs]` - its words without a last line `NEEDS YOU: ...`, and that
+## line's ask ("" where it waits on nobody; rules/agents/assistant.md asks for it).
+static func needs_of(response: String) -> Array:
+	var lines := response.strip_edges().split("\n")
+	var last := lines[lines.size() - 1].strip_edges() if not lines.is_empty() else ""
+	if not last.to_upper().begins_with(NEEDS):
+		return [response.strip_edges(), ""]
+	lines.remove_at(lines.size() - 1)
+	return ["\n".join(lines).strip_edges(), last.substr(NEEDS.length()).strip_edges()]
 
 
 func _dim_label(text: String) -> Label:
@@ -1195,19 +1215,58 @@ func _build_send_row(entry: Dictionary) -> Control:
 	return send
 
 
+## What a finished run waits on the person for, framed in its color above its answer.
+func _needs_box(ask: String) -> Control:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", Controls.box(Color(NEEDS_COLOR, 0.12), 4, Color(NEEDS_COLOR, 0.8), 1))
+	var l := Controls.label("Needs you: " + ask)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.add_theme_color_override("font_color", NEEDS_COLOR)
+	box.add_child(l)
+	return box
+
+
+## A run's answer as a page: its Markdown drawn, left to right, in a box of its own inside the entry.
+func _reply_box(words: String) -> Control:
+	var box := PanelContainer.new()
+	var st := Controls.box(Color(0.0, 0.0, 0.0, 0.22), 4)
+	st.set_content_margin_all(8)
+	box.add_theme_stylebox_override("panel", st)
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.selection_enabled = true
+	l.context_menu_enabled = true
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# (a page reads from its left whichever side the panel stands on)
+	l.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	l.add_theme_font_size_override("normal_font_size", 14)
+	l.add_theme_font_size_override("bold_font_size", 14)
+	l.add_theme_font_size_override("mono_font_size", 13)
+	l.text = TextRefine.markdown(words)
+	box.add_child(l)
+	return box
+
+
 ## A completed conversation stays resumable: the follow-up is sent via --resume against entry.session_id
 ## (see _dispatch).
 func _build_followup_row(entry: Dictionary) -> Control:
-	var row := HBoxContainer.new()
-	var edit := LineEdit.new()
-	edit.placeholder_text = "follow up..."
+	var row := Controls.column(4)
+	var edit := GrowingText.new(2, 10)
+	edit.placeholder_text = "Answer, or ask for more..."
+	edit.tooltip_text = "Shift+Enter sends; Enter starts a new line."
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	#_refresh_list() rebuilds every row when any entry's status changes; the draft is stashed on the entry
 	#so that rebuild does not wipe what someone is typing.
 	edit.text = String(entry.get("draft_followup", ""))
-	edit.text_changed.connect(func(t: Variant) -> void: entry.draft_followup = t)
+	edit.text_changed.connect(func() -> void: entry.draft_followup = edit.text)
 	row.add_child(edit)
 	var send := Controls.button("Send")
+	send.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var missing := _missing_cli(entry)
 	send.disabled = not missing.is_empty()
 	if not missing.is_empty():
@@ -1227,8 +1286,8 @@ func _build_followup_row(entry: Dictionary) -> Control:
 		_save_entry(entry)
 		_refresh_list()
 		_pump_queue())
-	#emitting `pressed` by hand bypasses `disabled`, so Enter asks it too
-	edit.text_submitted.connect(func(_t: Variant) -> void:
+	#emitting `pressed` by hand bypasses `disabled`, so Shift+Enter asks it too
+	edit.sent.connect(func() -> void:
 		if not send.disabled:
 			send.pressed.emit())
 	row.add_child(send)

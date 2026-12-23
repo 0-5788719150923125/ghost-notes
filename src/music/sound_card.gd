@@ -2078,7 +2078,12 @@ func score() -> Dictionary:
 
 ## The score of composed Sound [param block] over the note's words [param words], its reference as read [param ref] and the kept
 ## voices [param voices] ([method Singers.kept]): [method score]'s, and whoever plays the note's song without its card.
+## Words that sing nothing but give a form are played in it ([method Lyrics.played]).
 static func score_of(block: Dictionary, words: String, ref: Dictionary, voices: Dictionary) -> Dictionary:
+	var form := Lyrics.played(words)
+	if not form.is_empty() and not block.has("played"):
+		block = block.duplicate()
+		block["played"] = form
 	return Composer.score(block, {"lyrics": Lyrics.parse(words), "reference": ref, "voices": voices})
 
 

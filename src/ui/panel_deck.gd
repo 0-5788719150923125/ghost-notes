@@ -95,9 +95,9 @@ func adopt(card: Card) -> void:
 	bar.modulate.a = 0.0
 
 
-## Whether every card has come and stands open.
+## Whether every card shown has come and stands open (a hidden one comes once it is shown).
 func settled() -> bool:
-	return _coming.is_empty() and cards().all(func(c: Card) -> bool: return c.opened >= 1.0)
+	return cards().all(func(c: Card) -> bool: return not _coming.has(c.get_instance_id()) and c.opened >= 1.0)
 
 
 ## Whether [param c] is on a card that is still to come.

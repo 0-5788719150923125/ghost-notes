@@ -75,6 +75,10 @@ func _init() -> void:
 		print("ghost: settings are READ-ONLY in this process (%s)" % why)
 
 
+func _enter_tree() -> void:
+	Files.know_settings(self)
+
+
 func _ready() -> void:
 	_cfg.load(PATH)              # missing file is fine - everything falls back to its default
 

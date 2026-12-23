@@ -18,13 +18,17 @@ class_name ScriptEdit
 ##
 ## [param breaks] are the seconds nobody speaks between one passage and the next, in order: a silence at the head of each after
 ## the first, but one whose words begin with a silence of their own. With [param wordless] (`[least, most]` minutes) nobody speaks
-## at all: each move is followed by its even share of that long, in silence.
+## at all: each move is followed by its even share of that long, in silence - until a passage is given words, by a hand or an
+## agent, when the passages are the script as in any episode.
 static func joined(key: String, moves: Array, ep: Episode, played: bool, breaks: Variant = [],
 	wordless: Variant = null) -> String:
 	var by := MarkedScript.of(key)
 	var thing := by.moves.thing
 	var passages: Array = []
-	if wordless is Array and (wordless as Array).size() > 1:
+	# (nobody speaks only while nobody has written words: a passage written by hand or by an agent is the script's)
+	var written := ep != null and moves.any(func(mv: Dictionary) -> bool:
+		return not String(mv.get("say", "")).is_empty() and _has_words(ep.read_text(String(mv["say"]))))
+	if wordless is Array and (wordless as Array).size() > 1 and not written:
 		var long := (float(wordless[0]) + float(wordless[1])) * 30.0
 		for mv: Dictionary in moves:
 			passages.append({"kind": mv["kind"], thing: mv.get(thing, 0), "last": mv.get("last", mv.get(thing, 0)),
@@ -38,6 +42,11 @@ static func joined(key: String, moves: Array, ep: Episode, played: bool, breaks:
 			text = "<!-- quiet: %d -->\n\n%s" % [roundi(float(breaks[k])), text.strip_edges()]
 		passages.append({"kind": mv["kind"], thing: mv.get(thing, 0), "last": mv.get("last", mv.get(thing, 0)), "text": text})
 	return by.compose(passages)
+
+
+## Whether [param text] says anything: words, beside its marks.
+static func _has_words(text: String) -> bool:
+	return not RegEx.create_from_string("(?s)<!--.*?-->").sub(text, "", true).strip_edges().is_empty()
 
 
 ## Those of [param moves] the script of [param ep] has: one [param played] has none for a stretch never played.

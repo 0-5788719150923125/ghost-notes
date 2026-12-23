@@ -34,6 +34,10 @@ const INSTRUMENTAL := "(?i)^\\s*<!--\\s*(intro|break|solo|interlude|instrumental
 const INSTRUMENTAL_KINDS := {"intro": "intro", "break": "break", "solo": "break", "interlude": "break", "instrumental": "break",
 	"ending": "outro"}
 const INSTRUMENTAL_BARS := 4
+## A section of the words played, not sung ([method played]): its mark, by any name, with its bars; and a verse's or chorus's
+## bars where it gives none.
+const PLAYED := "(?i)^\\s*<!--\\s*(verse|chorus|bridge|pre-?chorus|hook|refrain|intro|break|solo|interlude|instrumental|ending)\\s*(?::\\s*(\\d+))?\\s*-->\\s*$"
+const PLAYED_BARS := 8
 ## The section so far sung again: how many times in all (bare, twice).
 const REPEAT := "(?i)^\\s*<!--\\s*repeat\\s*(?::\\s*(\\d+))?\\s*-->\\s*$"
 const LABELS := {"verse": "Verse", "chorus": "Chorus", "bridge": "Bridge", "pre-chorus": "Pre-chorus", "prechorus": "Pre-chorus",
@@ -43,6 +47,7 @@ const LABELS := {"verse": "Verse", "chorus": "Chorus", "bridge": "Bridge", "pre-
 static var _section := RegEx.create_from_string(SECTION)
 static var _instrumental := RegEx.create_from_string(INSTRUMENTAL)
 static var _repeat := RegEx.create_from_string(REPEAT)
+static var _played := RegEx.create_from_string(PLAYED)
 static var _comment := RegEx.create_from_string(Manuscript.COMMENT)
 static var _said := RegEx.create_from_string(Manuscript.SAY)
 static var _word := RegEx.create_from_string("[A-Za-z][A-Za-z']*")
@@ -143,6 +148,27 @@ static func parse(body: String) -> Array:
 	pending = carried + pending
 	if not pending.is_empty() and not out.is_empty():
 		out.back()["after"] = pending
+	return out
+
+
+## The form of words [param body] that sing nothing ([method parse] finds no line): each of its marks a section, in order -
+## `[{kind, label, bars}]` - an instrumental one as [constant INSTRUMENTAL] reads it, a verse, chorus or bridge with the bars
+## it gives (`<!-- verse: 8 -->`, else [constant PLAYED_BARS]). Empty where it sings or has no mark.
+static func played(body: String) -> Array:
+	if not parse(body).is_empty():
+		return []
+	var out: Array = []
+	for raw in body.replace("\r\n", "\n").split("\n"):
+		var m := _played.search(String(raw))
+		if m == null:
+			continue
+		var name := m.get_string(1).to_lower()
+		var kind := String(INSTRUMENTAL_KINDS.get(name, KINDS.get(name, "")))
+		if kind.is_empty():
+			continue
+		var bars := int(m.get_string(2)) if not m.get_string(2).is_empty() else \
+			(INSTRUMENTAL_BARS if INSTRUMENTAL_KINDS.has(name) else PLAYED_BARS)
+		out.append({"kind": kind, "label": String(LABELS.get(name, name.capitalize())), "bars": clampi(bars, 1, 64)})
 	return out
 
 

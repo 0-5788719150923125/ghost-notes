@@ -381,7 +381,7 @@ vec3 dust(vec2 uv, vec3 src, float amount) {
 uniform sampler2D u_rain_drops : filter_nearest;
 uniform int u_rain_count = 0;
 // The water's edge: how much of the summed caps is a surface.
-const float RAIN_EDGE = 0.32;
+const float RAIN_EDGE = 0.2;
 // The read moved by the water on the glass at [uv], and how dark (x) and lit (y) it is there.
 vec2 rain_lens(vec2 uv, float amount, out vec2 shade) {
 	float aspect = u_size.x / max(u_size.y, 1.0);
@@ -427,8 +427,8 @@ vec2 rain_lens(vec2 uv, float amount, out vec2 shade) {
 	vec2 slope = g / max(r, 1e-4);
 	float rim = wet * (1.0 - smoothstep(RAIN_EDGE, RAIN_EDGE * 2.6, w));
 	float lit = wet * smoothstep(0.6, 1.6, dot(slope, normalize(vec2(0.55, 0.7))));
-	shade = vec2(rim * 0.35, lit * 0.45) * amount;
-	vec2 o = g * 0.5 * wet;
+	shade = vec2(rim * 0.35 + wet * 0.1, lit * 0.45) * amount;
+	vec2 o = g * 3.0 * wet;
 	return vec2(o.x / aspect, o.y) * mix(0.6, 1.0, amount);
 }
 

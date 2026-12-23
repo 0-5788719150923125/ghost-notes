@@ -1080,7 +1080,9 @@ func _land_sampled(s: Dictionary, idx: int) -> bool:
 		var line := SampledTake.line_for(SampleBank.shelf.find(actor, false), text)
 		var got := SampledTake.made(line, n, rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
 		if (got[0] as PackedFloat32Array).is_empty():
-			push_warning("ghost: SampledTake - %s has no line for \"%s\"" % [actor, text])
+			push_warning(("ghost: SampledTake - %s has no line for \"%s\"" if line.is_empty() else
+				"ghost: SampledTake - %s's line for \"%s\" has no sound here (its stream not kept, or its piece not cut)")
+					% [actor, text])
 			var quiet := PackedFloat32Array()
 			quiet.resize(int(rate * 0.35 * maxi(n, 1)))
 			got[0] = quiet

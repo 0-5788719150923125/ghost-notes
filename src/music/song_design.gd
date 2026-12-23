@@ -12,6 +12,10 @@ class_name SongDesign
 ## is instrumental, in the composer's own form ([method Composer.score]): its length is its tempo's. Every version is kept in
 ## `<folder>/versions.json`; the one used is the one mixed.
 ##
+## MOVEMENTS: `then`, a list of settings, are movements played after the song's own, end to end in one mix - each a song of its
+## own (its tempo, key, parts, words, form), taking what it does not set from the movement before it ([method movements]). A
+## part of a later movement is its own part in the mix (`drums_m2`); a voice of one takes the next voice free (`vocal_2`).
+##
 ## One design a folder, held while the app runs ([method at]): a conversation under way outlives the card that showed it.
 ## Test: tests/music/song_design_unit.gd.
 
@@ -24,6 +28,8 @@ const VERSIONS := "versions.json"
 const TEMPOS := Vector2(40.0, 220.0)
 ## The most bars a song's words may ask for.
 const BARS_MOST := 400
+## The most movements a song has, its own and those of its `then`.
+const MOVEMENTS_MOST := 8
 
 ## A version was made into the mix: `path` the mix.
 signal mixed(path: String)
@@ -251,16 +257,137 @@ func stop_all() -> void:
 
 # --- what settings make ------------------------------------------------------------------------------
 
-## The score [param s] makes ([method Composer.score]): its `words` sung, or its instrumental sections played.
+## The score [param s] makes ([method Composer.score]): its `words` sung, or its instrumental sections played; its movements
+## ([method movements]) one after another.
 static func score_of(s: Dictionary) -> Dictionary:
-	var block := s.duplicate(true)
-	var sung := String(block.get("words", ""))
-	block.erase("words")
-	return Composer.score(block, {"lyrics": Lyrics.parse(sung), "reference": {}, "voices": Singers.kept()})
+	var scores: Array = []
+	for m: Dictionary in movements(s):
+		var block := m.duplicate(true)
+		var sung := String(block.get("words", ""))
+		block.erase("words")
+		# (words that sing nothing but give a form are played in it: [method Lyrics.played])
+		var form := Lyrics.played(sung)
+		if not form.is_empty():
+			block["played"] = form
+		scores.append(Composer.score(block, {"lyrics": Lyrics.parse(sung), "reference": {}, "voices": Singers.kept()}))
+	return scores[0] if scores.size() == 1 else joined(scores)
 
 
-## Why [param p] cannot be a song's settings, "" when it can.
+## Settings [param s] as its movements, in order: its own (without `then`), then each of `then` over the one before it -
+## what a movement sets is its, the rest the one before's (its `parts` whole where it sets them).
+static func movements(s: Dictionary) -> Array:
+	var first := s.duplicate(true)
+	first.erase("then")
+	var out: Array = [first]
+	var then: Variant = s.get("then")
+	if then is Array:
+		for m: Variant in then:
+			if m is Dictionary:
+				var next: Dictionary = (out.back() as Dictionary).duplicate(true)
+				# (a movement is its own song: its words are its own, none where it says none)
+				next.erase("words")
+				next.erase("seed")
+				next.merge((m as Dictionary).duplicate(true), true)
+				next.erase("then")
+				out.append(next)
+	return out
+
+
+## Scores [param scores] played one after another as one score: each starts where the one before's last bar ends, its bars and
+## sections after the one before's, its parts and voices its own (a later one's keys made apart). `movements` says where each
+## starts (`at` s, `bar`) and its tempo and key; `beat_times` every beat, as each movement's own tempo lays them.
+static func joined(scores: Array) -> Dictionary:
+	var out: Dictionary = (scores[0] as Dictionary).duplicate(true)
+	var meter := int(out.get("meter", Composer.METER))
+	out["parts"] = []
+	out["voices"] = []
+	out["sections"] = []
+	out["chords"] = []
+	out["kicks"] = []
+	var moves: Array = []
+	var beats: Array = []
+	var voices_free: Array = SongParts.voice_keys().duplicate()
+	var at := 0.0
+	var bar := 0
+	for i in scores.size():
+		var sc: Dictionary = scores[i]
+		var beat := float(sc.get("beat", 0.5))
+		var start := float(sc.get("start", 0.0))
+		var bars := int(sc.get("bars", 0))
+		moves.append({"at": at, "bar": bar, "tempo": sc.get("tempo", 0.0), "key": sc.get("key", {})})
+		for k in bars * int(sc.get("meter", meter)):
+			beats.append(at + start + k * beat)
+		for sec: Dictionary in sc.get("sections", []):
+			var d := sec.duplicate(true)
+			d["start"] = float(d.get("start", 0.0)) + at
+			d["bar"] = int(d.get("bar", 0)) + bar
+			d["movement"] = i
+			if i > 0:
+				d["parts"] = (d.get("parts", []) as Array).map(func(k: Variant) -> String: return _apart(String(k), i))
+			(out["sections"] as Array).append(d)
+		for c: Dictionary in sc.get("chords", []):
+			var d := c.duplicate(true)
+			d["bar"] = int(d.get("bar", 0)) + bar
+			(out["chords"] as Array).append(d)
+		for t: Variant in sc.get("kicks", []):
+			(out["kicks"] as Array).append(float(t) + at)
+		for p: Dictionary in sc.get("parts", []):
+			var d := p.duplicate(true)
+			d["key"] = _apart(String(d["key"]), i)
+			d["notes"] = (d.get("notes", []) as Array).map(func(n: Dictionary) -> Dictionary:
+				return n.merged({"t": float(n["t"]) + at}, true))
+			(out["parts"] as Array).append(d)
+		for v: Dictionary in sc.get("voices", []):
+			if voices_free.is_empty():
+				continue
+			var d := v.duplicate(true)
+			var own := String(d["key"])
+			d["key"] = own if voices_free.has(own) else String(voices_free[0])
+			voices_free.erase(d["key"])
+			d["phrases"] = (d.get("phrases", []) as Array).map(func(ph: Dictionary) -> Dictionary:
+				return ph.merged({"at": float(ph["at"]) + at}, true))
+			(out["voices"] as Array).append(d)
+		var ends := start + bars * int(sc.get("meter", meter)) * beat
+		if i == scores.size() - 1:
+			out["length"] = at + float(sc.get("length", ends))
+		at += ends
+		bar += bars
+	out["bars"] = bar
+	out["movements"] = moves
+	out["beat_times"] = beats
+	return out
+
+
+# Part key [param key] of movement [param i], apart from every other movement's.
+static func _apart(key: String, i: int) -> String:
+	return key if i == 0 or SongParts.is_voice(key) else "%s_m%d" % [key, i + 1]
+
+
+## Why [param p] cannot be a song's settings, "" when it can: each of its movements ([method movements]) checked.
 static func problem(p: Dictionary) -> String:
+	if p.has("then") and not (p["then"] is Array and (p["then"] as Array).all(func(m: Variant) -> bool: return m is Dictionary)):
+		return "`then` is a list of movements, each an object of the settings it changes"
+	var moves := movements(p)
+	if moves.size() > MOVEMENTS_MOST:
+		return "a song has at most %d movements" % MOVEMENTS_MOST
+	var voiced := 0
+	for i in moves.size():
+		var why := _problem_of(moves[i])
+		if not why.is_empty():
+			return why if moves.size() == 1 else "movement %d: %s" % [i + 1, why]
+		if not String((moves[i] as Dictionary).get("words", "")).strip_edges().is_empty():
+			voiced += 1
+	if voiced > 1 and voiced > SongParts.voice_keys().size():
+		return "more movements sing than a song has voices"
+	var bars := 0
+	for s: Variant in score_of(p).get("sections", []):
+		bars = maxi(bars, int((s as Dictionary).get("bar", 0)) + int((s as Dictionary).get("bars", 0)))
+	if bars > BARS_MOST:
+		return "the song is %d bars; a song is at most %d" % [bars, BARS_MOST]
+	return ""
+
+
+static func _problem_of(p: Dictionary) -> String:
 	if p.has("words") and not (p["words"] is String):
 		return "`words` is the text sung (or only instrumental marks), a string"
 	var tempo := float(p.get("tempo", 0.0))
@@ -287,11 +414,6 @@ static func problem(p: Dictionary) -> String:
 		var inst := String((cfg as Dictionary).get("instrument", ""))
 		if not inst.is_empty() and not Instruments.for_part(kind).has(inst):
 			return "\"%s\" is no instrument the %s plays" % [inst, kind]
-	var bars := 0
-	for s: Variant in score_of(p).get("sections", []):
-		bars = maxi(bars, int((s as Dictionary).get("bar", 0)) + int((s as Dictionary).get("bars", 0)))
-	if bars > BARS_MOST:
-		return "the song is %d bars; a song is at most %d" % [bars, BARS_MOST]
 	return ""
 
 
@@ -305,14 +427,24 @@ static func told(p: Dictionary) -> String:
 		MusicTheory.key_name(int(key.get("tonic", 0)), String(key.get("scale", "major"))),
 			Clock.text(float(s.get("length", 0.0))),
 		int(s.get("bars", 0))])
-	lines.append("sections:")
+	var moves: Array = s.get("movements", [])
+	if moves.size() > 1:
+		lines.append("movements:")
+		for i in moves.size():
+			var m: Dictionary = moves[i]
+			var mk: Dictionary = m.get("key", {})
+			lines.append("- %d from %s (bar %d): %d beats a minute, %s" % [i + 1, Clock.text(float(m["at"])), int(m["bar"]) + 1,
+				roundi(float(m.get("tempo", 0.0))),
+					MusicTheory.key_name(int(mk.get("tonic", 0)), String(mk.get("scale", "major")))])
+	lines.append("sections (a part's `sections` names them by the key in brackets):")
 	var has := (s.get("parts", []) as Array).map(func(d: Dictionary) -> String: return String(d.get("key", "")))
 	if not (s.get("voices", []) as Array).is_empty():
 		has.append_array(SongParts.voice_keys())
 	for sec: Variant in s.get("sections", []):
 		var d: Dictionary = sec
 		var playing := (d.get("parts", []) as Array).filter(func(k: Variant) -> bool: return has.has(String(k)))
-		lines.append("- %s, bars %d-%d, %s: %s" % [String(d.get("kind", "")), int(d.get("bar", 0)) + 1,
+		lines.append("- %s [%s]%s, bars %d-%d, %s: %s" % [String(d.get("kind", "")), JSON.stringify(d.get("key", "")),
+			(" of movement %d" % (int(d["movement"]) + 1)) if d.has("movement") else "", int(d.get("bar", 0)) + 1,
 			int(d.get("bar", 0)) + int(d.get("bars", 0)), Clock.text(float(d.get("start", 0.0))),
 			", ".join(playing) if not playing.is_empty() else "nothing"])
 	lines.append("parts:")

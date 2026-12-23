@@ -95,10 +95,24 @@ static func _parsed(path: String) -> Variant:
 
 
 ## The Settings autoload, found by its node so a script naming it compiles where no autoload is up (a bare `--script` run's
-## first lines); null there.
+## first lines); null there. Held once known ([method know_settings]): a worker may not look a node up in the tree, so one asks
+## the held node and never the tree.
 static func settings() -> Node:
+	if is_instance_valid(_settings):
+		return _settings
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return null
 	var tree := Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
+	_settings = tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
+	return _settings
+
+
+static var _settings: Node = null
+
+
+## [param node] is the Settings autoload, held for [method settings] (called by it as it enters the tree).
+static func know_settings(node: Node) -> void:
+	_settings = node
 
 
 ## Whether this process may write the author's things: where the Settings autoload runs, it is no read-only session (a render, a

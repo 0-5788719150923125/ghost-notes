@@ -134,7 +134,8 @@ static func line_sound(line: Dictionary) -> String:
 		roundi(t0 * 100.0), roundi(t1 * 100.0)])
 	if FileAccess.file_exists(to):
 		return to
-	if not Library.writable():
+	# (a piece is made from the recording, so the show's process, which keeps what it makes, cuts one as the author's does)
+	if not Library.writable() and not Files.made_writable():
 		return ""
 	var piece := wav_piece(from, t0, t1)
 	if piece.is_empty():

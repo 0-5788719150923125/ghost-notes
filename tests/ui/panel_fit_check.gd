@@ -159,8 +159,14 @@ func _scrollers_in(root: Node) -> Array:
 	return out
 
 
+## Six frames, then until every panel's cards have come and opened ([method PanelDeck.settled]): a card opens downward over a
+## moment, so a panel measured sooner is still growing. At most 3 s, measured.
 func _settle() -> void:
 	for i in 6:
+		await get_tree().process_frame
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 3000 and get_tree().root.find_children("*", "SidePanel", true, false).any(
+			func(n: Node) -> bool: return not (n as SidePanel)._deck.settled()):
 		await get_tree().process_frame
 
 

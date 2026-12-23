@@ -185,15 +185,19 @@ func _run() -> void:
 			% ["live" if on else "grayed", "installed" if on else "missing"])
 		_ok(rbtn != null and rbtn.disabled == not on, "Resume is %s with codex %s"
 			% ["live" if on else "grayed", "installed" if on else "missing"])
-		# Enter emits `pressed` by hand, which a disabled button does not stop
-		var fedit := _first(frow, "LineEdit") as LineEdit
+		# Shift+Enter emits `pressed` by hand, which a disabled button does not stop
+		var fedit := _first(frow, "TextEdit") as GrowingText
 		fedit.text = "and another thing"
-		fedit.text_submitted.emit(fedit.text)
-		_ok(String(done.status) == ("queued" if on else "done"), "Enter on the follow-up %s (status %s)"
+		fedit.sent.emit()
+		_ok(String(done.status) == ("queued" if on else "done"), "Shift+Enter on the follow-up %s (status %s)"
 			% ["queues it" if on else "sends nothing", done.status])
 		done.status = "done"
 		frow.free()
 		rrow.free()
+	var asks := Assistant.needs_of("Done the half I could.\n\nNEEDS YOU: say which ending to keep.")
+	_ok(asks[0] == "Done the half I could." and asks[1] == "say which ending to keep.",
+		"an answer ending NEEDS YOU waits on the person, the line taken off its words")
+	_ok(String(Assistant.needs_of("All done.")[1]).is_empty(), "CONTROL: one without it waits on nobody")
 	# the backstop: a run that reaches the queue anyway is parked, never launched
 	var count := a._running_count
 	done.status = "queued"

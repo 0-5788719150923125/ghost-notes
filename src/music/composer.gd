@@ -18,7 +18,8 @@ class_name Composer
 ## - THE FORM. With a reference, its bar grid and its sung bars: each section of the words is laid on the stretch of
 ##   bars the reference sings most in, a line a bar (or two), in order (`_place_sections`), and the bars between are an
 ##   intro, breaks and an outro; a section the author pinned (`place`: its index -> its first bar) stays where it is
-##   put. Without one, the words' sections in order, an intro and an outro around them.
+##   put. Without one, the words' sections in order, an intro and an outro around them. Words that sing nothing but give a
+##   form (`played`, [method Lyrics.played]) are that form exactly, and nothing round it.
 ## - THE HARMONY IS THE SPINE: one chord a beat every pitched part reads - the reference's, or each kind of section's
 ##   progression ([constant SongParts.PROGRESSIONS]) drawn from the seed.
 ## - A ROLL DRAWS EVERYTHING THE BLOCK LEAVES OPEN ([method drawn]): Likeness, the tempo, key and mode, the swing, the
@@ -504,6 +505,15 @@ static func _form(block: Dictionary, ref: Dictionary, lyrics: Array, tempo: floa
 		if ending.is_empty() and at < total:
 			out.append(_section("outro" if not out.is_empty() else "verse", at, total - at))
 		return out
+	# played as written: words that sing nothing and give a form ([method Lyrics.played]) are that form, bar for bar
+	var played: Variant = block.get("played")
+	if lyrics.is_empty() and played is Array and not (played as Array).is_empty():
+		var out1: Array = []
+		var at1 := 0
+		for x: Dictionary in played:
+			out1.append(_section(String(x["kind"]), at1, int(x["bars"]), String(x.get("label", ""))))
+			at1 += int(x["bars"])
+		return out1
 	# drawn: an intro, the words' sections in order (a break after a chorus that has more after it), an outro
 	var rng := _rng(seed, "form")
 	var intro: int = [2, 4, 4, 8][rng.randi_range(0, 3)]
@@ -2110,5 +2120,7 @@ static func render_spec(score: Dictionary, takes: Array, out_dir: String, mix_na
 	return {"out": out_dir, "mix": mix_name, "length": score["length"], "seed": score["seed"], "beat": score["beat"],
 		"parts": parts, "vocals": vocals,
 		"duck": {"hits": score.get("kicks", []), "depth": float(score.get("duck", DUCK)), "release": 0.14,
-			"parts": ["pad", "bass", "keys"]},
+			# (a later movement's own, `pad_m2`, too: [method SongDesign.joined])
+			"parts": parts.map(func(p: Dictionary) -> String: return String(p["key"])).filter(func(k: String) -> bool:
+				return k.get_slice("_m", 0) in ["pad", "bass", "keys"])},
 		"master": {"reverb": {"seconds": 1.9, "damp": 0.5, "predelay": 0.018}, "ceiling": -1.0}}

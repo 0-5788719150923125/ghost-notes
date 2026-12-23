@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 2593 references inside a folder, 3705 down the stack, 0 up it.
+Between scripts today: 2594 references inside a folder, 3709 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 198,752 lines, `data/` 34,761 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 198,764 lines, `data/` 34,761 lines of JSON.
 
 ## The stack, top first
 
@@ -25,7 +25,7 @@ Where the code is: `layers/` 12,966 lines, `world/` 198,752 lines, `data/` 34,76
 | `export/` | Export | 19 | `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `music/` | Music | 21 | `timeline`, `show`, `voice`, `ui`, `note`, `scene`, `audio`, `platform`, `core` |
 | `timeline/` | The storyboard's editor | 10 | `show`, `format`, `ui`, `note`, `stage`, `scene`, `audio`, `platform`, `core` |
-| `show/` | The show | 20 | `format`, `ui`, `note`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
+| `show/` | The show | 21 | `format`, `ui`, `note`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `format/` | Formats | 39 | `voice`, `ui`, `note`, `scene`, `geometry`, `motion`, `render`, `platform`, `core` |
 | `voice/` | Synthesis (voice) | 31 | `ui`, `audio`, `platform`, `core` |
 | `ui/` | The panel kit | 80 | `note`, `scene`, `render`, `audio`, `platform`, `core` |
@@ -124,7 +124,7 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 
 The player: the Director's schedule and transitions, the one transport, karaoke subtitles, the Look over the whole picture, and the cards of the show's own settings.
 
-[`camera_list`](../src/show/camera_list.gd), [`director`](../src/show/director.gd), [`facet_card`](../src/show/facet_card.gd), [`facet_list`](../src/show/facet_list.gd), [`film_files`](../src/show/film_files.gd), [`film_over`](../src/show/film_over.gd), [`filters`](../src/show/filters.gd), [`format_card`](../src/show/format_card.gd), [`made_pictures`](../src/show/made_pictures.gd), [`nested_show`](../src/show/nested_show.gd), [`part_rows`](../src/show/part_rows.gd), [`pictures_card`](../src/show/pictures_card.gd), [`research_card`](../src/show/research_card.gd), [`screen_film`](../src/show/screen_film.gd), [`show_away`](../src/show/show_away.gd), [`stage_look`](../src/show/stage_look.gd), [`subtitle_sea`](../src/show/subtitle_sea.gd), [`subtitles`](../src/show/subtitles.gd), [`transport`](../src/show/transport.gd), [`video_card`](../src/show/video_card.gd)
+[`camera_list`](../src/show/camera_list.gd), [`director`](../src/show/director.gd), [`facet_card`](../src/show/facet_card.gd), [`facet_list`](../src/show/facet_list.gd), [`film_files`](../src/show/film_files.gd), [`film_over`](../src/show/film_over.gd), [`filters`](../src/show/filters.gd), [`format_card`](../src/show/format_card.gd), [`lens_rain`](../src/show/lens_rain.gd), [`made_pictures`](../src/show/made_pictures.gd), [`nested_show`](../src/show/nested_show.gd), [`part_rows`](../src/show/part_rows.gd), [`pictures_card`](../src/show/pictures_card.gd), [`research_card`](../src/show/research_card.gd), [`screen_film`](../src/show/screen_film.gd), [`show_away`](../src/show/show_away.gd), [`stage_look`](../src/show/stage_look.gd), [`subtitle_sea`](../src/show/subtitle_sea.gd), [`subtitles`](../src/show/subtitles.gd), [`transport`](../src/show/transport.gd), [`video_card`](../src/show/video_card.gd)
 
 ### `timeline/` - The storyboard's editor
 
@@ -196,5 +196,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 202 | 70,679 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 255 | 88,373 |
+| the phone shell | `app/main`, `app/phone_shell` | 203 | 70,978 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 256 | 88,731 |

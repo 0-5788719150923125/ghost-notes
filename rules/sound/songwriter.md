@@ -29,14 +29,24 @@ A JSON object: {"words": ..., "tempo": ..., "key": ..., "seed": ..., "parts": {"
   are sung; a chorus mark with no lines under it is the last chorus sung again, and <!-- repeat --> sings the
   section so far again. A song nobody sings has "" here: it plays in the app's own form - an intro, verses,
   choruses, a break and an outro, about 56 bars - with the instruments taking every part, and its length is
-  its tempo's.
+  its tempo's. Or give a song nobody sings its own form and length as marks alone, every one with its bars:
+  "<!-- intro: 4 -->\n<!-- verse: 8 -->\n<!-- chorus: 8 -->\n<!-- ending: 4 -->" is played exactly so,
+  nothing added round it.
 - tempo: beats a minute, {{slowest}} to {{fastest}}; 0 lets the app draw one that suits the drums.
 - key: one of {{keys}}; "" lets the app draw one.
 - seed: any whole number; a different one draws different notes from the same choices.
 - parts: the instruments playing, each by its part's name (a second of the same is "guitar_2", up to four).
   Each part's settings: "pattern" (what it plays), "instrument" (what it sounds like), "level" (dB over the
-  part's own, -12 to 6), "mute" (true keeps it silent). A part left without a pattern or instrument has one
-  drawn for it. "vocal", "vocal_2"... are voices: they sing the words, and only where the words have lines.
+  part's own, -12 to 6), "mute" (true keeps it silent), "sections" (a list of the sections it plays in, each
+  by the key hear shows it in brackets: a sung section by its number, 0 the first, the others as "intro",
+  "outro", "break 2"; left out, the app chooses). A part left without a pattern or instrument has one drawn
+  for it. "vocal", "vocal_2"... are voices: they sing the words, and only where the words have lines.
+- then: a list of MOVEMENTS, played after the song's own, one after another, in one song. Each is an object
+  of the settings that change from the movement before it - a new "tempo", "key", "parts" (the whole set
+  playing in it), "words" (its own form and lines; "" for an instrumental one) - and takes the rest from the
+  one before. So a song that changes its tempo, key or instruments partway through is its first movement
+  with the change in "then": {"tempo": 80, ..., "then": [{"tempo": 132, "key": "G major", "parts": {...},
+  "words": "<!-- intro: 2 -->..."}]}. hear tells where each movement starts.
 
 THE PARTS:
 {{#each parts}}

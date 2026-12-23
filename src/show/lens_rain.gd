@@ -24,18 +24,19 @@ static var air := 0.0
 
 ## The step the water moves by (seconds), the most drops on the glass, and how long a jump in the clock is warmed up.
 const STEP := 1.0 / 30.0
-const MOST := 160
-const WARM := 8.0
+const MOST := 600
+const WARM := 5.0
+const WARM_STEP := 0.2
 ## A clock moved farther than this in one frame is a jump.
 const JUMP := 0.5
 ## The radius (frame heights, at drop size 0.5) at which gravity alone breaks a drop free, and the most a running one runs.
-const PIN := 0.011
+const PIN := 0.017
 const SPEED := 0.55
 ## How hard the wind pushes on a drop's face, against its pin (at a full wind, a drop this many times [constant PIN]'s
 ## radius is pushed loose).
 const WIND := 0.9
 ## How fast a small drop dries (frame heights a second off its radius).
-const DRY := 0.0007
+const DRY := 0.0004
 
 var material: ShaderMaterial = null
 var amount := 0.5
@@ -87,7 +88,10 @@ func _clock() -> float:
 		var f: Variant = material.get_shader_parameter("u_frame")
 		if f != null and int(f) >= 0:
 			return float(f) / 24.0
-	return Spectrum.current.time if Spectrum.current != null else 0.0
+	# the clock is an autoload, absent where a test runs a script alone
+	var clock := get_node_or_null(^"/root/Spectrum")
+	var now: Variant = clock.get("current") if clock != null else null
+	return float((now as Object).get("time")) if now is Object else float(Time.get_ticks_msec()) / 1000.0
 
 
 ## The glass brought to show time [param t].
@@ -96,6 +100,10 @@ func advance(t: float) -> void:
 		_clear()
 		_rng.seed = hash(["lens rain", int(floor(t))])
 		_t = t - WARM
+		# the warm-up in coarse steps: it runs on the app's thread at a seek
+		while _t + WARM_STEP <= t - STEP:
+			_step(WARM_STEP)
+			_t += WARM_STEP
 	while _t + STEP <= t:
 		_step(STEP)
 		_t += STEP
@@ -132,15 +140,16 @@ func _remove(i: int) -> void:
 
 
 func _step(dt: float) -> void:
-	var scale := lerpf(0.5, 1.8, size)
+	# harder rain is heavier drops as well as more of them
+	var scale := lerpf(0.5, 1.8, size) * lerpf(0.8, 1.5, amount)
 	var pin := PIN * scale
 	var blow := clampf(wind + air, -1.5, 1.5)
 	# landing: many fine drops, now and then a heavy one
-	_spawn += dt * amount * lerpf(14.0, 70.0, rate)
+	_spawn += dt * amount * lerpf(30.0, 120.0, rate)
 	while _spawn >= 1.0:
 		_spawn -= 1.0
 		var u := _rng.randf()
-		var r := scale * (0.0025 + 0.004 * _rng.randf() + 0.016 * u * u * u * u)
+		var r := scale * (0.007 + 0.012 * _rng.randf() + 0.03 * u * u * u)
 		_add(Vector2(_rng.randf() * aspect, _rng.randf_range(-0.05, 1.0)), r)
 	var i := 0
 	while i < _p.size():

@@ -10,6 +10,9 @@ extends "res://tests/probe_case.gd"
 ##   - its take is rendered with no voice started, as long as that and the silence held at its ends, with a sidecar of no words.
 ##
 ## Control: the same moves with a word said after one of them have a reading with words in it.
+##
+##   - a passage written in it (by a hand or an agent) is in its script, the plan's silence no longer laid over the passages
+##     (control: with every passage empty, the silence is).
 
 const ROOT := "user://wordless_take_check"
 const MINUTES := [0.1, 0.3]
@@ -33,6 +36,19 @@ func _ready() -> void:
 		% [chunks.size(), long, words, script.c_escape()])
 	var spoken: Array = ReadingPlan.make(script + "\n\nHello there.", "", {"reader": "Ana"})["chunks"]
 	_ok(spoken.any(func(c: Dictionary) -> bool: return not (c["words"] as Array).is_empty()), "CONTROL: with a word it has words")
+
+	var dir := root.path_join("written")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var written := Episode.at_dir(dir, "table")
+	var said := MOVES.map(func(mv: Dictionary) -> Dictionary: return mv.merged({"say": "say:%d" % int(mv["card"])}))
+	said[0]["say"] = "say:intro"
+	var path_of := written.file_of("say:1")
+	_ok(not path_of.is_empty(), "a passage's file is named (%s)" % path_of)
+	var quiet := ScriptEdit.joined("table", said, written, false, [], MINUTES)
+	_ok(quiet.contains("quiet:"), "THE CONTROL: every passage empty, the plan's silence is laid")
+	Files.write_text(path_of, "<!-- speaker: Ana -->\nIs it good, or bad?\n")
+	var kept := ScriptEdit.joined("table", said, written, false, [], MINUTES)
+	_ok(kept.contains("Is it good, or bad?"), "a passage written is in the script: %s" % kept.c_escape())
 
 	var ed := ReadingPanel.new()
 	ed._build_panel()

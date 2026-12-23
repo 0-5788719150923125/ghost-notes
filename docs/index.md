@@ -650,6 +650,7 @@ The player: the Director's schedule and transitions, the one transport, karaoke 
 - [`film_over.gd`](../src/show/film_over.gd) **FilmOver** - the note's videos over the whole frame (`VideoCard`, `Director.videos`)
 - [`filters.gd`](../src/show/filters.gd) **Filters** - the look the whole picture is put through, after the scenes have drawn
 - [`format_card.gd`](../src/show/format_card.gd) **FormatCard** - what the note is shown in, one card
+- [`lens_rain.gd`](../src/show/lens_rain.gd) **LensRain** - the water on the glass in front of the camera, simulated
 - [`made_pictures.gd`](../src/show/made_pictures.gd) **MadePictures** - what a show's agents painted for its episode, seen
 - [`nested_show.gd`](../src/show/nested_show.gd) **NestedShow** - another note's show played inside this one, live (a Dispatch desk's terminal, `play (terminal)
 - [`part_rows.gd`](../src/show/part_rows.gd) **PartRows** - what a note may set of its format's parts, on the Format card (`FormatCard`)

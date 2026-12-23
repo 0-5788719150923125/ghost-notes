@@ -450,8 +450,12 @@ static func grid_of(score: Dictionary) -> Dictionary:
 	var beat := float(score.get("beat", 0.5))
 	var start := float(score.get("start", 0.0))
 	var meter := int(score.get("meter", Composer.METER))
-	for k in int(score.get("bars", 0)) * meter:
-		beats.append(start + k * beat)
+	# (a song in movements lays its beats as each movement's tempo does: [method SongDesign.joined])
+	if score.get("beat_times") is Array:
+		beats = PackedFloat32Array(score["beat_times"] as Array)
+	else:
+		for k in int(score.get("bars", 0)) * meter:
+			beats.append(start + k * beat)
 	var secs := PackedFloat32Array()
 	for sec: Variant in score.get("sections", []):
 		secs.append(float(sec["start"]))

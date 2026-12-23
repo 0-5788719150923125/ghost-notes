@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Is this tree green? Every test, from one command.
 #
-#   scripts/check.sh                 # parse, every headless test, then docs.py --check
+#   scripts/check.sh                 # parse and every headless test
 #   scripts/check.sh --gpu           # ...and the tests that need a real renderer (xvfb + GPU)
 #   scripts/check.sh --scenario      # ...and the tests that sweep whole scenarios (`## Tier: scenario`; --for runs one whose folder changed)
-#   scripts/check.sh --only a,b      # just these (test names without .gd; parse/docs/scene_smoke too)
+#   scripts/check.sh --only a,b      # just these (test names without .gd; parse/scene_smoke too, and docs: run by no other way)
 #   scripts/check.sh --skip a,b      # everything but these
 #   scripts/check.sh --fail-fast     # stop at the first failing test (CI: no compute spent on a red run)
 #   scripts/check.sh --jobs 4        # run four tests at once (`auto` = one per core); the default is 1
@@ -26,7 +26,8 @@
 # back under --headless is null - and runs only with --gpu, under xvfb, never in a window.
 # Four more: `parse` (the editor's own load of every script, first, because a parse error
 # fails every test after it in a less readable way), `scene_smoke` (tests/run_scene_smoke.sh,
-# every scene in the roster), `docs` (python docs.py --check) and `test_cache` (below).
+# every scene in the roster), `docs` (python docs.py --check, run only when --only names it: the docs are written by a
+# development launch, and a stale or warned page fails nothing) and `test_cache` (below).
 #
 # THE VERDICT. Exit 0 is a pass. Several tests print their verdict and then the ENGINE dies
 # in its own teardown - an abort, a segfault, or a hang until the timeout - the fault
@@ -184,8 +185,9 @@ args_of() {
 
 # -- what runs ------------------------------------------------------------------
 
-## `docs` runs second: what its checks find in the code fails before any slow test starts (a stale page is only a note).
-tests=(parse docs test_cache)
+## `docs` is run only by name (--only docs), and second then.
+tests=(parse test_cache)
+[ -n "$only" ] && in_list docs "$only" && tests=(parse docs test_cache)
 left_out=()
 for name in $(printf '%s\n' "${!path_of[@]}" | sort); do
 	if is_gpu "$name" && [ "$gpu" -eq 0 ] && [ -z "$only" ]; then

@@ -379,7 +379,7 @@ static func _tools_of(toolset: Object) -> Array:
 		var words := "%s.report" % AgentToolset.SHARED
 		out.append({"name": REPORT, "description": Rules.say(words + ".blurb"), "inputSchema": {"type": "object",
 			"properties": {"what": {"type": "string", "description": Rules.say(words + ".args.what")},
-				"pictures": {"type": "whole", "description": Rules.say(words + ".args.pictures",
+				"pictures": {"type": "integer", "description": Rules.say(words + ".args.pictures",
 					{"most": FeedbackFile.PICTURES_MOST})},
 				"screen": {"type": "boolean", "description": Rules.say(words + ".args.screen")}},
 			"required": ["what"]}})

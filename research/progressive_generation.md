@@ -36,7 +36,7 @@ From Falling High, whose first two episodes went up as Rising High and whose cit
 <tr><th></th><th>Learning Fields Hypothesis</th><th>Arcadia Bay</th><th>Dystopia</th></tr>
 <tr><td valign="top"></td><td valign="top"><a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="260" alt="Learning Fields Hypothesis"></a></td><td valign="top"><a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="260" alt="Arcadia Bay"></a></td><td valign="top"><a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="260" alt="Dystopia"></a></td></tr>
 <tr><td valign="top"></td><td valign="top">A delta town on a ribbon of land. 1:28, seed 368564</td><td valign="top">The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507</td><td valign="top">A night city as a lit model, circled from above. 0:30, seed 671212</td></tr>
-<tr><td valign="top">Copies placed</td><td valign="top">about 26,000</td><td valign="top">about 89,900</td><td valign="top">about 7,700</td></tr>
+<tr><td valign="top">Copies placed</td><td valign="top">about 26,000</td><td valign="top">about 89,900</td><td valign="top">about 7,500</td></tr>
 <tr><td valign="top">Rows written</td><td valign="top">51 KB</td><td valign="top">90 KB</td><td valign="top">13 KB</td></tr>
 </table>
 

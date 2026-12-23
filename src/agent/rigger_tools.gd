@@ -12,8 +12,8 @@ class_name RiggerTools
 
 const RULES := "cartoon/rigger"
 const TOOLS := {
-	"cut": {"args": {"holes": {"type": "array", "items": {"type": "whole"}},
-			"keep": {"type": "array", "items": {"type": "whole"}},
+	"cut": {"args": {"holes": {"type": "array", "items": {"type": "integer"}},
+			"keep": {"type": "array", "items": {"type": "integer"}},
 			"erase": {"type": "array", "items": {}}},
 		"writes": "library", "by": "_cut_off"},
 	"rig": {"args": {"bones": {"type": "array", "items": {"type": "object"}},
