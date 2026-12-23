@@ -58,6 +58,21 @@ class Points:
 	var frames: Array[Transform3D] = []
 	## Whether those of [member frames] stand with their backs to what they are on, and so come forward by half their depth.
 	var backed := false
+	## Which stretch of street, junction to junction, each point lies on ([method cut_at_crossings]); -1 none. Kept only while
+	## [member tying] is set as the points are laid; empty otherwise.
+	var link := PackedInt32Array()
+	var tying := false
+	var _next_link := 0
+
+	## The points from [param from] on lie on a new stretch of street.
+	func tie(from: int) -> void:
+		if not tying:
+			return
+		while link.size() < from:
+			link.append(-1)
+		while link.size() < at.size():
+			link.append(_next_link)
+		_next_link += 1
 
 	func count() -> int:
 		return at.size()
@@ -584,6 +599,8 @@ static func _only(from: Points, kept: PackedInt32Array) -> Points:
 	out.winding = from.winding
 	out.extent = from.extent
 	for i in kept:
+		if not from.link.is_empty():
+			out.link.append(from.link[i] if i < from.link.size() else -1)
 		var said := {}
 		for k: Variant in from.names:
 			said[k] = (from.names[k] as PackedFloat32Array)[i]
@@ -731,6 +748,41 @@ static func along_ways(ways: Array[PackedVector2Array], spec: Dictionary, out: P
 		along_chain(ways[i], lay, float(i) / float(maxi(ways.size() - 1, 1)), out, wide)
 
 
+## The streets [param lines] (pairs of ends) cut where any other crosses or meets them, each in order from its start: every
+## junction is the end of a pair, so pieces laid `between` end at it and a stretch from junction to junction is one pair.
+static func cut_at_crossings(lines: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var n := lines.size() / 2
+	for i in n:
+		var a := lines[i * 2]
+		var b := lines[i * 2 + 1]
+		var ab := b - a
+		var length := ab.length()
+		if length < 0.001:
+			continue
+		var cuts: Array[float] = [0.0, 1.0]
+		for j in n:
+			if j == i:
+				continue
+			var c := lines[j * 2]
+			var cd := lines[j * 2 + 1] - c
+			var den := ab.cross(cd)
+			if absf(den) < 0.000001:
+				continue
+			var t := (c - a).cross(cd) / den
+			var u := (c - a).cross(ab) / den
+			var slack := 0.01 / length
+			if t > slack and t < 1.0 - slack and u >= -0.01 / maxf(cd.length(), 0.001) and u <= 1.0 + 0.01 \
+				/ maxf(cd.length(), 0.001):
+				cuts.append(t)
+		cuts.sort()
+		for k in cuts.size() - 1:
+			if cuts[k + 1] - cuts[k] > 0.001 / length:
+				out.append(a + ab * cuts[k])
+				out.append(a + ab * cuts[k + 1])
+	return out
+
+
 ## The streets [param lines] (pairs of ends) as whole lines: a pair beginning where the one before it ends goes on with it.
 static func chains(lines: PackedVector2Array) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
@@ -766,10 +818,12 @@ static func along_chain(pts: PackedVector2Array, spec: Dictionary, line: float, 
 			if length < 0.001:
 				continue
 			var n := maxi(1, roundi(length / spacing))
+			var first := out.count()
 			for k in n:
 				var f := (float(k) + 0.5) / float(n)
 				_put(pts[i].lerp(pts[i + 1], f), (pts[i + 1] - pts[i]) / length, side,
 					{"out": (float(i) + f) / float(pts.size() - 1), "line": line, "step": length / n, "wide": wide}, out)
+			out.tie(first)
 		return
 	var total := 0.0
 	for i in pts.size() - 1:
@@ -777,14 +831,18 @@ static func along_chain(pts: PackedVector2Array, spec: Dictionary, line: float, 
 	var steps := maxi(1, int(floor(total / spacing)))
 	var gone := 0.0
 	var seg := 0
+	var first := out.count()
 	for k in steps + 1:
 		var want := total * float(k) / float(steps)
 		while seg < pts.size() - 2 and gone + pts[seg].distance_to(pts[seg + 1]) < want:
 			gone += pts[seg].distance_to(pts[seg + 1])
 			seg += 1
+			out.tie(first)
+			first = out.count()
 		var length := maxf(pts[seg].distance_to(pts[seg + 1]), 0.0001)
 		_put(pts[seg].lerp(pts[seg + 1], clampf((want - gone) / length, 0.0, 1.0)), (pts[seg + 1] - pts[seg]) / length, side,
 			{"out": float(k) / float(steps), "line": line, "step": total / steps, "wide": wide}, out)
+	out.tie(first)
 
 
 ## A point at [param p] of a line running [param dir], or one [param side] to each side of it, facing along it.

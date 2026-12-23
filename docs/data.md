@@ -212,6 +212,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `filters.*.uniform` | key | yes | The shader uniform its amount drives. |
 | `filters.*.type` | key |  | Its amount's type, data/types.json: `signed` for a dial that goes either way from 0. |
 | `filters.*.default` | fraction | yes | Where its dial lands the first time it is switched on. Not 1: the top of every range is deliberately too much. |
+| `filters.*.of` | key |  | The filter it is a setting of (the rain's drop size): it does nothing alone, so it is kept only while that one is on. |
 | `filters.*.blurb` | text | yes | One line, for docs/filters.md and the Look card. |
 
 ## tonemaps

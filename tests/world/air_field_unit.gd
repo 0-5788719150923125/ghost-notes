@@ -4,7 +4,7 @@ extends "res://tests/unit_ok_case.gd"
 ## tests/world/world_units_check.gd (`-- --only=air_field_unit`)
 ##
 ## - Every field of air of data/draws/ draws elements of the air with nothing to say, for many numbers, each an element its
-##   kind's; every land field draws a land with nothing wrong in it.
+##   kind's (a field with no tiers, clear air, draws none); every land field draws a land with nothing wrong in it.
 ## - The same number draws the same air (control: another number, another); an element some episodes have is there in some and
 ##   not others; a kind not of the air is said and left out.
 ## - An episode is seen through the field its distributions name, tiers written for it, or one chosen by its number; it stands
@@ -31,10 +31,12 @@ func _files() -> void:
 	for key: String in files:
 		var quiet := true
 		var said := PackedStringArray()
+		var gives: Dictionary = Data.read("draws", key, Draws.SCHEMA)["gives"]
+		var bare := gives.keys().all(func(t: Variant) -> bool: return String(t).begins_with("//"))
 		for seed: int in 20:
 			var notes := PackedStringArray()
 			var els := AirField.of(key, seed, notes)
-			quiet = quiet and notes.is_empty() and not els.is_empty()
+			quiet = quiet and notes.is_empty() and els.is_empty() == bare
 			for el: Dictionary in els:
 				var row: Dictionary = Surroundings.KINDS.get(String(el["kind"]), {})
 				quiet = quiet and String(row.get("group", "")) == "air" and el.has("seed")
@@ -75,7 +77,7 @@ func _named() -> void:
 		var notes := PackedStringArray()
 		var got := AirField.elements_of({"distributions": []}, seed, notes)
 		chosen[str(got.map(func(e: Dictionary) -> String: return String(e["kind"])))] = true
-		steady = steady and notes.is_empty() and not got.is_empty()
+		steady = steady and notes.is_empty()
 	_ok(steady and chosen.size() > 2, "...or, naming none, one chosen by its number (%d kinds of air in 30)" % chosen.size())
 	var hills := AirField.land_of({"seen": {"land": "land_hills"}}, 2)
 	var own_land := AirField.land_of({"seen": {"land": {"shape": "mesas", "height": {"roll": [50, 60]}}}}, 2, "#222222")

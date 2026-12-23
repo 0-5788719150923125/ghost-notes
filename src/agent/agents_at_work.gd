@@ -300,6 +300,11 @@ func _build(role: String) -> void:
 	if not told.has(role):
 		c.fill_on_open(func() -> void: pass)
 	c.toggled.connect(func(on: bool) -> void:
+		# (one entry open at a time: opening it closes the others)
+		if on:
+			for other: String in _cards:
+				if other != role and (_cards[other] as EntryCard).open:
+					open(other, false)
 		held[role] = on
 		_signs.erase(role)
 		_stand(role)

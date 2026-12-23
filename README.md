@@ -50,7 +50,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Delivery](docs/delivery.md) (129 deliveries, 19 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Environment](docs/surroundings.md) (41 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](docs/export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
-- [Filters](docs/filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
+- [Filters](docs/filters.md) (13 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.
 - [Format parts](docs/parts.md) (68 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Formats](docs/formats.md) (17 formats) - what a note is shown in.

@@ -1,5 +1,5 @@
 {"label": "Between stations",
-	"blurb": "A city heard as if through a set left between stations: static from more than one place, crackling in fits, over a far hum, and sometimes a thin rain. Another number tunes it otherwise.",
+	"blurb": "A city heard as if through a set left between stations: static from more than one place, crackling in fits, over a far hum. Another number tunes it otherwise.",
 	"salt": "sounds static",
 	"gives": {
 		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
@@ -16,7 +16,4 @@
 					"distance": {"roll": [0.2, 0.8]},
 					"width": {"roll": [0.05, 0.4]},
 					"volume": {"roll": [-8.0, 0.0]},
-					"tone": {"roll": [-0.4, 0.4]}}}},
-		"weather": {
-			"rain": {
-				"one_of": [[null, 2], [{"on": {"one_of": [["window", 2], ["roof", 1]]}, "strength": {"roll": [0.15, 0.4]}}, 1]]}}}}
+					"tone": {"roll": [-0.4, 0.4]}}}}}}

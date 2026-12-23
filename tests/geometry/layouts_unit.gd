@@ -24,6 +24,7 @@ func _init() -> void:
 	_lanes()
 	_fields()
 	_same()
+	_junctions()
 	print("layouts_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -232,3 +233,37 @@ func _same() -> void:
 	var c := Layouts.points(CITY, 12)
 	_ok(a.at == b.at and a.lot == b.lot, "the same seed makes the same lots")
 	_ok(a.at != c.at, "another seed, other lots")
+
+
+# A grid's streets cut where they meet: every junction ends a stretch, and pieces laid `between` meet there. The control, laid
+# on the streets uncut, has a piece across the junction.
+func _junctions() -> void:
+	var lines := PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(30, -50), Vector2(30, 50), Vector2(70, 0),
+		Vector2(70, 40)])
+	var cut := Layouts.cut_at_crossings(lines)
+	var ends := {}
+	for e in cut:
+		ends[e.snappedf(0.01)] = true
+	_ok(cut.size() == 12 and ends.has(Vector2(30, 0)) and ends.has(Vector2(70, 0)),
+		"streets cut at a crossing and a T (%d ends)" % cut.size())
+	var lay := {"spacing": 7.0, "at": "between"}
+	var whole := Layouts.Points.new()
+	whole.tying = true
+	Layouts.along_winding(cut, lay, whole)
+	var plain := Layouts.Points.new()
+	Layouts.along_winding(lines, lay, plain)
+	_ok(not _straddles(whole, Vector2(30, 0)) and _straddles(plain, Vector2(30, 0)),
+		"no piece runs across a junction, as one does on the streets uncut")
+	_ok(whole.link.size() == whole.count() and whole.link[0] != whole.link[whole.count() - 1],
+		"each point knows its stretch")
+
+
+func _straddles(p: Layouts.Points, at: Vector2) -> bool:
+	for i in p.count():
+		var half := float(p.named("step")[i]) * 0.5
+		var yaw := deg_to_rad(p.yaw[i])
+		var dir := Vector2(sin(yaw), cos(yaw))
+		var off := at - p.at[i]
+		if absf(off.dot(dir)) < half - 0.01 and absf(off.cross(dir)) < 0.01:
+			return true
+	return false

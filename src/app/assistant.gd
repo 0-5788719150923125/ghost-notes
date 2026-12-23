@@ -803,6 +803,10 @@ func _build_ui() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	inside.add_child(scroll)
+	var frames := ScrollFrames.new(scroll)
+	frames.parts = func() -> Array:
+		return AgentsAtWork.roles().keys().map(func(role: String) -> Control: return _work.card(role))
+	inside.add_child(frames)
 	_pinned = PinnedHead.new(scroll)
 	_pinned.heads = _heads
 	inside.add_child(_pinned)
@@ -1075,6 +1079,17 @@ func _build_row(entry: Dictionary) -> Control:
 			func() -> void: _interrupt_entry(entry))
 		head.add_child(halt)
 		head.move_child(halt, 1)
+	elif String(entry.status) != "queued":
+		# (where a running row's ⏸ stands: ✓ finished, ⚠ stopped before it finished)
+		var done := String(entry.status) == "done"
+		var mark := Controls.label("✓" if done else "⚠", 16)
+		mark.add_theme_color_override("font_color", _title_color("done" if done else "interrupted"))
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mark.custom_minimum_size.x = 28
+		mark.tooltip_text = "Finished" if done else "Stopped before it finished"
+		mark.mouse_filter = Control.MOUSE_FILTER_PASS
+		head.add_child(mark)
+		head.move_child(mark, 1)
 
 	entry._view = null
 	if entry.expanded:

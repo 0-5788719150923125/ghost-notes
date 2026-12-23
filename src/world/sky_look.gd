@@ -45,6 +45,7 @@ var cloud_soft := 0.0
 var cloud_drift := 0.0
 var cloud_shadow := 0.0
 var stars := 0.0
+var aurora := 0.0
 var space := 0.0
 var under := 0.0
 var bloom := 0.0
@@ -104,6 +105,7 @@ func at(share: float) -> SkyLook:
 	s.cloud_drift = cloud_drift
 	s.cloud_shadow = lerpf(cloud_shadow, later.cloud_shadow, k)
 	s.stars = lerpf(stars, later.stars, k)
+	s.aurora = lerpf(aurora, later.aurora, k)
 	s.space = space
 	s.under = under
 	s.bloom = lerpf(bloom, later.bloom, k)
@@ -195,6 +197,7 @@ func draw(mat: ShaderMaterial, seed: int) -> void:
 	mat.set_shader_parameter("cloud_soft", cloud_soft)
 	mat.set_shader_parameter("cloud_drift", cloud_drift)
 	mat.set_shader_parameter("stars", stars)
+	mat.set_shader_parameter("aurora", aurora)
 	mat.set_shader_parameter("space", space)
 	mat.set_shader_parameter("under", under)
 	mat.set_shader_parameter("light", minf(light, 2.0))

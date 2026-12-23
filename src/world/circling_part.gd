@@ -812,7 +812,10 @@ static func _seen(t: float, list: Array, length: float, seed: int, box: AABB, ta
 	match going.change:
 		Change.FLY:
 			var flight := going.flight if going.flight != null else EyeFlight.between(was, out.shot)
-			out.shot = flight.shot(was, out.shot, u)
+			# (each shot read where the flight has it coast to rest or set off from it)
+			was = of_taken(turn.t0 + flight.left(u) * going.glide, turn.before_t0, going, box, width, far, land)
+			var come := of_taken(turn.t0 + flight.came(u) * going.glide, turn.t0, now, box, width, far, land)
+			out.shot = flight.shot(was, come, u)
 			out.turned = gone.lerp(out.turned, Hands.smooth(u))
 		Change.DISSOLVE:
 			out.away = was

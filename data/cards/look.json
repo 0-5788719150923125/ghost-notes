@@ -1,5 +1,7 @@
 {"facet": "look",
 	"entries": {
+		"rain": {"label": "Rain on the lens", "of": ["rain", "rain_size", "rain_rate", "rain_wind"],
+			"blurb": "Rain plastered to the camera's glass: fine drops that land and dry, heavy beads that hold, then run with the wind."},
 		"drawn": {"label": "Ink drawing", "of": ["contours", "hatching", "ink"],
 			"blurb": "A 3D world drawn in ink: its outlines, the hatching of its shade, and the color of both."},
 		"subtitles": {"label": "Subtitles", "of": ["subtitles", "voices"],

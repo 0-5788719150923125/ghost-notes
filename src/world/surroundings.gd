@@ -324,6 +324,8 @@ const SKYBOX_FIELDS := {
 		"max": 3.0, "default": 1.0},
 	"bloom": {"label": "Bloom", "blurb": "How much what shines under it bleeds into what is round it, times its own.",
 		"type": "times", "min": 0.0, "default": 1.0},
+	"aurora": {"label": "Aurora", "blurb": "Slow curtains of light hung high in it, a brighter shade of its color overhead, added to its own: 0.4 a faint drape, 1 a full display.",
+		"type": "fraction", "default": 0.0},
 	"turn": {"label": "Turned (°)", "blurb": "How far round the city its sun is turned from where it stands.", "type": "angle",
 		"default": 0.0},
 }

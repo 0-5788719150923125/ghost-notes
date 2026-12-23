@@ -44,6 +44,7 @@ const SCHEMA := {"type": "record", "fields": {
 			"blurb": "Its amount's type, data/types.json: `signed` for a dial that goes either way from 0."},
 		"default": {"type": "fraction", "required": true,
 			"blurb": "Where its dial lands the first time it is switched on. Not 1: the top of every range is deliberately too much."},
+		"of": {"type": "key", "blurb": "The filter it is a setting of (the rain's drop size): it does nothing alone, so it is kept only while that one is on."},
 		"blurb": {"type": "text", "required": true, "blurb": "One line, for docs/filters.md and the Look card."}}}}}}
 ## The registry, in pipeline order: one row a filter, read once as the class loads.
 static var REGISTRY: Dictionary = Data.read("filters", "", SCHEMA)["filters"]
@@ -60,9 +61,9 @@ static func held(key: String, amount: float) -> float:
 	return clampf(amount, float(r["min"]), float(r["max"]))
 
 
-## A stored dictionary cleaned up: known keys only, every amount a float its dial spans ([method held]), anything at zero
-## dropped so "is anything on" is `is_empty`. Everything that reads a filter set goes through here, so a
-## key removed from the registry degrades to "that filter is off" rather than a null uniform write.
+## A stored dictionary cleaned up: known keys only, every amount a float its dial spans ([method held]), anything at zero dropped
+## so "is anything on" is `is_empty`, and so is a setting whose filter is off (a row's `of`). Everything that reads a filter set
+## goes through here, so a key removed from the registry degrades to "that filter is off" rather than a null uniform write.
 static func sanitize(raw: Variant) -> Dictionary:
 	var out := {}
 	if not (raw is Dictionary):
@@ -77,6 +78,10 @@ static func sanitize(raw: Variant) -> Dictionary:
 		var v := held(String(k), float((raw as Dictionary)[k]))
 		if v != 0.0:
 			out[k] = v
+	for k: Variant in out.keys():
+		var owner := String((REGISTRY[k] as Dictionary).get("of", ""))
+		if not owner.is_empty() and not out.has(owner):
+			out.erase(k)
 	return out
 
 

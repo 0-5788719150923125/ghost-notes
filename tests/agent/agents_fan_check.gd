@@ -92,7 +92,10 @@ func _in_view() -> void:
 		var under := float(hidden.call(a._work))
 		a._work.open(role)
 		var c := a._work.card(role)
-		_ok(under > 20.0, "THE CONTROL: where %s goes as it opens is out of view (%d px)" % [role, under])
+		if role == "rigger":
+			_ok(under > 20.0, "THE CONTROL: where %s goes as it opens is out of view (%d px)" % [role, under])
+		else:
+			_ok(not a._work.card("rigger").open, "one entry open at a time: opening %s closes rigger" % role)
 		await get_tree().create_timer(1.2).timeout
 		_ok(float(hidden.call(c)) <= 1.0 and c.global_position.y >= a._scroll.global_position.y - 1.0 and c.size.y > 60.0,
 			"and is brought in, whole (%d px of %d)" % [hidden.call(c), c.size.y])

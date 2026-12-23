@@ -168,6 +168,7 @@ func _episode_moved() -> void:
 	var feed: EpisodeFeed = _workspace.call(&"episode_feed")
 	_small.episode = feed.seed() if feed != null else 0
 	var dir := feed.folder() if feed != null else ""
+	_small.dir = dir
 	if dir != _dir:
 		_keep_kept()
 		_dir = dir

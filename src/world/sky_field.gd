@@ -46,6 +46,8 @@ const NUMBERS := {
 	"cloud_shadow": [0.0, 1.0, 0.0,
 		"how dark the shadows are that its clouds draw over the land as they drift: 0 none, 0.75 heaped clouds on a bright day"],
 	"stars": [0.0, 1.0, 0.0, "how many stars show"],
+	"aurora": [0.0, 1.0, 0.0,
+		"how bright the slow curtains of light hung high in it are, in a brighter shade of its color overhead: 0 none, 0.4 a faint drape, 1 a full display"],
 	"under": [0.0, 1.0, 0.0,
 		"how much sky there is below as well: 0 a sky over land; 1 for what hangs or floats with no ground under it, blue and clouds beneath it too"],
 	"space": [0.0, 1.0, 0.0,
@@ -56,7 +58,7 @@ const NUMBERS := {
 ## What of a sky may be another by the end: every color, and these numbers (its clouds keep their size and how they drift, or they
 ## would jump).
 const LATER := ["sun_height", "sun_turn", "light", "fill_light", "glow_reach", "haze", "sight", "clouds", "cloud_soft",
-	"cloud_shadow", "stars", "bloom"]
+	"cloud_shadow", "stars", "aurora", "bloom"]
 
 
 ## A sky as written ([param raw]) made sure of: every color a color, every number in its range.
@@ -182,6 +184,8 @@ static func _tune(out: Dictionary, dials: Dictionary) -> void:
 		var f: Array = NUMBERS[pair[0]]
 		if out.has(pair[0]):
 			out[pair[0]] = clampf(float(out[pair[0]]) * float(dials.get(pair[1], 1.0)), float(f[0]), float(f[1]))
+	if out.has("aurora"):
+		out["aurora"] = clampf(float(out["aurora"]) + float(dials.get("aurora", 0.0)), 0.0, 1.0)
 	if out.has("sight"):
 		out["sight"] = clampf(float(out["sight"]) / maxf(float(dials.get("haze", 1.0)), 0.05), 400.0, 20000.0)
 	if out.has("sun_turn"):

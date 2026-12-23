@@ -12,7 +12,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Delivery](delivery.md) (129 deliveries, 19 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Environment](surroundings.md) (41 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
-- [Filters](filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
+- [Filters](filters.md) (13 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
 - [Format parts](parts.md) (68 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Formats](formats.md) (17 formats) - what a note is shown in.
@@ -534,6 +534,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`schema_form.gd`](../src/ui/schema_form.gd) **SchemaForm** - rows of controls built from rows of fields, for editing one map of data
 - [`script_highlighter.gd`](../src/ui/script_highlighter.gd) **ScriptHighlighter** - colors a script by the marks the panel reading it understands
 - [`script_writer.gd`](../src/ui/script_writer.gd) **ScriptWriter** - where a note's words are written
+- [`scroll_frames.gd`](../src/ui/scroll_frames.gd) **ScrollFrames** - the edges of panels cut by a scroll's view, drawn again along that view's edge, so a card half scrolled out stays framed all round rather than open where the view cuts it
 - [`shelf_section.gd`](../src/ui/shelf_section.gd) **ShelfSection** - what one kind of thing the library keeps puts on the Dex's shelves (`DexWindow`)
 - [`shelf_union.gd`](../src/ui/shelf_union.gd) **ShelfUnion** - several sections' offers on one shelf of the Dex (`DexWindow`)
 - [`shell.gd`](../src/ui/shell.gd) **Shell** - what a panel asks of the window it is in

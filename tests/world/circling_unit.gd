@@ -275,7 +275,12 @@ func _flown() -> void:
 	_ok(most < 0.35 and held and near > 4.0, "flying it never jumps, round what both look at (%.3f m a frame at most, %.2f m off)"
 		% [most, near])
 	# (a tower on the way round)
-	var mid: EyeShot = eye.call(50.0 + secs * 0.5)
+	# (half way along its way, where its pace has it, not half way through its time)
+	var halfway := 0.5
+	for i in 201:
+		if absf(takes[0].flight._along(i / 200.0) - 0.5) < absf(takes[0].flight._along(halfway) - 0.5):
+			halfway = i / 200.0
+	var mid: EyeShot = eye.call(50.0 + secs * halfway)
 	var low := PackedVector3Array([Vector3(mid.eye.x - 0.2, 0.0, mid.eye.z - 0.2)])
 	var high := PackedVector3Array([Vector3(mid.eye.x + 0.2, 3.0, mid.eye.z + 0.2)])
 	var sky := Skyline.of(low, high, AABB(Vector3(-7.0, 0.0, -7.0), Vector3(14.0, 3.0, 14.0)), 0.0)

@@ -7,12 +7,14 @@ shader_type canvas_item;
 // layer, the medium's comic page - and nothing above it on a CanvasLayer is touched, so the karaoke line and the panels
 // stay readable.
 //
-// Nine filters, one fragment, in a fixed order, each with its own 0..1 amount (the vignette's -1..1) and each an exact
+// Ten filters (the rain's three settings beside it), one fragment, in a fixed order, each with its own 0..1 amount (the vignette's -1..1) and each an exact
 // no-op at 0. The order is the one in Filters.REGISTRY:
 //
 //   0. Gate slip moves where the print is sampled, so it comes before anything reads it.
 //   1. Fisheye is the lens the picture was taken through: every read of the picture (the frame's own, the dots', the
 //      bloom's) goes through it, while the grain, the dust and the vignette stay on the flat film.
+//   1b. Rain on the lens is water on the glass in front of it: each drop bends where the picture is read, so it is laid
+//      on the screen (UV, never through the fisheye) and moves the read before anything takes it.
 //   2. Pointillism re-samples the picture into dots, so everything below grades the dots.
 //   3. Bloom is what a lens does, so it goes before the grade.
 //   4. Monochrome, then 5. noir: noir grades whatever it is handed, so monochrome above it is black-and-white noir.
@@ -30,6 +32,10 @@ uniform vec2 u_size = vec2(1920.0, 1080.0);
 
 uniform float u_slip : hint_range(0.0, 1.0) = 0.0;
 uniform float u_fisheye : hint_range(0.0, 1.0) = 0.0;
+uniform float u_rain : hint_range(0.0, 1.0) = 0.0;
+uniform float u_rain_size : hint_range(0.0, 1.0) = 0.0;
+uniform float u_rain_rate : hint_range(0.0, 1.0) = 0.0;
+uniform float u_rain_wind : hint_range(-1.0, 1.0) = 0.0;
 uniform float u_pointillism : hint_range(0.0, 1.0) = 0.0;
 uniform float u_bloom : hint_range(0.0, 1.0) = 0.0;
 uniform float u_monochrome : hint_range(0.0, 1.0) = 0.0;
@@ -367,6 +373,115 @@ vec3 dust(vec2 uv, vec3 src, float amount) {
 }
 
 
+// RAIN ON THE LENS. Every drop is a spherical cap of water on flat glass: a lens that reads the picture from the far side
+// of its center (so what is behind it shows small and upside down), darker at its rim where the light bends away, with a
+// highlight where the sky catches it. Fine drops land on a grid of cells, each now and then, and dry: the cap shrinks as
+// it evaporates. Heavy drops land in columns laid along the way water runs (gravity plus the wind, which slants the
+// column and hurries the run): one pins for a while (surface tension holds it until it has gathered enough), then lets go
+// and accelerates, wobbling across the glass where it meets dry spots, and leaves a thin trail that breaks into beads and
+// dries from its tail. Time is the film's clock, so a pinned u_frame renders one moment.
+const float RAIN_REFRACT = 1.6;   // how far a drop's center reads from, in its own radii
+// One drop's cap at [p] (frame heights): adds where the picture is read from and how wet, rim and lit it is.
+void rain_drop(vec2 p, vec2 c, vec2 r, float h, inout vec2 off, inout float wet, inout float rim, inout float lit) {
+	vec2 n = (p - c) / r;
+	float d = dot(n, n);
+	if (d >= 1.0 || h <= 0.0) {
+		return;
+	}
+	float edge = 1.0 - smoothstep(0.75, 1.0, d);
+	float w = edge * h;
+	if (w <= wet) {
+		return;
+	}
+	wet = w;
+	off = -n * r * RAIN_REFRACT * (1.0 - 0.35 * d);
+	rim = smoothstep(0.45, 1.0, d) * h;
+	lit = pow(max(0.0, 1.0 - length(n - vec2(-0.35, -0.4)) * 2.2), 3.0) * h;
+}
+// The read moved by the water on the glass at [uv], and how dark (x) and lit (y) it is there.
+vec2 rain_lens(vec2 uv, float amount, out vec2 shade) {
+	float aspect = u_size.x / max(u_size.y, 1.0);
+	vec2 p = vec2(uv.x * aspect, uv.y);
+	float t = (u_frame >= 0 ? float(u_frame) : TIME * FILM_FPS) / FILM_FPS;
+	float size = mix(0.5, 1.8, u_rain_size);
+	float rate = mix(0.4, 2.2, u_rain_rate);
+	vec2 off = vec2(0.0);
+	float wet = 0.0;
+	float rim = 0.0;
+	float lit = 0.0;
+	// FINE DROPS, two grids at different pitches: land, sit, dry
+	for (int g = 0; g < 2; g++) {
+		float cell = (g == 0 ? 0.045 : 0.075) * size;
+		vec2 id = floor(p / cell);
+		for (int j = -1; j <= 1; j++) {
+			for (int i = -1; i <= 1; i++) {
+				vec2 k = id + vec2(float(i), float(j)) + float(g) * 31.0;
+				float life = mix(2.0, 5.0, hash1(k + 3.1)) / rate;
+				float ph = t / life + hash1(k + 7.7);
+				float gen = floor(ph);
+				float age = fract(ph);
+				if (hash1(k + gen * 1.37) > amount * 0.75) {
+					continue;
+				}
+				vec2 c = (k - float(g) * 31.0 + vec2(hash1(k + gen + 0.5), hash1(k + gen + 9.2))) * cell;
+				float r0 = cell * mix(0.12, 0.42, pow(hash1(k + gen + 4.4), 2.0));
+				float r = r0 * sqrt(max(0.0, 1.0 - age));   // dries from the edge in
+				rain_drop(p, c, vec2(r), 1.0 - age * age, off, wet, rim, lit);
+			}
+		}
+	}
+	// HEAVY DROPS, in columns along the way water runs
+	vec2 fall = normalize(vec2(u_rain_wind * 0.9, 1.0));
+	vec2 side = vec2(fall.y, -fall.x);
+	vec2 q = vec2(dot(p, side), dot(p, fall));         // q.x across the run, q.y down it
+	float col = 0.16 * size;
+	float cx = floor(q.x / col);
+	float push = 1.0 + abs(u_rain_wind) * 0.8;
+	for (int i = -1; i <= 1; i++) {
+		float k = cx + float(i);
+		float period = mix(4.0, 9.0, hash1(vec2(k, 1.0))) / rate;
+		float ph = t / period + hash1(vec2(k, 2.0));
+		float gen = floor(ph);
+		float age = fract(ph) * period;
+		if (hash1(vec2(k, gen + 3.0)) > amount * 0.85) {
+			continue;
+		}
+		float r = col * mix(0.16, 0.3, hash1(vec2(k, gen + 4.0)));
+		float x0 = (k + mix(0.3, 0.7, hash1(vec2(k, gen + 5.0)))) * col;
+		float y0 = mix(-0.2, 0.8, hash1(vec2(k, gen + 6.0))) * (aspect + 1.0) * 0.5;
+		float hold = mix(0.4, 0.7, hash1(vec2(k, gen + 7.0))) * period;
+		float run = max(0.0, age - hold);
+		// accelerates, then held to a terminal speed by the glass's drag
+		float y = y0 + min(0.5 * 0.9 * push * run * run, 0.6 * push * run - 0.1);
+		y = max(y, y0);
+		// the path it takes is the same for its whole run: the trail lies on it
+		float wob = (vnoise(vec2(k * 13.1 + gen, q.y * 9.0 / size)) - 0.5) * col * 0.45;
+		float wob_at = (vnoise(vec2(k * 13.1 + gen, y * 9.0 / size)) - 0.5) * col * 0.45;
+		float grow = min(1.0, age / 0.25);
+		vec2 c = vec2(x0 + wob_at, y);
+		// longer as it runs, a bead stretched down the way it goes
+		float stretch = 1.0 + 0.6 * smoothstep(0.0, 0.5, run);
+		vec2 qd = q - c;
+		qd.y = qd.y > 0.0 ? qd.y / stretch : qd.y;
+		rain_drop(c + qd, c, vec2(r * grow), 1.0, off, wet, rim, lit);
+		// the trail: a thin wet line between where it landed and where it is, broken into beads, drying from its tail
+		if (run > 0.0 && q.y > y0 && q.y < y - r) {
+			float behind = (y - q.y) / max(y - y0, 0.001);
+			float since = run * behind;     // how long ago the drop passed here
+			float keep = 1.0 - smoothstep(1.0, 3.5, since * rate);
+			float bead = step(0.55, hash1(vec2(k + gen, floor(q.y / (r * 1.4)))));
+			float br = r * mix(0.18, 0.38, bead) * keep;
+			float by = (floor(q.y / (r * 1.4)) + 0.5) * r * 1.4;
+			vec2 bc = vec2(x0 + wob, mix(q.y, by, bead));
+			rain_drop(q, bc, vec2(br, mix(br * 2.5, br, bead)), keep, off, wet, rim, lit);
+		}
+	}
+	// back from the run's frame to the screen's
+	vec2 o = side * off.x + fall * off.y;
+	shade = vec2(rim * 0.35, lit * 0.45) * amount;
+	return vec2(o.x / aspect, o.y) * mix(0.6, 1.0, amount);
+}
+
 void fragment() {
 	// the gate slip moves the sampling position, so it happens before anything reads the texture (pointillism and
 	// bloom take their own taps); everything below works in `uv` rather than UV for that reason, and reads the picture
@@ -375,8 +490,15 @@ void fragment() {
 	if (u_slip > 0.0) {
 		uv = gate_slip(uv, u_slip);
 	}
+	vec2 rain_shade = vec2(0.0);
+	if (u_rain > 0.0) {
+		uv = clamp(uv + rain_lens(UV, u_rain, rain_shade), vec2(0.0), vec2(1.0));
+	}
 	vec4 tex = u_fisheye > 0.0 ? picture_whole(TEXTURE, uv) : texture(TEXTURE, uv);
 	vec3 c = tex.rgb;
+	if (u_rain > 0.0) {
+		c = c * (1.0 - rain_shade.x) + vec3(rain_shade.y) * u_light;
+	}
 	// each filter is skipped outright at zero rather than multiplied by zero: pointillism and bloom are nine and eight taps
 	if (u_pointillism > 0.0) {
 		c = pointillism(TEXTURE, uv, c, u_pointillism);

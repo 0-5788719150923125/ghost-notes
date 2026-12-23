@@ -38,6 +38,8 @@ var episode := SmallAgent.ANY:
 			_entries.owe()
 ## The note's folder, where each agent's Refine keeps its conversation ([method TextRefine.folder_for]); "" for none.
 var folder := ""
+## The open episode's folder, where a creature's body is made ([method PropBody.kept_picture]); "" for none.
+var dir := ""
 ## The note's title, for what its Refine is told.
 var title := ""
 
@@ -419,7 +421,7 @@ func _freshen(key: String) -> void:
 		"Locked: Roll keeps it as it is. Press to unlock it, and Roll draws every value you have not set anew." if locked
 			else "Unlocked: Roll draws every value you have not set anew. Press to lock it and keep it.",
 		func() -> void: set_locked(_at(key), (list[_at(key)] as Dictionary).get("locked") != true))
-	_pictured(s, spec)
+	_pictured(s, spec, dir)
 	if s.form == null:
 		return
 	s.used.set_pressed_no_signal(spec.get("off") != true)
@@ -436,14 +438,19 @@ func _freshen(key: String) -> void:
 
 ## [param s]'s picture of [param spec]: the one kept of what it is drawn from, else drawn on a worker and put in as it is done,
 ## the last one standing until then.
-static func _pictured(s: Shown, spec: Dictionary) -> void:
-	var from := hash([SmallAgent.values_of(spec), int(spec.get("seed", 0))])
+static func _pictured(s: Shown, spec: Dictionary, in_dir := "") -> void:
+	var body := String(SmallAgent.values_of(spec).get("body", "")) if SmallAgent.kind_key(spec) == Creatures.KIND else ""
+	var at := in_dir
+	var from := hash([SmallAgent.values_of(spec), int(spec.get("seed", 0)), body, at])
 	if s.drawn == from:
 		return
 	s.drawn = from
 	if not _pictures.has(from):
 		var what := spec.duplicate(true)
-		var img: Variant = await Workers.away(func() -> Image: return SmallAgent.picture(what, Vector2i(PICTURE) * FINER),
+		var img: Variant = await Workers.away(func() -> Image:
+			# (a creature shows the prop it wears, as the Props card pictured it)
+			var worn := PropBody.kept_picture(body, at, Vector2i(PICTURE) * FINER)
+			return worn if worn != null else SmallAgent.picture(what, Vector2i(PICTURE) * FINER),
 			"a small agent's picture")
 		if not (img is Image):
 			return

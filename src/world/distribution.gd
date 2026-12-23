@@ -1181,8 +1181,37 @@ class Points:
 				if at >= 0:
 					_asked[at] = 1
 
-	## Each point kept: which it is, then every name's value there, one after the other.
+	## Each point kept: which it is, then every name's value there, one after the other. Points on stretches of street
+	## ([member Layouts.Points.link]) are kept a stretch at a time: all of one where the law keeps most of it, else none, so no
+	## street is left broken or running on past its last junction into nothing.
 	func worked() -> Array:
+		var out := _worked()
+		if pts.link.size() != pts.count() or pts.count() == 0:
+			return out
+		var total := {}
+		for l: int in pts.link:
+			total[l] = int(total.get(l, 0)) + 1
+		var kept := {}
+		for k: int in range(0, out.size(), 2):
+			var l := pts.link[int(out[k])]
+			kept[l] = int(kept.get(l, 0)) + 1
+		var whole: Array = []
+		var had := {}
+		for k: int in range(0, out.size(), 2):
+			var i := int(out[k])
+			var l := pts.link[i]
+			if l < 0 or int(kept[l]) * 2 > int(total[l]):
+				whole.append(i)
+				whole.append(out[k + 1])
+				had[i] = true
+		for i in pts.count():
+			var l := pts.link[i]
+			if l >= 0 and not had.has(i) and int(kept.get(l, 0)) * 2 > int(total[l]):
+				whole.append(i)
+				whole.append(_value(i))
+		return whole
+
+	func _worked() -> Array:
 		for w in widths:
 			widest = maxf(widest, w)
 		var n := pts.count()
@@ -1199,51 +1228,60 @@ class Points:
 			out.append_array(t.wait_to_finish() as Array)
 		return out
 
+	## Every name's value at point [param i] of [param n], the law's sifting done.
+	func _row(i: int, n: int) -> PackedFloat64Array:
+		var p := pts.at[i]
+		var v := PackedFloat64Array()
+		v.resize(_size)
+		v[0] = i
+		v[1] = n
+		v[2] = float(i) / float(maxi(n - 1, 1))
+		v[3] = p.x
+		v[4] = p.y
+		v[5] = (p.x - mid.x) / maxf(half.x, 0.001)
+		v[6] = (p.y - mid.y) / maxf(half.y, 0.001)
+		v[7] = clampf(p.distance_to(mid) / reach, 0.0, 1.0)
+		v[8] = pts.lot[i].x
+		v[9] = pts.lot[i].y
+		v[10] = pts.yaw[i]
+		v[11] = pts.base[i]
+		for k in 4:
+			v[12 + k] = Distribution._draw(_seed, _salt, i, k)
+		v[16] = _own
+		if land != null and _asked[17] != 0:
+			v[17] = land.height_at(p.x, p.y)
+		if land != null and _asked[18] != 0:
+			v[18] = land.slope_at(p.x, p.y)
+		v[19] = p.length()
+		v[20] = Tiles.ring(p)
+		v[21] = Distribution._lane_near(p, lanes, widths, widest) if lanes != null else Distribution.NOT_NEAR
+		v[22] = Distribution._thing_near(p, things, sides) if things != null else Distribution.NOT_NEAR
+		v[23] = land.wet_at(p.x, p.y) if land != null and _asked[23] != 0 else Landform.DRY
+		v[24] = land.off_rim(p.x, p.y) if land != null and _asked[24] != 0 else Landform.NO_SHORE
+		if _asked[25] != 0 or _asked[26] != 0:
+			var g := Gathered.at(p, land.gather() if land != null else Gathered.SIZE)
+			v[25] = g.x
+			v[26] = g.y
+		for c in courses.size():
+			if _asked[first_course + c * 2] != 0:
+				v[first_course + c * 2] = courses[c].aside(p)
+			v[first_course + c * 2 + 1] = courses[c].along(p)
+		for ln: Array in lay_names:
+			if int(ln[0]) >= 0:
+				v[int(ln[0])] = (ln[1] as PackedFloat32Array)[i]
+		if _sift != null:
+			v = _sift.call(&"run", v)
+		return v
+
+	## The law's values at point [param i], kept or not.
+	func _value(i: int) -> PackedFloat64Array:
+		return _run.call(&"run", _row(i, pts.count()))
+
 	func _stretch(from: int, to: int) -> Array:
 		var out: Array = []
 		var n := pts.count()
 		for i in range(from, to):
-			var p := pts.at[i]
-			var v := PackedFloat64Array()
-			v.resize(_size)
-			v[0] = i
-			v[1] = n
-			v[2] = float(i) / float(maxi(n - 1, 1))
-			v[3] = p.x
-			v[4] = p.y
-			v[5] = (p.x - mid.x) / maxf(half.x, 0.001)
-			v[6] = (p.y - mid.y) / maxf(half.y, 0.001)
-			v[7] = clampf(p.distance_to(mid) / reach, 0.0, 1.0)
-			v[8] = pts.lot[i].x
-			v[9] = pts.lot[i].y
-			v[10] = pts.yaw[i]
-			v[11] = pts.base[i]
-			for k in 4:
-				v[12 + k] = Distribution._draw(_seed, _salt, i, k)
-			v[16] = _own
-			if land != null and _asked[17] != 0:
-				v[17] = land.height_at(p.x, p.y)
-			if land != null and _asked[18] != 0:
-				v[18] = land.slope_at(p.x, p.y)
-			v[19] = p.length()
-			v[20] = Tiles.ring(p)
-			v[21] = Distribution._lane_near(p, lanes, widths, widest) if lanes != null else Distribution.NOT_NEAR
-			v[22] = Distribution._thing_near(p, things, sides) if things != null else Distribution.NOT_NEAR
-			v[23] = land.wet_at(p.x, p.y) if land != null and _asked[23] != 0 else Landform.DRY
-			v[24] = land.off_rim(p.x, p.y) if land != null and _asked[24] != 0 else Landform.NO_SHORE
-			if _asked[25] != 0 or _asked[26] != 0:
-				var g := Gathered.at(p, land.gather() if land != null else Gathered.SIZE)
-				v[25] = g.x
-				v[26] = g.y
-			for c in courses.size():
-				if _asked[first_course + c * 2] != 0:
-					v[first_course + c * 2] = courses[c].aside(p)
-				v[first_course + c * 2 + 1] = courses[c].along(p)
-			for ln: Array in lay_names:
-				if int(ln[0]) >= 0:
-					v[int(ln[0])] = (ln[1] as PackedFloat32Array)[i]
-			if _sift != null:
-				v = _sift.call(&"run", v)
+			var v := _row(i, n)
 			if Distribution._read(v, _reads, "keep", 1.0) <= 0.5 or _many < 1.0 and Distribution._draw(_seed, _salt, i, 9) \
 				>= _many:
 				continue
@@ -1564,7 +1602,11 @@ static func _points(row: Dictionary, by_key: Dictionary, seed: int, rings := Lay
 		pts = Layouts.rounds(lay, _round_what(lay, of, land), seed)
 	elif use == "along" and of != null:
 		pts = Layouts.Points.new()
-		if of.winding or of.bent or String(lay.get("at", "steps")) != "steps":
+		if not of.winding and not of.bent and of.street_wide.is_empty():
+			# a grid's streets, cut at every junction: each stretch between two is laid, kept and dropped whole
+			pts.tying = true
+			Layouts.along_winding(Layouts.cut_at_crossings(of.streets), lay, pts, of.street_wide, of.street_width)
+		elif of.winding or of.bent or String(lay.get("at", "steps")) != "steps":
 			Layouts.along_winding(of.streets, lay, pts, of.street_wide, of.street_width)
 		else:
 			Layouts.along(of.streets, float(lay.get("spacing", 1.0)), float(lay.get("side", 0.0)), pts)

@@ -98,10 +98,9 @@ static func read(parts: Array, walking := false, stopping := false) -> PipelineS
 	return s
 
 
-## What the button says at rest: the state, and how many steps are in it.
+## What the button says at rest: the state, with no count.
 func said() -> String:
-	var label := String(STATES[key]["label"])
-	return label if named.is_empty() else "%s %d" % [label, named.size()]
+	return String(STATES[key]["label"])
 
 
 ## What it says under the pointer: what a press does, or where it stands where a press does nothing.

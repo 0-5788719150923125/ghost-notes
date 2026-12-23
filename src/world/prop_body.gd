@@ -95,6 +95,30 @@ static func _fish(img: Image, at: Vector2, long: float, c: Color) -> void:
 				img.set_pixel(x, y, c)
 
 
+## The picture the Props card keeps of body [param body] as episode folder [param dir]'s plan makes it ([PropStudio], by its
+## hash), drawn to [param size]: null where it has none yet. Any thread.
+static func kept_picture(body: String, dir: String, size: Vector2i) -> Image:
+	if body.is_empty():
+		return null
+	var choice := Creatures.make_of(body, dir, {})
+	if choice.is_empty():
+		choice = {"kept": body}
+	var sp := PropMakes.spec(Creatures.ROLE, choice, 0)
+	if sp.is_empty():
+		return null
+	var have := PropStudio.cached(ThingLibrary.hash_of(sp["thing"], sp["materials"]))
+	if have.is_empty():
+		return null
+	var img := (have["image"] as Image).duplicate() as Image
+	var fit := minf(float(size.x) / img.get_width(), float(size.y) / img.get_height())
+	img.resize(maxi(int(img.get_width() * fit), 1), maxi(int(img.get_height() * fit), 1), Image.INTERPOLATE_BILINEAR)
+	img.convert(Image.FORMAT_RGB8)
+	var out := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
+	out.fill(Color(0.03, 0.035, 0.06))
+	out.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), (size - img.get_size()) / 2)
+	return out
+
+
 ## Body [param body] (a Dex prop's name, or the key of a thing the episode's plan has) built from [param made_of] (`{dir, makes,
 ## seed}`) as a copy draws it: `{copied, size}` - its meshes where they stand in it ([method InstancedProps.meshes_of]) and its
 ## box (m) - or {} where there is none. A worker's.

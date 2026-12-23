@@ -81,6 +81,7 @@ func _run() -> void:
 	await _check_noir()
 	await _check_combining()
 	await _check_slip()
+	await _check_rain()
 	await _check_fisheye()
 	await _check_straight()
 	if fails == 0:
@@ -162,6 +163,8 @@ func _check_each_filter_acts() -> void:
 	for key: Variant in Filters_.REGISTRY:
 		if key == "slip" or key == "dust":
 			continue          # sparse and per-frame - see _check_slip / _check_dust
+		if (Filters_.REGISTRY[key] as Dictionary).has("of"):
+			continue          # a setting of another filter - see _check_rain
 	# On pinned film frames (see FRAMES): a filter that changes frame to frame is judged on the one
 	# where it does the most, and one that does not is the same picture four times
 		var f := 0.0
@@ -427,6 +430,22 @@ func _check_combining() -> void:
 	var l := _mean_luma(everything)
 	_ok(l > 0.03 and l < 0.9,
 		"every filter on at its default renders at mean luma %.3f - that is not a picture" % l)
+
+
+## Rain on the lens moves the picture where drops sit, and each of its settings changes the rain; alone, a setting is off (the
+## control: kept without its rain, the stage would carry a material that draws nothing).
+func _check_rain() -> void:
+	var rain := float(Filters_.REGISTRY["rain"]["default"])
+	var base := await _render({"rain": rain}, 7)
+	for key: Variant in Filters_.REGISTRY:
+		var owner := String((Filters_.REGISTRY[key] as Dictionary).get("of", ""))
+		if owner != "rain":
+			continue
+		_ok(Filters_.sanitize({String(key): 0.9}).is_empty(), "'%s' alone is kept without its rain" % key)
+		var moved := _changed_fraction(await _render({"rain": rain, String(key): 0.9}, 7), base)
+		_ok(moved > 0.005, "'%s' at 0.9 moved %.2f%% of the rain's picture" % [key, moved * 100.0])
+	var later := _changed_fraction(await _render({"rain": rain}, 7 + 48), base)
+	_ok(later > 0.005, "the rain on the lens is the same two seconds later (%.2f%% moved)" % (later * 100.0))
 
 
 ## The curve the shader draws is the curve [method Filters.lens] says, at the default and at the top of the dial; the

@@ -46,7 +46,7 @@ func _run() -> void:
 	var kept := _part(["stale", "stale"])
 	(kept[1][0] as PipelineRow).locked = true
 	now = PipelineState.read([kept])
-	_ok(now.named == PackedStringArray(["Row 1"]) and now.said() == "Stale 1", "a locked step is not counted: %s" % now.said())
+	_ok(now.named == PackedStringArray(["Row 1"]) and now.said() == "Stale", "a locked step is not counted: %s" % now.said())
 	_ok(PipelineState.read([_part(["stale"], false)]).key == "idle", "nor one Generate passes by")
 	var quiet := _part(["made"], true, true)
 	_ok(PipelineState.read([quiet]).unsaid == PackedStringArray(["Part"]), "a section at work with no row that says so is named")

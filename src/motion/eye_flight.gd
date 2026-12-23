@@ -5,9 +5,10 @@ class_name EyeFlight
 ## going and arrives as the other is, at rest with them at both ends ([method Hands.smooth]), however short the time it has.
 ##
 ## WHAT IT LOOKS AT GOES STRAIGHT FROM ONE SHOT'S TO THE OTHER'S AND THE EYE SWINGS ROUND THAT: by the way round and the pitch
-## between the two, so two shots of one thing are a swing round it that never lets it go, and
-## two places a sweep from one to the other, the frame never turning faster than the two shots differ. The way round is settled
-## once for the whole flight ([member round]): two shots that face opposite ways and drift never have it turn back on itself.
+## between the two, so two shots of one thing are a swing round it that never lets it go, and two places a sweep from one to the
+## other, the frame never turning faster than the two shots differ. It swings out wider the further it turns, never a V ([method
+## _swell]): from under a thing to over it, out past its edge, never through it. The way round is settled once for the whole
+## flight ([member round]): two shots that face opposite ways and drift never have it turn back on itself.
 ##
 ## WHAT IS IN ITS WAY IT GOES OVER OR ROUND ([method planned]): the whole flight bent on one arc ([member arc]), the gentlest that
 ## leaves the least in the way, and none where what it would spare is less than the bending costs. How it is at either end is the
@@ -19,6 +20,10 @@ class_name EyeFlight
 ##
 ## HOW LONG IT NEEDS is its own to say ([method needs]): the picture never moves faster through it than [constant GENTLE], so a
 ## flight across a place takes longer than one across a room.
+##
+## IT NEVER TURNS BACK IN A V ([member stops], [member starts]): where the shot it leaves was going against the way it flies, that
+## shot slows lazily to rest before the flight sets off ([method left]); where the shot it comes to goes off against it, it
+## arrives at rest and that shot gathers speed from there ([method came]). Who plays a flight reads each shot at those times.
 ##
 ## TWO SHOTS GOING ROUND ONE THING THE SAME WAY ([method both_round]) are never flown between by turning back ([method
 ## turned_back]): who flies it gives it the time in which their own going round carries it there, or has it go on all the way
@@ -47,6 +52,11 @@ const ROUNDING := 0.52
 const ONE_THING := 0.5
 const GOING := 0.03
 const BACK := 0.035
+## How much farther out than either end it swings halfway ([method _swell]): a share of its distance for each half turn it makes
+## round what it looks at, and more where it crosses the level of what it looks at (from under a thing to over it), so it goes
+## out past the thing's edge in a wide arc instead of through it.
+const WIDE := 0.35
+const CROSSING := 0.9
 
 ## How calm every flight is, 0 to 1 (the Camera card's Calm, [constant CameraFollow.FIELDS]): calmer, it moves its picture slower
 ## ([method needs]) and its arcs are rounder ([method _arched]). Set by who plans flights, before planning them.
@@ -58,6 +68,14 @@ var round := 0.0
 var arc := Vector3.ZERO
 ## How much of its way is behind it, by how much of its picture's moving is, evenly from none to all; empty, the same.
 var pace := PackedFloat32Array()
+## Whether the shot it leaves coasts to rest before it sets off, and whether it arrives at rest before the next shot moves off:
+## each where that shot goes against the way it flies ([method _pace]).
+var stops := false
+var starts := false
+## The share of its time a shot takes to coast to rest or gather speed again, where it does.
+const SETTLE := 0.3
+## How far against the way it flies a shot must go to be stopped first (the cosine between the two).
+const AGAINST := -0.2
 var _turn := Quaternion.IDENTITY     # the turn from one shot to the other, where up is not the world's
 
 
@@ -115,6 +133,11 @@ static func planned(a: Callable, b: Callable, blocked := Callable(), turns := 0)
 # carries it evenly already.
 func _pace(a: Callable, b: Callable) -> void:
 	pace = PackedFloat32Array()
+	var way := b.call(1.0).eye - a.call(0.0).eye as Vector3
+	var going := a.call(0.1).eye - a.call(0.0).eye as Vector3
+	var coming := b.call(1.0).eye - b.call(0.9).eye as Vector3
+	stops = way.length() > 0.0001 and going.length() > 0.0001 and going.normalized().dot(way.normalized()) < AGAINST
+	starts = way.length() > 0.0001 and coming.length() > 0.0001 and coming.normalized().dot(way.normalized()) < AGAINST
 	if one_thing(a.call(0.5), b.call(0.5)):
 		return
 	var many := STRETCHES * (1 + 2 * roundi(absf(round) / TAU))
@@ -148,9 +171,29 @@ func _pace(a: Callable, b: Callable) -> void:
 	pace = out
 
 
-# How much of its way is behind it `u` of the way through its time.
+## The share of its time at which the shot it leaves is read, [param u] of the way through: that shot's own time, or, where it
+## [member stops], coasting to rest over the first [constant SETTLE] and held there.
+func left(u: float) -> float:
+	if not stops:
+		return u
+	return u - u * u / (2.0 * SETTLE) if u < SETTLE else SETTLE * 0.5
+
+
+## The share of its time at which the shot it comes to is read: its own time, or, where it [member starts], held until the last
+## [constant SETTLE] and gathering speed from rest to its own by the end.
+func came(u: float) -> float:
+	if not starts:
+		return u
+	var r := clampf((u - (1.0 - SETTLE)) / SETTLE, 0.0, 1.0)
+	return 1.0 - SETTLE * 0.5 + SETTLE * 0.5 * r * r
+
+
+# How much of its way is behind it `u` of the way through its time: none while the shot it leaves coasts to rest, all once it
+# has arrived at rest for the next to move off.
 func _along(u: float) -> float:
-	var w := Hands.smooth(u)
+	var s0 := SETTLE if stops else 0.0
+	var e0 := 1.0 - SETTLE if starts else 1.0
+	var w := Hands.smooth(clampf((u - s0) / (e0 - s0), 0.0, 1.0))
 	var last := pace.size() - 1
 	if last < 1:
 		return w
@@ -240,7 +283,13 @@ func shot(a: EyeShot, b: EyeShot, u: float) -> EyeShot:
 		var by := angle_difference(way, _way(b))
 		by += TAU * roundf((round - by) / TAU)
 		way += by * w
-		var pitch := lerpf(_pitch(a), _pitch(b), w)
+		var pa := _pitch(a)
+		var pb := _pitch(b)
+		var crosses := signf(pa) != signf(pb) and minf(absf(pa), absf(pb)) > GOING
+		# (crossing level it holds its pitch while it swings out, and turns it while out wide)
+		var pitch := lerpf(pa, pb, Hands.smooth(w) if crosses else w)
+		var swept := absf(round) * cos((pa + pb) * 0.5) + absf(pb - pa)
+		far *= _swell(swept, crosses, w)
 		off = Vector3(sin(way) * cos(pitch), sin(pitch), cos(way) * cos(pitch)) * far
 	else:
 		var from := _facing(a)
@@ -248,6 +297,9 @@ func shot(a: EyeShot, b: EyeShot, u: float) -> EyeShot:
 		if by.dot(_turn) < 0.0:
 			by = -by
 		var facing := (from * Quaternion.IDENTITY.slerpni(by, w)).normalized()
+		var fa := (a.eye - a.at).normalized()
+		var fb := (b.eye - b.at).normalized()
+		far *= _swell(by.get_angle(), fa.dot(a.up) * fb.dot(b.up) < 0.0, w)
 		off = facing * Vector3(0.0, 0.0, far)
 		up = facing * Vector3.UP
 	var lifted := off + arc * _arched(w)
@@ -267,6 +319,14 @@ func shot(a: EyeShot, b: EyeShot, u: float) -> EyeShot:
 	return s
 
 
+# How many times its distance the eye is [param w] of the way through a flight that turns `swept` (radians) round what it looks
+# at, crossing its level or not: none at either end, at rest there, broad through the middle.
+static func _swell(swept: float, crosses: bool, w: float) -> float:
+	var x := 4.0 * w * (1.0 - w)
+	var by := WIDE * (0.5 + calm * 0.5) * swept / PI + (CROSSING if crosses else 0.0)
+	return 1.0 + by * x * x * (3.0 - 2.0 * x)
+
+
 # How much of its arc there is [param w] of the way: none at either end, all of it halfway.
 static func _arched(w: float) -> float:
 	var x := 4.0 * w * (1.0 - w)
@@ -281,7 +341,9 @@ func _met(going: Array[EyeShot], coming: Array[EyeShot], blocked: Callable, most
 	var many := going.size() - 1
 	for i in range(1, many + 1):
 		var now := shot(going[i], coming[i], i / float(many)).eye
-		n += int(bool(blocked.call(was, now)))
+		# (and halfway along each stretch, so a wide flight's longer stretches never step over something thin)
+		var half := shot(going[i], coming[i], (i - 0.5) / float(many)).eye
+		n += int(bool(blocked.call(was, half)) or bool(blocked.call(half, now)))
 		if n > most * many:
 			break
 		was = now

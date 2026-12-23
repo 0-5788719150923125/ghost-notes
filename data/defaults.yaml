@@ -105,6 +105,10 @@ facets:
     monochrome: 0.0
     noir: 0.0
     pointillism: 0.0
+    rain: 0.0
+    rain_rate: 0.0
+    rain_size: 0.0
+    rain_wind: 0.0
     slip: 0.0
     static: 0.0
     subtitles: karaoke
