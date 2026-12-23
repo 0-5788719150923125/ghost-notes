@@ -6,12 +6,23 @@ extends RefCounted
 ## word, as a voice's take lands ([ReadingStream]). A speaker is sampled where the Voice card's Actor names a bank.
 ##
 ## A script line is written from the bank, so it finds itself; a line that differs plays the bank's nearest by the words they
-## share, never a voice made up. Pure: called on a worker.
+## share, never a voice made up. The bank cuts where the actor rests, so a sentence may run over two or three of its lines: a
+## run of them one after another in one recording ([constant RUN], [constant RUN_GAP]) is one line, cut as one piece. What the
+## recording notes in brackets (`[sighs]`) is no word. Pure: called on a worker.
 ##
 ## Test: tests/reading/sampled_take_unit.gd.
 
+## How a line is found and cut, as a take's signature counts it ([method ReadingPanel.take_sig]): a change to either says every
+## take an actor is heard in again.
+const MADE := 2
 ## The least share of a line's words a bank's line must hold to be said for it.
 const LEAST := 0.5
+## The most of the bank's lines one script line may run over, and the longest rest between two of them (seconds).
+const RUN := 3
+const RUN_GAP := 3.0
+
+## What a recording notes in brackets (`[sighs]`).
+static var _NOTES := RegEx.create_from_string("\\[[^\\]]*\\]")
 
 
 ## The line of bank [param bank] (an actor's entry) that says [param text]: its own words first, else the most of them in turn;
@@ -22,38 +33,163 @@ static func line_for(bank: Dictionary, text: String) -> Dictionary:
 		return {}
 	var best := {}
 	var most := 0.0
-	for l: Variant in SampleBank.lines_of(bank):
-		var line := l as Dictionary
-		var has := _words(String(line.get("text", "")))
-		if has == want:
-			return line
-		var shared := 0
-		for w in want:
-			if has.has(w):
-				shared += 1
-		var score := float(shared) / float(maxi(want.size(), has.size()))
-		if score > most:
-			most = score
-			best = line
+	var all := SampleBank.lines_of(bank)
+	for n in range(1, RUN + 1):
+		for i in all.size() - n + 1:
+			var line := _run(all, i, n)
+			if line.is_empty():
+				continue
+			var has := _words(String(line.get("text", "")))
+			if has == want:
+				return _bounded(line, all, i, n)
+			var shared := 0
+			for w in want:
+				if has.has(w):
+					shared += 1
+			var score := float(shared) / float(maxi(want.size(), has.size()))
+			if score > most:
+				most = score
+				best = _bounded(line, all, i, n)
 	return best if most >= LEAST else {}
 
 
-## [param line]'s sound at [param rate]: `[middle, side, tokens]`, [param n] words timed evenly across the words said; empty
-## arrays where its stream is not kept.
-static func made(line: Dictionary, n: int, rate: int) -> Array:
+## [param line] (lines [param i] to [param i] + [param n] of [param all]) with where the lines said either side of it in its
+## recording end and begin (`after`, `before`), so its piece is never cut into them ([method SampleBank.cut_of]).
+static func _bounded(line: Dictionary, all: Array, i: int, n: int) -> Dictionary:
+	if i > 0 and String((all[i - 1] as Dictionary)["source"]) == String(line["source"]):
+		line["after"] = float((all[i - 1] as Dictionary)["t1"])
+	if i + n < all.size() and String((all[i + n] as Dictionary)["source"]) == String(line["source"]):
+		line["before"] = float((all[i + n] as Dictionary)["t0"])
+	return line
+
+
+## Lines [param i] to [param i] + [param n] of [param all] as one: from the first's start to the last's end, their words in
+## turn; {} where they are not one after another in one recording.
+static func _run(all: Array, i: int, n: int) -> Dictionary:
+	var out := (all[i] as Dictionary).duplicate()
+	for k in range(i + 1, i + n):
+		var next := all[k] as Dictionary
+		if String(next["source"]) != String(out["source"]) or float(next["t0"]) - float(out["t1"]) > RUN_GAP \
+				or float(next["t0"]) < float(out["t1"]) - 0.01:
+			return {}
+		out["t1"] = next["t1"]
+		out["text"] = String(out["text"]) + " " + String(next["text"])
+	return out
+
+
+## [param line]'s sound at [param rate]: `[middle, side, tokens]`, each of [param words] (the script's, in order) timed where
+## it is said ([method timed]); empty arrays where its stream is not kept. The piece is cut wide ([constant SampleBank.PAD]) and
+## trimmed here ([method bounds]): a caption's times are rough, so a cut at them clips a word or takes the next one's start.
+static func made(line: Dictionary, words: PackedStringArray, rate: int) -> Array:
 	var path := SampleBank.line_sound(line)
 	if path.is_empty():
 		return [PackedFloat32Array(), PackedFloat32Array(), []]
 	var got := Splice.decode_take(path)
 	var from := _rate_of(path)
-	var mid := resampled(got[0] as PackedFloat32Array, from, rate)
-	var side := resampled(got[1] as PackedFloat32Array, from, rate)
-	var tokens: Array = []
-	var t0 := SampleBank.PAD
-	var each := maxf(float(line["t1"]) - float(line["t0"]), 0.1) / float(maxi(n, 1))
-	for i in n:
-		tokens.append({"index": i, "t0": t0 + each * i, "t1": t0 + each * (i + 1)})
-	return [mid, side, tokens]
+	var whole := got[0] as PackedFloat32Array
+	var hop := maxi(int(from * FRAME), 1)
+	var rms := framed(whole, hop)
+	var wide := SampleBank.cut_of(line)
+	var cut := bounds(rms, Vector2i(roundi((float(line["t0"]) - wide.x) / FRAME), roundi((wide.y - float(line["t1"])) / FRAME)))
+	var a := cut.x * hop
+	var b := mini(cut.y * hop, whole.size())
+	var mid := resampled(whole.slice(a, b), from, rate)
+	var side := resampled((got[1] as PackedFloat32Array).slice(a, b), from, rate) if not (got[1] as PackedFloat32Array).is_empty() \
+		else PackedFloat32Array()
+	return [mid, side, timed(rms, cut, words)]
+
+
+## How long a frame of [method framed] is (seconds), and how far a cut is moved toward its words once at a quiet place
+## ([method bounds]): a little before the first and after the last is kept.
+const FRAME := 0.01
+const LEAD := 4
+const TAIL := 12
+## How far into the line a margin's quiet is looked for (frames).
+const INTO := 10
+## How loud a frame must be to be speech, against the line's loudest: low, for a whispered word's ends.
+const SPOKEN := 0.03
+
+
+## [param pcm]'s loudness in frames of [param hop] samples (the root of each one's mean square).
+static func framed(pcm: PackedFloat32Array, hop: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(pcm.size() / hop)
+	for f in out.size():
+		var sum := 0.0
+		for k in range(f * hop, (f + 1) * hop):
+			sum += pcm[k] * pcm[k]
+		out[f] = sqrt(sum / hop)
+	return out
+
+
+## Where a piece cut wide of its line, [param reach] frames before it and after it, is cut again, in frames `(first, end)`: at
+## the quietest frame of each margin (and [constant INTO] of the line beside it, the caption's times being rough), then in to
+## the speech ([constant SPOKEN]) with [constant LEAD] and [constant TAIL] kept.
+static func bounds(rms: PackedFloat32Array, reach: Vector2i) -> Vector2i:
+	var n := rms.size()
+	if n == 0:
+		return Vector2i.ZERO
+	var qs := _quietest(rms, 0, mini(maxi(reach.x, 0) + INTO, n))
+	var qe := _quietest(rms, maxi(n - maxi(reach.y, 0) - INTO, qs + 1), n, true)
+	if qe <= qs:
+		return Vector2i(0, n)
+	var loud := _speech_floor(rms)
+	var first := qs
+	while first < qe and rms[first] < loud:
+		first += 1
+	var last := qe
+	while last > first and rms[last - 1] < loud:
+		last -= 1
+	if first >= last:
+		return Vector2i(qs, qe + 1)
+	return Vector2i(maxi(qs, first - LEAD), mini(qe + 1, last + TAIL))
+
+
+## The quietest of frames [param from] to [param to]: of several as quiet, the first, or the last where [param latest].
+static func _quietest(rms: PackedFloat32Array, from: int, to: int, latest := false) -> int:
+	var at := from
+	for f in range(from, mini(to, rms.size())):
+		if rms[f] < rms[at] or (latest and rms[f] == rms[at]):
+			at = f
+	return at
+
+
+static func _speech_floor(rms: PackedFloat32Array) -> float:
+	var peak := 0.0
+	for v in rms:
+		peak = maxf(peak, v)
+	return peak * SPOKEN
+
+
+## Each of [param words] timed in the piece [param cut] keeps of frames [param rms] (seconds from its start): the frames
+## spoken shared among them by their letters, so a pause holds no word and a long word holds more; evenly where none is spoken.
+static func timed(rms: PackedFloat32Array, cut: Vector2i, words: PackedStringArray) -> Array:
+	var loud := _speech_floor(rms)
+	var spoken := PackedInt32Array()
+	for f in range(cut.x, cut.y):
+		if rms[f] >= loud:
+			spoken.append(f - cut.x)
+	var weights := PackedFloat32Array()
+	var total := 0.0
+	for w in words:
+		var letters := 1.0
+		for x in _words(w):
+			letters += x.length()
+		weights.append(letters)
+		total += letters
+	var out: Array = []
+	var at := 0.0
+	for i in words.size():
+		var share := weights[i] / maxf(total, 1.0)
+		if spoken.is_empty():
+			var span := float(cut.y - cut.x) * FRAME
+			out.append({"index": i, "t0": at * span, "t1": (at + share) * span})
+		else:
+			var a := spoken[mini(int(at * spoken.size()), spoken.size() - 1)]
+			var b := spoken[mini(maxi(int((at + share) * spoken.size()) - 1, 0), spoken.size() - 1)] + 1
+			out.append({"index": i, "t0": float(a) * FRAME, "t1": float(maxi(b, a + 1)) * FRAME})
+		at += share
+	return out
 
 
 ## [param pcm] at [param from] samples a second, at [param to]: linear between neighbors.
@@ -82,7 +218,7 @@ static func _rate_of(path: String) -> int:
 
 static func _words(text: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for w in text.to_lower().split(" ", false):
+	for w in _NOTES.sub(text, " ", true).to_lower().split(" ", false):
 		var bare := ""
 		for c in w:
 			if c.unicode_at(0) > 127 or c == "'" or (c >= "a" and c <= "z") or (c >= "0" and c <= "9"):
@@ -90,6 +226,15 @@ static func _words(text: String) -> PackedStringArray:
 		if not bare.is_empty():
 			out.append(bare)
 	return out
+
+
+## The words of chunk [param ch] of a reading's plan, one each as its tokens have them (else its text's).
+static func words_of(ch: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for w: Variant in (ch.get("tokens", []) as Array):
+		if w is Dictionary:
+			out.append(String((w as Dictionary).get("text", "")))
+	return out if not out.is_empty() else String(ch.get("text", "")).split(" ", false)
 
 
 ## The words of chunk [param ch] of a reading's plan, as one line.
@@ -106,9 +251,8 @@ static func text_of(ch: Dictionary) -> String:
 ## Chunk [param ch] said by [param actor] kept as a voice's reply is, its sound written to [param to] at [param rate]:
 ## `{wav, tokens, phones, sample_rate}`, its `wav` "" where the bank has no line for it.
 static func reply(actor: String, ch: Dictionary, rate: int, to: String) -> Dictionary:
-	var n := (ch.get("tokens", []) as Array).size()
 	var line := line_for(SampleBank.shelf.find(actor, false), text_of(ch))
-	var got := made(line, n, rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
+	var got := made(line, words_of(ch), rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
 	var mid := got[0] as PackedFloat32Array
 	var side := got[1] as PackedFloat32Array
 	var out := {"wav": "", "tokens": got[2], "phones": [], "sample_rate": rate, "ok": true}

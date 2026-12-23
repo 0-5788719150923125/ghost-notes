@@ -489,7 +489,13 @@ Rivets, buttons and studs along an edge are copies `along` a path of points.
 Props kept in the library a figure may wear by name: {{props}}
 {{/has_props}}
 
-{{! The costume stage's pointer to the props' language, read a part at a time: {{parts}} its parts' names. }}
+{{! The props kept, read as a part of their own by the costume stage (FigureDesign.props_kept): {{props}} their names. }}
+# props_kept
+
+Props kept in the library a figure may wear by name: {{props}}
+
+{{! The costume stage's pointer to the props' language, read a part at a time: {{parts}} its parts' names (the props kept the
+last, where there are any). }}
 # thing_parts
 
 HOW A THING IS WRITTEN is the props' own language, too long to read at once: read it a part at a time, each

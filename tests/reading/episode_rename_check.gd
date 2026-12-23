@@ -106,7 +106,7 @@ func _init() -> void:
 			same = false
 			print("  %s was %s, now %s" % [st, stale_before[st], ep.stale(String(st))])
 	_ok(same, "nothing went stale that was not, and what was stale still is")
-	_ok(not ep.stale("image:page:1") and ep.stale("script") and ep.changed_by_hand("say:1") and ep.kept("say:1"),
+	_ok(not ep.stale("image:page:1") and ep.stale("script") and ep.changed_by_hand("say:1") and not ep.kept("say:1"),
 		"a page whose picture names the person is fresh; the script still stale; the hand's passage still the author's")
 	_ok(ep.versions("say:intro").size() == versions_before + 1, "a step whose file changed is kept a version back")
 	# ...the control: a page's picture changed for real is stale

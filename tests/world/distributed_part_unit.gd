@@ -72,7 +72,7 @@ func _members() -> void:
 	var m := PropMakes.members_of(ADDS + [{"thing": "desk_thing", "words": "a lamp"}])
 	_ok(m.size() == 2 and String(m[0]["key"]) == "member" and String(m[1]["key"]) == "member_2",
 		"members are keyed as the set plays the plan's adds (%s)" % str(m))
-	var told := DistributedPart.members_told(ADDS)
+	var told := PropMakes.members_told(ADDS)
 	_ok(told.contains("`member_2`: a small light"), "the distributor is told each member's key and words")
 	var makes := {"member": _make(TOWER, "a plain tower"), "member_9": _make(LIGHT, "a small light")}
 	_ok(String(PropMakes.make_for("member", makes, ADDS).get("kept", "")) == "tower", "a make is found by its key")

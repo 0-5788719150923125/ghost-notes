@@ -27,7 +27,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Stage](stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
 - [Storyboards](storyboard.md) (6 settings an entry, 11 eases) - a show as data: its entries, how each is timed, the camera over it and what is on its stage - written by a person, drawn from the seed or made by agents, and edited from beside Play.
 - [Table](table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
-- [Tools](tools.md) (88 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
+- [Tools](tools.md) (89 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 - [Voices](voices.md) (21 settings a speaker, 5 ways to blend, 7 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
 - [Writing a script](script.md) (99 marks) - every mark a script may carry - the script editor's palette.
 

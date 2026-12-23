@@ -696,6 +696,15 @@ static func members_of(adds: Array, role := "member") -> Array:
 	return out
 
 
+## The members of the plan's [param adds] as their writer is told them (the distributor, the creatures'), a line each: its key
+## and the plan's words.
+static func members_told(adds: Variant, role := "member") -> String:
+	var lines := PackedStringArray()
+	for m: Dictionary in members_of(adds if adds is Array else [], role):
+		lines.append("- `%s`: %s" % [String(m["key"]), String(m["words"])])
+	return "\n".join(lines)
+
+
 ## The make playing member [param key] among the set's [param makes] (`{key: choice}`): the one brought for the plan's words for
 ## it ([param adds]) wherever it stands - a make carried from an episode before moves the keys the rest stand by - else its key's;
 ## else the everyday thing of that name ([method common]); {} for none.

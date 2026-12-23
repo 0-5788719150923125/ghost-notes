@@ -3,7 +3,9 @@ The text's own tools are this file's `tools`, `instructions` and `replies` (Text
 and a designer's toolset stands beside them (a sound's, an ornament's, a delivery's). The parts after them are said by every
 toolset (`unknown_tool`, AgentToolset) and by ghost's tool server (AgentTools), before a call reaches a toolset or after it.
 
-The code gives: `has_note` (the text stands beside the note's words: `read_note` is offered); the rest each part's own comment says.
+The code gives: `has_note` (the text stands beside the note's words: `read_note` is offered), `has_actors` with {{actors}} (the
+text is spoken and the Dex keeps actors: `actor_lines` is offered) and {{actor}} (the first of them); the rest each part's own
+comment says.
 
 THE TEXT'S OWN TOOLS (TextTools), each by its row. }}
 # tools.read.label
@@ -40,6 +42,27 @@ Read the note
 
 The note's own words as they stand now. Not yours to change.
 
+# tools.actor_lines.label
+
+An actor's lines
+
+# tools.actor_lines.blurb
+
+What an actor said in their own recordings, a numbered line each, in the order they said them: at most 300 at
+a time, from line `from` on, or only the lines holding every one of `words`.
+
+# tools.actor_lines.args.actor
+
+The actor's name, as the instructions list them.
+
+# tools.actor_lines.args.words
+
+Words each line shown must hold (any case), to find a passage; leave it out to read in order.
+
+# tools.actor_lines.args.from
+
+The number of the first line to show (1 for the start).
+
 {{! What the text is, told beside its tools; a designer's toolset adds its own after it. }}
 # instructions
 
@@ -47,6 +70,13 @@ The text you and the author are working on. read shows it as it stands now; edit
 exactly; write replaces it whole. Every change shows to the author at once.{{#has_note}} read_note shows the
 note it stands beside, which is not yours to change.{{/has_note}}{{#most}} It holds at most {{most}} characters: a
 change that would make it longer is refused, so keep it within that.{{/most}}
+{{#has_actors}}
+
+The actors - people whose own recordings can say a voice's lines: {{actors}}. A voice cued by an actor's name
+(`<!-- speaker: {{actor}} -->`) is said in that actor's recording: each of its lines is found among
+the lines they said, so write every one of them as one of their lines, word for word, read with actor_lines.
+A line they never said is silent. When the author names one of them, they mean the actor.
+{{/has_actors}}
 
 {{! What the text's own tools answer, each by the name TextTools asks for it. }}
 # replies.closed
@@ -100,6 +130,27 @@ The text already reads so: nothing changed.
 # replies.written
 
 Written whole.
+
+{{! An actor's lines (TextTools.actor_lines): {{actor}} the name, {{count}} how many lines in all, {{said}} what the bank holds
+in a line, {{last}} the number of the last line shown. }}
+# replies.lines
+
+{{actor}}'s lines ({{said}}), numbered as their bank keeps them, through line {{last}} of {{count}}:
+
+{{! ...past the most shown at once: {{from}} the line to go on from. }}
+# replies.more_lines
+
+(More: ask again with from {{from}}.)
+
+{{! ...none holding the words asked for. }}
+# replies.no_lines
+
+{{actor}} never said a line with "{{words}}" in it. Try fewer or other words, or read their lines in order.
+
+{{! No actor of that name: {{actors}} the ones there are. }}
+# replies.no_actor
+
+There is no actor called "{{actor}}". The actors are: {{actors}}.
 
 {{! After a change, what the text's own check finds in its marks as it now stands (TextTools.check): {{faults}}, a line each. }}
 # replies.faults

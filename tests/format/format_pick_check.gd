@@ -200,9 +200,13 @@ func _run() -> void:
 	tall.free()
 	# The look: an option for every registered filter, and one put on the list reaching the Director, its ↺ turning it off.
 	var look := ed._block_cards["look"] as FacetList
-	if not Filters.REGISTRY.keys().all(func(k: String) -> bool: return look._option(k) != null):
-		print("format_pick_check: FAILED - the Look offers %d options for %d registered filters"
-			% [look._options.size(), Filters.REGISTRY.size()])
+	# (a filter's setting - the rain's drop size, its `of` - is a row of that filter's option, never one of its own)
+	var unoffered := Filters.REGISTRY.keys().filter(func(k: String) -> bool:
+		var owner := String((Filters.REGISTRY[k] as Dictionary).get("of", ""))
+		return look._option(k) == null if owner.is_empty() else look._option(owner) == null or not look._option(owner).of.has(k))
+	if not unoffered.is_empty():
+		print("format_pick_check: FAILED - the Look offers no option for %s (%d options, %d registered filters)"
+			% [str(unoffered), look._options.size(), Filters.REGISTRY.size()])
 		fails += 1
 	else:
 		var first := String(Filters.REGISTRY.keys()[0])

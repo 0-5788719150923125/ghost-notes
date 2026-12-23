@@ -25,7 +25,7 @@ static func count(adds: Variant) -> int:
 
 ## The creatures of the plan's [param adds] as their writer is told them, a line each: its key and the plan's words.
 static func told(adds: Variant) -> String:
-	return DistributedPart.members_told(adds, ROLE)
+	return PropMakes.members_told(adds, ROLE)
 
 
 ## The values a creature may set, as its writer is told them: a line each, its key, what it is and its bounds.

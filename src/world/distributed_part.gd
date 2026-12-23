@@ -123,14 +123,6 @@ static func crowded(_key: String) -> int:
 
 # --- the members ---------------------------------------------------------------------------------
 
-## The members of the plan's [param adds] as the distributor is told them, a line each: its key and the plan's words.
-static func members_told(adds: Variant, role := "member") -> String:
-	var lines := PackedStringArray()
-	for m: Dictionary in PropMakes.members_of(adds if adds is Array else [], role):
-		lines.append("- `%s`: %s" % [String(m["key"]), String(m["words"])])
-	return "\n".join(lines)
-
-
 ## What the plan kept in folder [param dir] adds and its distributions place none of, by the plan's words: the things an agent was
 ## told of and left out. None before they are written, or while they are older than the plan they are written from.
 static func left_out(dir: String) -> PackedStringArray:

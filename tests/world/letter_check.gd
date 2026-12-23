@@ -101,7 +101,7 @@ extends SceneTree
 ## - A picture over the desk is taken once: the plate's shader never samples TEXTURE again, which squares every value
 ##   (control: the line that did).
 ##
-##   godot --headless --path . --script tests/world/letter_check.gd
+##   timeout 600 godot --headless --path . --script tests/world/letter_check.gd (about 3 to 5 min: desk after desk)
 ## Tier: scenario - letters written on desk after desk; run by `scripts/check.sh --scenario`, or by `--for` when its own folder
 ## changed.
 

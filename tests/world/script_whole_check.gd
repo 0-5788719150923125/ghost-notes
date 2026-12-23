@@ -69,7 +69,8 @@ func _initialize() -> void:
 	edited = ep.read_text("script")
 	# ...and the control for the lock: the same words written straight to the file are a change by hand
 	ep.write_text("say:1", ep.read_text("say:1") + " Again.")
-	_ok(ep.changed_by_hand("say:1") and ep.kept("say:1"), "CONTROL: words written straight to the file read as changed by hand")
+	_ok(ep.changed_by_hand("say:1") and not ep.kept("say:1"),
+		"CONTROL: words written straight to the file read as changed by hand - never a lock, the author's alone")
 	ep.write_text("say:1", ep.read_text("say:1").trim_suffix(" Again."))
 	# The controls
 	var marks := RegEx.create_from_string("(?m)^<!-- table: work 2 -->\\n")

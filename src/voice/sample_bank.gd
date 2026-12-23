@@ -17,8 +17,9 @@ const REST := 0.7
 ## The longest a line runs before it is ended at the next word (seconds), and the shortest kept.
 const LONGEST := 12.0
 const SHORTEST := 0.6
-## How much sound is kept before a line's first word and after its last (seconds), so neither is clipped.
-const PAD := 0.08
+## How much sound is cut before a line's first word and after its last (seconds): a caption's times are rough, so the piece
+## is cut wide and its reader trims it to where the words are.
+const PAD := 0.4
 
 ## The shelf: an actor a file ([Library]).
 static var shelf := Library.new(SHELF, _read)
@@ -122,14 +123,34 @@ static func said(e: Dictionary) -> String:
 		"" if n == 1 else "s"]
 
 
-## A playable file of [param line] (one of [method lines_of]), its piece of its stream's kept sound cut once beside the shelf:
-## "" where the stream's sound is not kept here or nothing may be written.
+## Every actor on the shelf as a script's writer reads them ([member TextTools.actors]): `{name, said, lines}`, [method said]'s
+## line and the words of each line in order.
+static func told() -> Array:
+	var out: Array = []
+	for e: Dictionary in shelf.entries():
+		var words := PackedStringArray()
+		for l: Dictionary in lines_of(e):
+			words.append(String(l.get("text", "")))
+		out.append({"name": String(e["name"]), "said": said(e), "lines": words})
+	return out
+
+
+## Where [param line]'s piece of its stream is cut (seconds): [constant PAD] wide of it, never past the line said before it
+## (`after`, its end) or after it (`before`, its start) where the line carries them.
+static func cut_of(line: Dictionary) -> Vector2:
+	return Vector2(maxf(maxf(float(line["t0"]) - PAD, float(line.get("after", 0.0))), 0.0),
+		minf(float(line["t1"]) + PAD, float(line.get("before", INF))))
+
+
+## A playable file of [param line] (one of [method lines_of]), its piece of its stream's kept sound cut once beside the shelf
+## ([method cut_of]): "" where the stream's sound is not kept here or nothing may be written.
 static func line_sound(line: Dictionary) -> String:
 	var from := MediaFeed.kept(String(line.get("source", "")))
 	if from.is_empty():
 		return ""
-	var t0 := maxf(float(line["t0"]) - PAD, 0.0)
-	var t1 := float(line["t1"]) + PAD
+	var cut := cut_of(line)
+	var t0 := cut.x
+	var t1 := cut.y
 	var to := Library.shelf(SHELF).path_join(".heard").path_join("%s-%d-%d.wav" % [MediaFeed.key_of(String(line["source"])),
 		roundi(t0 * 100.0), roundi(t1 * 100.0)])
 	if FileAccess.file_exists(to):

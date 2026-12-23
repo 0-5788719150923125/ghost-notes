@@ -80,6 +80,8 @@ static func _read_stages() -> Dictionary:
 func _stage(args: Dictionary) -> Dictionary:
 	# (a part of how a thing is written, read in place of the stage: the stage is left as it is)
 	var part := String(args.get("part", "")).strip_edges().to_lower()
+	if part == FigureDesign.PROPS_PART:
+		return {"text": FigureDesign.props_kept()}
 	if not part.is_empty():
 		var parts := FigureDesign.thing_parts()
 		if not parts.has(part):

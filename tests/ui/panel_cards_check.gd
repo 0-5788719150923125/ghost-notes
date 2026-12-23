@@ -113,6 +113,10 @@ func _brings(name: String, panel: SidePanel) -> void:
 		if look is FacetList:
 			for key: String in ["tonemap", "subtitles", "drawn"]:
 				(look as FacetList).add(key)
+	# (every card come and open first, 5 s at most: a press while they open aims at where the last one lies before they have grown)
+	var come := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < come and not panel._deck.settled():
+		await get_tree().process_frame
 	await _settle()
 	panel._scroll.get_v_scroll_bar().value = 0.0
 	await _settle()
@@ -121,7 +125,10 @@ func _brings(name: String, panel: SidePanel) -> void:
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
 	(panel.card_row._chips[last] as Button).gui_input.emit(ev)
-	await get_tree().create_timer(0.4).timeout
+	# (as long as it takes to come, never a fixed time: a loaded machine moves it slower; 3 s at most)
+	var until := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < until and not (panel._deck.side_of(last) == 0 and last.body.is_visible_in_tree()):
+		await get_tree().process_frame
 	await _settle()
 	_ok(panel._deck.side_of(last) == 0 and last.body.is_visible_in_tree(), "%s: its chip brings '%s' into view, its rows showing"
 		% [name, last.title])

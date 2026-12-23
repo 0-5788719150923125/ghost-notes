@@ -42,6 +42,7 @@ var panel: ReadingPanel
 # Only the note's own words add a voice to the note. A name cued by words that are not the note's (an episode's script, made
 # before a person was renamed by hand) and kept by none of its voices is BORROWED ([member _borrowed]): its tab reads it in a
 # copy of the first voice, and nothing of it is written into the note, stashed or handed to a show as one of its voices. A
+# hand that changes it (any row, the voice picked, the Actor) makes it the note's under its name ([method _own_shown]); a
 # rename gives it a name of its own, and with it a voice the note keeps.
 #
 # A voice is renamed on the card ([method rename_voice]: Rename…): every cue naming it in
@@ -129,7 +130,7 @@ const INK_ROWS := {
 }
 ## The actor, on the card: whose own recordings say this voice's lines ([SampledTake]), an actor of the Dex's banks.
 const ACTOR_ROWS := {
-	"actor": {"type": "choice", "label": "Actor", "default": "",
+	"actor": {"type": "choice", "label": "Actor", "default": "", "heard": "tone",
 		"blurb": "Someone whose own recordings say this voice's lines: each line of the script is found among what they said, so write their lines from their bank (the Dex, Voices). None for the voice itself. Saved on the voice as `actor:`."},
 }
 var voice_pick: OptionButton
@@ -412,7 +413,8 @@ func _slot_write(k: String, v: Variant) -> void:
 	if slot < 0 or slot >= _slots.size():
 		return
 	capture_slot()
-	var row: Dictionary = SLOT_ROWS.get(k, {})
+	_own_shown()
+	var row: Dictionary = SLOT_ROWS.get(k, ACTOR_ROWS.get(k, {}))
 	if k == "tone":
 		_slots[slot][k] = maxi(0, Delivery.TONE_PRESETS.keys().find(v))
 	elif k == "ink":
@@ -816,11 +818,11 @@ func _cast_from_rows(rows: Array, body := "") -> Dictionary:
 	return out
 
 
-## The tabs follow the script. Re-derive them from [param body]: every name it cues, in order of first
-## appearance, each with its own settings (kept if it had a tab, restored if stashed, otherwise a copy of the
-## first voice). Names that left the script go to [member _stash]. The tab on screen stays on the same name when
-## it survives, since its index means nothing once names come and go. A new name in words not the note's is borrowed,
-## never the note's ([member _borrowed]).
+## The tabs follow the script. Re-derive them from [param body]: every name it cues, in order of first appearance, each with its
+## own settings (kept if it had a tab, restored if stashed, otherwise a copy of the first voice, sampling the actor of its name
+## where the Dex has one). Names that left the script go to [member _stash]. The tab on screen stays on the same name when it
+## survives, since its index means nothing once names come and go. A new name in words not the note's is borrowed, never the
+## note's ([member _borrowed]).
 ##
 ## Cheap and idempotent (it runs on every pause in typing) and it touches nothing when the cast is unchanged, so a
 ## reading in progress is only marked stale by a real change.
@@ -873,7 +875,11 @@ func refresh(body: String, want := "") -> void:
 			slots.append(_merge(_stash[n] as Dictionary))
 			_stash.erase(n)
 		else:
-			slots.append(seed_row.duplicate())
+			# ...and one cued by an actor's name says their own recordings ([SampledTake])
+			var row := seed_row.duplicate()
+			var bank := SampleBank.shelf.find(n, false)
+			row["actor"] = String(bank["name"]) if not bank.is_empty() else ""
+			slots.append(row)
 	var changed := _names.size() > 0 and names != _names
 	_names = names
 	_slots = slots
@@ -883,7 +889,7 @@ func refresh(body: String, want := "") -> void:
 	var lent := borrowed()
 	if not lent.is_empty():
 		panel.status(("%s: cued by this episode's script, with no voice in the note. Read in a copy of %s's voice and kept "
-			+ "nowhere; rename one to keep it.") % [", ".join(lent), reader()])
+			+ "nowhere until you change one (it is then the note's), or rename it.") % [", ".join(lent), reader()])
 	if changed:
 		panel._stream.mark_stale()
 		panel.touch()
@@ -891,6 +897,19 @@ func refresh(body: String, want := "") -> void:
 
 func tab_name() -> String:
 	return _names[slot] if slot >= 0 and slot < _names.size() else ""
+
+
+## The tab on screen, where it is borrowed, made a voice the note keeps under its name: a hand changed it, so what it changed is
+## written into the note and heard in the take, never held on a copy that a refresh throws away.
+func _own_shown() -> void:
+	var name := tab_name()
+	if not _borrowed.has(name):
+		return
+	_borrowed.erase(name)
+	if not _order.has(name):
+		_order.append(name)
+	_refresh_tab_labels()
+	panel.touch()
 
 
 ## Why voice [param old] cannot be called [param new], "" where it can (or already is).
@@ -1242,7 +1261,8 @@ func _refresh_tab_labels() -> void:
 		if _borrowed.has(_names[i]):
 			e.line_label.text = desc + "  ·  not in the note"
 			e.set_tip(("%s is cued by this episode's script, and no voice of the note's is called that: read in a copy of "
-				+ "%s's voice, never written into the note. Rename it to keep it as a voice of its own.") % [_names[i], reader()])
+				+ "%s's voice, never written into the note until you change it: then it is the note's own.")
+					% [_names[i], reader()])
 
 
 func _select_tab(i: int) -> void:
@@ -1377,6 +1397,7 @@ func _kept_picked(name: String) -> void:
 	if keep != null:
 		keep.settle(false)
 	capture_slot()
+	_own_shown()
 	var s := slot_cfg(slot)
 	s["kept"] = String(e["name"])
 	_slots[slot] = _resolved(s)
@@ -1429,6 +1450,7 @@ func _adopt_all() -> void:
 ## A dial of who speaks and how was moved on the tab on screen: the voice it reads by name (one taken now where it reads none,
 ## [method adopt_shown]) is told once the hand rests ([method VoiceKeep.edited]).
 func voice_edited() -> void:
+	_own_shown()
 	if keep != null and adopt_shown():
 		keep.edited()
 

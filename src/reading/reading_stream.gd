@@ -38,6 +38,8 @@ class Take:
 	## timings, its phones and its rate]` ([method _land_kept]).
 	var box: Array = [PackedFloat32Array(), PackedFloat32Array(), [], [], 0]
 	var pcm := PackedFloat32Array()
+	## A sampled line the actor's recordings had nothing to say with, as the panel says it; "" for one said.
+	var missed := ""
 
 
 ## A piece of the queue going through the room on a worker ([method _pump_fx]): its frames, and what the worker writes.
@@ -1076,13 +1078,15 @@ func _land_sampled(s: Dictionary, idx: int) -> bool:
 	var rate := panel._sr
 	var n := (ch.get("tokens", []) as Array).size()
 	var text := SampledTake.text_of(ch)
+	var said := SampledTake.words_of(ch)
 	var read := func() -> void:
 		var line := SampledTake.line_for(SampleBank.shelf.find(actor, false), text)
-		var got := SampledTake.made(line, n, rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
+		var got := SampledTake.made(line, said, rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
 		if (got[0] as PackedFloat32Array).is_empty():
-			push_warning(("ghost: SampledTake - %s has no line for \"%s\"" if line.is_empty() else
-				"ghost: SampledTake - %s's line for \"%s\" has no sound here (its stream not kept, or its piece not cut)")
-					% [actor, text])
+			take.missed = ("%s has no recording of \"%s\": silent here. Write the line from %s's own (the Dex, Voices)."
+				% [actor, text, actor]) if line.is_empty() else \
+				("%s's line for \"%s\" has no sound here (its stream is not kept): silent." % [actor, text])
+			push_warning("ghost: SampledTake - " + take.missed)
 			var quiet := PackedFloat32Array()
 			quiet.resize(int(rate * 0.35 * maxi(n, 1)))
 			got[0] = quiet
@@ -1115,6 +1119,8 @@ func _landed() -> void:
 		if l.epoch != _epoch:
 			continue
 		l.pcm = l.box[0]
+		if not l.missed.is_empty():
+			panel.status(l.missed)
 		var rate: int = l.box[4]
 		if rate > 0:
 			panel._sr = rate

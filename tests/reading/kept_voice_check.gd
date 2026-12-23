@@ -170,11 +170,12 @@ func _room_of(who: String) -> Dictionary:
 
 
 func _structure() -> void:
-	var keys: Array = VoiceLibrary.OWN + VoiceLibrary.ROOM
+	var keys: Array = VoiceLibrary.OWN + VoiceLibrary.ROOM + VoiceLibrary.SPEAKERS
 	keys.sort()
 	var slot: Array = ReadingPanel.SLOT_DEFAULTS.keys()
 	slot.sort()
-	_ok(keys == slot, "the kept fields and the room are not every field of a cast row (%s against %s)" % [str(keys), str(slot)])
+	_ok(keys == slot, "the kept fields, the room and the speaker's are not every field of a cast row (%s against %s)"
+		% [str(keys), str(slot)])
 	_ok(VoiceLibrary.OWN.all(func(k: String) -> bool: return not VoiceLibrary.ROOM.has(k)), "a field is both the voice's and the room's")
 	for k: String in VoiceLibrary.OWN:
 		if k != "voice":

@@ -2,7 +2,9 @@ extends AgentToolset
 class_name TextTools
 
 ## TextTools - what a writer can do to one text while it talks it over with its author ([WriterChat]): read it, change a part
-## of it, write it whole, and, for a text that stands beside the note's words (the Direction), read the note. Served as tools
+## of it, write it whole, for a text that stands beside the note's words (the Direction), read the note, and, for a script, read
+## what an actor said in their own recordings ([member actors]), whose lines a voice cued by their name says word for word. Served
+## as tools
 ## ([AgentTools]) like every toolset. Each call reads the text as it stands then (the author may be typing in it), and a
 ## change lands through [member apply] at once, where the author sees it and can take it back.
 ##
@@ -20,7 +22,12 @@ const TOOLS := {
 		"required": ["old", "new"], "writes": "text", "by": "_edit"},
 	"write": {"args": {"text": {"type": "string"}}, "required": ["text"], "writes": "text", "by": "_write"},
 	"read_note": {"writes": "nothing", "by": "_read_note", "when": "_has_note"},
+	"actor_lines": {"args": {"actor": {"type": "string"}, "words": {"type": "string"}, "from": {"type": "integer"}},
+		"required": ["actor"], "writes": "nothing", "by": "_actor_lines", "when": "_has_actors"},
 }
+
+## The most of an actor's lines one call of `actor_lines` shows.
+const LINES_MOST := 300
 
 ## The text as it stands now: `func() -> String`, or null once nobody holds it (the note was left): every call is then refused.
 var read_text: Callable
@@ -38,10 +45,18 @@ var check: Callable
 ## The most characters the text holds, 0 for no limit: a change that leaves it longer than this, and longer than it was, is
 ## refused.
 var most := 0
+## Whether the text is spoken (a script, a show's brief): the actors of the Dex are offered ([method actor_lines]).
+var spoken := false
+
+## The Dex's actors: `func() -> Array` of `{name, said, lines: PackedStringArray}` ([method SampleBank.told]), set by the app;
+## unset, there are none. A seam, so a writer's tools compile where the library's recordings cannot be read.
+static var actors := Callable()
 
 
 func instructions() -> String:
-	return say("instructions", {"has_note": read_note.is_valid(), "most": most})
+	var names := _actors().map(func(a: Dictionary) -> String: return String(a["name"])) if spoken else []
+	return say("instructions", {"has_note": read_note.is_valid(), "most": most, "has_actors": not names.is_empty(),
+		"actors": ", ".join(names), "actor": String(names[0]) if not names.is_empty() else ""})
 
 
 ## Every operation answers at once: a caller need not await it.
@@ -72,6 +87,53 @@ func _edit(args: Dictionary) -> Dictionary:
 
 func _write(args: Dictionary) -> Dictionary:
 	return write(String(args.get("text", "")))
+
+
+func _has_actors() -> bool:
+	return spoken and not _actors().is_empty()
+
+
+static func _actors() -> Array:
+	var got: Variant = actors.call() if actors.is_valid() else []
+	return got if got is Array else []
+
+
+func _actor_lines(args: Dictionary) -> Dictionary:
+	return actor_lines(String(args.get("actor", "")), String(args.get("words", "")), int(args.get("from", 1)))
+
+
+## What actor [param actor] said, a line each numbered in the order their bank keeps them: those holding every one of
+## [param words] where it is given, at most [constant LINES_MOST] from line [param from] on. `{text}`, or `{error}` for no such
+## actor.
+func actor_lines(actor: String, words := "", from := 1) -> Dictionary:
+	var bank := {}
+	var names := PackedStringArray()
+	for a: Dictionary in _actors():
+		names.append(String(a["name"]))
+		if String(a["name"]).to_lower() == actor.strip_edges().to_lower():
+			bank = a
+	if bank.is_empty():
+		return {"error": reply("no_actor", {"actor": actor, "actors": ", ".join(names)})}
+	var want := words.to_lower().split(" ", false)
+	var out := PackedStringArray()
+	var all := bank["lines"] as PackedStringArray
+	var shown := 0
+	var last := 0
+	for i in range(maxi(from, 1) - 1, all.size()):
+		var t := all[i].strip_edges()
+		var low := t.to_lower()
+		if not Array(want).all(func(w: String) -> bool: return low.contains(w)):
+			continue
+		if shown == LINES_MOST:
+			out.append(reply("more_lines", {"from": i + 1}))
+			break
+		out.append("%d. %s" % [i + 1, t])
+		shown += 1
+		last = i + 1
+	if out.is_empty():
+		return {"text": reply("no_lines", {"actor": String(bank["name"]), "words": words})}
+	return {"text": reply("lines", {"actor": String(bank["name"]), "count": all.size(), "said": String(bank["said"]),
+		"last": last}) + "\n\n" + "\n".join(out)}
 
 
 func _read_note() -> Dictionary:

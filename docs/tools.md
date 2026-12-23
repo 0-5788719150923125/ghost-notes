@@ -47,7 +47,7 @@ Source: [src/agent/draft_tools.gd](../src/agent/draft_tools.gd)
 
 ## The text's own
 
-What a writer can do to one text while it talks it over with its author (`WriterChat`): read it, change a part of it, write it whole, and, for a text that stands beside the note's words (the Direction), read the note. Served as tools (`AgentTools`) like every toolset. Each call reads the text as it stands then (the author may be typing in it), and a change lands through `apply` at once, where the author sees it and can take it back.
+What a writer can do to one text while it talks it over with its author (`WriterChat`): read it, change a part of it, write it whole, for a text that stands beside the note's words (the Direction), read the note, and, for a script, read what an actor said in their own recordings (`actors`), whose lines a voice cued by their name says word for word. Served as tools (`AgentTools`) like every toolset. Each call reads the text as it stands then (the author may be typing in it), and a change lands through `apply` at once, where the author sees it and can take it back.
 
 A change names a part copied exactly from the text and what replaces it. A part that is not there, or is there more than once when one place is meant, is refused with why, so a change never lands where it was not meant. A text with a limit (`most`) is told it, and a change that would take it past is refused with how much over: nothing is ever cut.
 
@@ -55,7 +55,7 @@ Every writer works on its text with these tools, whatever its role: what it read
 
 Source: [src/agent/text_tools.gd](../src/agent/text_tools.gd)
 
-`TextTools.TOOLS` in [src/agent/text_tools.gd](../src/agent/text_tools.gd), 4 rows.
+`TextTools.TOOLS` in [src/agent/text_tools.gd](../src/agent/text_tools.gd), 5 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -63,6 +63,7 @@ Source: [src/agent/text_tools.gd](../src/agent/text_tools.gd)
 | `edit` | Edit |  |  | text |
 | `write` | Write |  |  | text |
 | `read_note` | Read the note |  | _has_note | nothing |
+| `actor_lines` | An actor's lines |  | _has_actors | nothing |
 
 ## A sound designer's
 

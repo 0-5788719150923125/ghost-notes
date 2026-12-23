@@ -185,6 +185,10 @@ func _panel(note: String, dir: String) -> void:
 	_ok(not own.selected and not own.open, "...and the note's own folds, a double click's time after")
 	if entry != null:
 		_click(entry)
+	# (as long as it takes to open, 3 s at most: a loaded machine opens it later than a few frames)
+	var until := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < until and writer._tabs.get_tab_count() < 2:
+		await get_tree().process_frame
 	await _frames()
 	var tab := writer._tabs.get_tab_control(writer._tabs.current_tab) as CopyEditor
 	_ok(writer._tabs.get_tab_count() == 2 and tab != null and tab.key == "vendor.md" and writer._tabs.tabs_visible,

@@ -98,10 +98,22 @@ func about() -> Dictionary:
 ## the library it may wear by name. Long: the costume stage's, read only there by a designer with tools.
 static func worn_language(in_parts := false) -> String:
 	var props := ThingLibrary.names()
-	var language := Rules.say("figures/designer.thing_parts", {"parts": ", ".join(PackedStringArray(thing_parts().keys()))}) \
-		if in_parts else _thing_language()
-	return Rules.say("figures/designer.worn", {"props": ", ".join(PackedStringArray(props)), "has_props": not props.is_empty(),
-		"thing_language": language})
+	# (read in parts, the props kept are a part of their own, [constant PROPS_PART]: the library grows past one reply)
+	var parts := PackedStringArray(thing_parts().keys())
+	if not props.is_empty():
+		parts.append(PROPS_PART)
+	var language := Rules.say("figures/designer.thing_parts", {"parts": ", ".join(parts)}) if in_parts else _thing_language()
+	return Rules.say("figures/designer.worn", {"props": ", ".join(PackedStringArray(props)),
+		"has_props": not props.is_empty() and not in_parts, "thing_language": language})
+
+
+## The part of a worn thing's language read in parts that is the props a figure may wear by name ([method props_kept]).
+const PROPS_PART := "props kept"
+
+
+## The props kept in the library a figure may wear by name, as the part [constant PROPS_PART] says them.
+static func props_kept() -> String:
+	return Rules.say("figures/designer.props_kept", {"props": ", ".join(PackedStringArray(ThingLibrary.names()))})
 
 
 ## The props' language for a worn thing in its parts, each a heading's paragraphs by that heading's words in lower case ("shapes",

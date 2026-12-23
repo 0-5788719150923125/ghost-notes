@@ -238,7 +238,8 @@ class _Parser:
 		while k < s.length():
 			var c := s[k]
 			if q == "":
-				if c == "'" or c == "\"":
+				# a quote opens a quoted scalar only where one begins: an apostrophe inside a word ("Caroline's") is a letter
+				if (c == "'" or c == "\"") and (k == 0 or " [{,".contains(s[k - 1])):
 					q = c
 				elif c == "[" or c == "{":
 					depth += 1

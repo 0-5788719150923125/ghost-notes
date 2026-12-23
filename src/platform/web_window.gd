@@ -177,6 +177,8 @@ func open(url: String, unseen := false) -> String:
 	var args := _args(dir, url, true)
 	if unseen:
 		# (a window shown nowhere is as large as a picture of it may be: its page's picture is never cut to a default window's)
+		# (and on a screen as large: a headless browser holds its window to its screen, by default a small one)
+		args.insert(0, "--screen-info={0,0 %dx%d}" % [UNSEEN_SIZE.x, UNSEEN_SIZE.y])
 		args.insert(0, "--window-size=%d,%d" % [UNSEEN_SIZE.x, UNSEEN_SIZE.y])
 		args.insert(0, "--headless=new")
 	_pid = Subprocess.start_logged(prog, args, "user://logs/browser.log", BROWSER)

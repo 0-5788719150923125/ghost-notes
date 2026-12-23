@@ -521,21 +521,21 @@ func _check_recordings() -> void:
 func _check_tabs() -> void:
 	_cast([Manuscript.NARRATOR])
 	_ed._cast._rebuild_tabs()
-	_ok(_ed._cast._tabs.get_child_count() == 1, "a fresh panel is one tab")
+	_ok(_ed._cast._shown.cards().size() == 1, "a fresh panel is one tab")
 
 	_ed._cast._slot_write("arc", 0.20)                      # something to recognize the narrator by
 	_ed._cast.refresh("Opening.\n\n<!-- speaker: Emily White -->\n\nHis.\n\n"
 		+ "<!-- speaker: Judge -->\n\nOverruled.")
 	_ok(_ed._cast._names == PackedStringArray(["Narrator", "Emily White", "Judge"]),
 		"the tabs are not the script's names in order: %s" % [_ed._cast._names])
-	_ok(_ed._cast._tabs.get_child_count() == 3, "one entry per name, got %d" % _ed._cast._tabs.get_child_count())
-	var emily := _ed._cast._tabs.get_child(1) as EntryCard
+	_ok(_ed._cast._shown.cards().size() == 3, "one entry per name, got %d" % _ed._cast._shown.cards().size())
+	var emily := _ed._cast._shown.cards()[1] as EntryCard
 	_ok(emily.name_label.text == "Emily White", "the entry is not labeled with the name")
 	_ok(not emily.is_ancestor_of(_ed._cast.voice_pick), "THE CONTROL: a voice never opened holds the rows that edit one")
 	emily.open = true
 	emily.toggled.emit(true)
 	_ok(_ed._cast.slot == 1 and emily.is_ancestor_of(_ed._cast.voice_pick) and emily.open
-		and not (_ed._cast._tabs.get_child(0) as EntryCard).open, "an opened voice is not the one edited, alone and in its entry")
+		and not (_ed._cast._shown.cards()[0] as EntryCard).open, "an opened voice is not the one edited, alone and in its entry")
 	_ed._cast._select_tab(0)
 	_ok(_ed._cast.slot == 0 and absf(float(_ed._cast.slot_cfg(_ed._cast.slot)["arc"]) - 0.20) < 0.001,
 		"the voice on screen moved when names were added")
@@ -667,7 +667,8 @@ func _check_rename() -> void:
 
 ## Only the note's own words add a voice to the note: words not the note's (an episode's script, made before a voice was renamed)
 ## cue a name no voice keeps, and it reads in a copy of the first voice, said on the panel, with nothing of it written into the
-## note, stashed or handed to a show; renamed, it is the note's. Control: the same words as the note's own add the voice.
+## note, stashed or handed to a show; renamed, or changed by a hand (its Actor), it is the note's. Control: the same words as the
+## note's own add the voice.
 func _check_borrowed() -> void:
 	var walk := _ed.walk
 	_ed.walk = Elsewhere.new()
@@ -698,6 +699,16 @@ func _check_borrowed() -> void:
 	_ed._cast.refresh(_ed._cast_text())
 	_ok(_ed._cast.cast_dict().has("Uthal") and _ed._cast.borrowed().is_empty(),
 		"control: in the note's own words, a new name is a voice of the note's")
+	_ed.walk = Elsewhere.new()
+	_ed._cast.apply({"voices": {"Spencer": {"pace": 0.8}, "Brogar": {"pace": 1.2}}})
+	_ed._text.text = "Opening.\n\n[speaker: Uthal]\n\nHi."
+	_ed._cast.refresh(_ed._cast_text())
+	_ed._cast._select_tab(_ed._cast._names.find("Uthal"))
+	_ed._cast._slot_write("actor", "Ada")
+	var kept: Dictionary = (_ed._cast.capture()["voices"] as Dictionary).get("Uthal", {})
+	_ok(String(kept.get("actor", "")) == "Ada" and _ed._cast.borrowed().is_empty(),
+		"a borrowed voice a hand changes is the note's, with the change: %s" % [kept])
+	_ed.walk = walk
 	_ed._text.text = ""
 
 

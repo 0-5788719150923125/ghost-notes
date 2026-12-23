@@ -113,7 +113,18 @@ func say() -> void:
 	var still := ep == _open()
 	_failed = String(state()["sig"]) if not err.is_empty() and still else ""
 	ended.emit("" if not still else ("Could not keep the take: " + err if not err.is_empty()
-		else "The take is kept (%s): Play plays it, and the show plans on its times." % Clock.text(ep.take_length())))
+		else "The take is kept (%s): Play plays it, and the show plans on its times." % Clock.text(ep.take_length())
+			+ _unsampled()))
+
+
+## What the take left out for want of an actor's recording ([member ReadingPanel.unsampled]), as a sentence; "" for nothing.
+func _unsampled() -> String:
+	var missed := reading.unsampled
+	if missed.is_empty():
+		return ""
+	return " %d line%s %s no recording of %s, so %s left out - write %s from the actor's own lines: %s." % [missed.size(),
+		"" if missed.size() == 1 else "s", "has" if missed.size() == 1 else "have", "it" if missed.size() == 1 else "them",
+		"it is" if missed.size() == 1 else "they are", "it" if missed.size() == 1 else "them", "; ".join(missed)]
 
 
 ## Whether the open episode's take is being said.

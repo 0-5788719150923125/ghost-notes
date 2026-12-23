@@ -532,7 +532,7 @@ const ASKS := {
 	"angle_called": ["res://src/world/cutout_words.gd", "angle_label"],
 	"pose_called": ["res://src/world/cutout_words.gd", "label"],
 	"words_in": ["res://src/note/pipeline.gd", "words_in"],
-	"members_told": ["res://src/world/distributed_part.gd", "members_told"],
+	"members_told": ["res://src/world/prop_makes.gd", "members_told"],
 	"creatures_count": ["res://src/world/creatures.gd", "count"],
 	"creatures_told": ["res://src/world/creatures.gd", "told"],
 	"creature_values": ["res://src/world/creatures.gd", "told_values"],

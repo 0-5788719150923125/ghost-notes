@@ -238,6 +238,7 @@ func send(message: String, chosen: Dictionary, noted := "") -> String:
 			_tools.read_note = func() -> String: return String(read_note.call()) if read_note.is_valid() else ""
 		_tools.calling = func() -> void: _take_said(AgentJobs.said(_job, true))
 		_tools.most = most
+		_tools.spoken = bool(info.get("script", false)) or bool(info.get("episode", false)) or bool(info.get("brief", false))
 		if check.is_valid():
 			_tools.check = func(t: String) -> String: return String(check.call(t)) if check.is_valid() else ""
 		_tools.changed = _changed_by_writer

@@ -11,6 +11,9 @@ extends SceneTree
 ##   text has a check, every change's answer says what it finds (control: nothing said with nothing found); where it has a
 ##   limit, the writer is told it and an edit or a write past it changes nothing and says by how much (control: one within it,
 ##   and one shortening a text already past it, are taken).
+## - An actor's lines: a spoken text (a script) is offered `actor_lines` and told the Dex's actors, and a call lists an actor's
+##   lines numbered in order, or those holding the words asked (control: a text not spoken is offered none; an actor the Dex has
+##   not is refused, naming the ones it has).
 ## - What the writer is told: the system prompt names every mark it is given with its sample, and the note's parts; a
 ##   Direction's says the note is not its to change (control: a Body's does not); an episode's script says its passages, marks
 ##   and all, are the author's, with the format's rules for their marks (control: none named where none are given); a session
@@ -50,7 +53,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	Files.remove_tree(ROOT)
-	for check: Variant in [_tools, _told, _landing, _apart, _alone, _sessions]:
+	for check: Variant in [_tools, _actors, _told, _landing, _apart, _alone, _sessions]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	Files.remove_tree(ROOT)
@@ -117,6 +120,26 @@ func _tools() -> bool:
 	t.most = 4
 	r = t.call_tool("write", {"text": "A rap."})
 	_ok(not r.has("error") and held.text == "A rap.", "CONTROL: a text already past it may be shortened (%s)" % str(r))
+	return true
+
+
+func _actors() -> bool:
+	TextTools.actors = func() -> Array: return [{"name": "Ada", "said": "2 lines, 0:02, from 1 stream",
+		"lines": PackedStringArray(["Is it good, or bad?", "We are quite ruined."])}]
+	var t := TextTools.new()
+	t.read_text = func() -> Variant: return "Words."
+	var offered := func() -> bool: return t.list_tools().any(func(d: Dictionary) -> bool: return d["name"] == "actor_lines")
+	_ok(not offered.call() and not t.instructions().contains("Ada"), "CONTROL: a text not spoken is offered no actor")
+	t.spoken = true
+	_ok(offered.call() and t.instructions().contains("Ada") and Rules.missing.is_empty(),
+		"a spoken text is offered actor_lines and told the actors: %s" % t.instructions())
+	var all := String(t.call_tool("actor_lines", {"actor": "ada"}).get("text", ""))
+	_ok(all.contains("1. Is it good, or bad?") and all.contains("2. We are quite ruined."), "every line, numbered: %s" % all)
+	var found := String(t.call_tool("actor_lines", {"actor": "Ada", "words": "RUINED"}).get("text", ""))
+	_ok(found.contains("2. We are quite ruined.") and not found.contains("good"), "only the lines with the words: %s" % found)
+	var none := t.call_tool("actor_lines", {"actor": "Bea"})
+	_ok(String(none.get("error", "")).contains("Ada"), "CONTROL: an actor the Dex has not is refused: %s" % str(none))
+	TextTools.actors = Callable()
 	return true
 
 

@@ -1952,6 +1952,9 @@ func take_sig(body := "") -> String:
 			if String((v as Dictionary).get("id", "")) == id:
 				records[id] = v
 	var parts := [b, cast, records, Director.intro_hold, Director.outro_hold, "voices alone"]
+	# ...and how an actor's lines are found and cut, where a voice samples one ([SampledTake])
+	if voices.values().any(func(v: Variant) -> bool: return v is Dictionary and not String((v as Dictionary).get("actor", "")).is_empty()):
+		parts.append(["sampled", SampledTake.MADE])
 	# ...and the length it is held to, where the Intro and outro set one
 	if Director.video_length > 0.0:
 		parts.append(["length", Director.video_length])
@@ -2085,6 +2088,10 @@ func render_take(stop: Dictionary = {}) -> String:
 	return await _render_take(stop, true)
 
 
+## The lines of the last take an actor's recordings had nothing to say with, left out of it: "Speaker (Actor): \"line\"".
+var unsampled := PackedStringArray()
+
+
 ## A coroutine, because the host answers asynchronously and the exporter awaits this. It does not reuse the
 ## playback queue: an export captures the entire reading and must not disturb a reading in progress.
 func _render_take(stop: Dictionary = {}, yields := false) -> String:
@@ -2113,6 +2120,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		# milliseconds; decoding, joining and the effects over the whole take are a worker's ([method _join_take]).
 	var parts: Array = []
 	var cfgs := {}
+	unsampled = PackedStringArray()
 	var turn := _cast.turn_scale()
 	var t0 := Time.get_ticks_msec()
 	for i in chunks.size():
@@ -2133,6 +2141,8 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 			while not WorkerThreadPool.is_task_completed(task):
 				await frames.process_frame
 			WorkerThreadPool.wait_for_task_completion(task)
+			if String(box.get("wav", "")).is_empty():
+				unsampled.append("%s (%s): \"%s\"" % [who, String(s["actor"]), SampledTake.text_of(ch)])
 			parts.append({"wav": String(box.get("wav", "")), "out": box, "temp": true, "s": s})
 			continue
 		var hit := TakeCache.find(key)

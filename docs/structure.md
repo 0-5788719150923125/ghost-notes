@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 2594 references inside a folder, 3709 down the stack, 0 up it.
+Between scripts today: 2594 references inside a folder, 3711 down the stack, 0 up it.
 
 Where the code is: `layers/` 12,966 lines, `world/` 198,764 lines, `data/` 34,761 lines of JSON.
 
@@ -15,7 +15,7 @@ Where the code is: `layers/` 12,966 lines, `world/` 198,764 lines, `data/` 34,76
 
 | folder | what it is | scripts | names |
 | --- | --- | --- | --- |
-| `app/` | The shell | 27 | `agent`, `world`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `ui`, `note`, `stage`, `scene`, `render`, `audio`, `platform`, `core` |
+| `app/` | The shell | 27 | `agent`, `world`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `render`, `audio`, `platform`, `core` |
 | `agent/` | Agents | 47 | `world`, `cartoon`, `reading`, `music`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `geometry`, `motion`, `render`, `platform`, `core` |
 | `masking/` | Masking | 14 | `timeline`, `voice`, `ui`, `note`, `platform`, `core` |
 | `likeness/` | Likeness | 15 | `world`, `reading`, `show`, `format`, `voice`, `ui`, `note`, `scene`, `platform`, `core` |
@@ -196,5 +196,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 203 | 70,978 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 256 | 88,731 |
+| the phone shell | `app/main`, `app/phone_shell` | 205 | 71,702 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 258 | 89,455 |
