@@ -94,7 +94,8 @@ static func made(line: Dictionary, words: PackedStringArray, rate: int) -> Array
 	var a := cut.x * hop
 	var b := mini(cut.y * hop, whole.size())
 	var mid := resampled(whole.slice(a, b), from, rate)
-	var side := resampled((got[1] as PackedFloat32Array).slice(a, b), from, rate) if not (got[1] as PackedFloat32Array).is_empty() \
+	var side := resampled((got[1] as PackedFloat32Array).slice(a, b), from, rate) \
+		if not (got[1] as PackedFloat32Array).is_empty() \
 		else PackedFloat32Array()
 	return [mid, side, timed(rms, cut, words)]
 
