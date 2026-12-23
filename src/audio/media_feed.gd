@@ -148,8 +148,9 @@ static func page_args(address: String, stem: String, runtime := "", ffmpeg := ""
 			ffmpeg, "--downloader-args", "ffmpeg_o:-t %d" % int(LIVE_MOST)]))
 	if not runtime.is_empty():
 		args.append_array(PackedStringArray(["--js-runtimes", runtime]))
-	# (its captions, where the site has them, beside it: the words heard without Whisper, [method hear])
-	args.append_array(PackedStringArray(["--write-subs", "--write-auto-subs", "--sub-langs", CAPTION_LANGS, "--sub-format",
+	# (its captions, where the site has them, beside it: the words heard without Whisper, [method hear]; captions refused, such as
+	# a site's "too many requests", are passed by, and the sound is fetched and heard by Whisper)
+	args.append_array(PackedStringArray(["--ignore-errors", "--write-subs", "--write-auto-subs", "--sub-langs", CAPTION_LANGS, "--sub-format",
 		"json3", "-o", "subtitle:" + stem + ".captions.%(ext)s"]))
 	args.append_array(PackedStringArray(["-o", stem + ".src.%(ext)s", address.strip_edges()]))
 	return args

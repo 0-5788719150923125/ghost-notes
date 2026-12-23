@@ -61,6 +61,8 @@ func _asked() -> void:
 	_ok(page[page.find("-f") + 1] == "bestaudio/best" and page.has("--no-playlist") and page.has("--write-info-json")
 		and page[page.rfind("-o") + 1] == "/x/k.src.%(ext)s" and page[page.size() - 1] == "https://youtu.be/HT8ZEPVXSsE",
 		"yt-dlp is asked for the page's best sound, one video, what it says of it beside it")
+	_ok(page.has("--ignore-errors") and page.find("--ignore-errors") < page.find("--write-subs"),
+		"captions refused are passed by, the sound still fetched")
 	_ok(page[page.find("--js-runtimes") + 1] == "deno:/env/bin/deno", "with the runtime that answers a site's challenges")
 	_ok(not MediaFeed.page_args("https://a.example/v", "/x/k").has("--js-runtimes"), "control: none, no runtime asked")
 	var film := MediaFeed.page_args("https://youtu.be/HT8ZEPVXSsE", "/x/k_film", "", "/bin/ffmpeg")

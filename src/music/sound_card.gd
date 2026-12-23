@@ -194,6 +194,7 @@ var _saving_as := ""           # the file the mix is being exported to
 var _clock_by := ""            # what else times the note (a Voice reading it): its label, "" for nothing - the song is not played
 var _episode := ""             # the folder of the episode up now that keeps its own songs ("" none)
 var _note_songs: Array = []    # the note's own songs, as its block keeps them, while an episode's are shown
+var _note_read := false        # whether the note's songs were read once: those it gains after join the episode's
 var _effects: SoundEffectsPart = null
 var _made_songs: MadeSongs = null   # the songs composed for the episode
 var _show_made: MadeSounds = null   # the sounds a show made on its own ([ShowSounds])
@@ -305,6 +306,11 @@ func keep_episode(folder: String) -> void:
 				rows[OWN_ROW] = shown.duplicate(true)
 				own["rows"] = rows
 				EpisodeOwn.write(folder, own)
+			# (a recording an actor's voice is sampled from is the note's voice, never one episode's: every episode lists it)
+			var keys := shown.map(func(sg: Dictionary) -> String: return lock_key(sg))
+			for sg: Dictionary in _note_songs:
+				if not String(sg.get("actor", "")).strip_edges().is_empty() and not keys.has(lock_key(sg)):
+					shown.insert(0, sg.duplicate(true))
 		_songs_for = folder
 		_songs_read = shown.duplicate(true)
 	if JSON.stringify(shown) == JSON.stringify(_block["songs"]):
@@ -368,9 +374,25 @@ func apply(block: Dictionary) -> void:
 	if _effects != null:
 		_effects.refresh(_words_text)
 	var now := listed(block)
+	var was_note := _note_songs
 	_note_songs = (now["songs"] as Array).duplicate(true)
+	var first := not _note_read
+	_note_read = true
 	if not _episode.is_empty():
 		now["songs"] = (_block["songs"] as Array).duplicate(true)
+		# (a sound written into the note while an episode keeps its own, by a hand or an agent, joins the episode's at once)
+		var have := (now["songs"] as Array).map(func(sg: Dictionary) -> String: return lock_key(sg))
+		var known := was_note.map(func(sg: Dictionary) -> String: return lock_key(sg))
+		var added := false
+		for sg: Dictionary in _note_songs:
+			var k := lock_key(sg)
+			if not first and not have.has(k) and not known.has(k):
+				(now["songs"] as Array).append(sg.duplicate(true))
+				have.append(k)
+				added = true
+		if added and _songs_for == _episode:
+			_block["songs"] = (now["songs"] as Array).duplicate(true)
+			_keep_songs(EpisodeOwn.read(_episode))
 	if JSON.stringify(now) == JSON.stringify(_block):
 		if new_words:
 			_changed()

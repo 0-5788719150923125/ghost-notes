@@ -373,112 +373,62 @@ vec3 dust(vec2 uv, vec3 src, float amount) {
 }
 
 
-// RAIN ON THE LENS. Every drop is a spherical cap of water on flat glass: a lens that reads the picture from the far side
-// of its center (so what is behind it shows small and upside down), darker at its rim where the light bends away, with a
-// highlight where the sky catches it. Fine drops land on a grid of cells, each now and then, and dry: the cap shrinks as
-// it evaporates. Heavy drops land in columns laid along the way water runs (gravity plus the wind, which slants the
-// column and hurries the run): one pins for a while (surface tension holds it until it has gathered enough), then lets go
-// and accelerates, wobbling across the glass where it meets dry spots, and leaves a thin trail that breaks into beads and
-// dries from its tail. Time is the film's clock, so a pinned u_frame renders one moment.
-const float RAIN_REFRACT = 1.6;   // how far a drop's center reads from, in its own radii
-// One drop's cap at [p] (frame heights): adds where the picture is read from and how wet, rim and lit it is.
-void rain_drop(vec2 p, vec2 c, vec2 r, float h, inout vec2 off, inout float wet, inout float rim, inout float lit) {
-	vec2 n = (p - c) / r;
-	float d = dot(n, n);
-	if (d >= 1.0 || h <= 0.0) {
-		return;
-	}
-	float edge = 1.0 - smoothstep(0.75, 1.0, d);
-	float w = edge * h;
-	if (w <= wet) {
-		return;
-	}
-	wet = w;
-	off = -n * r * RAIN_REFRACT * (1.0 - 0.35 * d);
-	rim = smoothstep(0.45, 1.0, d) * h;
-	lit = pow(max(0.0, 1.0 - length(n - vec2(-0.35, -0.4)) * 2.2), 3.0) * h;
-}
+// RAIN ON THE LENS. The water is simulated by [LensRain] (src/show/lens_rain.gd), which hands each drop here as two texels
+// of u_rain_drops: (x, y, radius, fullness) in frame heights, over (the way it leans, how far it reaches ahead and behind,
+// in radii). Every drop is a soft cap stretched along its lean, and their sum is one water surface: drops close together
+// run into one, a running drop trails a smear. Where the surface stands the picture is read through it as through a
+// lens (from the far side, so what is behind shows small and upside down), darker at its rim, lit where the sky catches it.
+uniform sampler2D u_rain_drops : filter_nearest;
+uniform int u_rain_count = 0;
+// The water's edge: how much of the summed caps is a surface.
+const float RAIN_EDGE = 0.32;
 // The read moved by the water on the glass at [uv], and how dark (x) and lit (y) it is there.
 vec2 rain_lens(vec2 uv, float amount, out vec2 shade) {
 	float aspect = u_size.x / max(u_size.y, 1.0);
 	vec2 p = vec2(uv.x * aspect, uv.y);
-	float t = (u_frame >= 0 ? float(u_frame) : TIME * FILM_FPS) / FILM_FPS;
-	float size = mix(0.5, 1.8, u_rain_size);
-	float rate = mix(0.4, 2.2, u_rain_rate);
-	vec2 off = vec2(0.0);
-	float wet = 0.0;
-	float rim = 0.0;
-	float lit = 0.0;
-	// FINE DROPS, two grids at different pitches: land, sit, dry
-	for (int g = 0; g < 2; g++) {
-		float cell = (g == 0 ? 0.045 : 0.075) * size;
-		vec2 id = floor(p / cell);
-		for (int j = -1; j <= 1; j++) {
-			for (int i = -1; i <= 1; i++) {
-				vec2 k = id + vec2(float(i), float(j)) + float(g) * 31.0;
-				float life = mix(2.0, 5.0, hash1(k + 3.1)) / rate;
-				float ph = t / life + hash1(k + 7.7);
-				float gen = floor(ph);
-				float age = fract(ph);
-				if (hash1(k + gen * 1.37) > amount * 0.75) {
-					continue;
-				}
-				vec2 c = (k - float(g) * 31.0 + vec2(hash1(k + gen + 0.5), hash1(k + gen + 9.2))) * cell;
-				float r0 = cell * mix(0.12, 0.42, pow(hash1(k + gen + 4.4), 2.0));
-				float r = r0 * sqrt(max(0.0, 1.0 - age));   // dries from the edge in
-				rain_drop(p, c, vec2(r), 1.0 - age * age, off, wet, rim, lit);
-			}
-		}
-	}
-	// HEAVY DROPS, in columns along the way water runs
-	vec2 fall = normalize(vec2(u_rain_wind * 0.9, 1.0));
-	vec2 side = vec2(fall.y, -fall.x);
-	vec2 q = vec2(dot(p, side), dot(p, fall));         // q.x across the run, q.y down it
-	float col = 0.16 * size;
-	float cx = floor(q.x / col);
-	float push = 1.0 + abs(u_rain_wind) * 0.8;
-	for (int i = -1; i <= 1; i++) {
-		float k = cx + float(i);
-		float period = mix(4.0, 9.0, hash1(vec2(k, 1.0))) / rate;
-		float ph = t / period + hash1(vec2(k, 2.0));
-		float gen = floor(ph);
-		float age = fract(ph) * period;
-		if (hash1(vec2(k, gen + 3.0)) > amount * 0.85) {
+	float w = 0.0;        // the summed caps
+	vec2 g = vec2(0.0);   // their slope, in frame heights
+	float rw = 0.0;       // their radii, weighted, for the slope's measure
+	for (int i = 0; i < u_rain_count; i++) {
+		vec4 a = texelFetch(u_rain_drops, ivec2(i, 0), 0);
+		vec4 b = texelFetch(u_rain_drops, ivec2(i, 1), 0);
+		vec2 d = p - a.xy;
+		float reach = a.z * max(b.z, b.w);
+		if (abs(d.x) > reach || abs(d.y) > reach) {
 			continue;
 		}
-		float r = col * mix(0.16, 0.3, hash1(vec2(k, gen + 4.0)));
-		float x0 = (k + mix(0.3, 0.7, hash1(vec2(k, gen + 5.0)))) * col;
-		float y0 = mix(-0.2, 0.8, hash1(vec2(k, gen + 6.0))) * (aspect + 1.0) * 0.5;
-		float hold = mix(0.4, 0.7, hash1(vec2(k, gen + 7.0))) * period;
-		float run = max(0.0, age - hold);
-		// accelerates, then held to a terminal speed by the glass's drag
-		float y = y0 + min(0.5 * 0.9 * push * run * run, 0.6 * push * run - 0.1);
-		y = max(y, y0);
-		// the path it takes is the same for its whole run: the trail lies on it
-		float wob = (vnoise(vec2(k * 13.1 + gen, q.y * 9.0 / size)) - 0.5) * col * 0.45;
-		float wob_at = (vnoise(vec2(k * 13.1 + gen, y * 9.0 / size)) - 0.5) * col * 0.45;
-		float grow = min(1.0, age / 0.25);
-		vec2 c = vec2(x0 + wob_at, y);
-		// longer as it runs, a bead stretched down the way it goes
-		float stretch = 1.0 + 0.6 * smoothstep(0.0, 0.5, run);
-		vec2 qd = q - c;
-		qd.y = qd.y > 0.0 ? qd.y / stretch : qd.y;
-		rain_drop(c + qd, c, vec2(r * grow), 1.0, off, wet, rim, lit);
-		// the trail: a thin wet line between where it landed and where it is, broken into beads, drying from its tail
-		if (run > 0.0 && q.y > y0 && q.y < y - r) {
-			float behind = (y - q.y) / max(y - y0, 0.001);
-			float since = run * behind;     // how long ago the drop passed here
-			float keep = 1.0 - smoothstep(1.0, 3.5, since * rate);
-			float bead = step(0.55, hash1(vec2(k + gen, floor(q.y / (r * 1.4)))));
-			float br = r * mix(0.18, 0.38, bead) * keep;
-			float by = (floor(q.y / (r * 1.4)) + 0.5) * r * 1.4;
-			vec2 bc = vec2(x0 + wob, mix(q.y, by, bead));
-			rain_drop(q, bc, vec2(br, mix(br * 2.5, br, bead)), keep, off, wet, rim, lit);
+		vec2 ax = b.xy;
+		vec2 ac = vec2(-ax.y, ax.x);
+		float along = dot(d, ax);
+		float across = dot(d, ac);
+		float s = along > 0.0 ? b.z : b.w;
+		// a trail narrows behind its head
+		float tail = along < 0.0 ? clamp(-along / (a.z * b.w), 0.0, 1.0) : 0.0;
+		float sc = 1.0 - 0.55 * tail * step(1.6, b.w);
+		float r2 = a.z * a.z;
+		float d2 = (along * along / (s * s) + across * across / (sc * sc)) / r2;
+		if (d2 >= 1.0) {
+			continue;
 		}
+		float f = 1.0 - d2;
+		float k = f * f * a.w;
+		w += k;
+		rw += k * a.z;
+		// the slope of this cap, back on the screen
+		vec2 dd = (ax * along / (s * s) + ac * across / (sc * sc)) * (2.0 / r2);
+		g += -2.0 * f * a.w * dd * r2;
 	}
-	// back from the run's frame to the screen's
-	vec2 o = side * off.x + fall * off.y;
+	if (w <= 0.0) {
+		shade = vec2(0.0);
+		return vec2(0.0);
+	}
+	float wet = smoothstep(RAIN_EDGE * 0.7, RAIN_EDGE * 1.25, w);
+	float r = rw / w;
+	vec2 slope = g / max(r, 1e-4);
+	float rim = wet * (1.0 - smoothstep(RAIN_EDGE, RAIN_EDGE * 2.6, w));
+	float lit = wet * smoothstep(0.6, 1.6, dot(slope, normalize(vec2(0.55, 0.7))));
 	shade = vec2(rim * 0.35, lit * 0.45) * amount;
+	vec2 o = g * 0.5 * wet;
 	return vec2(o.x / aspect, o.y) * mix(0.6, 1.0, amount);
 }
 

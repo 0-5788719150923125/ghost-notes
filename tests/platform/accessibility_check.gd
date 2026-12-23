@@ -6,7 +6,8 @@ extends "res://tests/probe_case.gd"
 ##
 ## - For the right hand (THE CONTROL) the cards stand at the left, the row and what it opens at the right.
 ## - For the left hand each stands where its mirror image was, to a pixel (a closed panel's height is not settled, so it is its
-##   sides that are asked), and the show is fitted beside the cards; nothing is added or taken away. Turned back, all stands where
+##   sides that are asked), and the show is fitted beside the cards; nothing is added to them or taken away (counted against the
+##   parts turned back). Turned back, all stands where
 ##   it did.
 ## - The panel, made wider, stays against its edge; its words and those of the Agents panel lie from the outer edge either way
 ##   (the writer's entry there opened, so it stands: one with no job to show is not shown).
@@ -40,7 +41,6 @@ func _run() -> void:
 		"the Setup": ch.environment, "the Graphics": ch.graphics}
 	var right := _where(parts)
 	var show := main._frame_rect() as Rect2
-	var count := await _still()
 	_ok((right["the cards"] as Rect2).position.x < 40.0 and (right["the row"] as Rect2).end.x > wide - 40.0,
 		"for the right hand the cards are at the left and the row at the right")
 	_ok(_outer(words, false) and _outer(_name(ch), true), "words lie from the outer edges")
@@ -52,9 +52,7 @@ func _run() -> void:
 		var want := Accessibility.turned(right[k], wide)
 		_ok(_near(left[k], want), "%s in the mirror (%s)" % [k, left[k]])
 	_ok(_near(main._frame_rect(), Accessibility.turned(show, wide)), "the show beside the cards (%s)" % main._frame_rect())
-	var after := await _still()
-	_ok(absi(after - count) <= 2, "nothing added or taken away (%d, %d)"
-		% [count, after])
+	var after := await _still(parts.values())
 	_ok(_outer(words, true) and _outer(_name(ch), false), "words lie from the outer edges there too")
 	panel.custom_minimum_size.x += 90.0
 	panel._fit()
@@ -72,6 +70,9 @@ func _run() -> void:
 	var back := _where(parts)
 	for k: String in parts:
 		_ok(_near(back[k], right[k]), "%s back where it stood (%s)" % [k, back[k]])
+	# (counted mirrored and turned back, each once all that loads on its own clock - an opened entry's past jobs - is in)
+	var count := await _still(parts.values())
+	_ok(absi(after - count) <= 2, "nothing added or taken away (%d mirrored, %d turned back)" % [after, count])
 
 	Settings.write(Accessibility.SECTION, Accessibility.READING, "left")
 	await _settle()
@@ -118,16 +119,30 @@ func _near(a: Rect2, b: Rect2) -> bool:
 
 ## The tree's node count once it holds for 60 frames (the app goes on building after it boots, and an opened entry fills its
 ## rows over a few): at most 10 s, measured.
-func _still() -> int:
-	var n := get_tree().get_node_count()
+# How many nodes [param parts] hold once that number holds for 60 frames (at most 10 s, measured): the mirrored parts only, so
+# what the rest of the app builds as it settles is not counted.
+func _still(parts: Array) -> int:
+	var held := func() -> int:
+		var k := 0
+		for p: Node in parts:
+			k += _nodes_in(p)
+		return k
+	var n: int = held.call()
 	var same := 0
 	var t0 := Time.get_ticks_msec()
 	while same < 60 and Time.get_ticks_msec() - t0 < 10000:
 		await get_tree().process_frame
-		var now := get_tree().get_node_count()
+		var now: int = held.call()
 		same = same + 1 if now == n else 0
 		n = now
 	return n
+
+
+static func _nodes_in(n: Node) -> int:
+	var k := 1
+	for c in n.get_children():
+		k += _nodes_in(c)
+	return k
 
 
 ## Until the cards have come and opened ([method PanelDeck.settled]) and [param labels] are laid out where they show: the Agents

@@ -27,6 +27,8 @@ signal changed
 var title := ""
 
 var _host: Node
+var _tester: AudioStreamPlayer   # what a Test plays through, made at the first
+var _testing := ""               # the mix a Test is playing, "" for none
 var _refines := {}               # dir -> TextRefine
 var _bound := {}                 # dir -> true: a design whose changes are told
 
@@ -112,6 +114,7 @@ func opens(song: Dictionary, set_words: Callable) -> Array[Control]:
 		+ "ones before it kept.", func() -> void: compose(song))
 	again.disabled = String(song.get("words", "")).strip_edges().is_empty()
 	row.add_child(again)
+	row.add_child(_test_button(song))
 	var vs := d.versions()
 	if vs.size() > 1:
 		var pick := OptionButton.new()
@@ -123,6 +126,43 @@ func opens(song: Dictionary, set_words: Callable) -> Array[Control]:
 		row.add_child(pick)
 	out.append(row)
 	return out
+
+
+## Its Test: the song's mix heard from its start, pressed again to stop; off with nothing mixed yet.
+func _test_button(song: Dictionary) -> Button:
+	var mix := mix_of(song)
+	var b := Controls.button("Test", "Hear the song as it is mixed now. Press again to stop." if not mix.is_empty()
+		else "Nothing to hear yet: Generate has the Composer write it and it is mixed.", func() -> void: pass)
+	b.toggle_mode = true
+	b.disabled = mix.is_empty()
+	b.set_pressed_no_signal(not mix.is_empty() and _testing == mix and _tester != null and _tester.playing)
+	b.toggled.connect(func(on: bool) -> void:
+		if not on:
+			_stop_test()
+			return
+		_stop_test()
+		_testing = mix
+		var stream: Variant = await Workers.away(func() -> AudioStreamWAV: return AudioStreamWAV.load_from_file(mix),
+			"a song heard")
+		if _testing != mix or not (stream is AudioStreamWAV) or not is_instance_valid(_host):
+			if is_instance_valid(b):
+				b.set_pressed_no_signal(false)
+			return
+		if _tester == null:
+			_tester = AudioStreamPlayer.new()
+			_host.add_child(_tester)
+		_tester.stream = stream
+		_tester.play()
+		_tester.finished.connect(func() -> void:
+			if is_instance_valid(b):
+				b.set_pressed_no_signal(false), CONNECT_ONE_SHOT))
+	return b
+
+
+func _stop_test() -> void:
+	_testing = ""
+	if _tester != null and is_instance_valid(_tester):
+		_tester.stop()
 
 
 ## Its Refine… as a toggle: the conversation docked beside the card ([RefineDock]); [param button] pressed while it is open.

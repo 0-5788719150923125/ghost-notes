@@ -10,6 +10,9 @@ extends "res://tests/probe_case.gd"
 ## - It is laid under the reading only once its mix is made from the version used (the control: with no mix, nothing).
 ## - CARRIED UNLOCKED into a new episode, it is the same song, its words and id, to be made again in the new episode's folder;
 ##   locked, it is the same song where it was made (the control).
+## - A sound written into the note while an episode keeps its own list (by an agent, say) is listed on the card at once; the
+##   note read again with nothing added changes nothing (the control). A note's stream that an actor is sampled from is listed in
+##   every episode that keeps its own, from the first (one that names no actor is not: the control).
 
 const ROOT := "user://made_songs_check"
 
@@ -28,6 +31,7 @@ func _ready() -> void:
 	_added(c)
 	_laid(c)
 	_carried(c, root)
+	_hot(c, root)
 	c.queue_free()
 	Files.remove_tree(root)
 	_end()
@@ -85,6 +89,32 @@ func _carried(c: SoundCard, root: String) -> void:
 			_ok(String(now.get("id", "")) == String(song["id"]) and String(now.get("words", "")) == String(song["words"])
 				and String(now.get("dir", "")).begins_with(ep),
 					"carried unlocked, it is the same song, made again in the new episode")
+	c.keep_episode("")
+
+
+func _hot(c: SoundCard, root: String) -> void:
+	var ep := root.path_join("episode_hot")
+	DirAccess.make_dir_recursive_absolute(ep)
+	EpisodeOwn.write(ep, {"rows": {SoundCard.OWN_ROW: []}, "from": "1", "anew": []})
+	c.keep_episode(ep)
+	var noted := {"songs": []}
+	c.apply(noted)
+	c.apply(noted)
+	_ok(c.songs().is_empty(), "THE CONTROL: the note read again with nothing added lists nothing new")
+	var stream := {"kind": "stream", "address": "https://example.invalid/a", "mute": true, "actor": "Someone"}
+	c.apply({"songs": [stream]})
+	_ok(c.songs().any(func(sg: Dictionary) -> bool: return String(sg.get("address", "")) == stream["address"]),
+		"a stream written into the note is listed on the card while the episode keeps its own")
+	c.keep_episode("")
+	var quiet := {"kind": "stream", "address": "https://example.invalid/b"}
+	c.apply({"songs": [stream, quiet]})
+	c.keep_episode(ep)
+	var listed := func(a: String) -> bool: return c.songs().any(func(sg: Dictionary) -> bool: return String(sg.get("address", "")) == a)
+	EpisodeOwn.write(ep, {"rows": {SoundCard.OWN_ROW: []}, "from": "1", "anew": []})
+	c.keep_episode("")
+	c.keep_episode(ep)
+	_ok(listed.call(stream["address"]), "an actor's recording in the note is listed in an episode that keeps its own")
+	_ok(not listed.call(quiet["address"]), "THE CONTROL: a stream that names no actor is not")
 	c.keep_episode("")
 
 

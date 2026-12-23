@@ -105,6 +105,17 @@ static func blow_at(weather: Weather.Plan, t: float) -> Vector2:
 	return (Weather.velocity_at(weather, t) / maxf(weather.open * weather.scale * Winds.FULL, 1e-6)).limit_length(1.0)
 
 
+## The wind of [param weather] at show time [param t] told to the water on the lens ([member LensRain.air]): its part across
+## what [param eye] sees, -1 to the left to 1 to the right.
+static func tell_lens(weather: Weather.Plan, t: float, eye: Camera3D) -> void:
+	var blow := blow_at(weather, t)
+	if eye == null or not is_instance_valid(eye) or not eye.is_inside_tree():
+		LensRain.air = 0.0
+		return
+	var right := eye.global_transform.basis.x
+	LensRain.air = clampf(blow.x * right.x + blow.y * right.z, -1.0, 1.0)
+
+
 ## Every material drawn under [param root] handed it, and the world's climes ([param climes], [method Climes.volume]).
 func wear(root: Node, climes := {}) -> void:
 	var done := {}

@@ -464,8 +464,9 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 			a.tick(t, t / length if length > 0.0 else 0.0, eye, length)
 		for c in _cycling:
 			c.tick(t)
-		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0,
-			_weather.call() as Weather.Plan if _weather.is_valid() else null)
+		var blowing := _weather.call() as Weather.Plan if _weather.is_valid() else null
+		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0, blowing)
+		ShowState.tell_lens(blowing, t, format.world_camera)
 
 
 ## Built again from the episode's file as it is now, where anything it is built from changed since it last was.

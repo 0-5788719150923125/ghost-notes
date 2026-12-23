@@ -95,6 +95,7 @@ static func apply(rect: CanvasItem, amounts: Dictionary, size: Vector2, light_no
 	if rect == null or not is_instance_valid(rect):
 		return
 	var live := sanitize(amounts)
+	_rain(rect, live, size)
 	if live.is_empty():
 		rect.material = null
 		return
@@ -111,6 +112,22 @@ static func apply(rect: CanvasItem, amounts: Dictionary, size: Vector2, light_no
 	# would get coarser as the window grows.
 	mat.set_shader_parameter("u_size", size)
 	light(rect, light_now)
+	var sim := rect.get_node_or_null(^"LensRain") as LensRain
+	if sim != null:
+		sim.dial(mat, float(live.get("rain", 0.0)), float(live.get("rain_size", 0.0)), float(live.get("rain_rate", 0.0)),
+			float(live.get("rain_wind", 0.0)), size)
+
+
+## The water on the lens is simulated ([LensRain]): one hung under [param rect] while Rain on the lens is on, taken off with it.
+static func _rain(rect: CanvasItem, live: Dictionary, _size: Vector2) -> void:
+	var sim := rect.get_node_or_null(^"LensRain")
+	if live.has("rain") and sim == null:
+		sim = LensRain.new()
+		sim.name = "LensRain"
+		rect.add_child(sim)
+	elif not live.has("rain") and sim != null:
+		rect.remove_child(sim)
+		sim.queue_free()
 
 
 ## The look taken up and down with the show's fades: [param amount] is how lit the picture on [param rect] is (0 black, 1 whole,
