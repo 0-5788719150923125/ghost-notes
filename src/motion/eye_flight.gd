@@ -57,6 +57,9 @@ const BACK := 0.035
 ## out past the thing's edge in a wide arc instead of through it.
 const WIDE := 0.35
 const CROSSING := 0.9
+## How far past level, as the cosine between its up and the way to the eye, a turned-over flight is wholly crossing: it eases
+## in over this, as the shots move, never jumping out wide between two frames.
+const CROSSES_BY := 0.15
 
 ## How calm every flight is, 0 to 1 (the Camera card's Calm, [constant CameraFollow.FIELDS]): calmer, it moves its picture slower
 ## ([method needs]) and its arcs are rounder ([method _arched]). Set by who plans flights, before planning them.
@@ -72,8 +75,13 @@ var pace := PackedFloat32Array()
 ## each where that shot goes against the way it flies ([method _pace]).
 var stops := false
 var starts := false
+## The share of its time it coasts to rest or sets off over: [constant SETTLE], or less in a long flight ([constant SETTLE_SECS]).
+var settle := SETTLE
 ## The share of its time a shot takes to coast to rest or gather speed again, where it does.
 const SETTLE := 0.3
+## The longest it takes to coast to rest or set off from it (s), however long the flight: [member settle] is the share of the
+## flight that is, at most [constant SETTLE].
+const SETTLE_SECS := 1.8
 ## How far against the way it flies a shot must go to be stopped first (the cosine between the two).
 const AGAINST := -0.2
 var _turn := Quaternion.IDENTITY     # the turn from one shot to the other, where up is not the world's
@@ -175,27 +183,27 @@ func _pace(a: Callable, b: Callable) -> void:
 
 
 ## The share of its time at which the shot it leaves is read, [param u] of the way through: that shot's own time, or, where it
-## [member stops], coasting to rest over the first [constant SETTLE] and held there.
+## [member stops], coasting to rest over the first [member settle] and held there.
 func left(u: float) -> float:
 	if not stops:
 		return u
-	return u - u * u / (2.0 * SETTLE) if u < SETTLE else SETTLE * 0.5
+	return u - u * u / (2.0 * settle) if u < settle else settle * 0.5
 
 
 ## The share of its time at which the shot it comes to is read: its own time, or, where it [member starts], held until the last
-## [constant SETTLE] and gathering speed from rest to its own by the end.
+## [member settle] and gathering speed from rest to its own by the end.
 func came(u: float) -> float:
 	if not starts:
 		return u
-	var r := clampf((u - (1.0 - SETTLE)) / SETTLE, 0.0, 1.0)
-	return 1.0 - SETTLE * 0.5 + SETTLE * 0.5 * r * r
+	var r := clampf((u - (1.0 - settle)) / settle, 0.0, 1.0)
+	return 1.0 - settle * 0.5 + settle * 0.5 * r * r
 
 
 # How much of its way is behind it `u` of the way through its time: none while the shot it leaves coasts to rest, all once it
 # has arrived at rest for the next to move off.
 func _along(u: float) -> float:
-	var s0 := SETTLE if stops else 0.0
-	var e0 := 1.0 - SETTLE if starts else 1.0
+	var s0 := settle if stops else 0.0
+	var e0 := 1.0 - settle if starts else 1.0
 	var w := Hands.smooth(clampf((u - s0) / (e0 - s0), 0.0, 1.0))
 	var last := pace.size() - 1
 	if last < 1:
@@ -288,9 +296,10 @@ func shot(a: EyeShot, b: EyeShot, u: float) -> EyeShot:
 		way += by * w
 		var pa := _pitch(a)
 		var pb := _pitch(b)
-		var crosses := signf(pa) != signf(pb) and minf(absf(pa), absf(pb)) > GOING
+		# (how much it crosses the level, eased in as either end leaves it, never switched on between two frames)
+		var crosses := smoothstep(GOING, GOING * 3.0, minf(absf(pa), absf(pb))) if signf(pa) != signf(pb) else 0.0
 		# (crossing level it holds its pitch while it swings out, and turns it while out wide)
-		var pitch := lerpf(pa, pb, Hands.smooth(w) if crosses else w)
+		var pitch := lerpf(pa, pb, lerpf(w, Hands.smooth(w), crosses))
 		var swept := absf(round) * cos((pa + pb) * 0.5) + absf(pb - pa)
 		far *= _swell(swept, crosses, w)
 		off = Vector3(sin(way) * cos(pitch), sin(pitch), cos(way) * cos(pitch)) * far
@@ -302,7 +311,7 @@ func shot(a: EyeShot, b: EyeShot, u: float) -> EyeShot:
 		var facing := (from * Quaternion.IDENTITY.slerpni(by, w)).normalized()
 		var fa := (a.eye - a.at).normalized()
 		var fb := (b.eye - b.at).normalized()
-		far *= _swell(by.get_angle(), fa.dot(a.up) * fb.dot(b.up) < 0.0, w)
+		far *= _swell(by.get_angle(), 1.0 - smoothstep(-CROSSES_BY, 0.0, fa.dot(a.up) * fb.dot(b.up)), w)
 		off = facing * Vector3(0.0, 0.0, far)
 		up = facing * Vector3.UP
 	var lifted := off + arc * _arched(w)
@@ -324,10 +333,10 @@ func shot(a: EyeShot, b: EyeShot, u: float) -> EyeShot:
 
 
 # How many times its distance the eye is [param w] of the way through a flight that turns `swept` (radians) round what it looks
-# at, crossing its level or not: none at either end, at rest there, broad through the middle.
-static func _swell(swept: float, crosses: bool, w: float) -> float:
+# at, crossing its level as much as `crosses` says (0 to 1): none at either end, at rest there, broad through the middle.
+static func _swell(swept: float, crosses: float, w: float) -> float:
 	var x := 4.0 * w * (1.0 - w)
-	var by := WIDE * (0.5 + calm * 0.5) * swept / PI + (CROSSING if crosses else 0.0)
+	var by := WIDE * (0.5 + calm * 0.5) * swept / PI + CROSSING * crosses
 	return 1.0 + by * x * x * (3.0 - 2.0 * x)
 
 

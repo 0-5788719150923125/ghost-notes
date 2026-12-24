@@ -608,6 +608,9 @@ static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, f
 			_hand_over(going, told)
 			going.change = Change.DISSOLVE
 			going.flight = null
+		# (coasting to rest and setting off take their own few seconds however long the flight is drawn out: never a long hold)
+		if going.flight != null:
+			going.flight.settle = minf(EyeFlight.SETTLE, EyeFlight.SETTLE_SECS / maxf(going.glide, 1e-3))
 
 
 # The flight of `going` from shot `leaving` to `coming`, where they look at two different things, given up to `most` (s) if it is

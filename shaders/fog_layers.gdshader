@@ -24,6 +24,7 @@ uniform float lattice_size = 32.0;
 uniform float show_time = 0.0;
 uniform int count = 0;
 uniform int steps = 20;
+uniform float still = 1.0;  // how much keeps to a world that is moving (FogLayers.still_at): 0 all blown off
 uniform vec4 band[MOST];    // its floor (m), how high it reaches above it (m), how thick at its thickest (per meter), settle
 uniform vec4 cover[MOST];   // patches, a patch's size (m), its swirls' size (m), its shape (Effects.FOG_SHAPES' order)
 uniform vec4 way[MOST];     // the wind's way (x, z: a unit), stretch, chaos
@@ -143,6 +144,9 @@ float fl_flow(int i, vec3 p, vec2 rel, float up, float pooled) {
 	}
 	vec2 off = p.xz - span[i].zw;
 	vec2 out_way = off / max(length(off), 1e-3);
+	// (it curls as it goes: the way out turned by a slow field of its own, so it whorls)
+	float curl = (fl_noise4(vec3(p.xz / max(cover[i].y * 4.0, 0.05), show_time * 0.01)).g - 0.5) * 2.4;
+	out_way = vec2(out_way.x * cos(curl) - out_way.y * sin(curl), out_way.x * sin(curl) + out_way.y * cos(curl));
 	float run = max(cover[i].y, 0.05) * 2.0;
 	float ph = fract(show_time * speed * 0.5);
 	float ph2 = fract(ph + 0.5);
@@ -174,22 +178,41 @@ float fl_thick(int i, vec3 p, out float up) {
 		reach = 1.0 - smoothstep(k.w * 0.7, k.w, out_by + k.w);
 	}
 	if (poured) {
-		// (past its edge it pours: a curtain hung from the nearest of its rim, falling the true way down (`down_in`), widening and
-		// thinning as it falls, its swirls running down it)
+		// (past its edge it is the same fog carried over: what rolls off the rim falls the true way down (`down_in`), its own
+		// swirls sliding over the edge and down, curling aside in tendrils, and gone within a lid's height or two)
 		vec2 to_rim = edge[i].x > 0.5 ? clamp(off, vec2(-k.w), vec2(k.w)) : off * min(1.0, k.w / max(length(off), 1e-4));
-		vec3 rel3 = p - vec3(span[i].z + to_rim.x, b.x + b.y * 0.5, span[i].w + to_rim.y);
+		vec3 from_rim = vec3(span[i].z + to_rim.x, b.x + b.y * 0.5, span[i].w + to_rim.y);
 		float tall_by = max(b.y, 1e-3);
+		float patch_by = max(cover[i].y, tall_by);
+		float fell = max(dot(p - from_rim, down_in), 0.0);
+		vec3 across1 = normalize(cross(down_in, abs(down_in.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
+		vec3 across2 = cross(down_in, across1);
+		vec2 sway = (fl_noise4(vec3(p.xz / patch_by, fell / patch_by - show_time * 0.05)).rg - 0.5) * 2.0;
+		vec3 pw = p + (across1 * sway.x + across2 * sway.y) * fell * 0.6;
+		vec3 rel3 = pw - from_rim;
 		float fallen = dot(rel3, down_in);
 		float lat = length(rel3 - down_in * fallen);
-		float wide = tall_by * 4.0 + max(fallen, 0.0) * 0.5;
-		float lay_p = smoothstep(-tall_by, 0.0, fallen) * exp(-max(fallen, 0.0) / (tall_by * 5.0 * spill))
-			* (1.0 - smoothstep(wide * 0.35, wide, lat));
+		float wide = tall_by * 1.5 + max(fallen, 0.0) * 0.7;
+		// (it spills only where a stretch of the rim is spilling, the stretches wandering along it: clear air between)
+		vec2 rim_at = span[i].zw + to_rim;
+		float spilling = smoothstep(0.42, 0.66, fl_noise4(vec3(rim_at / patch_by * 0.8, show_time * 0.03) * 2.0).b);
+		float lay_p = spilling * smoothstep(-tall_by * 0.1, 0.0, fallen) * exp(-max(fallen, 0.0) / (tall_by * 0.6))
+			* (1.0 - smoothstep(wide * 0.4, wide, lat));
 		if (lay_p <= 0.001) {
 			return 0.0;
 		}
-		up = clamp(0.5 - fallen / (tall_by * 20.0), 0.0, 1.0);
-		vec3 runs = p - down_in * show_time * 0.25;
-		return b.z * 0.1 * lay_p * fl_flow(i, runs, runs.xz - k.xy, up, 0.0);
+		up = 0.5;
+		// (read off the lid: the fallen point taken back up onto it and out past the rim, so the swirls run on over the edge)
+		vec2 out_dir = length(off - to_rim) > 1e-4 ? normalize(off - to_rim) : vec2(0.0);
+		vec3 q = pw - down_in * fallen;
+		q.xz += out_dir * (max(fallen, 0.0) - show_time * tall_by * 0.3);
+		// (each depth it has fallen to is torn a different way, so it breaks into curls and never hangs in streaks)
+		q.xz += (fl_noise4(vec3(p.xz / patch_by, max(fallen, 0.0) / tall_by * 0.6 - show_time * 0.08)).ba - 0.5) * patch_by * 1.5;
+		float seen = fl_flow(i, q, q.xz - k.xy, 0.5, 0.0);
+		// (gone before the edge of what it is marched over, never cut off there)
+		float half_ = edge[i].w;
+		float boxed = half_ > 0.0 ? 1.0 - smoothstep(half_ * 0.75, half_, max(abs(p.x - span[i].z), abs(p.z - span[i].w))) : 1.0;
+		return b.z * lay_p * seen * boxed;
 	}
 	// a hole: how far the layer sinks into it (FogLayers.sunk), as much as it lies on the land and is not falling
 	float tall = max(b.y, 0.005);
@@ -291,7 +314,7 @@ void fragment() {
 			float t = t0 + from * seg + jitter * dt;
 			vec3 p = ro + rd * t;
 			float up;
-			float d = fl_thick(at, p, up);
+			float d = fl_thick(at, p, up) * still;
 			if (clear > 0.0) {
 				d *= smoothstep(0.0, clear, t);
 			}

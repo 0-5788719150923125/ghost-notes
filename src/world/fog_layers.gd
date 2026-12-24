@@ -63,6 +63,14 @@ const WIND := 0.08
 ## there; 1 far), and how fast its swirls flow out from its middle every way (patch widths a second; 0 as its wind carries it).
 ## How far below its floor what spills may still be seen to pour, in heights of it at `spills` 1.
 const POURS := 25.0
+## How long a world stands still before what lies on it is back (s), how far ahead its moving blows it off, and the steps
+## between looks at it.
+const STILL_FOR := 6.0
+const STIRS_IN := 0.75
+const STEP := 0.25
+## Turning this fast (radians a second), or going this fast (m a second), blows it all off.
+const TURNS_OFF := 0.3
+const GOES_OFF := 0.5
 const FIELDS := {"lift": Vector3(0.0, 0.0, 10.0), "height": Vector3(8.0, 0.5, 400.0), "density": Vector3(0.6, 0.0, 1.0),
 	"settle": Vector3(0.7, 0.0, 1.0), "patches": Vector3(0.3, 0.0, 1.0), "patch": Vector3(1.0, 0.05, 20.0),
 	"grain": Vector3(12.0, 1.0, 300.0), "chaos": Vector3(0.25, 0.0, 1.0), "wind": Vector3(0.15, 0.0, 1.0),
@@ -157,7 +165,7 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 		var poured := float(fx["spills"]) * height * POURS
 		lo -= poured
 		edge[i] = Vector4(float(fx["square"]), float(fx["spills"]), float(fx["outward"]),
-			(reach + poured) * 1.45 if float(fx["spills"]) > 0.0 and float(fx["reach"]) > 0.0 else 0.0)
+			(reach + poured) * 2.0 if float(fx["spills"]) > 0.0 and float(fx["reach"]) > 0.0 else 0.0)
 		span.append(Vector4(lo, floor_y + follows * maxf(high, 0.0) + height + poured, mid.x, mid.y))
 		more.append(Vector4(float(fx["lit"]), float(fx["fall"]), base, float(fx["rolls"])))
 		most = maxf(most, float(fx["most"]))
@@ -230,13 +238,31 @@ static func tick(built: Dictionary, t: float, run := Vector3.ZERO) -> void:
 
 ## The layers built by [method build] ([param built]) lying on a world that stands at [param pose] now (as built: the identity),
 ## so they go where it goes and turn as it turns.
-static func carried(built: Dictionary, pose: Transform3D) -> void:
+static func carried(built: Dictionary, pose: Transform3D, still := 1.0) -> void:
 	if built.is_empty():
 		return
 	var mat := built["mat"] as ShaderMaterial
 	mat.set_shader_parameter("world_in", Projection(pose.affine_inverse()))
 	# (what pours falls the true way down, wherever the world has turned)
 	mat.set_shader_parameter("down_in", (pose.basis.inverse() * Vector3.DOWN).normalized())
+	mat.set_shader_parameter("still", still)
+
+
+## How much of what lies on a world [param moved] keeps to it at show time [param t] of [param length] (s): 1 while it stands
+## still, gone while it is tossed, turned or carried - blown off as it starts, back only once it has stood a while
+## ([const STILL_FOR]). A pure function of the time, so a scrub or an export sees the same.
+static func still_at(moved: WorldMoves.Moved, t: float, length: float) -> float:
+	var most := 0.0
+	var s := -STILL_FOR
+	while s <= STIRS_IN:
+		var a := moved.at(t + s, length)
+		var b := moved.at(t + s - STEP, length)
+		var turning := (a.basis.orthonormalized() * b.basis.orthonormalized().inverse()).get_rotation_quaternion().get_angle()
+		var going := a.origin.distance_to(b.origin)
+		var stirs := maxf(turning / (TURNS_OFF * STEP), going / (GOES_OFF * STEP))
+		most = maxf(most, minf(stirs, 1.0) * (1.0 - absf(s) / (STILL_FOR if s < 0.0 else STIRS_IN + STEP)))
+		s += STEP
+	return 1.0 - smoothstep(0.0, 1.0, most)
 
 
 ## The layers built by [method build] ([param built]) following [param weather] from now on - every layer's swirls drawn out

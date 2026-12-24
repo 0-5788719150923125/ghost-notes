@@ -84,17 +84,11 @@ const SHORT_MAX := 180.0
 const STRETCH_ID := 1001
 ## The status line's widest (see [method _place_status]).
 const STATUS_W := 588.0
-## What the sign-in dialog says. Google's "Access blocked" page never comes back to Ghost Notes, so the dialog names it
-## rather than waiting out the timeout in silence.
-const SIGN_BLOCKED := ("\"Access blocked\" or \"has not completed the Google verification process\"? "
-	+ "While the Google Cloud project %s is in Testing, only its own test users can sign in - another "
-	+ "project's list does not count. Add your Google account as a test user of that project (Google "
-	+ "Cloud, Google Auth Platform, Audience) and open the page again, or pick another Client on the Upload card. One made in Personal mode takes only the account that made it.")
-const SIGN_WAIT := ("The browser should be showing Google's sign-in. Choose the Google account that "
-	+ "owns the channel - and the channel, when Google asks which - and allow Ghost Notes to upload "
-	+ "videos. This window closes by itself.\n\n"
-	+ "No page? It may have opened behind another window: open it again, or copy the link into the "
-	+ "browser you use.")
+## What the status line says while Google's page is open. Its "Access blocked" page never comes back to Ghost Notes, so it is
+## named before it is met.
+const SIGN_WAIT := "⇪  Signing in to YouTube%s in the browser: choose the account that owns the channel, and allow uploads."
+const SIGN_BLOCKED := (" \"Access blocked\"? While the Cloud project %s is in Testing, only its own test users sign in: add "
+	+ "your account under Google Auth Platform, Audience, or pick another Client on the Upload card.")
 
 ## Set by a mode that owns its own export path (Masking: a headless relaunch against the session json), so the shared button
 ## steps aside. That mode builds its own button at the same bottom-right offsets; this layer is 250 and the editor's is 100,
@@ -181,9 +175,6 @@ var _sign_named := ""          # ...called this, when the card knows
 var _sign_through := ""        # ...the client the card picked, "" for the channel's own (YouTube.client_for)
 var _sign_move := false        # ...and whether the person asked to sign a channel still signed in in again
 var _sign_landed := ""         # the channel the last sign-in that settled is for
-var _sign_dialog: AcceptDialog # what Ghost Notes is waiting for while the browser signs in
-var _sign_again: Button
-var _sign_copy: Button
 
 # The watchdog exists for one failure: a render that can never finish (the audio failed to load, so the session has no end
 # and Movie Maker records silence until the disk fills). It must never fire on a render that is merely slow.
@@ -376,15 +367,6 @@ func _build_ui() -> void:
 	add_child(_tk)
 	# The sign-in, visible while it waits: the page can open behind another window, and Google's "Access blocked" never comes
 	# back, so the person sees what is awaited.
-	_sign_dialog = AcceptDialog.new()
-	_sign_dialog.title = "Sign in to YouTube"
-	_sign_dialog.dialog_autowrap = true
-	_sign_again = _sign_dialog.add_button("Open the page again", false, "again")
-	_sign_copy = _sign_dialog.add_button("Copy the link", false, "copy")
-	_sign_dialog.custom_action.connect(_on_sign_action)
-	_sign_dialog.confirmed.connect(_on_sign_close)
-	_sign_dialog.canceled.connect(_on_sign_close)
-	add_child(_sign_dialog)
 	_build_space_dialog()
 
 
@@ -2103,7 +2085,6 @@ func _check_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel
 func _signed_in(then: Callable, channel: String) -> void:
 	_sign = "ok"
 	_sign_landed = channel
-	_sign_dialog.hide()
 	if _state == "idle":
 		_note_t = 5.0
 		_set_status("✓  Signed in to YouTube as %s" % YouTube.name_of(YouTube.channel(channel)), SAID_DONE)
@@ -2113,56 +2094,21 @@ func _signed_in(then: Callable, channel: String) -> void:
 
 func _show_sign_wait() -> void:
 	var meant := _sign_named if not _sign_named.is_empty() else YouTube.name_of(YouTube.channel(_sign_channel))
-	_sign_dialog.dialog_text = ("Signing in%s through %s.\n\n" % [" to " + meant if not meant.is_empty() else "", _sign_project()]
-		+ SIGN_WAIT + "\n\n" + SIGN_BLOCKED % _sign_project())
-	_sign_dialog.ok_button_text = "Cancel"
-	_sign_again.text = "Open the page again"
-	_sign_copy.text = "Copy the link"
-	_sign_copy.visible = true
-	if not _sign_dialog.visible:
-		_sign_dialog.popup_centered(Vector2i(560, 0))
+	_note_t = 0.0
+	_set_status(SIGN_WAIT % (" as " + meant if not meant.is_empty() else "") + SIGN_BLOCKED % _sign_project(),
+		Color(0.95, 0.92, 0.7))
 
 
 func _show_sign_failed(why: String) -> void:
 	var hint := SIGN_BLOCKED % _sign_project() if why.contains("timed out") or why.contains("access_denied") else ""
-	_sign_dialog.dialog_text = "The YouTube sign-in did not finish: %s.%s" % [why, ("\n\n" + hint) if not hint.is_empty() else ""]
-	_sign_dialog.ok_button_text = "Close"
-	_sign_again.text = "Try again"
-	_sign_copy.visible = false
-	if not _sign_dialog.visible:
-		_sign_dialog.popup_centered(Vector2i(560, 0))
+	if _state == "idle":
+		_note_t = 20.0
+	_set_status("⚠  The YouTube sign-in did not finish: %s.%s" % [why, hint], Color(1.0, 0.7, 0.6))
 
 
 ## The Cloud project the sign-in at hand goes through, which is whose test users Google asks after.
 func _sign_project() -> String:
 	return YouTube.client_name(YouTube.client_for(_sign_through, _sign_channel))
-
-
-func _on_sign_action(action: StringName) -> void:
-	match String(action):
-		"again":
-			if _yt.phase == "signing_in":
-				_yt.reopen_sign_in()
-			else:
-				_check_sign_in(_sign_then, _sign_scopes, _sign_channel, _sign_named, _sign_through, _sign_move)
-		"copy":
-			DisplayServer.clipboard_set(_yt.sign_in_url)
-			_sign_copy.text = "Link copied"
-
-
-## The dialog closed: while a sign-in waits, that cancels it. An export goes on and saves its video; the upload then waits
-## to be resumed from the menu.
-func _on_sign_close() -> void:
-	_sign_copy.text = "Copy the link"
-	if _sign != "signing_in":
-		return
-	_sign_attempt += 1
-	_yt.stop_sign_in()
-	_sign = "failed"
-	_sign_why = "the sign-in was cancelled"
-	if _state == "idle":
-		_note_t = 5.0
-		_set_status("YouTube sign-in cancelled", Color(0.95, 0.92, 0.7))
 
 
 ## The Google client file, picked: imported, as one the steps found is.

@@ -58,11 +58,15 @@ const ARM := {"type": "record", "fields": {
 		"blurb": "How far above the world's own middle the hand holds it (m)."},
 	"base": THING, "upper": THING, "fore": THING, "hand": THING, "feeder": THING}}
 ## A step after the line's own load: another load laid on each carrier by an arm of its own.
+## Where a step's arm works: its own station along the belt.
+const STATION := {"type": "whole", "min": -12, "max": 12, "default": 0,
+	"blurb": "How many carriers downstream of the line's station its arm works (negative: upstream): each carrier is given this step as the belt brings it there, so each arm works on a carrier of its own. The world, where it is a load, is set at the line's own station."}
 const STEP := {"type": "record", "fields": {
 	"load": THING,
 	"arm": ARM,
 	"after": {"type": "seconds", "min": 0.0, "max": 60.0, "default": 2.0,
-		"blurb": "How long after the line's own load this one is seated on the same carrier (s)."}}}
+		"blurb": "How long after the line's own load this one is seated on the same carrier (s)."},
+	"station": STATION}}
 ## The ground a line comes to stand on ([method ground_at], [method ground_seen]).
 const GROUND := {"type": "record", "fields": {
 	"thing": {"type": "key", "default": "", "blurb": "The thing of the set it is; none: no ground."},
@@ -106,6 +110,7 @@ const SCHEMA := {"type": "record",
 	"belt": THING,
 	"arm": ARM,
 	"ground": GROUND,
+	"station": STATION,
 	"then": {"type": "list", "of": STEP, "default": [],
 		"blurb": "Loads laid on each carrier after its own, in order, each by an arm of its own (a frame, then the chip it holds)."},
 	"drop": {"type": "record", "fields": {
@@ -142,7 +147,7 @@ class Plan:
 	## none.
 	var load := {}
 	var arm := {}
-	## Every step, the line's own first: `{load, arm, after}`.
+	## Every step, the line's own first: `{load, arm, after, station}`.
 	var steps: Array[Dictionary] = []
 	## The ground it comes to stand on, `{thing, size, at, from, fade}` with its lengths the model's; empty for none.
 	var ground := {}
@@ -155,9 +160,18 @@ class Plan:
 	func first_laid() -> int:
 		return 1 if world else 0
 
-	## Whether step [param s]'s load is on carrier [param j] from the start: downstream of the station, or under the world.
+	## How many carriers downstream of the line's station step [param s]'s arm works.
+	func station(s: int) -> int:
+		return int(steps[s].get("station", 0))
+
+	## Whether step [param s]'s load is on carrier [param j] from the start: past its station before the first is seated, or
+	## under the world.
 	func laid_before(j: int, s: int) -> bool:
-		return j < 0 or (world and j == 0 and s < last())
+		return j + station(s) < 0 or (world and j == 0 and s < last())
+
+	## The carriers step [param s]'s arm lays a load on, first and last: those brought to its station from the first seating on.
+	func laid_by(s: int) -> Vector2i:
+		return Vector2i(maxi(first_laid(), -station(s)), loads - station(s))
 
 	## When step [param s]'s arm reaches load [param k] over the stack, has it in hand, and sets it down (show time, s).
 	func picked(k: int, length: float, s := 0) -> Vector3:
@@ -170,15 +184,16 @@ class Plan:
 		var a: Dictionary = steps[last()]["arm"]
 		return world and not a.is_empty() and a.get("catch") is Vector3
 
-	## Show time step [param s]'s load on carrier [param k] is seated at the station (s).
+	## Show time step [param s]'s load on carrier [param k] is seated, at its own station (s).
 	func seated(k: int, length: float, s := 0) -> float:
-		return first * length + float(k) * every + float(steps[s]["after"])
+		return first * length + float(k + station(s)) * every + float(steps[s]["after"])
 
 	## How far the belt has gone at show time [param t] (m): a pitch once each carrier's last load is seated and held.
 	func gone(t: float, length: float) -> float:
 		var d := 0.0
 		for k in loads + 1:
-			d += pitch * WorldMoves.eased((t - seated(k, length, last()) - hold) / takes, "smooth")
+			var laid := first * length + float(k) * every + float(steps[last()]["after"])
+			d += pitch * WorldMoves.eased((t - laid - hold) / takes, "smooth")
 		return d
 
 	## How far the station's first carrier has gone on from the station at show time [param t] (m).
@@ -210,7 +225,8 @@ static func of(said: Variant) -> Plan:
 	p.height = float(drop["height"]) * 0.01
 	p.falls = float(drop["seconds"])
 	p.turns = _vec3(drop["turns"])
-	p.steps.append({"load": _thing(d.get("load", {})), "arm": _arm(d.get("arm", {}), p.every), "after": 0.0})
+	p.steps.append({"load": _thing(d.get("load", {})), "arm": _arm(d.get("arm", {}), p.every), "after": 0.0,
+		"station": int(d["station"])})
 	var g: Dictionary = Schema.filled(d.get("ground") if d.get("ground") is Dictionary else {}, GROUND)
 	if not String(g["thing"]).is_empty():
 		p.ground = {"thing": String(g["thing"]), "size": _vec3(g["size"]) * 0.01, "at": _vec3(g["at"]) * 0.01,
@@ -218,7 +234,7 @@ static func of(said: Variant) -> Plan:
 	for said_step: Variant in d["then"]:
 		var st: Dictionary = Schema.filled(said_step, STEP)
 		p.steps.append({"load": _thing(st.get("load", {})), "arm": _arm(st.get("arm", {}), p.every),
-			"after": clampf(float(st["after"]), 0.0, p.every - 1.2)})
+			"after": clampf(float(st["after"]), 0.0, p.every - 1.2), "station": int(st["station"])})
 	p.load = p.steps[0]["load"]
 	p.arm = p.steps[0]["arm"]
 	# (the belt steps on once the last load is seated and held, and is still again before the next carrier's first)
@@ -295,7 +311,7 @@ static func carriers(p: Plan) -> PackedInt32Array:
 ## (the first left out of the last step where the world is that load).
 static func loads(p: Plan, s := 0) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	for j in range(-p.before, p.loads + 1):
+	for j in range(-p.before, p.loads - p.station(s) + 1):
 		if j == 0 and p.world and s == p.last():
 			continue
 		out.append(j)
@@ -358,10 +374,11 @@ static func _armed(p: Plan, j: int, t: float, length: float, seat: Vector3, own:
 	if t >= when.y:
 		return Transform3D(own, (arm_at(p, t, length, s)["hand"] as Transform3D).origin - Vector3.UP * high)
 	var taken := 0
-	for k in range(p.first_laid(), p.loads + 1):
+	var by := p.laid_by(s)
+	for k in range(by.x, by.y + 1):
 		if t >= p.picked(k, length, s).y:
 			taken += 1
-	return Transform3D(own, (p.steps[s]["arm"]["pick"] as Vector3) - Vector3.UP * high * 1.15 * float(j - p.first_laid() - taken))
+	return Transform3D(own, (p.steps[s]["arm"]["pick"] as Vector3) - Vector3.UP * high * 1.15 * float(j - by.x - taken))
 
 
 ## Where the hand of step [param s]'s arm is over the show: the keys it goes through, `[[time, place], ...]` in order, the place
@@ -388,7 +405,8 @@ static func hand_keys(p: Plan, length: float, s := 0) -> Array:
 		keys.append_array([[caught - 2.6, pick + up * high + lift], [caught - 0.7, at - aside + lift * 0.3], [caught, at],
 			[caught + 0.3, at - up * float(a["lift"]) * 0.15], [caught + 0.9, at + lift * 0.2],
 			[at0 - (at0 - caught) * 0.3, seat + lift], [at0, seat], [at0 + 0.6, seat + lift]])
-	for k in range(p.first_laid(), p.loads + 1):
+	var by := p.laid_by(s)
+	for k in range(by.x, by.y + 1):
 		var when := p.picked(k, length, s)
 		var seat := carrier_at(p, k, when.z, length) * (ld["seat"] as Vector3) + up * high
 		keys.append_array([[when.x, pick + up * high + lift], [when.y, pick + up * high],
@@ -465,7 +483,8 @@ static func ground_seen(p: Plan, t: float, length: float) -> float:
 static func feeder_at(p: Plan, s := 0) -> Transform3D:
 	var a: Dictionary = p.steps[s]["arm"]
 	var high := (p.steps[s]["load"]["size"] as Vector3).y
-	var top := (a["pick"] as Vector3) - Vector3.UP * high * (1.15 * float(maxi(p.loads - p.first_laid(), 0)) + 0.05)
+	var by := p.laid_by(s)
+	var top := (a["pick"] as Vector3) - Vector3.UP * high * (1.15 * float(maxi(by.y - by.x, 0)) + 0.05)
 	var feeder: Dictionary = a["feeder"]
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(float(feeder["turn"]))), top - Vector3.UP * (feeder["size"] as Vector3).y)
 

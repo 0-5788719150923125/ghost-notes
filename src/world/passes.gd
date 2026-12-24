@@ -62,6 +62,8 @@ const WAY := {"type": "record", "fields": {
 		"blurb": "Whether it keeps with the world as the world moves (`world.moves`): its `path` and `look` are where they are from the world's middle, carried with it as it goes but never turned with it, so the world turns before it - a thing thrown, looping and falling, chased."},
 	"transition": {"type": "choice", "options": ["fly", "dissolve", "black"], "default": "fly",
 		"blurb": "How it hands over to the way after it: `fly`, the camera itself going from the one to the other in one unbroken move, past what stands between, slowing out of the one and settling into the other: what nearly every way does, through open air; `dissolve`, the one fading into the other, only where the direction asks for it; `black`, for another part of the story, or into or out of somewhere closed."},
+	"sets_off": {"type": "fraction", "default": 0.0,
+		"blurb": "How much of its turn it takes to gather speed from a sixth or so of it, after which it goes on at one steady speed to its end: for a way much faster than the one before it, so it pulls away slowly instead of leaping off. 0: eased gently away and gently there."},
 	"glide": {"type": "seconds", "max": 20.0, "default": 2.5,
 		"blurb": "How long that takes (s); 0 a cut. A flight takes longer where this would rush it: up to half the turn of the way it flies to, three quarters where that is still a rush, that way's path going on meanwhile, so one flown to begins well back and wide. Where the two go the same way round one thing it keeps on that way round, taking up to the whole of that turn."},
 	"lens": {"type": "degrees", "min": 8.0, "max": 100.0, "default": 62.0,
@@ -127,7 +129,7 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 		if line.size() < 2:
 			continue
 		var e := {"sort": "pass", "line": line, "unbroken": bool(d["unbroken"])}
-		for k: String in ["from", "transition", "glide", "ahead", "lens", "miniature", "follows"]:
+		for k: String in ["from", "transition", "glide", "ahead", "lens", "miniature", "follows", "sets_off"]:
 			e[k] = w[k]
 		if not (w["rolls"] as Array).is_empty():
 			var rolls := PackedFloat32Array()
@@ -271,9 +273,18 @@ static func _line(w: Dictionary, forms: Array[RoundForm], ground: Landform, stre
 	return out
 
 
-## How far along its line a pass is (0 to 1), [param gone] (0 to 1) of the way through its turn.
-static func eased(gone: float) -> float:
+## How far along its line a pass is (0 to 1), [param gone] (0 to 1) of the way through its turn: gently away and gently there,
+## or, setting off over [param sets_off] of its turn, gathering speed from [const SETS_OFF_AT] of it and then steady to its end.
+## The share of its steady speed a way that `sets_off` begins at: moving on from the one before, never standing.
+const SETS_OFF_AT := 0.15
+
+
+static func eased(gone: float, sets_off := 0.0) -> float:
 	var x := clampf(gone, 0.0, 1.0)
+	if sets_off > 0.0:
+		var r := SETS_OFF_AT
+		var v := 1.0 / (1.0 - sets_off * (1.0 - r) * 0.5)
+		return v * (r * x + (1.0 - r) * x * x / (2.0 * sets_off)) if x < sets_off else v * (x - sets_off * (1.0 - r) * 0.5)
 	return lerpf(x, x * x * (3.0 - 2.0 * x), 0.6)
 
 
@@ -281,7 +292,7 @@ static func eased(gone: float) -> float:
 ## gently there.
 static func shot(gone: float, entry: Dictionary) -> EyeShot:
 	var line: PackedVector3Array = entry["line"]
-	var x := eased(gone)
+	var x := eased(gone, float(entry.get("sets_off", 0.0)))
 	var eye := _on(line, x)
 	var at: Vector3
 	if entry.has("looks"):

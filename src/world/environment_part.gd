@@ -126,7 +126,9 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	if _rig.air != null and moves != null:
 		var moved := moves.call(&"world_moved") as WorldMoves.Moved
 		if moved != null:
-			FogLayers.carried(_rig.air.layers, moved.at(format.feed.whole_time(), format.feed.whole_length()))
+			var t := format.feed.whole_time()
+			var whole := format.feed.whole_length()
+			FogLayers.carried(_rig.air.layers, moved.at(t, whole), FogLayers.still_at(moved, t, whole))
 
 
 ## A note set its exposure ([method Format.take_note]): the light brightened by it at once.

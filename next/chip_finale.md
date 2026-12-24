@@ -22,12 +22,14 @@ Rising High's Substrate episode (521772) uses them:
 - a directional light under the chip while the camera is beneath it;
 - diving under the chip the camera turns over, and stays upside down until the toss;
 - from 0.80 the chip is tossed like a coin, two turns in all, and falls gathering speed straight into a board's socket;
-- the camera pulls slowly back as the belt steps the board on, three steps to a board: the far arm lays a plate, the arm
-  beside it a pair of memory sticks (member 44), and the near arm the chip (member 39);
+- the camera pulls slowly back as the belt steps the board on, three steps to a board, each arm at a station of its own
+  along the belt (`station`): the far arm lays a plate, the middle one member 39, and the near arm the gold chip (member 45),
+  the world itself on the first board;
 - the sky warms to a workshop's colors at the fade-out, and rocky ground (member 40) comes in under the arms from 158 s.
 
-The board, the plate and the belt are members 27 to 29, the arm's base, link, hand and stand 30 to 33, the chips the near arm
-lays 39.
+The board, the plate and the belt are members 27 to 29, the arm's base, link, hand and stand 30 to 33, the middle arm's part 39,
+the gold chip 45. Whereville's tunnel is member 46: the street way runs through it and out to the left, turning round to the
+village (the terraces are split round it).
 
 Next: nothing asked.
 

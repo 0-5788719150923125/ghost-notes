@@ -41,9 +41,9 @@ extends "res://tests/check_case.gd"
 ##   video of a channel not signed in is not). A video that keeps its words is sent none, shown or not (control: unticked, it is).
 ## - the YouTube card's sign-in: nothing opens a browser or a file dialog but a press - ticking "Upload after export" ticks and
 ##   says what is missing (a client, a sign-in), and an export's own check fails saying to press Sign in; Import client… asks for
-##   the file; + opens the browser and a dialog at once, and the note takes the channel it lands on; Google's dead-end block
-##   leaves the dialog waiting and naming it; "Open the page again" finishes the same sign-in; closing the dialog cancels; a
-##   refusal shows the hint and "Try again"; a newer sign-in replaces one still waiting. The one sign-in sees the playlists,
+##   the file; + opens the browser and no box of its own, and the note takes the channel it lands on; the status line names
+##   Google's dead-end block while it waits; the page opened again finishes the same sign-in; a refusal shows the hint, and Sign
+##   in again signs in; a newer sign-in replaces one still waiting. The one sign-in sees the playlists,
 ##   which load with no second; another channel clears the playlist; a toggle switches back; a sign-in meant for one channel
 ##   that lands on another fails, saying so. A note opened on a renamed playlist shows and keeps YouTube's title by itself
 ##   (control: a sign-in that may only upload keeps the block's).
@@ -765,7 +765,7 @@ func _two_clients() -> bool:
 	return true
 
 
-## The card's list, through the exporter's dialog: built by hand, as [method _card_sign_in] says why.
+## The card's list, through the exporter: built by hand, as [method _card_sign_in] says why.
 func _card_clients() -> bool:
 	var first: String = _fake.client_id
 	var second := "second.apps.googleusercontent.com"
@@ -808,16 +808,11 @@ func _card_clients() -> bool:
 	await _frames(5)
 	_ok(ex.get("_sign") == "signing_in" and _saw.get("client_id") == second and _opens == opens + 1,
 		"Sign in again goes through the pick, though the channel is signed in")
-	_ok((ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("@the-ink through second-project")
-		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("project second-project")
-		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("test user"),
-		"at Google's dead end the dialog names the project whose test users are asked after (%s)"
-			% (ex.get("_sign_dialog") as AcceptDialog).dialog_text.left(60))
-	(ex.get("_sign_dialog") as AcceptDialog).hide()
-	ex.call("_on_sign_close")
-	await _frames(5)
+	_ok((ex.get("_status") as Label).text.contains("@the-ink") and (ex.get("_status") as Label).text.contains("project second-project")
+		and (ex.get("_status") as Label).text.contains("test users"),
+		"the status line names the project whose test users Google asks after (%s)" % (ex.get("_status") as Label).text.left(80))
 	_ok(YouTube.signed_in("UC-ink") and YouTube.channel_client("UC-ink") == YouTube.client_key(first),
-		"cancelled, its sign-in stands as it was")
+		"while it waits, its sign-in stands as it was")
 	(_fake.testers[second] as Array).append("UC-ink")
 	card.call("_on_sign")
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and YouTube.channel_client("UC-ink") == YouTube.client_key(second),
@@ -847,7 +842,7 @@ func _card_clients() -> bool:
 	return true
 
 
-## The YouTube card's sign-in, through the exporter's dialog. The exporter is built by hand and its
+## The YouTube card's sign-in, through the exporter. The exporter is built by hand and its
 ## children moved into the tree: its _ready would clear a live render's override.cfg.
 func _card_sign_in() -> bool:
 	for ch: Variant in YouTube.channels():
@@ -889,17 +884,15 @@ func _card_sign_in() -> bool:
 	_mode = "block"
 	card.call("_on_add")
 	await _frames(10)
-	_ok(ex.get("_sign") == "signing_in" and (ex.get("_sign_dialog") as AcceptDialog).visible and _opens == 1,
-		"+ opens the browser and a dialog")
-	_ok((ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("Access blocked")
-		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("test user"),
-		"while Google's page is a dead end, the dialog names the test-user block")
+	_ok(ex.get("_sign") == "signing_in" and _opens == 1 and ex.find_children("*", "AcceptDialog", true, false).is_empty(),
+		"+ opens the browser, and no box of its own")
+	_ok((ex.get("_status") as Label).text.contains("Access blocked") and (ex.get("_status") as Label).text.contains("test users"),
+		"while Google's page is a dead end, the status line names the test-user block")
 	_mode = "accept"
-	ex.call("_on_sign_action", "again")
+	(ex.get("_yt") as YouTube).reopen_sign_in()
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok"), "the account allowed, the page opened again finishes the SAME sign-in")
-	_ok(_opens == 2 and YouTube.signed_in("UC-arc") and not (ex.get("_sign_dialog") as AcceptDialog).visible
-		and str(card.call("why_not_signed")).is_empty(),
-		"signed in: the dialog closes and nothing stands in the upload's way")
+	_ok(_opens == 2 and YouTube.signed_in("UC-arc") and str(card.call("why_not_signed")).is_empty(),
+		"signed in: nothing stands in the upload's way")
 	_ok(card.call("capture")["channel"] == "UC-arc" and card.call("capture")["channel_name"] == "@the-arc",
 		"a note with no channel takes the one + signed in to")
 
@@ -910,25 +903,13 @@ func _card_sign_in() -> bool:
 	await _frames(5)
 	_ok(_opens == opened and card.call("ticked") and str(card.call("why_not_signed")).contains("Sign in below"),
 		"its sign-in lapsed, ticking opens nothing: Sign in below is asked for")
-	_mode = "block"
-	card.call("_on_sign")
-	await _frames(5)
-	(ex.get("_sign_dialog") as AcceptDialog).hide()
-	ex.call("_on_sign_close")
-	await _frames(5)
-	_ok(ex.get("_sign") == "failed" and (ex.get("_sign_why") as String).contains("cancelled") and (ex.get("_yt") as YouTube).phase
-		== "", "closing the dialog cancels the sign-in")
-
 	_mode = "deny"
 	card.call("_on_sign")
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "failed"), "a refused consent fails the sign-in")
-	_ok((ex.get("_sign_dialog") as AcceptDialog).visible
-		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("access_denied")
-		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("test user") and (ex.get("_sign_again") as Button).text
-			== "Try again",
-		"the dialog says so, with the test-user hint, and offers to try again")
+	_ok((ex.get("_status") as Label).text.contains("access_denied") and (ex.get("_status") as Label).text.contains("test users"),
+		"the status line says so, with the test-user hint")
 	_mode = "accept"
-	ex.call("_on_sign_action", "again")
+	card.call("_on_sign")
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and YouTube.signed_in("UC-arc"),
 		"trying again signs in")
 	# the export's own check never opens a browser: a channel not signed in fails the sign-in, saying where to sign in
@@ -939,7 +920,7 @@ func _card_sign_in() -> bool:
 	_ok(ex.get("_sign") == "failed" and (ex.get("_sign_why") as String).contains("Sign in on the Upload card") and _opens
 		== opened,
 		"an export's sign-in check opens nothing, and says to press Sign in")
-	ex.call("_on_sign_action", "again")
+	card.call("_on_sign")
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and YouTube.signed_in("UC-arc"), "signed in again")
 
 	# the playlists: the one sign-in asked to see them, and they load with no second one
@@ -1011,13 +992,12 @@ func _card_sign_in() -> bool:
 	card.call("_on_sign")
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "failed"), "a sign-in meant for @the-arc that lands on @the-ink fails")
 	_ok((ex.get("_sign_why") as String).contains("@the-ink") and (ex.get("_sign_why") as String).contains("@the-arc")
-		and (ex.get("_sign_dialog") as AcceptDialog).visible
-		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("@the-arc") and card.call("capture")["channel"]
+		and (ex.get("_status") as Label).text.contains("@the-arc") and card.call("capture")["channel"]
 			== "UC-arc"
 			and not YouTube.signed_in("UC-arc"),
 		"saying where it landed and which to choose; the note's channel stays (%s)" % ex.get("_sign_why"))
 	_fake.account = "UC-arc"
-	ex.call("_on_sign_action", "again")
+	card.call("_on_sign")
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and YouTube.signed_in("UC-arc"), "trying again on that channel signs it in")
 
 	_mode = "block"

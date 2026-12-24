@@ -6,6 +6,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a way down a street keeps to the one nearest the place it names, as far as it goes and as high over it as it says
 ##   (control: named by the other, it goes down the other);
 ## - past [constant Passes.MOST] there are too many;
+## - one that `sets_off` begins at a share of its steady speed and then goes at one speed (control: an eased one begins already
+##   going);
 ## - with `looks` it turns from the first place to the last, through those between (control: with one `look` it never turns), and
 ##   one place alone is refused;
 ## - with `reveals` it ends turned toward that place, what it looked at held off the middle on the far side, at most the lens's
@@ -49,6 +51,7 @@ func _init() -> void:
 	_faced()
 	_rolls()
 	_unbroken()
+	_sets_off()
 	quit(0 if _fails == 0 else 1)
 
 
@@ -59,6 +62,22 @@ func _unbroken() -> void:
 	_ok(taken.unbroken, "...and its camera keeps its flight however hurried")
 	var plain: Dictionary = Passes.of({"ways": [GOOD]}, [])
 	_ok(not bool((plain["list"] as Array)[0]["unbroken"]), "CONTROL: by default none is")
+
+
+func _sets_off() -> void:
+	var gathers := Passes.eased(0.01, 0.4) / 0.01
+	var plain := Passes.eased(0.01) / 0.01
+	var steady0 := (Passes.eased(0.9, 0.4) - Passes.eased(0.8, 0.4)) / 0.1
+	_ok(absf(gathers - steady0 * Passes.SETS_OFF_AT) < 0.02, "a way that sets off begins at a share of its steady speed (%.3f)"
+		% gathers)
+	_ok(absf(plain - steady0 * Passes.SETS_OFF_AT) > 0.02, "CONTROL: an eased way does not (%.3f)" % plain)
+	var steady := (Passes.eased(0.9, 0.4) - Passes.eased(0.8, 0.4)) / 0.1
+	_ok(is_equal_approx(steady, (Passes.eased(0.6, 0.4) - Passes.eased(0.5, 0.4)) / 0.1)
+		and is_equal_approx(Passes.eased(1.0, 0.4), 1.0), "...then goes on at one speed to its end")
+	var e: Dictionary = Passes.of({"ways": [GOOD.merged({"sets_off": 0.4}, true)]}, [])["list"][0]
+	_ok(Passes.shot(0.01, e).eye.distance_to(Passes.shot(0.0, e).eye)
+		< Passes.shot(0.01, Passes.of({"ways": [GOOD]}, [])["list"][0]).eye
+		.distance_to(Passes.shot(0.0, e).eye), "...and its camera is walked so")
 
 
 func _rolls() -> void:

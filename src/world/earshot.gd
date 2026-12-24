@@ -100,7 +100,7 @@ func heard(t: float, sort: String, of: String, body: int) -> Heard:
 func _add(out: Heard, at: int, t: float, sort: String, of: String, body: int, share: float) -> void:
 	var w := ways[at]
 	var c: Dictionary = CARRIES[sort]
-	var x := Passes.eased((t - w.from) / w.lasts)
+	var x := Passes.eased((t - w.from) / w.lasts, float(w.entry.get("sets_off", 0.0)))
 	var shot := Passes.shot((t - w.from) / w.lasts, w.entry)
 	var to := spot(at, x, sort, of, body) - shot.eye
 	var off := to.length() / METER
