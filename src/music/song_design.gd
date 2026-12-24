@@ -39,6 +39,7 @@ var words := ""
 
 var _bake: SongBake = null
 var _making := false
+var _again := false              # a version used while a mix was being made: made once it ends
 
 static var _live := {}           # folder -> SongDesign
 
@@ -64,10 +65,11 @@ static func at(folder: String, asked: String, note_title: String, host: Node) ->
 func _init(folder: String, asked: String, note_title := "") -> void:
 	words = asked
 	title = note_title
-	var s := settings()
-	draft = JSON.stringify(s, "\t") if not s.is_empty() else ""
 	_bind(folder, RULES, func(text: Object) -> Object:
 		return Asking.ask("tools", ["song", {"text": text}]), "composer")
+	# read once the folder is bound: before it, no version is found and the composer is shown empty settings
+	var s := settings()
+	draft = JSON.stringify(s, "\t") if not s.is_empty() else ""
 	# what the app asked for, kept in the person's conversation before the app's had one of their own
 	chat.set_aside(func(t: Dictionary) -> bool: return String(t.get("you", "")) == _make())
 
@@ -218,11 +220,21 @@ func keep_draft() -> int:
 
 # --- the mix -----------------------------------------------------------------------------------------
 
-## The version used made into the mix: its lines sung, its parts rendered.
+## Whose hosts make the mix and sing its lines (a live Test sings through the same voice host).
+func bake() -> SongBake:
+	return _bake if _bake != null and is_instance_valid(_bake) else null
+
+
+## The version used made into the mix: its lines sung, its parts rendered. Asked while a mix is being made, it is made once that
+## one ends.
 func make() -> void:
 	var s := settings()
-	if s.is_empty() or _bake == null or not is_instance_valid(_bake) or _bake.busy():
+	if s.is_empty() or _bake == null or not is_instance_valid(_bake):
 		return
+	if _bake.busy():
+		_again = true
+		return
+	_again = false
 	_making = true
 	doing = "making the song"
 	changed.emit()
@@ -237,6 +249,9 @@ func _on_done(job: String, ok: bool, path: String, why: String) -> void:
 		return
 	_making = false
 	doing = ""
+	if _again:
+		make()
+		return
 	if ok:
 		var k := kept()
 		k["mixed"] = used()
@@ -253,6 +268,7 @@ func stop_all() -> void:
 	if _bake != null and is_instance_valid(_bake):
 		_bake.stop()
 	_making = false
+	_again = false
 
 
 # --- what settings make ------------------------------------------------------------------------------

@@ -24,6 +24,9 @@ uniform float cloud_soft = 0.5;
 uniform float cloud_drift = 0.15;
 uniform float stars = 0.0;
 uniform float aurora = 0.0;
+uniform float banks = 0.0;
+uniform vec3 aurora_foot : source_color = vec3(0.27, 1.0, 0.6);
+uniform vec3 aurora_crown : source_color = vec3(1.0, 0.24, 0.43);
 uniform float space = 0.0;
 uniform float under = 0.0;
 uniform float clock = 0.0;
@@ -58,33 +61,83 @@ float cover(vec2 p) {
 	return smoothstep(from, from + edge, n);
 }
 
-// The aurora the way `d`: a few curtains hung on a sheet high over the land, each a wavy band whose folds slide slowly along it,
-// lit brightest at its foot and streaked upward in rays, in a brighter, richer shade of the sky overhead.
-vec4 curtains(vec3 d, float over) {
-	vec2 p = (d.y < 0.0 ? d.zx + vec2(1.7, -0.9) : d.xz) / (over + 0.15);
-	float t = clock * 0.03;
-	// (a richer shade of the sky overhead leaning violet, its foot a lighter glow: what lights a pink sky reads, never a white wash)
-	float grey = dot(top, vec3(0.3, 0.55, 0.15));
-	vec3 rich = clamp(vec3(grey) + (top - vec3(grey)) * 2.2, 0.0, 1.0);
-	vec3 tint = clamp(mix(rich, vec3(rich.z, rich.x * 0.35, rich.x), 0.4) * 0.6, 0.0, 1.0);
-	vec3 bright = mix(rich, vec3(1.0), 0.5) * 1.8;
+// One sheet of the aurora the way `d`: a few curtains hung on a sheet high over the land, each a wavy band whose folds slide slowly
+// along it, lit brightest at its foot and streaked upward in rays, `aurora_foot` low in it and `aurora_crown` high where it fades.
+// `fine` how far off its sheet is (2 a sheet twice as high, its folds half the size), `pace` how fast it goes, `own` its own draw.
+vec4 curtains(vec3 d, float over, float fine, float pace, float own) {
+	vec2 p = (d.y < 0.0 ? d.zx + vec2(1.7, -0.9) : d.xz) / (over + 0.15) * fine + vec2(own * 2.3, -own * 1.1);
+	float t = clock * 0.03 * pace;
 	float much = 0.0;
 	float lit = 0.0;
+	float high = 0.0;
 	for (int k = 0; k < 3; k++) {
-		float fk = float(k);
+		float fk = float(k) + own;
 		float along = p.x * 1.6 + fk * 3.1;
 		float bend = heaps(vec2(along * 0.6 + t * (0.6 + fk * 0.2), fk * 7.3)) - 0.5;
-		float across = p.y * 1.5 - (fk - 1.0) * 1.1 + bend * 1.6 + sin(along * 1.3 + t * 2.0) * 0.2;
+		float across = p.y * 1.5 - (float(k) - 1.0) * 1.1 + bend * 1.6 + sin(along * 1.3 + t * 2.0) * 0.2;
 		// (a thin bright foot, its curtain fading away from it on one side only)
 		float foot = across < 0.0 ? exp(-pow(across / 0.05, 2.0)) : exp(-across / 0.4);
 		float rays = 0.45 + 0.55 * heaps(vec2(along * 8.0 - t * 4.0, fk * 13.0));
 		float live = 0.45 + 0.55 * heaps(vec2(along * 1.5 - t * 1.4, fk * 3.0 + 11.0));
-		float one = foot * rays * live * (1.0 - fk * 0.2);
+		float one = foot * rays * live * (1.0 - float(k) * 0.2);
 		much += one;
 		lit += one * exp(-max(across, 0.0) * 5.0) * rays;
+		high += one * smoothstep(0.12, 0.7, across);
 	}
 	float fade = smoothstep(0.03, 0.25, over);
-	return vec4(mix(tint, bright, clamp(lit / max(much, 1e-3), 0.0, 1.0)), (1.0 - exp(-much * 6.0)) * fade);
+	// (the crown where the curtain has risen far from its foot, the foot's color burning toward white where it is lit most)
+	vec3 col = mix(aurora_foot, aurora_crown, clamp(high / max(much, 1e-3), 0.0, 1.0));
+	col = mix(col, mix(aurora_foot, vec3(1.0), 0.4), clamp(lit / max(much, 1e-3), 0.0, 1.0) * 0.25);
+	// (the crown thinner than the foot, so a curtain reads as rays rising off a bright edge, never a wall of the crown's color)
+	float thin = mix(1.0, 0.5, clamp(high / max(much, 1e-3), 0.0, 1.0));
+	return vec4(col, (1.0 - exp(-much * 6.0)) * fade * thin);
+}
+
+// The aurora over `c` the way `d`, `veil` of it hidden by cloud: as the clouds are, sheets at several heights - a high one far
+// off with small folds, drifting slowly and dimmer, a soft glow of the foot's color under the curtains where they gather, and the
+// near curtains over both.
+vec3 aurora_over(vec3 c, vec3 d, float over, float veil) {
+	float seen = aurora * (1.0 - veil);
+	vec4 far_off = curtains(d, over, 2.3, 0.55, 4.0);
+	c = mix(c, far_off.rgb, far_off.a * seen * 0.5);
+	vec2 p = (d.y < 0.0 ? d.zx + vec2(1.7, -0.9) : d.xz) / (over + 0.15);
+	float gather = smoothstep(0.35, 0.8, heaps(p * 0.45 + vec2(clock * 0.006, 3.0))) * smoothstep(0.03, 0.3, over)
+		* exp(-over * 1.2);
+	c += aurora_foot * gather * seen * 0.09;
+	vec4 near = curtains(d, over, 1.0, 1.0, 0.0);
+	return mix(c, near.rgb, near.a * seen);
+}
+
+// Far banks of cloud the way `d`, heaped along the horizon (`banks`): two rows of heaps, the farther lower and lost further in the
+// haze, each lit along its top from over it by the aurora's foot and the glow, dark in its body; where there is sky below, a floor
+// of the same cloud under the horizon, thinning as one looks down. Their color, and how much of what is behind them they hide.
+vec4 far_banks(vec3 d) {
+	vec2 round_ = normalize(d.xz + vec2(1e-5));
+	float y = d.y;
+	vec3 out_ = vec3(0.0);
+	float hid = 0.0;
+	for (int k = 0; k < 2; k++) {
+		float fk = float(k);
+		// (the far row first, the near one over it: heaped tops, large heaps with smaller ones on them)
+		float far_row = 1.0 - fk;
+		float big = heaps(round_ * mix(3.5, 6.0, far_row) + vec2(fk * 9.1, 2.0));
+		float small = heaps(round_ * mix(13.0, 19.0, far_row) + vec2(4.0, fk * 3.3));
+		float tops = banks * mix(0.14, 0.07, far_row) * (0.25 + 0.75 * smoothstep(0.25, 0.8, big) + (small - 0.5) * 0.12);
+		float edge = mix(0.02, 0.012, far_row);
+		float in_it = smoothstep(tops, tops - edge, y) * step(0.002, tops) * smoothstep(-0.04, 0.0, y);
+		float billow = heaps(round_ * mix(40.0, 60.0, far_row) + vec2(y * 70.0, fk * 6.0));
+		float rim = smoothstep(tops - edge * 2.5, tops - edge * 0.3, y);
+		vec3 body = mix(cloud_shade, horizon, mix(0.2, 0.5, far_row)) * (0.6 + 0.6 * billow);
+		vec3 lit = (aurora_foot * aurora * 0.09 + aurora_crown * aurora * 0.03 + glow * 0.1) * (0.5 + 0.8 * billow);
+		out_ = mix(out_, body + lit * rim, in_it);
+		hid = max(hid, in_it);
+	}
+	// (the floor under the horizon, dark as the near row's body, thinning downward; over the horizon none, its exponent kept from
+	// overflowing there, where nothing times infinity draws black)
+	float floor_ = step(0.001, under) * smoothstep(0.0, -0.002, y) * exp(min(y, 0.0) * 14.0 / max(banks, 0.05)) * 0.85;
+	vec3 below = mix(cloud_shade, horizon, 0.3) * (0.7 + 0.4 * heaps(round_ * 30.0 + vec2(y * 25.0, 0.0)));
+	out_ = mix(out_, below, floor_ * (1.0 - hid));
+	return vec4(out_, max(hid, floor_));
 }
 
 // Open space the way `d`: the dark, a far cloud across it with lanes of dust in it, fine stars every way and more of them in it.
@@ -172,8 +225,12 @@ void fragment() {
 	}
 	// the aurora, seen through thin cloud and hidden by heaped cloud, below as well where the sky is (`under`)
 	if (aurora > 0.0 && over > 0.0) {
-		vec4 a = curtains(d, over);
-		c = mix(c, a.rgb, a.a * aurora * (1.0 - veil));
+		c = aurora_over(c, d, over, veil);
+	}
+	// far banks of cloud along the horizon, the aurora's feet sinking into them
+	if (banks > 0.0) {
+		vec4 b = far_banks(d);
+		c = mix(c, b.rgb, b.a);
 	}
 	if (space > 0.0) {
 		c = mix(c, open_space(d, s), space);

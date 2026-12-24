@@ -12,6 +12,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - what stands between is gone over, the ends left as they are, the frame's up never flipped (control: with nothing there it
 ##   goes straight), and no arc made for what a moment of it is under;
 ## - what has no over is gone round (control: straight there it goes through);
+## - a slab that floats is never gone through, even from a shot close under it, where its margin is in the way from the start: the
+##   flight dips out from under it (control: straight there it goes through, and is known to);
 ## - the time it needs is the time in which its picture moves no faster than is gentle, the longer the further it goes (control:
 ##   in a third of that it rushes).
 ## - two shots going round one thing the same way are known for it, and how far a flight between them turns back; told to, it goes
@@ -30,6 +32,7 @@ func _init() -> void:
 	_opposite()
 	_over()
 	_band()
+	_slab()
 	_ups()
 	_needs()
 	_all_round()
@@ -161,6 +164,27 @@ func _band() -> void:
 	var f := EyeFlight.planned(a, b, func(p: Vector3, q: Vector3) -> bool: return wall.intersects_segment(p, q) != null)
 	_ok(int(through.call(f)) == 0, "what has no over is gone round")
 	_ok(int(through.call(EyeFlight.between(a.call(0.5), b.call(0.5)))) > 0, "control: straight there it goes through")
+
+
+func _slab() -> void:
+	var a := _still(EyeShot.of(Vector3(0, -0.15, 0.5), Vector3(0, -0.15, -3), 50.0))
+	var b := _still(EyeShot.of(Vector3(-5, 0.6, -2), Vector3(0, 0, 0), 50.0))
+	var slab := AABB(Vector3(-1.5, -0.1, -1.5), Vector3(3.0, 0.2, 3.0))
+	var near := func(p: Vector3, q: Vector3) -> bool:
+		var g := slab.grow(0.08)
+		return g.has_point(p) or g.has_point(q) or g.intersects_segment(p, q) != null
+	var solid := func(p: Vector3, q: Vector3) -> bool:
+		return slab.has_point(p) or slab.has_point(q) or slab.intersects_segment(p, q) != null
+	var inside := func(f: EyeFlight) -> int:
+		var n := 0
+		for i in 201:
+			n += int(slab.has_point(f.shot(a.call(0.0), b.call(0.0), i / 200.0).eye))
+		return n
+	var f := EyeFlight.planned(a, b, near, 0, solid)
+	_ok(int(inside.call(f)) == 0 and not f.goes_through(a, b, solid), "a floating slab is never gone through, even from under it")
+	var straight := EyeFlight.between(a.call(0.5), b.call(0.5))
+	_ok(int(inside.call(straight)) > 0 and straight.goes_through(a, b, solid),
+		"control: straight there it goes through, and is known to")
 
 
 func _ups() -> void:

@@ -91,8 +91,11 @@ static func between(a: EyeShot, b: EyeShot) -> EyeFlight:
 
 ## The flight from shot [param a] to [param b], each `(u: float) -> EyeShot` over the flight (0 to 1). [param blocked]
 ## `(from, to) -> bool`: whether something is in the way between two places near each other (none: nothing ever is).
-## [param turns]: how many times all the way round it goes besides (below 0 the other way).
-static func planned(a: Callable, b: Callable, blocked := Callable(), turns := 0) -> EyeFlight:
+## [param turns]: how many times all the way round it goes besides (below 0 the other way). [param through] `(from, to) -> bool`:
+## whether that stretch goes through something solid (a world's own slab), never done however little of the flight it takes,
+## where only coming near is something [param blocked] weighs by how much of the flight it takes; with it an arc may dip under
+## as well ([method goes_through] says whether the best still does).
+static func planned(a: Callable, b: Callable, blocked := Callable(), turns := 0, through := Callable()) -> EyeFlight:
 	var out := between(a.call(0.5), b.call(0.5))
 	out.round += TAU * turns
 	if not blocked.is_valid():
@@ -105,12 +108,12 @@ static func planned(a: Callable, b: Callable, blocked := Callable(), turns := 0)
 		going.append(a.call(i / float(many)))
 		coming.append(b.call(i / float(many)))
 	var long := going[0].eye.distance_to(coming[-1].eye) + going[0].at.distance_to(coming[-1].at)
-	var best := out._met(going, coming, blocked, 1.0)
+	var best := out._met(going, coming, blocked, 1.0, through)
 	var level := going[0].up == Vector3.UP and coming[-1].up == Vector3.UP
 	var over := Vector3.UP if level else out.shot(going[many / 2], coming[many / 2], 0.5).transform().basis.y
 	var aside := (coming[-1].eye - going[0].eye).cross(over).normalized()
-	# (over level ground nothing is gone under)
-	var ways := [over, aside, -aside] if level else [over, aside, -aside, -over]
+	# (over level ground nothing is gone under; round a solid that floats it may be)
+	var ways := [over, aside, -aside] if level and not through.is_valid() else [over, aside, -aside, -over]
 	for size: float in ARCS:
 		for way: Vector3 in ways:
 			# (one no better than free of everything is not looked at)
@@ -121,7 +124,7 @@ static func planned(a: Callable, b: Callable, blocked := Callable(), turns := 0)
 			tried.round = out.round
 			tried._turn = out._turn
 			tried.arc = way * size * long
-			var met := tried._met(going, coming, blocked, best - size * COST) + size * COST
+			var met := tried._met(going, coming, blocked, best - size * COST, through) + size * COST
 			if met < best:
 				best = met
 				out = tried
@@ -312,6 +315,7 @@ func shot(a: EyeShot, b: EyeShot, u: float) -> EyeShot:
 		lifted += ahead
 	var s := EyeShot.of(at + lifted, at, lerpf(a.fov, b.fov, w), lerpf(a.mini, b.mini, w))
 	s.up = up
+	s.roll = lerpf(a.roll, b.roll, w)
 	if a.level is Transform3D and b.level is Transform3D:
 		s.level = (a.level as Transform3D).interpolate_with(b.level, w)
 	else:
@@ -333,10 +337,23 @@ static func _arched(w: float) -> float:
 	return pow(x, 2.0 - calm)
 
 
+## Whether this flight from shot [param a] to [param b] (as [method planned] took them) goes through what [param through] says
+## is solid anywhere along it.
+func goes_through(a: Callable, b: Callable, through: Callable) -> bool:
+	var going: Array[EyeShot] = []
+	var coming: Array[EyeShot] = []
+	var many := STRETCHES * (1 + 2 * roundi(absf(round) / TAU))
+	for i in many + 1:
+		going.append(a.call(i / float(many)))
+		coming.append(b.call(i / float(many)))
+	return _met(going, coming, func(_p: Vector3, _q: Vector3) -> bool: return false, 1.0, through) >= 1.0
+
+
 # The share of the flight from shots `going` to `coming`, stretch by stretch, that something is in the way of; no
 # further than it takes to be more than `most`.
-func _met(going: Array[EyeShot], coming: Array[EyeShot], blocked: Callable, most: float) -> float:
+func _met(going: Array[EyeShot], coming: Array[EyeShot], blocked: Callable, most: float, through := Callable()) -> float:
 	var n := 0
+	var solid := false
 	var was := going[0].eye
 	var many := going.size() - 1
 	for i in range(1, many + 1):
@@ -344,10 +361,12 @@ func _met(going: Array[EyeShot], coming: Array[EyeShot], blocked: Callable, most
 		# (and halfway along each stretch, so a wide flight's longer stretches never step over something thin)
 		var half := shot(going[i], coming[i], (i - 0.5) / float(many)).eye
 		n += int(bool(blocked.call(was, half)) or bool(blocked.call(half, now)))
-		if n > most * many:
+		solid = solid or through.is_valid() and (bool(through.call(was, half)) or bool(through.call(half, now)))
+		if n > most * many and (solid or not through.is_valid()):
 			break
 		was = now
-	return n / float(many)
+	# (going through a solid is never a little in the way: a stretch of it costs as much as the whole flight blocked)
+	return n / float(many) + (1.0 if solid else 0.0)
 
 
 # Which way round what it looks at shot `s` is seen from, and how far over it (radians).

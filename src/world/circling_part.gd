@@ -125,6 +125,7 @@ var _asks_land := Callable()
 var _asks_ribbon := Callable()
 var _asks_sky := Callable()
 var _asks_passes := Callable()
+var _asks_moved := Callable()
 var _list: Array = []            # the cameras that see the ground as it lies ([method Cameras.over])
 var _shown: ShownShots = null
 var _looks := WindowEye.Looks.new()      # how far it has turned, for an eye in another world ([method eye_looks])
@@ -164,7 +165,12 @@ class Taken:
 	var glide := 0.0
 	## The longest its hand-over may take, whatever a flight needs (s): where the story moves ([member Cameras.Turns.overs]).
 	var over_most := INF
+	## A pass that follows the world as it moves ([member WorldMoves]): the moves, and the show's length they are timed in.
+	var moved: WorldMoves.Moved = null
+	var length := 0.0
 	var change := Change.FLY
+	## Whether its flight is kept however hurried or wherever it goes, never given up for a dissolve (a pass's `unbroken`).
+	var unbroken := false
 	## How it flies to the next, where it does ([method flown]).
 	var flight: EyeFlight = null
 
@@ -458,6 +464,7 @@ static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, street
 	k.out = Cameras.value(entry, "out") if fields.has("out") else 0.0
 	k.glide = Cameras.value(entry, "glide") if fields.has("glide") else 0.0
 	k.change = CHANGES.get(Cameras.choice(entry, "transition"), Change.FLY) if fields.has("transition") else Change.FLY
+	k.unbroken = bool(entry.get("unbroken", false))
 	match String(entry.get("sort", "")):
 		"aerial":
 			k.way = Way.DISTRICT
@@ -553,13 +560,15 @@ static func timed(takes: Array[Taken], starts: Array, length: float) -> void:
 		if i + 2 < starts.size():
 			k.glide = minf(k.glide, float((starts[i + 2] as Array)[0]) - float((starts[i + 1] as Array)[0]))
 		k.lasts = maxf((float((starts[i + 1] as Array)[0]) + k.glide if i + 1 < starts.size() else length) - float(at[0]), 1.0)
+		k.length = length
 
 
 ## Each of [param takes] that flies to the next told how ([EyeFlight]) and given the time it needs to be gentle, as far as the
 ## turn it flies into ([constant FLIGHT_SHARE]) and the story leave it ([method timed] first), never turning back between two that
 ## go the same way round one thing while there is time not to ([method _kept_round]), over the land [param land] and the
 ## roofs of [param sky] (either null for none; with [param band] a ribbon's, which is flown round, [method Skyline.meets]); the
-## rest as [method seen] takes them. One with too little time for where it goes dissolves ([method _unhurried]).
+## rest as [method seen] takes them. One with too little time for where it goes dissolves ([method _unhurried]), and so does one
+## that cannot help going through a ribbon's own slab ([method EyeFlight.goes_through]).
 static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, far := false, land: Landform = null,
 		sky: Skyline = null, band := false) -> void:
 	for i in range(1, starts.size()):
@@ -573,11 +582,14 @@ static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, f
 			if land != null and b.y < land.height_at(b.x * 100.0, b.z * 100.0) * 0.01 + OVER_LAND:
 				return true
 			return sky != null and b.y < sky.ground + (sky.top_at(b.x, b.z) - sky.ground) * SPIRES
+		# (a ribbon's own slab is gone round, never through: its margin is only kept where it can be)
+		var through := Callable()
 		if band:
 			blocked = func(a: Vector3, b: Vector3) -> bool: return sky != null and sky.meets(a, b, OVER_FLOWN)
+			through = func(a: Vector3, b: Vector3) -> bool: return sky != null and sky.meets(a, b, 0.0)
 		var leaving := func(u: float) -> EyeShot: return of_taken(since + u * going.glide, was, going, box, width, far, land)
 		var coming := func(u: float) -> EyeShot: return of_taken(since + u * going.glide, since, next, box, width, far, land)
-		going.flight = EyeFlight.planned(leaving, coming, blocked)
+		going.flight = EyeFlight.planned(leaving, coming, blocked, 0, through)
 		var told := going.glide
 		var until := float((starts[i + 1] as Array)[0]) if i + 1 < starts.size() else since + next.lasts
 		var room := minf((until - since) * lerpf(FLIGHT_SHARE, 0.85, EyeFlight.calm), going.over_most)
@@ -586,15 +598,22 @@ static func flown(takes: Array[Taken], starts: Array, box: AABB, width := 2.6, f
 			if longer <= going.glide * 1.02:
 				break
 			_hand_over(going, longer)
-			going.flight = EyeFlight.planned(leaving, coming, blocked)
-		_kept_round(going, leaving, coming, blocked, minf(until - since, going.over_most))
+			going.flight = EyeFlight.planned(leaving, coming, blocked, 0, through)
+		_kept_round(going, leaving, coming, blocked, minf(until - since, going.over_most), through)
 		_unhurried(going, leaving, coming, blocked, minf((until - since) * lerpf(HURRIED_SHARE, 0.95, EyeFlight.calm),
-			going.over_most), told)
+			going.over_most), told, through)
+		# (a flight that cannot help going through the world's own slab is no flight: it dissolves)
+		if going.flight != null and through.is_valid() and not going.unbroken \
+			and going.flight.goes_through(leaving, coming, through):
+			_hand_over(going, told)
+			going.change = Change.DISSOLVE
+			going.flight = null
 
 
 # The flight of `going` from shot `leaving` to `coming`, where they look at two different things, given up to `most` (s) if it is
 # hurried; still rushed, they dissolve over the `told` seconds instead.
-static func _unhurried(going: Taken, leaving: Callable, coming: Callable, blocked: Callable, most: float, told: float) -> void:
+static func _unhurried(going: Taken, leaving: Callable, coming: Callable, blocked: Callable, most: float, told: float,
+		through := Callable()) -> void:
 	# (one [method _kept_round] made a dissolve flies nothing)
 	if going.flight == null:
 		return
@@ -604,9 +623,9 @@ static func _unhurried(going: Taken, leaving: Callable, coming: Callable, blocke
 	var longer := minf(rush / HURRIED, most)
 	if longer > going.glide:
 		_hand_over(going, longer)
-		going.flight = EyeFlight.planned(leaving, coming, blocked)
+		going.flight = EyeFlight.planned(leaving, coming, blocked, 0, through)
 		rush = going.flight.rush(leaving, coming)
-	if rush > RUSHED * going.glide:
+	if rush > RUSHED * going.glide and not going.unbroken:
 		_hand_over(going, told)
 		going.change = Change.DISSOLVE
 		going.flight = null
@@ -621,7 +640,8 @@ static func _hand_over(k: Taken, secs: float) -> void:
 # The flight of `going` from shot `leaving` to `coming` (each over its hand-over as it then is) kept from turning back where both
 # go the same way round one thing: given the least time, up to `most` (s), in which their own going round carries it there; else,
 # where `most` is time enough for it, flown on all the way round; else left as it is.
-static func _kept_round(going: Taken, leaving: Callable, coming: Callable, blocked: Callable, most: float) -> void:
+static func _kept_round(going: Taken, leaving: Callable, coming: Callable, blocked: Callable, most: float,
+		through := Callable()) -> void:
 	var way := EyeFlight.both_round(leaving, coming)
 	if way == 0 or going.flight.turned_back(leaving, coming, way) <= EyeFlight.BACK:
 		return
@@ -629,7 +649,7 @@ static func _kept_round(going: Taken, leaving: Callable, coming: Callable, block
 	for k: int in range(1, (FLIGHT_LONGER if most > told else 0) + 1):
 		_hand_over(going, lerpf(told, most, float(k) / FLIGHT_LONGER))
 		if EyeFlight.between(leaving.call(0.5), coming.call(0.5)).turned_back(leaving, coming, way) <= EyeFlight.BACK:
-			going.flight = EyeFlight.planned(leaving, coming, blocked)
+			going.flight = EyeFlight.planned(leaving, coming, blocked, 0, through)
 			return
 	# (as long as it can be, and sooner where it need not)
 	var round := EyeFlight.planned(leaving, coming, Callable(), way)
@@ -637,12 +657,12 @@ static func _kept_round(going: Taken, leaving: Callable, coming: Callable, block
 	if most < told or secs > most or EyeFlight.calm >= 0.5:
 		_hand_over(going, told)
 		# (calm, it never loops: all the way round or not at all, and not at all is a fade)
-		if EyeFlight.calm >= 0.5:
+		if EyeFlight.calm >= 0.5 and not going.unbroken:
 			going.change = Change.DISSOLVE
 			going.flight = null
 		return
 	_hand_over(going, maxf(secs, told))
-	going.flight = EyeFlight.planned(leaving, coming, blocked, way)
+	going.flight = EyeFlight.planned(leaving, coming, blocked, way, through)
 
 
 ## The cameras of [param list] that see a world with the ways through it [param passes] ([method Passes.of]), hung on a ribbon or
@@ -673,7 +693,12 @@ static func of_taken(t: float, since: float, k: Taken, box: AABB, width := 2.6, 
 		Way.RIDE:
 			return ride(t - since, k.entry, k.ribbon)
 		Way.PASS:
-			return Passes.shot((t - since) / maxf(k.lasts, 0.1), k.entry)
+			var p := Passes.shot((t - since) / maxf(k.lasts, 0.1), k.entry)
+			if k.moved != null:
+				var by := k.moved.middle_at(t, k.length)
+				p.eye += by
+				p.at += by
+			return p
 		_:
 			s = shot(t, k.entry, box, width, since, k.fit, k.turned)
 	if not far:
@@ -857,6 +882,8 @@ func took_parts() -> void:
 	_asks_sky = Callable(skies, "skyline") if skies != null else Callable()
 	var ways_in: Object = format.answerer("world_passes")
 	_asks_passes = Callable(ways_in, "world_passes") if ways_in != null else Callable()
+	var moves: Object = format.answerer("world_moved")
+	_asks_moved = Callable(moves, "world_moved") if moves != null else Callable()
 	_asks_reach = Callable(lands, "world_reach") if lands != null and format.answerer("world_reach") == lands else Callable()
 
 
@@ -984,6 +1011,7 @@ class Asked:
 	var flown_land: Landform = null
 	var sky: Skyline = null
 	var kept_out: Skyline = null
+	var moved: WorldMoves.Moved = null
 
 
 ## A camera plan for the whole show: its turns, each turn taken, where it snaps, and its shots as others ask them ahead.
@@ -1010,6 +1038,9 @@ static func plan_of(a: Asked) -> Planned:
 	out.reach = a.reach
 	out.land = a.land
 	out.takes = taken_at(turns, a.places, a.seed, a.box, a.streets, a.width, a.ribbon)
+	for k in out.takes:
+		if k.way == Way.PASS and bool(k.entry.get("follows", false)):
+			k.moved = a.moved
 	EyeFlight.calm = a.calm
 	timed(out.takes, out.starts, out.length)
 	fitted(out.takes, a.ribbon, a.box, out.starts, out.length, a.width, a.reach > 0.0)
@@ -1108,6 +1139,7 @@ func after_advance(_delta: float) -> void:
 		asked.aspect = _aspect
 		asked.ribbon = ribbon
 		asked.passes = _asks_passes.call() if _asks_passes.is_valid() else {}
+		asked.moved = _asks_moved.call() as WorldMoves.Moved if _asks_moved.is_valid() else null
 		asked.reach = float(_asks_reach.call()) if _asks_reach.is_valid() else 0.0
 		asked.land = _asks_land.call() as Landform if _asks_land.is_valid() and asked.reach > 0.0 else null
 		asked.flown_land = asked.land if asked.land != null or not _asks_land.is_valid() else _asks_land.call() as Landform

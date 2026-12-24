@@ -100,6 +100,7 @@ static func over(s: EyeShot, t: float, snaps: PackedVector4Array, hard := 1.0) -
 		return s
 	var out := EyeShot.of(s.eye, s.at, s.fov, s.mini)
 	out.up = s.up
+	out.roll = s.roll
 	out.level = s.level
 	var aim := own + off
 	aim.y = clampf(aim.y, -1.5, 1.5)

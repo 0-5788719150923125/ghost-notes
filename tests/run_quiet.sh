@@ -37,8 +37,26 @@ RUNNER=("$GODOT")
 # its own log, never the live session's user://logs/godot.log (see run_boot_probe.sh)
 PROBE_LOG=$(mktemp)
 trap 'rm -f "$PROBE_LOG"' EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+# The engine runs in a process group of its own, waited for where a signal reaches this script at once: a timeout's TERM (check.sh)
+# ends xvfb-run, its server and the engine with it, even an engine hung in its own teardown. A trap waits for a foreground
+# command to end, so one run in the foreground is never stopped.
+child=""
+stop_child() {
+	[ -n "$child" ] || return 0
+	kill -TERM -- "-$child" 2>/dev/null
+	for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 -- "-$child" 2>/dev/null || return 0; sleep 0.5; done
+	kill -KILL -- "-$child" 2>/dev/null
+}
+run_one() {
+	setsid "${RUNNER[@]}" "$@" &
+	child=$!
+	wait "$child"
+	local rc=$?
+	child=""
+	return "$rc"
+}
+trap 'stop_child; exit 130' INT
+trap 'stop_child; exit 143' TERM
 if command -v xvfb-run >/dev/null 2>&1; then
 	# -s sets a screen big enough that a test requesting a window never has it clamped.
 	# A display of its own. `xvfb-run -a` looks for a free display number and starts its server a
@@ -92,7 +110,7 @@ if [ "$1" = "--" ]; then
 	shift
 	script="$1"
 	shift
-	"${RUNNER[@]}" --path . --script "$script" -- "$@"
+	run_one --path . --script "$script" -- "$@"
 	exit $?
 fi
 
@@ -108,7 +126,7 @@ for t in "$@"; do
 		continue
 	fi
 	echo "=== ${name} ==="
-	"${RUNNER[@]}" --path . --script "res://${file}"
+	run_one --path . --script "res://${file}"
 	rc=$?
 	[ "$rc" -ne 0 ] && fails=$((fails + 1))
 	echo "exit=${rc}"

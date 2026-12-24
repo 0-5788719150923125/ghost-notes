@@ -18,7 +18,7 @@ const DRIFT := 0.02
 ## No sun is so low that a shadow is carried farther aside than this for each meter of height.
 const SLANT_MOST := 4.0
 
-const WIDE := 7
+const WIDE := 8
 ## No sun is so low that what it casts far off ([FarShade]) is carried farther than this for each meter of height.
 const LOWEST := 14.0
 
@@ -79,6 +79,15 @@ func cast_by(key: DirectionalLight3D) -> void:
 	_told[22] = _reach
 	if key != null:
 		FarShade.hand_over(key, _reach > 0.0)
+
+
+## What stands gives way round [param at] (x and z in the world, m) as far as [param reach] (m), [param k] of the way (0 to 1; 0
+## nowhere): a vignette's place cleared for it while it is seen ([VignettesDrawn]).
+func give_way(at: Vector2, reach: float, k: float) -> void:
+	_told[28] = at.x
+	_told[29] = at.y
+	_told[30] = reach
+	_told[31] = k
 
 
 ## As at show time [param t], [param share] of the show gone, in the wind [param weather] (null: still air).

@@ -13,6 +13,8 @@ class_name PropBody
 ## school keeps each one at a place of its own in a long ball round the spine, drawn from the agent's number, so a turn runs back
 ## through them as a flock's does ([FlockBody]); each darts a little about its place as `restless` says.
 ##
+## One that comes within [constant LENS_CLEAR] of its lengths of the camera shrinks away into its middle, never cut by the lens.
+##
 ## The prop is made a centimeter to the meter, its head toward +z: each one is scaled so its longest side is the agent's
 ## `length` (a thing designed upright, a squid rising, stays upright).
 ##
@@ -26,6 +28,9 @@ const SWAY := 0.35
 ## How many times a second one of [constant SWAY_LONG] sways; a longer one slower.
 const SWAY_RATE := 1.6
 const SWAY_LONG := 0.1
+## How near the lens one may come, in its own lengths, before it shrinks away (whole at twice this): nearer, the lens's near
+## plane would cut it into slices.
+const LENS_CLEAR := 2.5
 ## The parts that flap as it goes, about the middle of its body (a wing, a fin, a flipper), and those that sweep from side to
 ## side (a tail, an arm), by their names ([method ColorSets.part_for]).
 const FLAPS := {"wing": true, "wings": true, "fin": true, "fins": true, "flipper": true, "flippers": true}
@@ -302,6 +307,18 @@ class Follower:
 				_copies.xforms[i] = PropBody.held(where, _across, 0.0, yaw, by, box)
 			else:
 				_copies.xforms[i] = PropBody.held(where, goes, float(on[2]), yaw, by, box)
+		# (one at the lens shrinks away into its own middle rather than be sliced by the near plane)
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if cam != null:
+			var clear := maxf(one * PropBody.LENS_CLEAR, cam.near * 4.0)
+			var eye := global_transform.affine_inverse() * cam.global_position
+			for i in n:
+				var xf := _copies.xforms[i]
+				var mid := xf * box.get_center()
+				var k_near := smoothstep(clear, clear * 2.0, mid.distance_to(eye))
+				if k_near < 1.0:
+					_copies.xforms[i] = Transform3D(xf.basis.scaled(Vector3.ONE * k_near), mid - xf.basis * box.get_center()
+						* k_near)
 		var k := 0
 		for c in _drawn.get_children():
 			if c is MultiMeshInstance3D and k < _inner.size():

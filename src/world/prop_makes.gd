@@ -720,3 +720,19 @@ static func make_for(key: String, makes: Dictionary, adds: Array, role := "membe
 	if makes.get(key) is Dictionary and not (makes[key] as Dictionary).is_empty() and valid(makes[key]):
 		return makes[key]
 	return {"shipped": key} if common().has(key) else {}
+
+
+## Thing [param key] of the set built to be drawn as copies ([InstancedProps]): its make among [param makes] for a plan's
+## [param adds], in role [param role], with [param seed] for what a make draws and [param salt] for what it is built as; {} where
+## it is not made.
+static func built_for(key: String, makes: Dictionary, adds: Array, role: String, seed: int, salt: String) -> Dictionary:
+	if key.is_empty():
+		return {}
+	var choice := make_for(key, makes, adds, role)
+	var sp := spec(role, choice, seed) if not choice.is_empty() else {}
+	if sp.is_empty():
+		return {}
+	var safe := Props.sanitize({"things": [sp["thing"]], "materials": InstancedProps.drawable(sp["materials"])}, ["#ffffff"])
+	if (safe["things"] as Array).is_empty():
+		return {}
+	return Props.build((safe["things"] as Array)[0], safe["materials"], hash([seed, salt, key]), false, true)

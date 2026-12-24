@@ -843,6 +843,8 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`cloudscape.gd`](../src/world/cloudscape.gd) **Cloudscape** - a whole sky of cloud at one scale, as an Environment card's Cloudscape says (`Surroundings.CLOUDSCAPE_FIELDS`) and the kind it names (a file of data/cloudscapes/, `SCHEMA`, its ...
 - [`cloudscape_part.gd`](../src/world/cloudscape_part.gd) **CloudscapePart** - the skies of cloud over a format's world (`Cloudscape`), one to each Cloudscape in use on the Environment card
 - [`contact_sounds.gd`](../src/world/contact_sounds.gd) **ContactSounds** - what hands do heard
+- [`conveyed.gd`](../src/world/conveyed.gd) **Conveyed** - an assembly line (`world.line`, `SCHEMA`)
+- [`conveyed_drawn.gd`](../src/world/conveyed_drawn.gd) **ConveyedDrawn** - an assembly line (`Conveyed`) drawn
 - [`cord_lay.gd`](../src/world/cord_lay.gd) **CordLay** - cords laid between things as a row says (a layout recipe's row, `Layout`)
 - [`counted.gd`](../src/world/counted.gd) **Counted** - a number running over show time, shown on wheels whose marks turn over one at a time
 - [`creased.gd`](../src/world/creased.gd) **Creased** - a printed sheet folded upright into panels, standing on two leaves hinged along a line
@@ -1192,6 +1194,8 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`typist.gd`](../src/world/typist.gd) **Typist** - a hand at a keyboard, as numbers (data/typists/, `SCHEMA`)
 - [`undergrowth.gd`](../src/world/undergrowth.gd) **Undergrowth** - what grows close to the ground of a `Landform`, for a camera that comes down to it
 - [`vessel.gd`](../src/world/vessel.gd) **Vessel** - the inside of a hollow part, what a liquid fills
+- [`vignettes.gd`](../src/world/vignettes.gd) **Vignettes** - small scenes set apart in a world (`world.vignettes`, `SCHEMA`)
+- [`vignettes_drawn.gd`](../src/world/vignettes_drawn.gd) **VignettesDrawn** - a world's vignettes (`Vignettes`) drawn
 - [`wanders.gd`](../src/world/wanders.gd) **Wanders** - a row whose copies wander through the air, each about the place it stands (`SCHEMA`, a row's `wanders`)
 - [`ways_drawn.gd`](../src/world/ways_drawn.gd) **WaysDrawn** - what is drawn of a place's ways, its streets and its great roads as one
 - [`wear_shelf.gd`](../src/world/wear_shelf.gd) **WearShelf** - the Dex opened from a 3D figure's Wears (`FigureViewer`)
@@ -1217,6 +1221,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`work_tune.gd`](../src/world/work_tune.gd) **WorkTune** - the numbers a person has judged of the work's hands, as rows
 - [`work_writing.gd`](../src/world/work_writing.gd) **WorkWriting** - what is written on a set's sheets, a member of a format's work, made and joined with the work by the member that wants it (the table's)
 - [`worked_part.gd`](../src/world/worked_part.gd) **WorkedPart** - a part of a thing that works (`Work.take`)
+- [`world_moves.gd`](../src/world/world_moves.gd) **WorldMoves** - a world moved whole over the show (`world.moves`, `SCHEMA`)
 - [`world_part.gd`](../src/world/world_part.gd) **WorldPart** - the 3D world a format is seen in, a part any format with one names first in its definition
 - [`world_stage.gd`](../src/world/world_stage.gd) **WorldStage** - how every 3D world's stage is set while a format shows it (`WorldPart`, and a format that stands its own world, a card table's), and given back as it goes
 - [`world_tiers.gd`](../src/world/world_tiers.gd) **WorldTiers** - how much of a wide world is drawn, by how small it is seen

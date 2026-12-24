@@ -6,6 +6,8 @@ extends "res://tests/unit_ok_case.gd"
 ## its words shown in pairs that end at a phrase's end, a sentence's and a pause, each held while its second word is said.
 ## Control: a voice that says more but quieter still ranks by seconds times its gain, a stream heard from 15 s shows nothing
 ## before then, and one word at a time shows only the second word of a pair.
+## The cast reveal: every voice a place of its own while places last, then the place whose voices are up farthest from it
+## (control: one up beside a place's voice does not take that place).
 
 
 func _init() -> void:
@@ -30,6 +32,7 @@ func _init() -> void:
 	_ok(looped.size() == 8 and is_equal_approx(float(looped[3].t0), 10.3), "looped round its length: %d" % looped.size())
 
 	_pairs()
+	_cast()
 
 	for frame: Rect2 in [Rect2(0, 0, 1080, 1920), Rect2(0, 0, 1920, 1080)]:
 		var box := Subtitles.text_area(frame)
@@ -71,3 +74,18 @@ func _pairs() -> void:
 		"a pair goes once its last word is past and nothing follows yet")
 	_ok(int(Subtitles.chunk_at(times[0], times[1], 4.1)[0]) == 5, "the word after the pause is up as it is said")
 
+
+
+func _cast() -> void:
+	# (each voice's groups: [begins, ends])
+	var turns: Array = []
+	for k in 8:
+		turns.append([PackedFloat32Array([k * 10.0]), PackedFloat32Array([k * 10.0 + 2.0])])
+	var at := Subtitles.places_of(turns, 6)
+	_ok(at.size() == 8 and Array(at.slice(0, 6)) == [0, 1, 2, 3, 4, 5], "every voice its own place while they last: %s" % [at])
+	# ...the seventh speaks at 60 s, beside the sixth (place 5, at 50 s) and farthest from the first's (place 0, at 0 s)
+	_ok(at[6] != 5 and at[6] != 4, "one past them shares no place whose voice is up near it: %s" % [at])
+	var near: Array = [[PackedFloat32Array([0.0]), PackedFloat32Array([2.0])],
+		[PackedFloat32Array([3.0]), PackedFloat32Array([5.0])]]
+	_ok(Subtitles.places_of(near, 1) == PackedInt32Array([0, 0]) and Subtitles.places_of(near, 2) == PackedInt32Array([0, 1]),
+		"CONTROL: with one place both stand there, with two each its own")

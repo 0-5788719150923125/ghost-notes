@@ -31,6 +31,8 @@ class_name SongStream
 signal said(text: String)
 ## A line's take is there now (sung here or by a bake).
 signal sung
+## Stopped: by Stop, or at the song's end.
+signal stopped
 
 const ENV := SoundEffects.ENV
 const VENV := SoundEffects.VENV
@@ -50,6 +52,9 @@ const TAKE_LEAD := 1.0
 ## Seconds of the old song still heard after a score changes, while the host makes the new one: the queue is cut there,
 ## not emptied, so a roll is no gap of silence.
 const KEEP := 6.0
+
+## Heard alone ([method alone]): on a player of its own, the show's transport, clock and grid untouched - a card's Test.
+var own: AudioStreamPlayer = null
 
 ## (fp: int, sr: int, words: Array) -> Dictionary {playback, subtitles}: the session's stream opened and the show put up
 ## (main's). Invalid, nothing is heard.
@@ -205,7 +210,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	Spectrum.release_conductor(self)
+	if own == null:
+		Spectrum.release_conductor(self)
 	close()
 	if _pid > 0:
 		if _host == "up":
@@ -216,6 +222,8 @@ func _exit_tree() -> void:
 
 ## This stream as what the transport drives.
 func conduct() -> void:
+	if own != null:
+		return
 	Spectrum.conduct(self, {
 		"play": play, "pause": pause, "stop": stop_song,
 		"playing": playing, "ahead": func() -> float: return made_ahead() if _open else -1.0,
@@ -240,7 +248,7 @@ func buffering() -> bool:
 ## Whether the song is playing, as the transport shows it: Play pressed and not paused by the author - held to buffer
 ## or to make its start (PREROLL), it is still playing.
 func playing() -> bool:
-	return _want_play and _open and (not Spectrum.paused or _buffering or _prerolling)
+	return _want_play and _open and (not _paused() or _buffering or _prerolling)
 
 
 ## Seconds of the song made past what is heard - pushed and landed, not what is still being made: what the rail
@@ -285,25 +293,26 @@ func play() -> void:
 	if not _open:
 		_begin(_from)  # heard once PREROLL of it is made ([method _push])
 		return
-	Spectrum.set_stream_paused(false)
+	_hold(false)
 
 
 func pause() -> void:
 	_prerolling = false
 	_buffering = false
-	Spectrum.set_stream_paused(true)
+	_hold(true)
 
 
 ## Stop: the stream ended, the song back at its start.
 func stop_song() -> void:
 	_want_play = false
 	close()
+	stopped.emit()
 	_from = 0.0
 
 
 ## The song heard from second [param t]: the stream begun again there, paused where it was paused.
 func seek(t: float) -> void:
-	var was := _want_play and (not Spectrum.paused or _prerolling or _buffering)
+	var was := _want_play and (not _paused() or _prerolling or _buffering)
 	_from = clampf(t, 0.0, maxf(_length - 0.5, 0.0))
 	if _open:
 		close()
@@ -353,7 +362,40 @@ func close() -> void:
 	_inflight = 0.0
 	_asked = 0.0
 	_epoch += 1
-	Spectrum.known = {}
+	if own == null:
+		Spectrum.known = {}
+
+
+## Heard alone on [param player] (its stream an [AudioStreamGenerator] at [constant RATE] made here): [member begin_stream] and
+## [member end_stream] are its own, and nothing of the show's is touched.
+func alone(player: AudioStreamPlayer) -> void:
+	own = player
+	begin_stream = func(_fp: int, _sr: int, _words: Array) -> Dictionary:
+		var g := AudioStreamGenerator.new()
+		g.mix_rate = RATE
+		g.buffer_length = 1.0
+		player.stream = g
+		player.play()
+		return {"playback": player.get_stream_playback(), "subtitles": null}
+	end_stream = func() -> void:
+		if is_instance_valid(player):
+			player.stop()
+
+
+## The stream held ([param on]) or let play: the session's, or its own player's.
+func _hold(on: bool) -> void:
+	if own != null:
+		if is_instance_valid(own):
+			own.stream_paused = on
+		return
+	Spectrum.set_stream_paused(on)
+
+
+## Whether the stream is held now.
+func _paused() -> bool:
+	if own != null:
+		return is_instance_valid(own) and own.stream_paused
+	return Spectrum.paused
 
 
 func _begin(from: float) -> void:
@@ -369,9 +411,10 @@ func _begin(from: float) -> void:
 	_epoch += 1
 	if not begin_stream.is_valid():
 		return
-	Spectrum.lead_in = 0.0
-	Spectrum.tail = 0.0
-	Director.part_way = from > 0.0
+	if own == null:
+		Spectrum.lead_in = 0.0
+		Spectrum.tail = 0.0
+		Director.part_way = from > 0.0
 	var got: Dictionary = begin_stream.call(SongBake.seed_of(_score), RATE, SongBake.words_of(_score))
 	_playback = got.get("playback") as AudioStreamGeneratorPlayback
 	_subtitles = got.get("subtitles")
@@ -381,7 +424,7 @@ func _begin(from: float) -> void:
 	_open = true
 	conduct()
 	# held until PREROLL of it is made: a stream that starts empty is heard starting late
-	Spectrum.set_stream_paused(true)
+	_hold(true)
 	_prerolling = _want_play
 	_load()
 
@@ -536,6 +579,10 @@ func _process(_delta: float) -> void:
 	_push()
 	_buffer()
 	var heard := position()
+	if own != null:
+		if heard >= _length - 0.05 and _queue.is_empty() and _asked + _from >= _length:
+			stop_song()
+		return
 	Spectrum.known = _grid
 	var now := Spectrum.current.time - Spectrum.stepped
 	Spectrum.known_origin = now - heard
@@ -596,13 +643,13 @@ func _buffer() -> void:
 	if _buffering:
 		if made >= BUFFER_FULL or (done and _inflight <= 0.0):
 			_buffering = false
-			Spectrum.set_stream_paused(false)
+			_hold(false)
 			_say_waiting(false)
 		else:
 			_say_waiting(true)
-	elif _want_play and not Spectrum.paused and left < BUFFER_LOW and _queue.is_empty() and not done:
+	elif _want_play and not _paused() and left < BUFFER_LOW and _queue.is_empty() and not done:
 		_buffering = true
-		Spectrum.set_stream_paused(true)
+		_hold(true)
 		_say_waiting(true)
 
 
@@ -678,7 +725,7 @@ func _push() -> void:
 			break
 	if _prerolling and _pushed >= int(PREROLL * RATE):
 		_prerolling = false
-		Spectrum.set_stream_paused(false)
+		_hold(false)
 
 
 # --- the voice ------------------------------------------------------------------------------------------

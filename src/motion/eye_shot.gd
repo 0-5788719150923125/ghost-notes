@@ -16,6 +16,9 @@ var fov := 0.0
 var mini := 0.0
 ## Which way is up for it.
 var up := Vector3.UP
+## How far its frame is turned about the way it looks (radians): PI, upside down. Kept apart from [member up], so a shot turning
+## over goes through every angle between.
+var roll := 0.0
 ## Where its camera would be were the ground it goes over level, for a shot over a [Ribbon] (a Transform3D; null: it is where it
 ## is).
 var level: Variant = null
@@ -70,12 +73,16 @@ static func through(cam: Transform3D, lens: float, m := 0.0) -> EyeShot:
 func copy() -> EyeShot:
 	var s := EyeShot.of(eye, at, fov, mini)
 	s.up = up
+	s.roll = roll
 	s.level = level
 	return s
 
 
 func transform() -> Transform3D:
-	return Cameras.transform_at(eye, at, up)
+	var xf := Cameras.transform_at(eye, at, up)
+	if roll != 0.0:
+		xf.basis = xf.basis * Basis(Vector3.BACK, roll)
+	return xf
 
 
 ## Toward [param b] by [param w], round [param center] ([method Cameras.blend_eye]).
@@ -86,6 +93,7 @@ func toward(b: EyeShot, w: float, center: Vector3) -> EyeShot:
 		return b
 	var s := EyeShot.of(Cameras.blend_eye(eye, b.eye, w, center), at.lerp(b.at, w), lerpf(fov, b.fov, w), lerpf(mini, b.mini, w))
 	s.up = up if up == b.up else up.slerp(b.up, w) if absf(up.dot(b.up)) < 0.999 else up.lerp(b.up, w).normalized()
+	s.roll = lerpf(roll, b.roll, w)
 	return s
 
 
@@ -97,18 +105,23 @@ func under_horizon(below: float) -> EyeShot:
 	if drop <= 0.0 or flat.length() < 0.001 or atan2(drop, flat.length()) >= need:
 		return self
 	var p := Vector2(eye.x, eye.z) + flat.normalized() * (drop / tan(need))
-	return EyeShot.of(eye, Vector3(p.x, at.y, p.y), fov, mini)
+	var out := EyeShot.of(eye, Vector3(p.x, at.y, p.y), fov, mini)
+	out.roll = roll
+	return out
 
 
 ## As a frame [param aspect] wide for its height sees it: in one taller than landscape, turned down until its top edge is where a
-## landscape frame's is, so what it gains in height is the top and what is in front of it, never more of the room past it.
+## landscape frame's is, so what it gains in height is the top and what is in front of it, never more of the room past it. A frame
+## turned over ([member roll]) is turned the other way, toward what is at its own top.
 func kept_top(aspect: float) -> EyeShot:
 	var drop := atan(Cameras.lens(fov, aspect).y) - atan(Cameras.lens(fov).y)
 	var ahead := at - eye
 	var right := ahead.cross(Vector3.UP)
 	if drop < 1e-4 or right.length() < 1e-4 * ahead.length():
 		return self
-	return EyeShot.of(eye, eye + ahead.rotated(right.normalized(), -drop), fov, mini)
+	var out := EyeShot.of(eye, eye + ahead.rotated(right.normalized(), -drop * cos(roll)), fov, mini)
+	out.roll = roll
+	return out
 
 
 ## Where on the ground the bottom of the frame falls; INF where it never does.

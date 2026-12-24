@@ -5,13 +5,18 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - a line finds the bank's line with its own words, case and marks aside, before one that shares most of them; one that
 ##   shares under half finds none (control: a bank with only other words gives nothing). A sentence the bank cut in two is
-##   found over both, one piece from the first's start to the second's end (control: two lines far apart are not joined), and
+##   found over both, one piece from the first's start to the second's end (control: two lines far apart are not joined), a
+##   word said twice counted twice (control: said once, the line alone), and
 ##   what the recording notes in brackets is no word.
 ## - a sound is set at another rate by its length's ratio, its ends kept.
 ## - a piece cut wide is cut again at the quiet before and after its words, a little kept either side, never into another
 ##   word heard at its edge (control: a piece all speech is kept whole); its words are timed over the frames spoken, a pause
 ##   holding none and a longer word more (control: with nothing spoken, evenly); never cut into the lines said either side of it
-##   (control: a line alone is cut its whole margin wide).
+##   (control: a line alone is cut its whole margin wide), a line of nothing but bracketed notes beside it no fence, a caption's
+##   times running late. A rest after a word goes in the quiet the actor left near where its letters reckon it ends, never
+##   through a word (control: where its letters reckon it ends is in the first word's sound). The room heard after its words,
+##   loud enough to pass for speech, holds none of them, while a word said softly between two loud ones keeps its share (control:
+##   the room as loud as the words is spoken).
 ## - a chunk's words are its text, else its tokens' words.
 
 func _init() -> void:
@@ -41,6 +46,13 @@ func _found() -> void:
 	var run := SampledTake.line_for(cut, "I am prepared to accompany you.")
 	_ok(float(run.get("t0", -1.0)) == 10.0 and float(run.get("t1", -1.0)) == 14.8, "a sentence cut in two, found over both: %s"
 		% [run])
+	var twice := _bank([{"t0": 10.0, "t1": 14.0, "text": "I fear you, and I am prepared to accompany"},
+		{"t0": 14.2, "t1": 14.8, "text": "you."}])
+	var both := SampledTake.line_for(twice, "I fear you, and I am prepared to accompany you.")
+	_ok(float(both.get("t1", -1.0)) == 14.8, "a word said twice is wanted twice: the line with its second saying beside it is "
+		+ "found with it: %s" % [both])
+	_ok(float(SampledTake.line_for(twice, "I fear you, and I am prepared to accompany").get("t1", -1.0)) == 14.0,
+		"control: a line said once is found alone")
 	var apart := SampledTake.line_for(cut, "you. Far off.")
 	_ok(not (float(apart.get("t0", 0.0)) == 14.2 and float(apart.get("t1", 0.0)) == 31.0),
 		"control: two lines far apart are not one: %s" % [apart])
@@ -50,6 +62,11 @@ func _found() -> void:
 	_ok(is_equal_approx(wide.x, 4.9) and is_equal_approx(wide.y, 6.1), "never cut into the lines either side: %s" % wide)
 	_ok(is_equal_approx(SampleBank.cut_of({"t0": 5.0, "t1": 6.0}).x, 5.0 - SampleBank.PAD),
 		"control: alone, cut its margin wide")
+	var sighed := _bank([{"t0": 0.0, "t1": 4.9, "text": "Before it."}, {"t0": 5.0, "t1": 6.0, "text": "The line."},
+		{"t0": 6.0, "t1": 7.0, "text": "[sighs] [snorts]"}, {"t0": 9.0, "t1": 10.0, "text": "After it."}])
+	var past := SampleBank.cut_of(SampledTake.line_for(sighed, "The line."))
+	_ok(is_equal_approx(past.y, 6.0 + SampleBank.PAD) and is_equal_approx(past.x, 4.9),
+		"a line with no words beside it is no fence, its margin cut whole: %s (control: a spoken one is, %s)" % [past, wide])
 	_ok(float(SampledTake.line_for(_bank([{"t0": 5.0, "t1": 6.0, "text": "Let me see [laughter] some tenderness."}]),
 		"Let me see some tenderness.").get("t0", -1.0)) == 5.0, "a bracketed note is no word")
 
@@ -87,6 +104,25 @@ func _cut() -> void:
 		"words timed over the frames spoken, a longer word more: %s" % [times])
 	var still := SampledTake.timed(_frames([[100, 0.0]]), Vector2i(0, 100), PackedStringArray(["a", "b"]))
 	_ok(is_equal_approx(float((still[1] as Dictionary)["t0"]), 0.5), "control: nothing spoken, evenly: %s" % [still])
+	# two words as long, the actor's pause between them later than the letters reckon
+	var paused := _frames([[40, 0.5], [4, 0.002], [16, 0.5]])
+	var said := SampledTake.timed(paused, Vector2i(0, 60), PackedStringArray(["aaaa", "bbbb"]))
+	var rest := float((said[0] as Dictionary)["rest"])
+	_ok(rest >= 40 * SampledTake.FRAME - 1e-4 and rest < 44 * SampledTake.FRAME, "a rest goes in the actor's pause: %.2f s"
+		% rest)
+	_ok(paused[int(float((said[0] as Dictionary)["t1"]) / SampledTake.FRAME)] > 0.1,
+		"control: where the letters reckon the first word ends is in its sound: %.2f s" % float((said[0] as Dictionary)["t1"]))
+	# loud, soft, loud, then the room at a twentieth of the loudest for as long again
+	var roomy := _frames([[20, 0.5], [20, 0.06], [20, 0.5], [60, 0.025]])
+	var heard := SampledTake.timed(roomy, Vector2i(0, 120), PackedStringArray(["aaaa", "bbbb", "cccc"]))
+	_ok(float((heard[2] as Dictionary)["t1"]) <= 0.6 + 1e-4,
+		"the room after the words holds none: the last ends at %.2f s" % float((heard[2] as Dictionary)["t1"]))
+	_ok(float((heard[1] as Dictionary)["t0"]) >= 0.15 and float((heard[1] as Dictionary)["t1"]) <= 0.45,
+		"a word said softly keeps its share: %s" % [heard[1]])
+	var loud_room := _frames([[20, 0.5], [20, 0.06], [20, 0.5], [60, 0.4]])
+	var all_said := SampledTake.timed(loud_room, Vector2i(0, 120), PackedStringArray(["aaaa", "bbbb", "cccc"]))
+	_ok(float((all_said[2] as Dictionary)["t1"]) > 1.0, "control: a room as loud as the words is spoken: %.2f s"
+		% float((all_said[2] as Dictionary)["t1"]))
 
 
 func _worded() -> void:

@@ -58,14 +58,19 @@ const WIND := 0.08
 ## irregular, its wind (a share of [constant WIND]), which way (degrees round from left to right) and its gusts, how far its
 ## swirls are drawn out along the wind and how much they fall as streaks, how far it rides the land, how much the light beneath
 ## lights it, its own glow, how far from the middle it reaches (m; 0 the land's or its region's), how much its swirls roll, and
-## the most it may hide along a line of sight, and how far from the eye it begins (m; 0 everywhere).
+## the most it may hide along a line of sight, how far from the eye it begins (m; 0 everywhere), how square its reach is (0 round,
+## 1 a square twice its reach across), how far it spills over that edge, pouring down the true way down as it goes (0 it fades
+## there; 1 far), and how fast its swirls flow out from its middle every way (patch widths a second; 0 as its wind carries it).
+## How far below its floor what spills may still be seen to pour, in heights of it at `spills` 1.
+const POURS := 25.0
 const FIELDS := {"lift": Vector3(0.0, 0.0, 10.0), "height": Vector3(8.0, 0.5, 400.0), "density": Vector3(0.6, 0.0, 1.0),
 	"settle": Vector3(0.7, 0.0, 1.0), "patches": Vector3(0.3, 0.0, 1.0), "patch": Vector3(1.0, 0.05, 20.0),
 	"grain": Vector3(12.0, 1.0, 300.0), "chaos": Vector3(0.25, 0.0, 1.0), "wind": Vector3(0.15, 0.0, 1.0),
 	"turn": Vector3(0.0, -180.0, 180.0), "gusts": Vector3(0.3, 0.0, 1.0), "stretch": Vector3(0.3, 0.0, 1.0),
 	"fall": Vector3(0.0, 0.0, 1.0), "follows": Vector3(0.5, 0.0, 1.0), "lit": Vector3(0.6, 0.0, 3.0),
 	"glow": Vector3(0.1, 0.0, 1.0), "reach": Vector3(0.0, 0.0, 200.0), "rolls": Vector3(0.4, 0.0, 1.0),
-	"most": Vector3(0.6, 0.2, 1.0), "from": Vector3(0.0, 0.0, 60.0)}
+	"most": Vector3(0.6, 0.2, 1.0), "from": Vector3(0.0, 0.0, 60.0), "square": Vector3(0.0, 0.0, 1.0),
+	"spills": Vector3(0.0, 0.0, 1.0), "outward": Vector3(0.0, 0.0, 2.0)}
 
 
 ## A layer as written ([param d]), made sure of: every number of [constant FIELDS] in its range, its shape one of [constant
@@ -111,6 +116,8 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 	past.resize(MOST)
 	var most := 0.0                 # the most any layer may hide along a line of sight
 	var carry := PackedVector4Array()
+	var edge := PackedVector4Array()
+	edge.resize(MOST)
 	var runs: Array = []
 	for i in MOST:
 		if i >= n:
@@ -146,7 +153,12 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 		var lo := floor_y + follows * low
 		if not land.is_empty() and low < base:
 			lo = minf(lo, low)
-		span.append(Vector4(lo, floor_y + follows * maxf(high, 0.0) + height, mid.x, mid.y))
+		# (what spills pours past its floor, as far as it may still be seen: past its top too, where the world turns over)
+		var poured := float(fx["spills"]) * height * POURS
+		lo -= poured
+		edge[i] = Vector4(float(fx["square"]), float(fx["spills"]), float(fx["outward"]),
+			(reach + poured) * 1.45 if float(fx["spills"]) > 0.0 and float(fx["reach"]) > 0.0 else 0.0)
+		span.append(Vector4(lo, floor_y + follows * maxf(high, 0.0) + height + poured, mid.x, mid.y))
 		more.append(Vector4(float(fx["lit"]), float(fx["fall"]), base, float(fx["rolls"])))
 		most = maxf(most, float(fx["most"]))
 		past[i] = float(fx["from"])
@@ -178,6 +190,7 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 	mat.set_shader_parameter("past", past)
 	mat.set_shader_parameter("hide_most", most if n > 0 else 1.0)
 	mat.set_shader_parameter("carry", carry)
+	mat.set_shader_parameter("edge", edge)
 	if land.get("image") is Image:
 		var rect: Rect2 = land["rect"]
 		mat.set_shader_parameter("land_map", ImageTexture.create_from_image(land["image"]))
@@ -213,6 +226,17 @@ static func tick(built: Dictionary, t: float, run := Vector3.ZERO) -> void:
 			carry[i] = Vector4(went.x, went.z, carry[i].z, carry[i].w)
 	mat.set_shader_parameter("show_time", t)
 	mat.set_shader_parameter("carry", carry)
+
+
+## The layers built by [method build] ([param built]) lying on a world that stands at [param pose] now (as built: the identity),
+## so they go where it goes and turn as it turns.
+static func carried(built: Dictionary, pose: Transform3D) -> void:
+	if built.is_empty():
+		return
+	var mat := built["mat"] as ShaderMaterial
+	mat.set_shader_parameter("world_in", Projection(pose.affine_inverse()))
+	# (what pours falls the true way down, wherever the world has turned)
+	mat.set_shader_parameter("down_in", (pose.basis.inverse() * Vector3.DOWN).normalized())
 
 
 ## The layers built by [method build] ([param built]) following [param weather] from now on - every layer's swirls drawn out

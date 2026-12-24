@@ -180,6 +180,7 @@ var _stash := {}               # name -> settings, for voices the script no long
 var _order := PackedStringArray()  # every voice's name in the order the document lists them - the first is the reader's
 var _borrowed := {}            # name -> true, for a name cued by words not the note's that no voice of the note's keeps
 var slot := 0                 # which tab the controls are currently showing
+var _picked := ""              # the tab a person last opened: shown again whenever its name is in the tabs
 var _cast_timer: Timer         # re-derives the tabs once typing pauses
 var _syncing := false          # writing controls from a slot must not re-plan
 var _repace_timer: Timer       # one re-plan per slider gesture, not one per pixel
@@ -850,10 +851,10 @@ func refresh(body: String, want := "") -> void:
 				_order.append(n)
 			else:
 				_borrowed[n] = true
-	var showing := want if not want.is_empty() else tab_name()
+	var showing := want if not want.is_empty() else _picked if names.has(_picked) else tab_name()
 	if names == _names and not _slots.is_empty():
-		if not want.is_empty() and names.has(want) and names.find(want) != slot:
-			_select_tab(names.find(want))
+		if names.has(showing) and names.find(showing) != slot:
+			_select_tab(names.find(showing))
 		return
 	var old := {}
 	for i in _names.size():
@@ -1277,6 +1278,7 @@ func _on_tab_selected(i: int) -> void:
 	if keep != null:
 		keep.settle()
 	slot = clampi(i, 0, _slots.size() - 1)
+	_picked = tab_name()
 	_apply_slot(slot)
 
 

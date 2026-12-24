@@ -185,12 +185,12 @@ static func said_in(source: String) -> Dictionary:
 ## word a `say:` mark has told so far ([constant Manuscript.SAY]). Text before the first cue (and a script with no cues at all) is
 ## the reader's ([param ask] `reader`).
 ##
-## Also where the hesitations are resolved, as the last place that still sees the markers in their text: each
-## becomes a [constant TextNorm.HOLD_MARK] welded to the word it follows (or leads, when nothing comes before it in
-## the passage), and its length goes on the passage's own `holds`, in the same order, for [method cut] to hand back
-## out, a bare one as long as its speaker's rest ([param ask] `bare_of`). Every other comment is an authoring note and goes too. A
-## passage's rests are its own: a sentinel the phonemizer loses costs that passage its lengths, never every
-## passage after it.
+## Also where the hesitations are resolved, as the last place that still sees the markers in their text: each becomes a [constant
+## TextNorm.HOLD_MARK] welded to the word it follows (or leads, when nothing comes before it in the passage), and its length goes
+## on the passage's own `holds`, in the same order, for [method cut] to hand back out, a bare one as long as its speaker's rest
+## ([param ask] `bare_of`). A passage of nothing but rests (a hesitation on a line of its own before a cue) hands them, each as
+## long as it was, to the first word of the next passage that has one. Every other comment is an authoring note and goes too. A
+## passage's rests are its own: a sentinel the phonemizer loses costs that passage its lengths, never every passage after it.
 static func passages(body: String, title: String, ask: Dictionary) -> Array:
 	var kept: Array = []
 	body = Manuscript.delivered_as_marks(body)
@@ -213,6 +213,8 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 	# whether the passage before ended its paragraph: a blank line before a cue leaves it ending on a line break (the cue's own
 	# line takes the last), and the next one then begins a paragraph - as one with a blank line after its cue does
 	var broke := false
+	# the rests of passages with no word to sit on, as marks of their own lengths, waiting for the next word said
+	var carried := ""
 	for p: Variant in Manuscript.passages(body):
 		var raw := String((p as Dictionary)["text"])
 		var opens := broke or raw.lstrip(" \t").begins_with("\n")
@@ -254,10 +256,14 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 					over = float(om2.get_string(1)) if not om2.get_string(1).is_empty() else Manuscript.OVER_BARE
 				together = Manuscript._rx(Manuscript.TOGETHER).search(String(parts[k])) != null
 			var who := reader if name == Manuscript.NARRATOR else name
-			var res := resolve_marks(String(parts[k]), float(bare_of.get(who, bare)), defs)
+			var waiting := carried
+			carried = ""
+			var res := resolve_marks(waiting + String(parts[k]), float(bare_of.get(who, bare)), defs)
 			var out := String(res["text"])
-			# A passage of nothing but hesitations: its rests would have no word to sit on.
-			if not out.replace(TextNorm.HOLD_MARK, "").strip_edges().is_empty():
+			# A passage of nothing but hesitations: its rests have no word to sit on, so the next word said takes them.
+			if out.replace(TextNorm.HOLD_MARK, "").strip_edges().is_empty():
+				carried = waiting + rests_in(String(parts[k]), float(bare_of.get(who, bare)))
+			else:
 				# what its voice says unmarked ([method ReadingCast.delivery_tuning])
 				var always: Array = []
 				for d_name: Variant in (unmarked.get("", []) as Array) + (unmarked.get(who, []) as Array):
@@ -269,6 +275,26 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 		# A tablet's opening run (wake, open the browser, type) comes after the intro, end to end: the intro is the
 		# tablet lying dark on the desk, and its rest is the run's own
 	return kept
+
+
+## The rests written in [param t], in order, each a mark of its own kind as long as it is there: a silence (an action's hold) as
+## written, a hesitation with its seconds, a bare one [param bare] seconds long. Any other mark is left out.
+static func rests_in(t: String, bare: float) -> String:
+	var out := ""
+	var hes := Manuscript._rx(Manuscript.HESITATION)
+	for m in Manuscript._rx(Manuscript.COMMENT).search_all(t):
+		var c := m.get_string()
+		if Manuscript.hold_of(c) >= 0.0:
+			out += c
+			continue
+		var hm := hes.search(c)
+		if hm == null:
+			continue
+		var v := hm.get_string(1) if not hm.get_string(1).is_empty() else hm.get_string(2)
+		var secs := float(v) if not v.is_empty() else bare
+		if secs > 0.0:
+			out += "<!-- hesitation: %.3f -->" % secs
+	return out
 
 
 ## Chunk [param c]'s hesitations each as long as the delivery of the word it follows says (its `hesitations`, its `pauses`, or

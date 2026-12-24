@@ -2,7 +2,9 @@
 // from the eye to what it meets (the depth buffer; the sky as far as `far_reach`) through every layer it crosses, nearest first,
 // its thickness summed in steps along it. A layer lies on its floor (riding the land's heights as far as `follows` says, filling
 // a hollow sunk below its region's floor), thins toward its top as `settle` says (Effects.fog_layer's profile), sinks into a deep hole and pools there (FogLayers.sunk), is cut into patches and swirls by
-// noise carried on its wind (Effects.FOG_SHAPES' curves), drawn into falling streaks by `fall`, and fades out past its reach. It
+// noise carried on its wind (Effects.FOG_SHAPES' curves), drawn into falling streaks by `fall`, and fades out past its reach -
+// round, or square as `edge.x` says - or, where it spills (`edge.y`), pours over that edge and falls, thinning as it goes. IT LIES
+// ON THE WORLD (`world_in`): the line of sight is followed in the world as it was built, so the layers go wherever it is moved. It
 // is its color in the light it is in, plus its own glow and the light below it (`glow_map`, strongest near its floor), and the
 // world's own fog lies between it and the eye. AN EYE INSIDE A LAYER sees it clear near by, thickening over CLEAR of the layer's
 // depths: its thickness is what it hides looked straight down through, which looked along a street would close a few
@@ -32,6 +34,11 @@ uniform vec4 span[MOST];    // the lowest and highest it can be (m), its middle 
 uniform vec4 more[MOST];    // how much the light below lights it, fall, its region's floor (m), how much its swirls roll
 uniform float past[MOST];            // how far from the eye each begins (m): thin at two thirds of it, whole at four
 uniform float hide_most = 1.0;       // the most the layers together may hide along a line of sight
+uniform vec4 edge[MOST];    // how square its reach is (0 round, 1 a square as wide as twice its reach), how far it spills over it,
+                            // how fast it flows outward, and how far from its middle it may be at all (m; 0 anywhere)
+// From the world where it stands now to the world as it was built: the layers lie on it and go with it (FogLayers.carried)
+uniform mat4 world_in = mat4(1.0);
+uniform vec3 down_in = vec3(0.0, -1.0, 0.0);   // the true way down in the world as built: where what pours falls
 uniform sampler2D land_map : filter_linear, repeat_disable;
 uniform vec4 land_rect = vec4(-1.0, -1.0, 2.0, 2.0);   // where the land's heights lie: x, z, width, depth (m)
 uniform float has_land = 0.0;
@@ -88,43 +95,11 @@ float fl_ground(vec2 xz) {
 	return texture(land_map, clamp((xz - land_rect.xy) / land_rect.zw, vec2(0.0), vec2(1.0))).r;
 }
 
-// Layer i's thickness at p (per meter), and how far up it p is (0 its floor, 1 its top)
-float fl_thick(int i, vec3 p, out float up) {
-	up = 0.0;
-	float g = fl_ground(p.xz);
-	if (p.y < g) {
-		return 0.0;
-	}
-	vec4 b = band[i];
+// How much of layer i shows at p by its patches and swirls (0..1), `rel` where p is under its wind, `up` how far up it p is,
+// `pooled` how much has gathered in a hole there
+float fl_look(int i, vec3 p, vec2 rel, float up, float pooled) {
 	vec4 c = cover[i];
 	vec4 w = way[i];
-	vec4 k = carry[i];
-	float floor_y = b.x + k.z * max(g, 0.0);
-	// a hole: how far the layer sinks into it (FogLayers.sunk), as much as it lies on the land and is not falling
-	float tall = max(b.y, 0.005);
-	float hollow = has_land > 0.5 ? max(more[i].z - g, 0.0) : 0.0;
-	float lies = 1.0 - smoothstep(0.0, tall, b.x - more[i].z);
-	float sunk = (hollow - pool * tall * (1.0 - exp(-hollow / (pool * tall)))) * lies * (1.0 - more[i].y);
-	float rim = floor_y + tall;
-	float pooled = smoothstep(0.0, tall, sunk);
-	floor_y -= sunk;
-	up = (p.y - floor_y) / tall;
-	if (up > 1.0 && (sunk <= 0.0 || p.y > rim)) {
-		return 0.0;
-	}
-	// below its floor it fills a hollow sunk under its region's floor down to the ground (land falling away), and nothing else
-	// (a layer hung over the land fills nothing under it but with what falls from it)
-	float lay = up < 0.0 ? (p.y < more[i].z ? max(lies, more[i].y) : 0.0)
-		: (1.0 - smoothstep((1.0 - b.w) / 1.2, 1.0, up)) * exp(-5.0 * max(b.w - 0.7, 0.0) / 0.3 * up);
-	lay *= mix(1.0, thinned, pooled);
-	// what hangs in a hole over its pool, gone at the rim
-	lay += haze * tall * pooled / (hollow + tall) * smoothstep(0.0, 1.0, up)
-		* (1.0 - smoothstep(rim - sunk * 0.5, rim, p.y));
-	float reach = 1.0 - smoothstep(k.w * 0.7, k.w, length(p.xz - span[i].zw));
-	if (lay * reach <= 0.001) {
-		return 0.0;
-	}
-	vec2 rel = p.xz - k.xy - lean[i].xy * (floor_y + b.y - p.y);
 	float mask = 1.0;
 	if (c.x > 0.0) {
 		vec3 pp = vec3(rel.x, show_time * 0.01, rel.y) / max(c.y, 0.05);
@@ -155,7 +130,93 @@ float fl_thick(int i, vec3 p, out float up) {
 	}
 	float n = fl_fbm(q);
 	float act = fl_activation(n + 0.15 * (1.0 - clamp(up, 0.0, 1.0)), n, int(c.w));
-	return b.z * lay * reach * mask * act;
+	return mask * act;
+}
+
+
+// fl_look as the layer flows: where it flows outward (`edge` z, patch widths a second) its swirls run out from its middle every way, two looks
+// each going out a patch's width and blended so neither is seen to start again; else as its wind carries it
+float fl_flow(int i, vec3 p, vec2 rel, float up, float pooled) {
+	float speed = edge[i].z;
+	if (speed <= 0.0) {
+		return fl_look(i, p, rel, up, pooled);
+	}
+	vec2 off = p.xz - span[i].zw;
+	vec2 out_way = off / max(length(off), 1e-3);
+	float run = max(cover[i].y, 0.05) * 2.0;
+	float ph = fract(show_time * speed * 0.5);
+	float ph2 = fract(ph + 0.5);
+	float w1 = 1.0 - abs(2.0 * ph - 1.0);
+	return w1 * fl_look(i, p, rel - out_way * ph * run, up, pooled)
+		+ (1.0 - w1) * fl_look(i, p, rel - out_way * ph2 * run, up, pooled);
+}
+
+// Layer i's thickness at p (per meter), and how far up it p is (0 its floor, 1 its top)
+float fl_thick(int i, vec3 p, out float up) {
+	up = 0.0;
+	float g = fl_ground(p.xz);
+	if (p.y < g) {
+		return 0.0;
+	}
+	vec4 b = band[i];
+	vec4 k = carry[i];
+	float floor_y = b.x + k.z * max(g, 0.0);
+	// past its reach: gone, or, where it spills, poured over the edge and falling, spreading and thinning as it goes
+	vec2 off = p.xz - span[i].zw;
+	float out_by = mix(length(off), max(abs(off.x), abs(off.y)), edge[i].x) - k.w;
+	float spill = edge[i].y;
+	float reach = 1.0;
+	bool poured = spill > 0.0 && out_by > 0.0;
+	if (spill > 0.0 && !poured) {
+		// (on what it lies on, as much as that faces up: turned over, it falls away)
+		reach = smoothstep(0.1, 0.7, -down_in.y);
+	} else if (!(spill > 0.0)) {
+		reach = 1.0 - smoothstep(k.w * 0.7, k.w, out_by + k.w);
+	}
+	if (poured) {
+		// (past its edge it pours: a curtain hung from the nearest of its rim, falling the true way down (`down_in`), widening and
+		// thinning as it falls, its swirls running down it)
+		vec2 to_rim = edge[i].x > 0.5 ? clamp(off, vec2(-k.w), vec2(k.w)) : off * min(1.0, k.w / max(length(off), 1e-4));
+		vec3 rel3 = p - vec3(span[i].z + to_rim.x, b.x + b.y * 0.5, span[i].w + to_rim.y);
+		float tall_by = max(b.y, 1e-3);
+		float fallen = dot(rel3, down_in);
+		float lat = length(rel3 - down_in * fallen);
+		float wide = tall_by * 4.0 + max(fallen, 0.0) * 0.5;
+		float lay_p = smoothstep(-tall_by, 0.0, fallen) * exp(-max(fallen, 0.0) / (tall_by * 5.0 * spill))
+			* (1.0 - smoothstep(wide * 0.35, wide, lat));
+		if (lay_p <= 0.001) {
+			return 0.0;
+		}
+		up = clamp(0.5 - fallen / (tall_by * 20.0), 0.0, 1.0);
+		vec3 runs = p - down_in * show_time * 0.25;
+		return b.z * 0.1 * lay_p * fl_flow(i, runs, runs.xz - k.xy, up, 0.0);
+	}
+	// a hole: how far the layer sinks into it (FogLayers.sunk), as much as it lies on the land and is not falling
+	float tall = max(b.y, 0.005);
+	float hollow = has_land > 0.5 && !poured ? max(more[i].z - g, 0.0) : 0.0;
+	float lies = 1.0 - smoothstep(0.0, tall, b.x - more[i].z);
+	float sunk = (hollow - pool * tall * (1.0 - exp(-hollow / (pool * tall)))) * lies * (1.0 - more[i].y);
+	float rim = floor_y + tall;
+	float pooled = smoothstep(0.0, tall, sunk);
+	floor_y -= sunk;
+	up = (p.y - floor_y) / tall;
+	if (up > 1.0 && (sunk <= 0.0 || p.y > rim)) {
+		return 0.0;
+	}
+	// below its floor it fills a hollow sunk under its region's floor down to the ground (land falling away), and nothing else:
+	// with no land, nothing
+	// (a layer hung over the land fills nothing under it but with what falls from it)
+	float lay = up < 0.0 ? (p.y < more[i].z && !poured && has_land > 0.5 ? max(lies, more[i].y) : 0.0)
+		: (1.0 - smoothstep((1.0 - b.w) / 1.2, 1.0, up)) * exp(-5.0 * max(b.w - 0.7, 0.0) / 0.3 * up);
+	lay *= mix(1.0, thinned, pooled);
+	// what hangs in a hole over its pool, gone at the rim
+	lay += haze * tall * pooled / (hollow + tall) * smoothstep(0.0, 1.0, up)
+		* (1.0 - smoothstep(rim - sunk * 0.5, rim, p.y));
+	if (lay * reach <= 0.001) {
+		return 0.0;
+	}
+	vec2 rel = p.xz - k.xy - lean[i].xy * (floor_y + b.y - p.y);
+	return b.z * lay * reach * fl_flow(i, p, rel, up, pooled);
 }
 
 // Where a line of sight from ro along rd crosses layer i's heights, between the eye and dist: (enter, leave)
@@ -167,15 +228,27 @@ vec2 fl_span(int i, vec3 ro, vec3 rd, float dist) {
 	}
 	float ta = (lo - ro.y) / rd.y;
 	float tb = (hi - ro.y) / rd.y;
-	return vec2(max(min(ta, tb), 0.0), min(max(ta, tb), dist));
+	vec2 out_ = vec2(max(min(ta, tb), 0.0), min(max(ta, tb), dist));
+	// (one that keeps to its reach and what pours off it is marched only across that, its steps the shorter)
+	float half_ = edge[i].w;
+	if (half_ > 0.0) {
+		vec2 inv = 1.0 / max(abs(rd.xz), vec2(1e-6)) * sign(rd.xz + vec2(1e-9));
+		vec2 t0 = (span[i].zw - half_ - ro.xz) * inv;
+		vec2 t1 = (span[i].zw + half_ - ro.xz) * inv;
+		vec2 near_ = min(t0, t1);
+		vec2 far_ = max(t0, t1);
+		out_.x = max(out_.x, max(near_.x, near_.y));
+		out_.y = min(out_.y, min(far_.x, far_.y));
+	}
+	return out_;
 }
 
 void fragment() {
 	float depth = texture(depth_tex, SCREEN_UV).r;
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	v.xyz /= v.w;
-	vec3 ro = INV_VIEW_MATRIX[3].xyz;
-	vec3 hit = (INV_VIEW_MATRIX * vec4(v.xyz, 1.0)).xyz;
+	vec3 ro = (world_in * vec4(INV_VIEW_MATRIX[3].xyz, 1.0)).xyz;
+	vec3 hit = (world_in * (INV_VIEW_MATRIX * vec4(v.xyz, 1.0))).xyz;
 	vec3 rd = normalize(hit - ro);
 	float dist = depth <= 0.0 ? far_reach : min(length(hit - ro), far_reach);
 	float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
@@ -205,6 +278,11 @@ void fragment() {
 		int n_steps = clamp(int(ceil(seg / max(band[at].y * 0.35, 0.005))), 4, steps);
 		// (over land that rises and falls a layer lying on it is a thin skin at the end of a long line: the steps close up toward it)
 		float close = mix(1.0, 4.0, smoothstep(4.0, 14.0, seg / max(band[at].y, 0.001)));
+		// (one that pours is no skin but a curtain meters deep: steps spread evenly over it, more of them, so none falls between)
+		if (edge[at].y > 0.0) {
+			n_steps = clamp(int(ceil(seg / max(band[at].y * 0.5, 0.005))), 8, steps * 6);
+			close = 1.0;
+		}
 		// an eye inside it: clear near by
 		float clear = (ro.y >= span[at].x && ro.y <= span[at].y) ? CLEAR * band[at].y : 0.0;
 		for (int s = 0; s < n_steps; s++) {

@@ -3,8 +3,9 @@ class_name SkyLook
 
 ## SkyLook - a sky ([SkyField]) as what it lights and what draws it read it, its colors and numbers typed fields worked out once:
 ## the light, the haze and the dark behind a world ([method dress]), its sun ([method shine_on]), and the sky itself
-## (sky.gdshader: [method quad], [method draw]). One that becomes another over its show is as it is at any share of it by
-## [method at]. Any stage may stand under one: the show's ([SkyPart]), one seen through something ([ThroughPart]).
+## (sky.gdshader: [method quad], [method draw]). One that becomes another over its show, once or more, for good or for a while, is
+## as it is at any share of it by [method at]. Any stage may stand under one: the show's ([SkyPart]), one seen through something
+## ([ThroughPart]).
 ##
 ## Test: tests/world/sky_field_unit.gd.
 
@@ -31,6 +32,8 @@ var glow := Color.WHITE
 var fill := Color.WHITE
 var cloud := Color.WHITE
 var cloud_shade := Color.WHITE
+var aurora_foot := Color.WHITE
+var aurora_crown := Color.WHITE
 var sun_height := 0.0      # radians
 var sun_turn := 0.0        # radians
 var sun_size := 0.0
@@ -46,12 +49,14 @@ var cloud_drift := 0.0
 var cloud_shadow := 0.0
 var stars := 0.0
 var aurora := 0.0
+var banks := 0.0
 var space := 0.0
 var under := 0.0
 var bloom := 0.0
 ## What it has become by its end (null: nothing else), and between which shares of the show.
-var later: SkyLook = null
-var over := Vector2(0.0, 1.0)
+## What it becomes over its show, in order ([SkyField] `later`): `{look, over, back}` each - the sky it changes to, from when to
+## when it does (shares of the show), and from when to when it goes back ((-1, -1) never).
+var changes: Array[Dictionary] = []
 
 
 ## Sky [param sky] ([method SkyField.sanitize]); null for {}, no sky.
@@ -59,10 +64,16 @@ static func of(sky: Dictionary) -> SkyLook:
 	if sky.is_empty():
 		return null
 	var s := _read(sky)
-	if sky.has("later"):
-		var then: Dictionary = sky["later"]
-		s.later = _read(sky.merged(then, true))
-		s.over = Vector2(float(then["over"][0]), float(then["over"][1]))
+	# (each change is to the sky as the changes before it that stay have left it)
+	var kept := sky.duplicate()
+	kept.erase("later")
+	for then: Variant in SkyField.changes_in(sky.get("later")):
+		var c: Dictionary = then
+		var back := Vector2(float(c["back"][0]), float(c["back"][1])) if c.has("back") else Vector2(-1.0, -1.0)
+		s.changes.append({"look": _read(kept.merged(c, true)), "over": Vector2(float(c["over"][0]), float(c["over"][1])),
+			"back": back})
+		if back.x < 0.0:
+			kept.merge(c, true)
 	return s
 
 
@@ -80,9 +91,20 @@ static func _read(sky: Dictionary) -> SkyLook:
 
 ## It as it is [param share] of the way through its show (0 to 1): itself where it becomes no other.
 func at(share: float) -> SkyLook:
-	if later == null:
-		return self
-	var k := smoothstep(over.x, over.y, share)
+	var out := self
+	for c: Dictionary in changes:
+		var over: Vector2 = c["over"]
+		var back: Vector2 = c["back"]
+		var k := smoothstep(over.x, over.y, share)
+		if back.x >= 0.0:
+			k *= 1.0 - smoothstep(back.x, back.y, share)
+		if k > 0.0:
+			out = out._toward(c["look"], k)
+	return out
+
+
+# Between it and `later`, `k` of the way.
+func _toward(later: SkyLook, k: float) -> SkyLook:
 	var s := SkyLook.new()
 	s.top = top.lerp(later.top, k)
 	s.horizon = horizon.lerp(later.horizon, k)
@@ -91,6 +113,8 @@ func at(share: float) -> SkyLook:
 	s.fill = fill.lerp(later.fill, k)
 	s.cloud = cloud.lerp(later.cloud, k)
 	s.cloud_shade = cloud_shade.lerp(later.cloud_shade, k)
+	s.aurora_foot = aurora_foot.lerp(later.aurora_foot, k)
+	s.aurora_crown = aurora_crown.lerp(later.aurora_crown, k)
 	s.sun_height = lerpf(sun_height, later.sun_height, k)
 	s.sun_turn = lerp_angle(sun_turn, later.sun_turn, k)
 	s.sun_size = sun_size
@@ -106,6 +130,7 @@ func at(share: float) -> SkyLook:
 	s.cloud_shadow = lerpf(cloud_shadow, later.cloud_shadow, k)
 	s.stars = lerpf(stars, later.stars, k)
 	s.aurora = lerpf(aurora, later.aurora, k)
+	s.banks = lerpf(banks, later.banks, k)
 	s.space = space
 	s.under = under
 	s.bloom = lerpf(bloom, later.bloom, k)
@@ -198,6 +223,9 @@ func draw(mat: ShaderMaterial, seed: int) -> void:
 	mat.set_shader_parameter("cloud_drift", cloud_drift)
 	mat.set_shader_parameter("stars", stars)
 	mat.set_shader_parameter("aurora", aurora)
+	mat.set_shader_parameter("banks", banks)
+	mat.set_shader_parameter("aurora_foot", aurora_foot)
+	mat.set_shader_parameter("aurora_crown", aurora_crown)
 	mat.set_shader_parameter("space", space)
 	mat.set_shader_parameter("under", under)
 	mat.set_shader_parameter("light", minf(light, 2.0))

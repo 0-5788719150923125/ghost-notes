@@ -121,6 +121,12 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	var now := heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 	var levels := levels_at(now)
 	_rig.tick(now, levels)
+	# (the air's layers lie on the world, wherever it is moved: [method FogLayers.carried])
+	var moves: Object = format.answerer("world_moved")
+	if _rig.air != null and moves != null:
+		var moved := moves.call(&"world_moved") as WorldMoves.Moved
+		if moved != null:
+			FogLayers.carried(_rig.air.layers, moved.at(format.feed.whole_time(), format.feed.whole_length()))
 
 
 ## A note set its exposure ([method Format.take_note]): the light brightened by it at once.

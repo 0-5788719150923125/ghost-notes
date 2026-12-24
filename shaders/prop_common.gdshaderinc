@@ -78,6 +78,9 @@ uniform int beat_part = 0;
 uniform vec2 beats = vec2(0.0);
 uniform mat4 beat_inner = mat4(1.0);
 uniform vec3 beat_hinge = vec3(0.0);
+// Whether a copy gives way where the show says what stands gives way (show_state.gdshaderinc pixel 7: a vignette's place): a
+// vignette's own things never do.
+uniform bool gives_way = true;
 #endif
 
 varying vec3 opos;          // the thing's own space, in pattern units
@@ -169,6 +172,10 @@ uniform bool skinned = false;
 uniform vec4 skin_u = vec4(0.0);
 uniform vec4 skin_v = vec4(0.0);
 uniform vec3 skin_side = vec3(0.0, 0.0, 1.0);
+// How much of the whole thing is seen (0 to 1): one fading in or out goes a pixel at a time, in a fixed scatter; one that rises
+// is whole and grows up out of its foot instead, each copy at a moment of its own ([VignettesDrawn])
+uniform float faded_in = 1.0;
+uniform bool rises = false;
 varying vec3 skin_at;
 
 // The skin's height under (x, y) of its front (WorkPaint._front_z): between its cells, and where a cell meets its rim as high as it
@@ -216,11 +223,15 @@ float copy_flickered(float own_n) {
 
 // The light of a copy's lit windows here ([member copy_windows]): a grid of floors and windows on its upright faces, a few lit by
 // each window's own number, whole floors dark now and then, warm or cool. None on a copy drawn alone, a roof or a floor; `off` is how far from the eye it is (meters).
+// A window under a few pixels is not told apart: it gives way to the wall's even glow (as many lit, as warm, a pane's share of the
+// wall), so a far face is washed with its windows' light, never pricked with single pixels.
 vec3 copy_window_light(float own, float off) {
 	if (!instanced || copy_windows.x <= 0.0 || abs(inst_wnrm.y) > 0.35 || off < copy_windows_from)
 		return vec3(0.0);
 	vec2 along = normalize(vec2(-inst_wnrm.z, inst_wnrm.x) + vec2(1e-5));
 	vec2 at = vec2(dot(inst_wpos.xz, along) / max(copy_windows.z, 0.001), inst_wpos.y / max(copy_windows.y, 0.001));
+	vec2 per_px = fwidth(at);
+	float told_apart = 1.0 - smoothstep(0.18, 0.45, max(per_px.x, per_px.y));
 	vec2 cell = floor(at);
 	vec2 in_cell = fract(at);
 	float pane = step(0.28, in_cell.x) * step(in_cell.x, 0.72) * step(0.32, in_cell.y) * step(in_cell.y, 0.74);
@@ -232,7 +243,10 @@ vec3 copy_window_light(float own, float off) {
 	vec3 warm = vec3(1.0, 0.6, 0.28);
 	vec3 cool = vec3(0.4, 0.66, 1.0);
 	vec3 c = mix(cool, warm, step(fract(h * 7.7), copy_windows.w));
-	return c * pane * lit * (0.5 + 0.9 * fract(h * 3.1)) * copy_window_glow * copy_glow
+	vec3 one = c * pane * lit * (0.5 + 0.9 * fract(h * 3.1));
+	// (a pane is 0.44 by 0.42 of its cell; a lit one is 0.95 as bright on the whole; a floor in three lights fewer)
+	vec3 even = mix(cool, warm, copy_windows.w) * 0.185 * min(copy_windows.x * 0.9, 1.0) * 0.95;
+	return mix(even, one, told_apart) * copy_window_glow * copy_glow
 		* (copy_windows_from > 0.0 ? smoothstep(1.0, 2.0, off / copy_windows_from) : 1.0);
 }
 
@@ -445,11 +459,36 @@ void vertex() {
 	if (instanced && told) {
 		VERTEX = grown(VERTEX, MODEL_MATRIX, own_n);
 	}
+	// (where what stands gives way, each copy whose foot is in its reach goes down into its foot, each at a moment of its own: only a
+	// copy the show's state is handed to, which has the pixel)
+	if (instanced && told && gives_way && textureSize(show_state, 0).x > 7) {
+		vec4 way = texelFetch(show_state, ivec2(7, 0), 0);
+		vec3 foot = (MODEL_MATRIX * vec4(grows_from, 1.0)).xyz;
+		if (way.w > 0.0 && distance(foot.xz, way.xy) < way.z) {
+			float k = clamp(way.w * 1.6 - fract(own_n * 7.31) * 0.6, 0.0, 1.0);
+			VERTEX = grows_from + (VERTEX - grows_from) * (1.0 - k * k * (3.0 - 2.0 * k));
+		}
+	}
 #endif
+	float drawn_in = faded_in;
+	if (rises) {
+		float k = clamp(faded_in * 1.6 - fract(own_n * 5.17) * 0.6, 0.0, 1.0);
+		float s = k * k * (3.0 - 2.0 * k);
+#ifdef CLOTH
+		VERTEX = grows_from + (VERTEX - grows_from) * s;
+#else
+		VERTEX *= s;
+#endif
+		VERTEX *= k > 0.0 ? 1.0 : 0.0;
+		drawn_in = 1.0;
+	}
 	// ...and how much of this copy is drawn another way (TieredProps)
 	shown_of = vec2(0.0, 1.0);
 	if (instanced) {
 		shown_of = handed_over(MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, INSTANCE_CUSTOM.z);
+	}
+	shown_of.y = min(shown_of.y, shown_of.x + (shown_of.y - shown_of.x) * drawn_in);
+	if (instanced || drawn_in < 1.0) {
 		VERTEX *= shown_at_all(shown_of) ? 1.0 : 0.0;
 	}
 }

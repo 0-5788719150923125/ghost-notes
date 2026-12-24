@@ -14,7 +14,7 @@ extends RefCounted
 
 ## How a line is found and cut, as a take's signature counts it ([method ReadingPanel.take_sig]): a change to either says every
 ## take an actor is heard in again.
-const MADE := 2
+const MADE := 6
 ## The least share of a line's words a bank's line must hold to be said for it.
 const LEAST := 0.5
 ## The most of the bank's lines one script line may run over, and the longest rest between two of them (seconds).
@@ -42,9 +42,14 @@ static func line_for(bank: Dictionary, text: String) -> Dictionary:
 			var has := _words(String(line.get("text", "")))
 			if has == want:
 				return _bounded(line, all, i, n)
+			# (each word of the script counted once for each time it is said: a line missing a word said twice, one of them,
+			# shares less than the run that has both)
+			var left := Array(has)
 			var shared := 0
 			for w in want:
-				if has.has(w):
+				var at := left.find(w)
+				if at >= 0:
+					left.remove_at(at)
 					shared += 1
 			var score := float(shared) / float(maxi(want.size(), has.size()))
 			if score > most:
@@ -54,12 +59,22 @@ static func line_for(bank: Dictionary, text: String) -> Dictionary:
 
 
 ## [param line] (lines [param i] to [param i] + [param n] of [param all]) with where the lines said either side of it in its
-## recording end and begin (`after`, `before`), so its piece is never cut into them ([method SampleBank.cut_of]).
+## recording end and begin (`after`, `before`), so its piece is never cut into them ([method SampleBank.cut_of]). A line with no
+## words (`[sighs]`) is no fence: a caption's times run late, and the word before a sigh is often still being said where the
+## caption has the sigh begin.
 static func _bounded(line: Dictionary, all: Array, i: int, n: int) -> Dictionary:
-	if i > 0 and String((all[i - 1] as Dictionary)["source"]) == String(line["source"]):
-		line["after"] = float((all[i - 1] as Dictionary)["t1"])
-	if i + n < all.size() and String((all[i + n] as Dictionary)["source"]) == String(line["source"]):
-		line["before"] = float((all[i + n] as Dictionary)["t0"])
+	var k := i - 1
+	while k >= 0 and String((all[k] as Dictionary)["source"]) == String(line["source"]) \
+			and _words(String((all[k] as Dictionary)["text"])).is_empty():
+		k -= 1
+	if k >= 0 and String((all[k] as Dictionary)["source"]) == String(line["source"]):
+		line["after"] = float((all[k] as Dictionary)["t1"])
+	k = i + n
+	while k < all.size() and String((all[k] as Dictionary)["source"]) == String(line["source"]) \
+			and _words(String((all[k] as Dictionary)["text"])).is_empty():
+		k += 1
+	if k < all.size() and String((all[k] as Dictionary)["source"]) == String(line["source"]):
+		line["before"] = float((all[k] as Dictionary)["t0"])
 	return line
 
 
@@ -107,8 +122,12 @@ const LEAD := 4
 const TAIL := 12
 ## How far into the line a margin's quiet is looked for (frames).
 const INTO := 10
+## How far either side of where one word is reckoned to end and the next to begin the quiet between them is looked for (frames).
+const BETWEEN := 25
 ## How loud a frame must be to be speech, against the line's loudest: low, for a whispered word's ends.
 const SPOKEN := 0.03
+## A piece's words lie between its first and last frame this loud beside its loudest: the room heard round them holds none.
+const SAID := 0.16
 
 
 ## [param pcm]'s loudness in frames of [param hop] samples (the root of each one's mean square).
@@ -164,10 +183,20 @@ static func _speech_floor(rms: PackedFloat32Array) -> float:
 
 ## Each of [param words] timed in the piece [param cut] keeps of frames [param rms] (seconds from its start): the frames
 ## spoken shared among them by their letters, so a pause holds no word and a long word holds more; evenly where none is spoken.
+## Only frames from its first to its last as loud as [constant SAID] of its loudest are shared, so the room heard before and after
+## the words holds none.
+## Each but the last says where a rest after it is spliced (`rest`).
 static func timed(rms: PackedFloat32Array, cut: Vector2i, words: PackedStringArray) -> Array:
 	var loud := _speech_floor(rms)
-	var spoken := PackedInt32Array()
+	var said := loud / SPOKEN * SAID
+	var first := cut.y
+	var last := cut.x - 1
 	for f in range(cut.x, cut.y):
+		if rms[f] >= said:
+			first = mini(first, f)
+			last = f
+	var spoken := PackedInt32Array()
+	for f in range(first, last + 1):
 		if rms[f] >= loud:
 			spoken.append(f - cut.x)
 	var weights := PackedFloat32Array()
@@ -190,6 +219,18 @@ static func timed(rms: PackedFloat32Array, cut: Vector2i, words: PackedStringArr
 			var b := spoken[mini(maxi(int((at + share) * spoken.size()) - 1, 0), spoken.size() - 1)] + 1
 			out.append({"index": i, "t0": float(a) * FRAME, "t1": float(maxi(b, a + 1)) * FRAME})
 		at += share
+	# Where a rest goes after each word ([method Splice.chunk]'s `rest`): the quietest frame near where it is reckoned to end, the
+	# nearer the better, so a hesitation spliced in falls between the actor's words, never through one.
+	for i in out.size() - 1:
+		var mid := roundi((float(out[i]["t1"]) + float(out[i + 1]["t0"])) * 0.5 / FRAME) + cut.x
+		var best := mid
+		var low := INF
+		for f in range(maxi(mid - BETWEEN, cut.x), mini(mid + BETWEEN + 1, cut.y)):
+			var cost := rms[f] * (1.0 + 0.5 * absf(float(f - mid)) / float(BETWEEN))
+			if cost < low:
+				low = cost
+				best = f
+		out[i]["rest"] = float(best - cut.x) * FRAME
 	return out
 
 

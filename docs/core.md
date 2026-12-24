@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-36 scripts, 8,186 lines; the aim is under 5,000, 3,186 over it.
+36 scripts, 8,187 lines; the aim is under 5,000, 3,187 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -44,7 +44,7 @@
 | [`Used`](#used) | 75 | one part of how a thing was made, as it is shown to a person: what it is called (`label`), a line, and the settings it was made with, each a row (`rows`, as a form draws one: `SchemaForm`) and what it stood at (`values`) - whoever set it, an agent or a hand. Parts of its own ... |
 | [`WholeHash`](#wholehash) | 21 | shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line between two fields the ground is painted in). Whole numbers throughout, so one machine's is ... |
 | [`WrittenJson`](#writtenjson) | 27 | the JSON in a text somebody wrote, read leniently: one written as a bare object, in a code fence, or with a word said before it. Whoever wrote it, a file made by hand and a reply are read the same way. |
-| [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
+| [`MiniYaml`](#miniyaml) | 581 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
 
 ## Asking
 
@@ -518,7 +518,7 @@ Offers `read`.
 
 ## MiniYaml
 
-[`src/core/yaml.gd`](../src/core/yaml.gd), 580 lines.
+[`src/core/yaml.gd`](../src/core/yaml.gd), 581 lines.
 
 MiniYaml - an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed.
 

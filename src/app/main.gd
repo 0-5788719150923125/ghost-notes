@@ -123,8 +123,10 @@ func _ready() -> void:
 	load("res://src/ui/field_focus.gd").call("watch", get_tree())
 	#what the agents do here, registered where the app asks for it ([Asking]): nothing else of the app names one
 	AgentsHere.register()
-	#...and the actors a script's writer may give lines to ([SampleBank], by its path: nothing of it compiled before the list)
-	TextTools.actors = func() -> Array: return load("res://src/voice/sample_bank.gd").call("told")
+	#...and the actors a script's writer may give lines to ([SampleBank], by its path: nothing of it compiled before the list). A
+	# method of this node, never a lambda: a static holds it past this script at quit, and a lambda's script freed under it
+	# corrupts the heap as the static goes
+	TextTools.actors = _actors_told
 	var args := OS.get_cmdline_user_args()
 	if args.has("--apply-update"):
 		get_tree().quit(AppUpdate.run_helper(args))
@@ -1576,3 +1578,8 @@ func _toggle_fullscreen() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	else:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+## The Dex's actors as a script's writer is told them ([method SampleBank.told]), its script loaded by path.
+func _actors_told() -> Array:
+	return load("res://src/voice/sample_bank.gd").call("told")

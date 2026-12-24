@@ -28,7 +28,10 @@ var title := ""
 
 var _host: Node
 var _tester: AudioStreamPlayer   # what a Test plays through, made at the first
-var _testing := ""               # the mix a Test is playing, "" for none
+var _testing := ""               # the song folder a Test is playing, "" for none
+var _live: SongStream = null     # a Test heard as it is made, where the version used is not mixed yet
+var _live_of := ""               # the settings it was handed, as JSON
+var _test_ended := Callable()    # the pressed Test let go, when its song stops
 var _refines := {}               # dir -> TextRefine
 var _bound := {}                 # dir -> true: a design whose changes are told
 
@@ -114,52 +117,140 @@ func opens(song: Dictionary, set_words: Callable) -> Array[Control]:
 		+ "ones before it kept.", func() -> void: compose(song))
 	again.disabled = String(song.get("words", "")).strip_edges().is_empty()
 	row.add_child(again)
-	row.add_child(_test_button(song))
-	var vs := d.versions()
-	if vs.size() > 1:
-		var pick := OptionButton.new()
-		pick.tooltip_text = "Which version plays. Every version is kept."
-		for i in vs.size():
-			pick.add_item("Version %d" % (i + 1))
-		pick.select(d.used())
-		pick.item_selected.connect(func(i: int) -> void: d.use(i))
-		row.add_child(pick)
+	var test := _test_button(song)
+	row.add_child(test)
+	var pick := OptionButton.new()
+	pick.tooltip_text = "Which version plays. Every version is kept."
+	pick.item_selected.connect(func(i: int) -> void: d.use(i))
+	row.add_child(pick)
+	var freshen := func() -> void:
+		if not is_instance_valid(pick):
+			return
+		_pick_versions(pick, d)
+		test.disabled = d.settings().is_empty()
+		_follow(song)
+	freshen.call()
+	d.changed.connect(freshen)
+	pick.tree_exiting.connect(func() -> void:
+		if d.changed.is_connected(freshen):
+			d.changed.disconnect(freshen))
 	out.append(row)
 	return out
 
 
-## Its Test: the song's mix heard from its start, pressed again to stop; off with nothing mixed yet.
+## [param pick] listing [param d]'s versions, the one used picked; shown once there are two.
+static func _pick_versions(pick: OptionButton, d: SongDesign) -> void:
+	var n := d.versions().size()
+	if pick.item_count != n:
+		pick.clear()
+		for i in n:
+			pick.add_item("Version %d" % (i + 1))
+	if n > 0 and pick.selected != d.used():
+		pick.select(d.used())
+	pick.visible = n > 1
+
+
+## Its Test: the version used heard from its start, pressed again to stop - its mix where that is made, else heard as it is
+## made ([SongStream], alone on the Test's player); off with nothing written yet. Heard at the song's Level ([method level_set]).
 func _test_button(song: Dictionary) -> Button:
-	var mix := mix_of(song)
-	var b := Controls.button("Test", "Hear the song as it is mixed now. Press again to stop." if not mix.is_empty()
-		else "Nothing to hear yet: Generate has the Composer write it and it is mixed.", func() -> void: pass)
+	var dir := String(song.get("dir", ""))
+	var d := design(song)
+	var b := Controls.button("Test", "Hear the song as it stands now - played as it is made where its mix is not made yet. "
+		+ "Press again to stop.", func() -> void: pass)
 	b.toggle_mode = true
-	b.disabled = mix.is_empty()
-	b.set_pressed_no_signal(not mix.is_empty() and _testing == mix and _tester != null and _tester.playing)
+	b.disabled = d.settings().is_empty()
+	b.set_pressed_no_signal(_testing == dir and not dir.is_empty())
 	b.toggled.connect(func(on: bool) -> void:
 		if not on:
 			_stop_test()
 			return
-		_stop_test()
-		_testing = mix
-		var stream: Variant = await Workers.away(func() -> AudioStreamWAV: return AudioStreamWAV.load_from_file(mix),
-			"a song heard")
-		if _testing != mix or not (stream is AudioStreamWAV) or not is_instance_valid(_host):
+		_ended()
+		_testing = dir
+		_test_ended = func() -> void:
 			if is_instance_valid(b):
 				b.set_pressed_no_signal(false)
+		var mix := d.mix()
+		if mix.is_empty():
+			_play_live(song, d)
 			return
-		if _tester == null:
-			_tester = Mixer.player(&"alone", _host)
-		_tester.stream = stream
-		_tester.play()
-		_tester.finished.connect(func() -> void:
-			if is_instance_valid(b):
-				b.set_pressed_no_signal(false), CONNECT_ONE_SHOT))
+		var stream: Variant = await Workers.away(func() -> AudioStreamWAV: return AudioStreamWAV.load_from_file(mix),
+			"a song heard")
+		if _testing != dir or not (stream is AudioStreamWAV) or not is_instance_valid(_host):
+			if is_instance_valid(b) and _testing != dir:
+				b.set_pressed_no_signal(false)
+			return
+		_player().stream = stream
+		level_set(song)
+		_tester.play())
 	return b
+
+
+func _player() -> AudioStreamPlayer:
+	if _tester == null or not is_instance_valid(_tester):
+		_tester = Mixer.player(&"alone", _host)
+		_tester.finished.connect(func() -> void:
+			if _live == null:
+				_ended())
+	return _tester
+
+
+## The version used of [param song] heard as it is made, from its start.
+func _play_live(song: Dictionary, d: SongDesign) -> void:
+	var s := d.settings()
+	if s.is_empty() or d.bake() == null:
+		_ended()
+		return
+	_live = SongStream.new()
+	_live.alone(_player())
+	_host.add_child(_live)
+	_live.said.connect(func(t: String) -> void:
+		if not t.is_empty():
+			noted.emit(t))
+	_live.stopped.connect(func() -> void:
+		if _live != null:
+			_ended())
+	_live_of = JSON.stringify(s)
+	_live.setup(SongDesign.score_of(s), d.dir, d.bake())
+	level_set(song)
+	_live.play()
+
+
+## A version used changed while [param song] is heard live: the stream handed the new score, heard a few seconds on.
+func _follow(song: Dictionary) -> void:
+	if _live == null or _testing != String(song.get("dir", "")):
+		return
+	var s := design(song).settings()
+	if s.is_empty() or JSON.stringify(s) == _live_of:
+		return
+	_live_of = JSON.stringify(s)
+	_live.update(SongDesign.score_of(s))
+
+
+## The Test of [param song], if one plays, heard at the song's Level as the reading mixes it ([method SongBed.gain_of]).
+func level_set(song: Dictionary) -> void:
+	if _tester == null or not is_instance_valid(_tester) or _testing != String(song.get("dir", "")):
+		return
+	var gain := SongBed.gain_of(clampf(float(song.get("level", SoundCard.UNDER_LEVEL)), SoundCard.UNDER_LEVELS.x,
+		SoundCard.UNDER_LEVELS.y))
+	_tester.volume_db = linear_to_db(gain) if gain > 0.0 else -80.0
+
+
+func _ended() -> void:
+	var f := _test_ended
+	_stop_test()
+	if f.is_valid():
+		f.call()
 
 
 func _stop_test() -> void:
 	_testing = ""
+	_test_ended = Callable()
+	var live := _live
+	_live = null
+	_live_of = ""
+	if live != null and is_instance_valid(live):
+		live.stop_song()
+		live.queue_free()
 	if _tester != null and is_instance_valid(_tester):
 		_tester.stop()
 

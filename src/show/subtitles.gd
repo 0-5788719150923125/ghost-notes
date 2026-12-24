@@ -36,6 +36,7 @@ const REVEALS := {
 	"credits": "every line rolling slowly up the whole frame as a film's end credits do, the line being said near the middle, lit as it is spoken",
 	"word": "one word at a time where a line goes, on its dark plate, each shown as it is spoken",
 	"voices": "two words at a time for each of the voices heard most (as many as the Look's Voices shown says) - the reading's and a stream's words - each in a place of its own on the frame",
+	"cast": "two words at a time for every voice, as the voices reveal shows them - each where no other voice is while it speaks, so a conversation's turns stand apart on the frame",
 	"none": "no subtitles: the words are not shown (a reader reading from the page itself)",
 }
 ## The word reveal ([constant REVEALS] `word`): only the word being said ([method word_at]), where a line of the karaoke goes and
@@ -57,6 +58,11 @@ const WORD_EARLY := 0.04
 ## ([method said_words]: a corpus said by one voice alone, each line where [Chorus] has it said, at its `level`; named by its
 ## voice, or by its copy where a voice of the reading has that name).
 const VOICES_MOST := 6
+## The cast reveal ([constant REVEALS] `cast`): the voices reveal with every voice in it, none left out for being heard least.
+## Each voice has a place of its own, most heard first, while PLACES last; one past them shares the place whose voices it is up
+## nearest the least ([method places_of]: its groups held from WORD_EARLY before to WORD_HANG and WORD_FADE after, CAST_NEAR
+## seconds either side), so a turn never comes up where the one just before it stood.
+const CAST_NEAR := 2.0
 const PLACES := [Vector2(0.3, 0.78), Vector2(0.7, 0.92), Vector2(0.5, 0.45), Vector2(0.68, 0.63), Vector2(0.32, 0.27),
 	Vector2(0.68, 0.13)]
 const VOICE_FS := 1.0
@@ -323,6 +329,12 @@ func heard_times() -> Array:
 	return _voice_times
 
 
+## The place ([constant PLACES]) of each voice the voices reveal shows, beside [method heard_lists].
+func heard_places() -> PackedInt32Array:
+	_hear_voices()
+	return _voice_places
+
+
 ## The names of the voices the voices reveal shows, most heard first ([method heard_lists]).
 func heard_names() -> Array:
 	_hear_voices()
@@ -330,7 +342,9 @@ func heard_names() -> Array:
 
 
 func _hear_voices() -> void:
-	var count := clampi(Director.subtitle_voices, 1, VOICES_MOST)
+	var cast := reveal_now() == "cast"
+	# (the cast reveal leaves no voice out)
+	var count := 1 << 20 if cast else clampi(Director.subtitle_voices, 1, VOICES_MOST)
 	if not is_same(_voices_of, words) or _voices_n != words.size() or _voices_doc != doc_version or _voices_count != count:
 		var caps: Variant = document.get("captions", [])
 		var alone: Variant = document.get("said", [])
@@ -370,6 +384,7 @@ func _hear_voices() -> void:
 			_voice_lists.append(all[n])
 			_voice_chunks.append(chunks_of(all[n], VOICE_WORDS))
 			_voice_times.append(chunk_times(all[n], _voice_chunks.back()))
+		_voice_places = places_of(_voice_times, PLACES.size()) if cast else PackedInt32Array(range(_voice_names.size()))
 
 
 # A file of a stream's words ({words: [{text, t0, t1}]}), read once.
@@ -529,6 +544,44 @@ static func chunk_at(begins: PackedFloat32Array, ends: PackedFloat32Array, t: fl
 	return [c, a] if a > 0.0 else [-1, 0.0]
 
 
+## The place each voice takes in the cast reveal, of [param n] places, by when its groups are up ([param times], each voice's
+## [method chunk_times], most heard first): its own while there are places left, then the one whose voices are up within
+## CAST_NEAR of it the least time.
+static func places_of(times: Array, n: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var held: Array = []              # each place's spans up, [from, to] pairs
+	for i in n:
+		held.append(PackedFloat32Array())
+	for v: Array in times:
+		var begins: PackedFloat32Array = v[0]
+		var ends: PackedFloat32Array = v[1]
+		var spans := PackedFloat32Array()
+		for c in begins.size():
+			spans.append(begins[c] - WORD_EARLY - CAST_NEAR)
+			spans.append(ends[c] + WORD_HANG + WORD_FADE + CAST_NEAR)
+		var best := out.size()
+		if best >= n:
+			best = 0
+			var least := INF
+			for p in n:
+				var shared := _shared(held[p], spans)
+				if shared < least:
+					least = shared
+					best = p
+		out.append(best)
+		(held[best] as PackedFloat32Array).append_array(spans)
+	return out
+
+
+# The seconds spans [param a] and [param b] (each [from, to] pairs) are up at once.
+static func _shared(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
+	var t := 0.0
+	for i in range(0, a.size(), 2):
+		for j in range(0, b.size(), 2):
+			t += maxf(minf(a[i + 1], b[j + 1]) - maxf(a[i], b[j]), 0.0)
+	return t
+
+
 ## Where the voices reveal sets voice [param i]'s word, [param w] wide at size [param fs], in text area [param box] ([method
 ## text_area]): the word's left end and baseline, kept inside the area.
 static func voice_place(i: int, w: float, box: Dictionary) -> Vector2:
@@ -553,8 +606,11 @@ static func word_shown(text: String) -> String:
 		s = s.trim_suffix(q)
 	return s if not s.is_empty() else text.strip_edges()
 var _cursor := 0.0                  # the narrator's eye: global word progress, eased
-## How far ahead of the voice the eye reads (seconds): 0 with it. The eye is eased and so trails the voice by about a fifth of a
-## second; a format that lights its own printed words by it sets this to light each as it is said.
+## How far ahead of the voice every reveal shows its words (seconds): a word up a little before it is heard reads with the voice,
+## one up after it trails it, and a word's measured start may be late by a frame or two of its loudness.
+const AHEAD := 0.25
+## How much further ahead of the voice the eye reads (seconds): 0 with the words shown. The eye is eased and so trails the voice
+## by about a fifth of a second; a format that lights its own printed words by it sets this to light each as it is said.
 var lead := 0.0
 var _hue_sm := 0.6
 ## The first and last word of the line last on screen: what the draw fades out once no line is due ([method span_at]), so a line
@@ -569,6 +625,7 @@ var _voice_names: Array = []        # the voices the voices reveal shows ([metho
 var _voice_lists: Array = []        # ...each one's words
 var _voice_chunks: Array = []       # ...where each group of them begins (PackedInt32Array)
 var _voice_times: Array = []        # ...when each group begins and ends ([method chunk_times])
+var _voice_places := PackedInt32Array()  # ...the place each stands at ([method heard_places])
 var _voices_of: Array = []          # ...worked out from this words array
 var _voices_n := -1                 # ...at this size
 var _voices_doc := -1               # ...at this document's version
@@ -654,6 +711,11 @@ func _ready() -> void:
 ## The reading's own clock: seconds into the take.
 func now() -> float:
 	return _now()
+
+
+## The moment the words are shown for: [constant AHEAD] past the reading's clock ([method _now]).
+func _seen() -> float:
+	return _now() + AHEAD
 
 
 ## The narrator's eye: global word progress (word index + fraction within it), eased.
@@ -818,7 +880,7 @@ func _presence_target(t: float) -> float:
 	if reveal_now() == "word":
 		var at := word_at(words, t)
 		return 1.0 if int(at[0]) >= 0 and word_captioned(int(at[0]), t) else 0.0
-	if reveal_now() == "voices":
+	if reveal_now() == "voices" or reveal_now() == "cast":
 		for times: Array in heard_times():
 			if int(chunk_at(times[0], times[1], t)[0]) >= 0:
 				return 1.0
@@ -841,7 +903,7 @@ func _process(delta: float) -> void:
 	if words.is_empty():
 		presence = 0.0
 		return
-	var now := _now()
+	var now := _seen()
 	var line := span_at(now)
 	if line >= 0:
 		_leaving = Vector2i(int(_spans_now()[line].w0), int(_spans_now()[line].w1))
@@ -935,7 +997,7 @@ class Overlay:
 		if owner_node.reveal_now() == "word":
 			_draw_word()
 			return
-		if owner_node.reveal_now() == "voices":
+		if owner_node.reveal_now() == "voices" or owner_node.reveal_now() == "cast":
 			_draw_voices()
 			return
 	# Nothing is being read: draw nothing at all, plate included (an empty line would still draw its
@@ -946,7 +1008,7 @@ class Overlay:
 		if owner_node.reveal_now() == "credits":
 			_draw_credits(vis)
 			return
-		var t: float = owner_node._now()
+		var t: float = owner_node._seen()
 		var line_words: Array = _current_sentence(t)
 		if line_words.is_empty() and owner_node._leaving.x >= 0 and owner_node._leaving.y < owner_node.words.size():
 			line_words = _items(owner_node._leaving.x, owner_node._leaving.y)
@@ -1317,7 +1379,7 @@ class Overlay:
 	## The word reveal ([constant Subtitles.REVEALS] `word`): the word being said ([method Subtitles.word_at]) alone, where a
 	## karaoke line goes, at its size, on its plate ([method Subtitles.text_area]).
 	func _draw_word() -> void:
-		var t: float = owner_node._now()
+		var t: float = owner_node._seen()
 		var at := Subtitles.word_at(owner_node.words, t)
 		var wi := int(at[0])
 		if wi < 0 or not owner_node.word_captioned(wi, t):
@@ -1345,10 +1407,11 @@ class Overlay:
 	## Subtitles.chunk_at]), at its own place ([method Subtitles.voice_place]), on its plate, in its own hue: a word said lit, one
 	## yet to be said faint in its place.
 	func _draw_voices() -> void:
-		var t: float = owner_node._now()
+		var t: float = owner_node._seen()
 		var lists: Array = owner_node.heard_lists()
 		var chunks: Array = owner_node.heard_chunks()
 		var times: Array = owner_node.heard_times()
+		var places: PackedInt32Array = owner_node.heard_places()
 		var frame: Rect2 = owner_node.frame_rect if owner_node.frame_rect.has_area() else get_viewport_rect()
 		var box := Subtitles.text_area(frame)
 		var k: float = box["k"]
@@ -1377,7 +1440,7 @@ class Overlay:
 				w += gap + widths[j]
 			var a := float(at[1])
 			var hue := Scheme.voice_hue(_harmonic_hue(), i)
-			var pos := Subtitles.voice_place(i, w, box)
+			var pos := Subtitles.voice_place(places[i], w, box)
 			draw_rect(Rect2(pos.x - pad, pos.y - float(fs) - 4.0 * k, w + pad * 2.0, float(fs) + 14.0 * k),
 				Color(0.04, 0.04, 0.05, 0.72 * a), true)
 			var x := pos.x

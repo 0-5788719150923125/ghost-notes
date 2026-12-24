@@ -43,8 +43,17 @@ func _init() -> void:
 	var midway := look.at(0.5)
 	var late := look.at(0.9)
 	_ok(early.horizon.is_equal_approx(Color("#400000")) and late.horizon.is_equal_approx(Color("#ff0000"))
-		and is_equal_approx(rad_to_deg(midway.sun_height), 7.0) and late.later == null,
+		and is_equal_approx(rad_to_deg(midway.sun_height), 7.0) and late.changes.is_empty(),
 			"a dawn: as it begins, half way, as it ends")
+	var swap := SkyLook.of(SkyField.sanitize({"horizon": "#000000", "stars": 0.5, "later": [
+		{"over": [0.2, 0.3], "back": [0.5, 0.6], "horizon": "#ffffff", "stars": 0.0},
+		{"over": [0.8, 0.9], "horizon": "#ff0000"}]}))
+	_ok(swap.at(0.1).horizon.is_equal_approx(Color.BLACK) and swap.at(0.4).horizon.is_equal_approx(Color.WHITE)
+		and is_zero_approx(swap.at(0.4).stars), "a world swapped round it for a while: as it was, then the other")
+	_ok(swap.at(0.7).horizon.is_equal_approx(Color.BLACK) and is_equal_approx(swap.at(0.7).stars, 0.5),
+		"...and as it was again once it goes back")
+	_ok(swap.at(0.95).horizon.is_equal_approx(Color.RED) and is_equal_approx(swap.at(0.95).stars, 0.5),
+		"a change after it starts from the sky as it was, never the one that went back")
 	var env := Environment.new()
 	env.fog_depth_end = 77.0
 	var was := env.duplicate() as Environment

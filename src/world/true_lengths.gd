@@ -295,8 +295,10 @@ static func _seen(seen: Dictionary, cm: float, m: float) -> Dictionary:
 		out["land"] = land(seen["land"], cm)
 	if seen.get("sky") is Dictionary:
 		out["sky"] = _listed(seen["sky"], SkyField.LENGTHS, cm)
-		if (seen["sky"] as Dictionary).get("later") is Dictionary:
-			out["sky"]["later"] = _listed(seen["sky"]["later"], SkyField.LENGTHS, cm)
+		var later: Variant = (seen["sky"] as Dictionary).get("later")
+		if later is Dictionary or later is Array:
+			out["sky"]["later"] = SkyField.changes_in(later).map(func(l: Variant) -> Dictionary:
+				return _listed(l, SkyField.LENGTHS, cm))
 	for k: String in SHOWN:
 		if seen.get(k) is Dictionary:
 			out[k] = _walked(seen[k], {"type": "record", "fields": Surroundings.fields_of(SHOWN[k])}, cm, m)

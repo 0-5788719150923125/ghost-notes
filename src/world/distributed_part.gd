@@ -368,6 +368,54 @@ func world_passes() -> Dictionary:
 	return stood.get("passes", {}) if not stood.is_empty() else {}
 
 
+## How what stands moves over the show ([WorldMoves]), null where it stands still or before anything stands.
+func world_moved() -> WorldMoves.Moved:
+	return stood.get("moved") as WorldMoves.Moved if not stood.is_empty() else null
+
+
+## Adds to [param city] (what stands as [method built] answers it, on the worker that built it) how it moves ([WorldMoves],
+## `moved`), the line it is set on, drawn under it (`line`, [ConveyedDrawn]), and its vignettes (`vignettes`, [VignettesDrawn]),
+## as [param said] (its file, read) writes them; their things played by [param makes] for the plan at [param plan], in role
+## [param role].
+static func moved_of(city: Dictionary, said: Variant, plan: String, makes: Dictionary, role: String, seed: int) -> void:
+	var world := DataPath.record(DataPath.record(said).get("world"))
+	var line := Conveyed.of(world.get("line"))
+	var moved := WorldMoves.of(world.get("moves"), line)
+	if moved != null:
+		city["moved"] = moved
+	var vignettes := Vignettes.of(world.get("vignettes"))
+	if (line == null and vignettes.is_empty()) or not city.get("root") is Node3D:
+		return
+	var plan_d: Variant = JSON.parse_string(FileAccess.get_file_as_string(plan)) if FileAccess.file_exists(plan) else null
+	var adds: Array = DataPath.record(plan_d).get("adds", []) if DataPath.record(plan_d).get("adds") is Array else []
+	if line != null:
+		var drawn := ConveyedDrawn.built(line, makes, adds, role, seed)
+		(city["root"] as Node3D).add_child(drawn.holder)
+		city["line"] = drawn
+	if not vignettes.is_empty():
+		var seen := VignettesDrawn.built(vignettes, makes, adds, role, seed)
+		(city["root"] as Node3D).add_child(seen.holder)
+		city["vignettes"] = seen
+
+
+# What stands where the show's clock at [param t] has it (of a show [param length] seconds long), and its line with it.
+func _move(t: float, length: float) -> void:
+	if stood.is_empty() or not is_instance_valid(stood.get("root")):
+		return
+	var moved := world_moved()
+	var pose := moved.at(t, length) if moved != null else Transform3D.IDENTITY
+	if moved != null:
+		(stood["root"] as Node3D).transform = pose
+	var line := stood.get("line") as ConveyedDrawn
+	if line != null:
+		line.posed(t, length, pose)
+	var vignettes := stood.get("vignettes") as VignettesDrawn
+	if vignettes != null:
+		vignettes.posed(t, length)
+		if _state != null:
+			_state.give_way(Vector2(vignettes.way.x, vignettes.way.y), vignettes.way.z, vignettes.way.w)
+
+
 ## Adds to [param out], what stands as [method built] answers it, what the round forms [param forms] of [param file] make of it,
 ## on its land [param land]: the ways through it, and the place its cameras go round taking in each solid form, where the file
 ## does not say ([method look_of]).
@@ -437,6 +485,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		_due = false
 		_restand()
 	var t := format.feed.whole_time() if format.feed != null else 0.0
+	_move(t, format.feed.whole_length() if format.feed != null else 0.0)
 	_lights.tick(t)
 	if _trail != null:
 		_trail.tick(t, _shots.call() as ShownShots if _shots.is_valid() else null)
@@ -516,6 +565,7 @@ func _build(path: String, plan: String, makes: Dictionary, seed: int) -> void:
 		var city := built(path, plan, makes, seed, role, tiers, DataPath.record(card.get("sets")),
 			DataPath.record(card.get("rows")), routines)
 		var said: Variant = TrueLengths.read(path)
+		moved_of(city, said, plan, makes, role, seed)
 		city["tolls"] = Tolls.of(Soundscape.of_table({"sound": SoundField.sounds_of(said, seed,
 			{Routines.TUNED: TrueLengths.tuned(routines, said)})},
 			seed)["sound"], seed)

@@ -56,6 +56,10 @@ const WAY := {"type": "record", "fields": {
 	"ahead": {"type": "centimeters", "min": 1.0, "max": 4000.0, "default": 60.0,
 		"blurb": "How far ahead along its way it looks (m)."},
 	"from": {"type": "fraction", "default": 0.0, "blurb": "How far into the show its turn begins, 0 to 1."},
+	"rolls": {"type": "list", "of": {"type": "number"}, "default": [],
+		"blurb": "How far the frame is turned about the way it looks (degrees; 180 upside down): one, held all along it; several, turned through in order along it, as `looks` are. None: level."},
+	"follows": {"type": "toggle", "default": false,
+		"blurb": "Whether it keeps with the world as the world moves (`world.moves`): its `path` and `look` are where they are from the world's middle, carried with it as it goes but never turned with it, so the world turns before it - a thing thrown, looping and falling, chased."},
 	"transition": {"type": "choice", "options": ["fly", "dissolve", "black"], "default": "fly",
 		"blurb": "How it hands over to the way after it: `fly`, the camera itself going from the one to the other in one unbroken move, past what stands between, slowing out of the one and settling into the other: what nearly every way does, through open air; `dissolve`, the one fading into the other, only where the direction asks for it; `black`, for another part of the story, or into or out of somewhere closed."},
 	"glide": {"type": "seconds", "max": 20.0, "default": 2.5,
@@ -68,6 +72,7 @@ const WAY := {"type": "record", "fields": {
 const SCHEMA := {"type": "record", "blurb": "The ways the cameras go through this world, for what is not seen from over it.",
 	"fields": {
 	"only": {"type": "toggle", "default": false, "blurb": "Whether the world is seen by these alone, the Camera card's own cameras left out: for a place with no outside."},
+	"unbroken": {"type": "toggle", "default": false, "blurb": "Whether the camera flies every hand-over, however hurried, never dissolving one way into the next: one continuous shot."},
 	"ways": {"type": "list", "required": true, "of": WAY,
 		"blurb": "Each way through it, each a turn of the show."}}}
 
@@ -121,9 +126,14 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 		var line := _line(w, forms, ground, streets)
 		if line.size() < 2:
 			continue
-		var e := {"sort": "pass", "line": line}
-		for k: String in ["from", "transition", "glide", "ahead", "lens", "miniature"]:
+		var e := {"sort": "pass", "line": line, "unbroken": bool(d["unbroken"])}
+		for k: String in ["from", "transition", "glide", "ahead", "lens", "miniature", "follows"]:
 			e[k] = w[k]
+		if not (w["rolls"] as Array).is_empty():
+			var rolls := PackedFloat32Array()
+			for r: Variant in w["rolls"]:
+				rolls.append(deg_to_rad(float(r)))
+			e["rolls"] = rolls
 		if (w["look"] as Array).size() == 3:
 			e["look"] = _place(w["look"], ground)
 		if (w["looks"] as Array).size() > 1:
@@ -287,7 +297,22 @@ static func shot(gone: float, entry: Dictionary) -> EyeShot:
 		at = _revealing(eye, at, entry["reveals"], float(entry["lens"]), gone)
 	if at.distance_to(eye) < 1e-4:
 		at = eye + Vector3.FORWARD
-	return EyeShot.of(eye, at, float(entry["lens"]), float(entry["miniature"]))
+	var s := EyeShot.of(eye, at, float(entry["lens"]), float(entry["miniature"]))
+	s.roll = rolled(entry.get("rolls", PackedFloat32Array()), gone)
+	return s
+
+
+## How far a way of rolls [param rolls] (radians) has its frame turned [param gone] (0 to 1) of the way along it: one held,
+## several turned through in order, each stretch eased.
+static func rolled(rolls: PackedFloat32Array, gone: float) -> float:
+	if rolls.is_empty():
+		return 0.0
+	if rolls.size() == 1:
+		return rolls[0]
+	var x := clampf(gone, 0.0, 1.0) * float(rolls.size() - 1)
+	var i := mini(int(x), rolls.size() - 2)
+	var u := x - float(i)
+	return lerpf(rolls[i], rolls[i + 1], u * u * (3.0 - 2.0 * u))
 
 
 # What the eye at `eye` looks at `gone` into its turn, turning from `at` toward `place` from REVEAL before its end till HELD

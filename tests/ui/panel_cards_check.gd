@@ -113,7 +113,8 @@ func _brings(name: String, panel: SidePanel) -> void:
 		if look is FacetList:
 			for key: String in ["tonemap", "subtitles", "drawn"]:
 				(look as FacetList).add(key)
-	# (every card come and open first, 5 s at most: a press while they open aims at where the last one lies before they have grown)
+	# (every card come and open first, 5 s at most: a press while they open aims at where the last one lies before they have
+	# grown)
 	var come := Time.get_ticks_msec() + 5000
 	while Time.get_ticks_msec() < come and not panel._deck.settled():
 		await get_tree().process_frame

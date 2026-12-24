@@ -1287,6 +1287,8 @@ func _under_rows(i: int, row: Dictionary) -> VBoxContainer:
 	var level := SchemaForm.bound(UNDER_ROWS, func(_k: String) -> Variant: return (songs()[i] as Dictionary).get("level"),
 		func(_k: String, v: Variant) -> void:
 			songs()[i]["level"] = v
+			if _made_songs != null:
+				_made_songs.level_set(songs()[i] as Dictionary)
 			_changed(false))
 	box.add_child(level)
 	row["into"] = start_at

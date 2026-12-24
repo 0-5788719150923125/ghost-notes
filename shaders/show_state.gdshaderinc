@@ -8,6 +8,7 @@
 //   4: how far each of four bells has swung (rad)
 //   5: how far the sun's own slant carries a shadow for each meter of height (x, z), how far off its shadow maps reach (m)
 //   6: how much light the sun gives beside what the sky does (rgb)
+//   7: where what stands gives way (x, z in the world, m), how far round (m), how far it has given way (0 to 1; 0 nowhere)
 #include "res://shaders/climes.gdshaderinc"
 
 uniform sampler2D show_state : filter_nearest, repeat_disable, hint_default_black;

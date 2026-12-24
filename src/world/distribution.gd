@@ -264,6 +264,9 @@ const SCHEMA := {"type": "record", "fields": {
 		"climes": Climes.SCHEMA,
 		"forms": RoundForm.SCHEMA,
 		"passes": Passes.SCHEMA,
+		"moves": WorldMoves.SCHEMA,
+		"line": Conveyed.SCHEMA,
+		"vignettes": Vignettes.SCHEMA,
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}},
 	"through": {"type": "data",
 		"blurb": "Another world, seen through the back of this one's ribbon: a file of distributions of its own (its rows, colors, courses, world and what it is seen under), level or on a ribbon of its own, and the `eye` that stands in it."},
@@ -330,6 +333,9 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 		forms.append(String(f["key"]))
 	out.append_array(RoundForm.problems(world.get("forms"), "world.forms"))
 	out.append_array(Passes.problems(world.get("passes"), forms, "world.passes"))
+	out.append_array(WorldMoves.problems(world.get("moves"), "world.moves"))
+	out.append_array(Conveyed.problems(world.get("line"), "world.line"))
+	out.append_array(Vignettes.problems(world.get("vignettes"), "world.vignettes"))
 	for i in rows.size():
 		var row: Dictionary = rows[i]
 		var at := "distributions[%d] (%s)" % [i, String(row["key"])]

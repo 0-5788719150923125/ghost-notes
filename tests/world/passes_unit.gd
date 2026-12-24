@@ -12,7 +12,11 @@ extends "res://tests/unit_ok_case.gd"
 ##   [constant Passes.EDGE] of its half, and quicker early in the turn than late, all the way round with [constant Passes.HELD] of
 ##   its way left; before its last stretch it does not turn (control: without `reveals` it ends on what it looked at);
 ## - what `faces` one of them has its front to where that camera is then, its law's `turn` from there (control: the same row
-##   facing none keeps the layout's way), and one naming no way with a path is refused.
+##   facing none keeps the layout's way), and one naming no way with a path is refused;
+## - with `rolls` its frame turns over through them in order, upside down at 180 with its up pointing down, half way at the middle
+##   of a turn (control: with none it is level), and a shot turned over keeps its roll when a portrait frame reframes it and when
+##   it is blended toward another, going through every angle between;
+## - `unbroken` passes hand every way a camera flies that is kept however hurried (control: by default none is).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=passes_unit`)
 
@@ -43,7 +47,33 @@ func _init() -> void:
 	_turns()
 	_reveals()
 	_faced()
+	_rolls()
+	_unbroken()
 	quit(0 if _fails == 0 else 1)
+
+
+func _unbroken() -> void:
+	var kept: Dictionary = Passes.of({"unbroken": true, "ways": [GOOD, GOOD.merged({"key": "two"}, true)]}, [])
+	_ok((kept["list"] as Array).all(func(e: Dictionary) -> bool: return bool(e["unbroken"])), "every way of unbroken passes is kept")
+	var taken := CirclingPart.taken_of((kept["list"] as Array)[0], 0, 1, AABB(Vector3(-10, 0, -10), Vector3(20, 5, 20)), [])
+	_ok(taken.unbroken, "...and its camera keeps its flight however hurried")
+	var plain: Dictionary = Passes.of({"ways": [GOOD]}, [])
+	_ok(not bool((plain["list"] as Array)[0]["unbroken"]), "CONTROL: by default none is")
+
+
+func _rolls() -> void:
+	var over: Dictionary = Passes.of({"ways": [GOOD.merged({"rolls": [0, 180]}, true)]}, [])["list"][0]
+	var level: Dictionary = Passes.of({"ways": [GOOD]}, [])["list"][0]
+	var end := Passes.shot(1.0, over)
+	_ok(is_equal_approx(end.roll, PI) and end.transform().basis.y.dot(Vector3.UP) < -0.99,
+		"turned over at its end, its up pointing down: %s" % end.transform().basis.y)
+	_ok(is_equal_approx(Passes.shot(0.5, over).roll, PI * 0.5), "half way over at the middle of its turn")
+	_ok(is_zero_approx(Passes.shot(1.0, level).roll) and Passes.shot(1.0, level).transform().basis.y.dot(Vector3.UP) > 0.5,
+		"CONTROL: with no rolls it is level")
+	_ok(is_equal_approx(end.kept_top(9.0 / 16.0).roll, PI), "a portrait frame keeps its roll")
+	var mid := Passes.shot(1.0, level).toward(end, 0.5, Vector3.ZERO)
+	_ok(is_equal_approx(mid.roll, PI * 0.5) and mid.transform().basis.is_conformal(),
+		"blended toward one turned over, half way round: %.2f" % mid.roll)
 
 
 func _turns() -> void:
