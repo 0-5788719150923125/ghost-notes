@@ -16,6 +16,9 @@ class_name CityLights
 ## for seeing it from afar, and are gone by the time its own can be told apart ([constant OWN_SEEN]). A street's beams each run
 ## its own way at its own pace, drawn by the episode's number.
 ##
+## A ROW THAT FAILS ([constant FAILING], its `flickers`) is a tube going bad: all of it dips at once, in spells, and the light it
+## throws ([RowLights]) with it. The card's Flicker leaves it alone.
+##
 ## Use: [method laid] once what stands is put (its root, its streets, the episode's number), [method lit] when the environment
 ## changes, [method tick] each frame with show time.
 ##
@@ -32,11 +35,19 @@ const ROOM_GLOW := 1.3
 ## How high over its street a beam runs (m), and how thick it is (m).
 const BEAM_LIFT := 0.004
 const BEAM_THICK := 0.0025
+## A row's `flickers`.
+const FAILING := {"type": "record", "blurb": "For a light going bad, a neon tube, a bulb: it stutters in spells and is steady between, all its copies at once, the `light` it throws with it. One row to each tube that has a mind of its own.", "fields": {
+	"often": {"type": "fraction", "default": 0.4, "blurb": "How much of the time it is in a spell."},
+	"depth": {"type": "fraction", "default": 0.9, "blurb": "How far it dips: 1 goes out."},
+	"rate": {"type": "hertz", "min": 0.5, "default": 9.0, "blurb": "How fast it stutters in one (a second)."}}}
+## How long a spell lasts (s).
+const SPELL := 1.7
 ## The beams' colors where the card sets none: each its own by its number.
 const NEON := [Color(0.16, 0.9, 1.0), Color(1.0, 0.2, 0.75), Color(0.55, 0.35, 1.0), Color(1.0, 0.6, 0.15)]
 
 var _members: Array = []          # [{mats: Array[ShaderMaterial], names: PackedStringArray, own, lamp, building}]
 var _streets: Array = []          # [{points: PackedVector3Array, along: PackedFloat32Array (m from its start), length}]
+var _failing: Array = []          # [{mats, lights: {OmniLight3D: its energy}, says: Vector3 (often, depth, rate), salt, share}]
 var _beams: MultiMeshInstance3D = null
 var _seed := 0
 var _values := {}                 # the card's City lights as they stand ({} none)
@@ -48,22 +59,33 @@ var _values := {}                 # the card's City lights as they stand ({} non
 func laid(root: Node3D, streets: Array, seed: int) -> void:
 	_members.clear()
 	_streets.clear()
+	_failing.clear()
 	_seed = seed
 	if root == null:
 		return
 	for node: Node in root.get_children():
+		var fails: Dictionary = {}
+		if node.has_meta("flickers"):
+			var says: Vector4 = node.get_meta("flickers")
+			fails = {"mats": [], "lights": {}, "says": Vector3(says.x, says.y, says.z), "salt": int(says.w), "share": 1.0}
+			for l: Node in node.get_children():
+				if l is OmniLight3D:
+					fails["lights"][l] = (l as OmniLight3D).light_energy
+			_failing.append(fails)
 		if not node.has_meta("member"):
 			continue
 		var mats := mats_of(node)
+		if not fails.is_empty():
+			fails["mats"] = mats
 		var names := PackedStringArray([String(node.get_meta("member")), String(node.get_meta("name", ""))])
-		var lamp := float(node.get_meta("glow", 0.0)) >= LAMP
-		_members.append({"mats": mats, "names": names, "lamp": lamp,
+		var lamp := float(node.get_meta("glow", 0.0)) >= LAMP and fails.is_empty()
+		_members.append({"mats": mats, "names": names, "lamp": lamp, "fails": fails,
 			"own": mats.any(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter("window") == true),
 			"building": not lamp and int(node.get_meta("copies", 0)) >= MANY and bool(node.get_meta("windows", true))})
 	for line: Variant in streets:
 		var pts: PackedVector3Array = line if line is PackedVector3Array else PackedVector3Array()
 		# (no light runs down a lane that winds)
-		if pts.size() < 2 or CirclingPart.winding(pts):
+		if pts.size() < 2 or Geo.winds(pts):
 			continue
 		var along := PackedFloat32Array([0.0])
 		for i in range(1, pts.size()):
@@ -114,6 +136,8 @@ func lit(city: Dictionary, lights: Dictionary) -> void:
 			if lights.has(n):
 				share = float(lights[n])
 				break
+		if not (m["fails"] as Dictionary).is_empty():
+			m["fails"]["share"] = share
 		var windows := Vector4.ZERO
 		if bool(m["building"]) and not city.is_empty():
 			windows = Vector4(float(city["windows"]), float(city["floor"]) * 0.01, float(city["width"]) * 0.01,
@@ -146,12 +170,37 @@ func tick(t: float) -> void:
 		if bool(m["lamp"]):
 			for mat: ShaderMaterial in m["mats"]:
 				mat.set_shader_parameter("copy_flicker", flicker)
+	for f: Dictionary in _failing:
+		var on := failing(t, f["says"], int(f["salt"]))
+		for mat: ShaderMaterial in f["mats"]:
+			mat.set_shader_parameter("copy_glow", float(f["share"]) * on)
+		for l: OmniLight3D in f["lights"]:
+			l.light_energy = float(f["lights"][l]) * on
 	if _beams == null or not is_instance_valid(_beams) or _beams.multimesh.instance_count == 0:
 		return
 	var speed := float(_values.get("speed", 30.0)) * 0.01
 	var length := float(_values.get("length", 12.0)) * 0.01
 	for i in _beams.multimesh.instance_count:
 		_beams.multimesh.set_instance_transform(i, beam_at(i, t, speed, length))
+
+
+## Tells [param node] (a row's copies, or the lights they throw) that row [param row] fails, for [method laid]; nothing where it
+## does not.
+static func tell(node: Node, row: Dictionary) -> void:
+	if node == null or not row.get("flickers") is Dictionary:
+		return
+	var d: Dictionary = Schema.filled(row["flickers"], FAILING)
+	node.set_meta("flickers", Vector4(float(d["often"]), float(d["depth"]), float(d["rate"]),
+		float(absi(hash(String(row.get("key", "")))) % 65521)))
+
+
+## How brightly a failing light burns at show time [param t], 0 to 1, as [param says] (how often, how deep, how fast), one of
+## its own by [param salt].
+static func failing(t: float, says: Vector3, salt: int) -> float:
+	var spell := floori(t / SPELL)
+	if float(absi(hash([salt, spell, "spell"])) % 1000) >= says.x * 1000.0:
+		return 1.0
+	return 1.0 - says.y if absi(hash([salt, floori(t * says.z), "dip"])) % 2 == 0 else 1.0
 
 
 ## Beam [param i]'s place at show time [param t] running at [param speed] (m/s, its own a little faster or slower), [param length]

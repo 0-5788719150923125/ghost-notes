@@ -27,7 +27,7 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	var block := String(setting("block"))
 	if not (changed.has(block) or changed.has("source") or changed.has("start_words") or changed.has("start_index")):
 		return
-	var spread := DataPath.record(DataPath.record(EpisodePlan.handed(doc, block).get("plan")).get("spread"))
+	var spread := DataPath.record(DataPath.record(DataPath.record(doc.get(block)).get("plan")).get("spread"))
 	var beats: Variant = spread.get("positions")
 	_places = StoryPlaces.of(beats as Array) if beats is Array else PackedInt32Array()
 	_heard = null
@@ -64,7 +64,7 @@ func _tell_story() -> void:
 
 ## Which episode is playing, and where: its folder, its show and number, and the show's own moment now - {} where none is.
 func episode_report() -> Dictionary:
-	var told := EpisodePlan.handed(format.document, String(setting("block")))
+	var told := DataPath.record(format.document.get(String(setting("block"))))
 	if String(told.get("dir", "")).is_empty():
 		return {}
 	return {"dir": String(told["dir"]), "show": String(told.get("show", "")), "seed": int(told.get("seed", 0)),

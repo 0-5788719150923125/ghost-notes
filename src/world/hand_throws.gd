@@ -122,7 +122,7 @@ func file_of(kind: int) -> String:
 
 
 func solid_of(kind: int) -> PropPart:
-	return CutSolid.of_file(file_of(kind))
+	return PropMakes.solid_of(file_of(kind))
 
 
 ## How long from when a throw is reached until it leaves the hand.

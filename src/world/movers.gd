@@ -260,7 +260,7 @@ static func drawn(faces: Dictionary, box: AABB, copies: InstancedProps.Copies, m
 	mm.use_custom_data = true
 	mm.use_colors = not asked.is_empty()
 	mm.mesh = gait.fewer(clampi(FACES_ALL / copies.count(), WALKER_LEAST, FACES_MOST)) if gait != null \
-		else TieredProps.reduced(TieredProps.joined(shifted), clampi(FACES_ALL / copies.count(), TieredProps.PLAIN_MOST,
+		else Thinned.of(TieredProps.joined(shifted), clampi(FACES_ALL / copies.count(), TieredProps.PLAIN_MOST,
 		FACES_MOST))
 	mm.instance_count = here.count()
 	mm.buffer = TieredProps.buffer(here, asked)

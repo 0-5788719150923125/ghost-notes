@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## figure_face_unit - what moves on a 3D figure's face ([FigureFace]): its shapes, its lids, its jaw and where its eyes look, on a
 ## face written here.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=figure_face_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=figure_face_unit`)
 ##
 ## - A SIDED SHAPE IS TWO: `sides` makes `NameLeft` as written and `NameRight` mirrored across x; `mirror` makes one shape that
 ##   moves both sides (CONTROL: a shape with neither stays one, on one side).
@@ -18,6 +18,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A MOUTH SAYS ITS WORDS ([method FigureFace.phones_of], [method FigureFace.spoken]): timed at an even pace with a pause at a
 ##   comma; an M shuts the lips and an A opens the jaw; speaking, the mouth is the speech's and the brows the face's own, its
 ##   own smile back once the words end (CONTROL: saying nothing leaves the face as it is).
+##
+## Group: figures
 
 const FACE := {"jaw": {"open": 20.0}, "lids": {"open": 0.25},
 	"shapes": {"mouthSmile": {"sides": true, "moves": [{"at": [2, 150, 9], "r": 2, "move": [0.5, 0.6, 0]}]},

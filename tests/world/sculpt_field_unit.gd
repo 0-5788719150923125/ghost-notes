@@ -4,11 +4,13 @@ extends "res://tests/unit_ok_case.gd"
 ## field is the field of every stroke: on the form head's strokes (data/figures/forms/head.json at its defaults), at points
 ## round its surface in every block the mesher reads.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=sculpt_field_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=sculpt_field_unit`)
 ##
 ## - THE SAME FIELD: at every point, the field from the strokes near its block equals the field from all of them within a
 ##   thousandth of a millimeter. CONTROL: each stroke kept only as far as its own blend reaches (a stroke read inside a later
 ##   stroke's wider blend is left out) misses by a tenth of a millimeter and more.
+##
+## Group: figures
 
 
 func _initialize() -> void:

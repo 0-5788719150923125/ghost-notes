@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## sculpt_lifts_unit - what a sculpt can say past strokes and balls ([method Props._field_of], [method Props._carved]): a ball
 ## turned, a part cut finer than its thinnest stroke asks, and its points slid onto its field.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=sculpt_lifts_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=sculpt_lifts_unit`)
 ##
 ## - A BALL TURNED lies along its turn: a point 7 cm along x from an oval 16 cm wide is inside it, and turned 90 degrees about z
 ##   it is outside and a point 7 cm up is inside (CONTROL: unturned, the point up is outside). Mirrored from the left, its turn is
@@ -12,6 +12,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   a `fine` coarser than its own cut changes nothing).
 ## - ITS POINTS LIE ON THE FIELD: a sphere's meshed points are within a twentieth of a cell of its radius; points set 1% off it
 ##   come back onto it when slid (CONTROL: before sliding they are off by a fifth of a cell and more).
+##
+## Group: figures
 
 
 func _initialize() -> void:

@@ -77,6 +77,11 @@ const SETTINGS := {
 	"fog": {"label": "Fog detail",
 		"blurb": "The grid the volumetric fog and its light shafts are worked out on. Finer is smoother, and costs as a cube.",
 		"options": [[64, "Normal"], [96, "Fine"], [128, "Finest"]], "live": 64, "export": 128},
+	"detail": {"label": "Far detail",
+		"blurb": "How soon the many things of a wide place are drawn more simply as they stand farther off. Automatic draws all of it, and less only while this machine cannot keep up. What a shot is of stays whole at any of them, and a video always has all of it.",
+		"options": [[-1, "Automatic"], [0, "All of it"], [1, "A little less"], [2, "Less"], [3, "Least"]], "only": "live",
+			"live": -1,
+			"other": "all of it"},
 	"bounce": {"label": "Bounce light",
 		"blurb": "CHANGES THE LOOK, so it is one choice for the viewer and the export: light falling on the cloth and the things bounces onto what is near them (screen-space indirect light) - a candle's pool on a red cloth tints the brass bowl over it. Only what is on screen bounces. Its quality is Ambient occlusion's.",
 		"options": [[false, "Off"], [true, "On"]], "shared": true, "default": false},
@@ -386,6 +391,12 @@ static func measure(on: bool, who := "panel") -> void:
 	var st := stage()
 	if st != null:
 		RenderingServer.viewport_set_measure_render_time(st.get_viewport_rid(), not _measuring.is_empty())
+
+
+## ...and what drawing it takes of the processor (ms), -1 with no stage here.
+static func stage_cpu_ms() -> float:
+	var st := stage()
+	return RenderingServer.viewport_get_measured_render_time_cpu(st.get_viewport_rid()) if st != null else -1.0
 
 
 static func stage_ms() -> float:

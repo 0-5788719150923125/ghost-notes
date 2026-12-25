@@ -46,9 +46,9 @@ project:
   `src/motion/cameras.gd`, a city's camera ways `src/world/passes.gd`; a city's props and places
   `src/world/distributed_part.gd` and `data/`; cards `src/ui/` and the card's component in `src/`; sounds
   `src/music/`, `src/audio/`; voices `src/voice/`, `src/reading/`; what agents are told `rules/`.
-- After a GDScript edit, at once: `nice -n 19 godot --headless --path . --log-file <scratch>/c.log --script
-  tests/compile_check.gd` (the person runs the app from this tree: never leave a file broken). Then the narrowest tests:
-  `scripts/check.sh --only "$(python3 scripts/tests_for.py --names --most 5 PATH)"`. Never the whole suite.
+- After a GDScript edit, at once: `scripts/check_scripts.sh --callers PATH` (the person runs the app from this tree: never
+  leave a file broken), then its units, `python3 scripts/warm.py --for PATH`, seconds. Once the work is done, the tests that
+  cover it: `scripts/check.sh --only "$(python3 scripts/tests_for.py --names PATH)"`. Never the whole suite.
 - Every godot you run takes `nice -n 19`, `--log-file` in a scratch folder, `--audio-driver Dummy`, and
   `scripts/no_dialogs` first on PATH. Pictures only through `GHOST_PROBE_GPU=1 tests/run_boot_probe.sh` or
   `xvfb-run`, never a window on the person's desktop, and small.

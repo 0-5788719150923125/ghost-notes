@@ -137,7 +137,7 @@ func said(feed: EpisodeFeed) -> String:
 			return "%s %s" % [String(job.get("who", "writer")), Asking.jobs().activity(String(job["id"]))]
 		"failed":
 			return String(_errors[feed.folder()])
-	if feed.words().is_empty():
+	if feed.about().is_empty():
 		return waits
 	if not made(feed).is_empty():
 		return ("made from the words before they were written again - ⟳ makes it again, and so does %s" % feed.made_by()) \
@@ -153,7 +153,7 @@ func busy(feed: EpisodeFeed) -> bool:
 ## Generate: made unless it is made already, from the episode's words, so not before they are written. True when it is
 ## made, being made or started; false while the words are not written.
 func generate(feed: EpisodeFeed) -> bool:
-	if feed == null or feed.words().is_empty():
+	if feed == null or feed.about().is_empty():
 		return false
 	if wanted() and not busy(feed) and owed(feed):
 		_errors.erase(feed.folder())
@@ -165,7 +165,7 @@ func generate(feed: EpisodeFeed) -> bool:
 ## ⟳: made again now. What was made stays until the new one lands, and a run that fails leaves it. False while the
 ## episode's words are not written.
 func redo(feed: EpisodeFeed) -> bool:
-	if feed == null or feed.words().is_empty():
+	if feed == null or feed.about().is_empty():
 		return false
 	stop(feed)
 	_errors.erase(feed.folder())

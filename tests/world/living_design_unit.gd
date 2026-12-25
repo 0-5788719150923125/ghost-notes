@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## A living figure redrawn for one episode (src/world/living_design.gd, living_figures.gd, distribution.gd): a unit of
-## tests/world/world_units_check.gd (`-- --only=living_design_unit`)
+## tests/world/cities_units_check.gd (`-- --only=living_design_unit`)
 ##
 ## - every figure there is reads back from its own text as it is, and goes on knowing what it does.
 ## - what cannot be a figure is said and not kept (the controls: broken JSON, a missing joint, a pose nobody made, an act its row
@@ -9,6 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - redrawn, it plays its row alone, under a name of its own that is the same for the same figure; a row not tuned, and the
 ##   figure's file, are as they were (the control).
 ## - by itself it acts on the spot: posed at two moments it stands differently, in its own place.
+##
+## Group: cities
 
 
 func _init() -> void:

@@ -2,16 +2,16 @@ extends RefCounted
 class_name CritterBody
 
 ## CritterBody - a small creature of the ground, a small agent's maker ([constant SmallAgent.MAKERS]): a body, a head with its
-## ears or feelers and its eyes, legs (four, six), and a tail or a shell where its kind's file has one ([constant PROPORTIONS],
-## data/small_agents/). Built once for each set of numbers and shared. [GroundLife] places many of it about the land, and its
-## shader (shaders/ground_life.gdshader, which says what a vertex carries) moves it.
+## ears or feelers and its eyes, legs (none, four, six, eight), hairs to swim by, and a tail or a shell where its kind's file has
+## one ([constant PROPORTIONS], data/small_agents/). Built once for each set of numbers and shared. [GroundLife] places many of it
+## about the land, and its shader (shaders/ground_life.gdshader, which says what a vertex carries) moves it.
 ##
 ## Its feet are at 0, its nose toward +z, in its own lengths.
 ##
 ## Test: tests/world/flock_unit.gd, tests/world/small_life_check.gd (drawn).
 
 enum Slot { BACK, OTHER, EYE, LIMB }
-enum Part { BODY, HEAD, FORE, HIND, TAIL }
+enum Part { BODY, HEAD, FORE, HIND, TAIL, HAIR }
 const SCALE := 8.0
 const SHADER := preload("res://shaders/ground_life.gdshader")
 ## The cells round the camera it is put in: how many to a side, and how wide one is (cm).
@@ -34,7 +34,14 @@ const PROPORTIONS := {"type": "record", "required": true, "blurb": "The creature
 	"hips": {"type": "vec2", "required": true, "blurb": "Where it bends to sit up: forward and up."},
 	"bounds": {"type": "fraction", "required": true, "blurb": "1 goes by bounds, 0 walks."},
 	"sits": {"type": "fraction", "required": true, "blurb": "How many of its stops it sits up in."},
-	"stride": {"type": "number", "required": true, "blurb": "How far a step takes it."}}}
+	"stride": {"type": "number", "required": true, "blurb": "How far a step takes it."},
+	"cells": {"type": "count", "default": 16, "blurb": "How many places to a side round the camera one may live in, as far as it is seen: more, and more of them are in sight at once."},
+	"tufts": {"type": "count", "default": 150, "blurb": "How many tufts stand off its tail."},
+	"lash": {"type": "number", "default": 0.0, "blurb": "How far its tail whips from side to side: a swimmer's."},
+	"glassy": {"type": "fraction", "default": 0.0,
+		"blurb": "1 a drop of jelly with the light through it, as under a microscope."},
+	"hairs": {"type": "list", "default": [], "of": {"type": "number"},
+		"blurb": "The hairs it swims by, beating in waves: how many round it, how many along it, how long."}}}
 
 static var _meshes := {}
 static var _lock := Mutex.new()
@@ -49,7 +56,7 @@ var _r := RandomNumberGenerator.new()
 
 ## What is drawn of them: `[mesh, how many cells to a side]`.
 static func drawn(values: Dictionary, proportions: Dictionary) -> Array:
-	return [[mesh(values, proportions), int(CELLS[0])]]
+	return [[mesh(values, proportions), int(proportions.get("cells", CELLS[0]))]]
 
 
 static func mesh(values: Dictionary, proportions: Dictionary) -> ArrayMesh:
@@ -91,6 +98,8 @@ static func paint(mat: ShaderMaterial, values: Dictionary, proportions: Dictiona
 	mat.set_shader_parameter("bounds_by", float(proportions["bounds"]))
 	mat.set_shader_parameter("sits", float(proportions["sits"]))
 	mat.set_shader_parameter("stride", float(proportions["stride"]))
+	mat.set_shader_parameter("glassy", float(proportions.get("glassy", 0.0)))
+	mat.set_shader_parameter("lash", float(proportions.get("lash", 0.0)))
 	mat.set_shader_parameter("gloss", 0.0 if (proportions["shell"] as Array).is_empty() else 1.0)
 
 
@@ -165,7 +174,24 @@ func _build(p: Dictionary, girth: float, tail_size: float) -> void:
 				Vector2(phase, 1.0), Slot.LIMB if shelled else body, part, 5)
 	var tail: Array = p["tail"]
 	if not tail.is_empty():
-		_tail(tail, tail_size, sides)
+		_tail(tail, tail_size, sides, int(p.get("tufts", 150)))
+	var hairs: Array = p.get("hairs", [])
+	if hairs.size() == 3:
+		_hairs(p["body"], girth, int(hairs[0]), int(hairs[1]), float(hairs[2]))
+
+
+## Hairs standing off the body [param rows] ([method _loft]): [param round] of them round it at each of [param along] places.
+func _hairs(rows: Array, girth: float, round: int, along: int, long: float) -> void:
+	for j in along:
+		var u := (float(j) + 0.5) / along
+		var r := _row(rows, u * (rows.size() - 1))
+		for k in round:
+			var a := TAU * (float(k) + 0.5 * (j % 2)) / round
+			var out := Vector3(cos(a), sin(a), 0.0)
+			var foot := Vector3(out.x * r.y * girth, r.w + out.y * r.z * girth, r.x)
+			var side := Vector3(-out.y, out.x, 0.0) * long * 0.06
+			for q: Array in [[foot - side, 0.0], [foot + side, 0.0], [foot + out * long, 1.0]]:
+				_point(q[0], out, Vector2(u, a / TAU), Vector2(u * 26.0, float(q[1])), Slot.BACK, Part.HAIR, 1.3)
 
 
 ## A round shape through [param rows] (forward, half width, half height, how high), its underside in [param under].
@@ -217,7 +243,7 @@ func _limb(a: Vector3, b: Vector3, ra: float, rb: float, on_a: Vector2, on_b: Ve
 
 
 ## A tail bent up over its back, its hair standing off it.
-func _tail(rows: Array, big: float, sides: int) -> void:
+func _tail(rows: Array, big: float, sides: int, tufts: int) -> void:
 	const CUT := 4
 	var n := (rows.size() - 1) * CUT
 	var root := _row(rows, 0.0)
@@ -240,7 +266,7 @@ func _tail(rows: Array, big: float, sides: int) -> void:
 				var d := Vector3.RIGHT * cos(a) * wide[i].x + faces[i] * sin(a) * wide[i].y
 				_point(at[i] + d * 0.7, d.normalized(), Vector2(float(i) / float(n), float(c.y) / float(sides)),
 					Vector2(float(i) / float(n), 0.0), Slot.BACK, Part.TAIL, 0.8)
-	for h in 150:
+	for h in tufts:
 		var i := _r.randi_range(1, n - 1)
 		var a := _r.randf() * TAU
 		var d := Vector3.RIGHT * cos(a) * wide[i].x + faces[i] * sin(a) * wide[i].y

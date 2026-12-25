@@ -659,7 +659,8 @@ func _card() -> bool:
 	_ok(cap
 		== {"upload": false, "targets": ["youtube"], "title": "%title%: %episode%", "privacy": "private", "category": "22",
 		"playlist": "",
-		"playlist_title": "", "channel": "", "channel_name": "", "client": "", "write_tags": false, "description": "",
+		"playlist_title": "", "channel": "", "channel_name": "", "client": "", "write_tags": false, "write_description": true,
+			"description": "",
 		"management_policy": "none",
 		"thumbnail": "youtube", "thumbnail_match": true,
 		"tiktok_mode": "draft", "tiktok_privacy": "", "tiktok_comments": false, "tiktok_duet": false, "tiktok_stitch": false,
@@ -683,7 +684,7 @@ func _card() -> bool:
 		"category": "27",
 		"management_policy": "unlist_others",
 		"playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x", "client": "a1b2c3d4e5f6",
-			"write_tags": true,
+			"write_tags": true, "write_description": false,
 		"description": "Line one.\n\nLine two.", "thumbnail": "painted", "thumbnail_match": false,
 		"tiktok_mode": "post", "tiktok_privacy": "SELF_ONLY", "tiktok_comments": true, "tiktok_duet": false,
 			"tiktok_stitch": true,
@@ -978,7 +979,8 @@ func _profile() -> bool:
 	card.set("exporter", ex)
 	var block := {"upload": true, "targets": ["youtube", "tiktok"], "title": "%title%", "privacy": "unlisted", "category": "27",
 		"management_policy": "none", "playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x",
-		"client": "", "write_tags": false, "description": "Words.", "thumbnail": "youtube", "thumbnail_match": true,
+		"client": "", "write_tags": false, "write_description": true, "description": "Words.", "thumbnail": "youtube",
+			"thumbnail_match": true,
 		"tiktok_mode": "draft",
 		"tiktok_privacy": "", "tiktok_comments": false, "tiktok_duet": false, "tiktok_stitch": false, "tiktok_aigc": true,
 		"tiktok_brand_own": false, "tiktok_brand_paid": false}
@@ -987,7 +989,7 @@ func _profile() -> bool:
 	var early: Dictionary = card.call("capture")
 	Library.hold_ms = 0
 	var cap: Dictionary = card.call("capture")
-	_ok(early == block and Library.is_ref(cap.get("profile")) and cap.size() == 6 and String(cap["profile"]["kept"]) == "@x",
+	_ok(early == block and Library.is_ref(cap.get("profile")) and cap.size() == 7 and String(cap["profile"]["kept"]) == "@x",
 		"its profile is kept once it holds still and named by version, the note's own fields beside it (the control: not yet "
 			+ "held still, the block is whole): %s" % str(cap))
 	_ok(Card.call("whole", cap) == block, "a block naming its profile reads back whole")
@@ -1078,7 +1080,7 @@ func _note_steps() -> bool:
 	_ok(said.contains("Gaussian splats") and not said.contains("pixel") and bent.contains("Every pixel of them is a real one"),
 		"an actor's upload says how they were made: splats for Gaussian, their own pixels bent for 2D (control)")
 	# the tags step, listed here with the note as its episode
-	var step: EpisodeStep = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[0]
+	var step: EpisodeStep = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[1]
 	var pipe: VBoxContainer = ed.call("pipeline")
 	up.call("refresh")
 	pipe.call("refresh")
@@ -1485,14 +1487,15 @@ func _panel_fields() -> bool:
 		"an export's upload describes the episode it rendered, not the one picked since")
 	_ok(not DirAccess.dir_exists_absolute(Episode.open("panel-check", 22).dir), "nothing was written for the new episode")
 	# the steps the note's other cards add: the YouTube card's tags, on the Pipeline card, neither naming the other
-	var tags_step: EpisodeStep = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[0]
+	var tags_step: EpisodeStep = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[1]
 	var pipe: VBoxContainer = ed.call("pipeline")
 	var youtube_rows: RefCounted = (ed.get("_youtube") as VBoxContainer).call("pipeline")
-	_ok(((ed.get("_youtube") as VBoxContainer).call("episode_steps") as Array).size() == 2
+	_ok(((ed.get("_youtube") as VBoxContainer).call("episode_steps") as Array).size() == 3
 		and (pipe.call("sections") as Array).has(youtube_rows),
 		"the YouTube card hands the Pipeline card its own section: the tags and the thumbnail")
 	pipe.call("refresh")
 	_ok((pipe.call("row", tags_step.get("key")) as Dictionary).is_empty(), "box clear, no tags are listed")
+	((ed.get("_youtube") as VBoxContainer).get("_write_desc") as CheckBox).button_pressed = false
 	((ed.get("_youtube") as VBoxContainer).get("_write_tags") as CheckBox).button_pressed = true
 	pipe.call("refresh")
 	var row: Dictionary = pipe.call("row", tags_step.get("key"), "Upload")
@@ -1662,7 +1665,12 @@ func _episode_tags() -> bool:
 	var names: VBoxContainer = _names({"title": "The Show", "episode": "The Tower Falls"})
 	card.call("name_from", names)
 	card.call("apply", {"upload": true})
-	var mine: EpisodeStep = card.call("episode_steps")[0] if (card.call("episode_steps") as Array).size() == 2 else null
+	var steps: Array = card.call("episode_steps")
+	var mine: EpisodeStep = steps[1] if steps.size() == 3 else null
+	_ok(steps.size() == 3 and (steps[0] as EpisodeStep).call("wanted"),
+		"an episode's own description is written unless it is unticked")
+	(card.get("_write_desc") as CheckBox).button_pressed = false
+	_ok(not (steps[0] as EpisodeStep).call("wanted"), "...and not where it is")
 	_ok(mine != null and not mine.call("wanted") and not card.call("capture")["write_tags"],
 		"the card offers its step, not wanted while the box is clear")
 	var base := {"tags": ["the note's"]}
@@ -1744,7 +1752,7 @@ func _thumbnails() -> bool:
 	root.get_node("Director").call("unpin_format", shown)
 	# painted, asked of the episode's folder
 	card.call("_select", card.get("_thumbnail"), "painted")
-	var step: EpisodeStep = card.call("episode_steps")[1]
+	var step: EpisodeStep = card.call("episode_steps")[2]
 	_ok(step.call("wanted") and step.get("key") == "youtube_thumbnail", "Painted: the card's thumbnail step is wanted")
 	_ok(String((card.call("meta", {"tags": [], "folder": dir}, titled) as Dictionary).get("thumbnail_why",
 		"")).contains("no thumbnail is painted")

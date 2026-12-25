@@ -3,6 +3,9 @@ class_name Geo
 
 ## Geo - small reusable polygon helpers (area, centroid, convex split, fracture, footprints).
 
+## How far off the straight between its ends a street may go before it winds (m).
+const STRAIGHT := 0.03
+
 
 static func area(poly: PackedVector2Array) -> float:
 	var a := 0.0
@@ -177,3 +180,13 @@ static func span(poly: PackedVector2Array, ax: Vector2) -> Vector2:
 		lo = minf(lo, d)
 		hi = maxf(hi, d)
 	return Vector2(lo, hi)
+
+
+## Whether [param line] (meters), seen from above, bends away from the straight between its ends.
+static func winds(line: PackedVector3Array) -> bool:
+	var a := Vector2(line[0].x, line[0].z)
+	var b := Vector2(line[line.size() - 1].x, line[line.size() - 1].z)
+	for p in line:
+		if Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b).distance_to(Vector2(p.x, p.z)) > STRAIGHT:
+			return true
+	return false

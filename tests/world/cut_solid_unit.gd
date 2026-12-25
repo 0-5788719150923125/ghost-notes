@@ -31,7 +31,7 @@ func _init() -> void:
 
 
 static func _die(n: int) -> PropPart:
-	return CutSolid.of_file("res://data/props/die_%d.prop.json" % n)
+	return PropMakes.solid_of("res://data/props/die_%d.prop.json" % n)
 
 
 func _dice() -> void:

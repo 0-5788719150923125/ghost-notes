@@ -7,6 +7,7 @@
 uniform float clock = 0.0;
 uniform float step_cm = 6.0;
 uniform float out_to = 48.0;          // how far off one is seen (cm)
+uniform float shy = 0.0;              // how near a camera may be before it goes to ground (cm)
 uniform uint salt = 1u;
 uniform float share = 0.06;           // how many cells have one
 uniform float long_cm = 1.2;          // how long it is
@@ -19,7 +20,7 @@ uniform float verge = 0.95;           // how far from a lane's edge it keeps (cm
 uniform float steep = 0.75;
 
 const float TAKES = 0.6;              // how long it is going to ground (s)
-const float LEAST_RING = 0.5;         // cm
+const float LEAST_RING = 0.5;         // cm, and never more than a share of its cell
 const float IN_LANE = 0.15;           // how far inside its edge one on a lane goes (cm)
 const float LANE_RING = 5.0;          // how far along a lane one goes from its home, at most (cm)
 
@@ -111,9 +112,13 @@ bool lived_in(ivec2 c, vec3 cam, out Home h) {
 	float e = clock / spell + pick(c, 0, 7) * 50.0;
 	int m = int(floor(e));
 	h.shown = mix(step(pick(c, m - 1, 8), out_share), step(pick(c, m, 8), out_share), smoothstep(0.0, TAKES, fract(e) * spell));
+	if (shy > 0.0) {
+		h.shown *= smoothstep(shy * (1.0 + h.own * 0.5), shy * (1.25 + h.own * 0.6), far * out_to);
+	}
 	if (h.near_by <= 0.0 || h.shown <= 0.0) {
 		return false;
 	}
+	float least = min(LEAST_RING, step_cm * 0.08);
 	if (keeps == 1) {
 		if (off_lane(h.at) > 1.5) {
 			return false;
@@ -130,11 +135,12 @@ bool lived_in(ivec2 c, vec3 cam, out Home h) {
 	if (has >= share * mix(0.7, 1.3, smoothstep(0.04, 0.3, cover_at(h.at)))) {
 		return false;
 	}
-	h.ring = min(keeps == 0 ? off_lane(h.at) - verge - long_cm * 0.6 : step_cm * 0.5, step_cm * 0.5);
-	if (h.ring > LEAST_RING && !ring_clear(h.at, h.ring + long_cm * 0.5)) {
+	// (...and none goes farther about than a few of its own lengths: what is seen from far off has wide cells)
+	h.ring = min(keeps == 0 ? off_lane(h.at) - verge - long_cm * 0.6 : step_cm * 0.5, min(step_cm * 0.5, long_cm * 5.0));
+	if (h.ring > least && !ring_clear(h.at, h.ring + long_cm * 0.5)) {
 		h.ring = ring_clear(h.at, h.ring * 0.5 + long_cm * 0.5) ? h.ring * 0.5 : 0.0;
 	}
-	return h.ring > LEAST_RING;
+	return h.ring > least;
 }
 
 bool meeting(ivec2 c, int k) {
@@ -166,7 +172,7 @@ Going going(ivec2 c, Home h, int who) {
 	vec2 was = spot(c, g.k - 1, who, gap);
 	vec2 a = spot(c, g.k, who, gap);
 	vec2 b = spot(c, g.k + 1, who, gap);
-	float far_off = max(length(b - a) * h.ring, 0.001);
+	float far_off = max(length(b - a) * h.ring, 1e-6);
 	float turning = min(clamp(long_cm / pace, 0.12, 0.8), rest * 0.3);
 	float takes = far_off / pace;
 	float t = clamp((f - turning) / takes, 0.0, 1.0);

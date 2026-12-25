@@ -3372,7 +3372,7 @@ func tick(t: float) -> void:
 		var x := _parent_world(node).affine_inverse() \
 			* ((baked as Transform3D) if baked != null else (value(ch, t) as Transform3D))
 		# (shown moved on the Props card before its set stands again, [method SetPart._preview])
-		x = SetPart.nudged(node, x)
+		x = Nudged.at(node, x)
 		if not node.transform.is_equal_approx(x):
 			stirred[-1 - ti] = true
 		node.transform = x

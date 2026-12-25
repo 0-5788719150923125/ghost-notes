@@ -3,13 +3,15 @@ extends "res://tests/unit_ok_case.gd"
 ## figure_stages_unit - a 3D figure designed in stages ([FigureTools] `stage`, data/figures/stages.json): what each stage says is
 ## read only when the designer enters it.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=figure_stages_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=figure_stages_unit`)
 ##
 ## - THE SYSTEM PROMPT NAMES THE STAGES AND HOLDS NO PROPS' LANGUAGE for a designer with tools (CONTROL: with none, it holds it
 ##   whole), and stays a fraction of its size.
 ## - THE COSTUME STAGE GIVES THE PROPS' LANGUAGE, a part at a time: it names the parts, and one read by `stage`'s `part` holds
 ##   the language's words (CONTROL: the body stage does neither); a stage that is not one is refused.
 ## - A COMPARE IN A STAGE WITH A GATE SAYS IT, and whether it is reached (CONTROL: a stage without one says none).
+##
+## Group: figures
 
 
 func _initialize() -> void:

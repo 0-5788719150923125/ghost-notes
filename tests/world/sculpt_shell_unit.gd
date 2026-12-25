@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## sculpt_shell_unit - a sculpt held as a skin off its strokes ([method Props._shell_of]), copies along a path, things kept off a
 ## body ([method Props.kept_out]) and a worn thing's `shell` parts made over the plain body ([method FigureWear.shelled]).
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=sculpt_shell_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=sculpt_shell_unit`)
 ##
 ## - A SHELL IS A SKIN: inside its thickness at the ease off the ball, outside it nearer and further (CONTROL: with no shell the
 ##   ball's middle is inside).
@@ -25,6 +25,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   from below the hips to above the knee, never bends by more than HANG_BEND between readings 2.5 mm apart - no step where a
 ##   look up its column comes in. CONTROL: hung over a body with a bump on its thigh, the same reading finds the bend the bump
 ##   makes.
+##
+## Group: figures
 
 
 ## The most a hung skirt bends between two readings, centimeters.

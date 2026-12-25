@@ -2,7 +2,7 @@ extends "res://tests/unit_ok_case.gd"
 
 ## fingers_unit: a thing in hand is never still ([Fingers], pure).
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=fingers_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=fingers_unit`)
 ##
 ## - Never still: every moment of a long hold, in the air or waiting over a place, it has moved within the last moment by as much
 ##   as can be seen. Control: the drift of [method Hands.drift] alone is called still by the same measure.
@@ -17,6 +17,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A hand kept waiting draws back: not in a short stop; all the way in a long one, and its fingers have room only while it is
 ##   all the way back. Both ends of the stop are where it stopped.
 ## - The same moment twice: looked at out of order, the same pose.
+##
+## Group: figures
 
 const FPS := 60.0
 

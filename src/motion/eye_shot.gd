@@ -19,6 +19,8 @@ var up := Vector3.UP
 ## How far its frame is turned about the way it looks (radians): PI, upside down. Kept apart from [member up], so a shot turning
 ## over goes through every angle between.
 var roll := 0.0
+## The light it carries with it ([Passes]' `lamp`), its color times how bright: black, none.
+var lamp := Color.BLACK
 ## Where its camera would be were the ground it goes over level, for a shot over a [Ribbon] (a Transform3D; null: it is where it
 ## is).
 var level: Variant = null

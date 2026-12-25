@@ -11,6 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - variants: each its warps drawn, stratified (the first variant's taper least, the last's most).
 ## - pieces laid end to end over a hill meet, top and foot, at every joint (control: the same pieces too short to meet stand
 ##   level).
+## - a row of `unit` 0 keeps its thing's proportions whichever of its lengths its law says (control: `unit` 1 leaves the others as
+##   drawn).
 ## - the same rows and seed give the same copies, another seed others.
 
 const TOWER_BOX := AABB(Vector3(-0.05, 0.0, -0.05), Vector3(0.1, 0.3, 0.1))
@@ -31,7 +33,23 @@ const CITY := {"distributions": [
 		"law": [{"name": "keep", "formula": "step(0.5, r1)"}], "shadows": false}]}
 
 
+func _in_proportion() -> void:
+	for said: Array in [[["h", "60"]], [["d", "20"]], [["w", "20"], ["h", "60"]]]:
+		var law := said.map(func(l: Array) -> Dictionary: return {"name": l[0], "formula": l[1]})
+		var row := {"key": "one", "members": [{"thing": "x"}], "layout": {"use": "one", "at": [0, 0]}, "law": law, "unit": 0.0}
+		var stood := Distribution.work([row], {"one#x#0": TOWER_BOX}, 5)
+		var by := (stood[0].copies.values()[0] as InstancedProps.Copies).xforms[0].basis.get_scale()
+		_ok(by.is_equal_approx(Vector3.ONE * 2.0), "saying %s alone, all of it is twice as large (%s)"
+			% [", ".join(said.map(func(l: Array) -> String: return l[0])), by])
+	var plain := {"key": "one", "members": [{"thing": "x"}], "layout": {"use": "one", "at": [0, 0]},
+		"law": [{"name": "h", "formula": "60"}], "unit": 1.0}
+	var left := Distribution.work([plain], {"one#x#0": TOWER_BOX}, 5)
+	_ok((left[0].copies.values()[0] as InstancedProps.Copies).xforms[0].basis.get_scale().is_equal_approx(Vector3(1, 2, 1)),
+		"control: at `unit` 1 only its height is changed")
+
+
 func _init() -> void:
+	_in_proportion()
 	_over_the_edge()
 	_afloat()
 	_bare()

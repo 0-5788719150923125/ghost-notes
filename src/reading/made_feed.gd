@@ -99,8 +99,21 @@ func seed() -> int:
 
 
 func description() -> String:
-	var own := String(described.call())
-	return own if not own.is_empty() else String(YouTube.notes_of(episode)["description"])
+	var own := YouTubeDescription.written_in(folder())
+	var shows := premise()
+	return own if not own.is_empty() else shows if not shows.is_empty() else draft()
+
+
+func premise() -> String:
+	return String(described.call()).strip_edges()
+
+
+func draft() -> String:
+	return String(YouTube.notes_of(episode)["description"])
+
+
+func hook() -> String:
+	return String(episode.fact("hooked"))
 
 
 func tags() -> PackedStringArray:
@@ -117,6 +130,27 @@ func replace_tags(tags: PackedStringArray) -> String:
 
 func words() -> String:
 	return Manuscript.unspoken(episode.script()).strip_edges()
+
+
+# (an episode nobody speaks in is what its plan says it shows, once its script is written)
+func about() -> String:
+	var said := words()
+	if not said.is_empty() or episode.script().strip_edges().is_empty():
+		return said
+	var plan: Variant = episode.read_json(episode.pipeline.listed)
+	return shown_in(plan as Dictionary) if plan is Dictionary else ""
+
+
+## What an episode planned as [param plan] shows, in order. Static and pure for the test.
+static func shown_in(plan: Dictionary) -> String:
+	var out := PackedStringArray([String(plan.get("premise", "")).strip_edges()])
+	var spread: Variant = plan.get("spread")
+	var beats: Variant = (spread as Dictionary).get("positions") if spread is Dictionary else null
+	for b: Variant in beats if beats is Array else []:
+		if b is Dictionary:
+			var d: Dictionary = b
+			out.append("- %s: %s" % [String(d.get("name", "")), String(d.get("work", d.get("asks", "")))])
+	return "\n".join(out).strip_edges()
 
 
 func take() -> String:

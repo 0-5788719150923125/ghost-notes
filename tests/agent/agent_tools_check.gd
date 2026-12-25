@@ -17,6 +17,7 @@ extends SceneTree
 ## - A REPORT: every job is offered `report` after its own tools and told of it after its instructions; a report is kept as a
 ##   feedback record from the agent ([FeedbackFile]) with the last picture it was shown, its number answered, told on the feed and
 ##   counted for its job once (CONTROL: a read-only process keeps none in the author's feedback; an empty report keeps nothing).
+## - WHAT A JOB WOULD HAVE HAD DIFFERENT: asked of one with an end (CONTROL: not of a conversation), a line in one list.
 ## - A runaway loop ends: past the most calls a job may make, a call is refused.
 ## - A call's arguments are held to the types its tool declares: a list where text is declared is refused in words and never
 ##   reaches the toolset, however deep in a list of objects; a number where text is declared is its text, and text that is a
@@ -101,8 +102,10 @@ func _run() -> void:
 		and String((res.get("serverInfo", {}) as Dictionary).get("name", "")) == "ghost",
 		"initialize did not offer tools as ghost: %s" % str(res))
 	_ok(String(res.get("instructions", "")).begins_with("Tools for the gate.\n\n")
-		and String(res.get("instructions", "")).ends_with(AgentToolset.shared("report.told")),
-		"the toolset's instructions, then the report's, were not passed on: %s" % res.get("instructions", ""))
+		and String(res.get("instructions", "")).ends_with(AgentToolset.shared("report.told") + "\n\n"
+			+ AgentToolset.shared("suggest.told")),
+		"the toolset's instructions, then the report's and what is asked as it ends, were not passed on: %s"
+			% res.get("instructions", ""))
 	_ok(String(r["text"]).contains("\"id\":1,") or String(r["text"]).contains("\"id\":1}"),
 		"the id did not come back as the integer sent: %s" % r["text"])
 	#The token as a bearer, to the bare endpoint - the way Codex sends it, from an environment variable
@@ -125,7 +128,7 @@ func _run() -> void:
 	var names: Array = []
 	for t: Variant in ((r["json"] as Dictionary).get("result", {}) as Dictionary).get("tools", []):
 		names.append(String((t as Dictionary)["name"]))
-	_ok(names == ["echo", "picture", "slow", "report"] and String((r["json"] as Dictionary)["id"]) == "a",
+	_ok(names == ["echo", "picture", "slow", "report", "suggest"] and String((r["json"] as Dictionary)["id"]) == "a",
 		"tools/list gave %s" % str(names))
 
 	# A call, its content, its log
@@ -246,6 +249,17 @@ func _run() -> void:
 		"the job's reports were not counted once")
 	_ok(AgentJobs.reports_said([1, 2]) == "2 feedback reports (#0001, #0002)", "reports are said as %s"
 		% AgentJobs.reports_said([1, 2]))
+	# WHAT IT WOULD HAVE HAD DIFFERENT: a line in one list, and no record
+	for what: String in ["place takes one thing at a time", "  "]:
+		r = await _post(path, {"jsonrpc": "2.0", "id": 15, "method": "tools/call", "params": {"name": "suggest",
+			"arguments": {"what": what}}})
+	var none: Dictionary = (r["json"] as Dictionary).get("result", {}) if r["json"] is Dictionary else {}
+	var list := FileAccess.get_file_as_string(fb.path_join(FeedbackFile.SUGGESTIONS))
+	_ok(bool(none.get("isError", false)) and list.count("place takes one thing at a time") == 1 and list.count(" calls, `") == 1
+		and not FileAccess.file_exists(fb.path_join("0002.json")), "a suggestion was not kept once, or an empty one was: %s"
+			% list)
+	_ok(not AgentTools._told_with(AgentToolset.new(), false).contains(AgentToolset.shared("suggest.told")),
+		"CONTROL: a conversation is asked after every reply")
 	FeedbackFile.feed().written.disconnect(on_written)
 	FeedbackFile.root = ""
 

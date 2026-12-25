@@ -57,7 +57,7 @@ func _init() -> void:
 	body.sway(stood, sways, {"post": 0.1})
 	var there := rig.node.transform
 	var by := Transform3D(Basis(), Vector3(0.12, 0.0, 0.0))
-	rig.node.set_meta(SetPart.NUDGED, by)
+	Nudged.by(rig.node, by)
 	body.sway(stood, sways, {"post": 0.1})
 	_ok(rig.node.transform.is_equal_approx(by * there) and there.origin.is_equal_approx(Vector3(0.2, 1.0, -0.6))
 		and not there.basis.is_equal_approx(Basis()),

@@ -39,6 +39,8 @@ instance uniform float trodden = 1.0;
 uniform sampler2D cover : filter_linear, repeat_disable;
 uniform vec4 cover_rect = vec4(0.0);
 uniform float shade_under = 0.0;
+uniform float grain = 0.0;             // how grainy it is from close by, 0 smooth
+uniform float pores = 0.0;             // how full of round holes what is cut steep is, 0 cracked as rock is
 uniform sampler2D grounds : filter_linear, repeat_disable;          // the ground people made ([Aprons]): which, and how surely
 uniform sampler2D grounds_kind : filter_nearest, repeat_disable;    // (the same picture)
 uniform vec4 grounds_rect = vec4(0.0);
@@ -131,6 +133,46 @@ float rough_of(vec2 p, float px) {
 	return (patches(a, 2.4, px, 91u) + patches(b, 1.7, px, 92u) * 0.7) * 0.55 + patches(b, 0.8, px, 93u) * 0.4
 		+ patches(a, 0.27, px, 95u) * 0.16
 		+ (px < 0.1 ? patches(b, 0.09, px, 96u) * 0.06 + patches(a, 0.035, px, 98u) * 0.022 : 0.0);
+}
+
+// ...and on down past what an eye can see, each size as rough as the one before it: those a pixel tells and no larger than the frame
+float finer(vec2 a, vec2 b, float px) {
+	float h = 0.0;
+	float size = 0.0076;
+	for (uint k = 0u; k < 6u; k++) {
+		if (px < size * 0.9 && px > size * 0.0012) {
+			h += patches((k & 1u) == 0u ? b : a, size, px, 191u + k * 2u) * size * 0.7;
+		}
+		size *= 0.38;
+	}
+	return h;
+}
+
+// How high the crumbs of grainy ground stand at `p` (cm), for its light: each size laid at an angle of its own.
+float grit_of(vec2 p, float px) {
+	vec2 a = vec2(p.x * 0.809 - p.y * 0.588, p.x * 0.588 + p.y * 0.809);
+	vec2 b = vec2(p.x * 0.342 - p.y * 0.94, p.x * 0.94 + p.y * 0.342);
+	return patches(a, 1.5, px, 181u) * 0.3 + patches(b, 0.42, px, 183u) * 0.17 + patches(a, 0.15, px, 185u) * 0.09
+		+ patches(b, 0.055, px, 187u) * 0.035 + (px < 0.02 ? patches(a, 0.02, px, 189u) * 0.012 + finer(a, b, px) : 0.0);
+}
+
+// The round holes a cut face goes through at `at` (cm), about `size` apart: how deep in one it is (0 out of all, 1 at a hole's own
+// middle), and which way out of it lies.
+vec4 holes_at(vec3 at, float size, uint salt) {
+	vec3 q = at / size;
+	ivec3 low = ivec3(floor(q - 0.5));
+	vec4 got = vec4(0.0);
+	for (int k = 0; k < 8; k++) {
+		ivec3 c = low + ivec3(k & 1, (k >> 1) & 1, k >> 2);
+		uint own = salt ^ lhash(uint(c.z) + 7u);
+		float r = 0.12 + 0.36 * lcell(c.x, c.y, own);
+		vec3 off = q - (vec3(c) + 0.5 + (vec3(lcell(c.x, c.y, own ^ 11u), lcell(c.x, c.y, own ^ 23u), lcell(c.x, c.y, own ^ 37u)) - 0.5) * 0.3);
+		float deep = 1.0 - length(off) / r;
+		if (deep > got.w && lcell(c.x, c.y, own ^ 53u) < pores) {
+			got = vec4(off / r, deep);
+		}
+	}
+	return got;
 }
 
 // A rock's beds at `at` (cm), one on another: x its bed's own number, y how closed the seam is there (0 in one). They are thick
@@ -336,7 +378,22 @@ void fragment() {
 			cut = mix(cut, cut * 0.45 + r4 * 0.2 + r5 * 0.22 + r6 * 0.13, near_by) * mix(1.0, (0.72 + 0.5 * bed.x) * mix(0.55, 1.0, bed.y), near_by);
 		}
 	}
-	c = mix(c, rock * (0.7 + 0.6 * fine) * (0.5 + 0.8 * broken) * (0.42 + 1.35 * cut), crag);
+	vec3 face = rock * (0.7 + 0.6 * fine) * (0.5 + 0.8 * broken) * (0.42 + 1.35 * cut);
+	vec4 hole = vec4(0.0);
+	if (pores > 0.0 && crag > 0.0) {
+		// (three sizes, each gone where a pixel is larger than its holes)
+		float size = 42.0;
+		for (uint k = 0u; k < 3u; k++) {
+			vec4 one = holes_at(wp, size, 211u + k * 17u) * (1.0 - smoothstep(0.1, 0.35, px / size));
+			hole = one.w > hole.w ? one : hole;
+			size *= 0.34;
+		}
+		vec3 paste = rock * (0.86 + 0.28 * fine) * (0.86 + 0.28 * broken) * mix(1.0, 0.34, smoothstep(0.0, 0.55, hole.w));
+		face = mix(face, paste, min(pores * 2.0, 1.0));
+		craggy *= 1.0 - min(pores * 2.0, 1.0);
+		much_split *= 1.0 - min(pores * 2.0, 1.0);
+	}
+	c = mix(c, face, crag);
 	// (snow lies where it can: on ledges, and off the faces that are sheer)
 	float up = smoothstep(high_from * 0.85, high_from * 1.2, wp.y + (broad - 0.5) * high_from * 0.35)
 		* (1.0 - crag * 0.95 * smoothstep(0.75, 0.3, broken));
@@ -366,6 +423,31 @@ void fragment() {
 			c = mix(c, mix(litter, path, 0.35) * (0.6 + 0.8 * blades), bare * close * 0.5 * open);
 		}
 		rise = lush * (1.0 - crag) * mix(0.45, 1.0, thick);
+	}
+	if (grain > 0.0 && px < 0.6) {
+		// crumbs lying in finer crumbs, each its own shade, dark between them
+		float who;
+		float bits = 0.0;
+		vec2 q = p + (vec2(lnoise(p / 0.9, 171u), lnoise(p / 0.9, 173u)) - 0.5) * 0.12;
+		float size = 0.62;
+		float left = 1.0;
+		for (uint k = 0u; k < 8u; k++) {
+			// (one far larger than the frame is one shade over it all: let go)
+			float seen = (1.0 - smoothstep(0.12, 0.45, px / size)) * smoothstep(0.0006, 0.002, px / size);
+			if (seen > 0.0) {
+				float e = stones(q, size, 175u + k * 2u, who);
+				bits += ((0.5 + 0.8 * who) * mix(0.35, 1.0, smoothstep(0.0, 0.3, e)) - 0.85) * seen * left;
+			}
+			left *= k < 2u ? 0.75 : 0.95;
+			size *= 0.27;
+		}
+		c *= clamp(1.0 + bits * grain, 0.2, 1.8);
+		// ...and from closer than a hair is wide, what it is made of: grains of more than one color
+		float close_by = 1.0 - smoothstep(0.0006, 0.004, px);
+		if (close_by > 0.0) {
+			c = mix(c, rock * (0.5 + 0.7 * patches(p, 0.02, px, 221u)), smoothstep(0.52, 0.7, patches(p, 0.055, px, 223u)) * 0.5 * close_by * grain);
+			c = mix(c, ground2 * 1.6, smoothstep(0.55, 0.7, patches(p, 0.008, px, 225u)) * 0.45 * close_by * grain);
+		}
 	}
 	// the shade under what stands close, and what has fallen there
 	if (shade_under > 0.0 && cover_rect.z > 0.0) {
@@ -406,9 +488,19 @@ void fragment() {
 		vec3 n = normalize(wn - vec3(g.x, 0.0, g.y) * rise * 0.9);
 		NORMAL = normalize(mat3(VIEW_MATRIX) * laid(n));
 	}
+	if (grain > 0.0 && px < 0.6) {
+		float e = max(px * (px < 0.002 ? 2.0 : 1.0), min(0.006, px * 3.0));
+		float h = grit_of(p, px);
+		vec2 g = vec2(grit_of(p + vec2(e, 0.0), px) - h, grit_of(p + vec2(0.0, e), px) - h) / e;
+		vec3 n = normalize(wn - vec3(g.x, 0.0, g.y) * grain * (1.0 - crag) * 1.2);
+		NORMAL = normalize(mat3(VIEW_MATRIX) * laid(n));
+	}
 	if (crag > 0.02) {
 		vec3 n = normalize(wn + (vec3(crags(40.0, px, 101u), 0.5, crags(40.0, px, 103u)) - 0.5) * 1.1 * crag
 			+ (vec3(crags(11.0, px, 105u), 0.5, crags(11.0, px, 107u)) - 0.5) * 0.7 * crag);
+		// (a porous face is smooth, and bends in at each hole)
+		float smooth_by = min(pores * 2.0, 1.0);
+		n = normalize(mix(n, normalize(wn - hole.xyz * smoothstep(0.0, 0.2, hole.w) * 1.4), smooth_by));
 		NORMAL = normalize(mat3(VIEW_MATRIX) * laid(n));
 	}
 	if (craggy > 0.02) {

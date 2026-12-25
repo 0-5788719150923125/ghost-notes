@@ -1,0 +1,9 @@
+{
+	"line": "The letter U in bent glass tube, for a neon sign: 9 along it, leaning back 42 degrees as a sign read from above does, its front toward +z. One row to a letter: `glow` lights it (3 neon, 0 burned out), `flickers` makes it fail, `light` throws its color. Part, made nearly white: glass.",
+	"materials": {"glass": {"kind": "painted", "color": "#f4f0f2", "polish": 0.7}}, "name": "a neon letter U",
+	"thing": {"name": "neon letter U",
+		"parts": [
+			{"shape": "tube", "material": "glass", "name": "glass",
+				"path": [[-2.94, 6.263, -5.639], [-2.94, 2.497, -2.248], [-2.1, 0.988, -0.89], [0.0, 0.395, -0.356],
+					[2.1, 0.988, -0.89], [2.94, 2.497, -2.248], [2.94, 6.263, -5.639]], "radius": 0.5, "smooth": true, "sides": 8}]},
+	"unit": 0.0015}

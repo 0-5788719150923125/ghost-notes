@@ -5,8 +5,10 @@ class_name KeptTake
 ## nothing is being made and nothing plays, so it never takes the voice from a reading or a run; sentences said before are not
 ## said again. Play then plays it as the export will, and what plans on the words plans on when each is really said.
 ##
-## One that failed, or that Stop ended, is not tried again until what it is said from changes or it is asked for. NEVER ON ITS OWN
-## in a read-only session, a test or a probe.
+## One under way when what it is said from changes is let go at once, and the next is said once the script has been still for
+## [constant STILL] seconds: an edit made in a few saves is said once, never once a save. One that failed, or that Stop ended, is
+## not tried again until what it is said from changes or it is asked for. NEVER ON ITS OWN in a read-only session, a test or a
+## probe.
 ##
 ## Use: hand it the reading, the episode open and whether work is under way; call [method look] as they move ([member waits]: look
 ## again), and list it beside the episode's steps ([member EpisodeRows.beside]). Test: tests/reading/episode_rows_check.gd.
@@ -17,6 +19,8 @@ signal ended(line: String)
 ## The longest its state stands before it is worked out again with nothing else changed (seconds): a voice's settings change no
 ## file.
 const EVERY := 5.0
+## How long the script stays unchanged before a take is said from it (seconds).
+const STILL := 3.0
 
 var reading: ReadingPanel
 ## The episode that is open: `() -> Episode`.
@@ -27,6 +31,7 @@ var making: Callable
 var waits := false
 
 var _saying := ""                # the folder of the episode whose take is being said, "" for none
+var _saying_from := ""           # what it is being said from ([method sig])
 var _stop := {}                  # what stops it ([method ReadingPanel.render_take])
 var _now := {}                   # its state as last worked out ([method state])
 var _failed := ""                # what the last one that failed was said from
@@ -72,6 +77,12 @@ func _owed() -> bool:
 func look() -> void:
 	waits = false
 	var ep := _open()
+	if not _saying.is_empty() and ep != null and _saying == ep.dir and reading != null:
+		# what is being said was changed under it: let go, and said again from the changed one once it is still
+		if String(state()["sig"]) != _saying_from:
+			_stop["why"] = "its script changed: it is said again from the new one"
+			_stop["stop"] = true
+		return
 	if not _saying.is_empty() or ep == null or reading == null or Settings.is_read_only() or not ep.has("script"):
 		return
 	# (what runs on its own is the author's app's, never a test's, even one let to write)
@@ -81,6 +92,9 @@ func look() -> void:
 		waits = true
 		return
 	if not _owed():
+		return
+	if Time.get_unix_time_from_system() - float(FileAccess.get_modified_time(ep.file_of("script"))) < STILL:
+		waits = true
 		return
 	# (worked out again before it is said: the state held may be from before the voices' records came)
 	_now = {}
@@ -101,7 +115,9 @@ func say() -> void:
 		ended.emit("This session is read-only (a render or a probe) - nothing is said here.")
 		return
 	_saying = ep.dir
-	_stop = {}
+	_saying_from = String(state()["sig"])
+	# (every key there from the start: a worker reads it while it is set)
+	_stop = {"stop": false, "why": ""}
 	var stopped := _stop
 	var path: String = await reading.render_take(stopped)
 	_saying = ""

@@ -112,7 +112,7 @@ func _read(request: Dictionary, throws: Dictionary) -> void:
 			_check(n >= 2, "throw %d thing %d moved" % [id, k])
 			var last := Vector3(keys[(n - 1) * 8 + 1], keys[(n - 1) * 8 + 2], keys[(n - 1) * 8 + 3])
 			var q := Quaternion(keys[(n - 1) * 8 + 4], keys[(n - 1) * 8 + 5], keys[(n - 1) * 8 + 6], keys[(n - 1) * 8 + 7])
-			var solid := CutSolid.of_file(String(asked["solid"]))
+			var solid := PropMakes.solid_of(String(asked["solid"]))
 			var read := CutSolid.lies(solid, Basis(q.normalized()))
 			if bool(asked.get("flat", true)):
 				_check(read.y >= ThrownBake.flat_enough(solid), "throw %d thing %d lies flat: %.3f" % [id, k, read.y])

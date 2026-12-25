@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## A city built by stages (src/world/city_stages.gd, src/platform/kept_stages.gd, scene_pack.gd): a unit of
-## tests/world/world_units_check.gd (`-- --only=city_stages_unit`)
+## tests/world/cities_units_check.gd (`-- --only=city_stages_unit`)
 ##
 ## Small cities whose rows are laid on, along, across and clear of rows before them: on tiles, on level ground and on hills that
 ## begin where the city ends, with water, paved roads and traffic; and on a ribbon under mountains, a second world seen through
@@ -11,6 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a late row changed builds that row and what reads it; an early one, what is told by it too (control: each is another city).
 ## - a file cut short or changed is made again.
 ## - with nothing that can be built, what lies under the city still stands.
+##
+## Group: cities
 
 const CityLines := preload("res://tests/world/city_lines.gd")
 const ROOT := "user://city_stages_unit"

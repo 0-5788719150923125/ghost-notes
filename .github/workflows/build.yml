@@ -35,8 +35,13 @@ concurrency:
 
 jobs:
   tests:
-    name: Tests (headless)
+    name: Tests (headless, ${{ matrix.part }} of 4)
     runs-on: ubuntu-24.04
+    # Four shares of the tests, each on a runner of its own (check.sh --part); a red one stops the others.
+    strategy:
+      fail-fast: true
+      matrix:
+        part: [1, 2, 3, 4]
     continue-on-error: ${{ inputs.skip_tests == true }}
     timeout-minutes: 90
     steps:
@@ -90,16 +95,18 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: dist/check/.times
-          key: test-times-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: test-times-
+          key: test-times-${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            test-times-${{ matrix.part }}-
+            test-times-
       # The first red test fails the run: nothing after it spends compute.
       - name: Run the tests
-        run: scripts/check.sh --fail-fast --jobs auto --scenario
+        run: scripts/check.sh --fail-fast --jobs auto --scenario --part ${{ matrix.part }}/4
       - name: Test logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-logs
+          name: test-logs-${{ matrix.part }}
           path: dist/check
           retention-days: 7
 

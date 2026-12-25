@@ -8,6 +8,7 @@
 #   scripts/check.sh --skip a,b      # everything but these
 #   scripts/check.sh --fail-fast     # stop at the first failing test (CI: no compute spent on a red run)
 #   scripts/check.sh --jobs 4        # run four tests at once (`auto` = one per core); the default is 1
+#   scripts/check.sh --part 2/4      # the second of four shares of them, for four machines (`parse` on each)
 #   scripts/check.sh --list          # what would run, how, and (with --jobs) in what order
 #   scripts/check.sh --for           # the tests that cover what changed since the last commit
 #   scripts/check.sh --for src/world # ...or what is under these paths
@@ -113,6 +114,7 @@ full=0
 scenario=0
 only=""
 skip=""
+part=""
 for_set=0
 for_paths=()
 while [ "$#" -gt 0 ]; do
@@ -123,6 +125,8 @@ while [ "$#" -gt 0 ]; do
 		--fail-fast) fail_fast=1 ;;
 		--jobs|-j) jobs="${2:-1}"; shift ;;
 		--jobs=*) jobs="${1#--jobs=}" ;;
+		--part) part="${2:-}"; shift ;;
+		--part=*) part="${1#--part=}" ;;
 		--list) list=1 ;;
 		--full) full=1 ;;
 		--only) only="${2:-}"; shift ;;
@@ -215,7 +219,8 @@ if [ "$for_set" -eq 1 ]; then
 			src/*/*) touched[$(stack_folder "$p")]=1 ;;
 			src/*) touched[$(cut -d/ -f2 <<<"$p")]=1 ;;
 			tests/*/*_check.gd|tests/*_check.gd) own[$(basename "$p" .gd)]=1 ;;
-			tests/*/*_unit.gd) f=$(stack_folder "$p"); own[${f//\//_}_units_check]=1 ;;
+			tests/*/*_unit.gd) f=$(sed -n 's/^## Group: //p' "$p" 2>/dev/null | head -n1)
+				[ -n "$f" ] || f=$(stack_folder "$p"); own[${f//\//_}_units_check]=1 ;;
 			tests/*|docs/*|next/*|*.md|docs.py|scripts/autodoc/*) ;;
 			*) everything=1; say "--for: $p is outside src/ and tests/, so everything runs" ;;
 		esac
@@ -303,6 +308,24 @@ start_order() {
 		if [ -n "${took[$g]:-}" ]; then echo "${took[$g]} $g"; else echo "$((100000 + $(timeout_of "$g"))) $g"; fi
 	done | sort -k1,1nr -k2,2 | cut -d' ' -f2
 }
+
+## Share [param $1] (`K/N`) of the tests: each goes where the least is waiting, the longest timeout first, so every machine of one
+## commit works out the same shares and none needs another's times. `parse` is on all of them: it makes the class cache.
+share_of() {
+	local g
+	for g in "${tests[@]}"; do [ "$g" = parse ] || echo "$(timeout_of "$g") $g"; done | sort -k1,1nr -k2,2 \
+		| awk -v k="${1%/*}" -v n="${1#*/}" '{ at = 1; for (i = 2; i <= n; i++) if (load[i] + 0 < load[at] + 0) at = i
+			load[at] += $1; if (at == k) print $2 }'
+}
+if [ -n "$part" ]; then
+	if ! [[ "$part" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || [ "${BASH_REMATCH[1]}" -gt "${BASH_REMATCH[2]}" ]; then
+		bad "--part wants K/N, as 2/4, not '$part'."
+		exit 2
+	fi
+	in_list parse "${tests[*]}" && share=(parse) || share=()
+	mapfile -t -O "${#share[@]}" share < <(share_of "$part")
+	tests=("${share[@]}")
+fi
 
 [ "$jobs" = auto ] && jobs=$(nproc 2>/dev/null || echo 1)
 if ! [[ "$jobs" =~ ^[1-9][0-9]*$ ]]; then

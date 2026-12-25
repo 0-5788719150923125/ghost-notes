@@ -345,7 +345,7 @@ func _take_moves() -> void:
 		g.node = lid if bool(row["lid"]) else rig.node
 		g.under = rig.node if bool(row["lid"]) else null
 		g.under_rest = rig.node.transform
-		g.rest = nudged(g.node, Transform3D.IDENTITY).affine_inverse() * g.node.transform
+		g.rest = Nudged.at(g.node, Transform3D.IDENTITY).affine_inverse() * g.node.transform
 		g.bounds = rig.built["size"]
 		g.thing = name + (" lid" if bool(row["lid"]) else "")
 		g.by_way = String(row["way"])
@@ -410,7 +410,7 @@ func _move_things(t: float) -> void:
 		if _hand.on(g.thing, t) != g or not is_instance_valid(g.node):
 			continue
 		var xf := _hand.pose(g.thing, t, _stop)
-		g.node.transform = nudged(g.node, xf)
+		g.node.transform = Nudged.at(g.node, xf)
 		if g.dark > 0.0 and _light != null:
 			_shade(g, xf)
 
@@ -719,21 +719,10 @@ static func burning_of(set: Dictionary) -> Array:
 	return out
 
 
-## The metadata a thing's node carries while it is shown moved before its set stands again ([method _preview]): how far it is
-## moved, in its parent's space, laid over where the work poses it ([method Work.tick]).
-const NUDGED := &"set_nudged"
-
-
 ## A set its format stands itself ([method stand_now]) shown at once with [param places] (`{name: place}`): each thing whose place
 ## changed moved there from where the set rested it ([method _preview]), until the format stands it again.
 func move_to(places: Dictionary) -> void:
 	_preview({}, places, {})
-
-
-## Pose [param x] of a set's thing at [param node], moved as far as the thing is shown moved before its set stands again: WHATEVER
-## POSES A SET'S THING EACH FRAME from where the set stood it asks this, or it puts back what a hand just moved.
-static func nudged(node: Node3D, x: Transform3D) -> Transform3D:
-	return (node.get_meta(NUDGED) as Transform3D) * x if node.has_meta(NUDGED) else x
 
 
 ## The set standing shown at once with [param places] where only places changed (the same [param makes] and [param inputs]): each
@@ -765,8 +754,8 @@ func _preview(makes: Dictionary, places: Dictionary, inputs := {}) -> void:
 			_rested[node] = node.transform
 		var rested: Transform3D = _rested[node]
 		node.transform = moved_by(rested, was, now)
-		# (what is posed each frame is moved as far, [method nudged])
-		node.set_meta(NUDGED, node.transform * rested.affine_inverse())
+		# (what is posed each frame is moved as far, [Nudged])
+		Nudged.by(node, node.transform * rested.affine_inverse())
 
 
 ## The set standing shown at once as its generator is now handed [param inputs], where it can say where a hand moved a thing it
@@ -788,7 +777,7 @@ func _preview_drawn(inputs: Dictionary) -> void:
 			continue
 		_rested[node] = rested
 		node.transform = to
-		node.set_meta(NUDGED, to * rested.affine_inverse())
+		Nudged.by(node, to * rested.affine_inverse())
 
 
 ## Transform [param rested] (a thing as its set rested it with place [param was]) moved to place [param now] ([SetPlaces]): as
@@ -962,7 +951,7 @@ static func _mixed(spec: Dictionary, seed: int, rigs: Dictionary) -> Array[Calla
 		out.append(func(t: float) -> void:
 			for i in nodes.size():
 				if is_instance_valid(nodes[i]):
-					nodes[i].transform = nudged(nodes[i], chain.pose(i, t)))
+					nodes[i].transform = Nudged.at(nodes[i], chain.pose(i, t)))
 	return out
 
 

@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## body_lofts_unit - the plain body's stations (data/figures/forms/: the trunk, arms and legs as lofts, FigureParts.loft; the hand
 ## as a palm and finger rods on their joints): a person's build whatever its seed, and fingers that curl onto the palm.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=body_lofts_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=body_lofts_unit`)
 ##
 ## - A PERSON'S BUILD: on three seeded bodies, the front silhouette of the trunk, arms, hands, legs and feet (drawn square-on,
 ##   the head's height from its joints) read as [method FigureFit.measured] reads a drawing is as wide over the chest to the hips
@@ -17,6 +17,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   into each other and not drawn in for it wave more.
 ## - FINGERS ON THE PALM: in every hand shape (data/figures/hands.json), no point of a finger's or the thumb's two outer segments
 ##   past its knuckle is more than 2 mm inside the palm. CONTROL: a fist curled half again as far passes through it.
+##
+## Group: figures
 
 const PX := 4.0
 const PERSON_GIRTH := Vector2(0.24, 0.38)

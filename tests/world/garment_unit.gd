@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## garment_unit - a garment made round a figure's body (FigureParts.garment; the styles of data/figures/garments.json): Karma's
 ## robe and Juno's surcoat on the plain body.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=garment_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=garment_unit`)
 ##
 ## - NOWHERE INSIDE THE BODY: at rest, in a stride (`walk_2`) and with an arm raised (`wave`) - the garment skinned to its bones
 ##   (FigureBuild.garment_weights) and pushed over the limbs it drapes as the drape shader does (shaders/figure_drape.gdshaderinc,
@@ -16,6 +16,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - ITS HEM WHERE IT IS ASKED: its lowest point within 5 mm of its row's `hem`.
 ## - THE SAME GARMENT ON THREE SEEDED BODIES: made round each, none inside it and its hem where asked. CONTROL: the robe made
 ##   round the plain body, worn by a body fitted a third wider, sinks into it.
+##
+## Group: figures
 
 const TOL := 0.1
 const HEM_OFF := 0.5

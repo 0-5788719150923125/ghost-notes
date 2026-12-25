@@ -569,6 +569,8 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 		HungCloth.tell_far(node, m["copied"], ribbon != null)
 		Wanders.tell(node, row.get("wanders"))
 		var lights := RowLights.of(row.get("light"), copies, m["size"]) if not p.moving else null
+		CityLights.tell(node, row)
+		CityLights.tell(lights, row)
 		if lights != null:
 			nodes.append(lights)
 		node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]
@@ -677,6 +679,7 @@ static func _seen(v: Dictionary, w: World) -> Dictionary:
 			Vector3(look.size.x, framed.size.y, look.size.y))
 	var streets := DistributedPart.streets_of(placed, framed.position.y, land)
 	var out := {"counts": counts, "problems": problems, "box": box, "framed": framed, "lanes": streets, "streets": streets,
+		"lifts": DistributedPart.lifts_of(w.file, placed, land),
 		"glow": DistributedPart.glow_of(placed, framed) if ribbon == null else {},
 		"skyline": Skyline.of(lows, highs, framed, framed.position.y) if ribbon == null else Skyline.along(ribbon, framed.size.y)}
 	if ribbon == null and land == null:
@@ -741,7 +744,8 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 		"fireworks": DistributedPart.said_of(w.file, "fireworks"), "city_lights": DistributedPart.said_of(w.file, "city_lights"),
 			"air": AirField.under(AirField.elements_of(w.file, w.seed), w.sky),
 			"glow": seen["glow"], "skyline": seen["skyline"],
-		"streets": seen["streets"], "lanes": seen["lanes"]}      # (`lanes` the streets as they are worked, on level ground)
+		# (`lanes` the streets as they are worked, on level ground)
+		"streets": seen["streets"], "lanes": seen["lanes"], "lifts": seen["lifts"]}
 	if ribbon != null:
 		out["ribbon"] = ribbon
 		out["reach"] = maxf((out["box"] as AABB).size.length(), 1.0)
@@ -766,6 +770,7 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 	state.wear(root, climes.seen)
 	out["state"] = state
 	out["trail"] = EyeTrail.of(root)
+	out["bill"] = WorldBill.of(root)
 	problems.append_array(w.notes)
 	out["problems"] = problems
 	for msg in problems:

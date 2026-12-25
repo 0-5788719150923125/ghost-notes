@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## head_whole_unit - the plain figure's head whole (data/figures/plain.json, its head the form head, given the short hair of
 ## data/figures/hair.json): its tufts on the skin, its lids shut over the ball, its face's shapes still moving it.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=head_whole_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=head_whole_unit`)
 ##
 ## - TUFTS ON THE SKIN: every root of the brows and of the hair lies on the skin it grows from (the hair's on its cap) within
 ##   0.05 mm, and no point along a tuft past its root is inside it. CONTROL: the hair laid without keeping off the skin passes
@@ -13,6 +13,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   them apart.
 ## - THE FACE STILL MOVES: the head has every one of the 14 shapes the face names, each moving it, a smile and a lifted brow
 ##   up and a frown and a lowered brow down; the brows move with the brows' shapes.
+##
+## Group: figures
 
 
 func _initialize() -> void:

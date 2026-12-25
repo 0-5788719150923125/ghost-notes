@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## head_wrap_unit - the form head's skin as a wrap ([method FigureParts.wrap]) on data/figures/forms/head.json at its defaults:
 ## it lies on the field its strokes and eye openings write, as finely as the face needs.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=head_wrap_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=head_wrap_unit`)
 ##
 ## - ON THE FIELD: every point within 0.05 mm of it, and every normal within a degree of the field's own slope (taken here
 ##   with differences of another width) - but on the mirror's middle, where a mirrored field folds and has no one slope.
@@ -14,6 +14,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   over the upper lid's edge and under the lower's, and past each corner, it is in front of it.
 ## - THE BRIDGE WHOLE: between the eyes, at their height, the skin is the field's own - the openings' directions toward their
 ##   inner corners cross the bridge, and their reach stops short of it. CONTROL: an opening reaching without end cuts it away.
+##
+## Group: figures
 
 const SLOPE := 0.002
 

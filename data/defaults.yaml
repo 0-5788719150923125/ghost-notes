@@ -70,6 +70,7 @@ blocks:
     privacy: private
     title: "%title%: %episode%"
     upload: false
+    write_description: true
     write_tags: false
 facets:
   bookends:

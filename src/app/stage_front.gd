@@ -66,6 +66,8 @@ var _values := {}             # the show settings as last sent
 var _look_in := 0.0
 var _texture: ImageTexture = null
 var _came: Image = null       # a picture not shown yet
+var _played := false         # the show played, as last seen
+var _pace := FramePace.new()      # how evenly its pictures are shown while it does
 var _due := false             # the first picture of the note has not come
 var _rect := Rect2()
 var _sized := []
@@ -279,6 +281,8 @@ func _heard(word: StringName, what: Dictionary) -> void:
 			print("ghost: the stage is up, on %s, drawn by %s" % [what.get("display", "?"), what.get("card", "?")])
 		&"state":
 			_take(what)
+		&"bill":
+			WorldBill.latest = what
 		&"status":
 			said.emit(String(what["text"]))
 		&"answer":
@@ -309,6 +313,12 @@ func _process(delta: float) -> void:
 		_still_in -= delta
 		if _still_in < 0.0:
 			_say_size(false)
+	var plays := bool(state.get("playing", false))
+	if plays != _played:
+		var said := _pace.end()
+		if _played and not said.is_empty():
+			print("ghost: the show was shown %s" % said)
+		_played = plays
 	var picture := _process_of.picture()
 	if not note.is_empty():
 		# (held until it is said to be shown: a paused show sends one and no more)
@@ -327,6 +337,8 @@ func _process(delta: float) -> void:
 
 func _show(image: Image) -> void:
 	_due = false
+	if _played:
+		_pace.came()
 	_away.picture = image
 	if _texture == null or Vector2i(_texture.get_size()) != image.get_size():
 		_texture = ImageTexture.create_from_image(image)
@@ -363,7 +375,8 @@ func _say_size(again: bool) -> void:
 	if now == _sized and not again:
 		return
 	_sized = now
-	send(&"size", {"px": now[0], "canvas": now[1], "scale": now[2]})
+	var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+	send(&"size", {"px": now[0], "canvas": now[1], "scale": now[2], "hz": hz if hz > 0.0 else 60.0})
 
 
 # The show's settings changed here, by whichever card or agent: each that did is sent.

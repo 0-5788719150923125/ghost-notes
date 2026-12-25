@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## A distribution of sounds (src/world/sound_field.gd): a unit of tests/world/world_units_check.gd (`-- --only=sound_field_unit`)
+## A distribution of sounds (src/world/sound_field.gd): a unit of tests/world/cities_units_check.gd (`-- --only=sound_field_unit`)
 ##
 ## - Every field of data/draws/ draws a sound with nothing to say about it, for many numbers.
 ## - The same number draws the same sound (control: another number draws another); a part a tier gives in some episodes is
@@ -14,6 +14,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - Static, a hum, drips and creaks are heard: a place of each alone makes sound (control: a place of nothing makes no bed).
 ## - NOTHING IS HEARD THAT IS NOT LISTED: every part a place sounds is an element's, a part of the field listed, or a listed
 ##   routine's; one set aside is not heard, and one set louder is (control: the rest as they were).
+##
+## Group: cities
 
 
 func _init() -> void:

@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## hair_unit - long hair hung over a figure and what it wears (FigureParts.tufts with `hang`; the `long` style of
 ## data/figures/hair.json, at [constant TUFTS] tufts): the plain body in the surcoat and both pauldrons.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=hair_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=hair_unit`)
 ##
 ## - NO LOCK INSIDE THE HEAD, THE BODY OR A PLATE: at rest, no point of a tuft past its root ring is more than 1 mm inside the
 ##   head, any other piece of the body, or behind the outside of the surcoat or a pauldron (FigureParts.layer_depth, as a worn
@@ -14,6 +14,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   not turn. Both are read before the face's moves.
 ## - IT FALLS: its lowest tips past the shoulders, below the head by most of its length.
 ## - CONTROL: the same hair hung with nothing round it (no `world`) goes into the shoulders and the pauldrons.
+##
+## Group: figures
 
 const TOL := 0.1
 const TURN := 35.0

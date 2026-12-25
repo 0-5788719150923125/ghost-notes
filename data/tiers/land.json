@@ -11,4 +11,5 @@
 		{"from": 12.0, "keep": 0.1},
 		{"from": 24.0, "keep": 0.04}],
 	"chunks": [{"from": 0, "across": 1}, {"from": 3, "across": 2}, {"from": 7, "across": 4}, {"from": 14, "across": 8}],
-	"crowd": 40, "roam": 5.0}
+	"eased": [{"whole": 0.6, "plain": 0.9}, {"whole": 0.35, "plain": 0.75}, {"whole": 0.2, "plain": 0.55}], "kept": 0.2,
+	"budget": 10000000, "crowd": 16, "roam": 5.0}

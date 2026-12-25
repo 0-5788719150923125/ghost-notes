@@ -231,6 +231,7 @@ const ROW := {"type": "record", "fields": {
 		"blurb": "What it has to stand on where it comes to stand, moved by its law (`dx`, `dz`) and all: `water` a stack off a cliff, never one on the next headland; `land` what has no business afloat."},
 	"shadows": {"type": "toggle", "default": true, "blurb": "Whether its copies cast shadows."},
 	"light": RowLights.SCHEMA,
+	"flickers": CityLights.FAILING,
 	"wanders": Wanders.SCHEMA,
 	"acts": LivingFigures.SCHEMA,
 	"cycle": Cycled.SCHEMA,
@@ -1520,7 +1521,7 @@ static func _in_proportion(row_v: PackedFloat64Array, reads: Dictionary, own: Ve
 	var sum := 0.0
 	var n := 0
 	for said: Array in [["w", own.x], ["h", own.y], ["d", own.z]]:
-		if reads.has(said[0]):
+		if int(reads.get(said[0], -1)) >= 0:
 			sum += _read(row_v, reads, said[0], 0.0) / maxf(float(said[1]), 0.001)
 			n += 1
 	return sum / n if n > 0 else 1.0

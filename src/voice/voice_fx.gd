@@ -497,6 +497,57 @@ var _fd_b := 0.0
 var _fd_n := 0
 var _fd_i := 0
 
+
+## The chain as it stands, every variable of it and of its room copied: [method resume] puts it back, and a chain resumed
+## from it goes on exactly as this one would. What a take placed again starts from where the samples before a change are the
+## same ([method ReadingPanel._join_take]).
+func held() -> Dictionary:
+	return _state_of(self)
+
+
+## The chain put back as [method held] took it.
+func resume(state: Dictionary) -> void:
+	_state_onto(self, state)
+
+
+static func _state_of(o: Object) -> Dictionary:
+	var out := {}
+	for p: Dictionary in o.get_property_list():
+		if not (int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var v: Variant = o.get(String(p["name"]))
+		if v is RandomNumberGenerator:
+			out[p["name"]] = {"rng": true, "seed": (v as RandomNumberGenerator).seed, "state": (v as RandomNumberGenerator).state}
+		elif v is Object:
+			out[p["name"]] = {"of": _state_of(v as Object)}
+		else:
+			out[p["name"]] = _copied(v)
+	return out
+
+
+## [param v] copied where it is a container, so the chain and what was held of it never share one.
+static func _copied(v: Variant) -> Variant:
+	if v is Array:
+		return (v as Array).duplicate(true)
+	if v is Dictionary:
+		return (v as Dictionary).duplicate(true)
+	if typeof(v) >= TYPE_PACKED_BYTE_ARRAY:
+		return bytes_to_var(var_to_bytes(v))
+	return v
+
+
+static func _state_onto(o: Object, state: Dictionary) -> void:
+	for k: Variant in state:
+		var v: Variant = state[k]
+		var now: Variant = o.get(String(k))
+		if now is RandomNumberGenerator:
+			(now as RandomNumberGenerator).seed = int((v as Dictionary)["seed"])
+			(now as RandomNumberGenerator).state = int((v as Dictionary)["state"])
+		elif now is Object:
+			_state_onto(now as Object, (v as Dictionary)["of"])
+		else:
+			o.set(String(k), _copied(v))
+
 func setup(sr: int) -> void:
 	_lean_env = 0.0
 	_ear_line = PackedVector2Array()

@@ -59,7 +59,8 @@ its speed over 25 s and comes a fifth nearer and about a third lower over its fi
 **Lit.** A city's lights are its copies' shader numbers (`CityLights`): each member's glow follows the Environment card's light
 for it, live; the card's City lights element (a city's start) has a share of the lamps flicker, lit windows drawn on the
 buildings' upright faces by each window's own number (floors of 1.2 cm, whole floors dark now and then, warm or cool), and beams
-running down the streets, every number rolled in a range by the element's seed.
+running down the streets, every number rolled in a range by the element's seed. A row's own `flickers` makes one light go
+bad, dipping in spells with the light it throws.
 
 **A world of tiles.** A place may go on past its own tile: `world.tiles` says how many tiles of 250 cm out, chosen by the
 distributor (0, the one place in the dark, as Falling High's first city). What is laid over tiles (`scatter` and `fields` with a
@@ -123,6 +124,8 @@ sets and palette, an entry each.
 - Water that flows: a river's current from its bed (shallow water, solved once and steady, as the swell is), a fall, the wash a
   boat leaves; and water that answers what moves in it, which needs stepping through time and so a cache by the show's clock.
 - The swell carrying what floats: boats and buoys riding it (`Swell.at`), the wet of each wave left on the rock it ran up.
+- Tiers for a place with no tiles, which is drawn whole at any distance (`distributed_part.gd` hands it none): light ones get away with
+  it, a heavy one would not.
 - Detail by the camera's path, once a city's triangles bind (about 2 million on this card): the camera's way is known before
   Play, so each copy's largest size on screen over the whole show is worked out with the build, and a copy never seen larger than
   a few pixels draws as a box in its make's colors, with no shadow; what the miniature sheet blurs needs no more. The many
@@ -188,6 +191,8 @@ of streets is graded too, and stops being cut where the land is steeper than a s
   (`PhoneGhost`): how rare, how dim through a card, and how he runs on a real device.
 - Seven places drawn by hand, each in its own light: Arcadia Bay's way in from the country and its coast, Arkham, Savannah Cabanas,
   Panopticon, Innerstanding, Vitamin R, Tre of Life, and U-TOE-PIA with nobody speaking.
+- U-TOE-PIA's one spiral out: its pace, how soon it leaves the microscopic, whether where it ends is far enough, how many germs, mites and
+  beetles, the larger cheeses on the next blocks, the neon's stutter and how far its pink reaches, the night against the cheese's yellow. Substrate's small parts and The Fold's kelp, jellies and walkers, each drawn in its thing's proportions.
 - The ways: how large the squares are (a `grown` city's `squares`), how deep a road is cut before it has a tunnel (`Grades.CUT`), the
   portals' look, how low a bridge over shallow water sits.
 - The suns down a ribbon's coil (`world.ribbon.suns`, [AxisSuns]): their size, their color, how far apart, how brightly they light the ground.

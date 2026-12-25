@@ -415,7 +415,7 @@ func opening_held_at() -> float:
 # --- the episode ----------------------------------------------------------------------------------------
 
 func _handed(d: Dictionary) -> Dictionary:
-	return EpisodePlan.handed(d, String(_told["block"]))
+	return DataPath.record(d.get(String(_told["block"])))
 
 
 func _ensure_doc() -> void:

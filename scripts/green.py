@@ -16,8 +16,8 @@ copy is bound over the checkout's own path in a mount namespace (bwrap), so a te
 holds in the checkout while the files it read are the same. An edit made meanwhile never reaches a running test.
 
 It gives way: at nice 19, on the cores and memory that are free as each batch starts (`room`: one test beside other work as
-patient as itself, none where the app wants every core), and not at all while an export runs or memory is short (`must_stop`,
-asked through a batch too: its unfinished tests go back to wait).
+patient as itself, none where the app wants every core), and not at all while a show plays, an export runs or memory is short
+(`must_stop`, asked through a batch too: its unfinished tests go back to wait).
 
 `parse` and `compile_check` run first, and where one fails nothing else does until the checkout changes. Any other test that fails
 is run once more by itself, and only then told of (a desktop notice, and the list this prints; logs in dist/check_green/). A test
@@ -92,12 +92,23 @@ def exporting() -> bool:
     return False
 
 
+def playing() -> bool:
+    """Whether a show plays in the app for someone to watch (CardShare says so twice a second)."""
+    said = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / "ghost-notes-card/playing"
+    try:
+        return time.time() - said.stat().st_mtime < 4
+    except OSError:
+        return False
+
+
 def must_stop() -> str:
     """Why nothing may run now, or ''."""
     if TOY:
         return ""
     if exporting():
         return "an export is running"
+    if playing():
+        return "a show is playing"
     return "memory is short" if free_memory() < 2 * GB else ""
 
 

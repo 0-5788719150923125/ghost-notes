@@ -1,18 +1,19 @@
 """tests_for - the tests that cover a script, narrowest first.
 
     python3 scripts/tests_for.py src/world/pen_way.gd [more paths]   # each test, how many scripts it reads, how it was found
-    scripts/check.sh --only "$(python3 scripts/tests_for.py --names --most 5 src/world/pen_way.gd)"   # run the five narrowest
+    scripts/check.sh --only "$(python3 scripts/tests_for.py --names src/world/pen_way.gd)"   # run the narrowest, minutes at most
     python3 scripts/tests_for.py --selftest                          # the control: a planted cache and tests it must sort
 
-Use: a test READS a script when its last passing run opened it (the test cache's strace record in dist/test_cache/, so a
-class it names and everything that compiles with it counts). Narrowest first: the fewer scripts under src/ a test reads,
-the less else it holds and the sooner it says. A test with no record (never passed under check.sh, or failed since) is
-found by its name (`<script>_unit`, `<script>_check`) or by naming the script's class; a found-by-name test is listed
-first, being written for the script. A folder given stands for every script in it. A unit is named for check.sh by its folder's
-runner (`--names` gives `motion_units_check` for `cameras_unit`).
-Traps: the records are as fresh as the last check.sh run; a test that reaches a script only through data (a format's
-definition naming a part by key) reads it all the same, since its run opened it.
-Test: `--selftest` (a fixture tree; a test that reads nothing given must not be listed).
+Use: a test READS a script when its last passing run opened it (the test cache's strace record in dist/test_cache/, so a class it
+names and everything that compiles with it counts). Narrowest first: the fewer scripts under src/ a test reads, the less else it
+holds and the sooner it says. A test with no record (never passed under check.sh, or failed since) is found by its name
+(`<script>_unit`, `<script>_check`) or by naming the script's class; a found-by-name test is listed first, being written for the
+script. A folder given stands for every script in it. UNITS ARE scripts/warm.py's (`--for PATH`), one by one in a Godot kept open:
+`--names` leaves out the runners that hold a folder's or a group's units all together (`--runners` keeps them), and the tests
+check.sh runs only with --gpu. It gives at most `--most` tests, and stops before their last times add up past `--within` seconds,
+a test written for the script always among them. Traps: the records are as fresh as the last check.sh run; a test that reaches a
+script only through data (a format's definition naming a part by key) reads it all the same, since its run opened it. Test:
+`--selftest` (a fixture tree; a test that reads nothing given must not be listed).
 """
 
 from __future__ import annotations
@@ -60,10 +61,43 @@ def _test_paths() -> dict[str, Path]:
             if p.stem.endswith(("_check", "_unit", "_probe")) and ".gdignore" not in {q.name for q in p.parent.iterdir()}}
 
 
+def times() -> dict[str, int]:
+    """How long each test took when it last passed (seconds), by check.sh's own runs and green.py's."""
+    out: dict[str, int] = {}
+    for f in ("check_green", "check"):
+        p = ROOT / "dist" / f / ".times"
+        for line in p.read_text().splitlines() if p.exists() else []:
+            name, _, secs = line.partition(" ")
+            if secs.isdigit():
+                out[name] = int(secs)
+    return out
+
+
+def on_the_card() -> set[str]:
+    """The tests that need a real renderer, by check.sh's own list: it runs them only with --gpu."""
+    m = re.search(r"^GPU=\((.*?)\)", (ROOT / "scripts" / "check.sh").read_text(), re.M | re.S)
+    return set(m.group(1).split()) if m else set()
+
+
+def within(rows: list[tuple[str, int, str]], most: int, seconds: int, took: dict[str, int]) -> list[tuple[str, int, str]]:
+    """The narrowest of the tests found that fit: at most so many, their times added up; one written for the script is always in,
+    and one never timed is taken for a minute."""
+    out, spent = [], 0
+    for r in rows:
+        if len(out) >= most:
+            break
+        t = took.get(r[0], 60)
+        if r[2] == "named for it" or spent + t <= seconds:
+            out.append(r)
+            spent += t
+    return out
+
+
 def runner_of(name: str, tests: dict[str, Path]) -> str:
-    """What check.sh runs a test as: a unit (`X_unit`) runs inside its folder's `<folder>_units_check`."""
+    """What check.sh runs a test as: a unit (`X_unit`) runs inside its group's `<group>_units_check`, or its folder's."""
     if name.endswith("_unit") and name in tests:
-        r = tests[name].parent.name + "_units_check"
+        m = re.search(r"^## Group: (\w+)", tests[name].read_text(errors="replace"), re.M)
+        r = (m.group(1) if m else tests[name].parent.name) + "_units_check"
         return r if r in tests else name
     return name
 
@@ -130,8 +164,14 @@ def selftest() -> int:
     print(("ok  " if ok else "FAIL") + f"  found {got}, want {want}")
     ok_control = "control_check" not in got
     print(("ok  " if ok_control else "FAIL") + "  the control (a test that read another script only) is not listed")
-    print("tests_for selftest: " + ("ALL OK" if ok and ok_control else "FAILED"))
-    return 0 if ok and ok_control else 1
+    rows = [("own_check", 9, "named for it"), ("quick_check", 3, "read it"), ("slow_check", 4, "read it"), ("next_check", 5,
+        "read it")]
+    fit = [r[0] for r in within(rows, 5, 200, {"own_check": 100, "quick_check": 50, "slow_check": 900, "next_check": 50})]
+    ok_fit = fit == ["own_check", "quick_check", "next_check"]
+    print(("ok  " if ok_fit else "FAIL") + f"  what fits in the time leaves the slow one out: {fit}")
+    good = ok and ok_control and ok_fit
+    print("tests_for selftest: " + ("ALL OK" if good else "FAILED"))
+    return 0 if good else 1
 
 
 def main() -> int:
@@ -139,17 +179,22 @@ def main() -> int:
         return selftest()
     ap = argparse.ArgumentParser(description="The tests that cover a script, narrowest first.")
     ap.add_argument("paths", nargs="+")
-    ap.add_argument("--most", type=int, default=0, help="at most this many")
-    ap.add_argument("--names", action="store_true", help="names only, comma-joined")
+    ap.add_argument("--most", type=int, default=0, help="at most this many (5 with --names)")
+    ap.add_argument("--within", type=int, default=180, help="with --names, seconds they may take in all")
+    ap.add_argument("--names", action="store_true", help="names only, comma-joined, for check.sh")
+    ap.add_argument("--runners", action="store_true", help="with --names, the units' runners too")
     a = ap.parse_args()
     rows = find(a.paths)
-    if a.most:
-        rows = rows[:a.most]
     if a.names:
         tests = _test_paths()
+        if not a.runners:
+            rows = [r for r in rows if not r[0].endswith(("_unit", "_units_check", "_probe")) and r[0] not in on_the_card()]
+        rows = within(rows, a.most or 5, a.within, times())
         names = list(dict.fromkeys(runner_of(r[0], tests) for r in rows))
         print(",".join(names))
         return 0 if rows else 1
+    if a.most:
+        rows = rows[:a.most]
     if not rows:
         print("tests_for: no test reads, is named for or names " + " ".join(a.paths))
         return 1

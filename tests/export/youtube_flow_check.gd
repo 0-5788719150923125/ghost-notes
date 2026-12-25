@@ -808,7 +808,8 @@ func _card_clients() -> bool:
 	await _frames(5)
 	_ok(ex.get("_sign") == "signing_in" and _saw.get("client_id") == second and _opens == opens + 1,
 		"Sign in again goes through the pick, though the channel is signed in")
-	_ok((ex.get("_status") as Label).text.contains("@the-ink") and (ex.get("_status") as Label).text.contains("project second-project")
+	_ok((ex.get("_status") as Label).text.contains("@the-ink")
+		and (ex.get("_status") as Label).text.contains("project second-project")
 		and (ex.get("_status") as Label).text.contains("test users"),
 		"the status line names the project whose test users Google asks after (%s)" % (ex.get("_status") as Label).text.left(80))
 	_ok(YouTube.signed_in("UC-ink") and YouTube.channel_client("UC-ink") == YouTube.client_key(first),

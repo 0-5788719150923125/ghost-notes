@@ -7,7 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   of its copies is (control: a tier's number changed alone moves where one hands over).
 ## - each way's material begins where the one before it ends, so a copy is always in one of them; with no band they meet at a
 ##   line.
-## - the far shape has fewer faces and the prop's own outline, and a part colored apart is still told apart in it.
+## - the far shape has fewer faces and the prop's own outline, round for a round thing, and a part colored apart is still told
+##   apart in it.
 ## - a thing covered in small pieces, which go as its faces are thinned, is as large thinned as whole (control: one with a lone
 ##   pole on it is not swelled to the pole's height).
 ## - a tree drawn far off keeps its trunk, sprays of its own leaves and how wide it was, plain and in its far shape (control: its
@@ -33,6 +34,7 @@ func _init() -> void:
 	_squares(copies, tiers)
 	_handed_over(built, copies, tiers)
 	_far_shape(built)
+	_round()
 	(built["node"] as Node).free()
 	_ok(is_equal_approx(WorldTiers.distance(0.2, 0.01, 38.0), 2.0 * WorldTiers.distance(0.1, 0.01, 38.0))
 		and WorldTiers.distance(1.0, 0.0, 38.0) == INF, "twice as large is handed over twice as far")
@@ -139,12 +141,20 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 	var faces := TieredProps.faces_of(built, ["roof"])
 	var drawn := TieredProps.drawn(built, faces, copies, tiers)
 	var ways := _ways(drawn)
+	var of := _of_copies(drawn)
 	var gaps := 0
-	for box: AABB in ways:
-		for i in range(1, (ways[box] as Array).size()):
-			gaps += 0 if float(ways[box][i][1]) < float(ways[box][i - 1][2]) else 1
-	_ok(ways.size() > 8 and gaps == 0, "each way is there before the one before it ends (%d squares, %d gaps)"
-		% [ways.size(), gaps])
+	for i: int in of:
+		for n in range(1, (of[i] as Array).size()):
+			gaps += 0 if float(of[i][n][1]) < float(of[i][n - 1][2]) else 1
+	_ok(of.size() == copies.count() and gaps == 0,
+		"each copy's next drawing is there before the one before it ends (%d copies, %d gaps)"
+		% [of.size(), gaps])
+	var nodes := {}
+	for m: MultiMeshInstance3D in drawn.get_children():
+		if not m.has_meta("casts"):
+			nodes[String(m.get_meta("way"))] = int(nodes.get(String(m.get_meta("way")), 0)) + 1
+	_ok(int(nodes["shape"]) < int(nodes["plain"]) or int(nodes["shape"]) <= TieredProps.squares(copies, tiers["chunks"]).size(),
+		"the far shape is cut no finer than its few faces ask (%s)" % nodes)
 	var whole := _handed(drawn, "whole")
 	var plain := _handed(drawn, "plain")
 	_ok(whole.y > 0.0 and is_equal_approx(whole.y, plain.x) and is_equal_approx(whole.z, plain.z) and whole.z > 0.0
@@ -166,10 +176,13 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 	var heavy := TieredProps.for_weight(tiers, TieredProps.HEAVY * 4)
 	_ok(TieredProps.crowd_of(40, TieredProps.HEAVY * 4) == 10 and TieredProps.crowd_of(40, 10000000) == TieredProps.CROWD_LEAST,
 		"the heavier a thing, the fewer are drawn together")
-	_ok(TieredProps.crowd_of(40, 300) == 40 and TieredProps.crowd_of(0, 90000) == 0, "CONTROL: a light one's crowd is as it was")
+	_ok(TieredProps.crowd_of(40, 300) == 200 and TieredProps.crowd_of(0, 90000) == 0,
+		"CONTROL: a light one's many more, and none asked is none")
 	_ok(light == tiers and is_equal_approx(float(heavy["draws"][0]["until"]), float(tiers["draws"][0]["until"]) * 2.0) \
 		and light["draws"][1] == tiers["draws"][1],
 			"a prop of four times the faces is drawn whole only twice as large, and the light one as it was")
+	_ok(TieredProps.plain_most(20000) == 2000 and TieredProps.plain_most(20000, 1000) == 600
+		and TieredProps.plain_most(20000, 100000) == TieredProps.PLAIN_MOST, "a thing strewn by the thousand keeps fewer plain")
 	var most := TieredProps.for_weight(tiers, TieredProps.PLAIN_HEAVY * 10)
 	var ends: Array = (most["draws"] as Array).map(func(row: Dictionary) -> float: return float(row["until"]))
 	_ok(is_equal_approx(ends[1], float(tiers["draws"][1]["until"])
@@ -179,6 +192,23 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 		var each: Array = (TieredProps.for_weight(tiers, TieredProps.HEAVY * n)["draws"] as Array)
 		_ok(float(each[0]["until"]) > float(each[1]["until"]) and float(each[1]["until"]) > float(each[2]["until"]),
 			"%d times heavy: still whole, then plain, then its far shape" % n)
+
+
+# Each copy's drawings, by its number, the nearest first: `[drawing, begin, end]`s.
+static func _of_copies(holder: Node3D) -> Dictionary:
+	var out := {}
+	for m: MultiMeshInstance3D in holder.get_children():
+		if m.has_meta("casts"):
+			continue
+		for i: int in m.get_meta(InstancedProps.WHICH):
+			var row := [int(m.get_meta(TieredProps.DRAWING)), m.visibility_range_begin,
+				m.visibility_range_end if m.visibility_range_end > 0.0 else INF]
+			var here: Array = out.get_or_add(i, [])
+			if not here.has(row):
+				here.append(row)
+	for i: int in out:
+		(out[i] as Array).sort()
+	return out
 
 
 # Where the first drawing of way [param way] begins and ends for a copy, as its shader is told.
@@ -204,6 +234,29 @@ func _far_shape(built: Dictionary) -> void:
 	for i in range(0, arr.size(), 4):
 		of[[arr[i], arr[i + 1], arr[i + 2], arr[i + 3]].max()] = true
 	_ok(of.size() > 1, "a part colored apart is told apart in it (%s)" % str(of.keys()))
+
+
+# A cap on its stem is round from afar and lit from outside; a crate keeps its four sides (CONTROL).
+func _round() -> void:
+	for k: String in ["ball", "box"]:
+		var safe := Props.sanitize({"things": [{"name": "thing", "parts": [
+			{"shape": k, "size": [8, 5, 8], "at": [0, 4, 0], "material": "stone"}]}], "materials": STUFF}, [])
+		var built := Props.build(safe["things"][0], safe["materials"], 3)
+		var far := TieredProps.shape_of(TieredProps.faces_of(built, [])).surface_get_arrays(0)
+		(built["node"] as Node).free()
+		var ways := {}
+		var out := true
+		var at: PackedVector3Array = far[Mesh.ARRAY_VERTEX]
+		var mid := Vector3.ZERO
+		for p in at:
+			mid += p / at.size()
+		for i in at.size():
+			var n: Vector3 = (far[Mesh.ARRAY_NORMAL] as PackedVector3Array)[i]
+			out = out and n.dot(at[i] - mid) > 0.0
+			if absf(n.y) < 0.9:
+				ways[roundi(atan2(n.x, n.z) / TAU * 16.0) % 16] = true
+		_ok(out and (ways.size() >= 8 if k == "ball" else ways.size() == 4),
+			"a %s faces %d ways from afar, each outward (%s)" % [k, ways.size(), out])
 
 
 func _thinned() -> void:
@@ -242,7 +295,7 @@ func _held_size(boxes: Array[Transform3D]) -> Array[Vector3]:
 	var normals := PackedVector3Array()
 	for v in verts:
 		normals.append(v.normalized())
-	var thin := TieredProps.reduced(TieredProps.joined({"verts": verts, "normals": normals, "colors": white, "parts": parts}),
+	var thin := Thinned.of(TieredProps.joined({"verts": verts, "normals": normals, "colors": white, "parts": parts}),
 		700)
 	var left := MeshFaces.held(thin)
 	return [_extent(verts), _extent(left), Vector3(left.size() / 3.0, 0, 0)]

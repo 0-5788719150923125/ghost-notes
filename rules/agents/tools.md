@@ -247,6 +247,33 @@ Say what you could not do: what is empty.
 
 The report could not be kept in this session. Carry on with the job.
 
+{{! What every job is asked for as it ends, beside the report (AgentTools): what would make the next such job better, kept as a
+line in one list for the author, never handed to another agent on its own. `told` follows the report's. }}
+# suggest.told
+
+LAST OF ALL, once the work is done and before your closing words, call suggest once: what would you have had different about
+this job? What took the most calls for the least gain, what the instructions left you to guess or said two ways, which number
+or picture a tool should have given you, what a tool should do in one call that took many. Name the tool, the field or the
+line. Two or three sentences, the one thing that would help the next job most first. Where nothing would, leave it uncalled.
+
+# suggest.blurb
+
+Tell the author, as the job ends, what would make the next one like it quicker or better: the tools, the
+instructions, what you were given. Kept as a line in a list they read later. It changes nothing in the work; what
+you could not do at all goes to report instead.
+
+# suggest.args.what
+
+What should be different, naming the tool, the field or the instruction it is about.
+
+# suggest.made
+
+Kept: thank you. End the job as you would have.
+
+# suggest.empty
+
+Say what should be different: what is empty.
+
 {{! A job resumed after its run stopped part way, told in place of its prompt's end (AgentResume.continuation): {{calls}} the calls
 it made already, {{looks}} whether its role counts its pictures ({{used}} of {{most}}, {{left}} left), {{draft}} what its tools
 hold (JSON), and {{made}} its last calls, each its tool, what it was given and what it answered. }}

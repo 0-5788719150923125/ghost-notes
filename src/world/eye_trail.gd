@@ -10,6 +10,9 @@ class_name EyeTrail
 ## A square of copies is there for as long as any of them may still be fading: its visibility range is wider by how far the eye
 ## went meanwhile, in steps ([constant STEP]), so that a frame seldom changes one.
 ##
+## A LIGHTER LEVEL ([member WorldTiers.eased]) IS THE SAME RANGES DRAWN IN: each drawing's end, and the next one's beginning,
+## brought nearer by the share its tiers say, on the nodes and in the shader alike. Nothing is built again.
+##
 ## Use: [method of] once a city is built (a worker may), [method tick] each frame.
 ##
 ## Test: tests/world/eye_trail_unit.gd.
@@ -30,6 +33,11 @@ var _told := PackedFloat32Array()
 var _drawn: Array[GeometryInstance3D] = []
 var _begins := PackedFloat32Array()
 var _ends := PackedFloat32Array()
+var _own := PackedFloat32Array()      # [begin, end, half its square's box, 0] of each node, at the full
+var _which := PackedInt32Array()      # ...the drawing it is of, and whose ease it takes
+var _eases: Array = []                # each thing's [method WorldTiers.eases]
+var _mats: Array[Array] = []          # [material, its `handed` at the full, the drawing it is of, whose ease it takes]
+var _level := 0
 var _wide := -1                       # which step the ranges are widened by (-1: not at all)
 
 
@@ -44,13 +52,56 @@ static func of(root: Node) -> EyeTrail:
 			continue
 		for mat: ShaderMaterial in holder.get_meta("mats"):
 			mat.set_shader_parameter("eye_trail", e.texture)
+		var whose := e._eases.size()
+		e._eases.append(holder.get_meta(TieredProps.EASES, []))
+		var seen := {}
 		for n in holder.get_children():
 			var g := n as GeometryInstance3D
 			if g != null:
+				var d := int(g.get_meta(TieredProps.DRAWING, 0))
 				e._drawn.append(g)
 				e._begins.append(g.visibility_range_begin)
 				e._ends.append(g.visibility_range_end)
+				e._own.append_array([g.visibility_range_begin, g.visibility_range_end, g.custom_aabb.size.length() * 0.5, 0.0])
+				e._which.append_array([d, whose])
+				var mat := g.material_override as ShaderMaterial
+				if mat != null and not seen.has(mat) and mat.get_shader_parameter("handed") is Vector4:
+					seen[mat] = true
+					e._mats.append([mat, mat.get_shader_parameter("handed"), d, whose])
 	return e
+
+
+# Every range as level [param level] has it.
+func _ease(level: int) -> void:
+	_level = level
+	for i in _drawn.size():
+		var by: PackedFloat32Array = _by(_which[i * 2 + 1], level)
+		var d := _which[i * 2]
+		var half := _own[i * 4 + 2]
+		var begin := _own[i * 4]
+		var end := _own[i * 4 + 1]
+		_begins[i] = begin if by.is_empty() or d == 0 or begin <= 0.0 else maxf((begin + half) * by[d - 1] - half, 0.0)
+		_ends[i] = end if by.is_empty() or end <= 0.0 else (end - half) * by[d] + half
+	for row in _mats:
+		var by: PackedFloat32Array = _by(int(row[3]), level)
+		var d := int(row[2])
+		var own: Vector4 = row[1]
+		(row[0] as ShaderMaterial).set_shader_parameter("handed", own if by.is_empty() else Vector4(
+			own.x * (by[d - 1] if d > 0 else 1.0), own.y * by[d], own.z, own.w))
+	_wide = -2
+
+
+func _by(whose: int, level: int) -> PackedFloat32Array:
+	var some: Array = _eases[whose]
+	return PackedFloat32Array() if level <= 0 or some.is_empty() else some[mini(level, some.size()) - 1]
+
+
+## How many lighter levels there are of what is told.
+func levels() -> int:
+	var most := 0
+	for some: Array in _eases:
+		most = maxi(most, some.size())
+	return most
 
 
 ## As at show time [param t] of the shots [param shots] (null: none known, and everything hands over at once).
@@ -59,6 +110,10 @@ func tick(t: float, shots: ShownShots) -> void:
 	_tell(1, shots.trail(t, SECONDS, PLACES, true) if shots != null else PackedVector3Array())
 	_image.set_data(PLACES, 2, false, Image.FORMAT_RGBAF, _told.to_byte_array())
 	texture.update(_image)
+	WorldTiers.shown_at = Engine.get_process_frames()
+	WorldTiers.levels = levels()
+	if WorldTiers.eased != _level:
+		_ease(WorldTiers.eased)
 	_widen(maxf(_told[3], _told[PLACES * 4 + 3]))
 
 
@@ -81,7 +136,7 @@ static func step_for(far: float) -> int:
 
 func _widen(far: float) -> void:
 	var to := step_for(far)
-	if to == _wide or (to < _wide and to > _wide - SLACK):
+	if to == _wide or (to < _wide and to > _wide - SLACK and _wide >= -1):
 		return
 	_wide = to
 	var by := LEAST * pow(STEP, float(to)) if to >= 0 else 0.0

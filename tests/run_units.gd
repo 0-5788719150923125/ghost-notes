@@ -5,13 +5,18 @@ extends RefCounted
 ##
 ## Use: a folder's runner (`tests/<folder>/<folder>_units_check.gd`, a test scripts/check.sh runs) calls [method run] with its
 ## tree and its folder; `-- --only=NAME[,NAME]` runs those units alone.
+##
+## A UNIT THAT IS SLOW, OR ABOUT WHAT IS SELDOM CHANGED, IS RUN APART: its header says `## Group: NAME`, and the folder's
+## `NAME_units_check.gd` hands [method run] that name. A pass is kept by the runner, so an edit runs again only the groups that
+## read what was edited.
 
 ## The longest a unit may take, in frames, before it is said to hang.
 const MOST_FRAMES := 36000
 
 
-## Run the units of folder [param dir] under [param tree]: 0 when every one ended with 0, else 1.
-static func run(tree: SceneTree, dir: String) -> int:
+## Run the units of folder [param dir] in group [param group] ("" those in none) under [param tree]: 0 when every one ended with
+## 0, else 1.
+static func run(tree: SceneTree, dir: String, group := "") -> int:
 	var only: Array = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
@@ -21,7 +26,20 @@ static func run(tree: SceneTree, dir: String) -> int:
 		if f.ends_with("_unit.gd") and (only.is_empty() or only.has(f.get_basename())):
 			names.append(f)
 	names.sort()
-	var failed: Array = []
+	var failed: Array = only.filter(func(n: String) -> bool: return not names.has(n + ".gd"))
+	for n: String in failed:
+		print("FAIL %s: there is no such unit in %s" % [n, dir])
+	if only.is_empty():
+		for f: String in names.duplicate():
+			var of := group_of(dir.path_join(f))
+			if of != group:
+				names.erase(f)
+			if not of.is_empty() and not FileAccess.file_exists(dir.path_join(of + "_units_check.gd")):
+				print("FAIL %s: nothing runs its group, %s" % [f.get_basename(), of])
+				failed.append(f.get_basename())
+		if names.is_empty():
+			print("FAIL %s: no unit is in group %s" % [dir.get_file(), group])
+			failed.append(group)
 	for f: String in names:
 		var t0 := Time.get_ticks_msec()
 		print("== %s" % f.get_basename())
@@ -39,5 +57,17 @@ static func run(tree: SceneTree, dir: String) -> int:
 			failed.append(f.get_basename())
 		print("%s %s %.1fs%s" % ["ok  " if code == 0 else "FAIL", f.get_basename(), secs, "  (hung)" if code < 0 else ""])
 		unit = null
-	print("%s: %d units, %s" % [dir.get_file(), names.size(), "ALL OK" if failed.is_empty() else "FAILED: " + ", ".join(failed)])
+	print("%s: %d units, %s"
+		% [dir.get_file() if group.is_empty() else group, names.size(), "ALL OK" if failed.is_empty() else "FAILED: "
+		+ ", ".join(failed)])
 	return 0 if failed.is_empty() else 1
+
+
+## The group the unit at [param path] says it is in, "" for none.
+static func group_of(path: String) -> String:
+	for line in FileAccess.get_file_as_string(path).split("\n"):
+		if line.begins_with("## Group: "):
+			return line.trim_prefix("## Group: ").strip_edges()
+		if line.begins_with("func ") or line.begins_with("var "):
+			break
+	return ""

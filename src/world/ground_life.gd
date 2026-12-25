@@ -16,6 +16,9 @@ class_name GroundLife
 ## Which of it one lives on is its value `keeps` ([constant KEEPS]), read from the pictures the ground has: off the lanes by their
 ## verge and off what stands, or along the lanes; dry, always.
 ##
+## EACH SIZE OF THING HAS ITS OWN DISTANCES (`shy`, `seen_to`): a camera drawing out from a grain of dirt passes germs, then what
+## eats them, then a mite, then beetles, each out only while it is a size to be looked at.
+##
 ## Trap: every copy's own place is the same one, so a node's box is the whole ground's and it is never culled.
 ##
 ## Test: tests/world/small_life_check.gd, tests/world/slab_ground_unit.gd.
@@ -122,10 +125,14 @@ static func _told(into: Dictionary, mat: ShaderMaterial, names: Array) -> void:
 ## [param ground]: the nodes it now holds, whose materials a frame tells `clock`.
 static func put(ground: Ground, body: GDScript, values: Dictionary, proportions: Dictionary) -> Array[MultiMeshInstance3D]:
 	var made := body.get_script_constant_map()
-	var step := float((made["CELLS"] as Array)[1])
+	# (one that says how far off it is seen has its cells as wide as that takes: a microbe's a hair across, a beetle's a hand)
+	var seen_to := float(values.get("seen_to", 0.0))
+	if seen_to > 0.0 and ground.holds.squares > 0:
+		ground.holds.reach = maxf(ground.holds.reach, seen_to * 0.01)
 	var out: Array[MultiMeshInstance3D] = []
 	for layer: Array in body.call(&"drawn", values, proportions):
 		var across := int(layer[1])
+		var step := seen_to * 2.0 / across if seen_to > 0.0 else float((made["CELLS"] as Array)[1])
 		var mat := ShaderMaterial.new()
 		mat.shader = made["SHADER"]
 		mat.set_shader_parameter("verge", VERGE)
@@ -133,7 +140,9 @@ static func put(ground: Ground, body: GDScript, values: Dictionary, proportions:
 			mat.set_shader_parameter(named, ground.told[named])
 		mat.set_shader_parameter("across", across)
 		mat.set_shader_parameter("step_cm", step)
-		mat.set_shader_parameter("out_to", float((made["CELLS"] as Array)[0]) * 0.5 * step)
+		mat.set_shader_parameter("out_to", across * 0.5 * step if seen_to > 0.0 else float((made["CELLS"] as Array)[0]) * 0.5
+			* step)
+		mat.set_shader_parameter("shy", float(values.get("shy", 0.0)))
 		mat.set_shader_parameter("salt", int(values.get("seed", 1)) % 1000000 + 1)
 		mat.set_shader_parameter("share", share(values, step))
 		mat.set_shader_parameter("keeps", maxi(KEEPS.find(String(values["keeps"])), 0))

@@ -383,6 +383,7 @@ static func life_of(key: String) -> float:
 const COMMON := "res://data/props/common"
 const PROP_FILE := ".prop.json"
 static var _common := {}
+static var _solids := {}          # a file -> its solid ([method solid_of])
 static var _common_life := {}
 
 
@@ -407,6 +408,26 @@ static func to_build(path: String, told := {}) -> Dictionary:
 		else {"things": []}
 	return {"thing": (safe["things"] as Array)[0], "materials": safe["materials"]} if not (safe["things"] as Array).is_empty() \
 		else {}
+
+
+## The solid the prop in file [param path] is ([method shipped]): the first part of shape `solid` in it, made safe. Read
+## once, and only to be read; null where it has none.
+static func solid_of(path: String) -> PropPart:
+	_owns_lock.lock()
+	var had: PropPart = _solids.get(path)
+	_owns_lock.unlock()
+	if had != null:
+		return had
+	var e := shipped(path)
+	var safe := Props.sanitize({"things": [e.get("thing", {})], "materials": e.get("materials", {})}, [])
+	var out: PropPart = null
+	for p in PropPart.list((safe["things"][0] as Dictionary)["parts"] if not (safe["things"] as Array).is_empty() else []):
+		if p.shape == "solid" and out == null:
+			out = p
+	_owns_lock.lock()
+	_solids[path] = out
+	_owns_lock.unlock()
+	return out
 
 
 ## Whether [param thing] (as written) can play role [param role]: it has every face the scene shows something on, and all else the

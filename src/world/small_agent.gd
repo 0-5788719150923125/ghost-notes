@@ -35,7 +35,9 @@ const MOST := 24
 ## The most of each that fly ([method flock]).
 const MANY_MOST := 8
 ## The largest an agent is drawn (its model's centimeters): one that flies, and one of the ground.
-const STAGE_MOST := {"flies": {"length": 150.0, "speed": 300.0, "height": 300.0}, "ground": {"length": 4.0, "speed": 60.0}}
+const STAGE_MOST := {"flies": {"length": 150.0, "speed": 300.0, "height": 300.0},
+	"ground": {"length": 4.0, "speed": 60.0, "shy": 1000.0,
+	"seen_to": 1000.0}}
 ## What an agent keeps of its own beside its values.
 const OWN_KEYS := ["name", "seed", "locked", "off", "only", "kept", "from"]
 ## What an agent's `kept` says of one an episode keeps in its own folder ([Creatures]), never in the note.
@@ -75,7 +77,7 @@ const SCHEMA := {"type": "one_of", "by": "maker", "fields": {
 	"colors": {"type": "list", "of": {"type": "color"}, "default": [],
 		"blurb": "The colors a color row with no roll of its own is drawn among."},
 	"values": {"type": "map", "required": true, "of": SchemaForm.ROWS["of"],
-		"blurb": "Its values in the order its card shows them, each a row whose `roll` is the safe range a new agent is drawn in; a kind that flies has length, speed, height, often, stay, wander and wave ([method flier], [SmallAgentsPart]), one of the ground many, length, keeps, speed, rest and out ([GroundLife])."},
+		"blurb": "Its values in the order its card shows them, each a row whose `roll` is the safe range a new agent is drawn in; a kind that flies has length, speed, height, often, stay, wander and wave ([method flier], [SmallAgentsPart]), one of the ground many, length, keeps, speed, rest and out, and shy and seen_to where it is for some distances alone ([GroundLife])."},
 	"routines": {"type": "list", "required": true, "of": {"type": "record", "fields": {
 		"routine": {"type": "ref", "to": "routines", "required": true, "blurb": "A kind of routine (data/routines/)."},
 		"weight": {"type": "number", "required": true,

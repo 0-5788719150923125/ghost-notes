@@ -1,0 +1,12 @@
+{
+	"line": "A crystal of salt, cubes grown into cubes, its edges sharp. 40 wide and 34 tall as made: set size. Part, made nearly white: salt.",
+	"materials": {"salt": {"kind": "painted", "color": "#f6fafa", "polish": 0.9, "color2": "#c4d4d8"}},
+	"name": "a crystal of salt",
+	"thing": {"name": "a crystal of salt",
+		"parts": [
+			{"shape": "box", "material": "salt", "name": "salt", "size": [26, 28, 26], "at": [0, -2, 0], "turn": [6, 12, -5],
+				"round": 0.4},
+			{"shape": "box", "material": "salt", "name": "salt", "size": [15, 17, 15], "at": [12, -1, 8], "turn": [-4, 30, 9],
+				"round": 0.3},
+			{"shape": "box", "material": "salt", "name": "salt", "size": [12, 11, 12], "at": [-11, -1, -9], "turn": [8, 51, -7],
+				"round": 0.3}]}, "unit": 1e-05}

@@ -43,6 +43,8 @@ func _ready() -> void:
 		return
 	var job: Dictionary = read
 	KeptStages.at_once = KeptStages.writable()
+	# (a still is a picture to keep: all of a wide world, whatever it costs)
+	Graphics.overrides["detail"] = 0
 	_seed = int(job["seed"])
 	_at = float(job["at"])
 	var size: Array = job["size"]

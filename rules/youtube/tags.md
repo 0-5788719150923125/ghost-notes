@@ -28,7 +28,7 @@ YOUTUBE'S LIMIT is held by the code (YouTube.fit_tags drops what is past {{most}
 as YouTube counts them); the writer is told it so the tags that matter most come first.
 
 The code gives: {{show}}, {{title}}, {{description}} and {{given}} (the note's tags), each maybe
-empty; {{words}}; {{most}}. }}
+empty; {{words}}, or what it shows where it is {{wordless}}; {{most}}. }}
 # system
 
 You write the tags a video goes up to YouTube with. Answer with the JSON asked for and nothing else.
@@ -52,7 +52,12 @@ THE SHOW'S TAGS NOW, which yours replace: {{given}}. Keep the ones that fit this
 that do not.
 {{/given}}
 
+{{#wordless}}
+WHAT THE VIDEO SHOWS, in order. Nobody speaks in it:
+{{/wordless}}
+{{^wordless}}
 WHAT THE VIDEO SAYS, as its voice reads it:
+{{/wordless}}
 
 {{words}}
 

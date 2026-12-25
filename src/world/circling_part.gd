@@ -44,6 +44,8 @@ const FIELDS := {
 const SHEET := 0.05
 const SHEET_SHARE := 0.4
 const SHEET_LEAST := 0.002
+## ...and never more than this share of how far off what it looks at is, for an eye nearer to it than that.
+const SHEET_NEAR := 0.3
 ## How far ahead of a street's eye it looks (m), and how far from either end of its street it stops (a share of the street).
 const AHEAD := 0.3
 const ENDS := 0.06
@@ -54,21 +56,24 @@ const LEVEL := -0.07
 const OVER_LAND := 0.18
 ## How far the eye keeps from the face of anything standing (m), so the near plane never cuts into it.
 const EYE_ROOM := 0.04
+## ...but no more than this share of how far off what it looks at is: a beetle filling the frame is seen from nearer than that.
+const EYE_NEAR := 0.2
 ## ...and off a ribbon's band, flying from one shot to another (m).
 const OVER_FLOWN := 0.08
 ## ...what stands taken as so much taller than its skyline, whose smoothing rounds a spire's top off.
 const SPIRES := 1.11
 ## How far from a torn piece's side it keeps (cm).
 const PIECE_ROOM := 60.0
-## How far ahead of the eye on a winding lane it looks (m), and how far off straight a street is before it winds (m).
+## How far ahead of the eye on a winding lane it looks (m).
 const AHEAD_LANE := 0.34
-const STRAIGHT := 0.03
 ## The highest an eye in a street is, a share of how tall what is framed stands: among low houses it is as low as they are.
 const LOW_SHARE := 0.25
 
 ## The visual layers of the eye's own tilt-shift sheet and of the one over the shot a dissolve fades away, each left out of the
 ## other's camera; and the canvas layer that shot and a change's black are laid on: over the world, under all else drawn there.
 const SHEET_LAYER := 1 << 8
+## How a light carried with the eye is turned from the way it looks: down over its left shoulder.
+static var LAMP_FROM := Basis.from_euler(Vector3(deg_to_rad(-38.0), deg_to_rad(-48.0), 0.0))
 const AWAY_LAYER := 1 << 9
 const OVER_LAYER := -1
 ## How a camera takes over from the one before it, by its `transition`.
@@ -93,6 +98,7 @@ var _st: SubViewport = null
 var _away: SubViewport = null
 var _away_cam: Camera3D = null
 var _away_mini: MiniatureSheet = null
+var _lamp: DirectionalLight3D = null     # what the shot carries with it ([method _carry])
 var _over: CanvasLayer = null
 var _bookend := 1.0               # the whole show's fade as the Director hands it (1 whole, 0 black)
 var _away_rect: TextureRect = null
@@ -411,16 +417,6 @@ static func _on(line: PackedVector3Array, lengths: PackedFloat32Array, d: float)
 	return line[i - 1] + (line[i] - line[i - 1]) * ((d - lengths[i - 1]) / span)
 
 
-## Whether [param line] bends away from the straight between its ends.
-static func winding(line: PackedVector3Array) -> bool:
-	var a := Vector2(line[0].x, line[0].z)
-	var b := Vector2(line[line.size() - 1].x, line[line.size() - 1].z)
-	for p in line:
-		if Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b).distance_to(Vector2(p.x, p.z)) > STRAIGHT:
-			return true
-	return false
-
-
 ## The shot of entry [param entry] (the [param index]th of its list) at show time [param t], its turn begun at [param since], over
 ## what fills [param box] along [param streets], drawn with [param seed]: a street with none to go down circles instead.
 static func of_entry(t: float, since: float, entry: Dictionary, index: int, seed: int, box: AABB, streets: Array,
@@ -473,7 +469,7 @@ static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, street
 			k.line = street_of(entry, box, streets, Roll.unit(seed, "street %d" % index), width)
 			if k.line.size() >= 2:
 				k.way = Way.STREET
-				k.winds = winding(k.line)
+				k.winds = Geo.winds(k.line)
 				k.draw = Roll.unit(seed, "street start %d" % index)
 				k.draw2 = Roll.unit(seed, "street way %d" % index)
 			else:
@@ -509,7 +505,7 @@ static func at_place(k: Taken, place: int, places: int, seed: int, box: AABB, st
 			var mid := box.get_center() if box.size.length() > 0.0 else Vector3.ZERO
 			k.spot = mid + Vector3(cos(way * TAU), 0.0, sin(way * TAU)) * PLACE_OFF * _width_of(box, width)
 			k.line = street_by(k.entry, box, streets, k.spot, width)
-			k.winds = winding(k.line)
+			k.winds = Geo.winds(k.line)
 			# (gone down the way there is more of it)
 			var gone := 0.0
 			var total := 0.0
@@ -797,7 +793,7 @@ static func seen(t: float, list: Array, length: float, seed: int, box: AABB, tak
 static func kept_out(s: EyeShot, sky: Skyline) -> EyeShot:
 	if sky == null or s == null:
 		return s
-	var to := sky.kept_out(s.eye, EYE_ROOM)
+	var to := sky.kept_out(s.eye, minf(EYE_ROOM, s.eye.distance_to(s.at) * EYE_NEAR))
 	if to == s.eye:
 		return s
 	var by := to - s.eye
@@ -860,7 +856,7 @@ static func _seen(t: float, list: Array, length: float, seed: int, box: AABB, ta
 ## How far in front of the lens the tilt-shift sheet hangs for shot [param s] over ground at [param floor_y] (m): a share of the
 ## eye's height over it, between [constant SHEET_LEAST] and [constant SHEET].
 static func sheet_for(s: EyeShot, floor_y: float) -> float:
-	return clampf((s.eye.y - floor_y) * SHEET_SHARE, SHEET_LEAST, SHEET)
+	return minf(clampf((s.eye.y - floor_y) * SHEET_SHARE, SHEET_LEAST, SHEET), s.eye.distance_to(s.at) * SHEET_NEAR)
 
 
 # What stands now, as the eye is kept out of it: none on a ribbon, whose band is flown round as it is.
@@ -891,7 +887,7 @@ func took_parts() -> void:
 
 
 func took_document(doc: Dictionary, _changed: PackedStringArray) -> void:
-	var told := EpisodePlan.handed(doc, "table")
+	var told := DataPath.record(doc.get("table"))
 	if told.has("seed"):
 		_seed = int(told["seed"])
 
@@ -1187,10 +1183,27 @@ func after_advance(_delta: float) -> void:
 	# (the tilt-shift sheet hangs inside the near plane's reach: nearer than it, the sheet is clipped away)
 	cam.near = sheet * 0.4
 	cam.far = maxf(maxf(s.eye.distance_to(s.at) * 6.0, 10.0), maxf(_reach, box.size.length()) * 1.5)
+	_carry(s, cam)
 	if _mini != null:
 		_mini.far = sheet
 		_mini.before(s, _aspect)
 	_changes(v, floor_y, cam)
+
+
+# The light shot `s` carries, over the shoulder of the eye `cam`: far enough aside that what it falls on has a dark side.
+func _carry(s: EyeShot, cam: Camera3D) -> void:
+	var bright := maxf(maxf(s.lamp.r, s.lamp.g), s.lamp.b)
+	if _lamp == null and bright > 0.001:
+		_lamp = DirectionalLight3D.new()
+		_lamp.name = "Lamp"
+		_st.add_child(_lamp)
+	if _lamp == null:
+		return
+	_lamp.visible = bright > 0.001
+	if _lamp.visible:
+		_lamp.light_color = Color(s.lamp.r / bright, s.lamp.g / bright, s.lamp.b / bright).linear_to_srgb()
+		_lamp.light_energy = bright
+		_lamp.global_basis = cam.global_basis * LAMP_FROM
 
 
 ## Lays [param v]'s shot dissolving away and its black over the stage, the eye [param cam]'s look kept by the camera that draws
@@ -1235,11 +1248,12 @@ func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
 
 
 func release() -> void:
-	for n: Node in [_mini, _away_mini, _away, _over]:
+	for n: Node in [_mini, _away_mini, _away, _over, _lamp]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_mini = null
 	_away_mini = null
+	_lamp = null
 	_away = null
 	_away_cam = null
 	_over = null

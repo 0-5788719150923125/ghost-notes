@@ -1,5 +1,5 @@
 extends "res://tests/unit_ok_case.gd"
-## The Dex's small agents (src/world/agent_library.gd), a unit of tests/world/world_units_check.gd, on a library of its own
+## The Dex's small agents (src/world/agent_library.gd), a unit of tests/world/cities_units_check.gd, on a library of its own
 ## ([member Library.root]):
 ##
 ## - every shipped kind is a template, and an agent kept is one more, read back as it was kept with what it was cloned from
@@ -7,6 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - kept again under its name it is the newest of it, one entry;
 ## - a clone is the template's values and body with a number of its own, saying what it came from (control: a name no template
 ##   has clones nothing).
+##
+## Group: cities
 
 
 func _init() -> void:

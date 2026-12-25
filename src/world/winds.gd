@@ -28,6 +28,8 @@ class_name Winds
 const BREEZE := 0.6
 ## A gust at its strongest, at `gusts` 1 on a strong wind (m/s).
 const GUST := 1.6
+## The least and the most a gust must blow (m/s) to lift a lying piece at grip 0 and 1 (and at 1, none does): [Drifts].
+const LIFT := Vector2(0.12, 1.4)
 ## A gust's rise and its fall (seconds, the least and the most of each).
 const RISE := Vector2(0.6, 1.5)
 const FALL := Vector2(1.5, 4.0)
@@ -456,7 +458,7 @@ static func told(wind: Dictionary, effects: Array, seed: int) -> PackedStringArr
 		if float(e["grip"]) >= 0.999:
 			out.append(Rules.say(WRITTEN + "held_fast", {"name": String(e["name"])}))
 			continue
-		var lift := Drifts.LIFT.x + (Drifts.LIFT.y - Drifts.LIFT.x) * float(e["grip"])
+		var lift := LIFT.x + (LIFT.y - LIFT.x) * float(e["grip"])
 		var lifts := 0
 		for i in (p["starts"] as PackedFloat32Array).size():
 			if float((p["starts"] as PackedFloat32Array)[i]) < 600.0 and float((p["peaks"] as PackedFloat32Array)[i]) >= lift:

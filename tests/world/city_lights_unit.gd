@@ -7,6 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   told nothing, as made).
 ## - A lamp flickers and has no windows; a building has windows and does not flicker; one drawn once is neither.
 ## - A building whose row says it has windows of its own is given none; one given them over its own has them only from afar.
+## - A row that fails dips in spells, the light it throws with it, steady between, the same whenever it is asked (control: one
+##   whose row does not fail never dips, nor does its light).
 ## - Beams run on the streets, as many as told, each where its run has taken it and on its street; a beam moves on the show's
 ##   clock (control: told none, none are drawn).
 
@@ -26,6 +28,45 @@ func _member(root: Node3D, key: String, name: String, glow: float, copies: int) 
 	node.add_child(mmi)
 	root.add_child(node)
 	return mat
+
+
+func _fails_together() -> void:
+	var root := Node3D.new()
+	var bad := _member(root, "tube", "neon", 3.0, 1)
+	var good := _member(root, "other", "neon too", 0.5, 1)
+	var thrown: Array[OmniLight3D] = []
+	for k in 2:
+		var lights := Node3D.new()
+		thrown.append(OmniLight3D.new())
+		thrown[k].light_energy = 2.0
+		lights.add_child(thrown[k])
+		root.add_child(lights)
+	var row := {"key": "sign", "flickers": {"often": 0.5, "depth": 0.75, "rate": 8.0}}
+	CityLights.tell(root.get_child(0), row)
+	CityLights.tell(root.get_child(2), row)
+	CityLights.tell(root.get_child(3), {"key": "sign"})
+	var lights := CityLights.new()
+	lights.laid(root, [], 5)
+	lights.lit({}, {"tube": 2.0})
+	var dips := 0
+	var steady := 0
+	var together := true
+	var still := true
+	var first := PackedFloat32Array()
+	for i in 1200:
+		lights.tick(i * 0.05)
+		var glow := float(bad.get_shader_parameter("copy_glow"))
+		dips += int(is_equal_approx(glow, 0.5))
+		steady += int(is_equal_approx(glow, 2.0))
+		together = together and is_equal_approx(thrown[0].light_energy, glow)
+		still = still and is_equal_approx(thrown[1].light_energy, 2.0) and float(good.get_shader_parameter("copy_glow")) == 1.0
+		first.append(glow)
+	_ok(dips > 120 and dips < 480 and dips + steady == 1200, "a failing tube dips in spells and is steady between (%d of 1200)"
+		% dips)
+	_ok(together and still, "the light it throws dips with it (control: one that does not fail is steady)")
+	lights.tick(400 * 0.05)
+	_ok(is_equal_approx(float(bad.get_shader_parameter("copy_glow")), first[400]), "the same whenever it is asked")
+	root.free()
 
 
 func _init() -> void:
@@ -84,6 +125,7 @@ func _init() -> void:
 	_ok(plain == 0.0 and float(cottage.get_shader_parameter("copy_windows_from")) > 0.1,
 		"one given them over its own has them only from afar (control: one with none of its own, close by too)")
 	place.free()
+	_fails_together()
 	var none := CITY.duplicate()
 	none["beams"] = 0
 	lights.lit(none, {})

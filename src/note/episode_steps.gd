@@ -100,7 +100,7 @@ func made_tick() -> void:
 func step_row(key: String, r: PipelineRow) -> void:
 	var feed := current()
 	var step := _step(key)
-	var words := feed != null and not feed.words().is_empty()
+	var words := feed != null and not feed.about().is_empty()
 	var made := not step.made(feed).is_empty()
 	var st := step.state(feed)
 	r.state = String({"ready": "made", "running": "running", "queued": "queued", "failed": "failed"}.get(st,
@@ -125,7 +125,7 @@ func made_generate() -> void:
 ## Regenerate: what is made from the episode's words (but a choice a person made is kept: [method EpisodeStep.is_choice]).
 func made_remakes() -> Array:
 	var feed := current()
-	if feed == null or feed.words().is_empty() or Settings.is_read_only():
+	if feed == null or feed.about().is_empty() or Settings.is_read_only():
 		return []
 	return made_steps().filter(func(k: String) -> bool:
 		return not _step(k).made(feed).is_empty() and not _step(k).is_choice())

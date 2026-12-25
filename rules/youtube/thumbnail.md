@@ -21,7 +21,7 @@ and the lettering is described by what it does, never by a named face.
 ANOTHER IS ANOTHER: every thumbnail painted is kept for the author to pick between, so the writer is shown the ones already kept -
 their briefs, words and lettering - and told to make one unlike them.
 
-The code gives: {{show}}, {{title}}, {{description}}, each maybe empty; {{words}}; {{pictures}} (how many pictures the writer is
+The code gives: {{show}}, {{title}}, {{description}}, each maybe empty; {{words}}, or what it shows where it is {{wordless}}; {{pictures}} (how many pictures the writer is
 shown, 0 for none); {{earlier}}, the thumbnails already kept for the video, each its {{n}}, its {{brief}}, its {{said}} (its
 words, maybe empty) and its {{look}} (how they were lettered, maybe empty), none the first time. The painter's part: {{picture}},
 {{words}} (maybe empty), {{lettering}} (maybe empty), {{refs}} (whether it is handed pictures to follow) and {{portrait}} (a
@@ -52,7 +52,12 @@ THIS VIDEO'S TITLE, printed under the thumbnail: {{title}}
 ITS DESCRIPTION: {{description}}
 {{/description}}
 
+{{#wordless}}
+WHAT THE VIDEO SHOWS, in order. Nobody speaks in it:
+{{/wordless}}
+{{^wordless}}
 WHAT THE VIDEO SAYS, as its voice reads it:
+{{/wordless}}
 
 {{words}}
 

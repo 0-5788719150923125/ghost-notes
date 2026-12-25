@@ -149,6 +149,8 @@ class Buckets:
 
 ## The most points one layout makes: past it the layout stops, saying so.
 const MOST := 60000
+## The most points across a patch scattered closer than half a millimeter.
+const FINEST := 300.0
 ## Not laid over tiles ([method points]); and the layouts that can be.
 const NOT_TILED := Vector2i(-1, -1)
 const TILED := ["scatter", "fields", "along", "crossing"]
@@ -863,7 +865,8 @@ static func _put(p: Vector2, dir: Vector2, side: float, said: Dictionary, out: P
 ## salt give the same points.
 static func poisson(box: Rect2, spacing: float, seed: int, salt: String) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var r := maxf(spacing, 0.05)
+	# (no closer than there is room to count them in: a small patch may be as fine as it is small)
+	var r := maxf(spacing, minf(0.05, maxf(box.size.x, box.size.y) / FINEST))
 	var cell := r / sqrt(2.0)
 	var nx := maxi(1, int(ceil(box.size.x / cell)))
 	var nz := maxi(1, int(ceil(box.size.y / cell)))

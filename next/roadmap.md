@@ -82,6 +82,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   a section typeset off the app's thread and a riffle of leaves between two far passages (the pages
   change at once now); the closed cover's spine as thick as the block; the source as a note's own setting; an agent tool
   that looks a passage up; a center column of cross-references, margin notes and tabs.
+- **Seeded worlds** (seeded_worlds.md) - a whole world from a number and no agent, and a new one made by every CI run; first the
+  budget and its bill, then one kind of world written in `Draws`; every value a card holds shown, grayed where it is not a person's
+  to set, and what an agent was told one click away.
 - **The reading formats** - the pop-up's engineer on a real note, a whole reading exported, and what it built judged by eye
   (formats_as_data.md); the tablet's tabs, forward button and keyboard layers; the comic's inks, halftones and balloons
   (deferred).

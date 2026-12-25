@@ -86,13 +86,14 @@ const TARGETS := {"youtube": "YouTube", "tiktok": "TikTok"}
 ## (tiktok_rows.gd's `DEFAULTS`).
 const DEFAULTS := {"upload": false, "targets": ["youtube"], "title": YouTube.TITLE_TEMPLATE, "privacy": YouTube.PRIVACY,
 	"category": YouTube.CATEGORY, "playlist": "", "playlist_title": "", "channel": "", "channel_name": "", "client": "",
-	"management_policy": "none", "write_tags": false, "description": "", "thumbnail": YouTube.THUMBNAIL,
+	"management_policy": "none", "write_tags": false, "write_description": true, "description": "",
+		"thumbnail": YouTube.THUMBNAIL,
 	"thumbnail_match": true}
 ## The block's fields that are the note's own: whether it goes up, what it is called and says, whether its episodes write their
-## tags, and the visibility of its new uploads. The rest is its UPLOAD PROFILE - where it goes and how, the same in
-## most notes - kept once in the library, named by its channel, and named in the block by version (`profile: {kept, v}`, [method
-## Library.refer]); a block from before carries the profile whole, and is read as it is.
-const OWN := ["upload", "title", "description", "write_tags", "privacy"]
+## tags and descriptions, and the visibility of its new uploads. The rest is its UPLOAD PROFILE - where it goes and how, the same
+## in most notes - kept once in the library, named by its channel, and named in the block by version (`profile: {kept, v}`,
+## [method Library.refer]); a block from before carries the profile whole, and is read as it is.
+const OWN := ["upload", "title", "description", "write_tags", "write_description", "privacy"]
 ## The name of a profile with no channel.
 const PROFILE_NAME := "Upload"
 
@@ -101,6 +102,8 @@ static var profiles := Library.versioned("uploads")
 static var profile := KeptVersions.new("profile", "", func(b: Dictionary) -> Dictionary: return _profile_of(b))
 
 signal noted(msg: String)
+## Who writes the episodes' descriptions was changed.
+signal words_chosen
 
 ## Set by a panel that adds to the title's macros: () -> Dictionary, laid over the Episodes card's names (a show's own name,
 ## its picked episode's title and seed). Unset, the names alone.
@@ -153,6 +156,8 @@ var _desc: TextField
 var _tags_note: Label
 ## The step that writes each episode's tags, while the box is ticked.
 var _tags: YouTubeTags
+var _write_desc: CheckBox
+var _described: YouTubeDescription
 ## What this card hands the note's Pipeline card: its tags and its thumbnail, under its own name ([method pipeline]).
 var _section: EpisodeSteps
 var _thumbnail: OptionButton
@@ -214,6 +219,17 @@ func _init() -> void:
 	boxes.add_theme_constant_override("h_separation", 12)
 	add_child(boxes)
 	boxes.add_child(_upload)
+	_write_desc = CheckBox.new()
+	_write_desc.text = "Write each episode's description"
+	_write_desc.add_theme_font_size_override("font_size", 12)
+	_write_desc.button_pressed = true
+	_write_desc.tooltip_text = ("The show's writer reads the show's description against each episode and writes the episode's own from it: "
+		+ "what the show promises, and how it is true of this one. It goes up instead of the show's, which stays as it is for the next. "
+		+ "The Pipeline card lists it: Generate writes it, and ⟳ on its row writes it again.")
+	_write_desc.toggled.connect(func(_on: bool) -> void:
+		refresh()
+		words_chosen.emit())
+	boxes.add_child(_write_desc)
 	_write_tags = CheckBox.new()
 	_write_tags.text = "Write each episode's tags"
 	_write_tags.add_theme_font_size_override("font_size", 12)
@@ -521,6 +537,7 @@ func _build_thumbnail() -> void:
 ## The step that writes each episode's tags, and the line that says where it stands (the box that turns it on is at the top,
 ## beside "Upload after export"; the list it writes is the panel's, above).
 func _build_tags() -> void:
+	_described = YouTubeDescription.new(writes_description)
 	_tags = YouTubeTags.new(func() -> bool: return _write_tags.button_pressed)
 	_section = EpisodeSteps.new("Upload", episode_steps, self)
 	_tags_note = _small("")
@@ -612,6 +629,7 @@ func _block() -> Dictionary:
 		"category": _category_key(), "playlist": String(_list["id"]), "playlist_title": String(_list["title"]),
 		"management_policy": management_policy(),
 		"channel": String(_chan["id"]), "channel_name": _channel_name(), "client": _client_pick, "write_tags": writes_tags(),
+		"write_description": _write_desc.button_pressed,
 		"description": _desc.text, "thumbnail": thumbnail(), "thumbnail_match": _thumb_match.button_pressed}
 	out.merge(_tt.capture(), true)
 	return out
@@ -669,6 +687,7 @@ func apply(named: Dictionary) -> void:
 	Card.put_toggle(_to_tt, to.has("tiktok"))
 	_tt.apply(block)
 	_write_tags.set_pressed_no_signal(bool(b["write_tags"]))
+	_write_desc.set_pressed_no_signal(bool(b["write_description"]))
 	_tags_seen = []
 	if _title.text != str(b["title"]):
 		_title.text = str(b["title"])
@@ -738,12 +757,26 @@ func writes_tags() -> bool:
 	return _write_tags.button_pressed
 
 
+## Does the writer write each episode a description of its own? Not for a note that is its own episode ([method describe]), whose
+## description is written here.
+func writes_description() -> bool:
+	return _write_desc.button_pressed and not _desc.visible
+
+
+## The description an upload from episode folder [param folder] says: its own where it has one ([YouTubeDescription]), else [param
+## fallback], the show's.
+func description_of(folder: String, fallback: String) -> String:
+	var own := YouTubeDescription.written_in(folder) if writes_description() else ""
+	return own if not own.is_empty() else fallback
+
+
 ## The note is described here from now on: the box shows, and its words go up first. It is its own episode, so the tags
 ## written are the note's.
 func describe() -> void:
 	_desc.visible = true
 	_words.visible = true
 	_write_tags.text = "Write the note's tags"
+	_write_desc.visible = false
 
 
 ## The tags an upload from episode folder [param folder] goes up with: those it wrote for itself while each episode writes its
@@ -765,10 +798,11 @@ func description() -> String:
 	return _desc.text.strip_edges() if _desc.visible else ""
 
 
-## The steps this card makes from the note's episodes ([EpisodeStep]): each episode's tags, listed only while [method
-## writes_tags] (see [method YouTubeTags.wanted]), and its thumbnail, only while it is Painted.
+## The steps this card makes from the note's episodes ([EpisodeStep]): each episode's description, while [method
+## writes_description], its tags, listed only while [method writes_tags] (see [method YouTubeTags.wanted]), and its thumbnail,
+## only while it is Painted.
 func episode_steps() -> Array:
-	return [_tags, _thumb]
+	return [_described, _tags, _thumb]
 
 
 ## What it hands the note's Pipeline card: those steps, as a section of its own ([EpisodeSteps]).
@@ -1113,7 +1147,7 @@ func _refresh_tags() -> void:
 	var on := writes_tags()
 	var feed: EpisodeFeed = _tags.shown if on else null
 	var st := _tags.state(feed) if feed != null else ""
-	var words := feed != null and not feed.words().is_empty()
+	var words := feed != null and not feed.about().is_empty()
 	var stale := feed != null and not _tags.made(feed).is_empty() and not _tags.fresh(feed)
 	var now := [on, feed.folder() if feed != null else "", feed.made_by() if feed != null else "", st, words, stale,
 		_tags.said(feed) if st == "failed" else ""]
@@ -1155,7 +1189,7 @@ func _refresh_thumbnail() -> void:
 	var feed := _thumb_feed()
 	var st := _thumb.state(feed) if feed != null else ""
 	var img := _thumb.image(feed) if feed != null else ""
-	var words := feed != null and not feed.words().is_empty()
+	var words := feed != null and not feed.about().is_empty()
 	var stale := feed != null and not _thumb.made(feed).is_empty() and not _thumb.fresh(feed)
 	var n := _thumb.versions(feed).size() if feed != null else 0
 	var at := _thumb.chosen(feed) if feed != null else -1

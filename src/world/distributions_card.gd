@@ -10,6 +10,10 @@ class_name DistributionsCard
 ## here, or one made here, is the note's: it stands over every episode's set of that name, shows at once, and the agent that lays
 ## out the next episode is told of it ([method DistributedPart.language]).
 ##
+## WHAT IT COSTS to draw is under the rows, counted and grayed ([WorldBill]): which of them the triangles are, so one too heavy
+## for how many there are of it is seen here. WHAT SHAPES IT is under that: the numbers in the code that act on this place, grayed
+## ([ShapedBy], data/shaping/distributions.json).
+##
 ## The note may take another PALETTE than its episodes' (`palette`, a file of data/palettes/): its sets stand over theirs, under
 ## the note's own.
 ##
@@ -36,6 +40,8 @@ const SET_ROWS := {
 }
 const NEW_SET := {"colors": ["#b8a789", "#a08a6a"], "vary": 0.06}
 const SWATCH := Vector2(30, 24)
+const COSTS := "Counted at the moment of the show where the most is drawn. Shown, not changed from here."
+const SHAPES := "The numbers in the code that shape this place, only those acting on it now. Shown, not changed from here."
 
 var crowd: CrowdCard
 var _block := {}
@@ -45,6 +51,8 @@ var _rows_box: VBoxContainer
 var _sets_box: VBoxContainer
 var _rows_shown: EntryList
 var _sets_shown: EntryList
+var _bill_box: VBoxContainer
+var _shapes_box: VBoxContainer
 var _none: Label
 var _palette: SchemaForm
 var _open := {}
@@ -95,6 +103,10 @@ func _init() -> void:
 			_block[k] = String(v)
 		_changed())
 	add_child(_palette)
+	_bill_box = Controls.column(4)
+	add_child(_bill_box)
+	_shapes_box = Controls.column(4)
+	add_child(_shapes_box)
 	_sets_box = Controls.column(4)
 	add_child(_sets_box)
 	_sets_shown = EntryList.new(_sets_box)
@@ -153,13 +165,47 @@ func _retake() -> void:
 	# (the file is held until it changes, so the same one is the very same object: never hashed whole)
 	var file := _rows.file()
 	var small := _small_agents()
-	var now := [_rows.dir(), sets_of(_block).hash(), small]
-	if now != _seen or not Files.same_held(file, _seen_file):
+	var bill := _bill()
+	var now := [_rows.dir(), sets_of(_block).hash(), small, bill]
+	var other := not Files.same_held(file, _seen_file)
+	if now != _seen or other:
 		_seen = now
 		_seen_file = file
 		_draw_rows(file, small)
 		_draw_sets(file)
+		_draw_bill(file, bill)
+		if other:
+			_draw_shapes(_shapes_box, file)
 		_crowd_changed()
+
+
+# What the open episode's place costs to draw, {} while it is not the one that plays.
+func _bill() -> Dictionary:
+	return WorldBill.latest if not _rows.dir().is_empty() and WorldBill.latest.get("dir", "") == _rows.dir() else {}
+
+
+func _draw_bill(file: Dictionary, bill: Dictionary) -> void:
+	for c in _bill_box.get_children():
+		c.queue_free()
+	var names := {}
+	for row: Dictionary in Distribution.rows_of(file):
+		names[String(row["key"])] = String(row["label"])
+	_bill_box.visible = not bill.is_empty()
+	if not bill.is_empty():
+		_bill_box.add_child(UsedList.new(WorldBill.used(bill, names), "What it costs", COSTS))
+
+
+# (apart from the bill, which comes as the show plays: an entry left open stays open)
+static func _draw_shapes(into: VBoxContainer, file: Dictionary) -> void:
+	for c in into.get_children():
+		c.queue_free()
+	into.set_meta("of", file)
+	# (read on a worker: a number may stand in a script nothing has loaded yet. The card may be gone, or on another place, by
+	# then)
+	var parts: Array[Used] = await Workers.away(func() -> Array[Used]:
+		return ShapedBy.used(KEY, file, TrueLengths.scale_of(file)), "what shapes a place", [] as Array[Used])
+	if is_instance_valid(into) and is_same(into.get_meta("of"), file):
+		into.add_child(UsedList.new(parts, "What shapes it", SHAPES))
 
 
 func _process(_delta: float) -> void:

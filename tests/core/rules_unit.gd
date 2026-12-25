@@ -519,6 +519,9 @@ func _prompts() -> bool:
 	var tags_prompt: Dictionary = (load("res://src/export/youtube_tags.gd") as GDScript).call("prompt", "Show", "An Episode",
 		"a description", PackedStringArray(["a", "b"]), "the words of a reading")
 	texts.append(String(tags_prompt["system"]) + "\n" + String(tags_prompt["prompt"]))
+	# ...and for its description, held against the show's
+	var said_prompt: Dictionary = (load("res://src/export/youtube_description.gd") as GDScript).call("prompt", EpisodeFeed.new())
+	texts.append(String(said_prompt["system"]) + "\n" + String(said_prompt["prompt"]))
 	# ...and of its painted thumbnail: the writer shown the episode's pictures, and the painter
 	var Thumb: GDScript = load("res://src/export/youtube_thumbnail.gd")
 	var thumb_prompt: Dictionary = Thumb.call("prompt", "Show", "An Episode", "a description", "the words of a reading",

@@ -10,7 +10,9 @@ class_name WebView
 ## The page is laid out at this control's size and drawn at the screen's own pixels. What a browser draws outside its page is made
 ## here: a drop-down's list, the pointer's shape, a file picked, a question the page asks ([signal asked]). A page it opens in a
 ## tab of its own is followed, and the one before is back as that closes. Pictures are read on a worker, one at a time, and the
-## browser sends the next once the last is here: a page that stands still costs nothing.
+## browser sends the next once the last is here: a page that stands still costs nothing. Those pictures are JPEG, quick while the
+## page moves; once it has stood still [constant SETTLE] seconds one lossless picture is taken and shown in their place, so text
+## at rest is as sharp as the browser draws it ([method _sharpen]).
 ##
 ## While it has the keyboard it takes every key ([method _input]), or Space would play the show; only the app's own F5, F11 and
 ## backtick go on.
@@ -24,6 +26,8 @@ signal asked(words: String)
 
 const WebWindow := preload("res://src/platform/web_window.gd")
 const QUALITY := 92
+## Seconds a page stands still before its lossless picture is taken.
+const SETTLE := 0.3
 const WHEEL := 100.0
 const AGAIN_MS := 400                 # a click this soon after the last, and as near, counts on
 const ZOOMS := [0.5, 0.67, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0]
@@ -72,6 +76,10 @@ var zoom := 1.0
 var _window: WebWindow
 var _picture: ImageTexture
 var _reading := false
+## Lossless pictures shown since it opened ([method _sharpen]).
+var sharpened := 0
+
+var _cast_n := 0                      # pictures of the stream shown: a lossless one taken before the last is let go
 var _laid := []                       # what the page was last laid out at
 var _clicks := 0
 var _clicked_at := Vector2.INF
@@ -195,11 +203,46 @@ func _pictured(packet: PackedByteArray) -> void:
 	var img := got[1] as Image
 	if img == null or img.is_empty():
 		return
+	_show(img)
+	_cast_n += 1
+	_sharpen(_cast_n)
+
+
+func _show(img: Image) -> void:
 	if _picture != null and Vector2i(_picture.get_size()) == img.get_size() and _picture.get_format() == img.get_format():
 		_picture.update(img)
 	else:
 		_picture = ImageTexture.create_from_image(img)
 	queue_redraw()
+
+
+# The page stood still since picture [param n] of the stream: its lossless picture shown in its place.
+func _sharpen(n: int) -> void:
+	await get_tree().create_timer(SETTLE).timeout
+	var w := _window
+	if n != _cast_n or not is_shown() or not is_visible_in_tree():
+		return
+	var raw: PackedByteArray = await w.ask_raw("Page.captureScreenshot", {"format": "png", "fromSurface": true})
+	if raw.is_empty() or n != _cast_n or w != _window:
+		return
+	var img: Variant = await Workers.away(sharp_in.bind(raw), "a page's sharp picture", null)
+	if img is Image and n == _cast_n and w == _window and is_shown():
+		_show(img as Image)
+		sharpened += 1
+
+
+## The lossless picture a browser answered with in [param packet]; null where there is none. For a worker.
+static func sharp_in(packet: PackedByteArray) -> Variant:
+	var msg: Variant = JSON.parse_string(packet.get_string_from_utf8())
+	var res: Variant = (msg as Dictionary).get("result") if msg is Dictionary else null
+	if not res is Dictionary:
+		return null
+	var img := Image.new()
+	if img.load_png_from_buffer(Marshalls.base64_to_raw(str((res as Dictionary).get("data", "")))) != OK or img.is_empty():
+		return null
+	if img.get_format() != Image.FORMAT_RGB8:
+		img.convert(Image.FORMAT_RGB8)
+	return img
 
 
 ## The picture a browser sent as [param packet], as [its number, the picture]. For a worker.

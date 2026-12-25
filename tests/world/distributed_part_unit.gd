@@ -5,6 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - members are named by the keys the set plays the plan's adds under, in order; a make is found by the plan's words for it
 ##   wherever it stands, else by its key (control: a make for other words is not taken).
+## - a thing with a body is no row that wanders, whoever wrote it (control: sparks, a heap and a crumb are).
 ## - a reply is kept only where its distributions have no problem, a member of no add among them (control: a good reply is kept).
 ## - a fixture episode's file and plan, built from members as a designer writes them (named parts, a glass light): a drawn node
 ##   for each member's variant, each drawing its meshes, every copy counted, the box what stands fills, nothing said wrong.
@@ -33,6 +34,7 @@ const CITY := {"distributions": [
 
 
 func _init() -> void:
+	_alive()
 	_left_out()
 	_members()
 	_kept()
@@ -51,6 +53,15 @@ static func _make(thing: Dictionary, words: String) -> Dictionary:
 
 
 ## What the plan adds and the place has none of is told of; nothing is before the place is laid out, or once the plan is newer.
+func _alive() -> void:
+	var row := func(thing: String, wanders: Dictionary) -> Dictionary:
+		return {"distributions": [{"key": "a", "members": [{"thing": thing}], "wanders": wanders}]}
+	_ok(DistributedPart.living_rows(row.call("butterfly", {}), {}, []).size() == 1,
+		"a shipped thing with a body is refused as a row that wanders")
+	for k: String in ["spark_fly", "torch_fire", "spore_heap", "cheese_crumb"]:
+		_ok(DistributedPart.living_rows(row.call(k, {}), {}, []).is_empty(), "CONTROL: a %s may drift" % k)
+
+
 func _left_out() -> void:
 	var dir := "user://distributed_part_unit_left"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))

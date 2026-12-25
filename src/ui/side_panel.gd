@@ -22,7 +22,8 @@ class_name SidePanel
 ## Open, it takes its width from the show ([method Shell.claim_stage_side]): the frame is fitted to its
 ## right, never under it, and has the whole window back once the panel is hidden ("‹", F2).
 ##
-## A Refine opened from one of its cards stands beside the cards, inside the panel ([method dock], [RefineDock]): the panel widens
+## ITS WIDTH IS ITS OWN, never what stands on it asks for ([method _hold_width]). One thing widens it, and is all that may:
+## a Refine opened from one of its cards stands beside the cards, inside the panel ([method dock], [RefineDock]): the panel widens
 ## by it and stands the window's height, the show fitted beside it; folded, the panel narrows back.
 
 ## Distance from the window's edge, and the gap left at the bottom. The panel is placed here, so "how
@@ -46,7 +47,7 @@ var meter: LevelMeter
 var plus: MenuButton
 ## The panel's own name in its cards' keys ("<prefix>.<card>", see [Card]).
 var card_prefix := ""
-## The panel's own name in the log ([method _check_width]) - never shown.
+## The panel's own name in the log ([method _hold_width]) - never shown.
 var title := ""
 ## How a component comes off the note: `(component: String) -> void`, set by a panel that shows a note
 ## before its cards are added - a card added with a component then carries an x that asks and calls
@@ -75,7 +76,7 @@ var _head: VBoxContainer
 var _head_pad: MarginContainer      # the header's own margin, matched to the body's (see _apply)
 var _foot_pad: MarginContainer      # the footer's own margin, matched to the body's (see _apply)
 var _deck: PanelDeck                # the title bars of the body's cards
-## Controls already named for making the panel too wide (see [method _check_width]).
+## Controls already named for making the panel too wide (see [method _hold_width]).
 var _warned := {}
 var _claimed: WeakRef = null        # the shell it claimed the show's room from, while it holds a claim
 var _row: HBoxContainer             # the cards' column, and beside it...
@@ -108,7 +109,7 @@ func _init(width := 380.0) -> void:
 	_scroll.follow_focus = true
 	_head_pad = MarginContainer.new()
 	_head_pad.visible = false
-	_col.add_child(_head_pad)
+	_col.add_child(_held(_head_pad))
 	_head = VBoxContainer.new()
 	_head.add_theme_constant_override("separation", 6)
 	_head_pad.add_child(_head)
@@ -116,13 +117,13 @@ func _init(width := 380.0) -> void:
 	# The content sits inside a margin so the scrollbar has somewhere of its own to be.
 	_pad = MarginContainer.new()
 	_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(_pad)
+	_scroll.add_child(_held(_pad))
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pad.add_child(body)
 	_foot_pad = MarginContainer.new()
 	_foot_pad.visible = false
-	_col.add_child(_foot_pad)
+	_col.add_child(_held(_foot_pad))
 	_footer = VBoxContainer.new()
 	_footer.add_theme_constant_override("separation", 6)
 	_foot_pad.add_child(_footer)
@@ -131,11 +132,26 @@ func _init(width := 380.0) -> void:
 	add_child(Comings.new(_col, _deck.is_coming))
 
 
+# [param rows] in a box that asks for no width ([HeldWidth]), hidden with them until they hold something ([method _open_held]).
+static func _held(rows: MarginContainer) -> Held:
+	var held := Held.new()
+	held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	held.add_child(rows)
+	held.visible = rows.visible
+	return held
+
+
+static func _open_held(rows: MarginContainer) -> void:
+	rows.visible = true
+	(rows.get_parent() as Control).visible = true
+
+
 ## What other furniture keeps clear of: the scrub bar starts to the right of an open panel.
 const GROUP := Shell.PANELS
 
 const CardScript := preload("res://src/ui/card.gd")
 const CardRowScript := preload("res://src/ui/card_row.gd")
+const Held := preload("res://src/ui/held_width.gd")
 
 
 ## The chip row, added to [member body] where the panel is in its build - under the heading.
@@ -259,7 +275,7 @@ func add_footer_card(key: String, card_title: String, family: StringName, about 
 	card.blurb = about if not about.is_empty() else Components.card_blurb(key)
 	_footer.add_child(card)
 	if not _foot_pad.visible:
-		_foot_pad.visible = true
+		_open_held(_foot_pad)
 		_footer.minimum_size_changed.connect(_fit)
 	if card_row != null:
 		card_row.track(card)
@@ -274,7 +290,7 @@ func pin_header(row: Control) -> void:
 		row.get_parent().remove_child(row)
 	_head.add_child(row)
 	if not _head_pad.visible:
-		_head_pad.visible = true
+		_open_held(_head_pad)
 		_head.minimum_size_changed.connect(_fit)
 	_fit()
 
@@ -466,7 +482,7 @@ func _apply() -> void:
 	var tall := get_combined_minimum_size()
 	offset_right = offset_left + tall.x
 	offset_bottom = offset_top + tall.y
-	_check_width()
+	_hold_width()
 
 
 ## [param panel] (a Refine, [RefineDock]) docked beside the cards and shown: the panel widens by [param width], stands the
@@ -529,44 +545,29 @@ func docked(panel: Control) -> bool:
 	return panel.get_parent() == _dock and panel.visible and _dock.visible
 
 
-## The width is declared, not enforced: the panel is as wide as its widest row (horizontal scrolling is
-## off, see [method _init]), so one control asking for more pushes the whole panel out across the stage.
-## The culprit is named once in the log.
-func _check_width() -> void:
-	if get_combined_minimum_size().x <= custom_minimum_size.x + 0.5:
-		return
-	for c: Variant in overwide(self):
-		var key := str((c as Control).get_path())
-		if _warned.has(key):
+## THE PANEL IS AS WIDE AS IT WAS MADE, WHATEVER STANDS ON IT: every row is in a [HeldWidth], which asks for no width, and only a
+## Refine docked beside the cards ([method dock]) widens it. What asks for more than there is, is made to fit ([method
+## HeldWidth.fit]) and named once in the log, so its maker can say how it should.
+func _hold_width() -> void:
+	for m: MarginContainer in [_head_pad, _pad, _foot_pad]:
+		if not m.visible:
 			continue
-		_warned[key] = true
-		push_warning("ghost: the %s panel is %d px wide, not %d - %s asks for %d px" % [
-			title if not title.is_empty() else "side", int(get_combined_minimum_size().x),
-			int(custom_minimum_size.x), describe(c as Control), int((c as Control).get_combined_minimum_size().x)])
+		for c in Held.fit(m.get_child(0) as Control, room_across(m)):
+			var key := str(c.get_path())
+			if not _warned.has(key):
+				_warned[key] = true
+				push_warning("ghost: made to fit the %s panel: %s" % [title if not title.is_empty() else "side", describe(c)])
 
 
-## The controls that make [param panel] wider than it was declared: the innermost visible ones
-## asking for more than the room inside it (a row whose controls only add up to too much is
-## itself the culprit). Empty when the panel fits.
+## How wide what stands in [param m] (the head's, the body's or the foot's margins) may be.
+func room_across(m: MarginContainer) -> float:
+	var frame := get_theme_stylebox("panel").get_minimum_size().x
+	return _width - frame - float(m.get_theme_constant("margin_left") + m.get_theme_constant("margin_right"))
+
+
+## What on the body still asks for more than there is: a row of things none of which can give way. Empty when all of it fits.
 static func overwide(panel: SidePanel) -> Array:
-	var chrome := panel.get_combined_minimum_size().x - panel.body.get_combined_minimum_size().x
-	var room := panel.custom_minimum_size.x - chrome
-	var out: Array = []
-	_collect_overwide(panel.body, room, out)
-	return out
-
-
-## Adds the innermost too-wide controls under [param n] to [param out]; true when it added any.
-static func _collect_overwide(n: Control, room: float, out: Array) -> bool:
-	var inner := false
-	for c in n.get_children():
-		var k := c as Control
-		if k != null and k.visible and k.get_combined_minimum_size().x > room + 0.5:
-			inner = _collect_overwide(k, room, out) or inner
-	if inner or n.get_combined_minimum_size().x <= room + 0.5:
-		return inner
-	out.append(n)
-	return true
+	return Held.overwide(panel.body, panel.room_across(panel._pad))
 
 
 ## A control as a log line can name it: its class, and the first words on it or inside it.

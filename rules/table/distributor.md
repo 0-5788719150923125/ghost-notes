@@ -215,6 +215,11 @@ more for a plain seen from a height; {{tiles_most}} at the most. Distant tiles c
 thinner, and not at all behind the camera), but not nothing. Past the last tile the land itself goes on to the horizon,
 where `beyond` (LAND, below) raises mountains.
 
+WHAT A PLACE COSTS TO DRAW is the faces of each thing times how many of it are seen at once, and it is mostly one or two
+rows: a tuft made hair by hair and strewn by the thousand costs more than every tower together, and nobody looks at it. Spend
+fine making where the camera stops. Ask for whatever covers the ground (grass, moss, pebbles, crumbs, fallen leaves) as a
+few plain faces, saying in what you ask that it is strewn by the thousand and seen small.
+
 In a world of tiles, a `scatter` or a `fields` row with `tiles` covers the country: woods, hedges, lone trees, farms,
 boulders. `[0, 5]` is from the place itself to five tiles out; `[1, 9]` leaves the middle tile alone. Its law decides where
 in all that ground they are, by `away`, `ground`, `slope`, `clear`, `lane` and slow noises - so that woods gather, fields
@@ -286,7 +291,12 @@ WHAT A ROW'S COPIES DO BESIDE, each a record on the row itself, left out by ever
 {{#each light_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
-`wanders`, for what drifts in the air about its place:
+`flickers`, for a light going bad:
+{{#each flicker_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+`wanders`, for specks that drift in the air about their place - spores, dust, embers. NOTHING ALIVE: what crawls, flies or swims is a
+creature of the plan's, flown by itself, and has no row here:
 {{#each wander_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
@@ -569,6 +579,10 @@ world.scale: left out - how many true meters one meter of the model stands for, 
 # toy
 
 {{row}}: its law says nothing of how large its copies are in life - give it `h` (meters), or `w`, `h` and `d`
+
+# alive
+
+{{row}}: `{{thing}}` has a body, and a row only drifts it about, sliding - what lives is a creature, a small agent that walks, flies or swims by itself: leave this row out
 
 # left_out
 

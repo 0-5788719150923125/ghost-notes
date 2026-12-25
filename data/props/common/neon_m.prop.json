@@ -1,0 +1,8 @@
+{
+	"line": "The letter M in bent glass tube, for a neon sign: 9 along it, leaning back 42 degrees as a sign read from above does, its front toward +z. One row to a letter: `glow` lights it (3 neon, 0 burned out), `flickers` makes it fail, `light` throws its color. Part, made nearly white: glass.",
+	"materials": {"glass": {"kind": "painted", "color": "#f4f0f2", "polish": 0.7}}, "name": "a neon letter M",
+	"thing": {"name": "neon letter M",
+		"parts": [
+			{"shape": "tube", "material": "glass", "name": "glass",
+				"path": [[-3.5, 0.395, -0.356, 0], [-3.5, 6.263, -5.639, 0], [0.0, 2.289, -2.061, 0], [3.5, 6.263, -5.639, 0],
+					[3.5, 0.395, -0.356, 0]], "radius": 0.5, "smooth": false, "sides": 8}]}, "unit": 0.0015}

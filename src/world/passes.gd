@@ -5,7 +5,10 @@ class_name Passes
 ## it, round the floor of a hall, in at a tree's door and out on a balcony, low beside what lies on a plain. A pass follows the
 ## places written for it, a street the place was laid along, or the middle of a round form ([RoundForm]), from one end to the
 ## other over the whole of its turn, so it goes as fast as its turn is short; it looks ahead along its way, at one place all the
-## while, or from one place to the next as it goes (`looks`).
+## while, or from one place to the next as it goes (`looks`). A `spiral` goes round one place, drawing out from it or in: each
+## second as many times farther off as the one before, so what is in the frame grows as evenly at the first inch as at the last,
+## or from each distance of a list to the next (`out`): quickly here, lazily there. It is steeper where anything would be in its
+## way ([ClearWay], [method lifts_of]).
 ##
 ## Each takes a turn among the Camera card's own ([Cameras]' sort `pass`), or with `only` the world is seen by its passes alone: a
 ## place with no outside. Flown by [CirclingPart].
@@ -32,11 +35,33 @@ const FLOWN := {"type": "record", "blurb": "One of the show's small agents that 
 	"size": {"type": "fraction", "default": 0.14,
 		"blurb": "How much of the frame's width it is long while it keeps with the camera."}}}
 
+## A way round and round one place ([method _wound]).
+const SPIRAL := {"type": "record", "blurb": "In place of `path`: round and round one place, always looking at it, drawing out from it as it goes (or in): from a leaf to the whole country, as evenly all the way. It rises as it draws out; leave it the most of the show, and its middle clear of what is tall.", "fields": {
+	"at": {"type": "list", "length": true, "required": true, "of": {"type": "number"},
+		"blurb": "The place it goes round and looks at, [x, y, z] (m), by the same heights as `path`."},
+	"near": {"type": "centimeters", "min": 0.5, "max": 100000.0, "default": 10.0,
+		"blurb": "How far from that place it begins (m)."},
+	"far": {"type": "centimeters", "min": 0.5, "max": 100000.0, "default": 1000.0, "blurb": "How far from it it ends (m)."},
+	"out": {"type": "list", "length": true, "of": {"type": "number"}, "default": [],
+		"blurb": "In place of `near` and `far`: how far from it it is (m), several gone through in order, evenly in time: [0.00005, 0.002, 0.008, 0.02, 0.05] flies out of a grain of dust in the first quarter and is lazy ever after. Each about 2.5 times the one before is lazy where one comes every 25 seconds; ten times is a rush."},
+	"lamp": {"type": "record", "blurb": "A light that goes with the camera while it is close, as a microscope has one: what is smaller than a fingertip lies in the shade of everything round it.", "fields": {
+		"color": {"type": "color", "default": "#fff0d8", "blurb": "Its color."},
+		"bright": {"type": "number", "min": 0.0, "max": 8.0, "default": 1.5, "blurb": "How bright: the sun is 1 to 2."},
+		"until": {"type": "centimeters", "min": 0.001, "max": 10000.0, "default": 1.0,
+			"blurb": "How far off the place it has gone out (m)."}}},
+	"turns": {"type": "number", "min": 0.0, "max": 20.0, "default": 4.0,
+		"blurb": "How many times round it goes: one in 30 to 45 seconds is a lazy one."},
+	"begins": {"type": "degrees", "min": -360.0, "default": 0.0,
+		"blurb": "Which side of the place it begins on: 0 its front, 90 its right."},
+	"up": {"type": "list", "of": {"type": "number"}, "default": [35.0],
+		"blurb": "How steeply it looks down on the place (degrees), one all the way or several gone through in order, evenly along it: low beside the first small thing, higher where tall things stand round it, low again where the horizon should come into the picture. AN UPRIGHT FRAME SEES FAR UP: with `lens` 36 the horizon is in it below 32 and never above 42; with 50, below 40 and never above 50. It goes steeper by itself wherever something would be in its way."}}}
+
 ## One way through.
 const WAY := {"type": "record", "fields": {
 	"key": {"type": "key", "required": true, "blurb": "Its name."},
 	"path": {"type": "list", "length": true, "of": POINT, "default": [],
 		"blurb": "The places it goes through, [[x, y, z], ...] (m, y up), curving from each to the next."},
+	"spiral": SPIRAL,
 	"over": {"type": "choice", "options": ["level", "ground"], "default": "level", "blurb": "What the heights of `path` and `look` are from: the world's own level, or the land under each place (a crater's floor in a crater)."},
 	"street": {"type": "list", "length": true, "of": {"type": "number"}, "default": [], "blurb": "With no `path`: near what place, [x, z] (m), the street or lane is that it goes down, `above` over the ground: where people are."},
 	"far": {"type": "centimeters", "min": 10.0, "max": 4000.0, "default": 120.0,
@@ -92,7 +117,13 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 	for w: Dictionary in ways:
 		var name := "%s.%s" % [at, w["key"]]
 		var path: Array = w.get("path", [])
-		if path.is_empty() and (w.get("street", []) as Array).size() != 0:
+		if w.has("spiral"):
+			if (DataPath.at(w, ["spiral", "at"], []) as Array).size() != 3:
+				out.append("%s.spiral.at: one place, [x, y, z]" % name)
+			if DataPath.at(w, ["spiral", "up"], [35.0]) == [] or (DataPath.at(w, ["spiral", "up"], [35.0]) as Array).any(
+					func(a: Variant) -> bool: return not Schema.is_number(a) or absf(float(a)) > 88.0):
+				out.append("%s.spiral.up: one steepness or several, each at most 88 degrees" % name)
+		elif path.is_empty() and (w.get("street", []) as Array).size() != 0:
 			if (w["street"] as Array).size() != 2:
 				out.append("%s.street: [x, z], near what place it is" % name)
 		elif path.is_empty() and not forms.has(String(w.get("form", ""))):
@@ -118,14 +149,16 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 
 ## The passes [param said] of a world of forms [param forms] on the land [param land] (null for none), its streets [param streets]
 ## (each a line, m): `{only, list}`, each a camera entry of sort `pass` with its line (m); {} for none.
-static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, streets: Array = []) -> Dictionary:
+static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, streets: Array = [], lifts := {}) -> Dictionary:
 	if not said is Dictionary:
 		return {}
 	var d: Dictionary = Schema.filled(said, SCHEMA)
 	var list: Array = []
 	for w: Dictionary in d["ways"]:
 		var ground := land if String(w["over"]) == "ground" else null
-		var line := _line(w, forms, ground, streets)
+		var wound := (said["ways"] as Array).any(func(r: Dictionary) -> bool: return r.get("key") == w["key"] and r.has("spiral"))
+		var up: PackedFloat32Array = lifts.get(w["key"], PackedFloat32Array())
+		var line := _wound_line(w["spiral"], ground, up) if wound else _line(w, forms, ground, streets)
 		if line.size() < 2:
 			continue
 		var e := {"sort": "pass", "line": line, "unbroken": bool(d["unbroken"])}
@@ -138,6 +171,13 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 			e["rolls"] = rolls
 		if (w["look"] as Array).size() == 3:
 			e["look"] = _place(w["look"], ground)
+		if wound:
+			e["spiral"] = w["spiral"]
+			e["lifts"] = up
+			var own: Array = (said["ways"] as Array).filter(func(r: Dictionary) -> bool: return r.get("key") == w["key"])
+			if ((own[0] as Dictionary)["spiral"] as Dictionary).has("lamp"):
+				e["lamp"] = w["spiral"]["lamp"]
+			e["look"] = _place(w["spiral"]["at"], ground)
 		if (w["looks"] as Array).size() > 1:
 			var turned := PackedVector3Array()
 			for p: Array in w["looks"]:
@@ -236,6 +276,86 @@ static func _street(w: Dictionary, streets: Array) -> PackedVector3Array:
 	return out
 
 
+# Numbers `list` gone through in order, evenly, as `x` goes from 0 to 1.
+static func _through(list: PackedFloat32Array, x: float) -> float:
+	var last := list.size() - 1
+	if last < 1:
+		return list[0]
+	var u := clampf(x, 0.0, 1.0) * last
+	var i := mini(int(u), last - 1)
+	return cubic_interpolate(list[i], list[i + 1], list[maxi(i - 1, 0)], list[mini(i + 2, last)], u - i)
+
+
+# Where spiral `s` is `x` (0 to 1, and on past either end) of the way along it: [how far off (m), its bearing (radians), how
+# steeply it looks down (degrees)].
+static func _wound_at(s: Dictionary, x: float) -> Array:
+	var near := float(s["near"]) * 0.01
+	var off := near * pow(float(s["far"]) * 0.01 / near, x)
+	var out: Array = s.get("out", [])
+	if out.size() > 1:
+		# (as many times farther each second, between one and the next)
+		var logs := PackedFloat32Array()
+		for o: Variant in out:
+			logs.append(log(maxf(float(o) * 0.01, 1e-8)))
+		off = exp(_through(logs, x))
+	return [off, deg_to_rad(float(s["begins"]) + 360.0 * float(s["turns"]) * x), _through(PackedFloat32Array(s["up"]), x)]
+
+
+# ...as a place, round `mid` (m), `lifts` steeper ([method lifts_of]; none: as it says).
+static func _wound(s: Dictionary, mid: Vector3, x: float, lifts := PackedFloat32Array()) -> Vector3:
+	var here := _wound_at(s, x)
+	var off: float = here[0]
+	var round: float = here[1]
+	var a := deg_to_rad(float(here[2]) + (_through(lifts, x) if not lifts.is_empty() else 0.0))
+	return mid + Vector3(sin(round) * cos(a), sin(a), cos(round) * cos(a)) * off
+
+
+# A spiral as places along it, for what reads a way as its line: as far apart in time, not in length.
+static func _wound_line(s: Dictionary, ground: Landform, lifts := PackedFloat32Array()) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var mid := _place(s["at"], ground)
+	for k in PLACES + 1:
+		out.append(_wound(s, mid, float(k) / PLACES, lifts))
+	return out
+
+
+## How much steeper each spiral of world [param world] goes, by its way's key, for none of what stands from [param lows] to [param
+## highs] (m) on [param land] to be in its way ([method ClearWay.lifts]); {} for a world with none.
+static func lifts_of(world: Variant, lows: PackedVector3Array, highs: PackedVector3Array, land: Landform) -> Dictionary:
+	var out := {}
+	var said: Variant = (world as Dictionary).get("passes") if world is Dictionary else null
+	if not has_spiral(world):
+		return out
+	var d: Dictionary = Schema.filled(said, SCHEMA)
+	for i in (d["ways"] as Array).size():
+		var w: Dictionary = d["ways"][i]
+		if not (said["ways"][i] as Dictionary).has("spiral"):
+			continue
+		var s: Dictionary = w["spiral"]
+		var mid := _place(s["at"], land if String(w["over"]) == "ground" else null)
+		var least := INF
+		var near := INF
+		var far := 0.0
+		for k in PLACES + 1:
+			var here := _wound_at(s, float(k) / PLACES)
+			near = minf(near, here[0])
+			far = maxf(far, here[0])
+			least = minf(least, here[2])
+		var clear := ClearWay.new(mid, near, far, least)
+		for j in lows.size():
+			clear.add(lows[j], highs[j])
+		if land != null:
+			clear.ground(func(x: float, z: float) -> float: return land.height_at(x * 100.0, z * 100.0) * 0.01)
+		out[w["key"]] = clear.lifts(PLACES + 1, func(x: float) -> Array: return _wound_at(s, x))
+	return out
+
+
+## Whether any way through world [param world] is a spiral.
+static func has_spiral(world: Variant) -> bool:
+	return (DataPath.at(world, ["passes", "ways"], []) as Array).any(func(w: Variant) -> bool:
+		return w is Dictionary and (w as Dictionary).has("spiral"))
+
+
 # Its way, PLACES + 1 places as far from one to the next all along (m).
 static func _line(w: Dictionary, forms: Array[RoundForm], ground: Landform, streets: Array) -> PackedVector3Array:
 	var pts := PackedVector3Array()
@@ -293,7 +413,7 @@ static func eased(gone: float, sets_off := 0.0) -> float:
 static func shot(gone: float, entry: Dictionary) -> EyeShot:
 	var line: PackedVector3Array = entry["line"]
 	var x := eased(gone, float(entry.get("sets_off", 0.0)))
-	var eye := _on(line, x)
+	var eye := _wound(entry["spiral"], entry["look"], x, entry["lifts"]) if entry.has("spiral") else _on(line, x)
 	var at: Vector3
 	if entry.has("looks"):
 		at = _turned(entry["looks"], clampf(gone, 0.0, 1.0))
@@ -306,9 +426,14 @@ static func shot(gone: float, entry: Dictionary) -> EyeShot:
 		at = (_on(line, x + ahead * 0.6 / step) + _on(line, x + ahead / step) + _on(line, x + ahead * 1.4 / step)) / 3.0
 	if entry.has("reveals"):
 		at = _revealing(eye, at, entry["reveals"], float(entry["lens"]), gone)
-	if at.distance_to(eye) < 1e-4:
+	if at.distance_to(eye) < 1e-7:
 		at = eye + Vector3.FORWARD
 	var s := EyeShot.of(eye, at, float(entry["lens"]), float(entry["miniature"]))
+	if entry.has("lamp"):
+		var lamp: Dictionary = entry["lamp"]
+		var until := float(lamp["until"]) * 0.01
+		s.lamp = Color(String(lamp["color"])).srgb_to_linear() * float(lamp["bright"]) \
+			* (1.0 - smoothstep(until * 0.12, until, at.distance_to(eye)))
 	s.roll = rolled(entry.get("rolls", PackedFloat32Array()), gone)
 	return s
 

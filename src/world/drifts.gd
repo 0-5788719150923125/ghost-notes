@@ -107,8 +107,6 @@ const THROWS := 8
 ## before it, so two never fight to be seen.
 const REST_UP := 0.0018
 const STACK := 0.00015
-## The least and the most a gust must blow (m/s) to lift a piece at grip 0 and 1 (and at 1, none does).
-const LIFT := Vector2(0.12, 1.4)
 ## How high a lying piece is lifted by a gust before the deck no longer stands in its way (meters: the
 ## deck's height and a little).
 const DECK_UP := 0.04
@@ -363,7 +361,7 @@ static func build(fx: Dictionary, stage: Dictionary, salt: int, root: Node3D) ->
 	var pop := {"fx": fx, "look": look, "mm": mm, "node": mi, "mat": mat, "salt": salt, "wind": wind, "stage": stage,
 		"table": table, "things": occ.slice(1), "rest_y": table.end.y + REST_UP,
 		"on_top": stage.get("on_top", Callable()), "cover": stage.get("cover", Callable()), "floor": Effects._air_floor(stage),
-		"size": float(fx["size"]) * 0.001, "lift": LIFT.x + (LIFT.y - LIFT.x) * float(fx["grip"]),
+		"size": float(fx["size"]) * 0.001, "lift": Winds.LIFT.x + (Winds.LIFT.y - Winds.LIFT.x) * float(fx["grip"]),
 		"lives": [], "bins": {}, "resting": [], "made": 0}
 	# ...and what plans its lives as the show goes, typed: the breeze's next piece and its number, the next gust to shake some
 	# loose, and those shaken loose that start past the plan
@@ -659,7 +657,7 @@ static func _live(pop: Dictionary, k: int, j: int, t0: float) -> Dictionary:
 			lying += 1 if float(e) > float(lv["t1"]) else 0
 		var settles := r.randf() < float(fx["settle"]) and lying < LYING_AT_ONCE
 		lv["settled"] = settles
-		var lift := float(lv["lift"]) if settles else LIFT.x * 0.5
+		var lift := float(lv["lift"]) if settles else Winds.LIFT.x * 0.5
 		if float(fx["grip"]) >= 0.999 and settles:
 			lift = INF
 		lv["grip"] = lift

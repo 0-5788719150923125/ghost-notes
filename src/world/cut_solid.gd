@@ -33,7 +33,6 @@ const WIDE := 0.7
 const BEVEL_MOST := 0.45
 
 static var _meshes := {}          # the part and its printing -> ArrayMesh
-static var _shipped := {}         # a file -> its solid ([method of_file])
 static var _lock := Mutex.new()
 
 
@@ -52,26 +51,6 @@ static func sanitize(p: Dictionary, out: Dictionary) -> bool:
 	out["hand"] = String(p["hand"]) if FaceWords.HANDS.has(p.get("hand")) else "garamond"
 	out["fill"] = Props._num(p.get("fill"), 0.6, 0.1, 1.5)
 	return true
-
-
-## The solid the prop in file [param path] is ([method PropMakes.shipped]): the first part of shape `solid` in it, made safe. Read
-## once, and only to be read; null where it has none.
-static func of_file(path: String) -> PropPart:
-	_lock.lock()
-	var had: PropPart = _shipped.get(path)
-	_lock.unlock()
-	if had != null:
-		return had
-	var e := PropMakes.shipped(path)
-	var safe := Props.sanitize({"things": [e.get("thing", {})], "materials": e.get("materials", {})}, [])
-	var out: PropPart = null
-	for p in PropPart.list((safe["things"][0] as Dictionary)["parts"] if not (safe["things"] as Array).is_empty() else []):
-		if p.shape == "solid" and out == null:
-			out = p
-	_lock.lock()
-	_shipped[path] = out
-	_lock.unlock()
-	return out
 
 
 ## The solid a part's `points` make (centimeters), [param p] a part made safe or its dictionary.

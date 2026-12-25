@@ -5,7 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ## without the cuisse under it, it would pass through it) and her pauldron over that, on the plain body, each made in its
 ## layer as FigureBuild makes it.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=plate_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=plate_unit`)
 ##
 ## - THICKNESS AS ASKED: every point of each lame's outside is as far from its inside's faces as its `thick` and `rim` ask
 ##   there, within a tenth.
@@ -15,6 +15,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - NO LAYER THROUGH THE ONE UNDER IT: no point of a plate's inside within the body or squarely behind the faces of a worn
 ##   thing below it, and no point of the surcoat behind the cuisse it is worn over. CONTROL: the surcoat made without the
 ##   cuisse under it passes through it.
+##
+## Group: figures
 
 const SHARE := 0.1
 const THROUGH := 0.02

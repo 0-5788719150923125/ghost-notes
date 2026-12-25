@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## Small agents flying their routines over a city (src/world/flights.gd): a unit of tests/world/world_units_check.gd
+## Small agents flying their routines over a city (src/world/flights.gd): a unit of tests/world/cities_units_check.gd
 ## (`-- --only=flights_unit`)
 ##
 ## - THE THREE DRAGONS FLY AS THEY DID: a note's three (their numbers and colors as it keeps them) fly the same routines from
@@ -29,6 +29,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   in the way there is no crossing).
 ##
 ## ## script errors: 1
+##
+## Group: cities
 
 const BOX := AABB(Vector3(-1.2, 0.0, -1.2), Vector3(2.4, 0.3, 2.4))
 ## A cloud deck as one answers `cloud_deck`: a band over the city, a little past its box.

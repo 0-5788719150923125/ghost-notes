@@ -9,7 +9,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - A FILE THAT IS NOT A SURFACE IS CARVED AGAIN: one whose normals are short of its points is replaced by the surface carved.
 ## - ONLY SO MANY ARE KEPT: with more files than [constant Props.SCULPTS_KEPT] in the folder, a sculpt carved leaves that many.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=sculpt_keep_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=sculpt_keep_unit`)
+##
+## Group: figures
 
 const DIR := "res://dist/sculpt_keep_unit"
 

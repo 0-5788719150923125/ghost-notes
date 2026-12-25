@@ -8,7 +8,8 @@ extends "res://src/app/main.gd"
 ## ([method Settings.is_read_only]). Everything it draws stands in a viewport of its own ([member _picture]), as large as the
 ## front shows it, whatever its window is; the window is a few pixels and out of the way.
 ##
-## A frame the window may not draw is drawn all the same ([method RenderingServer.force_draw]).
+## IT IS NEVER HANDED TO ITS OWN WINDOW, which nobody sees ([method RenderingServer.force_draw]): a hidden display has no card
+## behind it, so each frame given to one is copied there by hand, and the next is not begun until the card is done with it.
 ##
 ## Test: tests/app/stage_process_check.gd.
 
@@ -25,6 +26,9 @@ const NOTES: Array[StringName] = [&"open", &"close"]
 var _link: ProcessLink = null
 var _picture: SubViewport = null
 var _reader: PictureReader = null
+var _steady := SteadyPace.new()   # the rate it is held to while it plays
+var _screen_hz := 60.0            # its window's screen
+var _pace := FramePace.new()      # how evenly it draws while the show plays
 var _answered := 0            # the last thing asked that was done
 var _opening := ""            # the note asked for whose scripts are not compiled yet ([method _put_up])
 var _values := {}             # ...the show settings it is opened with
@@ -32,13 +36,13 @@ var _wanted: Array[String] = []  # ...those
 var _waiting: Array[Array] = []  # what was said and is not done yet
 var _resume := -1.0             # where the one before this had got to ([method _go_on])
 var _resume_playing := false
+var _bill_told := {}          # ...what a world costs to draw ([WorldBill])
 var _told := {}               # what was last said of how it stands
 var _seldom := false          # it is drawn once in SELDOM_S
 var _undrawn := 0.0           # ...and this long since
 var _rested := 0.0            # how long it has neither played nor been told anything
 var _draws := true            # this frame draws it
 var _measures := false        # what drawing it costs is asked for
-var _drawn := 0               # the engine's count of frames drawn, as last seen
 
 
 ## The stage process begun in [param tree], in place of the app.
@@ -80,6 +84,7 @@ func _ready() -> void:
 func _set_up() -> void:
 	AgentsHere.register()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	RenderingServer.render_loop_enabled = false      # (each frame is drawn by [method _run], and given to no window)
 	CardShare.most = MOST_FPS
 	_shaders_ahead = ShadersAhead.new()
 	add_child(_shaders_ahead)
@@ -108,6 +113,7 @@ func _process(delta: float) -> void:
 
 # One frame of the show: the note asked for put up once it can be, what waits done, and the frame drawn.
 func _run(delta: float) -> void:
+	var began := Time.get_ticks_usec()
 	if not _opening.is_empty() and ScriptsAhead.are_done(_wanted):
 		_put_up()
 	# (what is said of a note waits until it is up)
@@ -116,11 +122,24 @@ func _run(delta: float) -> void:
 		var what: Dictionary = e[1]
 		_do(e[0], what)
 	super._process(delta)
-	# (a window nobody sees is drawn by no system that saves itself the work)
-	var drawn := Engine.get_frames_drawn()
-	if drawn == _drawn:
-		RenderingServer.force_draw(false, delta)
-	_drawn = drawn
+	RenderingServer.force_draw(false, delta)
+	var played := CardShare.plays
+	CardShare.plays = Spectrum.transport_playing()
+	if CardShare.plays != played:
+		_steady.begin(_screen_hz, MOST_FPS)
+		CardShare.most = _steady.rate_now if CardShare.plays else MOST_FPS
+	if CardShare.plays:
+		_pace.came()
+		# (what a frame takes: this thread with what it waits for, or the card within its share)
+		if _steady.step(maxf(float(Time.get_ticks_usec() - began) * 0.001, CardShare.cost / CardShare.part), delta):
+			CardShare.most = _steady.rate_now
+			print("ghost: the show is drawn %d times a second" % _steady.rate_now)
+	else:
+		var said := _pace.end()
+		if not said.is_empty():
+			print("ghost: the show was drawn %s (the graphics card %.0f ms a picture, held to %d a second)"
+				% [said, CardShare.cost,
+				Engine.max_fps])
 
 
 # The show drawn every frame while it plays or is being handled, and else seldom: one that stands still looks the same each time,
@@ -181,6 +200,7 @@ func _do(word: StringName, what: Dictionary) -> void:
 			get_window().content_scale_factor = float(what["scale"])
 			var canvas := (what["canvas"] as Vector2).y * float(what["scale"])
 			Graphics.shown_scale = float(px.y) / canvas if canvas > 0.0 else 0.0
+			_screen_hz = float(what.get("hz", _screen_hz))
 			_reader.again = true
 			_follow_room()
 		&"written":
@@ -322,6 +342,9 @@ func _tell() -> void:
 	if now != _told:
 		_told = now
 		_link.send(&"state", now)
+	if not is_same(WorldBill.latest, _bill_told):
+		_bill_told = WorldBill.latest
+		_link.send(&"bill", _bill_told)
 
 
 # The folder of the episode the show is of, "" for none.

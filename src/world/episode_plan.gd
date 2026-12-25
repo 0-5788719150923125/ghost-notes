@@ -48,11 +48,6 @@ func _init(deals := "") -> void:
 		staging = Dealt.staged(deals, {})
 
 
-## The episode in block [param block] of document [param document], {} for none.
-static func handed(document: Dictionary, block: String) -> Dictionary:
-	return document[block] if document.get(block) is Dictionary else {}
-
-
 ## What format [param format_key] says its episodes are planned by: its [EpisodeSetPart]'s settings and its episode's `block`.
 static func told_of(format_key: String) -> Dictionary:
 	var out: Dictionary = Schema.filled(Format.part_settings(format_key, "episode_set"),
@@ -69,7 +64,7 @@ static func told_of(format_key: String) -> Dictionary:
 static func make(document: Dictionary, set_json: Variant, intro_hold: float, told: Dictionary) -> EpisodePlan:
 	var p := EpisodePlan.new()
 	var places := NamedPlaces.of(String(told["places"]))
-	p.pay = handed(document, String(told["block"]))
+	p.pay = DataPath.record(document.get(String(told["block"])))
 	p.hold = intro_hold
 	var src := String(document.get("source", ""))
 	p.parse = MarkedScript.of(String(told["moves"])).parse(src) if not src.is_empty() else {}

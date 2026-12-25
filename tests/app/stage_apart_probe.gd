@@ -2,7 +2,7 @@ extends Node
 
 ## stage_apart_probe - a note opened in the real app with its show in the stage process ([StageFront]), or with `--one` in the one
 ## process: when its picture came, how long the front's frames were while it was put up, and played, and the window's picture at
-## each. For looking; nothing is held.
+## each; and how far apart the show's pictures came while it played, which is how smooth it looks. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/app/stage_apart_probe.gd 150 --note=<file.md> [--one] [--up=60] [--play=10]
 ##       [--seek=T] [--wait=6] [--out=<folder>]
@@ -13,12 +13,25 @@ const App := preload("res://tests/app_reach.gd")
 var _longest := 0
 var _longs := PackedStringArray()
 var _frames := 0
+# the last frame: begun, handed to the renderer, on the screen (usec)
+var _began_at := 0
+var _drew_at := 0
+var _done_at := 0
+# the window's own frames (ms): its scripts, its renderer, the card, and all of drawing with what it waits for
+var _own := Vector4.ZERO
 var _last := 0
 var _t0 := 0
 var _out := ""
+var _main: Node = null
+var _picture: Image = null
+var _came := 0
+var _gaps := PackedFloat32Array()     # between the show's pictures (ms)
 
 
 func _ready() -> void:
+	process_priority = -4000
+	RenderingServer.frame_pre_draw.connect(func() -> void: _drew_at = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func() -> void: _done_at = Time.get_ticks_usec())
 	_run.call_deferred()
 
 
@@ -30,6 +43,20 @@ func _process(_delta: float) -> void:
 		if now - _last > 60000:
 			_longs.append("%.1fs:%d" % [float(now - _t0) * 1e-6, (now - _last) / 1000])
 	_last = now
+	var root := get_tree().root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(root, true)
+	_own += Vector4(float(_drew_at - _began_at) * 0.001,
+		RenderingServer.viewport_get_measured_render_time_cpu(root) + RenderingServer.get_frame_setup_time_cpu(),
+		RenderingServer.viewport_get_measured_render_time_gpu(root), float(_done_at - _drew_at) * 0.001)
+	_began_at = now
+	var front: StageFront = _main.get("_front") if _main != null else null
+	var away: Object = front.get("_away") if front != null else null
+	var picture: Image = away.get("picture") if away != null else null
+	if picture != null and picture != _picture:
+		if _came > 0:
+			_gaps.append(float(now - _came) * 0.001)
+		_picture = picture
+		_came = now
 
 
 func _arg(name: String, none := "") -> String:
@@ -54,6 +81,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ROOT + "/notes")
 	Files.write_text(path, raw)
 	var main := App.made()
+	_main = main
 	add_child(main)
 	await _wait(float(_arg("wait", "6")))
 	_say("the list")
@@ -132,6 +160,18 @@ func _shoot(name: String) -> void:
 func _say(what: String) -> void:
 	print("stage_apart_probe: %s: %d frames, the longest %d ms; over 60 ms: %s" % [what, _frames, _longest / 1000,
 		" ".join(_longs.slice(0, 30))])
+	print("stage_apart_probe: %s: the window's own frame: its scripts %.1f ms, its renderer %.1f, the card %.1f, drawn and put on the screen in %.1f" % [
+		what, _own.x / maxi(_frames, 1), _own.y / maxi(_frames, 1), _own.z / maxi(_frames, 1), _own.w / maxi(_frames, 1)])
+	_own = Vector4.ZERO
+	if _gaps.size() > 5:
+		_gaps.sort()
+		var n := _gaps.size()
+		var sum := 0.0
+		for g in _gaps:
+			sum += g
+		print("stage_apart_probe: %s: %d pictures, %.1f a second; between two, half under %.0f ms, 19 of 20 under %.0f, the longest %.0f"
+			% [what, n, 1000.0 * n / sum, _gaps[n / 2], _gaps[n * 19 / 20], _gaps[n - 1]])
+	_gaps.clear()
 	_longest = 0
 	_longs.clear()
 	_frames = 0

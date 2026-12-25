@@ -4,7 +4,8 @@ class_name TieredProps
 ## TieredProps - many copies of one built prop over a world of tiles, each square of tiles drawn as [WorldTiers] say for how small
 ## it is seen: whole near the camera ([InstancedProps]), its faces joined and plain farther off, a few colored faces about its
 ## outline far away, and nothing past that. A square is a MultiMesh of its own for each, so one behind the camera or out of the
-## frame is left out whole, and which of them is seen is the engine's visibility range: nothing is worked out in a frame.
+## frame is left out whole, and which of them is seen is the engine's visibility range: nothing is worked out in a frame. EACH
+## DRAWING IS CUT BY WHAT IT WEIGHS ITSELF ([method crowd_of]): a square is a draw, and a few faces are no reason for many.
 ##
 ## EACH COPY IS HANDED OVER BY ITSELF, at a distance of its own within a band (`band`, shaders/handed_over.gdshaderinc), so no
 ## line runs where a square ends: both drawings of a square are there while any of its copies may be handed over, and the shaders
@@ -27,12 +28,19 @@ class_name TieredProps
 
 ## The metadata of a node of [method drawn]: its materials, `mats`, hand over ([EyeTrail] tells them).
 const HANDS := &"hands_over"
+## ...how far each of its drawings reaches at each lighter level ([method WorldTiers.eases], as its weight has them), and of a
+## node in it which of those it draws or casts the shadow of.
+const EASES := &"eases"
+const DRAWING := &"drawing"
 const FAR_SHADER := preload("res://shaders/far_prop.gdshader")
 ## The most heights a far shape's outline is kept at, and how many it is chosen from.
 const RINGS := 7
 const LEVELS := 25
 ## The most parts of a thing colored apart: what a copy's instance color holds.
 const PARTS_MOST := 4
+## How much of its boxes' corners a thing leaves empty from which its far shape is round (a round one leaves 0.59 of a side's half
+## at each; a box none).
+const ROUND := 0.6
 ## A prop of no more triangles than this is its own far shape.
 const FEW := 60
 ## How many triangles a plain drawing is brought near.
@@ -42,10 +50,10 @@ const PLAIN_MOST := 260
 ## itself handed over sooner the more it keeps.
 const HEAVY := 1500
 const PLAIN_HEAVY := 2600
-## ...and fewer of it are drawn together ([method crowd_of]), never fewer than this: each square is a draw of its own.
-const CROWD_LEAST := 4
-## The most a thinned drawing is enlarged to be as large as the thing it stands for ([method reduced]).
-const FILLED_MOST := 1.35
+## ...and the most all the copies of one thing are to be, drawn plain: of a great many, each keeps fewer.
+const PLAIN_ALL := 600000
+## The fewest copies cut apart ([method crowd_of]): each square is a draw of its own.
+const CROWD_LEAST := 8
 ## A surface of more triangles than this is drawn with fewer even whole ([method lighter]), its outline never moved by more than
 ## [constant MOVED] of its size.
 const DENSE := 2000
@@ -215,18 +223,18 @@ static func joined(f: Dictionary) -> ArrayMesh:
 
 ## Faces [param f] as the `plain` drawing of a thing of [param weighs] triangles: joined, no more of them than are seen, and over
 ## those [constant PLAIN_SPRAYS] of its crowns' own sprays, each turned to whoever looks.
-static func plain_of(f: Dictionary, weighs: int) -> ArrayMesh:
+static func plain_of(f: Dictionary, weighs: int, copies := 1) -> ArrayMesh:
 	var own: Array = f.get("sprays", [])
-	var most := plain_most(weighs)
+	var most := plain_most(weighs, copies)
 	if own.is_empty():
-		return reduced(joined(f), most)
+		return Thinned.of(joined(f), most)
 	var m := Massed.new()
 	# (what holds the leaves up and the dark behind them are thinned apart, so neither is lost to the other)
 	for green: bool in [false, true]:
 		var some := _only(f, green)
 		if (some["verts"] as PackedVector3Array).is_empty():
 			continue
-		m.mesh_of(MadeOf.arrays(reduced(joined(some), maxi(most / 2, PLAIN_LEAFY)), 0), MIDDLE if green else Color.WHITE)
+		m.mesh_of(MadeOf.arrays(Thinned.of(joined(some), maxi(most / 2, PLAIN_LEAFY)), 0), MIDDLE if green else Color.WHITE)
 	m.own_sprays(own, PLAIN_SPRAYS)
 	return m.mesh()
 
@@ -314,6 +322,11 @@ static func shape_of(f: Dictionary) -> ArrayMesh:
 	var out_n := PackedVector3Array()
 	var out_c := PackedColorArray()
 	var out_p := PackedFloat32Array()
+	# (a round thing has no corners: a cap drawn as a box turns into a tent as it recedes)
+	var cuts := _corners(v, outline, lo.y, tall)
+	if not cuts.is_empty():
+		_rounded(v, colors, parts, outline, cuts, kept, lo.y, tall, out_v, out_n, out_c, out_p)
+		return _mesh(out_v, out_n, out_c, out_p)
 	for s in kept.size() - 1:
 		var from := lo.y + tall * float(kept[s]) / float(LEVELS - 1)
 		var to := lo.y + tall * float(kept[s + 1]) / float(LEVELS - 1)
@@ -326,6 +339,84 @@ static func shape_of(f: Dictionary) -> ArrayMesh:
 	var top := _ring(outline[LEVELS - 1], hi.y)
 	_quad(top[0], top[1], top[2], top[3], _band(v, colors, parts, hi.y - tall * 0.3, hi.y, true), out_v, out_n, out_c, out_p)
 	return _mesh(out_v, out_n, out_c, out_p)
+
+
+# How much of each corner of [param outline]'s boxes, by height, faces [param v] leave empty ([method _ring]'s corners in order:
+# how far in along either side), where that is about as much as a round thing leaves; none for one with corners of its own.
+static func _corners(v: PackedVector3Array, outline: Array[Vector4], low: float, tall: float) -> Array[Vector4]:
+	var most: Array[Vector4] = []
+	for k in LEVELS:
+		most.append(Vector4(-INF, -INF, -INF, -INF))
+	for t in v.size() / 3:
+		for e in 3:
+			var a := v[t * 3 + e]
+			var b := v[t * 3 + (e + 1) % 3]
+			var ka := (a.y - low) / tall * float(LEVELS - 1)
+			var kb := (b.y - low) / tall * float(LEVELS - 1)
+			for k in range(maxi(ceili(minf(ka, kb) - 0.02), 0), mini(floori(maxf(ka, kb) + 0.02), LEVELS - 1) + 1):
+				var p := a.lerp(b, clampf((float(k) - ka) / (kb - ka), 0.0, 1.0)) if absf(kb - ka) > 1e-5 else a
+				for q: Vector3 in ([p] if absf(kb - ka) > 1e-5 else [a, b]):
+					var m := most[k]
+					most[k] = Vector4(maxf(m.x, q.z - q.x), maxf(m.y, q.x + q.z), maxf(m.z, q.x - q.z), maxf(m.w, -q.x - q.z))
+	var out: Array[Vector4] = []
+	var empty := 0.0
+	var whole := 0.0
+	for k in LEVELS:
+		var o := outline[k]
+		var m := most[k]
+		var side := minf(o.y - o.x, o.w - o.z)
+		if m.x == -INF or side <= 0.0:
+			# (a pole has none: more cut off than there is turns its ring inside out)
+			out.append(out[k - 1].clamp(Vector4.ZERO, Vector4.ONE * maxf(side, 0.0) * 0.5) if k > 0 else Vector4.ZERO)
+			continue
+		# (a corner's own `z - x`, `x + z`, `x - z`, `-x - z`, less the most any point has)
+		var cut := (Vector4(o.w - o.x, o.y + o.w, o.y - o.z, -o.x - o.z) - m).clamp(Vector4.ZERO, Vector4.ONE * side * 0.5)
+		out.append(cut)
+		var wide := (o.y - o.x) + (o.w - o.z)
+		empty += (cut.x + cut.y + cut.z + cut.w) * wide
+		whole += side * wide
+	if whole <= 0.0 or empty / whole <= ROUND:
+		out.clear()
+	return out
+
+
+# A ring of eight round box [param o] at height [param y], its corners cut in by [param cut] ([method _corners]).
+static func _ring_cut(o: Vector4, cut: Vector4, y: float) -> PackedVector3Array:
+	return PackedVector3Array([Vector3(o.x, y, o.w - cut.x), Vector3(o.x + cut.x, y, o.w), Vector3(o.y - cut.y, y, o.w),
+		Vector3(o.y, y, o.w - cut.y), Vector3(o.y, y, o.z + cut.z), Vector3(o.y - cut.z, y, o.z), Vector3(o.x + cut.w, y, o.z),
+		Vector3(o.x, y, o.z + cut.w)])
+
+
+# The faces of a round thing between each two of its [param kept] heights, shaded smoothly round it, and its top.
+static func _rounded(v: PackedVector3Array, colors: PackedColorArray, parts: PackedFloat32Array, outline: Array[Vector4],
+		cuts: Array[Vector4], kept: Array[int], low: float, tall: float, out_v: PackedVector3Array, out_n: PackedVector3Array,
+		out_c: PackedColorArray, out_p: PackedFloat32Array) -> void:
+	for s in kept.size() - 1:
+		var from := low + tall * float(kept[s]) / float(LEVELS - 1)
+		var to := low + tall * float(kept[s + 1]) / float(LEVELS - 1)
+		var band := _band(v, colors, parts, from, to, false)
+		var a := _ring_cut(outline[kept[s]], cuts[kept[s]], from)
+		var b := _ring_cut(outline[kept[s + 1]], cuts[kept[s + 1]], to)
+		var way := PackedVector3Array()
+		for i in 8:
+			var j := (i + 1) % 8
+			way.append(((b[j] - a[i]).cross(b[i] - a[j])).normalized())
+		for i in 8:
+			var j := (i + 1) % 8
+			var at_i := (way[i] + way[(i + 7) % 8]).normalized()
+			var at_j := (way[i] + way[j]).normalized()
+			for t: Array in [[a[i], b[j], a[j], at_i, at_j, at_j], [a[i], b[i], b[j], at_i, at_i, at_j]]:
+				if ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3)).length() < 1e-12:
+					continue
+				for k in 3:
+					out_v.append(t[k])
+					out_n.append(t[k + 3])
+					out_c.append(band[0])
+					out_p.append(band[1])
+	var top := _ring_cut(outline[LEVELS - 1], cuts[LEVELS - 1], low + tall)
+	var over := _band(v, colors, parts, low + tall * 0.7, low + tall, true)
+	for i in range(1, 7):
+		_quad(top[0], top[i], top[i + 1], top[0], over, out_v, out_n, out_c, out_p)
 
 
 ## The far shape of a thing mostly leaves, faces [param f]: how far out they reach at a few heights, in a few directions, round
@@ -626,14 +717,14 @@ static func _as_one(of: Array) -> Dictionary:
 
 
 ## How many triangles the plain drawing of a thing of [param triangles] keeps ([method plain_of]).
-static func plain_most(triangles: int) -> int:
-	return clampi(triangles / 10, PLAIN_MOST, PLAIN_HEAVY)
+static func plain_most(triangles: int, copies := 1) -> int:
+	return mini(clampi(triangles / 10, PLAIN_MOST, PLAIN_HEAVY), maxi(PLAIN_ALL / maxi(copies, 1), PLAIN_MOST))
 
 
 ## Tiers [param tiers] for a prop of [param triangles]: a heavy one's whole drawing handed over sooner, as its triangles grow
 ## smaller than what is seen of them - four times as many, twice as large - and its plain one to its far shape by the same law,
 ## as many more triangles as that keeps than a light one's.
-static func for_weight(tiers: Dictionary, triangles: int) -> Dictionary:
+static func for_weight(tiers: Dictionary, triangles: int, copies := 1) -> Dictionary:
 	if triangles <= HEAVY:
 		return tiers
 	var out := tiers.duplicate()
@@ -643,72 +734,19 @@ static func for_weight(tiers: Dictionary, triangles: int) -> Dictionary:
 		if String(row["draw"]) == "whole":
 			now = row.duplicate()
 			now["until"] = maxf(float(row["until"]), minf(float(row["until"]) * sqrt(float(triangles) / HEAVY), PLAIN_NEAREST))
-		elif String(row["draw"]) == "plain" and plain_most(triangles) > PLAIN_MOST:
+		elif String(row["draw"]) == "plain" and plain_most(triangles, copies) > PLAIN_MOST:
 			now = row.duplicate()
-			now["until"] = float(row["until"]) * sqrt(float(plain_most(triangles)) / PLAIN_MOST)
+			now["until"] = float(row["until"]) * sqrt(float(plain_most(triangles, copies)) / PLAIN_MOST)
 		draws.append(now)
 	out["draws"] = draws
 	return out
 
 
-## How many copies of a prop of [param triangles] may be together before they are cut apart, where [param crowd] of a light one
-## may: about as many triangles as those have, for all of a square is drawn as its nearest copy is.
+## How many copies may be together in a drawing of [param triangles] before they are cut apart, where [param crowd] of one of
+## [constant HEAVY] may: as many triangles as those have, for all of a square is worked while any of it is near. So a thing's own
+## model is cut small and its far shape hardly at all.
 static func crowd_of(crowd: int, triangles: int) -> int:
-	return crowd if triangles <= HEAVY else maxi(roundi(float(crowd) * HEAVY / float(triangles)), mini(crowd, CROWD_LEAST))
-
-
-## Joined faces [param mesh] with fewer of them, where they are many: what is seen a few dozen pixels tall needs no more than
-## [param most].
-static func reduced(mesh: ArrayMesh, most := PLAIN_MOST) -> ArrayMesh:
-	if mesh.surface_get_array_len(0) <= most * 3 * 5 / 4:
-		return mesh
-	var st := SurfaceTool.new()
-	st.create_from_arrays(MadeOf.arrays(mesh, 0))
-	st.index()
-	var arrays := st.commit_to_arrays()
-	var made := ImporterMesh.new()
-	made.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "",
-		Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	made.generate_lods(60.0, 25.0, [])
-	var idx := PackedInt32Array()
-	for k in made.get_surface_lod_count(0):
-		idx = made.get_surface_lod_indices(0, k)
-		if idx.size() <= most * 3 * 5 / 4:
-			break
-	if idx.size() < 12:
-		return mesh
-	arrays[Mesh.ARRAY_INDEX] = idx
-	arrays[Mesh.ARRAY_VERTEX] = _filled_out(arrays[Mesh.ARRAY_VERTEX], idx)
-	var out := ArrayMesh.new()
-	var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
-	MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, flags])
-	return out
-
-
-# Points [param v] with those [param idx] still uses as large together as all of them were: a thing covered in small separate
-# pieces (folds, scales, shingles) loses them whole as its faces are thinned, and what is left is what was under them. Only where
-# it is smaller two ways at least, and by no more than [constant FILLED_MOST]: a lost pole or arm is no reason to swell the rest.
-static func _filled_out(v: PackedVector3Array, idx: PackedInt32Array) -> PackedVector3Array:
-	var was := AABB(v[0], Vector3.ZERO)
-	for p in v:
-		was = was.expand(p)
-	var now := AABB(v[idx[0]], Vector3.ZERO)
-	for i in idx:
-		now = now.expand(v[i])
-	var by := Vector3.ONE
-	var less := 0
-	for a in 3:
-		if now.size[a] > 1e-6:
-			by[a] = was.size[a] / now.size[a]
-			less += int(by[a] > 1.04)
-	if less < 2 or by[by.max_axis_index()] > FILLED_MOST:
-		return v
-	var out := PackedVector3Array()
-	out.resize(v.size())
-	for i in v.size():
-		out[i] = was.position + (v[i] - now.position) * by
-	return out
+	return maxi(roundi(float(crowd) * HEAVY / maxf(float(triangles), 1.0)), mini(crowd, CROWD_LEAST))
 
 
 ## An outline's four corners at height [param y], round from the front left.
@@ -889,7 +927,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	if copies.count() == 0:
 		return holder
 	var weighs := (faces["verts"] as PackedVector3Array).size() / 3
-	tiers = for_weight(tiers, weighs)
+	tiers = for_weight(tiers, weighs, copies.count())
 	var ways := {"whole": [], "plain": [], "shape": []}
 	for m: Dictionary in merged(InstancedProps.meshes_of(built)):
 		var mat := PropBuilds.material_copy(m["material"] as ShaderMaterial) as ShaderMaterial
@@ -903,7 +941,8 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	for k: String in ["plain", "shape"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = FAR_SHADER
-		(ways[k] as Array).append({"mesh": plain_of(faces, weighs) if k == "plain" else shape_of(faces), "material": mat,
+		(ways[k] as Array).append({"mesh": plain_of(faces, weighs, copies.count()) if k == "plain" else shape_of(faces),
+			"material": mat,
 			"xform": Transform3D.IDENTITY})
 	var asked := copies.parts.keys().slice(0, PARTS_MOST)
 	var blocks := float(tiers.get("blocks", 0.0))
@@ -929,91 +968,129 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	# (a square that is never seen as more than its last drawing is not worth cutting)
 	var last := (tiers["draws"] as Array).size() - 1
 	var near_by := float((tiers["draws"][maxi(last - 1, 0)] as Dictionary)["until"])
-	var parted: Array[InstancedProps.Copies] = []
-	for at: Vector3i in cut:
-		_parted(cut[at], built["size"], crowd_of(int(tiers["crowd"]), weighs), func(b: AABB, size: float) -> bool:
-			var c := b.get_center()
-			return WorldTiers.nearest(tiers, Vector2(c.x, c.z)) - b.size.length() * 0.5 \
-				< WorldTiers.distance(size, near_by, lens), parted)
-	for here in parted:
-		var fill := filled(here, built["size"])
-		var box: AABB = fill[0]
-		var half := box.size.length() * 0.5
-		var big := 0.0
-		var small := INF
-		for xf in here.xforms:
-			var its := maxf(_large(xf) * longest, least)
+	var worth := func(b: AABB, size: float) -> bool:
+		var c := b.get_center()
+		return WorldTiers.nearest(tiers, Vector2(c.x, c.z)) - b.size.length() * 0.5 \
+			< WorldTiers.distance(size, near_by, lens)
+	# (cut by what each drawing weighs, the same for all that are cut as small)
+	var by_crowd := {}
+	var cut_for := func(weight: int) -> Array[Square]:
+		var crowd := crowd_of(int(tiers["crowd"]), weight)
+		if not by_crowd.has(crowd):
+			var parted: Array[InstancedProps.Copies] = []
+			for at: Vector3i in cut:
+				_parted(cut[at], built["size"], crowd, worth, parted)
+			var some: Array[Square] = []
+			for here in parted:
+				some.append(Square.new(here, built["size"], longest, least, tiers))
+			by_crowd[crowd] = some
+		return by_crowd[crowd]
+	var untils := PackedFloat32Array()
+	for n: int in (tiers["draws"] as Array).size():
+		var row: Dictionary = tiers["draws"][n]
+		untils.append(float(row["until"]))
+		var each: Array = ways[String(row["draw"])]
+		var casts := String(row["casts"]) if shadows and bool(row["shadows"]) else ""
+		for sq: Square in cut_for.call(weight_of(each)):
+			var ends := sq.ends(untils, lens, band, far)
+			if ends.y <= sq.nearest or ends.y <= ends.x:
+				continue
+			for j in each.size():
+				var w: Dictionary = each[j]
+				var told: PackedFloat32Array = sq.near(w["xform"], w["part"]) if w.has("part") else sq.far(asked)
+				var mmi := _node(sq, w["mesh"], told, not w.has("part") and not asked.is_empty(), ends)
+				mmi.material_override = (told_of[n]["mats"] as Array)[j]
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and bool(row["shadows"]) \
+					and casts.is_empty() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mmi.set_meta("way", String(row["draw"]))
+				mmi.set_meta(DRAWING, n)
+				holder.add_child(mmi)
+		if casts.is_empty():
+			continue
+		var by: Dictionary = (ways[casts] as Array)[0]
+		for sq: Square in cut_for.call(weight_of(ways[casts])):
+			var ends := sq.ends(untils, lens, band, far)
+			if ends.y <= sq.nearest or ends.y <= ends.x:
+				continue
+			var shade := _node(sq, by["mesh"], sq.far(asked), not asked.is_empty(), ends)
+			shade.material_override = told_of[n]["shade"]
+			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			shade.set_meta("casts", true)
+			shade.set_meta(DRAWING, n)
+			holder.add_child(shade)
+	holder.set_meta(EASES, WorldTiers.eases(tiers, weighs * copies.count()))
+	return holder
+
+
+# The copies of square [param sq] drawn with mesh [param mesh], their numbers [param told] ([param tinted]: with colors), seen
+# from [param ends]'s x off to its y (m; INF for ever).
+static func _node(sq: Square, mesh: Mesh, told: PackedFloat32Array, tinted: bool, ends: Vector2) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = tinted
+	mm.mesh = mesh
+	mm.instance_count = sq.copies.count()
+	mm.buffer = told
+	MadeOf.tell(mm, told)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.custom_aabb = sq.box
+	mmi.visibility_range_begin = ends.x
+	mmi.visibility_range_end = ends.y if ends.y < INF else 0.0
+	mmi.set_meta(InstancedProps.WHICH, sq.copies.which)
+	return mmi
+
+
+## How many triangles the meshes of drawing [param each] are together.
+static func weight_of(each: Array) -> int:
+	var n := 0
+	for w: Dictionary in each:
+		var mesh := w["mesh"] as ArrayMesh
+		for s in mesh.get_surface_count() if mesh != null else 0:
+			var i := mesh.surface_get_array_index_len(s)
+			n += (i if i > 0 else mesh.surface_get_array_len(s)) / 3
+	return n
+
+
+## Copies drawn together: the box they fill, how large the largest and the smallest of them are, and the nearest a camera comes.
+class Square:
+	var copies: InstancedProps.Copies
+	var box: AABB
+	var half := 0.0
+	var big := 0.0
+	var small := INF
+	var nearest := 0.0
+	# (worked once for all that draw the same copies the same way)
+	var _far := PackedFloat32Array()
+	var _near := {}
+
+	func _init(of: InstancedProps.Copies, thing: AABB, longest: float, least: float, tiers: Dictionary) -> void:
+		copies = of
+		box = TieredProps.filled(of, thing)[0]
+		half = box.size.length() * 0.5
+		for xf in of.xforms:
+			var its := maxf(TieredProps._large(xf) * longest, least)
 			big = maxf(big, its)
 			small = minf(small, its)
 		var mid := box.get_center()
-		# (the nearest a camera comes to the middle of it)
-		var nearest := WorldTiers.nearest(tiers, Vector2(mid.x, mid.z))
-		var begin := 0.0
-		# (worked once for all that draw the same copies the same way)
-		var far_told := PackedFloat32Array()
-		var near_told := {}
-		for n: int in (tiers["draws"] as Array).size():
-			var row: Dictionary = tiers["draws"][n]
-			var end := WorldTiers.distance(big, float(row["until"]), lens) + half
-			if far > 0.0:
-				end = minf(end, far + half)
-			if end <= nearest or end <= begin:
-				continue
-			var casts := String(row["casts"])
-			var each: Array = ways[String(row["draw"])]
-			for j in each.size():
-				var w: Dictionary = each[j]
-				var mm := MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.use_custom_data = true
-				mm.use_colors = not w.has("part") and not asked.is_empty()
-				mm.mesh = w["mesh"]
-				mm.instance_count = here.count()
-				var told: PackedFloat32Array
-				if w.has("part"):
-					var key := [w["xform"], w["part"]]
-					if not near_told.has(key):
-						near_told[key] = InstancedProps.buffer(here, w["xform"], w["part"])
-					told = near_told[key]
-				else:
-					if far_told.is_empty():
-						far_told = buffer(here, asked)
-					told = far_told
-				mm.buffer = told
-				MadeOf.tell(mm, told)
-				var mmi := MultiMeshInstance3D.new()
-				mmi.multimesh = mm
-				mmi.material_override = (told_of[n]["mats"] as Array)[j]
-				mmi.custom_aabb = box
-				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and bool(row["shadows"]) \
-					and casts.is_empty() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				mmi.visibility_range_begin = begin
-				mmi.visibility_range_end = end if end < INF else 0.0
-				mmi.set_meta("way", String(row["draw"]))
-				mmi.set_meta(InstancedProps.WHICH, here.which)
-				holder.add_child(mmi)
-				if casts.is_empty() or not shadows or not bool(row["shadows"]) or j > 0:
-					continue
-				var by: Dictionary = (ways[casts] as Array)[0]
-				var shade := MultiMeshInstance3D.new()
-				var dark := MultiMesh.new()
-				dark.transform_format = MultiMesh.TRANSFORM_3D
-				dark.use_custom_data = true
-				dark.use_colors = not asked.is_empty()
-				dark.mesh = by["mesh"]
-				dark.instance_count = here.count()
-				if far_told.is_empty():
-					far_told = buffer(here, asked)
-				dark.buffer = far_told
-				MadeOf.tell(dark, far_told)
-				shade.multimesh = dark
-				shade.material_override = told_of[n]["shade"]
-				shade.custom_aabb = box
-				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-				shade.visibility_range_begin = begin
-				shade.visibility_range_end = mmi.visibility_range_end
-				shade.set_meta("casts", true)
-				shade.set_meta(InstancedProps.WHICH, here.which)
-				holder.add_child(shade)
-			begin = maxf(WorldTiers.distance(small, float(row["until"]), lens) * (1.0 - band) - half, 0.0)
-	return holder
+		nearest = WorldTiers.nearest(tiers, Vector2(mid.x, mid.z))
+
+	## From how far off to how far off it may hold a copy of the last of the drawings that end at the sizes [param untils].
+	func ends(untils: PackedFloat32Array, lens: float, band: float, far_off: float) -> Vector2:
+		var n := untils.size() - 1
+		var to := WorldTiers.distance(big, untils[n], lens) + half
+		if far_off > 0.0:
+			to = minf(to, far_off + half)
+		return Vector2(0.0 if n == 0 else maxf(WorldTiers.distance(small, untils[n - 1], lens) * (1.0 - band) - half, 0.0), to)
+
+	func near(xform: Transform3D, part: Variant) -> PackedFloat32Array:
+		var key := [xform, part]
+		if not _near.has(key):
+			_near[key] = InstancedProps.buffer(copies, xform, part)
+		return _near[key]
+
+	func far(asked: Array) -> PackedFloat32Array:
+		if _far.is_empty():
+			_far = TieredProps.buffer(copies, asked)
+		return _far

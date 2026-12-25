@@ -1,0 +1,7 @@
+{
+	"line": "A drop of butterfat lying where it settled, two small ones run up against it. 40 wide and 22 tall as made: set size, very small. Part, made nearly white: fat.",
+	"materials": {"fat": {"kind": "painted", "color": "#fbf7e4", "polish": 0.92}}, "name": "a drop of butterfat",
+	"thing": {"name": "a drop of butterfat",
+		"parts": [{"shape": "ball", "material": "fat", "name": "fat", "size": [30, 22, 30], "at": [-3, -1, 0]},
+			{"shape": "ball", "material": "fat", "name": "fat", "size": [13, 10, 13], "at": [14, -1, 6]},
+			{"shape": "ball", "material": "fat", "name": "fat", "size": [8, 6.5, 8], "at": [9, -1, -15]}]}, "unit": 3e-06}

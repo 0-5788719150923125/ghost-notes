@@ -25,6 +25,10 @@ extends SceneTree
 ##
 ## - a take held to a Length says how many of its words its end cut off (control: a Length it fits in cuts none).
 ##
+## - a take placed again after its last sentence changed keeps what was placed before the change and resumes the room there, and
+##   is the same take, byte for byte, as one placed from nothing (control: resumed from the chain as it was at the start, it is
+##   another).
+##
 ## Controls: a chunk read with a different Turn rests differently, a word before the hesitation does not move, a
 ## voice that rested the whole hesitation is cut nowhere, and a word inside the take survives its end.
 ##
@@ -248,4 +252,46 @@ func _check_export() -> void:
 			"a take held to %.1f s says how many words its end cut off (%s of %s)" % [length, held.get("cut"), held.get("words")])
 	_ok(channels.get("B", 0) == 2, "the export dials the leaning second voice at its mark: a stereo take (%s)" % str(channels))
 	_ok(channels.get("A", 0) == 1, "THE CONTROL: the same voice twice is a mono take (%s)" % str(channels))
+	_check_placed_again(panel, dir, rate)
 	Files.remove_tree(dir)
+
+
+## A take placed again from the first sentence that changed ([method ReadingPanel._join_take]'s `placed_before`) is the take
+## placed from nothing.
+func _check_placed_again(panel: GDScript, dir: String, rate: int) -> void:
+	var tone := func(hz: float, i: int) -> Dictionary:
+		var pcm := PackedVector2Array()
+		pcm.resize(rate * 5 / 2)
+		for k in pcm.size():
+			var v := 0.3 * sin(TAU * hz * float(k) / float(rate)) * (1.0 if k < rate * 2 else 0.0)
+			pcm[k] = Vector2(v, v)
+		return {"wav": Splice.write_wav(dir + "/again_%d_%d.wav" % [i, int(hz)], pcm, 1, rate), "out": {}, "s": _slot}
+	var room := _slot.duplicate()
+	room["echo"] = 0.6
+	var chunks := [_chunk(0, "A"), _chunk(1, "A"), _chunk(2, "A")]
+	var before := [tone.call(220.0, 0), tone.call(247.0, 1), tone.call(262.0, 2)]
+	var after := [before[0], before[1], tone.call(330.0, 2)]
+	var job := func(parts: Array, was: Dictionary, name: String) -> Dictionary:
+		var box := {}
+		panel.call("_join_take", {"chunks": chunks, "parts": parts, "cfgs": {"A": room}, "turn": 1.0, "head": 0, "intro": 0.0,
+			"outro": 0.0, "fade": 0.0, "seed": 3, "sr": rate, "body": "", "bank": [], "feel": {}, "placed_before": was,
+			"path": dir + "/%s.wav" % name}, box)
+		return box
+	var first: Dictionary = job.call(before, {}, "first")
+	var again: Dictionary = job.call(after, first.get("placing", {}), "again")
+	var fresh: Dictionary = job.call(after, {}, "fresh")
+	var bytes := func(box: Dictionary) -> PackedByteArray: return FileAccess.get_file_as_bytes(String(box.get("abs_path", "")))
+	_ok(float(again.get("kept_from", 0.0)) > 0.5, "the take placed again kept what came before its change (from %s s)"
+		% again.get("kept_from"))
+	_ok(not (bytes.call(fresh) as PackedByteArray).is_empty() and bytes.call(again) == bytes.call(fresh),
+		"a take placed again from its change is the take placed from nothing")
+	_ok(bytes.call(first) != bytes.call(fresh), "the changed sentence changed the take")
+	# the control: resumed from the chain as it was at the start, never as it was at the change
+	var wrong: Dictionary = (first["placing"] as Dictionary).duplicate()
+	var helds: Array = (wrong["helds"] as Array).duplicate()
+	for i in helds.size():
+		helds[i] = helds[0]
+	wrong["helds"] = helds
+	var off: Dictionary = job.call(after, wrong, "off")
+	_ok(float(off.get("kept_from", 0.0)) > 0.5 and bytes.call(off) != bytes.call(fresh),
+		"THE CONTROL: resumed from the chain as it was at the start, the take is another")

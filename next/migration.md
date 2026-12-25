@@ -78,7 +78,7 @@ Every conversion, in this order. Do not skip a step; where a step cannot be done
 1. **Take a package.** The first unticked one of your track whose `Needs` are ticked. Run `git status --short`: if a file
    of your package shows a change you did not make, another run has it - take the next package.
 2. **Read.** The script's header. `python docs.py --who ClassName` (what it names, what names it, the registry rows that
-   reach it, the design.md sections it owns - read those sections). `python3 scripts/tests_for.py --names --most 5 PATH`
+   reach it, the design.md sections it owns - read those sections). `python3 scripts/tests_for.py --names PATH`
    (its tests; read each one's header).
 3. **Sort it.** List every function of the script under one exit of the table above, with its lines. This list goes in
    your report, not in a file. If more than a third of the script belongs to an exit the package does not name, stop and
@@ -109,7 +109,7 @@ A package is done when all of these hold.
 | Gate | How it is checked |
 | --- | --- |
 | It compiles | `scripts/check.sh --only compile_check` after every GDScript edit; `--only parse` too when a `class_name` is added, moved or removed |
-| Its tests pass | `scripts/check.sh --only "$(python3 scripts/tests_for.py --names --most 5 PATH)"` for each script touched; a second run in the same tree sets `GHOST_CHECK_OUT=dist/check_NAME` |
+| Its tests pass | `scripts/check.sh --only "$(python3 scripts/tests_for.py --names PATH)"` for each script touched; a second run in the same tree sets `GHOST_CHECK_OUT=dist/check_NAME` |
 | The docs agree | `python docs.py` then `python docs.py --check` |
 | `src/` is smaller | step 4's first number is lower than before. An engine step is the one exception, and says its lines |
 | The legacy code is gone | `grep -rn "OldClassName" src tests data scripts` finds nothing but what you meant to keep |

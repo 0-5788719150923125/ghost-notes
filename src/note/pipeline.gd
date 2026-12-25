@@ -540,6 +540,7 @@ const ASKS := {
 	"place_told": ["res://src/world/shared_place.gd", "told"],
 	"made_here": ["res://src/world/set_makes.gd", "made_here"],
 	"distributions_kept": ["res://src/world/distributed_part.gd", "distributions_kept"],
+	"place_faults": ["res://src/world/distributed_part.gd", "place_faults"],
 	"distribution_language": ["res://src/world/distributed_part.gd", "language"],
 }
 ## The names a step's formulas know beside the pipeline's own: which of its `each` it is, where that is a number.

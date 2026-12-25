@@ -6,6 +6,9 @@ class_name FeedbackFile
 ## The feedback console writes what a person says through it, and an agent's `report` tool what an agent could not do
 ## ([AgentTools]); each record written is told on [method feed], so the feedback browser lists it at once.
 ##
+## What agents would have had different ([method suggest]) is one list beside the records, SUGGESTIONS, a paragraph each, the
+## newest last: read together, what many of them say is what to change.
+##
 ## EVERY TEST IS READ-ONLY: a process that may not write the author's files writes no record unless a test has pointed [member
 ## root] at a folder of its own.
 ##
@@ -13,6 +16,7 @@ class_name FeedbackFile
 
 ## The most pictures one record keeps.
 const PICTURES_MOST := 4
+const SUGGESTIONS := "suggestions.md"
 
 ## Where records are written, for a test: a folder of its own. "" is the app's.
 static var root := ""
@@ -73,6 +77,20 @@ static func write(record: Dictionary, pictures: Array = [], folder := "", tell :
 	if tell:
 		feed().written.emit(n, String(out.get("query", "")), stem)
 	return n
+
+
+## [param what] kept in the list of suggestions, said by the job of [param by] (its toolset) in folder [param job] after [param
+## calls] calls. Whether it was.
+static func suggest(what: String, by: String, job: String, calls: int, folder := "") -> bool:
+	if not writable(folder):
+		return false
+	var into := folder if not folder.is_empty() else dir()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(into))
+	var path := into.path_join(SUGGESTIONS)
+	var kept := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) \
+		else "# What agents would have had different\n"
+	return Files.write_text(path, "%s\n**%s**, %s, %d calls, `%s`: %s\n" % [kept, by if not by.is_empty() else "an agent",
+		Time.get_datetime_string_from_system(false, true).left(16), calls, ProjectSettings.globalize_path(job), what]).is_empty()
 
 
 ## The number the next record in [param folder] ("" the app's) takes: one past the highest `NNNN.json` kept (1 for none), so

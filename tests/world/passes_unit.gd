@@ -18,6 +18,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - with `rolls` its frame turns over through them in order, upside down at 180 with its up pointing down, half way at the middle
 ##   of a turn (control: with none it is level), and a shot turned over keeps its roll when a portrait frame reframes it and when
 ##   it is blended toward another, going through every angle between;
+## - a `spiral` goes round its place looking at it, drawing out by as many times each second (control: not by as many meters);
 ## - `unbroken` passes hand every way a camera flies that is kept however hurried (control: by default none is).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=passes_unit`)
@@ -52,7 +53,53 @@ func _init() -> void:
 	_rolls()
 	_unbroken()
 	_sets_off()
+	_spirals()
 	quit(0 if _fails == 0 else 1)
+
+
+func _spirals() -> void:
+	var way := {"key": "out", "spiral": {"at": [10, 5, 20], "near": 5, "far": 2000, "turns": 3, "up": [15, 50, 20]}}
+	_ok(_wrong([way]).is_empty(), "CONTROL: a spiral needs no path: %s" % _wrong([way]))
+	_ok(not _wrong([{"key": "out", "spiral": {"at": [10, 5], "near": 5}}]).is_empty(),
+		"one round a place of two numbers is refused")
+	var e: Dictionary = Passes.of({"ways": [way]}, [])["list"][0]
+	var mid := Vector3(0.1, 0.05, 0.2)
+	var off := PackedFloat32Array()
+	var looks := true
+	for k in 11:
+		var s := Passes.shot(k / 10.0, e)
+		off.append(s.eye.distance_to(mid))
+		looks = looks and s.at.is_equal_approx(mid)
+	_ok(looks, "it looks at its place all the way")
+	_ok(is_equal_approx(off[0], 0.05) and absf(off[10] - 20.0) < 0.01, "from as near as it says to as far (%.3f to %.2f m)"
+		% [off[0], off[10]])
+	_ok(absf(off[5] / off[4] - off[7] / off[6]) < 0.12 and off[7] - off[6] > (off[5] - off[4]) * 2.0,
+		"as many times farther each second, CONTROL: not as many meters")
+	_ok(absf((e["line"] as PackedVector3Array)[-1].distance_to(mid) - 20.0) < 0.01, "what reads its line has the same way")
+	# (from a hundredth of a centimeter: ten times farther in the first half, twice in the second)
+	var said := {"at": [10, 5, 20], "out": [0.01, 0.1, 0.2], "turns": 1, "up": [40], "lamp": {"until": 0.05, "bright": 2.0}}
+	var world := {"passes": {"ways": [{"key": "out", "spiral": said}]}}
+	var micro: Dictionary = Passes.of(world["passes"], [])["list"][0]
+	var far := PackedFloat32Array()
+	for x: float in [0.0, 0.5, 1.0]:
+		far.append(Passes.shot(x, micro).eye.distance_to(mid) * 100.0)
+	_ok(absf(far[0] - 0.01) < 1e-4 and absf(far[1] - 0.1) < 1e-3 and absf(far[2] - 0.2) < 1e-3,
+		"through each distance of `out` (%s)" % far)
+	_ok(Passes.shot(0.0, micro).lamp.r > 1.5 and Passes.shot(1.0, micro).lamp.r == 0.0 and Passes.shot(0.0, e).lamp
+		== Color.BLACK,
+		"its lamp is lit close by and out from afar, CONTROL: one with none carries none")
+	# (a wall all round the place, a tenth of a centimeter off: over it)
+	var low := PackedVector3Array()
+	var high := PackedVector3Array()
+	for k in 24:
+		var p := mid + Vector3(sin(k * TAU / 24.0), 0.0, cos(k * TAU / 24.0)) * 0.001
+		low.append(p - Vector3(0.0002, 0.0, 0.0002))
+		high.append(p + Vector3(0.0002, 0.0007, 0.0002))
+	var lifts := Passes.lifts_of(world, low, high, null)
+	var over := Passes.shot(0.5, Passes.of(world["passes"], [], null, [], lifts)["list"][0]).eye.y
+	_ok(over > high[0].y and Passes.shot(0.5, micro).eye.y < high[0].y,
+		"steeper over what stands in its way (%.5f m), CONTROL: not told, through it" % over)
+	_ok(Passes.lifts_of({"passes": {"ways": [GOOD]}}, low, high, null).is_empty(), "a way that is no spiral is flown as it says")
 
 
 func _unbroken() -> void:

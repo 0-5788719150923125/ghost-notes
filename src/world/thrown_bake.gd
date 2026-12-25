@@ -174,7 +174,7 @@ func _shape_of(path: String, times: float) -> RID:
 	var key := "%s:%.3f" % [path, times]
 	if not _shapes.has(key):
 		var s := PhysicsServer3D.convex_polygon_shape_create()
-		var pts := CutSolid.corners(CutSolid.of_file(path), times)
+		var pts := CutSolid.corners(PropMakes.solid_of(path), times)
 		for i in pts.size():
 			pts[i] = pts[i] * SIM
 		PhysicsServer3D.shape_set_data(s, pts)
@@ -262,7 +262,7 @@ func _let_go(things: Array, hand: Vector3, aim: Vector3, rng: RandomNumberGenera
 	var flight := rng.randf_range(FLIGHT.x, FLIGHT.y)
 	var reach := 0.0
 	for d: Dictionary in things:
-		reach = maxf(reach, CutSolid.reach(CutSolid.of_file(String(d["solid"]))) * float(d["size"]))
+		reach = maxf(reach, CutSolid.reach(PropMakes.solid_of(String(d["solid"]))) * float(d["size"]))
 	var cols := ceili(sqrt(float(things.size())))
 	var ahead := Vector3(aim.x - hand.x, 0.0, aim.z - hand.z).normalized()
 	var side := ahead.cross(Vector3.UP)
@@ -271,7 +271,7 @@ func _let_go(things: Array, hand: Vector3, aim: Vector3, rng: RandomNumberGenera
 		var d: Dictionary = things[k]
 		var made := Substances.of(String(d["material"]))
 		var bd := Body.new()
-		bd.solid = CutSolid.of_file(String(d["solid"]))
+		bd.solid = PropMakes.solid_of(String(d["solid"]))
 		bd.flat = bool(d["flat"])
 		bd.reach = reach
 		bd.rid = PhysicsServer3D.body_create()

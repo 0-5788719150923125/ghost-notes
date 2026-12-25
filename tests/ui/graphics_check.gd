@@ -94,7 +94,7 @@ func _defaults() -> void:
 			var t := String(row["only"])
 			_ok(Graphics.TIERS.has(t) and values.has(row.get(t)) and not String(row.get("other", "")).is_empty(),
 				"'%s' is the %s column's alone: its default among its choices, the other cell worded" % [key, t])
-			_ok(key == "resolution" and row["live"] == Graphics.LINES_AS_DRAWN,
+			_ok(row["live"] == {"resolution": Graphics.LINES_AS_DRAWN, "detail": -1}.get(key),
 				"'%s' live default %s is what the stage always drew at" % [key, str(row.get("live"))])
 			continue
 		_ok(values.has(row["live"]) and values.has(row["export"]), "'%s' defaults are among its choices" % key)

@@ -130,7 +130,7 @@ func _check() -> void:
 	var pipe := ed.pipeline()
 	_ok(up != null and ed._youtube._desc.visible and ed.episode_feed() == up.feed(),
 		"the note is its own episode on the YouTube card (its description box)")
-	var step: EpisodeStep = ed._youtube.episode_steps()[0]
+	var step: EpisodeStep = ed._youtube.episode_steps()[1]
 	_tick(card, up, pipe)
 	_ok(pipe.row(step.key).is_empty() and step.shown == null, "control: with \"Write each episode's tags\" clear, no row")
 

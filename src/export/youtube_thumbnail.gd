@@ -249,8 +249,8 @@ func _writer(feed: EpisodeFeed) -> Dictionary:
 
 
 func _prompt(feed: EpisodeFeed) -> Dictionary:
-	return prompt(feed.show_title(), feed.episode_title(), feed.description(), feed.words(), _shown(feed),
-		versions(feed).slice(-EARLIER_MOST))
+	return prompt(feed.show_title(), feed.episode_title(), feed.description(), feed.about(), _shown(feed),
+		versions(feed).slice(-EARLIER_MOST), feed.is_wordless())
 
 
 ## The episode's own pictures the writer is shown, numbered as it is shown them - none unless it is matching.
@@ -274,7 +274,7 @@ static func spread(pictures: PackedStringArray, n: int) -> Array:
 ## its own [param pictures] (absolute paths, numbered from 1 as it is shown them) and the thumbnails already kept for it
 ## ([param earlier], versions as kept: it makes one unlike them). Static and pure for the test.
 static func prompt(show: String, title: String, description: String, words: String,
-		pictures: PackedStringArray, earlier: Array = []) -> Dictionary:
+		pictures: PackedStringArray, earlier: Array = [], wordless := false) -> Dictionary:
 	var images: Array = []
 	for i in pictures.size():
 		images.append({"path": pictures[i], "label": "Picture %d:" % (i + 1)})
@@ -286,7 +286,7 @@ static func prompt(show: String, title: String, description: String, words: Stri
 	return {"system": Rules.say("youtube/thumbnail.system", {}),
 		"prompt": Rules.say("youtube/thumbnail.prompt", {"show": show.strip_edges(), "title": title.strip_edges(),
 			"description": description.strip_edges(), "words": words.strip_edges(), "pictures": pictures.size(),
-			"earlier": made}),
+			"wordless": wordless, "earlier": made}),
 		"images": images}
 
 

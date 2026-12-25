@@ -1,7 +1,7 @@
 // Small creatures on the ground round the camera ([GroundLife], [CritterBody]), each where shaders/ground_ways.gdshaderinc puts it:
 // here it goes by bounds or walks, sits up as it stops and looks round.
 // VERTEX is in lengths of it, its feet at 0 and its nose toward +z; COLOR.r its slot over 8, COLOR.g its shade, COLOR.b which part
-// it is over 8 (0 body, 1 head, 2 fore leg, 3 hind leg, 4 tail). UV2 is on a leg its step's phase and how far down it is, on the
+// it is over 8 (0 body, 1 head, 2 fore leg, 3 hind leg, 4 tail, 5 a hair it swims by). UV2 is on a leg its step's phase and how far down it is, on the
 // tail how far along; UV how far along the body and round it.
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
@@ -18,6 +18,8 @@ uniform vec2 hips = vec2(-0.15, 0.2);   // forward and up, as its neck and its t
 uniform vec2 neck = vec2(0.2, 0.28);
 uniform vec2 tail_at = vec2(-0.3, 0.2);
 uniform float gloss = 0.0;            // 0 fur, 1 shell
+uniform float glassy = 0.0;           // 1 a drop of jelly lit through: its edge bright, what is in it showing
+uniform float lash = 0.0;             // how far its tail whips from side to side as it swims (its lengths)
 uniform vec3 back_color : source_color = vec3(0.4, 0.2, 0.08);
 uniform vec3 other_color : source_color = vec3(0.8, 0.7, 0.55);
 
@@ -70,8 +72,15 @@ void vertex() {
 			v.zy = pitched(v.zy, tail_at, lay);
 			n.zy = pitched(n.zy, vec2(0.0), lay);
 			float flick = sin(clock * 1.7 + h.own * 40.0) * 0.06 + g.stopped * 0.07 * sin(clock * 17.0) * step(0.72, pick(cell, look_at, 13));
-			v.x += flick * UV2.x * UV2.x;
+			v.x += flick * UV2.x * UV2.x + lash * sin(clock * 11.0 - UV2.x * 9.0 + h.own * 40.0) * UV2.x;
 			v.z -= flick * 0.8 * UV2.x * UV2.x;
+		}
+		if (part == 5) {
+			// (they beat in waves down its length)
+			v.z += UV2.y * 0.05 * sin(clock * 9.0 - UV2.x);
+		} else if (glassy > 0.0 && part != 2 && part != 3) {
+			v.x += 0.025 * sin(clock * 1.3 + v.z * 5.0 + h.own * 40.0);
+			v.y *= 1.0 + 0.05 * sin(clock * 0.9 + v.z * 3.0 + h.own * 20.0);
 		}
 		// sitting up: all before its hips rises about them
 		if (part < 3) {
@@ -107,7 +116,18 @@ void fragment() {
 	}
 	vec3 c = slot == 1 ? other_color : slot == 2 ? vec3(0.015) : slot == 3 ? other_color * 0.75 : back_color;
 	c *= mix(0.8, 1.2, own);
-	if (slot == 2) {
+	if (glassy > 0.0 && slot != 2) {
+		// lit from behind, as under a microscope: thin at its edge and bright there, grains and a dark heart in the middle
+		float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float bits = smoothstep(0.58, 0.8, lnoise(vec2(UV.y * 11.0, UV.x * 9.0) + own * 30.0, 67u));
+		float heart = slot == 0 || slot == 1 ? 1.0 - smoothstep(0.1, 0.17, distance(vec2(UV.x, facing), vec2(0.55, 1.0))) : 0.0;
+		vec3 jelly = mix(back_color * 0.5, back_color * 1.3 + 0.05, pow(1.0 - facing, 1.6));
+		jelly = mix(jelly, other_color, bits * 0.55 * facing);
+		c = mix(jelly, other_color * 0.45, heart * 0.8) * mix(0.8, 1.2, own);
+		EMISSION = c * 0.3 * glassy;
+		ROUGHNESS = 0.18;
+		SPECULAR = 0.6;
+	} else if (slot == 2) {
 		ROUGHNESS = 0.1;
 		SPECULAR = 0.6;
 	} else if (gloss > 0.5 && slot == 0) {

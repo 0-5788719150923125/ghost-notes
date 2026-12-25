@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## figure_wear_unit - what a 3D figure wears, each a prop put on a slot ([FigureWear]), on a small figure of the plain body's
 ## joints (data/figures/plain.json) with one piece, the props written in place.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=figure_wear_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=figure_wear_unit`)
 ##
 ## - GIRTH IS READ FROM THE SCULPT: a body whose arm strokes are twice as thick is twice as thick round its upper arm.
 ## - A FIT KEEPS EACH POINT'S PLACE ALONG ITS BONE: a point halfway down the plain body's forearm and 5 cm out from it is halfway
@@ -27,6 +27,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A LOOK IS SET ON WHAT IT WEARS TOO ([FigureLook]): a drawn one in the figure's shader; Plain in each of its prop's own
 ##   materials, a surface each - a hanging cloth too, its own material told the limbs it lies over as the figure's shader is
 ##   (CONTROL: a thing that does not hang is told none).
+##
+## Group: figures
 
 var plain: Dictionary
 var rest0: Dictionary

@@ -71,6 +71,8 @@ var _format: Format = null
 # `_process` (_frame_begins) to the moment it is handed to the renderer (_frame_handed), never the whole
 # frame's time (which includes the graphics card and the display), and acts on what the stage adds to it.
 var _governor := StageGovernor.new()
+var _detail := DetailGovernor.new()
+var _detail_on := false
 var _stage_fit := StageFit.new()     # when the stage's pixels follow a window or a panel being dragged (_follow_room)
 var _frame_began := 0                # ticks (usec) as this frame's processing began
 var _frame_own_ms := 0.0             # what the last frame cost this thread, until the renderer took it
@@ -1228,7 +1230,25 @@ func _process(delta: float) -> void:
 			_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if _stage_fit.step(delta):
 		_fit_stage()
+	_ease_detail(delta)
 	_say_slow_frames(delta)
+
+
+# How much of a wide world is drawn: as the Graphics menu's Far detail says, or by what its frames cost while it plays
+# ([DetailGovernor]). Nothing is measured where nothing is drawn in tiers.
+func _ease_detail(delta: float) -> void:
+	var asked: Variant = Graphics.value("detail")
+	var governs := WorldTiers.shown() and asked != null and int(asked) < 0
+	if governs != _detail_on:
+		_detail_on = governs
+		_detail.begin()
+		Graphics.measure(governs, "detail")
+	elif governs and Spectrum.transport_playing() \
+			and _detail.step(Graphics.stage_ms(), Graphics.stage_cpu_ms() + _frame_own_ms, delta, WorldTiers.levels):
+		print("ghost: far detail -> level %d of %d (a frame costs %.0f ms: the graphics card %.1f, the renderer %.1f, the show %.1f; frames are %.0f ms apart)"
+			% [_detail.level, WorldTiers.levels, _detail.cost, Graphics.stage_ms(), Graphics.stage_cpu_ms(), _frame_own_ms, delta
+				* 1000.0])
+	WorldTiers.eased = _detail.level if governs else maxi(int(asked), 0) if asked != null else 0
 
 
 ## Said once a scene: frames are slow and this thread is not why, so the governor spaces nothing out.

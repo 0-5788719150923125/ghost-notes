@@ -55,6 +55,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`waterfalls`](#waterfalls) | `data/waterfalls` | authored | [src/render/waterfall.gd](../src/render/waterfall.gd) |
 | [`billows`](#billows) | `data/billows` | authored | [src/world/cumulus.gd](../src/world/cumulus.gd) |
 | [`cloudscapes`](#cloudscapes) | `data/cloudscapes` | authored | [src/world/cloudscape.gd](../src/world/cloudscape.gd) |
+| [`shaping`](#shaping) | `data/shaping` | catalog | [src/core/shaped_by.gd](../src/core/shaped_by.gd) |
 | [`palettes`](#palettes) | `data/palettes` | authored | [src/core/color_sets.gd](../src/core/color_sets.gd) |
 | [`tiers`](#tiers) | `data/tiers` | authored | [src/world/world_tiers.gd](../src/world/world_tiers.gd) |
 | [`auras`](#auras) | `data/auras` | authored | [src/world/aura.gd](../src/world/aura.gd) |
@@ -2234,6 +2235,27 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `thin` | number |  | How solid it is beside cloud of water: ice 0.05 to 0.1. |
 | `sees` | number |  | How far off they are lost in the air (km). |
 
+## shaping
+
+`data/shaping`, catalog; its schema is [src/core/shaped_by.gd](../src/core/shaped_by.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `groups` | list of record | yes | What is shaped, an entry each. |
+| `groups[].key` | key | yes | Its name in the file. |
+| `groups[].label` | text | yes | What is shaped. |
+| `groups[].blurb` | text |  | What these numbers do together. |
+| `groups[].where` | map |  | When it acts: a path into what the card shows, and what must be there. |
+| `groups[].rows` | list of record | yes | Its numbers, the strongest first. |
+| `groups[].rows[].label` | text | yes | What it is called. |
+| `groups[].rows[].blurb` | text | yes | What it does, and what more or less of it would. |
+| `groups[].rows[].const` | text |  | The constant it is, `Class.NAME`. |
+| `groups[].rows[].data` | text |  | Or the data file it stands in, `kind/key`. |
+| `groups[].rows[].at` | list |  | The way into that constant or file, where it holds more than one. |
+| `groups[].rows[].as` | choice |  | What it is: a share, a length of the model (cm or m), or a plain number. |
+| `groups[].rows[].of` | text |  | The words after it: what it is a share of, or how many of what. |
+| `groups[].rows[].where` | map |  | When it acts: a path into what the card shows, and what must be there. |
+
 ## palettes
 
 `data/palettes`, authored; its schema is [src/core/color_sets.gd](../src/core/color_sets.gd)'s `SCHEMA`.
@@ -2270,6 +2292,12 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `chunks[].across` | whole | yes | How many tiles to a side. |
 | `band` | fraction |  | How much of the way to a hand-over its copies are spread over, each handed over at a distance of its own: 0 all at once, along a line. |
 | `crowd` | whole |  | How many copies of one prop a square holds before it is cut in four, and each of those again (0: never): a crowded square is handed over a part at a time, not whole because one copy in it is near. |
+| `eased` | list of record |  | How far each drawing reaches at each lighter level, a share of how far it does. |
+| `eased[].whole` | fraction |  | The thing as it was made. |
+| `eased[].plain` | fraction |  | Its faces joined. |
+| `eased[].shape` | fraction |  | Its far shape, before it is gone. |
+| `kept` | fraction |  | How much of the frame's height a thing is seen at and drawn as it was made at every level. |
+| `budget` | whole |  | How many triangles of a world, its shadows' too, are drawn easily at one moment ([WorldBill]): 0 not said. |
 | `roam` | meters |  | How far from the middle a camera goes (m), besides where a place's passes fly. |
 
 ## auras
@@ -2467,6 +2495,11 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `proportions.bounds` | fraction | yes | 1 goes by bounds, 0 walks. |
 | `proportions.sits` | fraction | yes | How many of its stops it sits up in. |
 | `proportions.stride` | number | yes | How far a step takes it. |
+| `proportions.cells` | count |  | How many places to a side round the camera one may live in, as far as it is seen: more, and more of them are in sight at once. |
+| `proportions.tufts` | count |  | How many tufts stand off its tail. |
+| `proportions.lash` | number |  | How far its tail whips from side to side: a swimmer's. |
+| `proportions.glassy` | fraction |  | 1 a drop of jelly with the light through it, as under a microscope. |
+| `proportions.hairs` | list of number |  | The hairs it swims by, beating in waves: how many round it, how many along it, how long. |
 | `proportions` (maker `spark`) | record | yes | How a spark is made. |
 | `proportions.arcs` | count | yes | How many arcs feel about each. |
 | `proportions.pieces` | count | yes | How many pieces an arc is bent in. |

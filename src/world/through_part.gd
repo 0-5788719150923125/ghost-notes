@@ -67,7 +67,7 @@ func mount(st: SubViewport) -> void:
 
 
 func took_document(doc: Dictionary, _changed: PackedStringArray) -> void:
-	_seed = int(EpisodePlan.handed(doc, "table").get("seed", _seed))
+	_seed = int(DataPath.record(doc.get("table")).get("seed", _seed))
 
 
 func after_advance(_delta: float) -> void:

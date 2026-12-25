@@ -16,6 +16,7 @@ func _init() -> void:
 	_files()
 	_lengths()
 	_ground()
+	_distances()
 	_bodies()
 	_said()
 	quit(0 if _fails == 0 else 1)
@@ -73,6 +74,39 @@ func _ground() -> void:
 	var few := GroundLife.share({"many": 10.0}, 6.0)
 	_ok(is_equal_approx(few * 10000.0 / 36.0, 10.0) and GroundLife.share({"many": 40.0}, 6.0) > few,
 		"ten to a square meter are in %.3f of its cells" % few)
+
+
+# Each size of thing has its own distances, and what drifts as a row is a speck.
+func _distances() -> void:
+	var last := 0.0
+	for k: String in ["germ", "slipper_animalcule", "water_bear", "cheese_mite"]:
+		var v := SmallAgent.values_of(_of(k))
+		_ok(float(v["shy"]) >= last and float(v["seen_to"]) > float(v["shy"]) * 4.0 and float(v["length"]) < float(v["seen_to"])
+			* 0.1,
+			"a %s is out from %s to %s" % [k, Measure.said(float(v["shy"])), Measure.said(float(v["seen_to"]))])
+		last = float(v["shy"])
+		var on := SmallAgent.staged(v, 0.2)
+		_ok(is_equal_approx(float(on["seen_to"]), float(v["seen_to"]) * 500.0), "...as far in the model as its scale says")
+		_ok(CritterBody.mesh(v, SmallAgent.kind_of(v)["proportions"]).get_faces().size() / 3 < 3000, "...of few enough faces")
+	var row := func(thing: String, wanders: Dictionary) -> Dictionary:
+		return {"distributions": [{"key": "a", "members": [{"thing": thing}], "wanders": wanders}]}
+	var boxes := func(key: String) -> Array[AABB]:
+		# (a body with a leg to each side; a lump with a tuft and a grain on it; a lantern, four posts round a flame)
+		var of := {"beetle": [[0, 0, 3, 4], [-3, 1, 1, 1], [3, 1, 1, 1], [0, 3, 1, 1]],
+			"speck": [[0, 0, 4, 4], [1.6, 0.9, 1.4, 1], [-0.7, 1.8, 0.8, 1]],
+			"lantern": [[0, 0, 1, 1], [-2, -2, 0.3, 0.3], [2, -2, 0.3, 0.3], [-2, 2, 0.3, 0.3], [2, 2, 0.3, 0.3]]}
+		var out: Array[AABB] = []
+		for b: Array in of.get(key, []):
+			out.append(AABB(Vector3(b[0] - b[2] * 0.5, 0, b[1] - b[3] * 0.5), Vector3(b[2], 1, b[3])))
+		return out
+	var stuffs := func(key: String) -> bool: return Wanders.bodied(boxes.call(key))
+	_ok(Wanders.alive(row.call("beetle", {}), stuffs).size() == 1
+		and Wanders.alive(row.call("speck", {"beats": 1.0}), stuffs).size() == 1,
+		"a thing with a body, or wings that beat, is refused as a row that wanders")
+	_ok(Wanders.alive(row.call("lantern", {}), stuffs).is_empty(), "CONTROL: a lantern, the same from behind, may drift")
+	_ok(Wanders.alive(row.call("speck", {}), stuffs).is_empty() and Wanders.alive(row.call("unknown", {}), stuffs).is_empty()
+		and Wanders.alive({"distributions": [{"key": "a", "members": [{"thing": "beetle"}]}]}, stuffs).is_empty(),
+		"CONTROL: a speck is not, nor a thing not known, nor one that stands")
 
 
 func _bodies() -> void:

@@ -703,7 +703,7 @@ func _emit(key: String, value: Variant) -> void:
 ## them reads "(unset)" and unsets the key.
 func _choice(key: String, options: Array, current: String, labels := {}, tips := {}) -> OptionButton:
 	var pick := OptionButton.new()
-	# sized by the row, not by its longest item (see SidePanel._check_width)
+	# sized by the row, not by its longest item (see HeldWidth)
 	pick.fit_to_longest_item = false
 	pick.clip_text = true
 	pick.focus_mode = Control.FOCUS_NONE

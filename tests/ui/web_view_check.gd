@@ -7,6 +7,7 @@ extends "res://tests/probe_case.gd"
 ##
 ## - The page is laid out at the control's size and its picture comes at the screen's pixels, and again as either changes
 ##   (control: none before it is open).
+## - Standing still, a lossless picture is shown in the stream's place, once (control: one for a picture since replaced is not).
 ## - A press, what is typed, Ctrl+A, the wheel, a drop-down and a question reach the page (control: each is read from it before).
 ## - Its keys are kept from the app; F5 and backtick go on.
 ## - A page in a tab of its own is followed, and Back returns.
@@ -75,6 +76,18 @@ func _page() -> void:
 	_ok(await _until(func() -> bool: return _pixels(view) == want), "its picture is the screen's pixels (%s of %s)" % [_pixels(view), want])
 	var blue := ((view.get(&"_picture") as ImageTexture).get_image()).get_pixel(want.x / 2, want.y / 2)
 	_ok(blue.b > 0.9 and blue.r < 0.1, "...and the page's (%s)" % blue)
+	_ok(await _until(func() -> bool: return int(view.get(&"sharpened")) > 0), "standing still, its lossless picture is shown")
+	var stood := int(view.get(&"sharpened"))
+	for i in 120:
+		await get_tree().process_frame
+	_ok(int(view.get(&"sharpened")) - stood <= 1, "...once: taking it brings no picture that asks for another (%d more)"
+		% (int(view.get(&"sharpened")) - stood))
+	view.set(&"_cast_n", int(view.get(&"_cast_n")) + 1)
+	var held := int(view.get(&"sharpened"))
+	view.call(&"_sharpen", int(view.get(&"_cast_n")) - 1)
+	for i in 60:
+		await get_tree().process_frame
+	_ok(int(view.get(&"sharpened")) == held, "CONTROL: one asked for a picture since replaced is not shown")
 	_ok(int(await _says("innerWidth")) == roundi(view.size.x), "it is laid out at the control's width")
 	view.zoom_by(1)
 	_ok(absi(int(await _says("innerWidth")) - roundi(view.size.x / 1.1)) <= 1, "...and less of it where it is zoomed")

@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## figure_library_unit - the 3D figures kept in the library ([FigureLibrary]), in a library of the test's own, and a character's
 ## figure made from the plain body fitted to its build ([FigureFit]).
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=figure_library_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=figure_library_unit`)
 ##
 ## - A CHARACTER'S FIGURE IS THE PLAIN BODY AT ITS BUILD: a bigger head grows its face with it - the eye's place from the
 ##   head's joint, the eyes, a shape's move - by as much as the head (CONTROL: at no build it is the plain body as written).
@@ -13,6 +13,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A STYLE IS CHECKED: a garment, a plate and a head's hair of a style pass, their bones their style's; a garment or a hair
 ##   style there is none of, and a measure its style has no row for, are each refused, said with what there is. CONTROL: the
 ##   same pieces of real styles and measures pass.
+##
+## Group: figures
 
 const HOME := "user://figure_library_unit"
 

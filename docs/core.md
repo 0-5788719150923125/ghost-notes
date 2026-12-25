@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-36 scripts, 8,187 lines; the aim is under 5,000, 3,187 over it.
+37 scripts, 8,345 lines; the aim is under 5,000, 3,345 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -14,13 +14,13 @@
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
 | [`ColorSets`](#colorsets) | 171 | the colors a place's things are drawn from, by name: a SET is a few colors that belong together (a street's roofs, its limewashed walls, its painted doors), how common each is, and how far a thing may stray from them; a PALETTE is the sets of one place, a file of `data/palettes/` ([constant ... |
-| [`Data`](#data) | 283 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`Data`](#data) | 284 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 238 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 141 | what a note's blocks hold where they say nothing: one file, `data/defaults.yaml`. As a note is read its values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and follows the defaults as ... |
 | [`Described`](#described) | 279 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
 | [`Draws`](#draws) | 326 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
 | [`Facets`](#facets) | 271 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
-| [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
+| [`FeedbackFile`](#feedbackfile) | 113 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
 | [`Files`](#files) | 508 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`Formula`](#formula) | 345 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
 | [`FrontMatter`](#frontmatter) | 410 | YAML frontmatter on a Markdown document, read and (carefully) written. |
@@ -37,6 +37,7 @@
 | [`Roll`](#roll) | 180 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 515 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here. |
 | [`Schema`](#schema) | 274 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
+| [`ShapedBy`](#shapedby) | 139 | the numbers in the code that shape what a card's thing looks or sounds like, as a person is shown them: grayed, never set. A file of data/shaping/ for each card says which (`SCHEMA`): what each is called, what it does, and the constant it is (or the value of a data file). THE NUMBER IS ... |
 | [`TalkedOver`](#talkedover) | 113 | a conversation about a text: a person says what to change, and whoever is on the other end changes it. What the text is, how a change lands in it and what it is told are its owner's; who answers is whoever registered as `talk` (`Asking`). Where nobody did it is silent: nothing sent is taken, and a ... |
 | [`Terms`](#terms) | 336 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
 | [`TextDiff`](#textdiff) | 200 | what changed from one text to another, line by line as a code editor shows it (`rows`): the lines only the first has, the lines only the second has, and in each the words that differ from its counterpart. |
@@ -112,7 +113,7 @@ Offers `files`, `told`, `of`, `made`, `problems`, `part_for`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 283 lines.
+[`src/core/data.gd`](../src/core/data.gd), 284 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 
@@ -196,15 +197,17 @@ Offers `all`, `laid`, `properties`, `fields`, `wrong`, `held`, `made`, `as_made`
 
 ## FeedbackFile
 
-[`src/core/feedback_file.gd`](../src/core/feedback_file.gd), 95 lines.
+[`src/core/feedback_file.gd`](../src/core/feedback_file.gd), 113 lines.
 
 FeedbackFile - the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's `report` tool what an agent could not do (`AgentTools`); each record written is told on `feed`, so the feedback browser lists it at once.
+
+What agents would have had different (`suggest`) is one list beside the records, SUGGESTIONS, a paragraph each, the newest last: read together, what many of them say is what to change.
 
 EVERY TEST IS READ-ONLY: a process that may not write the author's files writes no record unless a test has pointed `root` at a folder of its own.
 
 Test: tests/agent/agent_tools_check.gd (an agent's report), tests/app/feedback_ask_check.gd (the console's).
 
-Offers `feed`, `dir`, `writable`, `write`, `next_index`, `pictures_of`.
+Offers `feed`, `dir`, `writable`, `write`, `suggest`, `next_index`, `pictures_of`.
 
 ## Files
 
@@ -431,6 +434,20 @@ A value left out or null is unset and fine, unless its row is `required`. A row'
 Test: tests/core/schema_unit.gd.
 
 Offers `problems`, `filled`, `whole`, `root_of`, `is_number`, `is_color`.
+
+## ShapedBy
+
+[`src/core/shaped_by.gd`](../src/core/shaped_by.gd), 139 lines.
+
+ShapedBy - the numbers in the code that shape what a card's thing looks or sounds like, as a person is shown them: grayed, never set. A file of data/shaping/ for each card says which (`SCHEMA`): what each is called, what it does, and the constant it is (or the value of a data file). THE NUMBER IS READ WHERE IT STANDS, never written in the file, so what is shown is what acts.
+
+ShapedBy.used("distributions", file, scale)     # -> Array`Used`, for a `UsedList`
+
+ONLY WHAT ACTS NOW IS SHOWN: a group or a row says `where` it does, a path into what the card shows (`seen.land.shape`; `*` any of a list or a map) and what must be there: `set`, `unset` (none, nothing or 0), a number (at least that) or the words themselves. A group with no row left is not shown.
+
+Pure. Test: tests/core/shaped_by_unit.gd.
+
+Offers `used`, `of`, `value`, `source`, `words`, `acts`.
 
 ## TalkedOver
 

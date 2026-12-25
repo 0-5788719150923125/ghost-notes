@@ -346,7 +346,7 @@ func _steps() -> void:
 	ed.call("_attach", "youtube")
 	var up: VBoxContainer = ed.get("_note_upload")
 	var pipe: VBoxContainer = ed.call("pipeline")
-	var step: RefCounted = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[0]
+	var step: RefCounted = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[1]
 	_check(up != null and ed.call("episode_feed") == up.call("feed"), "the note is its own episode")
 	_tick_steps(card, up, pipe)
 	_check((pipe.call("row", step.get("key")) as Dictionary).is_empty() and step.get("shown") == null,

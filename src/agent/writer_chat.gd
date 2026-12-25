@@ -242,7 +242,7 @@ func send(message: String, chosen: Dictionary, noted := "") -> String:
 		if check.is_valid():
 			_tools.check = func(t: String) -> String: return String(check.call(t)) if check.is_valid() else ""
 		_tools.changed = _changed_by_writer
-		_url = AgentTools.open(String(spec["dir"]), toolset.call(_tools) if toolset.is_valid() else _tools)
+		_url = AgentTools.open(String(spec["dir"]), toolset.call(_tools) if toolset.is_valid() else _tools, {}, false)
 		if _url.is_empty():
 			return "this session cannot serve the writer its tools"
 		spec["tools_url"] = _url

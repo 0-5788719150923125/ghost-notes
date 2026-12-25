@@ -103,7 +103,7 @@ func took_parts() -> void:
 
 
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
-	var told := EpisodePlan.handed(doc, "table")
+	var told := DataPath.record(doc.get("table"))
 	if told.has("seed"):
 		_seed = int(told["seed"])
 	if told.has("seed") and int(told["seed"]) != _of_episode:

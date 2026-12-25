@@ -28,6 +28,10 @@ func _init() -> void:
 	_ok(out_of.z <= 0.6 - 0.01 + 1e-4 and is_equal_approx(out_of.x, in_sign.x) and is_equal_approx(out_of.y, in_sign.y),
 		"an eye in a sign goes out of it the least way, by its room (%s)" % out_of)
 	_ok(sky.kept_out(Vector3(-0.7, 0.05, -0.7), 0.01) == Vector3(-0.7, 0.05, -0.7), "control: where nothing stands it is left be")
+	var by_sign := Vector3(0.65, 0.115, 0.65)
+	_ok(CirclingPart.kept_out(EyeShot.of(by_sign, Vector3(0.65, 0.1, 0.67), 50.0, 0.0), sky).eye == by_sign
+		and CirclingPart.kept_out(EyeShot.of(by_sign, Vector3(0.65, 0.1, 1.67), 50.0, 0.0), sky).eye.y > 0.13,
+		"an eye beside something small it looks at may be that near (control: one looking far off is moved away)")
 	var walled := sky.kept_out(Vector3(0.0, 0.1, 0.0), 0.02)
 	_ok(not (absf(walled.x) < TOWER_HI.x + 0.02 - 1e-4 and absf(walled.z) < TOWER_HI.z + 0.02 - 1e-4 and walled.y < TOWER_HI.y),
 		"an eye inside the tower is put outside its walls or over its roof (%s)" % walled)

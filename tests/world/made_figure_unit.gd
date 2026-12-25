@@ -8,7 +8,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - a piece left out is left out and one in another color has it, and the spec it was made from is as it was;
 ## - who walks beside one goes at their pace, to their left, out of step with them, as many as `company` says.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=made_figure_unit`)
+##   a unit of tests/world/cities_units_check.gd (`-- --only=made_figure_unit`)
+##
+## Group: cities
 
 
 func _init() -> void:

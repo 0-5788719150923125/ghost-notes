@@ -1,0 +1,13 @@
+{
+	"line": "A round cheese standing on its edge like a wheel, its broad faces to the front and back (z). 100 wide, 100 tall and 30 deep as made: set size. Parts, made nearly white: rind, and face, the round of paper on it.",
+	"materials": {
+		"rind": {"kind": "painted", "color": "#f1ece0", "polish": 0.12, "color2": "#a79a84", "mottle": 0.7, "bumps": 0.7},
+		"face": {"kind": "painted", "color": "#f6f2e6", "polish": 0.2, "mottle": 0.4}}, "name": "a round cheese on its edge",
+	"thing": {"name": "a round cheese on its edge",
+		"parts": [
+			{"shape": "lathe", "material": "rind", "name": "rind",
+				"profile": [[0, -15], [46, -15], [50, -11], [50.6, 0.0], [50, 11], [46, 15], [0, 15]], "segments": 40,
+				"at": [0, 50, 0], "turn": [90, 0, 0]},
+			{"shape": "lathe", "material": "face", "name": "face",
+				"profile": [[0, 15], [30, 15], [30, 15.7], [0, 15.7]], "segments": 40, "at": [0, 50, 0], "turn": [90, 0, 0]}]},
+	"unit": 0.003}

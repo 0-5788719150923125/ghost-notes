@@ -13,11 +13,14 @@ class_name WorldTiers
 ##   chunks  how many tiles to a side are drawn together that many tiles out ([method Tiles.chunk]): a square behind the camera
 ##           costs nothing, and far off a few large squares cost less than many small ones
 ##   band    how much of the way to a hand-over its copies are spread over, each at a distance of its own, so none shows as a line
+##   eased how much sooner each drawing is handed over, a row a level, while the machine cannot draw it all live ([member eased]);
+##           what is seen larger than `kept` of the frame is as it was at every level, so what a shot is of is never given up
+##   budget  how many triangles at a moment are drawn easily, which a world is told by ([WorldBill]) and none is refused for
 ##   roam    how far from the middle a camera goes (m): what is never seen near is never made to be
 ##
 ## Measured by how tall a thing is in the frame and never by how far off it is, so a mountain of a castle stays whole where a
-## cottage has become a shape; and by the camera alone, with nothing remembered, so a render, a scrub and the live show draw one
-## frame alike.
+## cottage has become a shape; and by the camera alone, with nothing remembered, so a render and a scrub draw one frame alike. The
+## live show does too, but for its lighter levels: those are for a machine that cannot keep up, and a render has none.
 ##
 ## Test: tests/world/tiered_props_unit.gd.
 
@@ -47,11 +50,32 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "How much of the way to a hand-over its copies are spread over, each handed over at a distance of its own: 0 all at once, along a line."},
 	"crowd": {"type": "whole", "min": 0, "default": 0,
 		"blurb": "How many copies of one prop a square holds before it is cut in four, and each of those again (0: never): a crowded square is handed over a part at a time, not whole because one copy in it is near."},
+	"eased": {"type": "list", "default": [],
+		"blurb": "How far each drawing reaches at each lighter level, a share of how far it does.",
+		"of": {"type": "record", "fields": {
+			"whole": {"type": "fraction", "default": 1.0, "blurb": "The thing as it was made."},
+			"plain": {"type": "fraction", "default": 1.0, "blurb": "Its faces joined."},
+			"shape": {"type": "fraction", "default": 1.0, "blurb": "Its far shape, before it is gone."}}}},
+	"kept": {"type": "fraction", "default": 0.2,
+		"blurb": "How much of the frame's height a thing is seen at and drawn as it was made at every level."},
+	"budget": {"type": "whole", "min": 0, "default": 0,
+		"blurb": "How many triangles of a world, its shadows' too, are drawn easily at one moment ([WorldBill]): 0 not said."},
 	"roam": {"type": "meters", "max": 80.0, "default": 5.0,
 		"blurb": "How far from the middle a camera goes (m), besides where a place's passes fly."}}}
 ## How far apart the places an eye passes are told (m), and how far aside of its path's corners it may go.
 const EYES_APART := 1.0
 const EYES_STRAY := 1.0
+
+## The level all that is drawn in tiers is drawn at, live: 0 as the tiers say, then a row of their `eased` each ([EyeTrail]
+## follows it). Whoever plays the show sets it; a render never does.
+static var eased := 0
+## How many levels what stands now has, and the engine's count of frames when it was last shown.
+static var levels := 0
+static var shown_at := -SHOWN_FOR
+## Frames it still counts as shown after: a stage may sit some of them out ([StageGovernor]).
+const SHOWN_FOR := 30
+## The triangles past which all of one thing's copies are a crowd that gives way first ([method eases]).
+const CROWD_WEIGHS := 2e6
 
 
 ## The tiers of file [param key] of data/tiers/.
@@ -94,3 +118,24 @@ static func nearest(tiers: Dictionary, at: Vector2) -> float:
 ## [param lens] degrees; INF at none.
 static func distance(size: float, share: float, lens: float) -> float:
 	return size / (share * 2.0 * tan(deg_to_rad(lens * 0.5))) if share > 0.0 else INF
+
+
+## Whether anything drawn in tiers is being shown.
+static func shown() -> bool:
+	return Engine.get_process_frames() - shown_at < SHOWN_FOR
+
+
+## How far each drawing of tiers [param tiers] reaches at each lighter level, as a share of how far it does: a list of a number
+## for each of its `draws`. A thing that is [param triangles] in all its copies gives way the sooner the more it is past [constant
+## CROWD_WEIGHS], up to twice over: a world's faces are mostly one or two heavy things strewn by the thousand, and no shot is of
+## those.
+static func eases(tiers: Dictionary, triangles := 0) -> Array[PackedFloat32Array]:
+	var out: Array[PackedFloat32Array] = []
+	var twice := clampf(sqrt(triangles / CROWD_WEIGHS), 1.0, 2.0)
+	for row: Dictionary in tiers.get("eased", []):
+		var by := PackedFloat32Array()
+		for d: Dictionary in tiers["draws"]:
+			by.append(minf(maxf(pow(float(row[String(d["draw"])]), twice),
+				float(d["until"]) / maxf(float(tiers["kept"]) * twice, 1e-6)), 1.0))
+		out.append(by)
+	return out

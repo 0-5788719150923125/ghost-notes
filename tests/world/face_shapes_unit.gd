@@ -11,7 +11,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - filled: a name it does not take changes nothing, what it holds already changes nothing, another value does;
 ## - every face of data/faces/ is not refused.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=face_shapes_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=face_shapes_unit`)
+##
+## Group: figures
 
 const TICKS := {"kind": "shapes", "takes": {"reach": 30.0, "many_of": 5, "marks": [{"at_x": 2.0, "said": "north"}]},
 	"terms": [["turned", "rad(90 * i)"]],

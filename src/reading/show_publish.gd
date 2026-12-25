@@ -6,8 +6,10 @@ class_name ShowPublish
 ## its words or its notes); and `upload.md` beside it once the take is there, its chapters timed from the take itself.
 ##
 ## THE DESCRIPTION AND THE TAGS ARE THE SHOW'S, the same for every episode: the description in its block ([member description]),
-## the tags its document's `tags:` line. Neither is written by one episode, but a show with none yet takes the picked episode's,
-## once ([method seed_from_plan]). Both are edited on the YouTube card ([member YouTubeCard.extra]).
+## the tags its document's `tags:` line. An episode may have a description of its own, written from the show's
+## ([YouTubeDescription]): it goes up instead, and is edited beside it. Neither of the show's is written by one episode, but a
+## show with none yet takes the picked episode's, once ([method seed_from_plan]). Both are edited on the YouTube card ([member
+## YouTubeCard.extra]).
 ##
 ## Test: tests/export/youtube_check.gd, tests/reading/episode_rows_check.gd.
 
@@ -29,6 +31,7 @@ var waits := 0.0
 var _taken := {}                 # the take the last export rendered and its episode: {take, episode}
 var _youtube: YouTubeCard
 var _desc: TextField
+var _own_desc: TextField         # the open episode's own description, shown where it has one
 var _tags: TagsRow
 var _seen := []                  # the plan and the uploads the fields were last filled for
 
@@ -65,7 +68,8 @@ func after_take(path: String) -> String:
 		return ""
 	_taken = {"take": path, "episode": ep}
 	var names := names_of(ep)
-	var err := YouTube.write_notes(ep, path, tags(), Macros.fill(description, names), _youtube.title_now(names) if _youtube
+	var err := YouTube.write_notes(ep, path, tags(), Macros.fill(_says(ep, description), names), _youtube.title_now(names)
+		if _youtube
 		!= null
 		else title_of(String(names["title"]), String(names["episode"])))
 	return "Rendered the take; upload notes are in the episode's folder (upload.md)." if err.is_empty() \
@@ -82,9 +86,15 @@ func upload_of(ep: Episode, take := "") -> Dictionary:
 	var said := YouTube.notes_of(ep, take) if ep != null else {}
 	if String(said.get("title", "")).is_empty():
 		return {}
-	return {"values": names_of(ep), "description": description if not description.is_empty() else String(said["description"]),
+	return {"values": names_of(ep),
+		"description": _says(ep, description if not description.is_empty() else String(said["description"])),
 		"chapters": Array(said["chapters"] as PackedStringArray), "tags": Array(tags()), "folder": ep.dir,
 		"record": ep.file_of("youtube"), "shared_tags": true}
+
+
+# What an upload of [param ep] says of it: its own description where it has one, else [param shows].
+func _says(ep: Episode, shows: String) -> String:
+	return _youtube.description_of(ep.dir, shows) if _youtube != null else shows
 
 
 func upload_values() -> Dictionary:
@@ -207,6 +217,13 @@ func youtube_built(on: YouTubeCard) -> void:
 		waits = QUIET
 		card.set_process(true))
 	on.extra.add_child(_desc)
+	_own_desc = TextField.new("This episode's description", "",
+		"What this episode goes up with instead of the show's: written for it from the show's, which stays as it is for the next. "
+		+ "Emptied, the show's goes up again. ⟳ on its Description row in the Pipeline writes another.")
+	_own_desc.visible = false
+	_own_desc.text_changed.connect(_keep_own)
+	on.extra.add_child(_own_desc)
+	on.words_chosen.connect(refresh)
 	_tags = TagsRow.new("The show's tags - its document's `tags:` line - the one list every episode goes up with. With \"Write each "
 		+ "episode's tags\" ticked above, the writer replaces it with tags written for each episode. × removes one; type in the box and "
 		+ "a comma (or Enter) makes it a tag. YouTube takes 500 characters of tags in all; a dimmed tag is past that.",
@@ -222,7 +239,8 @@ func fill(force := false) -> void:
 	if _desc == null:
 		return
 	var ep := card.open_episode()
-	var now := [EpisodeRows.stamp(ep.file_of(ep.pipeline.listed)), ep.dir, EpisodeRows.stamp(ep.file_of("youtube"))] if ep \
+	var now := [EpisodeRows.stamp(ep.file_of(ep.pipeline.listed)), ep.dir, EpisodeRows.stamp(ep.file_of("youtube")),
+		EpisodeRows.stamp(ep.dir.path_join(YouTubeDescription.KEY + ".json"))] if ep \
 		!= null else []
 	if not force and (now == _seen or waits > 0.0 or _desc.editing()):
 		return
@@ -241,6 +259,13 @@ func refresh() -> void:
 	if _tags == null:
 		return
 	var ep := card.open_episode()
+	var own := YouTubeDescription.written_in(ep.dir) if ep != null and _youtube.writes_description() else ""
+	if not _own_desc.editing():
+		_own_desc.visible = not own.is_empty()
+		if _own_desc.text != own:
+			_own_desc.set_block_signals(true)
+			_own_desc.text = own
+			_own_desc.set_block_signals(false)
 	_tags.show_tags(_youtube.tags_of(ep.dir if ep != null else "", tags()))
 	if ep == null or not ep.has(ep.pipeline.listed):
 		_tags.say("", "Generate the plan first: the producer writes the episode's title.")
@@ -265,6 +290,13 @@ func keep_description(force := false) -> void:
 	waits = 0.0
 	if _desc != null:
 		description = _desc.text.strip_edges()
+
+
+func _keep_own() -> void:
+	var ep := card.open_episode()
+	var why := YouTubeDescription.rewrite_in(ep.dir, _own_desc.text) if ep != null else ""
+	if not why.is_empty():
+		card.tell("The episode's description could not be saved: " + why)
 
 
 func _keep_tags(now: PackedStringArray) -> String:

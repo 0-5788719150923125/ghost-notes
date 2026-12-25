@@ -19,8 +19,8 @@ extends Node
 ##   with none docked is short).
 ##
 ## Controls that must fail: a bare PanelContainer holding the same VBox must overflow at a height where
-## the SidePanel does not; the Cards panel's episode list sized to its items again must blow the width
-## out; a box planted on a panel must be found.
+## the SidePanel does not; an episode's entry sized to its whole title must ask for more
+## than the panel has; a box planted on a panel must be found.
 
 const SidePanel_ := preload("res://src/ui/side_panel.gd")
 
@@ -496,8 +496,8 @@ func _check_rows_named() -> void:
 	_show._open_episode()
 
 
-## The control for the Cards panel: an episode's entry sized to its whole title must push the panel out,
-## or the long titles never reached it.
+## An episode's entry sized to its whole title pushes no panel out ([HeldWidth]). The control: it asks for more than the panel
+## has.
 func _check_long_items_would_widen() -> void:
 	var longest: EntryCard = null
 	for e: Node in _show._list.get_children():
@@ -509,11 +509,12 @@ func _check_long_items_would_widen() -> void:
 		return
 	longest.name_label.clip_text = false
 	longest.name_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	var asks := longest.get_combined_minimum_size().x
+	var wide := _cards._panel.custom_minimum_size.x
+	_ok(asks > wide + 50.0, "the control is wrong - an episode's entry sized to its whole title asks for %.0f px" % asks)
 	await _settle()
 	var w := _cards._panel.get_combined_minimum_size().x
-	_ok(w > _cards._panel.custom_minimum_size.x + 50.0,
-		"the control is wrong - an episode's entry sized to its whole title left the panel at %.0f px" % w)
-	print("panel_fit_check: control - an episode's entry sized to its whole title makes the Cards panel %.0f px" % w)
+	_ok(w < wide + 0.5, "an episode's entry that asks for %.0f px made the Cards panel %.0f px" % [asks, w])
 	longest.name_label.clip_text = true
 	longest.name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	await _settle()

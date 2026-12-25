@@ -268,7 +268,7 @@ func build_voice(box: VBoxContainer) -> void:
 	voice_pick = OptionButton.new()
 	voice_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Sized by the row, not by its longest voice: a picker as wide as "libritts high (downloads)" pushes the whole
-		# panel out (see SidePanel._check_width)
+		# panel out (see HeldWidth)
 	voice_pick.fit_to_longest_item = false
 	voice_pick.clip_text = true
 	voice_pick.tooltip_text = "Which voice model reads: a Piper model, kokoro, or formant - Ghost Notes' own synthesizer, no model at all, its voice bred in Lab…'s fishing game. A model that holds more than one reader (libritts, kokoro) picks who reads in Lab…. Under Your voices, every voice a note has, by name: the one picked is read by name, so a change to it is heard in every note that reads it, and a different voice is a different name (Rename… the speaker). Each model has its own license - it appears under the panel when you pick one. Changing this regenerates whatever has not been played yet."

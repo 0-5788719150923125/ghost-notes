@@ -7,7 +7,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - copies in step are in one pose a share of the act apart, whatever the episode's number (control: those that are not differ);
 ## - a crowd's walk is drawn with fewer triangles on the same points, and a figure that goes nowhere has none.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=living_figures_unit`)
+##   a unit of tests/world/cities_units_check.gd (`-- --only=living_figures_unit`)
+##
+## Group: cities
 
 const ARMS := {"key": "arms",
 	"acts": {"figure": "robot_arm", "does": {"picks up and sets down": 1}, "in_step": true, "apart": 0.25}}

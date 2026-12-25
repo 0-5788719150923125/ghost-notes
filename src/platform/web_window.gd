@@ -54,6 +54,7 @@ var _page := ""                 # the page's target, and the session attached to
 var _session := ""
 var _seq := 0
 var _answers := {}              # id -> the reply, for who waits for it
+var _raw := {}                  # id -> true: a reply kept as its bytes, read on a worker by who waits ([method ask_raw])
 var _closing := false
 var _hand := false               # waiting for the person to close the window open [method by_hand]
 var _left := false               # [method let_go] was asked for since the last wait began
@@ -197,7 +198,7 @@ func open(url: String, unseen := false) -> String:
 		if FileAccess.file_exists(port_file):
 			lines = FileAccess.get_file_as_string(port_file).strip_edges().split("\n", false)
 	_ws = WebSocketPeer.new()
-	_ws.inbound_buffer_size = 1 << 22
+	_ws.inbound_buffer_size = 1 << 24
 	_ws.outbound_buffer_size = 1 << 20
 	if _ws.connect_to_url("ws://127.0.0.1:%s%s" % [lines[0].strip_edges(), lines[1].strip_edges()]) != OK:
 		_drop()
@@ -251,6 +252,27 @@ func ask(method: String, params := {}) -> Dictionary:
 	if not is_open():
 		return {"error": "the window is closed"}
 	return await _send(method, params, _session)
+
+
+## [method ask], its answer handed back as the bytes it came in, never read on the app's thread: for an answer as large as a
+## picture of the page. Empty where none came.
+func ask_raw(method: String, params := {}) -> PackedByteArray:
+	if not is_open():
+		return PackedByteArray()
+	var id := _post(method, params, _session)
+	if id == 0:
+		return PackedByteArray()
+	_raw[id] = true
+	var t0 := Time.get_ticks_msec()
+	while not _answers.has(id):
+		if _ws == null or not is_inside_tree() or _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED \
+				or Time.get_ticks_msec() - t0 > ANSWER_WAIT * 1000.0:
+			_raw.erase(id)
+			return PackedByteArray()
+		await get_tree().process_frame
+	var got: Variant = _answers[id]
+	_answers.erase(id)
+	return got if got is PackedByteArray else PackedByteArray()
 
 
 ## [method ask], of the browser itself.
@@ -433,8 +455,13 @@ func _poll() -> void:
 	_ws.poll()
 	while _ws != null and _ws.get_available_packet_count() > 0:
 		var packet := _ws.get_packet()
-		if packet.slice(0, 40).get_string_from_ascii().contains("Page.screencastFrame"):
+		var head := packet.slice(0, 40).get_string_from_ascii()
+		if head.contains("Page.screencastFrame"):
 			pictured.emit(packet)
+		elif not _raw.is_empty() and head.begins_with("{\"id\":") and _raw.has(head.substr(6).get_slice(",", 0).to_int()):
+			var id := head.substr(6).get_slice(",", 0).to_int()
+			_raw.erase(id)
+			_answers[id] = packet
 		else:
 			_took(packet.get_string_from_utf8())
 	if _ws == null:
@@ -480,6 +507,7 @@ func _drop(theirs := false) -> void:
 	_page = ""
 	_before.clear()
 	_answers.clear()
+	_raw.clear()
 	if _pid > 0 and Subprocess.alive(_pid):
 		Subprocess.stop(_pid)
 	_pid = 0

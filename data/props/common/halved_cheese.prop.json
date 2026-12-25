@@ -1,0 +1,13 @@
+{
+	"line": "A round waxed cheese cut in half and left leaning back, its cut face up and to the front (+z). 92 wide, 78 tall as made: set size. Parts, made nearly white: wax and paste.",
+	"materials": {"wax": {"kind": "painted", "color": "#f4f2ee", "polish": 0.7, "mottle": 0.15},
+		"paste": {"kind": "stone", "color": "#f4efe2", "color2": "#cdbd98", "polish": 0.12, "pattern": 0.15, "grain": 6,
+			"bumps": 0.25, "mottle": 0.5}}, "name": "half a waxed cheese",
+	"thing": {"name": "half a waxed cheese",
+		"parts": [
+			{"shape": "lathe", "material": "wax", "name": "wax",
+				"profile": [[0, 0], [9.56, 0.83], [19.44, 3.56], [28.32, 8.06], [35.75, 14.09], [41.34, 21.34], [44.82, 29.45],
+					[46.0, 38.0], [46, 38]], "smooth": true, "segments": 40, "at": [0, 14, -16], "turn": [52, 0, 0]},
+			{"shape": "lathe", "material": "paste", "name": "paste",
+				"profile": [[0, 37.5], [43.4, 37.5], [43.4, 38.8], [0, 38.8]], "segments": 40, "at": [0, 14, -16],
+				"turn": [52, 0, 0]}]}, "unit": 0.003}

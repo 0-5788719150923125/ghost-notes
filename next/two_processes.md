@@ -61,14 +61,15 @@ runs in the front as it does now. An export is a process of its own already.
 
 - One graphics card draws every Ghost Notes open, held to 85% of its time between them and shared by what each is for
   ([CardShare]: the one in use before an export, an export before a probe, one waiting its turn last); what one starts has 60% of the
-  machine's memory at most ([method Background.within]). The stage draws 60 pictures a second at most, and a show that stands still
-  five.
+  machine's memory at most ([method Background.within]). The stage draws 60 pictures a second at most, a show that stands still
+  five, and one that plays the most it keeps to evenly ([SteadyPace]). It gives none to its own window: that made its thread wait
+  for the card, frame after frame.
 - The window the stage draws in is a display of its own on Linux (`xvfb-run`); on Windows and macOS a few pixels off the screens,
   tried on neither.
 - Two voice hosts: the window's for auditions and the takes kept, the stage's for what is said live. Each holds its model in memory.
 - Two cities in the graphics card's memory for the length of a swap.
-- A city kept on disk is made again after any script of it is saved, since all its stages share one `CodeStamp`
-  (`tests/world/city_kept_probe.gd` holds that a kept one is the same).
+- A city kept on disk has the stages a saved script makes made again (`CityStages.CALLS_NONE` says which stages have a stamp of
+  their own; `tests/world/city_kept_probe.gd` holds that a kept one is the same).
 
 ## Work kept by what it was made from
 

@@ -64,16 +64,18 @@ func wanted() -> bool:
 
 
 func _prompt(feed: EpisodeFeed) -> Dictionary:
-	return prompt(feed.show_title(), feed.episode_title(), feed.description(), feed.tags(), feed.words())
+	return prompt(feed.show_title(), feed.episode_title(), feed.description(), feed.tags(), feed.about(), feed.is_wordless())
 
 
-## What the writer is told, from the show's name, the episode's [param title] and [param description], the tags the note
-## gives every video ([param given]) and the episode's [param words]. Static and pure for the test.
+## What the writer is told, from the show's name, the episode's [param title] and [param description], the tags the note gives
+## every video ([param given]) and the episode's [param words] - what it shows, where it is [param wordless]. Static and pure for
+## the test.
 static func prompt(show: String, title: String, description: String, given: PackedStringArray,
-		words: String) -> Dictionary:
+		words: String, wordless := false) -> Dictionary:
 	return {"system": Rules.say("youtube/tags.system", {}),
 		"prompt": Rules.say("youtube/tags.prompt", {"show": show.strip_edges(), "title": title.strip_edges(),
 			"description": description.strip_edges(), "given": ", ".join(given), "words": words.strip_edges(),
+			"wordless": wordless,
 			"most": str(YouTube.TAGS_MAX)})}
 
 

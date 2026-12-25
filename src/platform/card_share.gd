@@ -42,6 +42,10 @@ static var most := 0
 ## What a frame takes on the card (ms), and how much of the card it may have now.
 static var cost := 0.0
 static var part := MOST
+## Whether a show plays here for someone to watch: said beside the shares ([constant PLAYING]), for what can wait to stand aside
+## (scripts/green.py).
+static var plays := false
+const PLAYING := "playing"
 
 # the weight its role has
 static var _weight := _weight_of(role)
@@ -154,6 +158,8 @@ func _look() -> void:
 		_frames = 0
 	var wish := float(most) if most > 0 else _screen()
 	say(_file(), _weight, cost * wish / 1000.0)
+	if plays and _weight >= float((ROLES["used"] as Dictionary)["weight"]):
+		Files.write_text(folder().path_join(PLAYING), str(OS.get_process_id()))
 	part = share(_weight, _others())
 	var pays := maxf(part * 1000.0 / cost, LEAST_FPS) if cost > 0.0 else INF
 	var to := most if pays >= wish else int(pays)

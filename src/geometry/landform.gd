@@ -9,8 +9,8 @@ class_name Landform
 ##
 ## A land as written is made sure of by [method sanitize] ([constant FIELDS]; a shape it does not know is the plain); `flat` unset
 ## is the city's core, a share of its reach its maker hands in: its outskirts climb the land. Its heights never fall below the
-## level the city stands at but where `rise` is below 0 (the land falling away from a city on a rise), so what lies low between
-## hills is round the city.
+## level the city stands at but where `rise` is below 0 (the land falling away from a city on a rise) or it is in blocks, so what
+## lies low between hills is round the city.
 ##
 ## A WIDE LAND (a world of [Tiles]: [method of] told how far its tiles go) is worked on a grid that widens outward ([member
 ## wind]): a few centimeters between its points where the camera goes, a meter far off, so it runs to a horizon a hundred meters
@@ -42,6 +42,7 @@ const SHAPES := {
 	"massifs": {"label": "Great mountains", "blurb": "A few great peaks standing far apart, each climbing steeply out of sweeping foothills many times as wide as it is high; most modest, one or two giants. For what lies `beyond`, its `size` several times its `height`."},
 	"mesas": {"label": "Mesas", "blurb": "Flat-topped hills with steep sides, standing apart on a low floor."},
 	"terraces": {"label": "Terraces", "blurb": "Hills in steps, each a level shelf with a short rise to the next."},
+	"blocks": {"label": "Cut blocks", "blurb": "Great blocks standing close, each flat on top at a height and a tilt of its own, sheer-sided, narrow gullies between, the place on top of the one at the middle: `size` at least twice as far across as the place. Broken pavement, a country of cut cheese."},
 	"valley": {"label": "A valley", "blurb": "Two ranges with a long valley between them, the city on its floor."},
 	"basin": {"label": "A basin", "blurb": "The land rising all round the city, a bowl among hills."},
 }
@@ -55,6 +56,7 @@ const FIELDS := {
 	"rise": [-1.0, 1.0, 0.5, "how much it rises away from the city: 1 low near it and full height far off, 0 as high everywhere, below 0 falling away from a city on a rise"],
 	"turn": [-180.0, 180.0, 0.0, "which way a valley runs (degrees round from left to right)"],
 	"steps": [2.0, 12.0, 5.0, "how many shelves terraces have"],
+	"holes": [0.0, 1.0, 0.0, "how full of round hollows it is, from a tenth of `size` across to half of it: 0 none, 0.5 a cratered land, 1 a hole wherever there is room for one (cheese)"],
 	"reach": [200.0, 24000.0, 2000.0,
 		"how far the land goes from the middle (cm); a world of tiles carries it past them to the horizon"],
 }
@@ -104,6 +106,8 @@ const PAINT := {
 	"furrows": [0.0, 1.0, 0.5, "how plainly the fields show their rows"],
 	"lush": [0.0, 1.0, 0.0, "how rough with growth the open ground is: 0 mown, 0.4 grazed, 0.8 wild"],
 	"flowers": [0.0, 1.0, 1.0, "how many of the weeds in it are in flower: 0 none, gone to seed, as in winter or a dead place"],
+	"grain": [0.0, 1.0, 0.0, "how grainy the ground is from close by - crumbs and grit, down to what an eye a finger off can see: 0 smooth, 0.5 earth, 1 coarse crumbs"],
+	"pores": [0.0, 1.0, 0.0, "how full of round holes its `rock`, wherever it is cut steep, is: 0 cracked and bedded as rock is, 1 smooth and holed as cheese or pumice"],
 	"shade_under": [0.0, 1.0, 0.0,
 		"how dark and littered the ground is under what stands close - trees, houses shoulder to shoulder: 0 not at all, 0.8 a forest's floor"],
 }
@@ -542,6 +546,7 @@ class Shaped:
 	var _flat := 0.0
 	var _ease := 0.0
 	var _level := 0.0
+	var _hole_salt := 0
 	var _least := -INF
 	var _along := Vector2.RIGHT
 	var _coasts: Array[Courses.Line] = []
@@ -553,6 +558,7 @@ class Shaped:
 		_flat = flat
 		_least = least
 		_ease = maxf(flat * EASE, float(spec["size"]) * EASE_SIZE)
+		_hole_salt = seed + 211
 		_shape = Landform._shape(String(spec["shape"]), seed, float(spec["rough"]), int(spec["steps"]))
 		var a := deg_to_rad(float(spec["turn"]))
 		_along = Vector2(cos(a), sin(a))
@@ -625,9 +631,15 @@ class Shaped:
 			h *= lerpf(1.0 - rise, 1.0, far)
 		else:
 			h = h * (1.0 + rise * 0.5) + rise * height * far
-		h *= smoothstep(_flat, _flat + _ease, r)
+		var stood := smoothstep(_flat, _flat + _ease, r)
+		h *= stood
+		if _spec["shape"] == "blocks":
+			h = (raw - CutBlocks.LEVEL) * height
 		if _past != null:
 			h += _beyond_at(p)
+		if float(_spec["holes"]) > 0.0:
+			var least := -CutBlocks.LEVEL * height if _spec["shape"] == "blocks" else 0.0
+			h -= CutBlocks.holed(p, size, float(_spec["holes"]), maxf(h - least, 0.0), _hole_salt) * stood
 		for m: Dictionary in _spec.get("mounds", []):
 			var off := p.distance_to(m["at"]) / (float(m["size"]) * 0.5)
 			if off < 1.0:
@@ -693,6 +705,8 @@ static func _shape(name: String, seed: int, rough: float, steps: int, share := 0
 			return Field.combine(peaks, "mask", where, 0.6)
 		"mesas":
 			return Field.make("fbm", seed, 0.8, octaves).curve("sigmoid", 14.0)
+		"blocks":
+			return CutBlocks.of(seed, rough)
 		"terraces":
 			return _Stepped.new(Field.make("fbm", seed, 0.8, octaves).warp(Field.make("fbm", seed + 2, 0.5), 0.5), steps)
 		"plain":

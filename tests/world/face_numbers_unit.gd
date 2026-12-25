@@ -3,7 +3,7 @@ extends "res://tests/unit_ok_case.gd"
 ## face_numbers_unit - a head's face against a sheet's face as a designer marks it (FigureCompare.face_numbers, the designer's
 ## `face`): the plain head (the form head) and the same form at other measures.
 ##
-##   a unit of tests/world/world_units_check.gd (`-- --only=face_numbers_unit`)
+##   a unit of tests/world/figures_units_check.gd (`-- --only=face_numbers_unit`)
 ##
 ## - ITS OWN FACE READS AS ITSELF: marks laid off the head's own measures and widths at any scale give each mark within 0.1 mm
 ##   of the head's, and the measures to match as the head has them.
@@ -11,6 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   measures it gives, written into the head, bring every mark within 3 mm of the sheet's.
 ## - MARKS OUT OF ORDER are refused.
 ## - CONTROL: the head as it stands is more than 5 mm off the other head's marks.
+##
+## Group: figures
 
 const OWN := 0.01
 const MATCH := 0.3

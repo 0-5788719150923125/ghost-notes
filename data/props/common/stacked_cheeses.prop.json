@@ -1,0 +1,19 @@
+{
+	"line": "Four round cheeses stacked, the largest at the bottom, none quite over the next. 101 wide and 93 tall as made: set size. Parts, made nearly white: rind and rind2, every other one.",
+	"materials": {
+		"rind": {"kind": "painted", "color": "#f1ece0", "polish": 0.12, "color2": "#a79a84", "mottle": 0.7, "bumps": 0.7},
+		"rind2": {"kind": "painted", "color": "#f1ece0", "polish": 0.12, "color2": "#a79a84", "mottle": 0.7, "bumps": 0.7}},
+	"name": "round cheeses stacked",
+	"thing": {"name": "round cheeses stacked",
+		"parts": [
+			{"shape": "lathe", "material": "rind", "name": "rind",
+				"profile": [[0, 0], [47, 0], [50, 3], [50.6, 15.0], [50, 27], [47, 30], [0, 30]], "segments": 40},
+			{"shape": "lathe", "material": "rind2", "name": "rind2",
+				"profile": [[0, 30], [39, 30], [42, 33], [42.504, 42.0], [42, 51], [39, 54], [0, 54]], "segments": 40,
+				"at": [5, 0, -3]},
+			{"shape": "lathe", "material": "rind", "name": "rind",
+				"profile": [[0, 54], [26, 54], [31, 59], [31.372, 67.0], [31, 75], [26, 80], [0, 80]], "segments": 40,
+				"at": [-4, 0, 4]},
+			{"shape": "lathe", "material": "rind2", "name": "rind2",
+				"profile": [[0, 80], [11, 80], [15, 84], [15.18, 86.5], [15, 89], [11, 93], [0, 93]], "segments": 40,
+				"at": [3, 0, 1]}]}, "unit": 0.003}

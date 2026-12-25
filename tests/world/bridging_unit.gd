@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## A bridge where a road goes over water (src/geometry/bridging.gd, and the layout `crossing` of src/world/distribution.gd): a
-## unit of tests/world/world_units_check.gd (`-- --only=bridging_unit`)
+## unit of tests/world/cities_units_check.gd (`-- --only=bridging_unit`)
 ##
 ## - its deck meets the road at both ends, its feet are on the bed, and it goes a short way past both banks; shallow water gets a
 ##   lower one than deep. Control: the same prop set by its law hangs over both banks.
@@ -10,6 +10,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   even banks, and where the road ends short of their foot, there are none.
 ## - none where the road ends in the water, and one over a water two courses share.
 ## - where its deck is, is measured off its meshes, and is what the prop says where it says it.
+##
+## Group: cities
 
 const LAND := {"shape": "plain", "height": 0, "reach": 600, "water": {"level": -1.0}}
 const BOX := AABB(Vector3(-0.04, 0.0, -0.15), Vector3(0.08, 0.07, 0.3))

@@ -55,6 +55,32 @@ func words() -> String:
 	return ""
 
 
+## What the episode holds, for whatever is written of it ([EpisodeStep]): its words, or what it shows where none are heard
+## ([method is_wordless]). "" until that is written.
+func about() -> String:
+	return words()
+
+
+## Whether it is written and has no words in it.
+func is_wordless() -> bool:
+	return words().is_empty() and not about().is_empty()
+
+
+## The line it is offered with, "" for none.
+func hook() -> String:
+	return ""
+
+
+## What its show says of every episode, "" for nothing ([method description] is what this one goes up with).
+func premise() -> String:
+	return ""
+
+
+## What its plan said of it, "" for nothing.
+func draft() -> String:
+	return ""
+
+
 ## What makes what is made from its words, as a row and the YouTube card say it ("Generate"; a note read as it is
 ## written, "Generate, or an export that goes up").
 func made_by() -> String:
@@ -132,8 +158,9 @@ func painter() -> Dictionary:
 	return Asking.who("painter")
 
 
-## The words' fingerprint, "" while there are none. A step keeps the fingerprint of the words it was
-## made from: once they are written again, it is no longer this episode's ([method EpisodeStep.fresh]).
+## The fingerprint of what it holds ([method about]: its words, where it has any), "" while there is none. A step keeps the
+## fingerprint of the words it was made from: once they are written again, it is no longer this episode's ([method
+## EpisodeStep.fresh]).
 func stamp() -> String:
-	var w := words()
+	var w := about()
 	return w.md5_text() if not w.is_empty() else ""
