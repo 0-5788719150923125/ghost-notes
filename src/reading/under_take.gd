@@ -68,6 +68,11 @@ class Fade extends RefCounted:
 		var ends: Dictionary = side.get("bookend", {}) if side.get("bookend") is Dictionary else {}
 		outro = float(ends.get("out", 0.0))
 
+	## A mark that fades it before the end (the show's own length, where it is played on past it) moved to the end.
+	func played_on() -> void:
+		if at >= 0.0 and at + over < length - 0.5:
+			at = length - over
+
 	func gain(t: float) -> float:
 		if at < 0.0:
 			return ShowFeed.end_gain(length - t, outro)
@@ -111,6 +116,7 @@ func tick(t: float, held: bool, gain_db: float, delta: float, host: Node) -> voi
 	var jumped := t < _t - 0.001 or t > _t + JUMP
 	_t = t
 	_fade.length = maxf(float(_frames.count) / float(_frames.rate), Director.played_length())
+	_fade.played_on()
 	if held:
 		if _player.player != null:
 			_player.player.stream_paused = true
@@ -226,7 +232,9 @@ static func lay(path: String, bed: SoundBed, gain: float, played := 0.0) -> Stri
 		for i in voice.size():
 			voice[i] *= gain
 	else:
-		var more := added(voice, gain, bed, 0, sr, Fade.new(side if side is Dictionary else {}, float(voice.size()) / float(sr)))
+		var fade := Fade.new(side if side is Dictionary else {}, float(voice.size()) / float(sr))
+		fade.played_on()
+		var more := added(voice, gain, bed, 0, sr, fade)
 		# (its voices are at their gain by now: [method added] puts them there)
 		for i in voice.size():
 			voice[i] += more[i]

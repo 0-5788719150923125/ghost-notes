@@ -527,7 +527,10 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 		_dir = dir
 		if not dir.is_empty():
 			for f: String in [String(setting("file")), "plan.json", Creatures.FILE]:
-				FileWatch.watch(dir.path_join(f), self, func(_path: String) -> void: _due = true)
+				FileWatch.watch(dir.path_join(f), self, func(_path: String) -> void:
+					_due = true
+					# (a standing agent moved is moved at once, paused or not; anything else waits for the show to go on)
+					_restand(true))
 	_due = true
 
 
@@ -631,16 +634,19 @@ func _moved_standing(was: Array, now: Array, path: String) -> bool:
 			float(at_b[1]) - float(at_a[1])) * per
 		if by == Vector3.ZERO and turn == 0.0:
 			continue
-		var acting := get_tree().root.find_child("%s acting" % String(b["key"]), true, false) as LivingFigures \
-			if is_inside_tree() else null
+		var acting: LivingFigures = null
+		for f in _acting:
+			if is_instance_valid(f) and String(f.name).begins_with(String(b["key"])):
+				acting = f
 		if acting == null:
+			print("ghost: %s is not stood yet - the place is built again to move it" % String(b["key"]))
 			return false
 		acting.moved(Transform3D(Basis(Vector3.UP, turn), by))
 	return true
 
 
 ## Built again from the episode's file as it is now, where anything it is built from changed since it last was.
-func _restand() -> void:
+func _restand(only_moves := false) -> void:
 	var path := _dir.path_join(String(setting("file"))) if not _dir.is_empty() else ""
 	var plan := _dir.path_join("plan.json") if not _dir.is_empty() else ""
 	var set_part := format.part_by("set")
@@ -653,10 +659,21 @@ func _restand() -> void:
 		else "", makes, _seed, _card.get("sets", {}), _card.get("rows", {}), _routines, _standing])
 	if key == _for:
 		return
-	# (a standing agent only moved or turned: its figure is moved where it stands, nothing built again)
+	# (a standing agent only moved or turned: its figure is moved where it stands, nothing built again; while the place is still
+	# being built, once it stands)
 	var still := str(stamps) + str(FileWatch.stamp(path) if not path.is_empty() else "")
-	if still == _still_for and _task < 0 and _moved_standing(was, _standing, path):
+	if still == _still_for and _task >= 0:
+		_standing = was
+		_due = true
+		return
+	if still == _still_for and _moved_standing(was, _standing, path):
 		_for = key
+		_due = false
+		return
+	if still != _still_for and not _still_for.is_empty() and _placeless(was) == _placeless(_standing) and was != _standing:
+		print("ghost: a standing agent moved, but what else the place is built from changed too - it is built again")
+	if only_moves:
+		_standing = was
 		return
 	_still_for = still
 	_for = key

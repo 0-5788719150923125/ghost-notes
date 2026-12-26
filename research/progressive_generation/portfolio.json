@@ -77,12 +77,12 @@
 			"from": {
 				"at": 140.0,
 				"note": "rising-high",
-				"seed": 122446,
+				"seed": 122446.0,
 				"show": "rising-high"
 			},
 			"line": "A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446",
-			"title": "U-toe-pia",
-			"when": "2026-12-26T06:09:12"
+			"title": "U-TOE-PIA",
+			"when": "2026-12-26T12:28:28"
 		}
 	]
 }

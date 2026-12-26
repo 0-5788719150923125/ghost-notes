@@ -451,6 +451,20 @@ static func on_past(gone: float, lasts: float, entry: Dictionary) -> EyeShot:
 	if gone <= 1.0:
 		return shot(gone, entry)
 	var end := shot(1.0, entry)
+	if entry.has("spiral"):
+		# (a spiral winds on as it was going at its end: round at the same pace, out by as many times a second)
+		var s: Dictionary = entry["spiral"]
+		var h := 0.02
+		var pace := (eased(1.0, float(entry.get("sets_off", 0.0))) - eased(1.0 - h, float(entry.get("sets_off", 0.0)))) / h
+		var x := 1.0 + (gone - 1.0) * maxf(pace, 0.2)
+		var last: Array = _wound_at(s, 1.0)
+		var before: Array = _wound_at(s, 1.0 - h)
+		var off := float(last[0]) * exp((log(maxf(float(last[0]), 1e-8)) - log(maxf(float(before[0]), 1e-8))) / h * (x - 1.0))
+		var round := deg_to_rad(float(s["begins"]) + 360.0 * float(s["turns"]) * x)
+		var lifts: PackedFloat32Array = entry["lifts"]
+		var a := deg_to_rad(float(last[2]) + (_through(lifts, 1.0) if not lifts.is_empty() else 0.0))
+		end.eye = end.at + Vector3(sin(round) * cos(a), sin(a), cos(round) * cos(a)) * off
+		return end
 	var before := shot(1.0 - minf(ON_PAST_S / lasts, 0.5), entry)
 	var reach := end.eye.distance_to(end.at)
 	var was := before.eye.distance_to(before.at)
