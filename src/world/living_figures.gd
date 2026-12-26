@@ -238,6 +238,14 @@ var _ghost: ShaderMaterial = null
 
 
 ## The copies [param p] of row [param row], acting; null where it names no figure there is.
+## Every one of them moved by [param by] (in the place's own space, round its own spot for a turn), at once and nothing built
+## again: a standing agent's spot or turn changed by hand ([method DistributedPart._moved_standing]).
+func moved(by: Transform3D) -> void:
+	for pl in _players:
+		pl.home = Transform3D(by.basis * pl.home.basis, pl.home.origin + by.origin)
+		pl.bones.transform = pl.home * Transform3D(Basis.from_scale(Vector3.ONE * pl.size), Vector3.ZERO)
+
+
 static func of(p: Distribution.Placed, row: Dictionary, seed: int) -> LivingFigures:
 	var d: Dictionary = Schema.filled(row["acts"], SCHEMA)
 	var who := figure(String(d["figure"]))

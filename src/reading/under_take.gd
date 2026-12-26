@@ -97,7 +97,9 @@ func of(path: String) -> void:
 	_file = FileAccess.open(path, FileAccess.READ)
 	var side: Variant = Files.json(path.get_basename() + ".json")
 	_player.rate = _frames.rate
-	_fade = Fade.new(side if side is Dictionary else {}, float(_frames.count) / float(_frames.rate))
+	# (the place is heard to the show's end, past the voices' where it is played on: [method Director.played_length])
+	_fade = Fade.new(side if side is Dictionary else {},
+		maxf(float(_frames.count) / float(_frames.rate), Director.played_length()))
 	_lay_from(0)
 
 
@@ -108,6 +110,7 @@ func tick(t: float, held: bool, gain_db: float, delta: float, host: Node) -> voi
 		return
 	var jumped := t < _t - 0.001 or t > _t + JUMP
 	_t = t
+	_fade.length = maxf(float(_frames.count) / float(_frames.rate), Director.played_length())
 	if held:
 		if _player.player != null:
 			_player.player.stream_paused = true
@@ -207,15 +210,16 @@ static func added(voice: PackedVector2Array, gain: float, bed: SoundBed, from: i
 
 
 ## [param bed] (null for none) laid under the take at [param path], its voices at [param gain], the file written again as it is
-## heard. A worker's. "" done, else why not.
-static func lay(path: String, bed: SoundBed, gain: float) -> String:
+## heard, as long as the show is played to ([param played] s; the place goes on past the voices' end). A worker's. "" done, else
+## why not.
+static func lay(path: String, bed: SoundBed, gain: float, played := 0.0) -> String:
 	var info := HeardWave.wav_info(path)
 	var f := FileAccess.open(path, FileAccess.READ)
 	if info.is_empty() or f == null:
 		return "the take could not be read"
 	var its := Frames.new(info)
 	var sr := its.rate
-	var voice := read(f, its, 0, its.count)
+	var voice := read(f, its, 0, maxi(its.count, int(played * float(sr))))
 	f.close()
 	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(path.get_basename() + ".json"))
 	if bed == null:

@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 2647 references inside a folder, 3808 down the stack, 0 up it.
+Between scripts today: 2647 references inside a folder, 3809 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 203,857 lines, `data/` 35,873 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 204,001 lines, `data/` 35,875 lines of JSON.
 
 ## The stack, top first
 
@@ -197,4 +197,4 @@ Godot compiles a script with every script it names by class or preload, wherever
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
 | the phone shell | `app/main`, `app/phone_shell` | 212 | 72,473 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 263 | 89,701 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 263 | 89,719 |

@@ -126,8 +126,14 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 		_creatures = Creatures.of(dir)
 		if not dir.is_empty():
 			FileWatch.watch(dir.path_join(Creatures.FILE), self, func(_path: String) -> void:
-				_creatures = Creatures.of(_dir)
-				_list())
+				var now := Creatures.of(_dir)
+				# (one that stands is the place's to draw: one moved walks nothing here again)
+				var walks := func(list: Array) -> Array: return list.filter(func(a: Variant) -> bool:
+					return not (a is Dictionary and StandingBody.stands(a)))
+				var same: bool = walks.call(now) == walks.call(_creatures)
+				_creatures = now
+				if not same:
+					_list())
 		_read = false
 	var set_part := format.part_by("set") if format != null else null
 	var makes: Variant = set_part.setting("makes") if set_part != null else {}

@@ -1265,7 +1265,8 @@ func words_for(idx: int, spans: Array) -> Array:
 ## must never fall behind; it is a few array copies a frame, the room's work a worker's ([method _pump_fx]).
 func tick(delta: float) -> void:
 	_landed()
-	if not take_path.is_empty() and not take_done:
+	# (the place goes on under the show past the voices' end, as long as it is played: [method Director.played_length])
+	if not take_path.is_empty() and (not take_done or Spectrum.current.time < Director.played_length()):
 		under.tick(Spectrum.current.time, Spectrum.paused, panel.take_gain(), delta, panel)
 	if playback == null:
 		return

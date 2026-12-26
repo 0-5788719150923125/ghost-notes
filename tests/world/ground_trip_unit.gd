@@ -85,7 +85,8 @@ func _roomy(crowd: GroundLife.Trip) -> void:
 		var at := Vector2(r.randf_range(1.0, n - 2.0), r.randf_range(1.0, n - 2.0))
 		if tried % 2 == 0 and not solid.at.is_empty():
 			var k := r.randi_range(0, solid.at.size() - 1)
-			var by := solid.at[k] + Vector2.from_angle(r.randf() * TAU) * (solid.half[k].length() + r.randf() * crowd.ask.long * 5.0)
+			var by := solid.at[k] + Vector2.from_angle(r.randf() * TAU) \
+				* (solid.half[k].length() + r.randf() * crowd.ask.long * 5.0)
 			at = ((by - room.rect.position) / px - Vector2(0.5, 0.5)).clamp(Vector2.ONE, Vector2.ONE * (n - 2.0))
 		var c := Vector2i(at.floor())
 		var u := at - Vector2(c)
@@ -110,7 +111,8 @@ func _roomy(crowd: GroundLife.Trip) -> void:
 				var q := p + Vector2.from_angle(TAU * k / 12.0) * ring * (1.0 if k < 12 else 0.5)
 				found = found or crowd.ask.solid.near(q).y < 0.0
 			missed += int(not found)
-	_ok(over == 0 and open > 500 and least > -px * 2.5, "a crowd is told no more room than there is (%d over, %d near, short by %.2f at the most)"
+	_ok(over == 0 and open > 500 and least > -px * 2.5,
+		"a crowd is told no more room than there is (%d over, %d near, short by %.2f at the most)"
 		% [over, open, -least])
 	_ok(missed > 0, "CONTROL: spots tried round a place miss what stands there (%d)" % missed)
 

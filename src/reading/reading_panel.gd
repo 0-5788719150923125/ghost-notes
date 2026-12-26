@@ -1880,7 +1880,8 @@ func _lay_under(path: String) -> String:
 	var box := [""]
 	var thread := Thread.new()
 	_take_threads.append(thread)
-	thread.start(func() -> void: box[0] = UnderTake.lay(path, env, gain), Thread.PRIORITY_LOW)
+	var played := Director.played_length()
+	thread.start(func() -> void: box[0] = UnderTake.lay(path, env, gain, played), Thread.PRIORITY_LOW)
 	while thread.is_alive():
 		await get_tree().process_frame
 	thread.wait_to_finish()

@@ -80,6 +80,7 @@ var _for := ""
 ## The episode's folder its file and plan are watched in ([FileWatch]), and its seed.
 var _dir := ""
 var _standing: Array = []     # their rows, as the place is last built
+var _still_for := ""          # what the place was last built from, less where its standing agents stand
 var _agents: Array = []       # the note's small agents (the document's), those that stand drawn here ([StandingBody])
 var _seed := 0
 ## What the note's Distributions card says of it: the author's sets of colors and how the episode's rows are tuned
@@ -594,17 +595,70 @@ func _shade_near(t: float) -> void:
 		_state.cast_within(key, SunReach.of(eye, shots.aspect), _hangs)
 
 
+# [param rows] with where each stands left out: what a move of one changes nothing else of.
+static func _placeless(rows: Array) -> Array:
+	var out: Array = []
+	for r: Dictionary in rows:
+		var c := r.duplicate(true)
+		c.erase("layout")
+		c["law"] = (c["law"] as Array).filter(func(l: Dictionary) -> bool: return String(l["name"]) == "size")
+		out.append(c)
+	return out
+
+
+# Each standing agent of [param now] moved from where [param was] had it, its figure moved there at once (the place's file at
+# [param path] says its scale). False where one cannot be (none built, or another agent).
+func _moved_standing(was: Array, now: Array, path: String) -> bool:
+	if was.size() != now.size():
+		return false
+	var scale := TrueLengths.scale_of(JSON.parse_string(FileAccess.get_file_as_string(path)), _dir) if not path.is_empty() \
+		else 0.0
+	var per := 1.0 / scale if scale > 0.0 else 1.0
+	for i in now.size():
+		var a: Dictionary = was[i]
+		var b: Dictionary = now[i]
+		if a["key"] != b["key"]:
+			return false
+		var at_a: Array = a["layout"]["at"]
+		var at_b: Array = b["layout"]["at"]
+		var laws := func(r: Dictionary, n: String) -> float:
+			for l: Dictionary in r["law"]:
+				if String(l["name"]) == n:
+					return float(l["formula"])
+			return 0.0
+		var turn := deg_to_rad(float(laws.call(b, "turn")) - float(laws.call(a, "turn")))
+		var by := Vector3(float(at_b[0]) - float(at_a[0]), float(laws.call(b, "lift")) - float(laws.call(a, "lift")),
+			float(at_b[1]) - float(at_a[1])) * per
+		if by == Vector3.ZERO and turn == 0.0:
+			continue
+		var acting := get_tree().root.find_child("%s acting" % String(b["key"]), true, false) as LivingFigures \
+			if is_inside_tree() else null
+		if acting == null:
+			return false
+		acting.moved(Transform3D(Basis(Vector3.UP, turn), by))
+	return true
+
+
 ## Built again from the episode's file as it is now, where anything it is built from changed since it last was.
 func _restand() -> void:
 	var path := _dir.path_join(String(setting("file"))) if not _dir.is_empty() else ""
 	var plan := _dir.path_join("plan.json") if not _dir.is_empty() else ""
 	var set_part := format.part_by("set")
 	var makes: Variant = set_part.setting("makes") if set_part != null else {}
+	var was := _standing
 	_standing = StandingBody.rows_of(SmallAgent.in_use(_agents, _seed) + SmallAgent.in_use(Creatures.of(_dir)))
+	var stamps := [path, FileWatch.stamp(plan) if not plan.is_empty() else "", makes, _seed, _card.get("sets", {}),
+		_card.get("rows", {}), _routines, _placeless(_standing)]
 	var key := str([path, FileWatch.stamp(path) if not path.is_empty() else "", FileWatch.stamp(plan) if not plan.is_empty()
 		else "", makes, _seed, _card.get("sets", {}), _card.get("rows", {}), _routines, _standing])
 	if key == _for:
 		return
+	# (a standing agent only moved or turned: its figure is moved where it stands, nothing built again)
+	var still := str(stamps) + str(FileWatch.stamp(path) if not path.is_empty() else "")
+	if still == _still_for and _task < 0 and _moved_standing(was, _standing, path):
+		_for = key
+		return
+	_still_for = still
 	_for = key
 	if path.is_empty() or not FileAccess.file_exists(path):
 		_put({})

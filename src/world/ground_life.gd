@@ -364,7 +364,8 @@ static func put(ground: Ground, body: GDScript, values: Dictionary, proportions:
 		ground.holds.reach = maxf(ground.holds.reach, seen_to * 0.01)
 	var out: Array[MultiMeshInstance3D] = []
 	var layers: Array = []
-	var clear := ImageTexture.create_from_image(room.image) if room != null else null
+	# (the room is not told the shader: a crowd placed by it left none on the ground)
+	var clear: ImageTexture = null
 	var widest := 0.0                  # how far any of it reaches from its middle (its lengths)
 	for layer: Array in body.call(&"drawn", values, proportions):
 		var fills := (layer[0] as Mesh).get_aabb()

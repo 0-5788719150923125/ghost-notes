@@ -140,13 +140,11 @@ float off_lane(vec2 p) {
 	return lanes_far_rect.z > 0.0 && within(uv) ? min(textureLod(lanes_far, uv, 0.0).r, 1.6) : 3.0;
 }
 
-// How thickly what stands covers `p`, 0 to 1: all of it past the picture's edge, where nothing tells; none where there is no picture
+// How thickly what stands covers `p`, 0 to 1: all of it past the picture's edge, where nothing tells; none where there is no picture.
+// What is too small for `cover` is left out: on a world made small its grains are everywhere, and a crowd keeps clear of what
+// stands by its room (`clear_room`, GroundLife.Room)
 float cover_at(vec2 p) {
 	float small = 0.0;
-	if (cover_near_rect.z > 0.0) {
-		vec2 at = (p * 0.01 - cover_near_rect.xy) / cover_near_rect.zw;
-		small = within(at) ? textureLod(cover_near, at, 0.0).r : 0.0;
-	}
 	if (cover_rect.z <= 0.0) {
 		return small;
 	}
