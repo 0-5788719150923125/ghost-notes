@@ -400,6 +400,9 @@ static func plan_seed(seed: int, list: Array) -> int:
 static func line_of(spec: Dictionary) -> String:
 	var v := values_of(spec)
 	var label := String(v.get("body", "")) if not String(v.get("body", "")).is_empty() else String(kind_of(v)["label"])
+	# (one that stands is a figure: as tall as its Height, one of it)
+	if not v.has("length"):
+		return "%s, %s tall" % [label, Measure.said(float(v.get("size", 0.0)))]
 	var long := Measure.said(float(v["length"]))
 	if not flies(v):
 		return "%s, %s, on the ground, about %d to a square meter" % [label, long, roundi(float(v["many"]))]
