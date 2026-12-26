@@ -282,7 +282,7 @@ func _heard(word: StringName, what: Dictionary) -> void:
 		&"state":
 			_take(what)
 		&"bill":
-			WorldBill.latest = what
+			WorldTiers.bill = what
 		&"status":
 			said.emit(String(what["text"]))
 		&"answer":

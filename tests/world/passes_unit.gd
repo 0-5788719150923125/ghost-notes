@@ -19,6 +19,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   of a turn (control: with none it is level), and a shot turned over keeps its roll when a portrait frame reframes it and when
 ##   it is blended toward another, going through every angle between;
 ## - a `spiral` goes round its place looking at it, drawing out by as many times each second (control: not by as many meters);
+##   with no jolt anywhere in how fast it draws out (control: corners would show), and nothing puts it aside as it goes (control:
+##   a way that is no spiral is kept out of what stands);
 ## - `unbroken` passes hand every way a camera flies that is kept however hurried (control: by default none is).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=passes_unit`)
@@ -57,6 +59,17 @@ func _init() -> void:
 	quit(0 if _fails == 0 else 1)
 
 
+# The most that `of` (0 to 1 -> a number) is anywhere from where the four places about it say it should be.
+func _jolt(of: Callable) -> float:
+	var v := PackedFloat64Array()
+	for k in 3001:
+		v.append(float(of.call(k / 3000.0)))
+	var most := 0.0
+	for i in range(2, v.size() - 2):
+		most = maxf(most, absf(v[i] - (-v[i - 2] + 4.0 * v[i - 1] + 4.0 * v[i + 1] - v[i + 2]) / 6.0))
+	return most
+
+
 func _spirals() -> void:
 	var way := {"key": "out", "spiral": {"at": [10, 5, 20], "near": 5, "far": 2000, "turns": 3, "up": [15, 50, 20]}}
 	_ok(_wrong([way]).is_empty(), "CONTROL: a spiral needs no path: %s" % _wrong([way]))
@@ -88,6 +101,21 @@ func _spirals() -> void:
 	_ok(Passes.shot(0.0, micro).lamp.r > 1.5 and Passes.shot(1.0, micro).lamp.r == 0.0 and Passes.shot(0.0, e).lamp
 		== Color.BLACK,
 		"its lamp is lit close by and out from afar, CONTROL: one with none carries none")
+	# (how fast it draws out changes evenly: worked at 3000 places, each where the four about it say)
+	var uneven := {"at": [10, 5, 20], "out": [0.01, 1.3, 9.5, 26.0, 48.0, 76.0, 106.0, 132.0], "turns": 2.3,
+		"up": [47, 46, 47, 50, 52]}
+	var winds: Dictionary = Passes.of({"ways": [{"key": "out", "spiral": uneven}]}, [])["list"][0]
+	_ok(_jolt(func(x: float) -> float: return log(float(Passes._wound_at(winds["spiral"], x)[0]))) < 2e-6,
+		"no jolt in how it draws out (%s)" % _jolt(func(x: float) -> float: return log(float(Passes._wound_at(winds["spiral"], x)[0]))))
+	_ok(_jolt(func(x: float) -> float: return absf(x - 0.5) * 9.5) > 1e-4, "CONTROL: a corner is one")
+	# (a box its eye goes through: a way led round what stands is never put aside, any other is)
+	var eye := Passes.shot(0.5, e).eye
+	var stands := Skyline.of(PackedVector3Array([eye - Vector3.ONE]), PackedVector3Array([eye + Vector3.ONE]),
+		AABB(eye - Vector3.ONE * 4.0, Vector3.ONE * 8.0), eye.y - 1.0)
+	_ok(CirclingPart.kept_out(Passes.shot(0.5, e), stands).eye == eye, "nothing puts a spiral aside")
+	var loose := Passes.shot(0.5, e)
+	loose.cleared = false
+	_ok(CirclingPart.kept_out(loose, stands).eye != eye, "CONTROL: a shot that was not led round it is")
 	# (a wall all round the place, a tenth of a centimeter off: over it)
 	var low := PackedVector3Array()
 	var high := PackedVector3Array()

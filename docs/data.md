@@ -2293,9 +2293,12 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `band` | fraction |  | How much of the way to a hand-over its copies are spread over, each handed over at a distance of its own: 0 all at once, along a line. |
 | `crowd` | whole |  | How many copies of one prop a square holds before it is cut in four, and each of those again (0: never): a crowded square is handed over a part at a time, not whole because one copy in it is near. |
 | `eased` | list of record |  | How far each drawing reaches at each lighter level, a share of how far it does. |
+| `eased[].close` | fraction |  | Its curves cut finer. |
 | `eased[].whole` | fraction |  | The thing as it was made. |
+| `eased[].half` | fraction |  | Fewer faces, the same outline. |
 | `eased[].plain` | fraction |  | Its faces joined. |
 | `eased[].shape` | fraction |  | Its far shape, before it is gone. |
+| `rich` | fraction |  | How much color wanders over a thing, darker at its foot and in its hollows, and how much finer grain it shows the nearer it is seen: 0 none. |
 | `kept` | fraction |  | How much of the frame's height a thing is seen at and drawn as it was made at every level. |
 | `budget` | whole |  | How many triangles of a world, its shadows' too, are drawn easily at one moment ([WorldBill]): 0 not said. |
 | `roam` | meters |  | How far from the middle a camera goes (m), besides where a place's passes fly. |
@@ -2496,6 +2499,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `proportions.sits` | fraction | yes | How many of its stops it sits up in. |
 | `proportions.stride` | number | yes | How far a step takes it. |
 | `proportions.cells` | count |  | How many places to a side round the camera one may live in, as far as it is seen: more, and more of them are in sight at once. |
+| `proportions.wings` | list |  | Its right wings: the root forward, aside and up, how long and how wide; folded back at rest, a blur as it flies. |
 | `proportions.tufts` | count |  | How many tufts stand off its tail. |
 | `proportions.lash` | number |  | How far its tail whips from side to side: a swimmer's. |
 | `proportions.glassy` | fraction |  | 1 a drop of jelly with the light through it, as under a microscope. |

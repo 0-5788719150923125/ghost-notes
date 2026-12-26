@@ -17,11 +17,15 @@ extends Node
 ##   The Dex's shelves for a table hold no light.
 ## - Test plays a sound alone and stops when pressed again (the control: the haze has none).
 ## - At the desk, where the episode has no table, the reading hears the Environment card's sound; at the table, the episode's.
+## - What its place has in its air by itself has a row, its own place's or one it is set in: how many is told the show and kept
+##   with the episode, unticked it is put out, and no other episode takes it (controls: no place, no row; nothing set, nothing
+##   told).
 ## - Its Level stands while anything is heard round the scene, following the episode as it moves (its files watched, [signal
 ##   ReadingPanel.episode_changed]) with no look of its own (the control: told nothing, it stays as it was). So do the Episode
 ##   card's Pacing rows as its acts are written, and its episode's frame follows the Director's as it is said.
 
 const ROOT := "user://episode_environment_check"
+const WorkClock := preload("res://tests/work_clock.gd")
 
 var _fails := 0
 
@@ -156,6 +160,52 @@ func _run() -> void:
 	_ok(at_desk.make.is_valid() and at_desk.key.contains("rain"),
 		"at the desk the reading hears the Environment card's (%s)" % at_desk.key)
 	_ok(is_equal_approx(ed.bed.level(), EnvironmentCard.Bed.new(env_card).level()), "at its level")
+
+	# What its place has in its air by itself
+	_ok(env_card.air_here().is_empty(), "the control: an episode with no place brings no air")
+	var air := {"spores": {"dust": {"count": 130, "size": 1.6}}}
+	Files.write_json(ep.dir.path_join(PlacedRows.FILE), {"set_in": {"drawn": true}, "distributions": []})
+	Files.write_json(ep.dir.path_join(SharedPlace.DRAWN), {"distributions": [], "seen": {"air": air}})
+	(ed._block_cards["format"] as Object).call("apply", {"use": "city"})
+	env_card.apply({"elements": []})
+	FileWatch.look()
+	await get_tree().process_frame
+	var motes := func() -> Dictionary:
+		for r: Dictionary in env_card.section.rows():
+			if r["key"] == EnvironmentSection.AIR + "dust:0":
+				return r
+		return {}
+	var row: Dictionary = motes.call()
+	_ok(row.get("group", "") == "air" and (row.get("fields", {}) as Dictionary).has("count"), "its motes have a row: %s"
+		% str(row.keys()))
+	var panel: ReadingPanel = env_card._panel
+	env_card._panel = null
+	_ok(env_card.air_here().is_empty(), "asked as the card is put together, before an episode is up: nothing, and no error")
+	env_card._panel = panel
+	# (asked about once a second for as long as the card stands: read from what is held)
+	await get_tree().create_timer(2.5).timeout
+	env_card.section.rows()
+	var cost := WorkClock.cost_ms(func() -> void: env_card.section.rows())
+	_ok(cost < PropsCard.ROWS_MS and Files.is_held(ep.dir.path_join(SharedPlace.DRAWN), Files._parsed),
+		"asked again, its rows are read from what is held (%.1f ms)" % cost)
+	_ok(not env_card.scene_block().has(AirField.HERE), "the control: nothing set, nothing is said of them")
+	_ok(env_card.section.set_field(EnvironmentSection.AIR + "dust:0", "count", 20) == "", "how many is set")
+	_ok(env_card.scene_block().get(AirField.HERE) == {"dust:0": {"count": 20}}
+		and (motes.call() as Dictionary).get("values", {}).get("count") == 20,
+		"...told to the show, and kept (%s)" % str(env_card.scene_block().get(AirField.HERE)))
+	env_card.section.set_on(EnvironmentSection.AIR + "dust:0", false)
+	_ok((motes.call() as Dictionary).get("on") == false, "unticked, they are put out")
+	# (a great place is read on a worker where the app draws: the card is answered at once, with what it had, then with the place)
+	var elsewhere := ep.dir.path_join("other")
+	DirAccess.make_dir_recursive_absolute(elsewhere)
+	Files.write_json(elsewhere.path_join(PlacedRows.FILE), {"world": {"scale": 1}, "distributions": [], "seen": {"sky": "dawn"}})
+	PlacedRows.reads_aside_in_tests = true
+	_ok(PlacedRows.file_in(elsewhere).is_empty(), "a place not read yet is not waited for")
+	await get_tree().create_timer(0.5).timeout
+	_ok(DataPath.record(PlacedRows.file_in(elsewhere).get("seen")).get("sky") == "dawn",
+		"...and is there once a worker has read it")
+	PlacedRows.reads_aside_in_tests = false
+	_ok(not EpisodeOwn.rows_for_another(EpisodeOwn.read(ep.dir)).has(AirField.TUNED), "another episode is not begun with it")
 	_finish(ed, was_root, was_library)
 
 

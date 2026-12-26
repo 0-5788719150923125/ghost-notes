@@ -151,7 +151,7 @@ func _build_ui() -> void:
 
 	_body.add_child(HSeparator.new())
 
-	_kept = _strip("Backup", BackupWindow.TIP, func() -> void: BackupWindow.open_over(self))
+	_kept = _strip("Backup", "", func() -> void: _backup().call(&"open_over", self))
 	_style_row(_kept["button"] as Button, false)
 	(_kept["button"] as Button).visible = _can_back_up()
 	_body.add_child(_kept["button"] as Button)
@@ -331,6 +331,11 @@ func _on_backup() -> void:
 	_refresh_title()
 
 
+## The Backup window's script, compiled as it is first asked: this panel is there before the home screen is.
+static func _backup() -> GDScript:
+	return load("res://src/ui/backup_window.gd") as GDScript
+
+
 ## The backup's row: red until it is set up, and again when the last one did not go; its tooltip says the rest
 ## ([method BackupWindow.line]).
 func _say_kept() -> void:
@@ -354,8 +359,8 @@ func _say_kept() -> void:
 	(_kept["value"] as Label).add_theme_color_override("font_color", COL_DIM if tint == COL_OK else tint)
 	if not is_visible_in_tree():
 		return
-	var line: String = await BackupWindow.line()
-	(_kept["button"] as Button).tooltip_text = line + "\n\n" + BackupWindow.TIP
+	var line: String = await _backup().call(&"line")
+	(_kept["button"] as Button).tooltip_text = line + "\n\n" + String(_backup().get_script_constant_map()["TIP"])
 	if (_kept["value"] as Label).text == "backed up" and line.ends_with(" to send."):
 		(_kept["value"] as Label).text = line.trim_suffix(".")
 

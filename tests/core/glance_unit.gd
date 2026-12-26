@@ -13,6 +13,26 @@ extends "res://tests/unit_ok_case.gd"
 var _made := 0
 
 
+# A held file's stamp is asked of the disk once a look, and again once this process has written.
+func _files() -> void:
+	var path := "user://glance_unit.txt"
+	Files.write_text(path, "one")
+	var read := func(p: String) -> String:
+		_made += 1
+		return FileAccess.get_file_as_string(p)
+	var was := _made
+	Files.held(path, read)
+	Files.held(path, read)
+	_ok(_made == was + 2, "CONTROL: a file written just now is read each time")
+	var look := Glance.new()
+	look.open()
+	_ok(Files.held(path, read) == "one" and Files.held(path, read) == "one" and _made == was + 3, "in one look it is asked once")
+	Files.write_text(path, "two")
+	_ok(Files.held(path, read) == "two", "written while the look is open, it is as it is now")
+	look.close()
+	Files.remove(path)
+
+
 func _initialize() -> void:
 	var make := func() -> int:
 		_made += 1
@@ -36,5 +56,6 @@ func _initialize() -> void:
 	next.open()
 	_ok(int(Glance.once(["a"], make)) == 6, "a new look works it out again")
 	next.close()
+	_files()
 	print("glance_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ok"))
 	quit(1 if _fails > 0 else 0)

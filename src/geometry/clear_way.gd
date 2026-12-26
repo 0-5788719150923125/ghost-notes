@@ -26,6 +26,11 @@ const ASIDE := 14.0
 const STEEPEST := 72.0
 ## How long before a rise and after it the way is raised, and how far that is smoothed, twice (shares of the way).
 const EARLY := 0.07
+## What is smaller than this for how far from the place it is hides nothing of it: a speck hung in the air is no tower.
+const SPECK := 0.04
+## ...and never for what is this many times farther out than the eye is by then, or nearer in: a way that draws out fast goes
+## through many sizes in that while, and what stands at one is nothing to another.
+const SIZES := 1.7
 const SMOOTH := 0.03
 
 var _mid := Vector3.ZERO
@@ -51,18 +56,30 @@ func add(low: Vector3, high: Vector3) -> void:
 	var half := Vector2(high.x - low.x, high.z - low.z).length() * 0.5
 	var off := Vector2(c.x, c.z).length()
 	var top := high.y - _mid.y
-	if off <= half or top <= (off - half) * _least:
+	# (as wide and as deep as it is, never as the round it would fit in: a long house is not in the way beside its end)
+	var wx := (high.x - low.x) * 0.5
+	var wz := (high.z - low.z) * 0.5
+	var from_it := Vector2(maxf(absf(c.x) - wx, 0.0), maxf(absf(c.z) - wz, 0.0)).length()
+	if from_it <= 0.0 or top <= from_it * _least:
 		return
-	var r0 := _ring(off - half)
+	var size := high - low
+	if maxf(size.x, maxf(size.y, size.z)) < c.length() * SPECK:
+		return
+	var r0 := _ring(from_it)
 	var r1 := _ring(off + half)
 	if r0 >= RINGS:
 		return
 	var bearing := atan2(c.x, c.z)
-	var wide := asin(minf(half / off, 1.0))
+	var wide := asin(half / off) if half < off else PI
 	var b0 := floori((bearing - wide) / TAU * BEARINGS)
-	var b1 := floori((bearing + wide) / TAU * BEARINGS)
+	var b1 := mini(floori((bearing + wide) / TAU * BEARINGS), b0 + BEARINGS - 1)
 	for r in range(maxi(r0, 0), mini(r1, RINGS - 1) + 1):
+		var from := _near * exp((r + 0.5) * _by)
+		var cell := from * maxf(_by, TAU / BEARINGS)
 		for b in range(b0, b1 + 1):
+			var a := (b + 0.5) / BEARINGS * TAU
+			if absf(sin(a) * from - c.x) > wx + cell or absf(cos(a) * from - c.z) > wz + cell:
+				continue
 			var k := r * BEARINGS + posmod(b, BEARINGS)
 			_tops[k] = maxf(_tops[k], top)
 
@@ -108,15 +125,18 @@ func steep_at(off: float, bearing: float, steep: float) -> float:
 ## [param n] places evenly along it.
 func lifts(n: int, at: Callable) -> PackedFloat32Array:
 	var raw := PackedFloat32Array()
+	var off := PackedFloat32Array()
 	for k in n:
 		var here: Array = at.call(float(k) / (n - 1))
+		off.append(maxf(here[0], 1e-9))
 		raw.append(steep_at(here[0], here[1], here[2]) - float(here[2]))
 	var early := ceili(EARLY * n)
 	var out := PackedFloat32Array()
 	for k in n:
 		var most := 0.0
 		for j in range(maxi(k - early, 0), mini(k + early, n - 1) + 1):
-			most = maxf(most, raw[j])
+			if absf(log(off[j] / off[k])) <= log(SIZES):
+				most = maxf(most, raw[j])
 		out.append(most)
 	var by := ceili(SMOOTH * n)
 	for _twice in 2:

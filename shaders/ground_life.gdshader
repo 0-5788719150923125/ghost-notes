@@ -1,8 +1,11 @@
-// Small creatures on the ground round the camera ([GroundLife], [CritterBody]), each where shaders/ground_ways.gdshaderinc puts it:
-// here it goes by bounds or walks, sits up as it stops and looks round.
-// VERTEX is in lengths of it, its feet at 0 and its nose toward +z; COLOR.r its slot over 8, COLOR.g its shade, COLOR.b which part
-// it is over 8 (0 body, 1 head, 2 fore leg, 3 hind leg, 4 tail, 5 a hair it swims by). UV2 is on a leg its step's phase and how far down it is, on the
-// tail how far along; UV how far along the body and round it.
+// Small creatures on the ground ([GroundLife], [CritterBody]), each where it was walked ahead of time (shaders/ground_tracks.gdshaderinc)
+// or, of a kind too many for that, where shaders/ground_ways.gdshaderinc puts it: here it goes by bounds or walks, sits up as it
+// stops and looks round, feeds, cleans itself, flies.
+//
+// A FOOT IS PUT DOWN AND STAYS: while it is down it goes back under the body as far as the body has stepped on, then swings ahead.
+// VERTEX is in lengths of it, its feet at 0 and its nose toward +z; COLOR.r its slot over 8, COLOR.g its shade, COLOR.a 0 on its first pair of legs, COLOR.b which part
+// it is over 8 (0 body, 1 head, 2 fore leg, 3 hind leg, 4 tail, 5 a hair it swims by, 6 a wing). UV2 is on a leg its step's phase and how far down it is, on the
+// tail how far along, on a feeler which side it is and how far along, on a wing the same; UV how far along the body and round it.
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
@@ -10,6 +13,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/show_state.gdshaderinc"
 #include "res://shaders/land_here.gdshaderinc"
 #include "res://shaders/ground_ways.gdshaderinc"
+#include "res://shaders/ground_tracks.gdshaderinc"
 
 uniform float bounds_by = 1.0;        // 1 goes by bounds, 0 walks
 uniform float sits = 0.5;             // how many of its stops it sits up in
@@ -19,6 +23,7 @@ uniform vec2 neck = vec2(0.2, 0.28);
 uniform vec2 tail_at = vec2(-0.3, 0.2);
 uniform float gloss = 0.0;            // 0 fur, 1 shell
 uniform float glassy = 0.0;           // 1 a drop of jelly lit through: its edge bright, what is in it showing
+uniform vec2 wing_at = vec2(0.1, 0.2);   // forward and aside, its wings' roots
 uniform float lash = 0.0;             // how far its tail whips from side to side as it swims (its lengths)
 uniform vec3 back_color : source_color = vec3(0.4, 0.2, 0.08);
 uniform vec3 other_color : source_color = vec3(0.8, 0.7, 0.55);
@@ -38,31 +43,75 @@ void vertex() {
 	vec3 n = NORMAL;
 	VERTEX = vec3(0.0);
 	ivec2 cell;
-	bool seen = cell_of(INSTANCE_ID, win, cell);
 	Home h;
-	bool lived = lived_in(cell, cam, h) && seen;
+	Track k;
+	k.over = 0.0;
+	k.busy = 0.0;
+	k.flying = 0.0;
+	k.bank = 0.0;
+	k.climbs = 0.0;
+	bool lived;
+	if (tracked) {
+		cell = ivec2(INSTANCE_ID, 7919);
+		lived = track_of(INSTANCE_ID, cam, h, k);
+	} else {
+		bool seen = cell_of(INSTANCE_ID, win, cell);
+		lived = lived_in(cell, cam, h) && seen;
+	}
 	own = h.own;
 	if (lived) {
-		Going g = going(cell, h, 0);
+		Going g;
+		if (tracked) {
+			g = k.going;
+		} else {
+			g = going(cell, h, 0);
+		}
 		// looking round: a quick turn of the head, held
 		float glance = clock / 0.85 + h.own * 31.0;
 		int look_at = int(floor(glance));
-		float look = (mix(pick(cell, look_at - 1, 11), pick(cell, look_at, 11), smoothstep(0.0, 0.2, fract(glance))) - 0.5) * 2.2 * g.stopped;
+		float look = (mix(pick(cell, look_at - 1, 11), pick(cell, look_at, 11), smoothstep(0.0, 0.2, fract(glance))) - 0.5) * 2.2 * g.stopped * (1.0 - abs(k.busy) * 0.7);
+		float feeds = clamp(k.busy, 0.0, 1.0);
+		float cleans = clamp(-k.busy, 0.0, 1.0);
 		float up = g.stopped * step(pick(cell, g.k, 12), sits);
 		float phase = 6.2831853 * g.gone / (stride * long_cm);
 
 		int part = int(COLOR.b * 8.0 + 0.5);
+		// (its first pair of legs, by where their hips are)
+		bool front = COLOR.a < 0.5;
 		if (part == 1) {
 			float c = cos(look);
 			float s = sin(look);
 			v.xz = vec2(c * v.x + s * (v.z - neck.x), c * (v.z - neck.x) - s * v.x + neck.x);
 			n.xz = vec2(c * n.x + s * n.z, c * n.z - s * n.x);
-			// (its nose level again as it sits up)
-			v.zy = pitched(v.zy, neck, -up * 0.6);
-			n.zy = pitched(n.zy, vec2(0.0), -up * 0.6);
+			// (its nose level again as it sits up, down and nibbling as it feeds)
+			float nod = -up * 0.6 - feeds * (0.32 + 0.1 * sin(clock * 13.0 + h.own * 40.0) * step(0.35, pick(cell, look_at, 13)));
+			v.zy = pitched(v.zy, neck, nod);
+			n.zy = pitched(n.zy, vec2(0.0), nod);
+			// its feelers tap before it, each in its own time
+			float tap = sin(clock * (6.0 + 5.0 * g.run) + UV2.x * 1.9 + h.own * 40.0);
+			v.y += UV2.y * 0.05 * tap;
+			v.x += UV2.y * 0.03 * UV2.x * sin(clock * 2.3 + UV2.x + h.own * 30.0);
 		} else if (part == 2 || part == 3) {
-			v.z += stride * 0.22 * sin(phase + UV2.x) * UV2.y * g.run;
-			v.y += 0.09 * max(cos(phase + UV2.x), 0.0) * UV2.y * g.run;
+			if (bounds_by > 0.5) {
+				v.z += stride * 0.22 * sin(phase + UV2.x) * UV2.y * g.run;
+				v.y += 0.09 * max(cos(phase + UV2.x), 0.0) * UV2.y * g.run;
+			} else {
+				const float DOWN = 0.62;
+				float at = fract((phase + UV2.x) / 6.2831853);
+				float swing = clamp((at - DOWN) / (1.0 - DOWN), 0.0, 1.0);
+				float ahead = at < DOWN ? 0.5 - at / DOWN : -0.5 + smoothstep(0.0, 1.0, swing);
+				v.z += stride * DOWN * ahead * UV2.y * (1.0 - k.flying);
+				v.y += 0.11 * sin(swing * 3.14159265) * UV2.y * (1.0 - k.flying);
+			}
+			// in the air they hang, drawn in; one cleaning itself rubs its fore feet together before its face
+			v.y -= k.flying * 0.05 * UV2.y;
+			v.x *= 1.0 - k.flying * 0.35 * UV2.y;
+			if (front) {
+				float rub = sin(clock * 21.0 + h.own * 30.0);
+				v.x *= 1.0 - cleans * 0.82 * UV2.y;
+				v.y += cleans * (0.09 + 0.02 * rub * sign(v.x)) * UV2.y;
+				v.z += cleans * (0.1 + 0.035 * rub * sign(v.x)) * UV2.y;
+			}
 			if (part == 2) {
 				v.y += up * 0.09 * UV2.y;
 				v.z -= up * 0.04 * UV2.y;
@@ -74,6 +123,16 @@ void vertex() {
 			float flick = sin(clock * 1.7 + h.own * 40.0) * 0.06 + g.stopped * 0.07 * sin(clock * 17.0) * step(0.72, pick(cell, look_at, 13));
 			v.x += flick * UV2.x * UV2.x + lash * sin(clock * 11.0 - UV2.x * 9.0 + h.own * 40.0) * UV2.x;
 			v.z -= flick * 0.8 * UV2.x * UV2.x;
+		}
+		if (part == 6) {
+			// folded back along its body at rest, spread and a blur in the air
+			vec2 root = vec2(UV2.x * wing_at.y, wing_at.x);
+			vec2 d = v.xz - root;
+			float back = UV2.x * mix(1.3, 0.25, k.flying);
+			d = vec2(cos(back) * d.x + sin(back) * d.y, cos(back) * d.y - sin(back) * d.x);
+			v.xz = root + d;
+			v.y += UV2.y * k.flying * 0.42 * sin(clock * 1130.0 + h.own * 60.0);
+			n = vec3(0.0, 1.0, 0.0);
 		}
 		if (part == 5) {
 			// (they beat in waves down its length)
@@ -92,6 +151,18 @@ void vertex() {
 		v.zy = pitched(v.zy, vec2(0.0, 0.15), tip);
 		n.zy = pitched(n.zy, vec2(0.0), tip);
 		v.y += bounds_by * g.run * 0.16 * max(sin(phase + 0.9), 0.0);
+		// (its body rides a little as its legs take turns; flying it banks into a turn and lifts its nose)
+		if (part < 2 || part == 4) {
+			v.y += (1.0 - bounds_by) * g.run * 0.012 * sin(phase * 2.0);
+			v.x += (1.0 - bounds_by) * g.run * 0.014 * sin(phase);
+		}
+		if (k.flying > 0.0) {
+			float lift = k.flying * clamp(k.climbs * 0.5 + 0.12, -0.4, 0.8);
+			v.zy = pitched(v.zy, vec2(0.0, 0.15), lift);
+			n.zy = pitched(n.zy, vec2(0.0), lift);
+			v.xy = pitched(v.xy, vec2(0.0, 0.15), k.bank);
+			n.xy = pitched(n.xy, vec2(0.0), k.bank);
+		}
 
 		v *= long_cm * mix(0.85, 1.15, pick(cell, 0, 14)) * h.near_by * mix(0.6, 1.0, h.shown);
 		v.y -= (1.0 - h.shown) * long_cm * 0.7;
@@ -101,7 +172,7 @@ void vertex() {
 		n.xz = vec2(c * n.x + s * n.z, c * n.z - s * n.x);
 		vec2 p = g.at;
 		vec3 lies = land_at(p);
-		v.y += lies.x + dot(lies.yz, v.xz);
+		v.y += lies.x + k.over + dot(lies.yz, v.xz) * (1.0 - smoothstep(0.0, long_cm * 0.1, k.over));
 		mat3 way;
 		VERTEX = laid(vec3(p.x + v.x, v.y, p.y + v.z), way);
 		NORMAL = normalize(way * n);
@@ -113,6 +184,15 @@ void fragment() {
 	int slot = int(COLOR.r * 8.0 + 0.5);
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
+	}
+	if (slot == 4) {
+		// a wing: seen through by leaving out every other point, veined, shining
+		if ((int(FRAGCOORD.x) + int(FRAGCOORD.y)) % 2 == 0) {
+			discard;
+		}
+		ALBEDO = mix(other_color, vec3(0.75, 0.8, 0.85), 0.7) * (0.55 + 0.45 * smoothstep(0.02, 0.09, abs(fract(UV.y * 4.0) - 0.5)));
+		ROUGHNESS = 0.2;
+		SPECULAR = 0.7;
 	}
 	vec3 c = slot == 1 ? other_color : slot == 2 ? vec3(0.015) : slot == 3 ? other_color * 0.75 : back_color;
 	c *= mix(0.8, 1.2, own);
@@ -145,5 +225,7 @@ void fragment() {
 		SPECULAR = 0.15;
 		BACKLIGHT = c * 0.2;
 	}
-	ALBEDO = climed(clouded(c * COLOR.g, at_w), (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.0);
+	if (slot != 4) {
+		ALBEDO = climed(clouded(c * COLOR.g, at_w), (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.0);
+	}
 }

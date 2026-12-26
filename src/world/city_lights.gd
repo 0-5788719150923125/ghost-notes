@@ -17,7 +17,7 @@ class_name CityLights
 ## its own way at its own pace, drawn by the episode's number.
 ##
 ## A ROW THAT FAILS ([constant FAILING], its `flickers`) is a tube going bad: all of it dips at once, in spells, and the light it
-## throws ([RowLights]) with it. The card's Flicker leaves it alone.
+## throws ([RowLights]) with it; one all but gone (`dead`) is dark, and catches in them. The card's Flicker leaves it alone.
 ##
 ## Use: [method laid] once what stands is put (its root, its streets, the episode's number), [method lit] when the environment
 ## changes, [method tick] each frame with show time.
@@ -39,15 +39,20 @@ const BEAM_THICK := 0.0025
 const FAILING := {"type": "record", "blurb": "For a light going bad, a neon tube, a bulb: it stutters in spells and is steady between, all its copies at once, the `light` it throws with it. One row to each tube that has a mind of its own.", "fields": {
 	"often": {"type": "fraction", "default": 0.4, "blurb": "How much of the time it is in a spell."},
 	"depth": {"type": "fraction", "default": 0.9, "blurb": "How far it dips: 1 goes out."},
-	"rate": {"type": "hertz", "min": 0.5, "default": 9.0, "blurb": "How fast it stutters in one (a second)."}}}
+	"rate": {"type": "hertz", "min": 0.5, "default": 9.0, "blurb": "How fast it stutters in one (a second)."},
+	"dead": {"type": "toggle", "default": false,
+		"blurb": "It is all but gone: dark between its spells, and in one it only catches now and then, faintly."}}}
 ## How long a spell lasts (s).
 const SPELL := 1.7
+## How brightly a light all but gone catches, at the least and the most.
+const CAUGHT := Vector2(0.25, 0.8)
 ## The beams' colors where the card sets none: each its own by its number.
 const NEON := [Color(0.16, 0.9, 1.0), Color(1.0, 0.2, 0.75), Color(0.55, 0.35, 1.0), Color(1.0, 0.6, 0.15)]
 
 var _members: Array = []          # [{mats: Array[ShaderMaterial], names: PackedStringArray, own, lamp, building}]
 var _streets: Array = []          # [{points: PackedVector3Array, along: PackedFloat32Array (m from its start), length}]
-var _failing: Array = []          # [{mats, lights: {OmniLight3D: its energy}, says: Vector3 (often, depth, rate), salt, share}]
+# [{mats, lights: {OmniLight3D: its energy}, says: Vector4 (often, depth, rate, 1 dead), salt, share}]
+var _failing: Array = []
 var _beams: MultiMeshInstance3D = null
 var _seed := 0
 var _values := {}                 # the card's City lights as they stand ({} none)
@@ -67,7 +72,7 @@ func laid(root: Node3D, streets: Array, seed: int) -> void:
 		var fails: Dictionary = {}
 		if node.has_meta("flickers"):
 			var says: Vector4 = node.get_meta("flickers")
-			fails = {"mats": [], "lights": {}, "says": Vector3(says.x, says.y, says.z), "salt": int(says.w), "share": 1.0}
+			fails = {"mats": [], "lights": {}, "says": says, "salt": int(node.get_meta("flickers_salt", 0)), "share": 1.0}
 			for l: Node in node.get_children():
 				if l is OmniLight3D:
 					fails["lights"][l] = (l as OmniLight3D).light_energy
@@ -190,17 +195,21 @@ static func tell(node: Node, row: Dictionary) -> void:
 	if node == null or not row.get("flickers") is Dictionary:
 		return
 	var d: Dictionary = Schema.filled(row["flickers"], FAILING)
-	node.set_meta("flickers", Vector4(float(d["often"]), float(d["depth"]), float(d["rate"]),
-		float(absi(hash(String(row.get("key", "")))) % 65521)))
+	node.set_meta("flickers", Vector4(float(d["often"]), float(d["depth"]), float(d["rate"]), float(bool(d["dead"]))))
+	node.set_meta("flickers_salt", absi(hash(String(row.get("key", "")))) % 65521)
 
 
-## How brightly a failing light burns at show time [param t], 0 to 1, as [param says] (how often, how deep, how fast), one of
-## its own by [param salt].
-static func failing(t: float, says: Vector3, salt: int) -> float:
+## How brightly a failing light burns at show time [param t], 0 to 1, as [param says] (how often, how deep, how fast, whether it
+## is all but gone), one of its own by [param salt].
+static func failing(t: float, says: Vector4, salt: int) -> float:
 	var spell := floori(t / SPELL)
+	var dark := 1.0 - says.y
+	var dip := absi(hash([salt, floori(t * says.z), "dip"]))
 	if float(absi(hash([salt, spell, "spell"])) % 1000) >= says.x * 1000.0:
-		return 1.0
-	return 1.0 - says.y if absi(hash([salt, floori(t * says.z), "dip"])) % 2 == 0 else 1.0
+		return 1.0 if says.w < 0.5 else dark
+	if says.w < 0.5:
+		return dark if dip % 2 == 0 else 1.0
+	return lerpf(dark, 1.0, CAUGHT.x + (CAUGHT.y - CAUGHT.x) * float(dip / 7 % 100) * 0.01) if dip % 7 < 2 else dark
 
 
 ## Beam [param i]'s place at show time [param t] running at [param speed] (m/s, its own a little faster or slower), [param length]

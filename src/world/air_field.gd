@@ -130,6 +130,70 @@ static func elements_of(file: Variant, seed: int, notes := PackedStringArray()) 
 	return of(String(keys[posmod(hash([seed, "air field"]), keys.size())]), seed, notes)
 
 
+## The row of an episode's own ([EpisodeOwn]) that keeps what a hand set on the air its place brings: `{key: {on, <values>}}`,
+## each under its key ([method key_of]).
+const TUNED := "environment.air"
+## ...and what the environment's block hands a playing show of it.
+const HERE := "air_here"
+
+
+## What element [param i] of [param elements] is kept under: its kind and how many of its kind come before it.
+static func key_of(elements: Array, i: int) -> String:
+	var kind := String((elements[i] as Dictionary)["kind"])
+	var n := 0
+	for j in i:
+		n += int(String((elements[j] as Dictionary)["kind"]) == kind)
+	return "%s:%d" % [kind, n]
+
+
+## Air [param elements] as a hand has it ([param how], [constant TUNED]): each with what is set on it over its own, one not `on`
+## left out.
+static func tuned(elements: Array, how: Variant) -> Array:
+	var set := DataPath.record(how)
+	if set.is_empty():
+		return elements
+	var out: Array = []
+	for i in elements.size():
+		var said := DataPath.record(set.get(key_of(elements, i)))
+		if said.get("on", true) == false:
+			continue
+		var el: Dictionary = elements[i]
+		out.append(el.merged(Roll.clean(Surroundings.fields_of(String(el["kind"])), said), true))
+	return out
+
+
+## The air an episode whose `distributions.json` is [param file] brings by itself, beside the Environment card's elements, so that
+## nothing is seen in it that is listed nowhere: `{key, name, line, tip, on, fields, values}` each, as a hand has it ([param own],
+## the episode's own rows). A length is the place's, told where it is laid out, never here.
+static func listed(file: Variant, seed: int, own: Dictionary = {}) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var how := DataPath.record(own.get(TUNED))
+	var all := elements_of(file, seed)
+	for i in all.size():
+		var key := key_of(all, i)
+		var said := DataPath.record(how.get(key)).duplicate()
+		var on: bool = said.get("on", true) != false
+		said.erase("on")
+		var el := Surroundings.element((all[i] as Dictionary).merged(said, true))
+		if el.is_empty():
+			continue
+		var fields := {}
+		var shows := Surroundings.shown_of(Surroundings.element(all[i]))
+		var has := Surroundings.set_of(Surroundings.element(all[i]))
+		for k: String in shows:
+			if (shows[k] as Dictionary).has("length"):
+				continue
+			fields[k] = shows[k]
+			# (unset, it is as the place has it)
+			if has.has(k):
+				(fields[k] as Dictionary)["default"] = has[k]
+		out.append({"key": key, "name": Registry.label(Surroundings.KINDS, String(el["kind"])),
+			"line": Surroundings.line_of(el) if not fields.has("density") else "%d%% thick" % roundi(float(el.get("density",
+				(fields["density"] as Dictionary).get("default", 0.0))) * 100.0),
+			"tip": Registry.blurb(Surroundings.KINDS, String(el["kind"])), "on": on, "fields": fields, "values": said})
+	return out
+
+
 ## Air [param elements] (as [method elements_of] gives them) under sky [param sky] ([SkyField]; {}: as they are): mist takes the
 ## color of the sky it is seen against and hides little, and the veil toward the horizon is left to the sky's own haze.
 static func under(elements: Array, sky: Dictionary) -> Array:

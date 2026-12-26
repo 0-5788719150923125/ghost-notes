@@ -10,6 +10,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - An episode is seen through the field its distributions name, tiers written for it, or one chosen by its number; it stands
 ##   on the land named, or one written for it, else on level ground.
 ## - A field or a land there is none of, or tiers that cannot be drawn, are said (control: ones there are, nothing).
+## - What a place has in its air is listed with every property of its kind but its lengths, and as a hand has it: set, it is so;
+##   unticked, it is not in the air (controls: nothing set, the air is the place's own; another of the kind is left as it is).
 ## - Copies of a distribution stand on its land, the lowest of it under each, and a law reads the land's height (control: on
 ##   level ground they stand at 0).
 
@@ -20,6 +22,7 @@ func _init() -> void:
 	_named()
 	_said()
 	_under()
+	_listed()
 	_stood()
 	print("air_field_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -107,6 +110,28 @@ func _under() -> void:
 	_ok(float(seen[0]["most"]) < 0.4 and float(AirField.under([{"kind": "low_fog", "most": 0.8}], sky)[0]["most"]) == 0.8,
 		"...and hides little of what is behind it, unless its field says how much")
 	_ok(AirField.under(air, {}) == air and float(air[0]["density"]) == 0.2, "THE CONTROL: under none, as it was")
+
+
+func _listed() -> void:
+	var file := {"seen": {"air": {"spores": {"dust": [{"count": 130, "size": 1.6}, {"count": 9}]},
+		"low": {"low_fog": {"density": 0.2}}}}}
+	var bare := AirField.elements_of(file, 3)
+	var rows := AirField.listed(file, 3)
+	_ok(rows.map(func(r: Dictionary) -> String: return r["key"]) == ["dust:0", "dust:1", "low_fog:0"], "each has a row: %s"
+		% str(rows.map(func(r: Dictionary) -> String: return r["key"])))
+	var shows: Dictionary = rows[0]["fields"]
+	_ok(["count", "size", "glow", "speed", "color"].all(func(k: String) -> bool: return shows.has(k)) and shows["count"]["default"]
+		== 130, "motes are told how many, how large, how bright, how fast and what color, as the place has them")
+	_ok(not (rows[2]["fields"] as Dictionary).has("height") and (rows[2]["fields"] as Dictionary).has("density"),
+		"a mist's thickness is told, a length of the place's is not")
+	var how := {"dust:0": {"count": 20}, "low_fog:0": {"on": false}}
+	var air := AirField.tuned(bare, how)
+	_ok(air.size() == 2 and int(air[0]["count"]) == 20 and float(air[0]["size"]) == 1.6, "fewer motes, and no mist: %s"
+		% str(air))
+	_ok(air[1] == bare[1], "CONTROL: the other motes are as they were")
+	_ok(AirField.tuned(bare, null) == bare and int(bare[0]["count"]) == 130, "CONTROL: nothing set, it is the place's own")
+	var told := AirField.listed(file, 3, {AirField.TUNED: how})
+	_ok(told[0]["values"] == {"count": 20} and not told[2]["on"] and told[1]["on"], "its rows say what was set")
 
 
 func _stood() -> void:

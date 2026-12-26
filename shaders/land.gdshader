@@ -93,6 +93,23 @@ float patches(vec2 p, float size, float px, uint salt) {
 	return mix(lnoise(p / size, salt), 0.5, smoothstep(0.25, 0.9, px / size));
 }
 
+// Patches about `size` cm across with crumbled edges: each finer layer turned on the one before and all of it drawn aside, so what is
+// cut from it at a level has no grid's corners in it, however near it is seen.
+float crumbled(vec2 p, float size, float px, uint salt) {
+	vec2 q = p / size;
+	q += (vec2(lnoise(q * 1.3, salt + 11u), lnoise(q * 1.3 + vec2(7.3), salt + 12u)) - 0.5) * 1.1;
+	float each = px / size;
+	float sum = 0.0;
+	float weight = 0.5;
+	for (uint k = 0u; k < 5u; k++) {
+		sum += (patches(q, 1.0, each, salt + k) - 0.5) * weight;
+		q = mat2(vec2(1.72, 1.29), vec2(-1.29, 1.72)) * q;
+		each *= 2.15;
+		weight *= 0.62;
+	}
+	return 0.5 + sum;
+}
+
 // Noise through the land's whole depth: the same on a face however it stands, so nothing is drawn out along one.
 float lnoise3(vec3 p, uint salt) {
 	vec3 i = floor(p);
@@ -445,8 +462,8 @@ void fragment() {
 		// ...and from closer than a hair is wide, what it is made of: grains of more than one color
 		float close_by = 1.0 - smoothstep(0.0006, 0.004, px);
 		if (close_by > 0.0) {
-			c = mix(c, rock * (0.5 + 0.7 * patches(p, 0.02, px, 221u)), smoothstep(0.52, 0.7, patches(p, 0.055, px, 223u)) * 0.5 * close_by * grain);
-			c = mix(c, ground2 * 1.6, smoothstep(0.55, 0.7, patches(p, 0.008, px, 225u)) * 0.45 * close_by * grain);
+			c = mix(c, rock * (0.5 + 0.7 * patches(p, 0.02, px, 221u)), smoothstep(0.53, 0.64, crumbled(p, 0.05, px, 223u)) * 0.42 * close_by * grain);
+			c = mix(c, ground2 * 1.6, smoothstep(0.54, 0.66, crumbled(p, 0.008, px, 235u)) * 0.45 * close_by * grain);
 		}
 	}
 	// the shade under what stands close, and what has fallen there

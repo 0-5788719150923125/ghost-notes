@@ -6,6 +6,7 @@ extends Node
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
 ##       [--nodes (lists what large things stand in the stage)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--environment=<the Environment's block, as JSON>]
+##       [--path=<a file under the project the eye's way is written to, 30 places a second>]
 ##       [--agents=<the small agents, a list as the Agents card keeps it, as JSON>]
 ##       [--kept=<a folder under the project its stages are kept in, each as it is made, so the next look builds only what is left or changed>]
 ##       [--code=<a name its stages are kept under in place of the code's own, so that editing scripts beside a look makes none of
@@ -358,6 +359,8 @@ func _run() -> void:
 	print("city_look_probe: seen through %s; its air %s" % [str((stood.get("air", []) as Array).map(
 		func(e: Dictionary) -> String: return String(e["kind"]))), "built with %d layers" % (rig.air.layers.get("runs", []) as Array).size()
 		if rig != null and rig.air != null else "not built"])
+	if not _arg("path", "").is_empty():
+		_path(format, _arg("path", ""))
 	var shot := 0
 	for want: Variant in _times:
 		# a moment before the last is gone to at once, as a scrub goes
@@ -391,6 +394,8 @@ func _run() -> void:
 		print("city_look_probe: wrote %s, from %s cm, looking %s"
 			% [path, (from.global_position * 100.0).snappedf(0.1) if from != null else Vector3.ZERO,
 			(-from.global_basis.z).snappedf(0.001) if from != null else Vector3.ZERO])
+		if rig != null and rig.air != null and rig.air.finer().x > 0:
+			print("city_look_probe: t %s %d of %d finer airs of motes shown" % [want, rig.air.finer().y, rig.air.finer().x])
 		if shot == 1:
 			for part: Variant in format.parts:
 				if part is SmallAgentsPart:
@@ -424,6 +429,23 @@ func _run() -> void:
 	Director.detach()
 	# (left at once: the engine's own teardown may wait for good after a world this size, as the app's own close never does)
 	OS.kill(OS.get_process_id())
+
+
+# The eye's way over the whole show, 30 places a second, into the file `to`: when, where it is and where it looks (m). How even it
+# is is read off that.
+func _path(format: Format, to: String) -> void:
+	var shots: ShownShots = null
+	for part: Variant in format.parts:
+		if part is CirclingPart:
+			shots = (part as CirclingPart).shown_shots()
+	if shots == null:
+		return
+	var out := PackedStringArray()
+	for i in int(Director.show_length() * 30.0):
+		var s := shots.eye.call(i / 30.0) as EyeShot
+		out.append("%.4f %.9f %.9f %.9f %.9f %.9f %.9f" % [i / 30.0, s.eye.x, s.eye.y, s.eye.z, s.at.x, s.at.y, s.at.z])
+	Files.write_text(ProjectSettings.globalize_path("res://".path_join(to)), "\n".join(out))
+	print("city_look_probe: the way of the eye written to %s" % to)
 
 
 # What has the most triangles in the camera's view at moment [param at], by the name of what they belong to (a row's key), and

@@ -2,16 +2,16 @@ extends RefCounted
 class_name CritterBody
 
 ## CritterBody - a small creature of the ground, a small agent's maker ([constant SmallAgent.MAKERS]): a body, a head with its
-## ears or feelers and its eyes, legs (none, four, six, eight), hairs to swim by, and a tail or a shell where its kind's file has
-## one ([constant PROPORTIONS], data/small_agents/). Built once for each set of numbers and shared. [GroundLife] places many of it
-## about the land, and its shader (shaders/ground_life.gdshader, which says what a vertex carries) moves it.
+## ears or feelers and its eyes, legs (none, four, six, eight), hairs to swim by, wings, and a tail or a shell where its kind's
+## file has one ([constant PROPORTIONS], data/small_agents/). Built once for each set of numbers and shared. [GroundLife] places
+## many of it about the land, and its shader (shaders/ground_life.gdshader, which says what a vertex carries) moves it.
 ##
 ## Its feet are at 0, its nose toward +z, in its own lengths.
 ##
 ## Test: tests/world/flock_unit.gd, tests/world/small_life_check.gd (drawn).
 
-enum Slot { BACK, OTHER, EYE, LIMB }
-enum Part { BODY, HEAD, FORE, HIND, TAIL, HAIR }
+enum Slot { BACK, OTHER, EYE, LIMB, WING }
+enum Part { BODY, HEAD, FORE, HIND, TAIL, HAIR, WING }
 const SCALE := 8.0
 const SHADER := preload("res://shaders/ground_life.gdshader")
 ## The cells round the camera it is put in: how many to a side, and how wide one is (cm).
@@ -36,6 +36,8 @@ const PROPORTIONS := {"type": "record", "required": true, "blurb": "The creature
 	"sits": {"type": "fraction", "required": true, "blurb": "How many of its stops it sits up in."},
 	"stride": {"type": "number", "required": true, "blurb": "How far a step takes it."},
 	"cells": {"type": "count", "default": 16, "blurb": "How many places to a side round the camera one may live in, as far as it is seen: more, and more of them are in sight at once."},
+	"wings": {"type": "list", "default": [], "of": RINGS,
+		"blurb": "Its right wings: the root forward, aside and up, how long and how wide; folded back at rest, a blur as it flies."},
 	"tufts": {"type": "count", "default": 150, "blurb": "How many tufts stand off its tail."},
 	"lash": {"type": "number", "default": 0.0, "blurb": "How far its tail whips from side to side: a swimmer's."},
 	"glassy": {"type": "fraction", "default": 0.0,
@@ -95,6 +97,9 @@ static func paint(mat: ShaderMaterial, values: Dictionary, proportions: Dictiona
 	var tail: Array = proportions["tail"]
 	if not tail.is_empty():
 		mat.set_shader_parameter("tail_at", Vector2(float((tail[0] as Array)[0]), float((tail[0] as Array)[3])))
+	var wings: Array = proportions.get("wings", [])
+	if not wings.is_empty():
+		mat.set_shader_parameter("wing_at", Vector2(float((wings[0] as Array)[0]), float((wings[0] as Array)[1])))
 	mat.set_shader_parameter("bounds_by", float(proportions["bounds"]))
 	mat.set_shader_parameter("sits", float(proportions["sits"]))
 	mat.set_shader_parameter("stride", float(proportions["stride"]))
@@ -133,12 +138,12 @@ static func picture(values: Dictionary, proportions: Dictionary, _seed: int, img
 			img.fill_rect(Rect2i(Vector2i(q) - Vector2i.ONE, Vector2i(3, 3)), paint)
 
 
-func _point(p: Vector3, n: Vector3, uv: Vector2, on: Vector2, slot: int, part: int, shade := 1.0) -> void:
+func _point(p: Vector3, n: Vector3, uv: Vector2, on: Vector2, slot: int, part: int, shade := 1.0, first := false) -> void:
 	_v.append(p)
 	_n.append(n)
 	_uv.append(uv)
 	_uv2.append(on)
-	_c.append(Color(float(slot) / SCALE, shade, float(part) / SCALE, 1.0))
+	_c.append(Color(float(slot) / SCALE, shade, float(part) / SCALE, 0.0 if first else 1.0))
 
 
 func _build(p: Dictionary, girth: float, tail_size: float) -> void:
@@ -155,10 +160,21 @@ func _build(p: Dictionary, girth: float, tail_size: float) -> void:
 		var r := float(eye[3])
 		_limb(at - Vector3(s * r, 0.0, 0.0), at, r * 0.6, r, Vector2.ZERO, Vector2.ZERO, Slot.EYE, Part.HEAD, 8)
 		_limb(at, at + Vector3(s * r * 0.8, 0.0, 0.0), r, r * 0.2, Vector2.ZERO, Vector2.ZERO, Slot.EYE, Part.HEAD, 8)
+		var root := Vector3.ZERO if (p["horns"] as Array).is_empty() else _place(p["horns"][0], 1.0)
 		for h: Array in p["horns"]:
+			# (how far out along its feelers it is; an ear does not feel)
+			var feels := func(at: Vector3) -> Vector2:
+				return Vector2(s, clampf((at - root).length() / 0.25, 0.0, 1.0) * (1.0 - float(p["bounds"])))
 			_limb(Vector3(s * float(h[1]), float(h[2]), float(h[0])), Vector3(s * float(h[4]), float(h[5]), float(h[3])),
-				float(h[6]), 0.004, Vector2.ZERO, Vector2.ZERO, body, Part.HEAD, 5)
+				float(h[6]), 0.004, feels.call(_place(h, 1.0)), feels.call(Vector3(float(h[4]), float(h[5]), float(h[3]))), body,
+					Part.HEAD, 5)
+		for w: Array in p.get("wings", []):
+			_wing(w, s)
+		var front := -INF
 		for l: Array in p["legs"]:
+			front = maxf(front, float(l[0]))
+		for l: Array in p["legs"]:
+			var first := float(l[0]) == front
 			var hip := Vector3(s * float(l[1]), float(l[2]), float(l[0]))
 			var knee := Vector3(s * float(l[4]), float(l[5]), float(l[3]))
 			var thick := float(l[8])
@@ -166,12 +182,12 @@ func _build(p: Dictionary, girth: float, tail_size: float) -> void:
 			# (walking, the legs across from one another take turns)
 			var phase := TAU * (float(l[9]) + (0.5 if s > 0.0 and float(p["bounds"]) < 0.5 else 0.0))
 			var part := Part.HIND if float(l[10]) > 0.5 else Part.FORE
-			_limb(hip, knee, thick, thick * 0.6, Vector2(phase, 0.0), Vector2(phase, 0.45), body, part, 6)
+			_limb(hip, knee, thick, thick * 0.6, Vector2(phase, 0.0), Vector2(phase, 0.45), body, part, 6, first)
 			_limb(knee, foot, thick * 0.6, thick * 0.38, Vector2(phase, 0.45), Vector2(phase, 1.0), Slot.LIMB if shelled
 				else body,
-				part, 6)
+				part, 6, first)
 			_limb(foot, foot + Vector3(0.0, -thick * 0.1, thick * 1.5), thick * 0.4, thick * 0.12, Vector2(phase, 1.0),
-				Vector2(phase, 1.0), Slot.LIMB if shelled else body, part, 5)
+				Vector2(phase, 1.0), Slot.LIMB if shelled else body, part, 5, first)
 	var tail: Array = p["tail"]
 	if not tail.is_empty():
 		_tail(tail, tail_size, sides, int(p.get("tufts", 150)))
@@ -217,6 +233,25 @@ func _loft(rows: Array, girth: float, sides: int, slot: int, under: int, part: i
 					Vector2(float(j + c.x) / float(n), float(c.y) / float(sides)), Vector2.ZERO, under if low else slot, part)
 
 
+# Where a row of [param of] begins: forward, aside, up.
+static func _place(of: Array, side: float) -> Vector3:
+	return Vector3(side * float(of[1]), float(of[2]), float(of[0]))
+
+
+# A wing, `[root forward, aside, up, length, width]`, on side [param side]: a flat blade out to the side, broadest past its
+# middle.
+func _wing(w: Array, side: float) -> void:
+	const CUT := 7
+	var root := _place(w, side)
+	var at := func(u: float, v: float) -> Vector3:
+		var wide := float(w[4]) * sin(PI * pow(clampf(u, 0.02, 0.985), 1.35)) * 0.5 + float(w[4]) * 0.06
+		return root + Vector3(side * u * float(w[3]), 0.0, (0.35 - v) * 2.0 * wide)
+	for j in CUT:
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var u := (j + c.x) / CUT
+			_point(at.call(u, c.y), Vector3.UP, Vector2(u, c.y), Vector2(side, u), Slot.WING, Part.WING)
+
+
 ## [param rows] read [param at] rows along, eased through them.
 static func _row(rows: Array, at: float) -> Vector4:
 	var i := clampi(int(at), 0, rows.size() - 2)
@@ -228,7 +263,8 @@ static func _row(rows: Array, at: float) -> Vector4:
 	return Vector4(out.x, maxf(out.y, 0.0), maxf(out.z, 0.0), out.w)
 
 
-func _limb(a: Vector3, b: Vector3, ra: float, rb: float, on_a: Vector2, on_b: Vector2, slot: int, part: int, sides: int) -> void:
+func _limb(a: Vector3, b: Vector3, ra: float, rb: float, on_a: Vector2, on_b: Vector2, slot: int, part: int, sides: int,
+		first := false) -> void:
 	var axis := (b - a).normalized()
 	var p1 := axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
 	var p2 := axis.cross(p1)
@@ -239,7 +275,7 @@ func _limb(a: Vector3, b: Vector3, ra: float, rb: float, on_a: Vector2, on_b: Ve
 			d.append(p1 * cos(t) + p2 * sin(t))
 		for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
 			_point((b if c.x == 1 else a) + d[c.y] * (rb if c.x == 1 else ra), d[c.y],
-				Vector2(float(c.x), float(k + c.y) / float(sides)), on_b if c.x == 1 else on_a, slot, part)
+				Vector2(float(c.x), float(k + c.y) / float(sides)), on_b if c.x == 1 else on_a, slot, part, 1.0, first)
 
 
 ## A tail bent up over its back, its hair standing off it.

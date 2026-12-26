@@ -295,6 +295,18 @@ void fragment() {
 	// THE SURFACE (Props.TEXTURES): relief worked all over it, its hollows rougher, darker and dull; and how unevenly it is polished
 	float occl = 1.0;
 	albedo = surface(albedo, color2, rough, coat, relief, spec, occl);
+	// ...and what a copy in a wide place has besides, as fine as it is seen (rich.gdshaderinc): matte stuff the most, a mirror none
+	vec2 fine = vec2(0.0);
+	if (rich > 0.0) {
+		float px = max(length(dFdx(cpos)), length(dFdy(cpos)));
+		float dull = rich * (kind == 13 || kind == 18 ? 0.0 : (kind == 4 || kind == 1 || kind == 17 ? 0.3 : 1.0)) * mix(1.0, 0.3, polish);
+		fine = grained(cpos + vec3(part_own.x * 13.0), px) * dull;
+		albedo = toned(albedo, (rich_in * vec4(cpos * 0.01, 1.0)).xyz, normalize(onrm + vec3(0.0, 1e-6, 0.0)).y, inst_own);
+		// (its hollows deeper in color, its crests dry and pale)
+		albedo *= 1.0 + fine.y * mix(vec3(0.42), vec3(0.3, 0.38, 0.55), step(fine.y, 0.0));
+		rough = clamp(rough - fine.y * 0.22, 0.03, 1.0);
+		relief += fine.x * 0.16 * length(dFdx(VERTEX)) / max(length(dFdx(cpos)), 1e-9);
+	}
 	// Light of its own (CardsWork's `glow`): the color itself, lit from inside; a part's copies each get their own share,
 	// wandering on a slow clock of their own, never in step
 	float own = 1.0;

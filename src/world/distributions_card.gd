@@ -181,7 +181,7 @@ func _retake() -> void:
 
 # What the open episode's place costs to draw, {} while it is not the one that plays.
 func _bill() -> Dictionary:
-	return WorldBill.latest if not _rows.dir().is_empty() and WorldBill.latest.get("dir", "") == _rows.dir() else {}
+	return WorldTiers.bill if not _rows.dir().is_empty() and WorldTiers.bill.get("dir", "") == _rows.dir() else {}
 
 
 func _draw_bill(file: Dictionary, bill: Dictionary) -> void:

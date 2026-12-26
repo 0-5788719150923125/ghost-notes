@@ -2,10 +2,12 @@ extends RefCounted
 class_name TieredProps
 
 ## TieredProps - many copies of one built prop over a world of tiles, each square of tiles drawn as [WorldTiers] say for how small
-## it is seen: whole near the camera ([InstancedProps]), its faces joined and plain farther off, a few colored faces about its
-## outline far away, and nothing past that. A square is a MultiMesh of its own for each, so one behind the camera or out of the
-## frame is left out whole, and which of them is seen is the engine's visibility range: nothing is worked out in a frame. EACH
-## DRAWING IS CUT BY WHAT IT WEIGHS ITSELF ([method crowd_of]): a square is a draw, and a few faces are no reason for many.
+## it is seen: whole near the camera ([InstancedProps]) and its curves finer still up close, fewer of its faces a little way off,
+## those joined and plain farther, a few colored faces about its outline far away, and nothing past that. WHAT A DRAWING MAY LEAVE
+## OUT IS WHAT IS NOT SEEN: its outline is moved by no more than a point of the frame at the largest it is seen so. A square is a
+## MultiMesh of its own for each, so one behind the camera or out of the frame is left out whole, and which of them is seen is the
+## engine's visibility range: nothing is worked out in a frame. EACH DRAWING IS CUT BY WHAT IT WEIGHS ITSELF ([method crowd_of]):
+## a square is a draw, and a few faces are no reason for many.
 ##
 ## EACH COPY IS HANDED OVER BY ITSELF, at a distance of its own within a band (`band`, shaders/handed_over.gdshaderinc), so no
 ## line runs where a square ends: both drawings of a square are there while any of its copies may be handed over, and the shaders
@@ -44,7 +46,7 @@ const ROUND := 0.6
 ## A prop of no more triangles than this is its own far shape.
 const FEW := 60
 ## How many triangles a plain drawing is brought near.
-const PLAIN_MOST := 260
+const PLAIN_MOST := 420
 ## A prop of more triangles than this is HEAVY: it is drawn whole only while it is seen large enough for them to be seen ([method
 ## for_weight]), and its plain drawing, which then takes over nearer, keeps a tenth of them, up to [constant PLAIN_HEAVY], and is
 ## itself handed over sooner the more it keeps.
@@ -58,8 +60,27 @@ const CROWD_LEAST := 8
 ## [constant MOVED] of its size.
 const DENSE := 2000
 const MOVED := 0.0022
+## How far a curve of a thing drawn `close` may still bow from its faces, and the outline of one drawn `whole` or `half` be moved
+## (shares of the thing's longest side): each about half a pixel of a picture 1080 across where it is drawn largest. A rough
+## thing's may be moved [constant ROUGHER] times that: its relief is drawn by its material as well.
+const CLOSE_BOWS := 0.001
+const WHOLE_MOVED := 0.0028
+const HALF_MOVED := 0.005
+const ROUGHER := 2.5
+## How many triangles each of a thing's parts is to come down to drawn `whole` and `half`, and how many times as far its outline
+## may be moved for it: more than those are smaller than a pixel there.
+const WHOLE_AIM := 2400
+const HALF_AIM := 700
+const GIVES := 3.0
+## The most a rough surface heaves its form up close: a share of the same.
+const HEAVED_MOST := 0.02
+## A drawing is another than the one before it where it has at least this many times its triangles, or fewer than that share.
+const FINER := 1.1
+const FEWER := 0.75
+## How far each drawing's end is from the one before it at the least.
+const APART := 0.85
 ## The largest a heavy prop is seen, as a share of the frame's height, and drawn plain.
-const PLAIN_NEAREST := 0.2
+const PLAIN_NEAREST := 0.12
 ## The uniforms of the prop shader that are a part's own and not its material's ([method merged]); `apart` is how a glowing part's
 ## copies wander, which a copy seen small never shows.
 const OWN_UNIFORMS := ["seed", "dims", "apart"]
@@ -630,26 +651,58 @@ static func merged(meshes: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for k: Variant in groups:
 		var of: Array = groups[k]
-		var one: Dictionary = of[0] if of.size() == 1 else _as_one(of)
-		# (a spray's sheet of leaves ([Crown]) can lose no corner)
-		var sheets: bool = (one["material"] as ShaderMaterial).get_shader_parameter("leafy") == true
-		var slim := one["mesh"] as ArrayMesh if sheets else lighter(one["mesh"] as ArrayMesh)
-		if slim != one["mesh"]:
-			one = one.duplicate()
-			one["mesh"] = slim
-		out.append(one)
+		out.append(of[0] if of.size() == 1 else _as_one(of))
 	return out
 
 
+## Meshes [param meshes] ([method merged]) of a thing [param longest] m long as it is drawn seen `close`, `whole` or `half`:
+## `{way: [the same, each of its own mesh]}`. A spray's sheet of leaves ([Crown]) can lose no corner. [param close]: whether any
+## is ever seen so near, where not it is as whole.
+##
+## All of them are cut down from one, the finest it has, each until its outline moves more than is seen at the largest it is drawn
+## so.
+static func near_ways(meshes: Array[Dictionary], longest: float, close := true) -> Dictionary:
+	var out := {"close": [], "whole": [], "half": []}
+	for m in meshes:
+		var mesh := m["mesh"] as ArrayMesh
+		var sheets: bool = (m["material"] as ShaderMaterial).get_shader_parameter("leafy") == true
+		# (every drawing is cut down from the finest there is, so one far off is as round as one near by)
+		var fine := mesh if sheets else _fine(mesh, m["material"] as ShaderMaterial, longest)
+		var least := longest * (ROUGHER if Props.heave_of(m["material"] as ShaderMaterial).x > 0.0 else 1.0)
+		var whole := mesh if sheets else lighter(fine, least * WHOLE_MOVED, FEW, WHOLE_AIM)
+		var by := {"close": whole if sheets or not close else lighter(fine, longest * CLOSE_BOWS, FEW),
+			"whole": whole,
+			"half": mesh if sheets else lighter(fine, least * HALF_MOVED, FEW, HALF_AIM)}
+		for way: String in by:
+			var one := m
+			if by[way] != mesh:
+				one = m.duplicate()
+				one["mesh"] = by[way]
+			(out[way] as Array).append(one)
+	return out
+
+
+# Mesh [param mesh] of a thing [param longest] m long as finely as it is ever cut: its curves cut finer, and where [param mat] is
+# rough, heaved.
+static func _fine(mesh: ArrayMesh, mat: ShaderMaterial, longest: float) -> ArrayMesh:
+	var light := lighter(mesh, longest * CLOSE_BOWS, FEW)
+	var heave := Props.heave_of(mat)
+	if heave.x > longest * CLOSE_BOWS and mat.get_shader_parameter("rest_space") != true:
+		return Heaved.mesh_of(light, minf(heave.x, longest * HEAVED_MOST), heave.y)
+	return Rounded.mesh_of(light, longest * CLOSE_BOWS)
+
+
 ## Mesh [param mesh] with the triangles left out that nobody would miss: a modeled lump is cut as finely where it is flat as where
-## it turns. Itself, where it has no more than [constant DENSE] or is of more than one surface.
-static func lighter(mesh: ArrayMesh) -> ArrayMesh:
+## it turns. No point of its outline moves by more than [param most] (m; 0: [constant MOVED] of it). Itself, where it has no more
+## than [param few] or is of more than one surface. [param aim]: how many triangles it is to come down to where that takes no more
+## than [constant GIVES] times as much (0: none).
+static func lighter(mesh: ArrayMesh, most := 0.0, few := DENSE, aim := 0) -> ArrayMesh:
 	if mesh == null or mesh.get_surface_count() != 1:
 		return mesh
 	var arrays := MadeOf.arrays(mesh, 0).duplicate()
 	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array \
 		else PackedInt32Array(range((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()))
-	if index.size() <= DENSE * 3:
+	if index.size() <= few * 3:
 		return mesh
 	arrays[Mesh.ARRAY_INDEX] = index
 	# (how its own points are packed: the bits over the arrays' own)
@@ -657,10 +710,12 @@ static func lighter(mesh: ArrayMesh) -> ArrayMesh:
 	var made := ImporterMesh.new()
 	made.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", flags)
 	made.generate_lods(60.0, 25.0, [])
-	var most := mesh.get_aabb().size.length() * MOVED
+	if most <= 0.0:
+		most = mesh.get_aabb().size.length() * MOVED
 	var found := false
 	for k in made.get_surface_lod_count(0):
-		if made.get_surface_lod_size(0, k) > most:
+		var moved := made.get_surface_lod_size(0, k)
+		if moved > most and (moved > most * GIVES or (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() <= aim * 3):
 			break
 		arrays[Mesh.ARRAY_INDEX] = made.get_surface_lod_indices(0, k)
 		found = true
@@ -721,24 +776,56 @@ static func plain_most(triangles: int, copies := 1) -> int:
 	return mini(clampi(triangles / 10, PLAIN_MOST, PLAIN_HEAVY), maxi(PLAIN_ALL / maxi(copies, 1), PLAIN_MOST))
 
 
-## Tiers [param tiers] for a prop of [param triangles]: a heavy one's whole drawing handed over sooner, as its triangles grow
-## smaller than what is seen of them - four times as many, twice as large - and its plain one to its far shape by the same law,
-## as many more triangles as that keeps than a light one's.
-static func for_weight(tiers: Dictionary, triangles: int, copies := 1) -> Dictionary:
-	if triangles <= HEAVY:
+## Tiers [param tiers] for a prop of [param triangles]: a heavy one's last worked drawing (of [param near] triangles) handed over
+## sooner, as its triangles grow smaller than what is seen of them - four times as many, twice as large - and its plain one to its
+## far shape by the same law, as many more triangles as that keeps than a light one's. Each is still drawn before the next is.
+static func for_weight(tiers: Dictionary, triangles: int, copies := 1, near := 0) -> Dictionary:
+	near = near if near > 0 else triangles
+	if near <= HEAVY and triangles <= HEAVY:
 		return tiers
 	var out := tiers.duplicate()
 	var draws: Array = []
+	var worked := -1
 	for row: Dictionary in tiers["draws"]:
-		var now := row
-		if String(row["draw"]) == "whole":
-			now = row.duplicate()
-			now["until"] = maxf(float(row["until"]), minf(float(row["until"]) * sqrt(float(triangles) / HEAVY), PLAIN_NEAREST))
+		worked += int(not String(row["draw"]) in ["plain", "shape"])
+	for n in (tiers["draws"] as Array).size():
+		var row: Dictionary = tiers["draws"][n]
+		var until := float(row["until"])
+		if n == worked and near > HEAVY:
+			until = maxf(until, minf(until * sqrt(float(near) / HEAVY), PLAIN_NEAREST))
 		elif String(row["draw"]) == "plain" and plain_most(triangles, copies) > PLAIN_MOST:
-			now = row.duplicate()
-			now["until"] = float(row["until"]) * sqrt(float(plain_most(triangles, copies)) / PLAIN_MOST)
-		draws.append(now)
+			until *= sqrt(float(plain_most(triangles, copies)) / PLAIN_MOST)
+		if n > 0:
+			until = minf(until, float(draws[n - 1]["until"]) * APART)
+		if until != float(row["until"]):
+			row = row.duplicate()
+			row["until"] = until
+		draws.append(row)
 	out["draws"] = draws
+	return out
+
+
+## Tiers [param tiers] with the drawings alone that are any different for a prop drawn as [param ways] (`{way: its meshes}`): one
+## with nothing round is no finer `close`, and one of a few faces has no fewer `half`.
+static func told_apart(tiers: Dictionary, ways: Dictionary) -> Dictionary:
+	var whole := weight_of(ways["whole"])
+	var draws := (tiers["draws"] as Array).filter(func(row: Dictionary) -> bool:
+		match String(row["draw"]):
+			"close":
+				return weight_of(ways["close"]) > whole * FINER
+			"half":
+				return weight_of(ways["half"]) < whole * FEWER
+		return true)
+	# (the last of its worked drawings goes on as far as the last of them all would)
+	var out := tiers.duplicate()
+	out["draws"] = draws
+	var last := func(rows: Array) -> int:
+		return rows.rfind_custom(func(row: Dictionary) -> bool: return not String(row["draw"]) in ["plain", "shape"])
+	var was: int = last.call(tiers["draws"])
+	var now: int = last.call(draws)
+	if now >= 0 and draws[now] != tiers["draws"][was]:
+		draws[now] = (draws[now] as Dictionary).duplicate()
+		draws[now]["until"] = tiers["draws"][was]["until"]
 	return out
 
 
@@ -927,20 +1014,42 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	if copies.count() == 0:
 		return holder
 	var weighs := (faces["verts"] as PackedVector3Array).size() / 3
-	tiers = for_weight(tiers, weighs, copies.count())
-	var ways := {"whole": [], "plain": [], "shape": []}
-	for m: Dictionary in merged(InstancedProps.meshes_of(built)):
-		var mat := PropBuilds.material_copy(m["material"] as ShaderMaterial) as ShaderMaterial
-		mat.set_shader_parameter("instanced", true)
-		mat.set_shader_parameter("window", InstancedProps.is_window(m["name"]))
-		InstancedProps.hang(mat, m)
-		mat.set_shader_parameter("wing", Wanders.is_wing(m["name"]))
-		(ways["whole"] as Array).append({"mesh": m["mesh"], "material": mat, "xform": m["xform"],
-			"part": ColorSets.part_for(m["name"], copies.parts)})
 	var span: Vector3 = (built["size"] as AABB).size
+	var longest := maxf(span.x, maxf(span.y, span.z))
+	var ways := near_ways(merged(InstancedProps.meshes_of(built)), longest, _ever_close(copies, tiers, longest))
+	tiers = told_apart(tiers, ways)
+	var worked := (tiers["draws"] as Array).map(func(row: Dictionary) -> String: return row["draw"]).filter(
+		func(way: String) -> bool: return ways.has(way))
+	tiers = for_weight(tiers, weighs, copies.count(), weight_of(ways[worked[-1]]) if not worked.is_empty() else 0)
+	# (each part's one, whichever way it is drawn)
+	var its := Vector2(longest, span.y)
+	var rich := float(tiers.get("rich", 0.0))
+	var mats_of: Array[ShaderMaterial] = []
+	for way: String in ways:
+		var of: Array = ways[way]
+		var told: Array = []
+		for i in of.size():
+			var m: Dictionary = of[i]
+			if i >= mats_of.size():
+				var mat := PropBuilds.material_copy(m["material"] as ShaderMaterial) as ShaderMaterial
+				mats_of.append(mat)
+				mat.set_shader_parameter("instanced", true)
+				mat.set_shader_parameter("window", InstancedProps.is_window(m["name"]))
+				InstancedProps.hang(mat, m)
+				mat.set_shader_parameter("wing", Wanders.is_wing(m["name"]))
+				mat.set_shader_parameter("rich", rich)
+				mat.set_shader_parameter("rich_span", its)
+				mat.set_shader_parameter("rich_in", Projection(m["xform"] as Transform3D))
+			told.append({"mesh": m["mesh"], "material": mats_of[i], "xform": m["xform"],
+				"part": ColorSets.part_for(m["name"], copies.parts)})
+		ways[way] = told
+	ways["plain"] = []
+	ways["shape"] = []
 	for k: String in ["plain", "shape"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = FAR_SHADER
+		mat.set_shader_parameter("rich", rich)
+		mat.set_shader_parameter("rich_span", its)
 		(ways[k] as Array).append({"mesh": plain_of(faces, weighs, copies.count()) if k == "plain" else shape_of(faces),
 			"material": mat,
 			"xform": Transform3D.IDENTITY})
@@ -949,7 +1058,6 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 	var cut := squares(copies, tiers["chunks"], blocks)
 	var lens := float(tiers["lens"])
 	var band := float(tiers["band"])
-	var longest := maxf(span.x, maxf(span.y, span.z))
 	var least := 0.0
 	for xf in copies.xforms:
 		least = maxf(least, _large(xf) * longest * 0.5)
@@ -1020,6 +1128,16 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 			holder.add_child(shade)
 	holder.set_meta(EASES, WorldTiers.eases(tiers, weighs * copies.count()))
 	return holder
+
+
+# Whether any of [param copies] of a thing [param longest] m long is ever seen large enough for the first of [param tiers]' draws.
+static func _ever_close(copies: InstancedProps.Copies, tiers: Dictionary, longest: float) -> bool:
+	var until := float((tiers["draws"][0] as Dictionary)["until"])
+	for xf in copies.xforms:
+		if WorldTiers.nearest(tiers, Vector2(xf.origin.x, xf.origin.z)) \
+				< WorldTiers.distance(_large(xf) * longest, until, float(tiers["lens"])):
+			return true
+	return false
 
 
 # The copies of square [param sq] drawn with mesh [param mesh], their numbers [param told] ([param tinted]: with colors), seen

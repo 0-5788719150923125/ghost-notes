@@ -17,9 +17,9 @@ class_name WorldBill
 const MOMENTS := 24
 ## A row of less than this share of a bill is not told of by itself.
 const TOLD := 0.02
+## How far off a thing's shadow may fall, in its own reaches.
+const SHADES := 2.0
 
-## The bill of what plays now ([method Moment.told]), {} for none: whoever plays it sets it, and a process beside it is sent it.
-static var latest := {}
 
 var rows := PackedStringArray()
 var _of := PackedInt32Array()          # each node's row
@@ -131,12 +131,16 @@ func seen(eye: EyeShot, aspect: float) -> Moment:
 	var s := sin(wide)
 	var by := PackedInt64Array()
 	by.resize(rows.size())
+	var shades := SunReach.of(eye, aspect)
 	for i in _of.size():
 		var to := _at[i] - eye.eye
 		var off := to.length()
 		if off < _from[i] or (_to[i] > 0.0 and off > _to[i]):
 			continue
 		if _shade[i] == 1:
+			# (what is past the maps' reach, by more than it is large, throws no shadow into the frame)
+			if off - _reach[i] * SHADES > shades:
+				continue
 			out.shadows += _faces[i]
 		else:
 			var along := to.dot(look)

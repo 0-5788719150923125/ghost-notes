@@ -5,9 +5,11 @@ class_name WorldTiers
 ## part of it is drawn by, so a world that draws too slowly is made quicker by a number here and never by another way of drawing.
 ##
 ##   draws   what a copy is drawn as while it is seen at least `until` of the frame's height ([TieredProps]), the nearest first:
-##           `whole` the prop as it was made, every surface worked; `plain` its own faces joined in one mesh, each in its
-##           material's color; `shape` a few colored faces about its outline. Past the last row's `until` it is not drawn at all.
-##           `shadows` whether it casts them then (and its row says so).
+##           `close` the prop with its curves cut finer than it was made ([Rounded]); `whole` as it was made, every surface
+##           worked; `half` as few of its faces as keep its outline, its surfaces still worked; `plain` its own faces joined in
+##           one mesh, each in its material's color; `shape` a few colored faces about its outline. Past the last row's `until` it
+##           is not drawn at all. A prop goes from one to the next of those that are any different for it. `shadows` whether it
+##           casts them then (and its row says so).
 ##   thin    how many of a row laid over tiles are kept that many tiles out, the rest covered by widening them ([method
 ##           Tiles.kept])
 ##   chunks  how many tiles to a side are drawn together that many tiles out ([method Tiles.chunk]): a square behind the camera
@@ -24,7 +26,7 @@ class_name WorldTiers
 ##
 ## Test: tests/world/tiered_props_unit.gd.
 
-const DRAWS := ["whole", "plain", "shape"]
+const DRAWS := ["close", "whole", "half", "plain", "shape"]
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is called."},
 	"blurb": {"type": "text", "default": "", "blurb": "What it suits."},
@@ -53,9 +55,13 @@ const SCHEMA := {"type": "record", "fields": {
 	"eased": {"type": "list", "default": [],
 		"blurb": "How far each drawing reaches at each lighter level, a share of how far it does.",
 		"of": {"type": "record", "fields": {
+			"close": {"type": "fraction", "default": 1.0, "blurb": "Its curves cut finer."},
 			"whole": {"type": "fraction", "default": 1.0, "blurb": "The thing as it was made."},
+			"half": {"type": "fraction", "default": 1.0, "blurb": "Fewer faces, the same outline."},
 			"plain": {"type": "fraction", "default": 1.0, "blurb": "Its faces joined."},
 			"shape": {"type": "fraction", "default": 1.0, "blurb": "Its far shape, before it is gone."}}}},
+	"rich": {"type": "fraction", "default": 0.0,
+		"blurb": "How much color wanders over a thing, darker at its foot and in its hollows, and how much finer grain it shows the nearer it is seen: 0 none."},
 	"kept": {"type": "fraction", "default": 0.2,
 		"blurb": "How much of the frame's height a thing is seen at and drawn as it was made at every level."},
 	"budget": {"type": "whole", "min": 0, "default": 0,
@@ -65,12 +71,17 @@ const SCHEMA := {"type": "record", "fields": {
 ## How far apart the places an eye passes are told (m), and how far aside of its path's corners it may go.
 const EYES_APART := 1.0
 const EYES_STRAY := 1.0
+## How much nearer than over level ground a spiral may come to what stands on it: a share.
+const NEARER := 0.8
 
 ## The level all that is drawn in tiers is drawn at, live: 0 as the tiers say, then a row of their `eased` each ([EyeTrail]
 ## follows it). Whoever plays the show sets it; a render never does.
 static var eased := 0
 ## How many levels what stands now has, and the engine's count of frames when it was last shown.
 static var levels := 0
+## The bill of what plays now ([method WorldBill.Moment.told]), {} for none: whoever plays it sets it, and a process beside it is
+## sent it. Kept here, by the levels it is eased at, for the window keeps it and names none of a world.
+static var bill := {}
 static var shown_at := -SHOWN_FOR
 ## Frames it still counts as shown after: a stage may sit some of them out ([StageGovernor]).
 const SHOWN_FOR := 30
@@ -83,7 +94,9 @@ static func of(key: String) -> Dictionary:
 	return Data.read("tiers", key, SCHEMA)
 
 
-## ...for a place whose `world` is [param world]: they are told where its own passes take the eye (`eyes`: x and z, m).
+## ...for a place whose `world` is [param world]: they are told where its own passes take the eye (`eyes`: x and z, m; `round`:
+## the middle of each spiral and how near it comes to what is a meter from that, for it is always as high over the ground as its
+## steepness says), and that it goes nowhere else where they are all it is seen by.
 static func for_place(key: String, world: Dictionary) -> Dictionary:
 	var out := of(key)
 	var passes: Variant = world.get("passes")
@@ -91,9 +104,20 @@ static func for_place(key: String, world: Dictionary) -> Dictionary:
 	if not ways is Array or (ways as Array).is_empty():
 		return out
 	out = out.duplicate(true)
+	if (passes as Dictionary).get("only") == true:
+		out["roam"] = -INF
 	var eyes := PackedVector2Array()
+	var round := PackedVector3Array()
 	for w: Dictionary in ways:
 		var path: Array = w.get("path", [])
+		if w.get("spiral") is Dictionary:
+			var mid: Array = DataPath.at(w, ["spiral", "at"], [0, 0, 0])
+			var steep := 90.0
+			for u: Variant in DataPath.at(w, ["spiral", "up"], [35.0]):
+				steep = minf(steep, float(u))
+			if mid.size() == 3:
+				round.append(Vector3(float(mid[0]) * 0.01, float(mid[2]) * 0.01, sin(deg_to_rad(steep)) * NEARER))
+			continue
 		if path.is_empty():
 			out["roam"] = INF          # (it flies along something of the place's: anywhere)
 		for i in path.size():
@@ -103,6 +127,7 @@ static func for_place(key: String, world: Dictionary) -> Dictionary:
 			for k in n:
 				eyes.append(from.lerp(to, float(k + 1) / float(n)))
 	out["eyes"] = eyes
+	out["round"] = round
 	return out
 
 
@@ -111,6 +136,8 @@ static func nearest(tiers: Dictionary, at: Vector2) -> float:
 	var out := at.length() - float(tiers["roam"])
 	for e: Vector2 in tiers.get("eyes", PackedVector2Array()):
 		out = minf(out, at.distance_to(e) - EYES_STRAY)
+	for r: Vector3 in tiers.get("round", PackedVector3Array()):
+		out = minf(out, at.distance_to(Vector2(r.x, r.y)) * r.z)
 	return maxf(out, 0.0)
 
 

@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-37 scripts, 8,345 lines; the aim is under 5,000, 3,345 over it.
+37 scripts, 8,376 lines; the aim is under 5,000, 3,376 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -21,10 +21,10 @@
 | [`Draws`](#draws) | 326 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
 | [`Facets`](#facets) | 271 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 113 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
-| [`Files`](#files) | 508 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
+| [`Files`](#files) | 534 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`Formula`](#formula) | 345 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
 | [`FrontMatter`](#frontmatter) | 410 | YAML frontmatter on a Markdown document, read and (carefully) written. |
-| [`Glance`](#glance) | 39 | one look at how things stand, in which each thing asked is worked out once (`once`): what lists many rows asks the same few things of the same files over and over, and nothing changes while it looks. While one is open, what asks through `once` is answered from it; with none open it is ... |
+| [`Glance`](#glance) | 44 | one look at how things stand, in which each thing asked is worked out once (`once`): what lists many rows asks the same few things of the same files over and over, and nothing changes while it looks. While one is open, what asks through `once` is answered from it; with none open it is ... |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
 | [`JsonLayout`](#jsonlayout) | 91 | JSON written in data/'s layout (scripts/autodoc/data_layout.py): a value on one line where the line fits `WIDTH` columns (a tab counted as four); else its members packed onto lines of WIDTH, the first on its opening line and the rest a tab deeper, an object or a list of lists starting a ... |
@@ -211,7 +211,7 @@ Offers `feed`, `dir`, `writable`, `write`, `suggest`, `next_index`, `pictures_of
 
 ## Files
 
-[`src/core/files.gd`](../src/core/files.gd), 508 lines.
+[`src/core/files.gd`](../src/core/files.gd), 534 lines.
 
 Files - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, `save_image`, `save_wav`, `save_config`, `copy`; `put_in_place` for a part another program wrote), so a crash mid-write never leaves half a file where a whole one was, and two writers never share a part. What is written as it goes - a log, a stream a program reads while it grows, a file appended to - is opened by `stream`, and a file changed where it stands (a header written last) by `patch`. `docs.py --check` fails a file opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file read often must be read again (`held`).
 
@@ -221,7 +221,7 @@ IT IS THE ONE PLACE A FILE IS TAKEN AWAY too (`remove`, `remove_tree`, `trash`; 
 
 Test: tests/core/files_check.gd.
 
-Offers `note_folder`, `same_held`, `held`, `json`, `settings`, `know_settings`, `authors_writable`, `made_writable`, `plain`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
+Offers `note_folder`, `same_held`, `held`, `is_held`, `json`, `settings`, `know_settings`, `authors_writable`, `made_writable`, `plain`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
 
 ## Formula
 
@@ -259,7 +259,7 @@ Offers `with_head`, `split`, `read_block`, `put_block`, `kept_value`, `write_blo
 
 ## Glance
 
-[`src/core/glance.gd`](../src/core/glance.gd), 39 lines.
+[`src/core/glance.gd`](../src/core/glance.gd), 44 lines.
 
 Glance - one look at how things stand, in which each thing asked is worked out once (`once`): what lists many rows asks the same few things of the same files over and over, and nothing changes while it looks. While one is open, what asks through `once` is answered from it; with none open it is worked out each time, as whoever acts on an answer needs it.
 
@@ -269,7 +269,7 @@ It is the app's thread's alone: a worker asking meanwhile works its own out.
 
 Test: tests/core/glance_unit.gd.
 
-Offers `open`, `close`, `once`.
+Offers `open`, `close`, `is_open`, `once`.
 
 ## HttpWire
 

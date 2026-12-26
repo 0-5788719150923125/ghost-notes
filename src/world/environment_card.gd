@@ -25,7 +25,9 @@ class_name EnvironmentCard
 ## shows the note's, and its first change keeps them as its own; the note's block keeps its own elements all the while.
 ##
 ## NOTHING IS HEARD THAT IS NOT LISTED: what an episode's place sounds by itself - its field of sounds, the bells its routines
-## ring - has a row each under the elements, set aside or leveled there ([method sounds_here], [SoundField]).
+## ring - has a row each under the elements, set aside or leveled there ([method sounds_here], [SoundField]). NOR IS ANYTHING SEEN
+## IN ITS AIR: the motes and the mist a place brings have a row each, with every property an element of their kind has ([method
+## air_here], [AirField]), and a playing scene takes a change at once.
 ##
 ## Each element that is heard has a Test: it alone, at the level it has under the voice, following what is changed on it until
 ## pressed again ([method test], [SoundTest]); and Refine…, a conversation with a designer who hears it and changes it, each
@@ -131,7 +133,12 @@ func shown() -> Dictionary:
 ## ([method Things.laid]).
 func scene_block() -> Dictionary:
 	var s := store()
-	return (s.laid({KEY: shown()})[KEY] as Dictionary) if s != null else shown()
+	var out := (s.laid({KEY: shown()})[KEY] as Dictionary) if s != null else shown()
+	if not _episode.is_empty():
+		var how := DataPath.record(DataPath.record(EpisodeOwn.read(_episode).get("rows")).get(AirField.TUNED))
+		if not how.is_empty():
+			out[AirField.HERE] = how
+	return out
 
 
 ## The note's store of what is set on its things ([member ReadingPanel.things]), null without a panel.
@@ -331,6 +338,46 @@ func set_sound_here(i: int, k: String, v: Variant) -> String:
 		var said: Variant = _panel.document_parts.get(Routines.BLOCK)
 		if all[i].has("run") and said is Callable and (said as Callable).is_valid():
 			_panel.publish_live_block(Routines.BLOCK, ((said as Callable).call() as Dictionary)[Routines.BLOCK])
+	list.refresh(true)
+	return err
+
+
+# --- what is in its air by itself --------------------------------------------------------------------------------------
+
+## What the air of the episode up now holds by itself, beside the elements ([method AirField.listed]): [] where it has no place.
+func air_here() -> Array[Dictionary]:
+	# (as the show reads it: over the place it is set in, whose air it has where it says none)
+	# (no episode is up while the card is being put together)
+	var feed := _panel.episode_feed() if _panel != null and is_instance_valid(_panel) else null
+	var place := SharedPlace.seen_in(_episode, feed.seed()) if feed != null else {}
+	if place.is_empty():
+		var none: Array[Dictionary] = []
+		return none
+	return AirField.listed(place["file"], place["seed"], DataPath.record(EpisodeOwn.held(_episode).get("rows")))
+
+
+## What is kept under [param key] of them set `on` or a property of it ([param k], to [param v]; null as the place has it): the
+## episode's own. "" done, else why not.
+func set_air_here(key: String, k: String, v: Variant) -> String:
+	if not air_here().any(func(a: Dictionary) -> bool: return a["key"] == key):
+		return "it is no longer in the air here"
+	var own := EpisodeOwn.read(_episode)
+	var rows := DataPath.record(own.get("rows"))
+	var how := DataPath.record(rows.get(AirField.TUNED))
+	var mine := DataPath.record(how.get(key))
+	if v == null or k == "on" and bool(v):
+		mine.erase(k)
+	else:
+		mine[k] = v
+	how[key] = mine
+	if mine.is_empty():
+		how.erase(key)
+	rows[AirField.TUNED] = how
+	own["rows"] = rows
+	var err := EpisodeOwn.write(_episode, own)
+	if _panel != null and is_instance_valid(_panel):
+		_panel.touch()
+		_panel.publish_live_block(KEY, scene_block())
 	list.refresh(true)
 	return err
 

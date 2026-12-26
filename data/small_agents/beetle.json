@@ -17,6 +17,8 @@
 			"blurb": "The color of its head, its belly and its legs."},
 		"speed": {"label": "Speed", "type": "speed", "min": 0.0001, "default": 0.06, "roll": [0.04, 0.1, 0.01],
 			"blurb": "How fast it walks."},
+		"seeks": {"label": "Feeds at", "type": "text", "default": "",
+			"blurb": "What of the place it feeds at and gathers round, by the keys of its rows; unset, whatever there suits its size."},
 		"rest": {"label": "Stops for", "type": "seconds", "min": 0.5, "max": 20.0, "default": 2.0, "roll": [1.4, 3.0, 0.1],
 			"blurb": "About how long it stops between one walk and the next."},
 		"shy": {"label": "Comes out past", "type": "length", "min": 0.0, "default": 0.0, "roll": [0.0, 0.0, 0.001],

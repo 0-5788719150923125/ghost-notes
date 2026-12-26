@@ -12,6 +12,7 @@ uniform bool rest_space = false;
 #include "res://shaders/figure_drape.gdshaderinc"
 #include "res://shaders/whole_hash.gdshaderinc"
 #include "res://shaders/handed_over.gdshaderinc"
+#include "res://shaders/rich.gdshaderinc"
 uniform int orn = 0;
 uniform float orn_count = 8.0;
 uniform float orn_depth = 0.5;

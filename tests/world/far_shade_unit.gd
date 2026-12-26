@@ -4,6 +4,8 @@ extends "res://tests/unit_ok_case.gd"
 ## (`-- --only=far_shade_unit`)
 ##
 ## - A wall on the land is as high as it stands, where it stands and turned as it is; beside it is the land (the control).
+## - A sun's shadows reach past the farthest ground a frame shows, twice as far from twice as high (control: a frame with the
+##   horizon in it draws none in), and a sky changed under a light drawn in leaves it the reach it was made with.
 ## - What hangs in the air is left out, and so is what goes about.
 
 
@@ -47,4 +49,43 @@ func _init() -> void:
 	goes.moving = true
 	_ok(_high(goes, Vector2(50, 0)) < 3.0, "and what goes about")
 	_ok(FarShade.picture({}).is_empty(), "no land, no picture")
+	var near := SunReach.of(_eye(0.1, 70.0), 9.0 / 16.0)
+	var least := 0.1 / sin(deg_to_rad(70.0) - atan(tan(deg_to_rad(20.0)) * sqrt(1.0 + pow(16.0 / 9.0, 2.0))))
+	_ok(near * SunReach.FADES > least and near < least * 4.0, "as far as the ground a frame shows, before they fade (%.3f, %.3f)"
+		% [near, least])
+	_ok(is_equal_approx(SunReach.of(_eye(0.2, 70.0), 9.0 / 16.0), near * 2.0), "twice as far from twice as high")
+	_ok(SunReach.of(_eye(0.1, 20.0), 9.0 / 16.0) == INF, "CONTROL: none of it where the horizon shows")
+	var key := DirectionalLight3D.new()
+	key.shadow_enabled = true
+	key.directional_shadow_max_distance = 8.0
+	key.shadow_bias = 0.1
+	key.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	var state := ShowState.new()
+	state.stands = {"map": null}
+	state.set("_told", _numbers())
+	for _twice in 2:
+		state.cast_by(key)
+		state.cast_within(key, 0.8)
+	_ok(is_equal_approx(key.directional_shadow_max_distance, 0.8) and is_equal_approx(key.shadow_bias, 0.01)
+		and is_equal_approx(key.directional_shadow_pancake_size, 2.0)
+		and key.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL,
+			"a light drawn in, its bias and its depth with it, one map")
+	state.cast_within(key, INF)
+	_ok(is_equal_approx(key.directional_shadow_max_distance, 8.0) and is_equal_approx(key.shadow_bias, 0.1)
+		and key.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "and let out again as it was made")
+	key.free()
 	quit(1 if _fails > 0 else 0)
+
+
+static func _eye(up: float, down: float) -> EyeShot:
+	var e := EyeShot.new()
+	e.eye = Vector3(0.0, up, 0.0)
+	e.at = e.eye + Vector3(0.0, -sin(deg_to_rad(down)), -cos(deg_to_rad(down))) * up
+	e.fov = 40.0
+	return e
+
+
+static func _numbers() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(64)
+	return out

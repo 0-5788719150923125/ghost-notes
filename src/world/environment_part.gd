@@ -76,6 +76,10 @@ const FIELDS := {
 
 var _rig: EnvironmentRig = null
 var _subs: Object = null
+# how near its eye comes to what it looks at was asked of these shots, for this air
+var _air_shots: ShownShots = null
+var _air_of: Effects.Air = null
+const LOOKS := 60
 var _seen := -2
 var _rigs_seen: Dictionary = {}
 
@@ -93,6 +97,30 @@ func environment_room() -> bool:
 
 func begin_session() -> void:
 	_seen = -2
+
+
+# The air told how near what it looks at the show's eye ever comes, and how near it is now ([method Effects.Air.comes_near]).
+func _come_near() -> void:
+	if _rig.air == null:
+		return
+	var who: Object = format.answerer("shown_shots")
+	var shots := who.call(&"shown_shots") as ShownShots if who != null else null
+	if shots == null or shots.spans.is_empty():
+		return
+	if not is_same(shots, _air_shots) or not is_same(_rig.air, _air_of):
+		_air_shots = shots
+		_air_of = _rig.air
+		var nearest := INF
+		var from := shots.spans[0].x
+		var to := shots.spans[-1].y
+		for i in LOOKS:
+			var s := shots.eye.call(lerpf(from, to, float(i) / LOOKS)) as EyeShot
+			if s != null:
+				nearest = minf(nearest, s.at.distance_to(s.eye))
+		_rig.air.comes_near(nearest)
+	var now := shots.eye.call(format.whole_now()) as EyeShot
+	if now != null:
+		_rig.air.looks_from(now.at.distance_to(now.eye))
 
 
 func bind_captions(subs: Variant) -> bool:
@@ -120,6 +148,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		_seen = 0
 	var now := heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 	var levels := levels_at(now)
+	_come_near()
 	_rig.tick(now, levels)
 	# (the air's layers lie on the world, wherever it is moved: [method FogLayers.carried])
 	var moves: Object = format.answerer("world_moved")

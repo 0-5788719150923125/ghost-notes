@@ -8,7 +8,8 @@ extends Node3D
 ##
 ##   var eyes := GroundEyes.over(ribbon, 1.2)     # ground bent onto a [Ribbon]; or on(land, 1.2), or flat(top, 1.2)
 ##   eyes.add_child(...)                          # a MultiMesh of `across` x `across` cells `step_cm` wide, whose ShaderMaterial
-##                                                # override says both and reads the rest ([Undergrowth], [GroundLife])
+##                                                # override says both and reads the rest ([Undergrowth], [GroundLife]); one
+##                                                # `across` 0 is told where the cameras are and drawn whole
 ##
 ## On a ribbon where a camera lies is looked for among the samples near it alone (`cells`), so a frame costs the same however long
 ## it is. Told after everything else has moved (its process priority): the frame's own cameras. Trap: a camera of another viewport
@@ -275,7 +276,7 @@ func _process(_delta: float) -> void:
 	var windows := PackedVector4Array()
 	for i in _drawn.size():
 		for k in EYES:
-			windows.append(window(eyes[k], _across[i], _step[i], _past[i]) if k < eyes.size() else Vector4())
+			windows.append(window(eyes[k], _across[i], _step[i], _past[i]) if k < eyes.size() and _across[i] > 0 else Vector4())
 	var told: Array = [at, where, windows]
 	if told == _told:
 		return
@@ -285,10 +286,12 @@ func _process(_delta: float) -> void:
 		var most := 0
 		for w in mine:
 			most = maxi(most, int(w.z) * int(w.w))
-		_drawn[i].visible = most > 0
-		if most == 0:
+		# (what is in no cells is drawn whole, wherever each of it is)
+		_drawn[i].visible = most > 0 or _across[i] == 0
+		if not _drawn[i].visible:
 			continue
-		_drawn[i].multimesh.visible_instance_count = most
+		if most > 0:
+			_drawn[i].multimesh.visible_instance_count = most
 		var mat := _drawn[i].material_override as ShaderMaterial
 		mat.set_shader_parameter("eye_at", at)
 		mat.set_shader_parameter("eye_over", where)

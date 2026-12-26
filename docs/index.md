@@ -311,11 +311,13 @@ Geometry a live part builds from: a seeded noise field (`Field`), the helpers sh
 - [`field.gd`](../src/geometry/field.gd) **Field** - a composable procedural scalar field
 - [`filament.gd`](../src/geometry/filament.gd) **Filament** - an organic growing path
 - [`flowing.gd`](../src/geometry/flowing.gd) **Flowing** - rows winding over a place along smooth curves
+- [`footprints.gd`](../src/geometry/footprints.gd) **Footprints** - where the ground is taken, for what walks on it
 - [`gathered.gd`](../src/geometry/gathered.gd) **Gathered** - where what grows is gathered
 - [`geometry.gd`](../src/geometry/geometry.gd) **Geo** - small reusable polygon helpers (area, centroid, convex split, fracture, footprints)
 - [`glyphs.gd`](../src/geometry/glyphs.gd) **GlyphSet** - a seeded alphabet of invented characters, baked as strokes ready to be written
 - [`grades.gd`](../src/geometry/grades.gd) **Grades** - the level each great road runs at, and the land cut back or banked up to it
 - [`hand_drift.gd`](../src/geometry/hand_drift.gd) **HandDrift** - how a hand's writing wanders off its lines, as a smooth field over the sheet rather than a jitter a word
+- [`heaved.gd`](../src/geometry/heaved.gd) **Heaved** - a rough thing's own surface stood up in its form, for one seen close
 - [`in_space.gd`](../src/geometry/in_space.gd) **InSpace** - where a node stands, and what it draws reaches, in the space of one above it
 - [`landform.gd`](../src/geometry/landform.gd) **Landform** - the ground a distribution stands on
 - [`layouts.gd`](../src/geometry/layouts.gd) **Layouts** - where the things of a distribution go (`Distribution`)
@@ -328,6 +330,7 @@ Geometry a live part builds from: a seeded noise field (`Field`), the helpers sh
 - [`ribbon.gd`](../src/geometry/ribbon.gd) **Ribbon** - a long band of ground laid through space
 - [`rope.gd`](../src/geometry/rope.gd) **Rope** - a cord settled where it would lie
 - [`round_form.gd`](../src/geometry/round_form.gd) **RoundForm** - a round thing a world is built on or in
+- [`rounded.gd`](../src/geometry/rounded.gd) **Rounded** - a mesh cut finer where it is curved, for a thing seen close
 - [`rounded_slab.gd`](../src/geometry/rounded_slab.gd) **RoundedSlab** - a thin flat thing with rounded corners (a card, a ticket, a coaster)
 - [`shadow_field.gd`](../src/geometry/shadow_field.gd) **ShadowField** - a cheap CPU shadow map in light space for the canvas 3D scenes
 - [`sheet_wrap.gd`](../src/geometry/sheet_wrap.gd) **SheetWrap** - a flat sheet (a label, the words printed on it) laid round a curved surface, as paper is wrapped on a jar
@@ -935,6 +938,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`flock_body.gd`](../src/world/flock_body.gd) **FlockBody** - a flock
 - [`fog_layers.gd`](../src/world/fog_layers.gd) **FogLayers** - fog lying in layers, seen from far off
 - [`folded.gd`](../src/world/folded.gd) **Folded** - a thing written lying open, laid shut
+- [`foraging.gd`](../src/world/foraging.gd) **Foraging** - what the small creatures of the ground do all show long, walked through once ahead of time over the place as it stands
 - [`forms_drawn.gd`](../src/world/forms_drawn.gd) **FormsDrawn** - the round forms of a world (`RoundForm`) as nodes
 - [`frame_pictures.gd`](../src/world/frame_pictures.gd) **FramePictures** - pictures over the whole frame, as any format shows them (a letter's flashbacks, a dispatch night's passages)
 - [`framed_scenes_part.gd`](../src/world/framed_scenes_part.gd) **FramedScenesPart** - the show's scenes cast into frames laid out in spreads
@@ -1169,6 +1173,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`substances.gd`](../src/world/substances.gd) **Substances** - what small hard things are made of, as rows (data/substances/, `SCHEMA`)
 - [`sun_air.gd`](../src/world/sun_air.gd) **SunAir** - what the sun does in the air over a place
 - [`sun_air_part.gd`](../src/world/sun_air_part.gd) **SunAirPart** - the sun's rays and the rainbows in the air over a format's world (`SunAir`), as the Environment card's Sun rays and Rainbow say
+- [`sun_reach.gd`](../src/world/sun_reach.gd) **SunReach** - how far a sun's own shadows are drawn, and how they end
 - [`surf_spray.gd`](../src/world/surf_spray.gd) **SurfSpray** - the sea thrown up the rocks it strikes
 - [`surface_waves.gd`](../src/world/surface_waves.gd) **SurfaceWaves** - a liquid's surface, moved
 - [`surfaces_worn.gd`](../src/world/surfaces_worn.gd) **SurfacesWorn** - the kept ornaments and textures the things of a described document wear (`OrnamentLibrary`), as rows of a Props section

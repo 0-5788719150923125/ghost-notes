@@ -14,6 +14,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - a tree drawn far off keeps its trunk, sprays of its own leaves and how wide it was, plain and in its far shape (control: its
 ##   faces without its sprays make neither).
 ## - a thing is handed over by how tall it is seen: twice as large, twice as far.
+## - a round thing is cut finer the closer it is seen, a rough one heaved; a plain box is no different, and is not drawn again.
 ## - every tiers file reads, its ways in order.
 
 const STUFF := {"stone": {"kind": "painted", "color": "#ffffff"}, "thatch": {"kind": "painted", "color": "#ff0000"}}
@@ -155,19 +156,23 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 			nodes[String(m.get_meta("way"))] = int(nodes.get(String(m.get_meta("way")), 0)) + 1
 	_ok(int(nodes["shape"]) < int(nodes["plain"]) or int(nodes["shape"]) <= TieredProps.squares(copies, tiers["chunks"]).size(),
 		"the far shape is cut no finer than its few faces ask (%s)" % nodes)
-	var whole := _handed(drawn, "whole")
-	var plain := _handed(drawn, "plain")
-	_ok(whole.y > 0.0 and is_equal_approx(whole.y, plain.x) and is_equal_approx(whole.z, plain.z) and whole.z > 0.0
-		and is_equal_approx(whole.w, plain.w), "a copy is handed from one way to the next at one distance (%s, %s)"
-			% [whole, plain])
+	var order := ["close", "whole", "half", "plain", "shape"].filter(func(way: String) -> bool: return nodes.has(way))
+	var meet := order.size() > 2
+	for n in range(1, order.size()):
+		var one := _handed(drawn, order[n - 1])
+		var next := _handed(drawn, order[n])
+		meet = meet and one.y > 0.0 and is_equal_approx(one.y, next.x) and is_equal_approx(one.z, next.z) and one.z > 0.0 \
+			and is_equal_approx(one.w, next.w)
+	_ok(meet, "a copy is handed from each way to the next at one distance (%s)" % ", ".join(order))
 	var sooner := tiers.duplicate(true)
-	sooner["draws"][0]["until"] = 0.07
+	for row: Dictionary in sooner["draws"]:
+		row["until"] = float(row["until"]) * 1.5
 	var other := TieredProps.drawn(built, faces, copies, sooner)
 	var first := func(w: Dictionary) -> float:
 		var most := 0.0
 		for box: AABB in w:
 			for row: Array in w[box]:
-				most = maxf(most, float(row[2]) if String(row[0]) == "whole" else 0.0)
+				most = maxf(most, float(row[2]) if String(row[0]) == "plain" else 0.0)
 		return most
 	_ok(float(first.call(_ways(other))) < float(first.call(ways)), "control: a tier's number alone hands over sooner")
 	drawn.free()
@@ -178,20 +183,44 @@ func _handed_over(built: Dictionary, copies: InstancedProps.Copies, tiers: Dicti
 		"the heavier a thing, the fewer are drawn together")
 	_ok(TieredProps.crowd_of(40, 300) == 200 and TieredProps.crowd_of(0, 90000) == 0,
 		"CONTROL: a light one's many more, and none asked is none")
-	_ok(light == tiers and is_equal_approx(float(heavy["draws"][0]["until"]), float(tiers["draws"][0]["until"]) * 2.0) \
-		and light["draws"][1] == tiers["draws"][1],
-			"a prop of four times the faces is drawn whole only twice as large, and the light one as it was")
+	_ok(light == tiers and is_equal_approx(float(heavy["draws"][2]["until"]), float(tiers["draws"][2]["until"]) * 2.0) \
+		and heavy["draws"][0] == tiers["draws"][0] and heavy["draws"][1] == tiers["draws"][1],
+			"a prop of four times the faces has the last of its worked drawings only twice as large, and the light one as it was")
 	_ok(TieredProps.plain_most(20000) == 2000 and TieredProps.plain_most(20000, 1000) == 600
 		and TieredProps.plain_most(20000, 100000) == TieredProps.PLAIN_MOST, "a thing strewn by the thousand keeps fewer plain")
 	var most := TieredProps.for_weight(tiers, TieredProps.PLAIN_HEAVY * 10)
 	var ends: Array = (most["draws"] as Array).map(func(row: Dictionary) -> float: return float(row["until"]))
-	_ok(is_equal_approx(ends[1], float(tiers["draws"][1]["until"])
+	_ok(is_equal_approx(ends[3], float(tiers["draws"][3]["until"])
 		* sqrt(float(TieredProps.PLAIN_HEAVY) / TieredProps.PLAIN_MOST)),
-		"one whose plain drawing keeps the most goes to its far shape sooner, by as much (%.3f)" % ends[1])
+		"one whose plain drawing keeps the most goes to its far shape sooner, by as much (%.3f)" % ends[3])
 	for n: int in [1, 2, 4, 10, 40, 400]:
 		var each: Array = (TieredProps.for_weight(tiers, TieredProps.HEAVY * n)["draws"] as Array)
-		_ok(float(each[0]["until"]) > float(each[1]["until"]) and float(each[1]["until"]) > float(each[2]["until"]),
-			"%d times heavy: still whole, then plain, then its far shape" % n)
+		_ok(range(1, each.size()).all(func(i: int) -> bool: return float(each[i]["until"]) < float(each[i - 1]["until"])),
+			"%d times heavy: still each way after the one before it" % n)
+	_upgraded()
+
+
+# A thing seen closer is cut finer where it is round and rougher where it is rough, and only where that is any different.
+func _upgraded() -> void:
+	var weights := {}
+	for named: String in ["ball", "rock", "crate"]:
+		var part: Dictionary = {"ball": {"shape": "ball", "size": 6, "at": [0, 3, 0], "material": "stone"},
+			"rock": {"shape": "box", "size": [6, 6, 6], "at": [0, 3, 0], "material": "rough"},
+			"crate": {"shape": "box", "size": [6, 6, 6], "at": [0, 3, 0], "round": 0, "material": "stone"}}[named]
+		var safe := Props.sanitize({"things": [{"name": named, "parts": [part]}], "materials": {"stone": STUFF["stone"],
+			"rough": {"kind": "painted", "color": "#887766", "texture": {"kind": "chipped", "size": 1.5, "depth": 1.0}}}}, [])
+		var built := Props.build(safe["things"][0], safe["materials"], 3)
+		var longest := (built["size"] as AABB).get_longest_axis_size()
+		var ways := TieredProps.near_ways(TieredProps.merged(InstancedProps.meshes_of(built)), longest)
+		var told := TieredProps.told_apart(WorldTiers.of("land"), ways)
+		weights[named] = {"close": TieredProps.weight_of(ways["close"]), "half": TieredProps.weight_of(ways["half"]),
+			"draws": (told["draws"] as Array).map(func(row: Dictionary) -> String: return row["draw"])}
+		(built["node"] as Node).free()
+	_ok(int(weights["ball"]["close"]) > int(weights["ball"]["half"]) * 1.5,
+		"a round thing is cut finer the closer it is seen (%s)" % weights["ball"])
+	_ok(int(weights["rock"]["close"]) > int(weights["crate"]["close"]) * 3, "a rough one is heaved (%s)" % weights["rock"])
+	_ok(not (weights["crate"]["draws"] as Array).has("close"), "CONTROL: a plain box is no finer up close (%s)"
+		% weights["crate"])
 
 
 # Each copy's drawings, by its number, the nearest first: `[drawing, begin, end]`s.

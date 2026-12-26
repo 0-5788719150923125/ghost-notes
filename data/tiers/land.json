@@ -1,8 +1,10 @@
 {"label": "A land of tiles",
-	"blurb": "A village in its valley or a city running off to the hills: everything whole where a camera is near it, joined and plain a little way off, a few colored faces far away.",
+	"blurb": "A village in its valley or a city running off to the hills: everything whole where a camera is near it and finer still up close, joined and plain a little way off, a few colored faces far away.",
 	"lens": 38.0,
 	"//": "The first place to look when a world draws slowly: a larger `until` hands over sooner, a smaller `keep` leaves more out far off, a nearer `from` in `chunks` makes fewer, larger draws. Nothing else has to change.",
-	"draws": [{"draw": "whole", "until": 0.035, "shadows": true, "casts": "plain"},
+	"draws": [{"draw": "close", "until": 0.2, "shadows": true, "casts": "plain"},
+		{"draw": "whole", "until": 0.12, "shadows": true, "casts": "plain"},
+		{"draw": "half", "until": 0.035, "shadows": true, "casts": "plain"},
 		{"draw": "plain", "until": 0.014, "shadows": true, "casts": "shape"},
 		{"draw": "shape", "until": 0.0012, "shadows": false}],
 	"thin": [{"from": 1.0, "keep": 1.0},
@@ -11,5 +13,7 @@
 		{"from": 12.0, "keep": 0.1},
 		{"from": 24.0, "keep": 0.04}],
 	"chunks": [{"from": 0, "across": 1}, {"from": 3, "across": 2}, {"from": 7, "across": 4}, {"from": 14, "across": 8}],
-	"eased": [{"whole": 0.6, "plain": 0.9}, {"whole": 0.35, "plain": 0.75}, {"whole": 0.2, "plain": 0.55}], "kept": 0.2,
-	"budget": 10000000, "crowd": 16, "roam": 5.0}
+	"eased": [{"close": 0.6, "whole": 0.8, "half": 0.75, "plain": 0.9},
+		{"close": 0.4, "whole": 0.65, "half": 0.6, "plain": 0.8},
+		{"close": 0.25, "whole": 0.5, "half": 0.5, "plain": 0.65}], "rich": 1.0, "kept": 0.2, "budget": 10000000, "crowd": 16,
+	"roam": 5.0}

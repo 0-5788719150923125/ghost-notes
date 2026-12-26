@@ -35,7 +35,7 @@ var assistant: Node
 var console: Node
 var transport: Node
 var provision: Node
-var browser: BrowserPanel
+var browser: CanvasLayer = null          # a [BrowserPanel], null until it is first opened: compiled then
 var environment: DepsPanel
 var graphics: GraphicsPanel
 var dex: Window                 # a DexWindow, built when first opened
@@ -93,7 +93,6 @@ func _ready() -> void:
 	add_child(provision)
 	add_child(TypingTooltips.new())
 	#(last, so a page being typed in hears a key before the transport does)
-	add_child(browser)
 
 
 ## The row has stepped up or down: the furniture that stands on it follows.
@@ -104,7 +103,7 @@ func _inset_changed() -> void:
 	_place_environment()
 	_place_graphics()
 	if browser != null:
-		browser.place(bottom_inset)
+		browser.call(&"place", bottom_inset)
 
 
 func _export_suppressed(on: bool) -> void:
@@ -229,18 +228,35 @@ func _build_browser() -> void:
 	b.custom_minimum_size = Vector2(40, 40)
 	b.tooltip_text = "Browser: YouTube Studio, TikTok Studio, Gmail and anywhere else, signed in to once."
 	b.pressed.connect(func() -> void:
+		_open_first_browser()
 		if browser.visible:
-			browser.close()
+			browser.call(&"close")
 		else:
-			browser.open())
+			browser.call(&"open"))
 	row_button(&"browser", b)
-	browser = BrowserPanel.new()
-	browser.opened.connect(func(on: bool) -> void:
+	register_panel(&"browser", func() -> void:
+		if browser != null:
+			browser.call(&"close"))
+	# (a page asked for by anything else opens in it as well, and is what builds it: from then it answers for itself)
+	Browsing.shown_in = func(url: String) -> String:
+		_open_first_browser()
+		return String(browser.call(&"open", url))
+	Browsing.page_shown = func(w: Variant) -> void:
+		_open_first_browser()
+		browser.call(&"show_window", w)
+
+
+func _open_first_browser() -> void:
+	if browser != null:
+		return
+	browser = (load("res://src/ui/browser_panel.gd") as GDScript).new() as CanvasLayer
+	browser.connect(&"opened", func(on: bool) -> void:
 		if on:
 			panel_opened(&"browser")
 		else:
 			panel_closed(&"browser"))
-	register_panel(&"browser", browser.close)
+	add_child(browser)
+	browser.call(&"place", bottom_inset)
 
 
 # --- the dex ------------------------------------------------------------------------------------

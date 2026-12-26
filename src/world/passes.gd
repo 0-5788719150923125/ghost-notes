@@ -276,14 +276,51 @@ static func _street(w: Dictionary, streets: Array) -> PackedVector3Array:
 	return out
 
 
-# Numbers `list` gone through in order, evenly, as `x` goes from 0 to 1.
+# Numbers `list` gone through in order, evenly, as `x` goes from 0 to 1: a natural spline, so neither how fast it goes nor how
+# fast that changes has a corner anywhere (an eye drawing out feels one as a jolt).
 static func _through(list: PackedFloat32Array, x: float) -> float:
 	var last := list.size() - 1
 	if last < 1:
 		return list[0]
 	var u := clampf(x, 0.0, 1.0) * last
 	var i := mini(int(u), last - 1)
-	return cubic_interpolate(list[i], list[i + 1], list[maxi(i - 1, 0)], list[mini(i + 2, last)], u - i)
+	var bends := _bends(list)
+	var b := u - i
+	var a := 1.0 - b
+	return a * list[i] + b * list[i + 1] + ((a * a * a - a) * bends[i] + (b * b * b - b) * bends[i + 1]) / 6.0
+
+
+# How sharply the spline through `list` bends at each of them, kept for the lists asked for last: a way asks for the same few
+# thousands of times. (Asked from workers as well.)
+static var _bent := {}
+static var _bent_lock := Mutex.new()
+
+
+static func _bends(list: PackedFloat32Array) -> PackedFloat32Array:
+	_bent_lock.lock()
+	var had: Variant = _bent.get(list)
+	_bent_lock.unlock()
+	if had != null:
+		return had
+	var n := list.size()
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var c := PackedFloat32Array()
+	var d := PackedFloat32Array()
+	c.resize(n)
+	d.resize(n)
+	for i in range(1, n - 1):
+		var m := 4.0 - c[i - 1]
+		c[i] = 1.0 / m
+		d[i] = (6.0 * (list[i + 1] - 2.0 * list[i] + list[i - 1]) - d[i - 1]) / m
+	for i in range(n - 2, 0, -1):
+		out[i] = d[i] - c[i] * out[i + 1]
+	_bent_lock.lock()
+	if _bent.size() > 16:
+		_bent.clear()
+	_bent[list] = out
+	_bent_lock.unlock()
+	return out
 
 
 # Where spiral `s` is `x` (0 to 1, and on past either end) of the way along it: [how far off (m), its bearing (radians), how
@@ -435,6 +472,7 @@ static func shot(gone: float, entry: Dictionary) -> EyeShot:
 		s.lamp = Color(String(lamp["color"])).srgb_to_linear() * float(lamp["bright"]) \
 			* (1.0 - smoothstep(until * 0.12, until, at.distance_to(eye)))
 	s.roll = rolled(entry.get("rolls", PackedFloat32Array()), gone)
+	s.cleared = entry.has("spiral")
 	return s
 
 

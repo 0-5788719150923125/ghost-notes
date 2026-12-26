@@ -8,6 +8,10 @@ extends "res://tests/unit_ok_case.gd"
 ## - It has risen well before it is there and comes down well after, and never by much from one place to the next (CONTROL: asked
 ##   for each place alone, it would jump).
 ## - What stands behind the place, and what the place itself stands in, lifts nothing.
+## - One drawing out fast is not lifted for what stands at another size than it is at yet (control: drawing out slowly, it is by
+##   then), and is over it when it comes to it.
+## - A long thing is in the way where it stands, not beside its end (control: across it, it is).
+## - A speck hung in the air lifts nothing (control: a thing of some size hung there does).
 ## - It never goes steeper than [constant ClearWay.STEEPEST].
 
 const N := 241
@@ -48,6 +52,29 @@ func _init() -> void:
 	_ok(jump < 2.0 and alone > jump * 4.0, "eased (%.2f degrees at most from one place to the next), CONTROL: %.1f"
 		% [jump, alone])
 	_ok(lifts[N / 3 - 8] > 1.0 and lifts[N * 2 / 3] == 0.0, "risen before it is there, level again across from it")
+	# (a ring of towers a meter off: from a thousandth of that to ten times it, and from half of it to twice)
+	var ring := ClearWay.new(Vector3.ZERO, 0.001, 10.0, 40.0)
+	for k in 24:
+		var p := Vector3(sin(TAU * k / 24.0), 0.0, cos(TAU * k / 24.0)) * 0.75
+		ring.add(p - half, p + half + Vector3.UP * 0.9)
+	var fast := ring.lifts(N, func(x: float) -> Array: return [0.001 * pow(10000.0, x), 0.0, 40.0])
+	var slow := ring.lifts(N, func(x: float) -> Array: return [0.5 * pow(4.0, x), 0.0, 40.0])
+	var there := func(from: float, by: float, off: float) -> int: return roundi(log(off / from) / log(by) * (N - 1))
+	_ok(fast[there.call(0.001, 10000.0, 0.15)] < 0.5 and fast[there.call(0.001, 10000.0, 1.0)] > 8.0,
+		"past small things fast it is lifted for them alone (%.1f), and over the towers at them (%.1f)"
+			% [fast[there.call(0.001, 10000.0, 0.15)], fast[there.call(0.001, 10000.0, 1.0)]])
+	_ok(slow[there.call(0.5, 4.0, 0.75)] > 8.0, "CONTROL: slowly, it is risen before it is there (%.1f)"
+		% slow[there.call(0.5, 4.0, 0.75)])
+	# (a house four meters long and a tenth deep, its near side half a meter behind the place)
+	var house := ClearWay.new(Vector3.ZERO, 0.1, 10.0, 40.0)
+	house.add(Vector3(-2.0, 0.0, -0.6), Vector3(2.0, 1.0, -0.5))
+	_ok(house.steep_at(0.6, 0.0, 40.0) == 40.0 and house.steep_at(0.6, PI, 40.0) > 50.0,
+		"a long house is not in the way before it, CONTROL: on its own side it is")
+	var hung := ClearWay.new(Vector3.ZERO, 1.0, 1.0, 40.0)
+	hung.add(at + Vector3.UP * 0.9 - Vector3.ONE * 0.01, at + Vector3.UP * 0.9 + Vector3.ONE * 0.01)
+	var speck := _most(hung.lifts(N, way))
+	hung.add(at + Vector3.UP * 0.9 - Vector3.ONE * 0.1, at + Vector3.UP * 0.9 + Vector3.ONE * 0.1)
+	_ok(speck == 0.0 and _most(hung.lifts(N, way)) > 5.0, "a speck in the air lifts nothing, CONTROL: a thing of some size does")
 	var held := ClearWay.new(Vector3.ZERO, 1.0, 1.0, 40.0)
 	held.add(Vector3(-0.3, 0.0, -0.3), Vector3(0.3, 2.0, 0.3))
 	_ok(_most(held.lifts(N, way)) == 0.0, "what the place stands in is what is looked at")

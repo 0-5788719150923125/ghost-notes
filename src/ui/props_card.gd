@@ -148,7 +148,13 @@ func show_entry(entry: String) -> bool:
 ## what tells a change in them ([member _looks]).
 func _look(sec: PropSection) -> void:
 	var said := {}
+	var t0 := Time.get_ticks_usec()
+	# (its rows ask the same things of each other's: once a look)
+	var glance := Glance.new()
+	glance.open()
 	var rows: Array = sec.rows()
+	glance.close()
+	_timed(sec, (Time.get_ticks_usec() - t0) / 1000)
 	if things != null:
 		rows = _with_facets(sec, rows)
 	if PropRefining.any():
@@ -158,6 +164,21 @@ func _look(sec: PropSection) -> void:
 	var all := sec.refines_all()
 	_looks[sec.get_instance_id()] = {"drawn": [sec, groups, rows, adds, all],
 		"sign": hash([_signature(groups, rows, adds), String(all.get("what", "")), String(all.get("tip", ""))]), "said": said}
+
+
+## The most a section's rows may take (ms): they are asked again about once a second, on the app's thread, for as long as the
+## card stands. What they are read from is held ([method Files.held]), never read again.
+const ROWS_MS := 30
+static var _slow := {}            # a section's script -> how many looks running its rows took longer
+
+
+# Section `sec` whose rows took `ms`, said in the log where they are slow three looks running: a hitch a person feels for as long
+# as the card stands, where a first look that reads what is then held is none.
+func _timed(sec: PropSection, ms: int) -> void:
+	var who := (sec.get_script() as Script).resource_path.get_file().get_basename()
+	_slow[who] = int(_slow.get(who, 0)) + 1 if ms >= ROWS_MS else 0
+	if _slow[who] == 3:
+		print("ghost: slow card - the rows of %s take %d ms each time, asked about once a second" % [who, ms])
 
 
 ## The card as its sections [param secs] were last looked at (one not looked at yet, now): shown with rows and hidden without,

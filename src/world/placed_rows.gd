@@ -122,10 +122,52 @@ func file() -> Dictionary:
 	return file_in(dir())
 
 
-## The `distributions.json` of the episode in folder [param at], {} for none.
+## The `distributions.json` of the episode in folder [param at], {} for none. A CARD'S QUESTION, ON THE APP'S THREAD: a great
+## place's laws take a second or two to read, so one not held yet is read on a worker, and until it is there this answers what was
+## read of it last ({} at first) - whoever shows it asks again as it looks again. A test and a render wait for it.
 static func file_in(at: String) -> Dictionary:
-	var d: Variant = Files.held(at.path_join(FILE), _parsed) if not at.is_empty() else null
-	return d if d is Dictionary else {}
+	var path := at.path_join(FILE)
+	if at.is_empty() or not FileAccess.file_exists(path):
+		return {}
+	# (not taken the moment it is parsed: its worker goes on to what its cards list)
+	if ShowFeed.render_waits() and not reads_aside_in_tests or not _reading.has(at) and Files.is_held(path, _parsed):
+		var d: Variant = Files.held(path, _parsed)
+		return _keep(at, d if d is Dictionary else {})
+	if not _reading.has(at):
+		_reading[at] = true
+		_read_aside(at)
+	return _last.get(at, {})
+
+
+static var reads_aside_in_tests := false
+static var _reading := {}         # the folders whose place a worker is reading
+static var _last := {}            # folder -> what was last read of its place
+const LAST_MOST := 8
+
+
+static func _read_aside(at: String) -> void:
+	var d: Variant = await Workers.away(_read_whole.bind(at.path_join(FILE)), "a place read for its cards")
+	_reading.erase(at)
+	_keep(at, d if d is Dictionary else {})
+
+
+# A worker's: the place, and the everyday things it copies made ready for the card that lists them.
+static func _read_whole(path: String) -> Variant:
+	var d: Variant = Files.held(path, _parsed)
+	if d is Dictionary:
+		var common := PropMakes.common()
+		for row: Dictionary in Distribution.rows_of(d):
+			for m: Dictionary in row["members"]:
+				if common.has(String(m["thing"])):
+					PropMakes.shipped_written(String(m["thing"]))
+	return d
+
+
+static func _keep(at: String, d: Dictionary) -> Dictionary:
+	if not _last.has(at) and _last.size() >= LAST_MOST:
+		_last.clear()
+	_last[at] = d
+	return d
 
 
 static func _parsed(path: String) -> Variant:

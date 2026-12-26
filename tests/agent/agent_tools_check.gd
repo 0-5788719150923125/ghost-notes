@@ -375,7 +375,8 @@ func _send(raw: PackedByteArray, parts := 1) -> Dictionary:
 			c.poll()
 			if i < parts - 1 and c.get_available_bytes() > 0:
 				early = true
-	while Time.get_ticks_msec() - t0 < 5000:
+	# (over at the server's last word: the limit is for a reply that never comes, not for a busy machine)
+	while Time.get_ticks_msec() - t0 < 60000:
 		AgentTools.poll()
 		c.poll()
 		if c.get_status() != StreamPeerTCP.STATUS_CONNECTED:

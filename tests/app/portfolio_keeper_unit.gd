@@ -8,6 +8,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - A picture that says what it is of is due until it was taken, and again as its episode has changed and rests, or some hours on
 ##   where the app alone did (controls: one with nothing changed is not, nor one whose app changed just now, nor one that says
 ##   nothing of what it is of).
+## - None is taken until the app has gone untouched a good while (control: touched since, it waits).
 ## - Another picture takes the place of the one there, with its numbers, what is said of it standing; one the same to the eye
 ##   leaves the file as it was, and a black one is refused.
 
@@ -49,6 +50,9 @@ func _init() -> void:
 		"another picture takes its place, what is said of it standing (%s)" % said)
 	_ok(FileAccess.get_file_as_string(paper).contains("a_paper/001_place.webp"), "the paper shows it")
 	_ok(PortfolioKeeper.due_in(papers, work).is_empty(), "CONTROL: nothing changed, nothing due")
+	var while_ms := int(PortfolioKeeper.QUIET_S * 1000.0)
+	_ok(PortfolioKeeper.quiet(5000, 5000 + while_ms) and not PortfolioKeeper.quiet(6000, 5000 + while_ms),
+		"left alone long enough, CONTROL: touched since, not yet")
 	# what the app loaded for it changed, its episode as it was
 	var of := folder.path_join("made_of.json")
 	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(of))

@@ -191,8 +191,9 @@ of streets is graded too, and stops being cut where the land is steeper than a s
   (`PhoneGhost`): how rare, how dim through a card, and how he runs on a real device.
 - Seven places drawn by hand, each in its own light: Arcadia Bay's way in from the country and its coast, Arkham, Savannah Cabanas,
   Panopticon, Innerstanding, Vitamin R, Tre of Life, and U-TOE-PIA with nobody speaking.
-- U-TOE-PIA's one spiral out: its pace, how soon it leaves the microscopic, whether where it ends is far enough, how many germs, mites and
-  beetles, the larger cheeses on the next blocks, the neon's stutter and how far its pink reaches, the night against the cheese's yellow. Substrate's small parts and The Fold's kelp, jellies and walkers, each drawn in its thing's proportions.
+- U-TOE-PIA's one spiral out: its pace, how soon it leaves the microscopic, whether where it ends is far enough, how rich a thing
+  is at each size it is passed at, OPEN on the shop's door and its O that all but never lights, whether the beetles, mites and
+  flies move as such things do and are few enough, the fine motes near the ground, the night against the cheese's yellow. Substrate's small parts and The Fold's kelp, jellies and walkers, each drawn in its thing's proportions.
 - The ways: how large the squares are (a `grown` city's `squares`), how deep a road is cut before it has a tunnel (`Grades.CUT`), the
   portals' look, how low a bridge over shallow water sits.
 - The suns down a ribbon's coil (`world.ribbon.suns`, [AxisSuns]): their size, their color, how far apart, how brightly they light the ground.

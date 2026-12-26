@@ -261,7 +261,7 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 		g.add(w.at + "shade", _by_code(["shade", FarShade.PX]), all, func(v: Dictionary) -> Dictionary:
 			return FarShade.of(v[w.at + "land"]["land"], _placed(v, w.at + "row:", w.rows)))
 		out.append(w.at + "shade")
-	g.add(w.at + "seen", _by_code(["seen", world, w.tiles, DistributedPart.look_of(w.file)]), all, _seen.bind(w))
+	g.add(w.at + "seen", _by_code(["seen", "stands", world, w.tiles, DistributedPart.look_of(w.file)]), all, _seen.bind(w))
 	return out
 
 
@@ -678,7 +678,8 @@ static func _seen(v: Dictionary, w: World) -> Dictionary:
 		framed = AABB(Vector3(look.position.x, framed.position.y, look.position.y),
 			Vector3(look.size.x, framed.size.y, look.size.y))
 	var streets := DistributedPart.streets_of(placed, framed.position.y, land)
-	var out := {"counts": counts, "problems": problems, "box": box, "framed": framed, "lanes": streets, "streets": streets,
+	var out := {"counts": counts, "stands": DistributedPart.stands_of(placed), "problems": problems, "box": box, "framed": framed,
+		"lanes": streets, "streets": streets,
 		"lifts": DistributedPart.lifts_of(w.file, placed, land),
 		"glow": DistributedPart.glow_of(placed, framed) if ribbon == null else {},
 		"skyline": Skyline.of(lows, highs, framed, framed.position.y) if ribbon == null else Skyline.along(ribbon, framed.size.y)}
@@ -742,10 +743,12 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 		"sun_air": DistributedPart.sun_air_of(w.file, w.seed),
 			"scale": TrueLengths.scale_of(w.file),
 		"fireworks": DistributedPart.said_of(w.file, "fireworks"), "city_lights": DistributedPart.said_of(w.file, "city_lights"),
-			"air": AirField.under(AirField.elements_of(w.file, w.seed), w.sky),
+			"air": AirField.elements_of(w.file, w.seed),
 			"glow": seen["glow"], "skyline": seen["skyline"],
 		# (`lanes` the streets as they are worked, on level ground)
 		"streets": seen["streets"], "lanes": seen["lanes"], "lifts": seen["lifts"]}
+	# (where every row's copies stand: what lives on the ground goes round them, [GroundLife])
+	out["placed"] = seen["stands"]
 	if ribbon != null:
 		out["ribbon"] = ribbon
 		out["reach"] = maxf((out["box"] as AABB).size.length(), 1.0)

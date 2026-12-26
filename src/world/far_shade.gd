@@ -5,8 +5,8 @@ class_name FarShade
 ## seen from over its roofs goes on for many times that: past their end everything would stand in full light at once, along a
 ## line. So how high everything stands is kept as one picture from above ([method of]: the land with what is built and grown on
 ## it), and every material of the scene looks along the way to the sun through it ([ShowState], shaders/show_state.gdshaderinc
-## `far_shade`), more and more of it from half the maps' reach out, the sooner or later by patches, so neither begins nor ends on
-## a line.
+## `far_shade`), more and more of it from half the maps' reach out ([SunReach]), the sooner or later by patches, so neither begins
+## nor ends on a line.
 ##
 ##   var told := FarShade.of(land, placed)        # a worker's; {} with no land
 ##   FarShade.tell(mat, FarShade.picture(told))
@@ -20,8 +20,6 @@ const PX := 2048
 const LEAST := 1.2
 ## How far over the land a thing's foot may be and still stand on it (cm).
 const STANDS := 12.0
-## The share of their reach at which a light's maps begin to fade where this takes over.
-const FADES := 0.45
 
 
 ## `{heights, px, rect}`: how high (m) everything [param placed] stood on [param land] is, [constant PX] pixels along a side over
@@ -76,17 +74,3 @@ static func tell(mat: ShaderMaterial, shown: Dictionary) -> void:
 	if not shown.is_empty():
 		mat.set_shader_parameter("stands_map", shown["map"])
 		mat.set_shader_parameter("stands_rect", shown["rect"])
-
-
-## Light [param key]'s shadows drawn through the whole depth of what casts them, where a great piece of land hangs over the place:
-## an engine's light keeps the near of it flat against its map's front ("pancaked"), and a thing that size comes and goes whole
-## from the shade as the camera turns.
-static func hung_over(key: DirectionalLight3D) -> void:
-	key.directional_shadow_pancake_size = 0.0
-
-
-## Light [param key]'s own shadows fading from [constant FADES] of their reach out, each of its maps blended into the next; not
-## [param on], as an engine's light has them.
-static func hand_over(key: DirectionalLight3D, on := true) -> void:
-	key.directional_shadow_fade_start = FADES if on else 0.8
-	key.directional_shadow_blend_splits = on

@@ -24,6 +24,9 @@ var moves: SetMoves
 var seen: SetSeen
 var _folder := ""                # the note's, where the whole set's Refine conversation is kept
 var _adding := {}                # role -> the Dex's shelf of its makes its add button opens ([method adds])
+var _used := {}                  # the everyday things its place copies ([method shipped_in]), as last looked up...
+var _used_in := {}               # ...of which place
+var _used_with := 0              # ...beside which makes
 var _places_due := {}            # a thing asked for with a place -> the place, kept once a make plays it
 
 
@@ -94,7 +97,13 @@ func rows() -> Array:
 ## An entry for each everyday thing ([method PropMakes.common]) the rows of [param file] copy, saying which: looked at in 3D like
 ## any other, its rows tuned on the cards they are on ([PlacedRows]).
 func shipped_rows(file: Dictionary) -> Array:
-	var used := shipped_in(file, make_of_all())
+	# (a place is one object until its file changes: what it copies is looked up once)
+	var played := hash(makes.makes.keys())
+	if not Files.same_held(file, _used_in) or played != _used_with:
+		_used_in = file
+		_used_with = played
+		_used = shipped_in(file, makes.makes)
+	var used := _used
 	var out: Array = []
 	for thing: String in used:
 		var sp := _shipped(thing)
@@ -131,7 +140,7 @@ static func shipped_in(file: Dictionary, played: Dictionary) -> Dictionary:
 
 
 func _shipped(thing: String) -> Array:
-	return made_once(SHIPPED + thing, func() -> Array: return PropMakes.written(PropMakes.spec("member", {"shipped": thing}, 1)))
+	return PropMakes.shipped_written(thing)
 
 
 func prop_of(key: String) -> Dictionary:

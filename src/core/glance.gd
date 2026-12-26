@@ -28,6 +28,11 @@ func close() -> void:
 		_now = null
 
 
+## Whether one is open to whoever asks: never to a worker.
+static func is_open() -> bool:
+	return _now != null and OS.get_thread_caller_id() == OS.get_main_thread_id()
+
+
 ## What [param make] answers for [param of] (what it is of and what is asked of it, told apart by value): as the open look found
 ## it, else asked now.
 static func once(of: Array, make: Callable) -> Variant:

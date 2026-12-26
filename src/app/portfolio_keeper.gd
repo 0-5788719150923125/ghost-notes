@@ -6,7 +6,9 @@ class_name PortfolioKeeper
 ## has changed - its episode, its note, or any script, shader or row it loaded.
 ##
 ## ALONG WITH THE DOCS: looked at [constant FIRST_S] seconds into a launch and every [constant EVERY_S] after, one picture at a
-## time, giving way to everything else ([Background], [CardShare]), and only with memory for a second Ghost Notes. One whose
+## time, giving way to everything else ([Background], [CardShare]), and only with memory for a second Ghost Notes. NEVER WHILE
+## SOMEBODY IS AT THE APP: a whole second show is built and drawn for one, on the same processor and card, so none is begun until
+## the app has gone untouched for [constant QUIET_S], and one under way is stopped as it is touched ([method _input]). One whose
 ## episode changed is taken at that look, once nobody has written in it for [constant EVERY_S]; one whose app or note alone did,
 ## which is most launches while the app is worked on, once [constant APP_S] have passed since it was. One cut short by the app
 ## closing goes on at the next look from what it had built ([member KeptStages.at_once]).
@@ -30,6 +32,7 @@ const SAID := "said.json"
 const FIRST_S := 60.0
 const EVERY_S := 600.0
 const APP_S := 21600
+const QUIET_S := 600.0
 ## The longest one is waited for (the taker gives up before that by itself).
 const GIVEN_MS := 1500000
 const WORK := "dist/portfolio"
@@ -43,6 +46,7 @@ const UNSEEN := ["audit.json", "audit_of.json", "steps.json", "youtube_tags.json
 
 var _now := false
 var _timer: Timer
+var _touched := Time.get_ticks_msec()          # when a hand was last at the app (its launch is one)
 
 
 static func skip_reason() -> String:
@@ -76,15 +80,31 @@ func _ready() -> void:
 	_timer.start(FIRST_S)
 
 
+func _input(_event: InputEvent) -> void:
+	_touched = Time.get_ticks_msec()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_touched = Time.get_ticks_msec()
+
+
+## Whether nobody has been at the app for long enough, last touched at [param touched] of [param now] (ms).
+static func quiet(touched: int, now: int) -> bool:
+	return now - touched >= int(QUIET_S * 1000.0)
+
+
 # Every picture whose show has moved taken again, one after another.
 func _look() -> void:
+	if not _now and not quiet(_touched, Time.get_ticks_msec()):
+		return
 	var papers := Boot.checkout().path_join(Portfolio.PAPERS.trim_prefix("res://"))
 	var work := Boot.checkout().path_join(WORK)
 	var due: Array = await Workers.away(func() -> Array: return due_in(papers, work, _now), "the papers' pictures looked over", [])
 	for d: Dictionary in due:
 		if not is_inside_tree() or Subprocess.closing():
 			return
-		if not await _has_room():
+		if not await _has_room() or not _now and not quiet(_touched, Time.get_ticks_msec()):
 			return
 		await _take(d)
 
@@ -205,6 +225,10 @@ func _take(d: Dictionary) -> void:
 	while Subprocess.alive(pid):
 		await get_tree().create_timer(1.0).timeout
 		if Subprocess.closing():
+			return
+		if not _now and not quiet(_touched, Time.get_ticks_msec()):
+			Subprocess.stop(pid)
+			print("ghost stills: %s waits: somebody is at the app" % piece["title"])
 			return
 		# (one that came up with nothing that could end it: a script of the tree half written)
 		if Time.get_ticks_msec() > until:

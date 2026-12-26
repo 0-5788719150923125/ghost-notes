@@ -164,8 +164,7 @@ func designed(role: String) -> bool:
 
 
 func _designed(role: String) -> bool:
-	var c := make_of(role)
-	return not PropMakes.spec(PropMakes.role_of_key(role), c, 1).is_empty()
+	return PropMakes.plays(PropMakes.role_of_key(role), DataPath.record(makes.get(role)))
 
 
 ## The set's things, by key: one on the set only once someone describes it (its set row's `asked`) only once a make plays it or

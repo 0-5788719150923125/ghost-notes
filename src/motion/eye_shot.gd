@@ -21,6 +21,8 @@ var up := Vector3.UP
 var roll := 0.0
 ## The light it carries with it ([Passes]' `lamp`), its color times how bright: black, none.
 var lamp := Color.BLACK
+## Whether its whole way was led round what stands ahead of time ([Passes]' `spiral`): nothing puts it aside as it goes.
+var cleared := false
 ## Where its camera would be were the ground it goes over level, for a shot over a [Ribbon] (a Transform3D; null: it is where it
 ## is).
 var level: Variant = null

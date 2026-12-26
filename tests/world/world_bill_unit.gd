@@ -5,6 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - what is in the frame and within its range is counted, all its copies' triangles, by row; what is behind the eye, or handed
 ##   over by then, is not (control: turned to it, it is);
 ## - a shadow is counted apart, and wherever the eye looks;
+## - ...unless it looks down so close that what throws it is past what the sun's shadows reach for that shot;
 ## - the dearest moment of a show is the one told, its rows by share, the most first, and the same each time.
 
 
@@ -25,6 +26,8 @@ func _init() -> void:
 	_ok(back.triangles == 50 * 12, "control: turned round, what was behind (%d)" % back.triangles)
 	var near := bill.seen(_eye(Vector3(0.0, 0.0, -15.0), Vector3(0.0, 0.0, -30.0)), 9.0 / 16.0)
 	_ok(near.by.has("gone"), "control: nearer, what was too far off")
+	var down := bill.seen(_eye(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, -0.01)), 9.0 / 16.0)
+	_ok(down.shadows == 0, "looking down close, the shadow of what is far off is not drawn (%d)" % down.shadows)
 	var shots := ShownShots.new(PackedVector2Array([Vector2(0.0, 10.0)]), func(t: float) -> EyeShot:
 		return _eye(Vector3.ZERO, Vector3(0.0, 0.0, -1.0 if t > 5.0 else 1.0)), 9.0 / 16.0)
 	var worst := bill.worst(WorldBill.eyes(shots, 10.0), shots.aspect)

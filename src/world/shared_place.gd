@@ -63,6 +63,32 @@ static func whole(file: Variant, adds: Array, makes: Dictionary, seed: int, dir:
 	return {"file": _laid(under, file, said["without"]), "adds": adds, "makes": played, "seed": int(said["episode"])}
 
 
+## What the episode in the folder [param dir] is seen through (its number [param seed]), over the place it is set in, as [method
+## whole] has it, with none of its rows read: `{file: {seen}, seed}`, {} where it has no place. A card's question, asked again and
+## again: each file is held until it changes ([method Files.json]) and no law or length of it is turned.
+static func seen_in(dir: String, seed: int) -> Dictionary:
+	return _seen_of(Files.json(dir.path_join("distributions.json")), dir, seed) if not dir.is_empty() else {}
+
+
+static func _seen_of(file: Variant, dir: String, seed: int) -> Dictionary:
+	if not file is Dictionary:
+		return {}
+	var out := {"file": {"seen": DataPath.record((file as Dictionary).get("seen"))}, "seed": seed}
+	if not (file as Dictionary).get("set_in") is Dictionary:
+		return out
+	var said: Dictionary = Schema.filled((file as Dictionary)["set_in"], SCHEMA)
+	var there := dir if bool(said["drawn"]) else dir.get_base_dir().path_join(str(int(said["episode"])))
+	var base: Variant = Files.json(there.path_join(DRAWN if bool(said["drawn"]) else "distributions.json"))
+	# (a place that names itself, or one that names another in turn, is none: [method whole] refuses it)
+	if not base is Dictionary or not bool(said["drawn"]) and there == dir \
+			or bool(said["drawn"]) and DataPath.record((base as Dictionary).get("set_in")).get("drawn", false) == true:
+		return out
+	var under := _seen_of(base, there, seed if bool(said["drawn"]) else int(said["episode"]))
+	out["file"]["seen"] = DataPath.record(under["file"]["seen"]).merged(out["file"]["seen"], true)
+	out["seed"] = under["seed"]
+	return out
+
+
 # Episode `own`'s file over the place drawn for it, which may be set in another episode's itself.
 static func _drawn(own: Dictionary, said: Dictionary, dir: String, role: String) -> Dictionary:
 	var base: Variant = TrueLengths.read(dir.path_join(DRAWN))

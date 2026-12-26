@@ -45,6 +45,12 @@ func _fails_together() -> void:
 	CityLights.tell(root.get_child(0), row)
 	CityLights.tell(root.get_child(2), row)
 	CityLights.tell(root.get_child(3), {"key": "sign"})
+	var says := Vector4(0.5, 1.0, 9.0, 1.0)
+	var lit := range(3000).filter(func(i: int) -> bool: return CityLights.failing(i * 0.02, says, 7) > 0.0).size()
+	_ok(lit > 60 and lit < 750, "one all but gone is mostly dark and still catches (%d of 3000)" % lit)
+	says.w = 0.0
+	_ok(range(3000).filter(func(i: int) -> bool: return CityLights.failing(i * 0.02, says, 7) > 0.0).size() > 1800,
+		"CONTROL: one only failing is mostly lit")
 	var lights := CityLights.new()
 	lights.laid(root, [], 5)
 	lights.lit({}, {"tube": 2.0})

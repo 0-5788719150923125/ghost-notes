@@ -1,0 +1,10 @@
+{
+	"line": "One tall ring of bent glass tube, leaning back a little: the O of a neon sign, a zero. 1.2 wide and 1.5 tall as made: set h. One row to a tube: `glow` lights it (3 neon), `flickers` makes it fail. Part, made nearly white: glass.",
+	"materials": {"glass": {"kind": "painted", "color": "#f4f0f2", "polish": 0.7}}, "name": "a neon ring",
+	"thing": {"name": "neon ring",
+		"parts": [
+			{"shape": "tube", "material": "glass", "name": "glass",
+				"path": [[0.47, 1.336, -0.135], [0.407, 1.644, -0.272], [0.235, 1.87, -0.373], [0.0, 1.952, -0.409],
+					[-0.235, 1.87, -0.373], [-0.407, 1.644, -0.272], [-0.47, 1.336, -0.135], [-0.407, 1.027, 0.002],
+					[-0.235, 0.802, 0.103], [-0.0, 0.719, 0.14], [0.235, 0.802, 0.103], [0.407, 1.027, 0.002],
+					[0.47, 1.336, -0.135]], "radius": 0.15, "smooth": true, "sides": 8}]}, "unit": 0.0015}

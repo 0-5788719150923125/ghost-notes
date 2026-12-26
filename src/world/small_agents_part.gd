@@ -78,6 +78,11 @@ var _grounded: Array[Grounded] = []
 var _put: Array[MultiMeshInstance3D] = []
 var _ground: GroundLife.Ground = null
 var _ground_on := NOTHING
+# ...the shots their ways were walked for, the walks being made, a worker to each kind, and what they are made into: [creatures,
+# ways] each
+var _ground_for := []
+var _walking: Array[int] = []
+var _walked: Array = []
 var _stands := Callable()
 var _moved := Callable()          # how what stands moves over the show ([WorldMoves]): its agents move with it
 const NOTHING := {}
@@ -374,9 +379,11 @@ func _let_go() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		Workers.release(_task)
+		_let_walk()
 
 
-## Those that live on the ground, put about what stands as a world comes to stand, and told the clock.
+## Those that live on the ground, put about what stands as a world comes to stand and its shots are known - their ways walked
+## first on a worker, where they are few enough ([method GroundLife.trip]) - and told the clock.
 func _on_ground() -> void:
 	if _grounded.is_empty():
 		return
@@ -387,13 +394,67 @@ func _on_ground() -> void:
 		_ground = GroundLife.ground_of(stands) if not stands.is_empty() else null
 		if _ground != null:
 			_root.add_child(_ground.holds)
-			for a in _grounded:
-				for node in GroundLife.put(_ground, a.body, a.values, a.proportions):
-					node.name = a.name
-					_put.append(node)
+	if _ground != null and _walking.is_empty():
+		var shots := _shots.call() as ShownShots if _shots.is_valid() else null
+		var length := format.feed.whole_length() if format.feed != null else 0.0
+		if _ground_for.is_empty() or not is_same(_ground_for[0], shots) or _ground_for[1] != length:
+			_ground_for = [shots, length]
+			_walk(stands, shots, length)
+	if not _walking.is_empty() and _walking.all(WorkerThreadPool.is_task_completed):
+		for task in _walking:
+			WorkerThreadPool.wait_for_task_completion(task)
+		_walking.clear()
+		_put_walked()
 	var t := format.whole_now()
 	for node in _put:
 		(node.material_override as ShaderMaterial).set_shader_parameter(&"clock", t)
+
+
+# Everyone of the ground on their way: those walked ahead on a worker, in place once it is done.
+func _walk(stands: Dictionary, shots: ShownShots, length: float) -> void:
+	var trips: Array = []
+	for a in _grounded:
+		trips.append([a, GroundLife.trip(stands, a.body, a.values, shots, length), null])
+	_walked = trips
+	# (each kind by itself, side by side)
+	for row: Array in trips:
+		if row[1] == null:
+			continue
+		var trip := row[1] as GroundLife.Trip
+		var who := (row[0] as Grounded).name
+		_walking.append(WorkerThreadPool.add_task(func() -> void:
+			var began := Time.get_ticks_msec()
+			row[2] = trip.walked()
+			if row[2] != null:
+				print("ghost: walked over the ground: %s, %d for %.0f s, in %.1f s"
+					% [who, trip.ask.many, trip.ask.to - trip.ask.from,
+					(Time.get_ticks_msec() - began) * 0.001]), false, "the ground's creatures walked"))
+	if ShowFeed.render_waits() or not format.is_inside_tree() or _walking.is_empty():
+		for task in _walking:
+			Workers.wait(task)
+		_walking.clear()
+		_put_walked()
+
+
+func _let_walk() -> void:
+	for task in _walking:
+		Workers.release(task)
+	_walking.clear()
+
+
+func _put_walked() -> void:
+	for node in _put:
+		node.queue_free()
+	_put.clear()
+	for row: Array in _walked:
+		var a := row[0] as Grounded
+		# (one nobody ever sees is not there)
+		if row[1] != null and row[2] == null:
+			continue
+		for node in GroundLife.put(_ground, a.body, a.values, a.proportions, row[2] as Foraging.Ways):
+			node.name = a.name
+			_put.append(node)
+	_walked = []
 
 
 ## What is drawn of them let go, to be put about again.
@@ -403,6 +464,9 @@ func _unground() -> void:
 	_put.clear()
 	_ground = null
 	_ground_on = NOTHING
+	_ground_for = []
+	_let_walk()
+	_walked = []
 
 
 ## An agent's material [param mat] told where it is and how it goes this frame.

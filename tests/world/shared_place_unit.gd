@@ -8,11 +8,29 @@ extends "res://tests/unit_ok_case.gd"
 ## - of its world and what it is seen in, what is said here replaces the other's and the rest stays; its colors' sets are both's;
 ## - the producer and the distributor are asked with that place in their words, nothing left unfilled;
 ## - a distributor is told the place only where the direction says it is set in it (control: one that only names it is not);
+## - what it is seen through is answered alone, the same as the whole place has it, for one set in another's, one drawn and one of
+##   its own, and asked again it is the very same reading (control: a place with no file has none);
 ## - one set in an episode with no place says so, and one set nowhere is as it was written (control).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=shared_place_unit`)
 
 const HOME := "user://shared_place_unit"
+
+
+func _seen_alone(home: String, there: String, here: String, file: Dictionary) -> void:
+	_write(here.path_join("distributions.json"), file)
+	var drawn := home.path_join("56")
+	DirAccess.make_dir_recursive_absolute(drawn)
+	_write(drawn.path_join("distributions.json"), {"set_in": {"drawn": true}, "distributions": [], "seen": {"sky": "night"}})
+	_write(drawn.path_join(SharedPlace.DRAWN),
+		{"distributions": [_row("towers", "barrel")], "seen": {"air": "air_clear", "sky": "dawn"}})
+	for dir: String in [there, here, drawn]:
+		var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("distributions.json")))
+		var all := SharedPlace.whole(said, [], {}, 7, dir)
+		var alone := SharedPlace.seen_in(dir, 7)
+		_ok(alone["file"]["seen"] == (all["file"] as Dictionary)["seen"] and alone["seed"] == all["seed"],
+			"what %s is seen through, alone: %s" % [dir.get_file(), alone])
+	_ok(SharedPlace.seen_in(home.path_join("99"), 7).is_empty(), "CONTROL: no place, nothing seen")
 
 
 func _init() -> void:
@@ -36,6 +54,7 @@ func _init() -> void:
 		"colors": {"sets": {"brass": {"colors": ["#aa8844"]}}}, "world": {"tiles": 0}, "seen": {"sky": "night"}}
 	var mine := {"member": {"shipped": "vase"}}
 	var got := SharedPlace.whole(file, [], mine, 34, here)
+	_seen_alone(home, there, here, file)
 	var rows: Array = (got["file"] as Dictionary)["distributions"]
 	_ok(rows.map(func(r: Dictionary) -> String: return r["key"]) == ["towers", "trees", "lamps"], "its rows are under this one's")
 	_ok((got["file"]["routines"] as Array).size() == 1 and String(got["file"]["routines"][0]["of"]) == "towers",

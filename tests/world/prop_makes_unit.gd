@@ -55,6 +55,14 @@ func _init() -> void:
 		and str(PropMakes.spec("mug", makes["mug"], 1)) == str(as_mug),
 		"a draft plays every key its prop plays, the control another's none, and nothing is kept of it (%s)" % str(told))
 	_ok(PropMakes.spec("no such role", {}, 1).is_empty(), "a role no row has plays nothing")
+	var asked: Array = [["mug", {"kept": kept}], ["terminal", {"kept": kept}], ["mug", {}], ["mug", {"kept": "nothing kept so"}],
+		["legal_pad", {}], ["member", {}], ["member", {"shipped": "barrel"}], ["member", {"shipped": "no such thing"}],
+		["desk_thing", drafted["desk_thing"]], ["no such role", {}]]
+	var answers := asked.map(func(a: Array) -> bool: return PropMakes.plays(a[0], a[1]))
+	_ok(answers == asked.map(func(a: Array) -> bool: return not PropMakes.spec(a[0], a[1], 1).is_empty())
+		and answers.has(true) and answers.has(false), "whether a make is there is said as its spec has it (%s)" % str(answers))
+	_ok(PropMakes.now_key({"shipped": "barrel"}) != PropMakes.now_key({"shipped": "crate"}),
+		"two everyday things are never held as one")
 	var pad: Dictionary = PropMakes.own_of("legal_pad")["thing"]
 	var torn: Dictionary = pad.duplicate(true)
 	torn["parts"] = (torn["parts"] as Array).filter(func(p: Dictionary) -> bool: return String(p.get("name", "")) != "sheet 10")

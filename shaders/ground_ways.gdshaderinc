@@ -2,7 +2,7 @@
 // its own or none, the same one whenever it is come back to; one too far off is drawn as nothing. One keeps to a ring round its
 // home, on the ground it `keeps` to: off the lanes, in which case no lane, water, wall or steep ground is in its ring, so no way it
 // goes crosses one; along a lane, every place it goes drawn to the lane's edge; or any. It moves in bursts: it turns, darts to
-// another place, stops, and darts again. A home may have two, who now and then come to one place together (`meets`). All of it
+// another place by a way that bows, stops, and darts again. A home may have two, who now and then come to one place together (`meets`). All of it
 // comes of the cell's number and the clock. Include it after land_here.gdshaderinc. Places in cm, times in seconds.
 uniform float clock = 0.0;
 uniform float step_cm = 6.0;
@@ -23,6 +23,12 @@ const float TAKES = 0.6;              // how long it is going to ground (s)
 const float LEAST_RING = 0.5;         // cm, and never more than a share of its cell
 const float IN_LANE = 0.15;           // how far inside its edge one on a lane goes (cm)
 const float LANE_RING = 5.0;          // how far along a lane one goes from its home, at most (cm)
+
+// How much of one is left `far` off (1 where its kind is seen no more), `own` its number: it dwindles over most of the way there,
+// so none is ever seen to go.
+float gone_far(float far, float own) {
+	return 1.0 - smoothstep(0.34 + own * 0.12, 0.84 + own * 0.12, far);
+}
 
 struct Home {
 	vec2 at;
@@ -177,15 +183,18 @@ Going going(ivec2 c, Home h, int who) {
 	float takes = far_off / pace;
 	float t = clamp((f - turning) / takes, 0.0, 1.0);
 	float eased = mix(t, smoothstep(0.0, 1.0, t), 0.6);
-	g.at = about(h, mix(a, b, eased));
+	// (its way bows to one side or the other, and it faces along it)
+	float bow = keeps == 1 || meeting(c, g.k + 1) || meeting(c, g.k) ? 0.0 : (pick(c, g.k, 0) - 0.5) * 0.9;
+	float bow_was = keeps == 1 || meeting(c, g.k) || meeting(c, g.k - 1) ? 0.0 : (pick(c, g.k - 1, 0) - 0.5) * 0.9;
+	g.at = about(h, mix(a, b, eased) + vec2(b.y - a.y, a.x - b.x) * bow * eased * (1.0 - eased));
 	g.gone = eased * far_off;
 	g.run = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.88, 1.0, t));
 	g.stopped = smoothstep(0.0, 0.25, f - turning - takes) * smoothstep(0.0, 0.2, every - f);
 	g.met = meeting(c, g.k + 1) ? g.stopped : 0.0;
 	vec2 d0 = a - was;
 	vec2 d1 = b - a;
-	float from = atan(d0.x, d0.y);
-	float turn = mod(atan(d1.x, d1.y) - from + 9.424778, 6.2831853) - 3.14159265;
+	float from = atan(d0.x, d0.y) - atan(bow_was);
+	float turn = mod(atan(d1.x, d1.y) + atan(bow * (1.0 - 2.0 * eased)) - from + 9.424778, 6.2831853) - 3.14159265;
 	g.yaw = from + turn * smoothstep(0.0, turning, f);
 	return g;
 }

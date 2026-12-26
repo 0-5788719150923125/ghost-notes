@@ -295,7 +295,9 @@ WHAT A ROW'S COPIES DO BESIDE, each a record on the row itself, left out by ever
 {{#each flicker_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
-`wanders`, for specks that drift in the air about their place - spores, dust, embers. NOTHING ALIVE: what crawls, flies or swims is a
+`wanders`, for a few specks that drift about one thing of the place - embers over a fire, dust at a mill's door. What hangs in the air
+everywhere - spores, dust, motes - is the air's own (`dust` in `seen`'s `air`, below), never a row: only there can a person turn it down.
+NOTHING ALIVE: what crawls, flies or swims is a
 creature of the plan's, flown by itself, and has no row here:
 {{#each wander_fields}}
 - `{{name}}`: {{what}}

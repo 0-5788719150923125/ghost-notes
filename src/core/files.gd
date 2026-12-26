@@ -39,6 +39,7 @@ const HELD_FRESH_S := 2.0
 const HELD_MOST := 512
 static var _held := {}           # "path|reader" -> [modified time, size, writes, what the reader answered]
 static var _writes := {}         # absolute path -> how many times this process has written it
+static var _written := 0         # ...and any file at all
 static var _held_lock := Mutex.new()
 
 
@@ -60,8 +61,15 @@ static func same_held(a: Dictionary, b: Dictionary) -> bool:
 
 ## What [param read] (`(path) -> Variant`, a named function: its name keys what is held) answers for the file at [param path],
 ## read once and held until the file changes ([constant HELD_FRESH_S]); read every time where the file is missing. What is held is
-## SHARED: a caller that would change it duplicates it first.
+## SHARED: a caller that would change it duplicates it first. While a look is open ([Glance]) the disk is asked once of each file,
+## and again after any write of this process.
 static func held(path: String, read: Callable) -> Variant:
+	if not Glance.is_open():
+		return _held_now(path, read)
+	return Glance.once([&"held", path, read.get_object_id(), read.get_method(), _written], _held_now.bind(path, read))
+
+
+static func _held_now(path: String, read: Callable) -> Variant:
 	var full := ProjectSettings.globalize_path(path)
 	if path.is_empty() or not FileAccess.file_exists(full):
 		return read.call(path)
@@ -72,8 +80,7 @@ static func held(path: String, read: Callable) -> Variant:
 	var c: Array = _held.get(key, [])
 	var writes := int(_writes.get(full, 0))
 	_held_lock.unlock()
-	if c.size() == 4 and int(c[0]) == mt and int(c[1]) == size and int(c[2]) == writes \
-			and Time.get_unix_time_from_system() - float(mt) > HELD_FRESH_S:
+	if _stands(c, mt, size, writes):
 		return c[3]
 	var v: Variant = read.call(path)
 	_held_lock.lock()
@@ -82,6 +89,24 @@ static func held(path: String, read: Callable) -> Variant:
 	_held[key] = [mt, size, writes, v]
 	_held_lock.unlock()
 	return v
+
+
+static func _stands(c: Array, mt: int, size: int, writes: int) -> bool:
+	return c.size() == 4 and int(c[0]) == mt and int(c[1]) == size and int(c[2]) == writes \
+		and Time.get_unix_time_from_system() - float(mt) > HELD_FRESH_S
+
+
+## Whether [method held] would answer [param path] by [param read] with what it holds, reading nothing: for a long reading that is
+## then sent to a worker.
+static func is_held(path: String, read: Callable) -> bool:
+	var full := ProjectSettings.globalize_path(path)
+	if path.is_empty() or not FileAccess.file_exists(full):
+		return false
+	_held_lock.lock()
+	var c: Array = _held.get("%s|%d|%s" % [full, read.get_object_id(), read.get_method()], [])
+	var writes := int(_writes.get(full, 0))
+	_held_lock.unlock()
+	return _stands(c, FileAccess.get_modified_time(full), FileAccess.get_size(full), writes)
 
 
 ## What the JSON file at [param path] says, read once and held until it changes ([method held]): SHARED, never changed by who
@@ -134,6 +159,7 @@ static func made_writable() -> bool:
 static func _wrote(full: String) -> void:
 	_held_lock.lock()
 	_writes[full] = int(_writes.get(full, 0)) + 1
+	_written += 1
 	_held_lock.unlock()
 
 

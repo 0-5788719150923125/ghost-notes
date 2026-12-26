@@ -1,6 +1,6 @@
 // One of many copies of a prop seen from far off ([TieredProps]): its faces in the colors they were joined with (CUSTOM0, a face's
 // own light in the alpha, of LIT_MOST, below 0 where it is a window's), each tinted as the part it is of (UV.x: 0 the copy's tint, 1 to 4 those in its instance color), each copy's tint and light as prop_common.gdshaderinc reads them, with none of the near
-// shader's patterns. Its lit windows are their average over a face: too small to tell apart.
+// shader's patterns but the color that wanders over a thing (rich.gdshaderinc). Its lit windows are their average over a face: too small to tell apart.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
@@ -12,6 +12,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 #include "res://shaders/cloth_wind.gdshaderinc"
 #include "res://shaders/wanders.gdshaderinc"
 #include "res://shaders/foliage.gdshaderinc"
+#include "res://shaders/rich.gdshaderinc"
 
 const float LIT_MOST = 8.0;
 // How much of a wall its window panes cover (prop_common's copy_window_light), and their middling brightness
@@ -50,6 +51,7 @@ varying flat float spray_own;
 varying vec3 own_at;
 varying vec3 own_nrm;
 varying flat vec4 own;
+varying flat float own_n;
 
 void vertex() {
 	if (cloths > 0 && cloth_told()) {
@@ -77,6 +79,7 @@ void vertex() {
 		packed = UV.x < 1.5 ? COLOR.r : (UV.x < 2.5 ? COLOR.g : (UV.x < 3.5 ? COLOR.b : COLOR.a));
 	}
 	own = CUSTOM0;
+	own_n = INSTANCE_CUSTOM.z;
 	leaves = UV.y;
 	own_at = VERTEX;
 	own_nrm = NORMAL;
@@ -117,6 +120,9 @@ void fragment() {
 		discard;
 	}
 	vec3 c = pow(own.rgb, vec3(2.2));
+	if (leaves < 0.5) {
+		c = toned(c, own_at, normalize(own_nrm + vec3(0.0, 1e-6, 0.0)).y, own_n);
+	}
 	c *= 0.84 * tint;
 	if (leaves > 1.5) {
 		Leaf leaf = leaf_at(spray, spray_own, max(length(dFdx(spray)), length(dFdy(spray))));

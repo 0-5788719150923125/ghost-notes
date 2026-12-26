@@ -290,6 +290,14 @@ static func spec(role: String, choice: Dictionary, seed: int, told := {}) -> Dic
 
 
 
+## Whether role [param role] has a make for [param choice]: [method spec] is not empty, with nothing copied - asked of every
+## thing of a set at each look of its card.
+static func plays(role: String, choice: Dictionary) -> bool:
+	var e := _kept_of(choice) if not choice.has("shipped") else shipped(COMMON.path_join(String(choice["shipped"]) + PROP_FILE))
+	return not e.is_empty() and fits(role, e["thing"]) \
+		or (ROLES.get(role, {}) as Dictionary).has("own") and not own_of(role).is_empty()
+
+
 ## What kept choice [param choice] plays, only to be read: the draft it carries ([method drafting]), else the entry its name finds
 ## as held; {} for none.
 static func _kept_of(choice: Dictionary) -> Dictionary:
@@ -398,6 +406,25 @@ static func shipped(path: String, told := {}) -> Dictionary:
 	var e: Dictionary = (_owns[path] as Dictionary).duplicate(true)
 	_owns_lock.unlock()
 	return ThingLibrary.sanitized(PropTakes.written(e, told)) if e.has("takes") else e
+
+
+## Everyday thing [param thing] ([method common]) as a card shows it: [method written] of it, worked out once and only to be read.
+## Hashing one takes milliseconds and a place copies dozens: [method PlacedRows.file_in]'s worker has them ready before a card
+## asks. For any thread.
+static func shipped_written(thing: String) -> Array:
+	_owns_lock.lock()
+	var had: Array = _written.get(thing, [])
+	_owns_lock.unlock()
+	if not had.is_empty():
+		return had
+	var out := written(spec("member", {"shipped": thing}, 1))
+	_owns_lock.lock()
+	_written[thing] = out
+	_owns_lock.unlock()
+	return out
+
+
+static var _written := {}         # an everyday thing -> [hash, thing, materials]
 
 
 ## The prop in file [param path] told [param told] ([method shipped]), made safe to build ([method Props.build]): `{thing,
@@ -541,6 +568,8 @@ static func faces_of(parts: Array) -> PackedStringArray:
 ## [method ThingLibrary.held]), so what is worked out from it once ([method PropSection.made_once]) is worked out again only once
 ## that file changes - a version used, a refine kept - and never at every refresh.
 static func now_key(choice: Dictionary) -> String:
+	if choice.has("shipped"):
+		return "shipped:%s" % choice["shipped"]
 	if not choice.has("kept"):
 		return "own"
 	var name := String(choice["kept"])

@@ -30,7 +30,7 @@ var tolls: Tolls = null
 var _image: Image = null
 var _told := PackedFloat32Array()
 var _drift := 0.0
-var _reach := 0.0
+var _reach := 0.0                    # how far the sun's own shadows reach (m)
 
 
 static func of(sky: Dictionary, seed: int, water := 0.0) -> ShowState:
@@ -75,10 +75,36 @@ func under(sky: SkyLook) -> void:
 ## Sun [param key]'s own shadows reach as far as it says, and [FarShade] takes over past them; null: it has none to take over
 ## from.
 func cast_by(key: DirectionalLight3D) -> void:
-	_reach = key.directional_shadow_max_distance if key != null and key.shadow_enabled and not stands.is_empty() else 0.0
+	_reach = 0.0
+	if key != null and key.shadow_enabled and not stands.is_empty():
+		# (as its row has it, kept with it: a shot may have drawn it in, [method cast_within])
+		if not key.has_meta(&"as_said"):
+			key.set_meta(&"as_said", {"reach": key.directional_shadow_max_distance, "bias": key.shadow_bias,
+				"deep": key.directional_shadow_pancake_size, "splits": key.directional_shadow_mode})
+		_reach = float((key.get_meta(&"as_said") as Dictionary)["reach"])
 	_told[22] = _reach
 	if key != null:
-		FarShade.hand_over(key, _reach > 0.0)
+		SunReach.hand_over(key, _reach > 0.0)
+
+
+## ...and no farther than [param most] (m) for the shot shown now ([method SunReach.of]), their bias with them: a shadow's
+## texels are as large as its reach is long. How deep its map goes is drawn in too, or a map's few bits cannot tell a grain's
+## height from none (not where a piece of land [param hangs] over the place, [method SunReach.hung_over]); and one map serves
+## a shot with no horizon in it, whose ground is all about as far off, as sharply as four would, for a quarter of their cost.
+func cast_within(key: DirectionalLight3D, most: float, hangs := false) -> void:
+	if _reach <= 0.0:
+		return
+	var now := minf(_reach, most)
+	if is_equal_approx(now, key.directional_shadow_max_distance):
+		return
+	key.directional_shadow_max_distance = now
+	var said := key.get_meta(&"as_said") as Dictionary
+	key.shadow_bias = float(said["bias"]) * now / _reach
+	if not hangs:
+		key.directional_shadow_pancake_size = float(said["deep"]) * now / _reach
+	key.directional_shadow_mode = (DirectionalLight3D.SHADOW_ORTHOGONAL if now < _reach else int(said["splits"])) \
+		as DirectionalLight3D.ShadowMode
+	_told[22] = now
 
 
 ## What stands gives way round [param at] (x and z in the world, m) as far as [param reach] (m), [param k] of the way (0 to 1; 0

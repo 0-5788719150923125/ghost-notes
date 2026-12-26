@@ -39,6 +39,9 @@ uniform vec3 air_vel = vec3(0.0);              // the wind's velocity now, m/s (
 // share of the frame's height: one passing the lens is a mote, never a disc)
 uniform vec3 around = vec3(0.0);
 uniform float around_near = 0.12;
+// ...and a finer air for an eye come down close to a thing: how many times smaller all of it is, and how much of it shows
+uniform float around_scale = 1.0;
+uniform float around_shown = 1.0;
 const float AROUND_MOST = 0.016;
 
 varying vec4 tint;
@@ -105,13 +108,16 @@ void vertex() {
 	vec3 view;
 	if (drifting && around.z > 0.0) {
 		// where it is in the box, gone by as far as the camera has (and the wind): wrapped into the box, fading at its faces
-		vec3 home = MODEL_MATRIX[3].xyz;
-		vec3 lo = vec3(-around.x, -around.y, -around.z);
-		vec3 span = vec3(2.0 * around.x, 2.0 * around.y, around.z - around_near);
-		view = lo + mod(home + mat3(VIEW_MATRIX) * (pos - home + air_carried) + VIEW_MATRIX[3].xyz - lo, span);
+		vec3 home = MODEL_MATRIX[3].xyz * around_scale;
+		vec3 box = around * around_scale;
+		float nearest = around_near * around_scale;
+		vec3 lo = -box;
+		vec3 span = vec3(2.0 * box.xy, box.z - nearest);
+		view = lo + mod(home + mat3(VIEW_MATRIX) * (pos * around_scale - home + air_carried * around_scale) + VIEW_MATRIX[3].xyz - lo, span);
 		float deep = -view.z;
-		fade *= (1.0 - smoothstep(0.9, 1.0, max(abs(view.x) / around.x, abs(view.y) / around.y)))
-			* smoothstep(around_near, around_near * 2.5, deep) * (1.0 - smoothstep(0.8 * around.z, around.z, deep));
+		size *= around_scale;
+		fade *= (1.0 - smoothstep(0.9, 1.0, max(abs(view.x) / box.x, abs(view.y) / box.y)))
+			* smoothstep(nearest, nearest * 2.5, deep) * (1.0 - smoothstep(0.8 * box.z, box.z, deep)) * around_shown;
 		// (the projection's own up is turned over on some renderers: its size, never its sign)
 		size = min(size, AROUND_MOST * 2.0 * deep / abs(PROJECTION_MATRIX[1][1]));
 	} else {

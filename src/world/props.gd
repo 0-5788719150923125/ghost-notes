@@ -37,6 +37,10 @@ const HEAP_MOST := 96
 ## The most triangles a thing is built of: the parts past it, in the order written, are left out. What a thing costs is its
 ## triangles, never how many parts it is written in.
 const MAX_TRIANGLES := 400000
+## The most sides a turned form is cut flat with: asked for more, it is round, turned at least twice as finely; and the materials
+## nothing turned is ever cut flat in, however few it asks for - what grows, is woven, poured or melted has no flat sides.
+const FLAT_SIDES := 8
+const SOFT := ["wax", "leather", "fabric", "plant", "liquid", "powder", "cream", "sponge"]
 ## The most cross-sections a loft has.
 const MAX_SECTIONS := 12
 ## How far apart a warped part's points may be, meters: a warp moves the points a shape has, so a long wall drawn top and bottom
@@ -59,7 +63,7 @@ const CLEAR := 0.8
 
 ## The shapes a part can be, and what they are for.
 const SHAPES := {
-	"lathe": "a solid turned about the vertical axis, as on a lathe: vessels, candles, candlesticks, cups, bowls, bottles, vases, stems, bells, finials, coins. `profile`: [radius, height] points from the middle of the bottom outward and up the outside; a HOLLOW thing goes on over its rim and back down the inside to the middle of its inner floor - a bowl is [[0,0],[3,0],[6,4],[6.4,4.2],[5.8,4],[2.8,0.6],[0,0.6]]. Optional: `smooth` true curves through the points instead of joining them straight (a flat base and a flat top stay flat); a point written [radius, height, r] has its corner rounded r centimeters, and [radius, height, 0] keeps a crisp corner in a smooth profile - a foot, a rim, the edge where a lid sits; `sides` 3-12 cuts it flat-sided (6 is hexagonal); `lobes` bulges round it (a scalloped bowl, a melon, a fluted column) with `lobe_depth` 0.05-0.4; `twist` in degrees from bottom to top (a twisted taper). A candle's wax has `wick` true - its flame is lit at the middle of its top, which is melted into a shallow pool - or `wicks` 2-6, set round the top (three make a triangle), or `wicks` [[x, z], ...] placing each, centimeters from the middle; and `drips` 0-1.",
+	"lathe": "a solid turned about the vertical axis, as on a lathe: vessels, candles, candlesticks, cups, bowls, bottles, vases, stems, bells, finials, coins. `profile`: [radius, height] points from the middle of the bottom outward and up the outside; a HOLLOW thing goes on over its rim and back down the inside to the middle of its inner floor - a bowl is [[0,0],[3,0],[6,4],[6.4,4.2],[5.8,4],[2.8,0.6],[0,0.6]]. Optional: `smooth` true curves through the points instead of joining them straight (a flat base and a flat top stay flat); a point written [radius, height, r] has its corner rounded r centimeters, and [radius, height, 0] keeps a crisp corner in a smooth profile - a foot, a rim, the edge where a lid sits; `sides` 3-8 cuts it flat-sided (6 is hexagonal), but nothing of a soft material (a plant, wax, cloth, leather, cream, powder), and 9-72 is only how finely it is turned round; `lobes` bulges round it (a scalloped bowl, a melon, a fluted column) with `lobe_depth` 0.05-0.4; `twist` in degrees from bottom to top (a twisted taper). A candle's wax has `wick` true - its flame is lit at the middle of its top, which is melted into a shallow pool - or `wicks` 2-6, set round the top (three make a triangle), or `wicks` [[x, z], ...] placing each, centimeters from the middle; and `drips` 0-1.",
 	"box": "a block with rounded edges: books, boxes, tins, slabs, trays, a plinth. `size` [width, height, depth]; `round` the edges' radius; `taper` 0-0.9 narrows it toward the top.",
 	"ball": "a sphere, stretched to `size` [width, height, depth]: crystal balls, beads, fruit, eggs, orbs, pebbles, tumbled stones. `lumpy` 0-1 makes it irregular like a tumbled stone or a fruit; `facets` true cuts it into flat faces like a rough, raw stone.",
 	"point": "one crystal: a prism with a pointed end, standing up from its base - a tower, a single point. `radius`, `length` (the prism), `tip` (the point), `sides` (6 for quartz).",
@@ -327,22 +331,25 @@ const ORN_OWN := 11
 ## The reliefs a material's surface can be worked all over with (its `texture`, [method sanitize_material]): each its shader
 ## `code`, its features' `size` (centimeters, the material's `texture_size` when it says none) and how `deep` its relief is at
 ## `bumps` 1, a share of that size.
+##
+## `heaves`: how far the form itself stands up and sinks with it where it is seen up close (a share of the texture's size at its
+## full depth: [method heave_of]).
 const TEXTURES := {
 	"grit": {"code": 1, "size": 0.12, "deep": 0.5,
 		"about": "fine sandy grit all over - sandstone, chalk, unglazed clay, plaster, concrete, cast iron, a rough-sawn face"},
-	"pitted": {"code": 2, "size": 0.25, "deep": 0.4,
+	"pitted": {"code": 2, "size": 0.25, "deep": 0.4, "heaves": 0.4,
 		"about": "small pits scattered over it, a little of `color2` in them - pumice, travertine, lava rock, old concrete, weathered bone, orange peel"},
 	"cracked": {"code": 3, "size": 0.8, "deep": 0.25,
 		"about": "a web of fine cracks between plates, `color2` in the cracks - dried mud, crackle glaze, old paint, aged leather, weathered rock"},
-	"chipped": {"code": 4, "size": 0.9, "deep": 0.35,
+	"chipped": {"code": 4, "size": 0.9, "deep": 0.35, "heaves": 0.45,
 		"about": "the shell-shaped scallops of a stone broken by striking, each rippled in rings, sharp ridges where they meet - flint, obsidian, chert, knapped or chipped stone and glass"},
 	"fibers": {"code": 5, "size": 0.25, "deep": 0.4,
 		"about": "raised fibers running up the part (along its height) - rough-sawn or weathered wood, bark, driftwood, bone, coarse rope and cord, dried stems"},
 	"brushed": {"code": 6, "size": 0.06, "deep": 0.25,
 		"about": "fine parallel scratches running up the part - brushed or worn metal, sanded wood, combed plaster"},
-	"lumpy": {"code": 7, "size": 1.2, "deep": 0.3,
+	"lumpy": {"code": 7, "size": 1.2, "deep": 0.3, "heaves": 0.5,
 		"about": "broad soft lumps and hollows - hand-formed clay, rough-cast plaster, weathered stone, a bread crust, beaten earth"},
-	"granular": {"code": 8, "size": 0.2, "deep": 0.4,
+	"granular": {"code": 8, "size": 0.2, "deep": 0.4, "heaves": 0.6,
 		"about": "packed grains, each a tiny flat facet catching the light its own way, some of them `color2` - granite, coarse salt, sugar, sandstone, galena, a geode's rind"},
 	"pebbled": {"code": 9, "size": 0.25, "deep": 0.4,
 		"about": "rounded bumps packed close - pebbled leather, a lizard's or a toad's skin, an orange's peel, a basketball"},
@@ -352,9 +359,9 @@ const TEXTURES := {
 		"about": "square tiles with sunk joints in `color2`; `texture_size` a tile's width - a floor, a hearth, a tiled box or tray"},
 	"planks": {"code": 12, "size": 3.0, "deep": 0.05,
 		"about": "boards side by side with seams between, each board ended at a joint of its own; `texture_size` a board's width - a floor, a crate, a door, a chest, a tabletop"},
-	"rough": {"code": 13, "size": 1.0, "deep": 0.35,
+	"rough": {"code": 13, "size": 1.0, "deep": 0.35, "heaves": 0.7,
 		"about": "HEAVY ROUGHNESS at every scale at once - bumps its size, smaller ones over them, finer and finer down to grit, as a rough surface is rough all the way down: raw rock, coal, a rough casting, unglazed earthenware, a broken loaf, weathered wood"},
-	"crumbled": {"code": 14, "size": 0.8, "deep": 0.3,
+	"crumbled": {"code": 14, "size": 0.8, "deep": 0.3, "heaves": 0.8,
 		"about": "the same at every scale, but of sharp creases and ridges, as a thing broken and crumbled is - fractured coal, shale, slate's broken edge, broken rock, crumpled paper or foil, cracked bark"},
 	"rubble": {"code": 16, "size": 12.0, "deep": 0.1,
 		"about": "a wall of uneven stones set in mortar (`color2`), each its own tone; `texture_size` a stone's length - a cottage's or a field's wall, a footing, a well, a cobbled yard"},
@@ -715,7 +722,9 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			out["profile"] = prof
 			out["rounds"] = _rounds(p.get("profile"), 2)
 			out["smooth"] = _flag(p.get("smooth"))
-			var sides := int(_num(p.get("sides"), 0.0, 0.0, 16.0))
+			var sides := int(_num(p.get("sides"), 0.0, 0.0, 72.0))
+			if sides >= 3 and String(DataPath.at(mats, [String(p.get("material", "")), "kind"], "")) in SOFT:
+				sides = maxi(sides, FLAT_SIDES + 1)
 			out["sides"] = sides if sides >= 3 else 0
 			out["lobes"] = int(_num(p.get("lobes"), 0.0, 0.0, 32.0))
 			out["lobe_depth"] = _num(p.get("lobe_depth"), 0.15, 0.0, 0.45)
@@ -2551,6 +2560,16 @@ static func _pane(g: Tris) -> bool:
 	return whole > 0.0 and square >= PANE_FLAT * whole
 
 
+## How far a surface drawn with [param mat] heaves the form under it, and how large its features are: `Vector2` (m), none ZERO.
+static func heave_of(mat: ShaderMaterial) -> Vector2:
+	var tex: Variant = mat.get_shader_parameter("tex")
+	for row: Dictionary in TEXTURES.values() if tex != null and int(tex) > 0 else []:
+		if int(row["code"]) == int(tex) and row.has("heaves"):
+			var size := float(mat.get_shader_parameter("tex_size")) * 0.01
+			return Vector2(size * float(row["heaves"]) * float(mat.get_shader_parameter("tex_depth")), size)
+	return Vector2.ZERO
+
+
 ## A face's material [param m] as it is drawn with nothing handed to it: a see-through one is DARK GLASS - opaque and glossy in
 ## its own color, so what is behind the panel (the wall a window is laid on, a screen's own body) never shows through it, and a
 ## shadow falls on it as on near-black glass, all but unseen; any other as it is.
@@ -3437,6 +3456,9 @@ static func _lathe(p: PropPart, rng: RandomNumberGenerator) -> Tris:
 	var lobes := int(p.lobes)
 	var depth := float(p.lobe_depth)
 	var around := sides if sides >= 3 else clampi(roundi(rmax * 100.0 * 6.0 + 16.0), 24, 72)
+	if sides > FLAT_SIDES:
+		around = maxi(sides, FLAT_SIDES * 2)
+		sides = 0
 	if spouted and sides < 3:
 		around = mini(around * 2, 144)
 	if lobes > 0:

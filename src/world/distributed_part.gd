@@ -96,7 +96,7 @@ var _shots := Callable()          # the shots known ahead ([ShownShots])
 var _acting: Array[LivingFigures] = []      # the rows that act
 var _cycling: Array[Cycled] = []            # ...and those that go round by the beat
 var _state: ShowState = null      # what its materials are told of the moment
-var _hangs := false               # whether a piece of its land hangs over it ([method FarShade.hung_over])
+var _hangs := false               # whether a piece of its land hangs over it ([method SunReach.hung_over])
 var _weather := Callable()        # the wind its cloth moves in ([HungCloth]; the format's `weather_plan`)
 var _key_now := Callable()        # ...and the light that is its sun ([method SkyPart.key_light])
 var _sky_now := Callable()        # the sky as it is tuned now ([method SkyPart.sky_now])
@@ -565,7 +565,8 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 				var key := _key_now.call() as DirectionalLight3D if _key_now.is_valid() else null
 				_state.cast_by(key)
 				if key != null and _hangs:
-					FarShade.hung_over(key)
+					SunReach.hung_over(key)
+		_shade_near(t)
 		var length := format.feed.whole_length() if format.feed != null else 0.0
 		var eye := format.world_camera.global_position if not _acting.is_empty() and format.world_camera != null else Vector3.ZERO
 		for a in _acting:
@@ -575,6 +576,17 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		var blowing := _weather.call() as Weather.Plan if _weather.is_valid() else null
 		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0, blowing)
 		ShowState.tell_lens(blowing, t, format.world_camera)
+
+
+# The sun's shadows as far as the shot shown at [param t] needs them ([method SunReach.of]).
+func _shade_near(t: float) -> void:
+	var key := _key_now.call() as DirectionalLight3D if _key_now.is_valid() else null
+	var shots := _shots.call() as ShownShots if _shots.is_valid() else null
+	if key == null or shots == null or not key.shadow_enabled:
+		return
+	var eye := shots.eye.call(t) as EyeShot
+	if eye != null:
+		_state.cast_within(key, SunReach.of(eye, shots.aspect), _hangs)
 
 
 ## Built again from the episode's file as it is now, where anything it is built from changed since it last was.
@@ -954,7 +966,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 		"clouds": clouds_of(file), "skies": skies_of(file, seed), "sun_air": sun_air_of(file, seed),
 			"scale": TrueLengths.scale_of(file),
 			"fireworks": said_of(file, "fireworks"),
-		"city_lights": said_of(file, "city_lights"), "air": AirField.under(AirField.elements_of(file, seed), sky),
+		"city_lights": said_of(file, "city_lights"), "air": AirField.elements_of(file, seed),
 			"glow": glow_of(placed, framed)
 			if ribbon == null else {},
 		"skyline": Skyline.of(lows, highs, framed, framed.position.y) if ribbon == null else Skyline.along(ribbon, framed.size.y),
@@ -1019,6 +1031,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 	out["state"] = state
 	out["trail"] = EyeTrail.of(root)
 	out["bill"] = WorldBill.of(root)
+	out["placed"] = stands_of(placed)
 	problems.append_array(notes)
 	out["problems"] = problems
 	for msg in problems:
@@ -1058,6 +1071,16 @@ static func look_of(file: Variant) -> Rect2:
 	var size := clampf(float((l as Dictionary).get("size", 250.0)), 20.0, 3000.0) * 0.01
 	var at := Layouts._v2(l, "at", Vector2.ZERO) * 0.01
 	return Rect2(at - Vector2.ONE * size * 0.5, Vector2.ONE * size)
+
+
+## Where every row of [param placed] that stands has its copies: `{key: {at, bottom, size, yaw}}`, as [Distribution.Placed] has
+## them.
+static func stands_of(placed: Array[Distribution.Placed]) -> Dictionary:
+	var out := {}
+	for p in placed:
+		if not p.moving:
+			out[p.key] = {"at": p.at, "bottom": p.bottom, "size": p.size, "yaw": p.yaw}
+	return out
 
 
 ## The streets the layouts of [param placed] cut, each a line along the ground (meters): a point every [constant STREET_PIECE],
@@ -1682,7 +1705,7 @@ func _count(shots: ShownShots) -> void:
 
 
 static func _billed_as(told: Dictionary) -> void:
-	WorldBill.latest = told
+	WorldTiers.bill = told
 	print("ghost: a city costs %s; %s" % [WorldBill.line(told), told["by"]])
 
 
@@ -1715,7 +1738,7 @@ func _put(city: Dictionary) -> void:
 	_trail = city.get("trail") as EyeTrail
 	_bill = city.get("bill") as WorldBill
 	_billed = null
-	WorldBill.latest = {}
+	WorldTiers.bill = {}
 	_under = null
 	if not city.is_empty() and format.world_root != null:
 		format.world_root.add_child(city["root"])
@@ -1735,7 +1758,7 @@ func _put(city: Dictionary) -> void:
 ## What it hands the format's Environment ([EnvironmentPart]): the elements of the air its episode is seen through, and for fog
 ## lying in layers ([FogLayers]) the land, the light beneath, the light falling on it and the world's own fog; nothing before
 ## anything stands.
-func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
+func environment_inputs(doc: Dictionary = {}) -> Dictionary:
 	if stood.is_empty():
 		return {}
 	var stage := {"layer_light": layer_light(format.world_env, format.world_root)}
@@ -1746,7 +1769,13 @@ func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 		stage["land"] = stood["land"]
 	if stood.get("glow") is Dictionary and not (stood["glow"] as Dictionary).is_empty():
 		stage["glow"] = stood["glow"]
-	return {"elements": stood.get("air", []) if bool(setting("air")) else [], "stage": stage}
+	# (as the author has it: the block's word where a card stands beside, else what the episode keeps)
+	var block := DataPath.record(doc.get("environment"))
+	var how: Variant = block.get(AirField.HERE)
+	if how == null and not _dir.is_empty():
+		how = DataPath.record(EpisodeOwn.read(_dir).get("rows")).get(AirField.TUNED)
+	var air := AirField.under(AirField.tuned(stood.get("air", []), how), stood.get("sky", {}))
+	return {"elements": air if bool(setting("air")) else [], "stage": stage}
 
 
 ## The light falling on what lies in the air of a world seen through [param env] with its lights under [param root]: its ambient,

@@ -25,6 +25,8 @@ extends SceneTree
 ##   nothing under them motes go into the table.
 ## - Dust round the camera (`where` "around"): a box held before the lens, AROUND_MORE motes for each asked, on the GPU whatever
 ##   blows, the wind's run handed by its draft (control: no draft, none handed); a look that does more than drift is left out.
+## - ...and an eye that comes down close has the same dust finer and finer, about one air's worth of it shown however far off it
+##   is, the finest at the nearest (control: one that never comes close has none made).
 ## - Built: a fog volume per fog, a sprite per mote, no more lights than the cap. Motes that only drift (dust) are posed on the
 ##   GPU, as many as MAX_ADRIFT and outside the all-motes cap, at their homes with their ways of wandering; the control, dust on
 ##   visits, is posed on the CPU and held to MAX_MOTES.
@@ -40,6 +42,26 @@ func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails += 1
 		print("  FAIL: " + what)
+
+
+func _finer(air: Effects.Air) -> void:
+	air.comes_near(1.0)
+	var pop: Effects.AirMotes = (air.get("_mote_views") as Array)[0]
+	_ok(pop.around and pop.closer.is_empty(), "control: an eye never close has no finer air")
+	air.comes_near(0.001)
+	_ok(pop.closer.size() == 5, "a finer air for each time closer (%d)" % pop.closer.size())
+	for off: float in [3.0, 1.0, 0.4, 0.1, 0.02, 0.004, 0.0005]:
+		air.looks_from(off)
+		var all := float(pop.mat.get_shader_parameter("around_shown"))
+		var seen := int(all > 0.0)
+		for fine in pop.closer:
+			if fine.visible:
+				seen += 1
+				all += float((fine.material_override as ShaderMaterial).get_shader_parameter("around_shown"))
+		_ok(absf(all - 1.0) < 0.001 and seen <= 2, "one air's worth from %.4f m (%.2f in %d)" % [off, all, seen])
+	air.looks_from(0.001)
+	_ok(pop.closer[4].visible and not pop.closer[0].visible, "the finest at the nearest")
+	air.root.free()
 
 
 ## A stage like the card table's: a camera looking down across a table, the air's regions round it, and its lens - sharp over the
@@ -216,6 +238,7 @@ func _motes() -> bool:
 	var none: Variant = smat.get_shader_parameter("air_carried")
 	_ok(none == null or (none as Vector3).is_zero_approx(), "control: dust with no draft is carried nowhere (%s)" % str(none))
 	round.release()
+	_finer(Effects.build(round_fx, _stage(), 5))
 	var darting := Effects.build(_clean([{"kind": "motes", "look": "pixie", "where": "over the cloth", "count": 300,
 		"away": 0.4}]), stage, 5)
 	_ok(darting.motes.size() == 1,

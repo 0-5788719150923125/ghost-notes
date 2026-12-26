@@ -342,8 +342,8 @@ func _tell() -> void:
 	if now != _told:
 		_told = now
 		_link.send(&"state", now)
-	if not is_same(WorldBill.latest, _bill_told):
-		_bill_told = WorldBill.latest
+	if not is_same(WorldTiers.bill, _bill_told):
+		_bill_told = WorldTiers.bill
 		_link.send(&"bill", _bill_told)
 
 

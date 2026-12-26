@@ -22,7 +22,7 @@ const SECONDS := 8.0
 ## How many places of the eye are told (the shader's `TRAIL`).
 const PLACES := 9
 ## The least the ranges are widened (m), and how many times more each step is.
-const LEAST := 0.1
+const LEAST := 0.00001
 const STEP := 1.5
 ## Widened at once, and narrowed again only when this many steps fewer would do.
 const SLACK := 2
@@ -131,7 +131,7 @@ func _tell(row: int, at: PackedVector3Array) -> void:
 
 ## Which step of widening covers an eye that went [param far] (m), -1 for one that stood still.
 static func step_for(far: float) -> int:
-	return -1 if far < 1e-4 else maxi(ceili(log(far / LEAST) / log(STEP)), 0)
+	return -1 if far < 1e-7 else maxi(ceili(log(far / LEAST) / log(STEP)), 0)
 
 
 func _widen(far: float) -> void:

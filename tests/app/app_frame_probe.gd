@@ -10,16 +10,40 @@ extends Node
 ## `--settle` seconds pass first (the panel built, its cards' first reads): the frames measured are the open note's own. Under
 ## scripts/profile.py, `--from` past the boot and the settle profiles the same frames, function by function.
 
+## `--rows` asks every section of the Props card for its rows ten times over first, as its looks do, and says what each took of
+## the processor: under the profiler, what a look is made of (`--rows=<script>`, one section's alone, over and over for the idle,
+## and nothing else).
+
 const ROOT := "user://app_frame_probe"
+const WorkClock := preload("res://tests/work_clock.gd")
 const App := preload("res://tests/app_reach.gd")
 
 var _note := ""
 var _settle := 8.0
 var _idle := 20.0
+var _rows := ""
 
 
 func _ready() -> void:
 	_run.call_deferred()
+
+
+func _ask_rows(main: Node) -> void:
+	for card: PropsCard in main.find_children("*", "PropsCard", true, false):
+		for sec: PropSection in card.sections():
+			var who := (sec.get_script() as Script).resource_path.get_file().get_basename()
+			if _rows != "*" and who != _rows:
+				continue
+			var took := PackedStringArray()
+			var until := Time.get_ticks_msec() + int(_idle * 1000.0)
+			while took.size() < 10 or _rows != "*" and Time.get_ticks_msec() < until:
+				var t := WorkClock.usec()
+				card._look(sec)
+				took.append("%.1f" % (float(WorkClock.usec() - t) / 1000.0))
+				# (the profiler counts by whole frames)
+				if _rows != "*":
+					await get_tree().process_frame
+			print("app_frame_probe: rows of %s: %s ms" % [who, ", ".join(took.slice(0, 12))])
 
 
 func _run() -> void:
@@ -30,6 +54,8 @@ func _run() -> void:
 			_settle = float(a.trim_prefix("--settle="))
 		elif a.begins_with("--idle="):
 			_idle = float(a.trim_prefix("--idle="))
+		elif a.begins_with("--rows"):
+			_rows = a.trim_prefix("--rows").trim_prefix("=") if a.contains("=") else "*"
 	if not FileAccess.file_exists(_note):
 		print("app_frame_probe: no note at '%s' (--note=<file.md>)" % _note)
 		get_tree().quit(1)
@@ -51,6 +77,12 @@ func _run() -> void:
 	while Time.get_ticks_msec() - t0 < int(_settle * 1000.0):
 		await get_tree().process_frame
 	print("app_frame_probe: opened %s; format %s; measuring %.0f s" % [note.get_file(), Director.resolved_format(), _idle])
+	if not _rows.is_empty():
+		await _ask_rows(main)
+		if _rows != "*":
+			await get_tree().process_frame
+			get_tree().quit(0)
+			return
 	var start := Time.get_ticks_usec()
 	var last := start
 	var frames := 0

@@ -161,6 +161,13 @@ const AROUND_FAR := Vector2(0.6, 2.0)
 const AROUND_NEAR := 0.12
 const AROUND_WIDE := 1.1
 const AROUND_MORE := 3
+## AN EYE THAT COMES DOWN CLOSE HAS AN AIR OF ITS OWN SIZE THERE ([method Air.comes_near]): the same motes over again, each air
+## [constant CLOSER] times finer than the one before, down to the nearest it comes; the two about its size show, one handing over
+## to the next as it comes nearer ([method Air.looks_from]). The coarsest is for one this far off what it looks at, or farther
+## (m).
+const CLOSER := 4.0
+const CLOSER_FROM := 1.0
+const CLOSER_MOST := 8
 const DRAFT_GUST := 0.6
 const DRAFT_STEADY := 0.1
 const MAX_FOG := 3
@@ -1415,6 +1422,54 @@ class Air:
 				mm.set_instance_color(i, (p["color"] as Color).srgb_to_linear())
 				mm.set_instance_custom_data(i, Color(float(p["born"]), float(p["life"]), float(p["seed"]), float(p["size"])))
 
+	## The air as fine as it is at the nearest the eye comes to what it looks at ([param nearest], m): none finer where that is
+	## far.
+	func comes_near(nearest: float) -> void:
+		if _mote_views == null:
+			_views_made()
+		var many := clampi(ceili(log(CLOSER_FROM / maxf(nearest, 1e-7)) / log(CLOSER)), 0, CLOSER_MOST) if nearest < CLOSER_FROM \
+			* 0.1 \
+			else 0
+		for pop: AirMotes in _mote_views:
+			for fine in pop.closer:
+				fine.queue_free()
+			pop.closer.clear()
+			pop.mat.set_shader_parameter("around_shown", 1.0)
+			for k in many if pop.around else 0:
+				var fine := MultiMeshInstance3D.new()
+				fine.multimesh = pop.mm
+				fine.custom_aabb = pop.node.custom_aabb
+				fine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var mat := pop.mat.duplicate() as ShaderMaterial
+				mat.set_shader_parameter("around_scale", pow(CLOSER, -(k + 1.0)))
+				fine.material_override = mat
+				fine.visible = false
+				root.add_child(fine)
+				pop.closer.append(fine)
+
+	## How many finer airs its motes have, and how many of those show now.
+	func finer() -> Vector2i:
+		var out := Vector2i.ZERO
+		for pop: AirMotes in _mote_views if _mote_views != null else []:
+			for fine in pop.closer:
+				out += Vector2i(1, int(fine.visible))
+		return out
+
+	## The eye is [param off] m from what it looks at now: the airs of about that size shown.
+	func looks_from(off: float) -> void:
+		if _mote_views == null:
+			return
+		var at := log(CLOSER_FROM / maxf(off, 1e-7)) / log(CLOSER)
+		for pop: AirMotes in _mote_views:
+			if pop.closer.is_empty():
+				continue
+			pop.mat.set_shader_parameter("around_shown", clampf(1.0 - at, 0.0, 1.0))
+			for k in pop.closer.size():
+				var past := at - (k + 1.0)
+				var shown := clampf(1.0 - absf(past), 0.0, 1.0) if past < 0.0 or k < pop.closer.size() - 1 else 1.0
+				pop.closer[k].visible = shown > 0.0
+				(pop.closer[k].material_override as ShaderMaterial).set_shader_parameter("around_shown", shown)
+
 	## Everything as it is at show time [param t]; its shafts and beams each at its share of itself in [param levels] (its `key`
 	## -> 0 to 1; one not there whole), hidden at none.
 	func tick(t: float, levels := {}) -> void:
@@ -1451,6 +1506,11 @@ class Air:
 				pop.mat.set_shader_parameter("show_time", t)
 				if pop.draft > 0.0 and _drafts:
 					pop.mat.set_shader_parameter("air_carried", drafted * pop.draft)
+				for fine in pop.closer:
+					if fine.visible:
+						var its := fine.material_override as ShaderMaterial
+						its.set_shader_parameter("show_time", t)
+						its.set_shader_parameter("air_carried", drafted * pop.draft)
 				continue
 			var mm := pop.mm
 			var each := pop.each
@@ -1530,6 +1590,9 @@ class AirMotes:
 	var lit: Dictionary = {}           # a mote's index -> its light
 	var glow := 0.0
 	var draft := 0.0                   # round the camera: how much a wind carries it
+	var around := false
+	var node: MultiMeshInstance3D = null
+	var closer: Array[MultiMeshInstance3D] = []      # ...and the finer airs of it, each finer than the last
 
 	static func of(p: Dictionary) -> AirMotes:
 		var out := AirMotes.new()
@@ -1540,6 +1603,8 @@ class AirMotes:
 		out.draft = float(p.get("draft", 0.0))
 		out.mat = layer["mat"]
 		out.mm = layer["mm"]
+		out.node = layer["node"]
+		out.around = String((p["fx"] as Dictionary).get("where", "")) == AROUND
 		out.each = p["each"]
 		for m: Variant in out.each:
 			out.colors.append(((m as Dictionary)["color"] as Color).srgb_to_linear())

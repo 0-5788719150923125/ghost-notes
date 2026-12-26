@@ -789,9 +789,10 @@ static func seen(t: float, list: Array, length: float, seed: int, box: AABB, tak
 
 
 ## Shot [param s] with its eye out of whatever stands in [param sky] ([method Skyline.kept_out]), its look moved with it: never
-## through a wall or a sign, whatever way it was going.
+## through a wall or a sign, whatever way it was going. One whose whole way was led round what stands is left alone ([member
+## EyeShot.cleared]): put aside from one frame to the next, a slow flight jumps.
 static func kept_out(s: EyeShot, sky: Skyline) -> EyeShot:
-	if sky == null or s == null:
+	if sky == null or s == null or s.cleared:
 		return s
 	var to := sky.kept_out(s.eye, minf(EYE_ROOM, s.eye.distance_to(s.at) * EYE_NEAR))
 	if to == s.eye:
