@@ -17,7 +17,8 @@ class_name FacetCard
 ## of [constant Facets.PANELS] by the key of the block it keeps (its script's `KEY`: the Camera's list of cameras), drawn below
 ## the rows: handed that key on [method apply] (`apply(value)`) and asked it on [method capture] (`capture()`, null for none),
 ## drawn again with the card (`refresh()`), asked whether it has anything to list (`shows()`), and raising `changed` when what it
-## lists changes. With no row shown and nothing in its panel, the card stands away.
+## lists changes. Its `list` names a card whose options are listed below the rows, for every episode or the open one alone
+## ([FacetList]), kept in this block under that card's key. With no row shown and nothing in its panel, the card stands away.
 ##
 ## Test: tests/show/facet_card_check.gd.
 
@@ -33,6 +34,7 @@ var _store: Things
 var _form: SchemaForm
 var _when := {}                 # property -> what must hold for its row to show
 var _off := {}                  # the properties whose rows are hidden now
+var _list: FacetList = null     # a declaration's `list`, else null
 var _panel: Control = null      # a declaration's `panel`, else null
 var _panel_key := ""
 var _card: Control = null       # the card it stands on, put away while it has nothing to show
@@ -56,7 +58,10 @@ static func shown_in(cards: Dictionary) -> Array:
 		if cards[key] is FacetList:
 			own[(cards[key] as FacetList).facet] = {}
 		elif cards[key] is FacetCard:
-			own[String(declaration((cards[key] as FacetCard).block_key).get("facet", ""))] = {}
+			var said := declaration((cards[key] as FacetCard).block_key)
+			own[String(said.get("facet", ""))] = {}
+			if said.has("list"):
+				own[String(declaration(String(said["list"])).get("facet", ""))] = {}
 	return [] if own.is_empty() else [{"key": Things.NOTE, "name": Things.NOTE, "facets": own}]
 
 
@@ -119,6 +124,10 @@ func _init(key := "", store: Things = null, ctx := {}) -> void:
 	_form = SchemaForm.bound(rows, func(p: String) -> Variant: return _store.value_or_made(Things.NOTE, _facet, p),
 		func(p: String, v: Variant) -> void: _store.set_value(Things.NOTE, _facet, p, v))
 	add_child(_form)
+	var listed := String(declaration(key).get("list", ""))
+	if not listed.is_empty():
+		_list = FacetList.new(listed, _store, ctx.get("workspace") as Object)
+		add_child(_list)
 	var panel := String(Facets.PANELS.get(String(declaration(key).get("panel", "")), ""))
 	if not panel.is_empty():
 		var script := load(panel) as GDScript
@@ -208,6 +217,9 @@ func capture() -> Dictionary:
 	var held: Variant = _panel.call(&"capture") if _panel != null else null
 	if held != null:
 		out[_panel_key] = held
+	var on_list := _list.capture() if _list != null else {}
+	if not on_list.is_empty():
+		out[_list.block_key] = on_list
 	return out
 
 
@@ -221,6 +233,9 @@ func apply(block: Dictionary) -> void:
 		_played = true
 		for p: String in Facets.properties(_facet):
 			Director.take_facet(_facet, p, _store.value_or_made(Things.NOTE, _facet, p))
+	if _list != null:
+		var said: Variant = block.get(_list.block_key)
+		_list.apply(said as Dictionary if said is Dictionary else {})
 	if _panel != null:
 		_panel.call(&"apply", block.get(_panel_key))
 	_form.refresh()

@@ -220,7 +220,7 @@ func _choice() -> void:
 	Director.set_subtitle_reveal("karaoke")
 	var card := NoteCards.make("look", {"things": Things.new()}) as FacetList
 	card.add("subtitles")
-	card.form_of(FacetList.GLOBAL, "subtitles").edit("subtitles", "glitch")
+	card.form_of(FacetList.SHARED, "subtitles").edit("subtitles", "glitch")
 	_ok(String(card.capture().get("subtitles", "")) == "glitch" and Director.subtitle_reveal == "glitch",
 		"the Look card does not write the reveal into its block and the show")
 	card.apply({"subtitles": "karaoke"})

@@ -40,11 +40,6 @@ vec3 strokes(vec3 p, vec3 dx, vec3 dy, vec3 across, float apart, float lean) {
 	return vec3(whole * px, half_at * px * 0.5, clamp(px / apart - 1.0, 0.0, 1.0));
 }
 
-// The lesser of two steps away from here: a step over an edge is not the surface's.
-float step_of(float ahead, float behind, float c) {
-	return abs(ahead - c) < abs(c - behind) ? ahead - c : c - behind;
-}
-
 void fragment() {
 	vec2 size = VIEWPORT_SIZE;
 	float unit = min(size.x, size.y) / 1080.0;
@@ -61,10 +56,8 @@ void fragment() {
 	if (c > 0.0) {
 		// where the surface is and how it goes a pixel across and down
 		vec2 one = 1.0 / size;
-		vec2 slope = vec2(step_of(ink_near(SCREEN_UV + vec2(one.x, 0.0), INV_PROJECTION_MATRIX),
-				ink_near(SCREEN_UV - vec2(one.x, 0.0), INV_PROJECTION_MATRIX), c),
-			step_of(ink_near(SCREEN_UV + vec2(0.0, one.y), INV_PROJECTION_MATRIX),
-				ink_near(SCREEN_UV - vec2(0.0, one.y), INV_PROJECTION_MATRIX), c));
+		vec2 slope = vec2(ink_slope(SCREEN_UV, vec2(one.x, 0.0), INV_PROJECTION_MATRIX, c, px_angle),
+			ink_slope(SCREEN_UV, vec2(0.0, one.y), INV_PROJECTION_MATRIX, c, px_angle));
 		vec2 ndc = SCREEN_UV * 2.0 - 1.0;
 		vec2 open = vec2(INV_PROJECTION_MATRIX[0][0], INV_PROJECTION_MATRIX[1][1]);
 		vec3 ray = vec3(ndc * open + INV_PROJECTION_MATRIX[3].xy, -1.0);

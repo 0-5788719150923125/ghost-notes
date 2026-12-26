@@ -297,6 +297,8 @@ func _setup() -> void:
 					_make_creatures(r, x)
 				"toll":
 					_make_bell(st, x)
+				"drone":
+					_make_drone(st, x)
 				_:
 					push_error("SynthPlace: the part '%s' is played by '%s', which plays no place" % [part, String(r["play"])])
 					continue
@@ -360,6 +362,10 @@ func _block() -> void:
 	kit.run_eddies()
 	kit.run_bubbles()
 	kit.run_space(_wet)
+	# a drone is heard dry, after the space: a room's tail would smear one ear's tone into the other and lose its beat
+	for key: Variant in _order:
+		if String((_state[key]["r"] as Dictionary)["play"]) == "drone":
+			_drone(_state[key], _state[key]["r"], t, String(key))
 	# the dial: level eased across the block, then the brightness of distance
 	# the dial's level, and the fade in at the start (a smoothstep, eased across the block)
 	var fn := Soundscape.FADE * _sr
@@ -1014,6 +1020,122 @@ func _fire(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 				st["follow"] = 1 + int(_rand() * float(r["cluster"]))
 			var rate := (float(r["rate"][0]) + float(r["rate"][1]) * size) * fan
 			st["next"] = t + -log(maxf(1e-6, _rand())) / rate
+
+
+# --- the drone --------------------------------------------------------------------------------------
+
+
+func _make_drone(st: Dictionary, x: Dictionary) -> void:
+	st.merge({"size": float(x["size"]), "pitch": float(x["pitch"]), "beat": float(x["beat"]), "swell": float(x["swell"]),
+		"ebb": float(x["ebb"]), "at": _rand() * TAU, "drift": _rand() * TAU, "amp": -1.0,
+		"circle": float(x.get("circle", 0.0)), "orbit": float(x.get("orbit", 0.0)), "steps": float(x.get("steps", 0.0)),
+		"turn": _rand() * TAU, "pace": _rand() * TAU, "ratio": 1.0, "to": 1.0, "next": 0.0, "ears": Vector2.ONE,
+		"rng": (hash([_seed, "drone", _making]) & 0x7FFFFFFF) | 1,
+		"ph": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])})
+	_bubbled = true
+
+
+## A drone, straight into the block: in each ear a sine at its root, the left half its beat under and the right half over (the
+## two beat inside the head), its octave and fifth faint over it, driven softly round; its loudness swells and ebbs on two slow
+## waves that never line up, eased across the block.
+func _drone(st: Dictionary, r: Dictionary, t: float, key: String) -> void:
+	var swell := float(st["swell"])
+	var at := float(st["at"])
+	var s := 0.7 * (0.5 + 0.5 * sin(TAU * t / swell + at)) + 0.3 * (0.5 + 0.5 * sin(TAU * t / (swell * 2.618) + at * 1.7))
+	s = smoothstep(0.0, 1.0, s)
+	var amp := float(r["peak"]) * float(st["size"]) * float(_gains.get(key, 1.0)) * (1.0 - float(st["ebb"]) * (1.0 - s))
+	var amp0 := float(st["amp"])
+	if amp0 < 0.0:
+		amp0 = amp
+	st["amp"] = amp
+	_drone_step(st, t)
+	var ears0: Vector2 = st["ears"]
+	var ears := _drone_orbit(st, t)
+	var dull := 1.0 - 0.5 * float(st["behind"])
+	var f := float(st["pitch"]) * float(st["ratio"]) * float(_tones.get(key, 1.0)) \
+		* (1.0 + float(r["wander"]) * sin(TAU * t / (swell * 1.9) + float(st["drift"])))
+	var half := float(st["beat"]) * 0.5
+	var ph: PackedFloat64Array = st["ph"]
+	var steps := PackedFloat64Array([f - half, f + half, 2.0 * (f - half), 2.0 * (f + half), 1.5 * (f - half), 1.5 * (f + half)])
+	for k in 6:
+		steps[k] = TAU * steps[k] / _sr
+	var oct := float(r["octave"]) * dull
+	var fifth := float(r["fifth"]) * dull
+	var de := (ears - ears0) / float(Soundscape.CR)
+	var drive := float(r["drive"])
+	var norm := 1.0 / tanh(drive)
+	var da := (amp - amp0) / float(Soundscape.CR)
+	var p0 := ph[0]
+	var p1 := ph[1]
+	var p2 := ph[2]
+	var p3 := ph[3]
+	var p4 := ph[4]
+	var p5 := ph[5]
+	for i in Soundscape.CR:
+		var a := (amp0 + da * float(i)) * norm
+		var e := ears0 + de * float(i)
+		_bl[i] += a * e.x * tanh(drive * (sin(p0) + oct * sin(p2) + fifth * sin(p4)))
+		_br[i] += a * e.y * tanh(drive * (sin(p1) + oct * sin(p3) + fifth * sin(p5)))
+		p0 += steps[0]
+		p1 += steps[1]
+		p2 += steps[2]
+		p3 += steps[3]
+		p4 += steps[4]
+		p5 += steps[5]
+	st["ph"] = PackedFloat64Array([fmod(p0, TAU), fmod(p1, TAU), fmod(p2, TAU), fmod(p3, TAU), fmod(p4, TAU), fmod(p5, TAU)])
+
+
+## The drone's place round the head now: where its orbit has turned to (its pace wandering on two slow waves, never even), as
+## the two ears' gains (equal power, 1 each in the middle), and how far behind it is (0-1: it dulls there, kept in `behind`).
+func _drone_orbit(st: Dictionary, t: float) -> Vector2:
+	st["behind"] = 0.0
+	var circle := float(st["circle"])
+	var orbit := float(st["orbit"])
+	if circle <= 0.0 or orbit <= 0.0:
+		st["ears"] = Vector2.ONE
+		return Vector2.ONE
+	var pace := float(st["pace"])
+	var speed := 1.0 + 0.45 * sin(TAU * t / (circle * 3.7) + pace) + 0.25 * sin(TAU * t / (circle * 1.3) + pace * 2.3)
+	var turn := float(st["turn"]) + TAU * float(Soundscape.CR) / _sr / circle * speed
+	st["turn"] = fmod(turn, TAU)
+	var side := sin(turn) * orbit
+	st["behind"] = maxf(0.0, -cos(turn)) * orbit
+	var ears := Vector2(cos((side + 1.0) * PI * 0.25), sin((side + 1.0) * PI * 0.25)) * sqrt(2.0)
+	st["ears"] = ears
+	return ears
+
+
+## The drone's note: held a while, then a glide, eased in and out over a drawn time, to another of [constant
+## Soundscape.DRONE_STEPS] (never the one it is on), then held again - each hold and glide its own length. Its own dice, so a
+## step changes nothing else in the place.
+func _drone_step(st: Dictionary, t: float) -> void:
+	var steps := float(st["steps"])
+	if steps > 0.0 and t >= float(st["next"]):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(st["rng"])
+		if float(st["next"]) > 0.0:
+			var from := float(st["to"])
+			var total := 0.0
+			for o: Array in Soundscape.DRONE_STEPS:
+				total += 0.0 if is_equal_approx(float(o[0]), from) else float(o[1])
+			var pick := rng.randf() * total
+			for o: Array in Soundscape.DRONE_STEPS:
+				if is_equal_approx(float(o[0]), from):
+					continue
+				pick -= float(o[1])
+				if pick <= 0.0:
+					st["to"] = float(o[0])
+					break
+			st["from"] = float(st["ratio"])
+			st["glide_at"] = t
+			st["glide"] = rng.randf_range(Soundscape.DRONE_GLIDE.x, Soundscape.DRONE_GLIDE.y)
+		var wait := lerpf(Soundscape.DRONE_WAIT.x, Soundscape.DRONE_WAIT.y, steps)
+		st["next"] = t + float(st.get("glide", 0.0)) + wait * (0.4 + 1.2 * rng.randf())
+		st["rng"] = rng.randi() | 1
+	if st.has("glide_at"):
+		var k := smoothstep(0.0, 1.0, (t - float(st["glide_at"])) / float(st["glide"]))
+		var from := float(st["from"])
+		st["ratio"] = from * pow(float(st["to"]) / from, k)
 
 
 # --- the stream -------------------------------------------------------------------------------------

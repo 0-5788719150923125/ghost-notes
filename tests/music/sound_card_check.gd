@@ -465,7 +465,7 @@ func _pipeline(note: String, folder: String) -> void:
 	var rows := _rows(c)
 	_ok(rows.has("mix") and String(rows["mix"]) == "missing" and rows.has("takes"),
 		"composed and unmade: the mix is missing, the sung lines listed")
-	_ok(c._save.visible and c._save.disabled and c._save.text == "⤓", "its ⤓ stands grayed while there is no song to export")
+	_ok(c._save.visible and c._save.disabled and c._save.icon != null, "its ⤓ stands grayed while there is no song to export")
 	var with_video := SoundCard.for_note({"blocks": {"sound": {"source": "composed"}}, "path": note, "folder": folder,
 		"video": true})
 	_ok(not with_video._save.visible, "a note with a Format has no ⤓ of the song's own: its video's carries it")

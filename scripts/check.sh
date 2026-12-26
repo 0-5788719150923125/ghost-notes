@@ -103,7 +103,7 @@ GPU=(stage_process_check film_over_check clown_anchor_check clown_coat_check clo
 	dispatch_redact_check ornament_compile_check studio_screen_check sheet_shade_check popup_light_check
 	prop_viewer_shadow_check faces_check sheet_check surface_still_check shaders_ahead_check
 	instanced_props_check undergrowth_check ranges_check cumulus_band_check small_life_check world_polish_check
-	world_look_check frame_blend_check)
+	world_look_check ink_hand_over_check frame_blend_check)
 
 gpu=0
 keep=0
@@ -559,7 +559,9 @@ settle() {
 		[ "$keep" -eq 1 ] || rm -f "$log"
 	else
 		printf '  FAIL   %-28s %4ds   exit %d - %s\n' "$g" "$dt" "$rc" "$log"
-		grep -E 'FAIL|ERROR|Error|TIMED OUT' "$log" | grep -vE '^\s*at:' | head -5 | sed 's/^/           /'
+		# (what the test says failed first, then whatever else went wrong)
+		{ grep -E '^\s*FAIL\b' "$log"; grep -E 'FAIL|ERROR|Error|TIMED OUT' "$log" | grep -vE '^\s*(at:|FAIL\b)'; } 2>/dev/null \
+			| head -8 | cut -c1-400 | sed 's/^/           /' || true
 		failed+=("$g")
 		drop_record "$g"
 		if [ "$fail_fast" -eq 1 ]; then

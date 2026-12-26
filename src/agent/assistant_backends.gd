@@ -69,7 +69,7 @@ static func new_session_id() -> String:
 ## reads no stdin, from the file it is in). [param session] is empty for a fresh run and the saved
 ## session/thread id for a resume or follow-up. [param run]: `model` and `effort` as the picker holds them
 ## ("" each: its "Default"), `prompt_path` (Grok) and `fresh` (Grok: the id a fresh run takes, so it is
-## known before the run says it).
+## known before the run says it), `live` (Claude: its input a stream of messages, [method takes_more]).
 static func argv(key: String, bin: String, session: String, repo_root: String, run := {}) -> PackedStringArray:
 	var a := PackedStringArray([bin])
 	var model := String(run.get("model", ""))
@@ -108,9 +108,22 @@ static func argv(key: String, bin: String, session: String, repo_root: String, r
 			if not effort.is_empty():
 				a.append_array(["--effort", effort])
 			a.append_array(["--dangerously-skip-permissions", "--output-format", "stream-json", "--verbose"])
+			if bool(run.get("live", false)):
+				a.append_array(["--input-format", "stream-json"])
 			if not session.is_empty():
 				a.append_array(["--resume", session])
 	return a
+
+
+## Whether backend [param key]'s CLI takes more messages from the person while it works (its input left open as a stream of
+## them): Claude's alone.
+static func takes_more(key: String) -> bool:
+	return not (key in ["codex_cli", "grok_cli"])
+
+
+## A message the person sends into a run whose input is a stream ([method takes_more]), as the line it reads.
+static func message_line(text: String) -> String:
+	return JSON.stringify({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": text}]}}) + "\n"
 
 
 ## The session/thread id an event carries, or "".

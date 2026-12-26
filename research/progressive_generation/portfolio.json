@@ -1,4 +1,10 @@
 {
+	"follows": [
+		{
+			"note": "rising-high",
+			"show": "rising-high"
+		}
+	],
 	"pieces": [
 		{
 			"facts": {
@@ -13,22 +19,8 @@
 				"show": "rising-high"
 			},
 			"line": "A night city as a lit model, circled from above. 0:30, seed 671212",
-			"title": "Dystopia"
-		},
-		{
-			"facts": {
-				"Copies placed": "about 89,900",
-				"Rows written": "90 KB"
-			},
-			"file": "002_arcadia_bay.webp",
-			"from": {
-				"at": 129.0,
-				"note": "rising-high",
-				"seed": 130507.0,
-				"show": "rising-high"
-			},
-			"line": "The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507",
-			"title": "Arcadia Bay"
+			"title": "Dystopia",
+			"when": "2026-12-17T14:07:05"
 		},
 		{
 			"facts": {
@@ -43,7 +35,54 @@
 				"show": "rising-high"
 			},
 			"line": "A delta town on a ribbon of land. 1:28, seed 368564",
-			"title": "Learning Fields Hypothesis"
+			"title": "Learning Fields Hypothesis",
+			"when": "2026-12-19T02:03:33"
+		},
+		{
+			"facts": {
+				"Copies placed": "about 89,900",
+				"Rows written": "90 KB"
+			},
+			"file": "002_arcadia_bay.webp",
+			"from": {
+				"at": 129.0,
+				"note": "rising-high",
+				"seed": 130507.0,
+				"show": "rising-high"
+			},
+			"line": "The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507",
+			"title": "Arcadia Bay",
+			"when": "2026-12-21T00:27:41"
+		},
+		{
+			"facts": {
+				"Rows written": "97 KB"
+			},
+			"file": "004_substrate.webp",
+			"from": {
+				"at": 39.0,
+				"note": "rising-high",
+				"seed": 521772.0,
+				"show": "rising-high"
+			},
+			"line": "A city on a microchip, under the northern lights. 0:39, seed 521772",
+			"title": "Substrate",
+			"when": "2026-12-24T09:49:35"
+		},
+		{
+			"facts": {
+				"Rows written": "74 KB"
+			},
+			"file": "005_u_toe_pia.webp",
+			"from": {
+				"at": 140.0,
+				"note": "rising-high",
+				"seed": 122446,
+				"show": "rising-high"
+			},
+			"line": "A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446",
+			"title": "U-toe-pia",
+			"when": "2026-12-26T06:09:12"
 		}
 	]
 }

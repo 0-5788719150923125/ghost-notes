@@ -33,26 +33,26 @@ From Falling High, whose first two episodes went up as Rising High and whose cit
 <!-- portfolio: latest -->
 
 <table>
-<tr><th></th><th>Learning Fields Hypothesis</th><th>Arcadia Bay</th><th>Dystopia</th></tr>
-<tr><td valign="top"></td><td valign="top"><a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="260" alt="Learning Fields Hypothesis"></a></td><td valign="top"><a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="260" alt="Arcadia Bay"></a></td><td valign="top"><a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="260" alt="Dystopia"></a></td></tr>
-<tr><td valign="top"></td><td valign="top">A delta town on a ribbon of land. 1:28, seed 368564</td><td valign="top">The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507</td><td valign="top">A night city as a lit model, circled from above. 0:30, seed 671212</td></tr>
-<tr><td valign="top">Copies placed</td><td valign="top">about 26,000</td><td valign="top">about 89,900</td><td valign="top">about 7,500</td></tr>
-<tr><td valign="top">Rows written</td><td valign="top">51 KB</td><td valign="top">90 KB</td><td valign="top">13 KB</td></tr>
+<tr><th></th><th>U-toe-pia</th><th>Substrate</th><th>Arcadia Bay</th></tr>
+<tr><td valign="top"></td><td valign="top"><a href="progressive_generation/005_u_toe_pia.webp"><img src="progressive_generation/005_u_toe_pia.webp" width="260" alt="U-toe-pia"></a></td><td valign="top"><a href="progressive_generation/004_substrate.webp"><img src="progressive_generation/004_substrate.webp" width="260" alt="Substrate"></a></td><td valign="top"><a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="260" alt="Arcadia Bay"></a></td></tr>
+<tr><td valign="top"></td><td valign="top">A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446</td><td valign="top">A city on a microchip, under the northern lights. 0:39, seed 521772</td><td valign="top">The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507</td></tr>
+<tr><td valign="top">Rows written</td><td valign="top">74 KB</td><td valign="top">97 KB</td><td valign="top">90 KB</td></tr>
+<tr><td valign="top">Copies placed</td><td valign="top"></td><td valign="top"></td><td valign="top">about 89,900</td></tr>
 </table>
 
 <!-- /portfolio: latest -->
 
-The latest three, each a frame of its episode as the engine draws it; a click opens one whole. Earlier ones are at the foot of
-this paper.
+The latest three, the newest first, each a frame of its episode as the engine draws it; a click opens one whole. Every earlier
+one is at the foot of this paper.
 
-- Dystopia is a cyberpunk city, Arcadia Bay a medieval bay and Learning Fields a world on a ribbon, from one engine.
-- All three use the layouts `along`, `on` and `scatter`. Arcadia Bay and Learning Fields also share `crossing`.
+- Of the first three, Dystopia is a cyberpunk city, Arcadia Bay a medieval bay and Learning Fields a world on a ribbon, from one engine.
+- Those three all use the layouts `along`, `on` and `scatter`. Arcadia Bay and Learning Fields also share `crossing`.
 - An earlier build of Dystopia, of 11,283 copies, was 43 draws and took 5.4 ms of a consumer graphics card at 1080x1920.
 
 **What does not support it yet.** Engine code has not slowed down. The commits that touched the city add from under a
 hundred lines of engine to nearly twenty thousand each, with no fall from first to last. They hold other work too, so the figure
 is loose, but the claim predicts a fall and there is none to show. Four days may be too early, or each episode may be asking
-for something truly new. No two of the three episodes use the same shared prop by name, either.
+for something truly new. No two of those first three episodes use the same shared prop by name, either.
 
 ## The hinge
 
@@ -127,3 +127,13 @@ Procedural generation: you just [do the work](https://www.youtube.com/playlist?l
 That is all a procedure is. The steps, in their order, each one done before the next. The way to good and efficient code is the
 same, and it is not a secret. It is hard. What most attempts run out of is not ideas but staying power, and step 4 above is
 nothing except going back, again, to where the fix belongs.
+
+<!-- portfolio -->
+
+## Portfolio
+
+<table>
+<tr><td valign="top"><a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="200" alt="Learning Fields Hypothesis"></a><br>Learning Fields Hypothesis</td><td valign="top"><a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="200" alt="Dystopia"></a><br>Dystopia</td></tr>
+</table>
+
+<!-- /portfolio -->

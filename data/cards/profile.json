@@ -1,0 +1,6 @@
+{"facet": "profile",
+	"entries": {
+		"tilt": {"label": "Tilt-shift", "of": ["tilt_shift", "tilt_band"],
+			"blurb": "The world as a photograph of a model: a sharp band where the camera looks, everything nearer and farther soft."},
+		"macro": {"label": "Macro", "of": ["macro", "macro_depth"],
+			"blurb": "Close on something small: what the camera looks at is sharp, and what is far behind it melts away."}}}

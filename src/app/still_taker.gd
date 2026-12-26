@@ -4,25 +4,33 @@ extends "res://src/app/stage_main.gd"
 ## started with `--still <folder>` by [PortfolioKeeper], on a display of its own. It reads the author's things and writes nothing
 ## but what is in that folder:
 ##
-##   job.json   {note (a path), seed, at (seconds), size [w, h]}
-##   still.png  the picture, without the subtitles
+##   job.json   {note (a path), seed, at (seconds; under 0, the one of [constant LOOKS] moments through it with the most to see),
+##              size [w, h]}
+##   still.png  the picture, without the subtitles or the opening's blur
 ##   said.json  {at, placed, files: what its show was made of, for the next look at whether that moved} - or {why}: there is none
 ##
 ## Test: tests/app/portfolio_keeper_unit.gd holds what is done with what it leaves.
 
 ## How long the show stands with nothing being made before it is believed, how long before its moment it is played from (what
-## the camera comes near is made then), how far past it is still its moment, and how long all of it may take (seconds).
+## the camera comes near is made then), how far past it is still its moment, how long a moment is waited for once played towards,
+## by the clock, and how long all of it may take (seconds).
 const SETTLED := 4.0
 const DRAWN := 6.0
 const LATE := 2.0
+const WAITED := 120.0
 const LONGEST := 1200.0
+const LOOKS := 7
 
 var _folder := ""
 var _seed := 0
 var _at := 0.0
+var _moments: Array[float] = []        # the ones still to be looked at
+var _best: Image = null
+var _best_at := 0.0
 var _to := 0.0                # ...as far as the show goes
 var _began := 0               # how many times it was past its moment before it could be taken
 var _step := ""
+var _since := 0.0             # when its moment was first played towards, 0 for not yet
 var _stood := 0.0
 var _took := 0.0
 var _said := "-"
@@ -45,6 +53,7 @@ func _ready() -> void:
 	KeptStages.at_once = KeptStages.writable()
 	# (a still is a picture to keep: all of a wide world, whatever it costs)
 	Graphics.overrides["detail"] = 0
+	IntroBlur.never = true
 	_seed = int(job["seed"])
 	_at = float(job["at"])
 	var size: Array = job["size"]
@@ -67,6 +76,9 @@ func _process(delta: float) -> void:
 	if waits != _said:
 		_said = waits
 		print("ghost still: %d s, %s: %s" % [roundi(_took), _step, waits if not waits.is_empty() else "it stands"])
+	if _took > LONGEST and _best != null:
+		_keep_best()
+		return
 	if _took > LONGEST:
 		_failed("the show was not up after %d minutes (%s)" % [roundi(LONGEST / 60.0), waits])
 		return
@@ -81,20 +93,29 @@ func _process(delta: float) -> void:
 		"standing":
 			if _stood > SETTLED:
 				_stood = 0.0
-				_to = clampf(_at, 0.0, maxf(Spectrum.scrub_length() - 0.5, 0.0))
+				if _moments.is_empty():
+					_moments = moments(_at, Spectrum.scrub_length())
+				_to = _moments[0]
 				# (played into it: a reading begun in its middle opens from black, as one begun at its top does)
 				Spectrum.transport_play()
 				Spectrum.seek(maxf(_to - DRAWN, 0.0))
+				print("ghost still: %d s, played from %.1f s to %.1f s of %.1f" % [roundi(_took), maxf(_to - DRAWN, 0.0), _to,
+					Spectrum.scrub_length()])
+				_since = _since if _since > 0.0 else _took
 				_step = "looking"
 		"looking":
 			for s in get_tree().root.find_children("*", "Subtitles", true, false):
 				(s as CanvasLayer).visible = false
 			var at := Spectrum.scrub_position()
 			if _stood > 1.0 and at >= _to and (at < _to + LATE or _began > 1):
-				_keep_still()
+				_look_at()
 			elif _stood > 1.0 and at >= _to + LATE:
 				_began += 1
 				_step = "standing"
+			elif _took - _since > WAITED:
+				# (a show read live waits for its voice, and may never come to a moment)
+				print("ghost still: %d s, %.1f s was not come to: it is at %.1f s" % [roundi(_took), _to, at])
+				_next("the show never came to %.1f s: it stood at %.1f s" % [_to, at])
 
 
 # What the show is not up for yet, "" once it is.
@@ -115,15 +136,48 @@ func _turn_to(seed: int) -> bool:
 	return true
 
 
-func _keep_still() -> void:
+## The moments a show of [param length] seconds is looked at for the picture asked for at [param at].
+static func moments(at: float, length: float) -> Array[float]:
+	var out: Array[float] = []
+	for i in LOOKS if at < 0.0 else 1:
+		out.append(clampf(length * (i + 1) / (LOOKS + 1) if at < 0.0 else at, 0.0, maxf(length - 0.5, 0.0)))
+	return out
+
+
+# This moment looked at, and kept where there is more to see in it than in those before; then the next, or the end.
+func _look_at() -> void:
 	_step = ""
 	await RenderingServer.frame_post_draw
 	var image := _picture.get_texture().get_image()
-	var why := Files.save_image(image, _folder.path_join(PortfolioKeeper.STILL))
+	var at := Spectrum.scrub_position()
+	if _best == null or Portfolio.graded(image) > Portfolio.graded(_best):
+		_best = image
+		_best_at = at
+	print("ghost still: at %.1f s, %.2f to see" % [at, Portfolio.graded(image)])
+	_next("")
+
+
+# The next moment, or the end: the best of those seen, or [param why] there is none.
+func _next(why: String) -> void:
+	_moments.pop_front()
+	if _moments.is_empty() and _best == null:
+		_failed(why)
+		return
+	if _moments.is_empty():
+		_keep_best()
+		return
+	_began = 0
+	_since = 0.0
+	_stood = 0.0
+	_step = "standing"
+
+
+func _keep_best() -> void:
+	var why := Files.save_image(_best, _folder.path_join(PortfolioKeeper.STILL))
 	if not why.is_empty():
 		_failed(why)
 		return
-	_end({"at": Spectrum.scrub_position(), "placed": _placed(), "files": Array(Showcase.loaded_files())}, "taken")
+	_end({"at": _best_at, "placed": _placed(), "files": Array(Showcase.loaded_files())}, "taken")
 
 
 func _failed(why: String) -> void:

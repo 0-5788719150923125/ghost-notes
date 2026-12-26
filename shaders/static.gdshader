@@ -50,7 +50,7 @@ void vertex() {
 		vec3 mid = vec3(p.x, lies.x + big * (0.34 - 0.14 * g.run), p.y);
 		float far = distance(mid, cam);
 		float wavers = 1.0 - flicker * 0.6 * lnoise(vec2(clock * 4.5, first + 3.0), salt);
-		float strong = h.near_by * h.shown * wavers * smoothstep(0.1, 0.6, over_water(lies.x));
+		float strong = h.near_by * wavers * smoothstep(0.1, 0.6, over_water(lies.x));
 		float close_by = 1.0 - smoothstep(60.0, CLOSE, far / max(big, 0.1));
 		if (what == 0) {
 			float r = max(big * 0.34, far * AS_SMALL * 1.6);

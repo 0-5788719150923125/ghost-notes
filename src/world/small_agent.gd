@@ -36,7 +36,7 @@ const MOST := 24
 const MANY_MOST := 8
 ## The largest an agent is drawn (its model's centimeters): one that flies, and one of the ground.
 const STAGE_MOST := {"flies": {"length": 150.0, "speed": 300.0, "height": 300.0},
-	"ground": {"length": 4.0, "speed": 60.0, "shy": 1000.0,
+	"ground": {"length": 40.0, "speed": 60.0, "shy": 1000.0,
 	"seen_to": 1000.0, "flies": 600.0}}
 ## What an agent keeps of its own beside its values.
 const OWN_KEYS := ["name", "seed", "locked", "off", "only", "kept", "from"]
@@ -65,7 +65,8 @@ const MAKERS := {
 	"spark": {"label": "Spark", "script": "res://src/world/spark_body.gd",
 		"blurb": "A living spark of electricity on the ground: a bright core, thin arcs feeling about it, and a pool of its light ([SparkBody], put about the land by [GroundLife])."},
 	"prop": {"label": "Prop", "script": "res://src/world/prop_body.gd",
-		"blurb": "One of the episode's designed things, alone or many together as a school: a fish, a ray, a turtle, a bird ([PropBody])."},
+		"blurb": "One of the episode's designed things, alone or many together as a school: a fish, a ray, a turtle, a bird ([PropBody])."},	"figure": {"label": "Figure", "script": "res://src/world/standing_body.gd",
+		"blurb": "A figure of data/living/ that keeps to one spot of the place and does its acts there ([StandingBody])."},
 }
 ## A kind of small agent (data/small_agents/): what it is and is called, its maker and the maker's proportions, the rows of its
 ## values with their safe ranges, the routines it flies and how its body ripples.
@@ -100,7 +101,8 @@ const SCHEMA := {"type": "one_of", "by": "maker", "fields": {
 		"flock": {"type": "record", "fields": {"proportions": FlockBody.PROPORTIONS}},
 		"critter": {"type": "record", "fields": {"proportions": CritterBody.PROPORTIONS}},
 		"spark": {"type": "record", "fields": {"proportions": SparkBody.PROPORTIONS}},
-		"prop": {"type": "record", "fields": {"proportions": PropBody.PROPORTIONS}}}}
+		"prop": {"type": "record", "fields": {"proportions": PropBody.PROPORTIONS}},
+		"figure": {"type": "record", "fields": {"proportions": StandingBody.PROPORTIONS}}}}
 ## An agent's kind, the first of its values: the kinds there are, by their labels.
 const KIND_ROW := {"label": "Body", "type": "choice", "default": KIND, "blurb": "What builds its body from the numbers below."}
 ## How each of the dragons an Environment element kept is moved here ([method moved]): the element's values by their keys there,

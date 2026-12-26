@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-37 scripts, 8,376 lines; the aim is under 5,000, 3,376 over it.
+37 scripts, 8,378 lines; the aim is under 5,000, 3,378 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -19,7 +19,7 @@
 | [`Defaults`](#defaults) | 141 | what a note's blocks hold where they say nothing: one file, `data/defaults.yaml`. As a note is read its values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and follows the defaults as ... |
 | [`Described`](#described) | 279 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
 | [`Draws`](#draws) | 326 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
-| [`Facets`](#facets) | 271 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
+| [`Facets`](#facets) | 273 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 113 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
 | [`Files`](#files) | 534 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`Formula`](#formula) | 345 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
@@ -185,7 +185,7 @@ Offers `of`, `gives`, `rng_of`, `rng`, `drawn`, `picked`, `said`, `word`, `glow`
 
 ## Facets
 
-[`src/core/facets.gd`](../src/core/facets.gd), 271 lines.
+[`src/core/facets.gd`](../src/core/facets.gd), 273 lines.
 
 Facets - what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that says it has it carries it (a flame's flicker). A PROPERTY'S DEFAULT IS THE THING AS IT IS MADE: a value equal to it is no value (`as_made`), unless the property names `unset`: then it is made at its `unset` and its `default` is only where a form starts it (a filter off at 0, its dial landing on its default once moved); an `unset` of null is a property the show makes, its value as made differing by what plays, so any value set is kept. What a thing has set is kept by `Things`; this says what it may be, and how a form shows it (`fields`: each field `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread` names the maps a block of it once kept nested (`migrated`). Its `properties_of` lists rows kept elsewhere that are properties of it too (`laid`), each source laid after its own properties or before the one its `before` names: `rows` a source of `SOURCES` by key; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each blurb, a row's own default its `start` where `each` lays another; and `per` another source, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by` names is that one (`agx_exposure` while `tonemap` is `agx`).
 

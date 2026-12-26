@@ -179,25 +179,61 @@ func _run() -> void:
 		_present("codex", on)
 		var frow := a._build_followup_row(done)
 		var rrow := a._build_resume_row(done)
-		var fsend := _first(frow, "Button") as Button
+		var fedit := _first(frow, "TextEdit") as GrowingText
 		var rbtn := _first(rrow, "Button") as Button
-		_ok(fsend != null and fsend.disabled == not on, "follow-up Send is %s with codex %s"
+		_ok(fedit != null and fedit.editable == on, "the follow-up line is %s with codex %s"
 			% ["live" if on else "grayed", "installed" if on else "missing"])
 		_ok(rbtn != null and rbtn.disabled == not on, "Resume is %s with codex %s"
 			% ["live" if on else "grayed", "installed" if on else "missing"])
-		# Shift+Enter emits `pressed` by hand, which a disabled button does not stop
-		var fedit := _first(frow, "TextEdit") as GrowingText
+		# Shift+Enter sends it, and a box that cannot be written in sends nothing
 		fedit.text = "and another thing"
 		fedit.sent.emit()
 		_ok(String(done.status) == ("queued" if on else "done"), "Shift+Enter on the follow-up %s (status %s)"
 			% ["queues it" if on else "sends nothing", done.status])
 		done.status = "done"
+		var card := a._ask_card(done, Assistant.asked_of("r\nNEEDS YOU: which?\nA) left\nB) right"))
+		var pick := _first(card, "Button") as Button
+		_ok(pick != null and pick.text == "A" and pick.disabled == not on, "an offered answer is a button, %s"
+			% ["live" if on else "grayed"])
+		pick.pressed.emit()
+		_ok(String(done.status) == ("queued" if on else "done") and (not on or done.last_ask == "A) left"),
+			"pressing it %s" % ["sends that answer" if on else "sends nothing"])
+		card.free()
+		done.status = "running"
+		done.waiting = []
+		var wait := a._answer_line(done, "", "", func(t: String) -> void: a._wait_to_send(done, t))
+		var wedit := _first(wait, "TextEdit") as GrowingText
+		wedit.text = "one more thing"
+		wedit.sent.emit()
+		_ok(String(done.status) == "running" and (done.waiting as Array).size() == (1 if on else 0),
+			"written while it works, it %s and the run goes on" % ["waits to be sent" if on else "is not taken"])
+		done.status = "done"
+		done.waiting = []
+		wait.free()
+		done.status = "done"
 		frow.free()
 		rrow.free()
-	var asks := Assistant.needs_of("Done the half I could.\n\nNEEDS YOU: say which ending to keep.")
-	_ok(asks[0] == "Done the half I could." and asks[1] == "say which ending to keep.",
-		"an answer ending NEEDS YOU waits on the person, the line taken off its words")
-	_ok(String(Assistant.needs_of("All done.")[1]).is_empty(), "CONTROL: one without it waits on nobody")
+	var asks := Assistant.asked_of("Done the half I could.\n\nNEEDS YOU: say which ending to keep.")
+	_ok(asks.words == "Done the half I could." and asks.ask == "say which ending to keep." and asks.kind == "decide",
+		"an answer ending NEEDS YOU waits on the person's answer, the line taken off its words")
+	var picks := Assistant.asked_of("Fixed.\nNEEDS YOU (check): watch it at 1:06.\nA) It looks right\nB) It still flickers")
+	_ok(picks.words == "Fixed." and picks.kind == "check" and picks.options == PackedStringArray(["It looks right",
+		"It still flickers"]), "one asking for a check offers its answers, each taken off its words")
+	var inline := Assistant.asked_of("Done.\nNEEDS YOU (check): Does it look grown? A) Yes, distinct B) Still alike")
+	_ok(inline.ask == "Does it look grown?" and inline.options == PackedStringArray(["Yes, distinct", "Still alike"]),
+		"answers on the ask's own line are its buttons, taken off the ask")
+	var marked := Assistant.asked_of("Done.\n**NEEDS YOU:** Which?\n\n- **A.** Left\n- **B.** Right")
+	_ok(marked.ask == "Which?" and marked.options == PackedStringArray(["Left", "Right"]),
+		"bold and list marks round the ask and its answers are read through")
+	var seen := Assistant.asked_of("Done.\nPICTURE: dist/pictures/a.png\nNEEDS YOU (check): Tall enough?\nA) Yes\nB) No")
+	_ok(seen.words == "Done." and seen.pictures == PackedStringArray(["dist/pictures/a.png"]),
+		"a picture named over the ask is shown with it, taken off its words")
+	_ok(String(Assistant.asked_of("All done.").ask).is_empty(), "CONTROL: one without it waits on nobody")
+	_ok(Assistant.numbered_of("Two ways:\n1. **Agent.** A new one.\n   More.\n2. **Fidgets** on him.\n\nPick one.")
+		== PackedStringArray(["Agent", "Fidgets"]), "an answer's numbered choices are read by their bold names")
+	_ok(Assistant.numbered_of("1. only one").is_empty(), "CONTROL: a single numbered line is no choice")
+	_ok(String(Assistant.asked_of("Two ways:\nA) left\nB) right").ask).is_empty(),
+		"CONTROL: answers with no NEEDS YOU over them wait on nobody")
 	# the backstop: a run that reaches the queue anyway is parked, never launched
 	var count := a._running_count
 	done.status = "queued"

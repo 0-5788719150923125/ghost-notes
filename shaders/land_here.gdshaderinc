@@ -13,6 +13,8 @@ uniform sampler2D lanes_far : filter_linear, repeat_disable;
 uniform vec4 lanes_far_rect = vec4(0.0);
 uniform sampler2D cover : filter_linear, repeat_disable;
 uniform vec4 cover_rect = vec4(0.0);
+uniform sampler2D cover_near : filter_linear, repeat_disable;   // what is too small for `cover`, finer
+uniform vec4 cover_near_rect = vec4(0.0);
 uniform vec4 ends = vec4(0.0);        // cm: the lowest and the highest place across and along, no end where both are 0
 uniform bool slab = false;
 uniform float slab_top = 0.0;         // cm
@@ -140,11 +142,16 @@ float off_lane(vec2 p) {
 
 // How thickly what stands covers `p`, 0 to 1: all of it past the picture's edge, where nothing tells; none where there is no picture
 float cover_at(vec2 p) {
+	float small = 0.0;
+	if (cover_near_rect.z > 0.0) {
+		vec2 at = (p * 0.01 - cover_near_rect.xy) / cover_near_rect.zw;
+		small = within(at) ? textureLod(cover_near, at, 0.0).r : 0.0;
+	}
 	if (cover_rect.z <= 0.0) {
-		return 0.0;
+		return small;
 	}
 	vec2 uv = (p * 0.01 - cover_rect.xy) / cover_rect.zw;
-	return within(uv) ? textureLod(cover, uv, 0.0).r : 1.0;
+	return max(small, within(uv) ? textureLod(cover, uv, 0.0).r : 1.0);
 }
 
 // How far over the land's water a height of `y` cm is (cm), 9 where it has none

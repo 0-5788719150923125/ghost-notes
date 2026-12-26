@@ -128,7 +128,7 @@ func _run() -> void:
 	var names: Array = []
 	for t: Variant in ((r["json"] as Dictionary).get("result", {}) as Dictionary).get("tools", []):
 		names.append(String((t as Dictionary)["name"]))
-	_ok(names == ["echo", "picture", "slow", "report", "suggest"] and String((r["json"] as Dictionary)["id"]) == "a",
+	_ok(names == ["echo", "picture", "slow", "report", "screen", "suggest"] and String((r["json"] as Dictionary)["id"]) == "a",
 		"tools/list gave %s" % str(names))
 
 	# A call, its content, its log

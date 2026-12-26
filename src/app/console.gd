@@ -38,7 +38,7 @@ var _reading := {}         # the log being read whole on a worker: {task, box}
 func _ready() -> void:
 	layer = 251   # one above the exporter's furniture (250) - same row, never under it
 	_toggle = Button.new()
-	_toggle.text = ">_"
+	_toggle.icon = Icons.texture("console", 20)
 	_toggle.tooltip_text = "Console - the app's own log output (print, warnings, errors), live"
 	_toggle.focus_mode = Control.FOCUS_NONE
 	_toggle.custom_minimum_size = Vector2(40, 40)

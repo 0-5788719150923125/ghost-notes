@@ -483,11 +483,11 @@ static func describe(working := false) -> String:
 	lines.append("")
 	lines.append(FaceWords.told())
 	lines.append("")
-	lines.append("MATERIALS: name each one used under `materials`, then give a part its name. A material is {\"kind\", \"color\", \"color2\", \"polish\", \"wear\", \"pattern\", \"clarity\", \"grain\", \"play\", \"rings\", \"texture\", \"bumps\", \"texture_size\", \"mottle\", \"weather\", \"density\", \"dissolves\"} - all but kind and color optional, numbers 0-1 except grain (centimeters), texture_size (centimeters), density (grams a cubic centimeter: below 1 a loose thing of it floats on a liquid - the kind's own when left out) and dissolves (seconds a grain of it takes to dissolve or melt in a liquid - snow 2, sugar 6, salt 10; 0 never). `polish` is how smooth and shiny it is: 0 dull and matte, with no gloss at all (raw stone, chalk, bone, unfinished wood, bare clay), 1 a mirror's gloss - each kind's own when left out. Kinds:")
+	lines.append("MATERIALS: name each one used under `materials`, then give a part its name. A material is {\"kind\", \"color\", \"color2\", \"polish\", \"wear\", \"pattern\", \"clarity\", \"grain\", \"play\", \"rings\", \"texture\", \"bumps\", \"texture_size\", \"mottle\", \"weather\", \"crumble\", \"density\", \"dissolves\"} - all but kind and color optional, numbers 0-1 except grain (centimeters), texture_size (centimeters), density (grams a cubic centimeter: below 1 a loose thing of it floats on a liquid - the kind's own when left out) and dissolves (seconds a grain of it takes to dissolve or melt in a liquid - snow 2, sugar 6, salt 10; 0 never). `polish` is how smooth and shiny it is: 0 dull and matte, with no gloss at all (raw stone, chalk, bone, unfinished wood, bare clay), 1 a mirror's gloss - each kind's own when left out. Kinds:")
 	for k: Variant in MATERIALS:
 		lines.append("- %s: %s" % [k, String((MATERIALS[k] as Dictionary)["about"])])
 	lines.append("")
-	lines.append("SURFACE: what a material is like to the touch, worked all over it (on every kind but clear glass and crystal). `texture` names a relief from the list below, or a texture kept in the library by its name; `bumps` 0-1 how deep it is (0.5 when left out: 0.2 faint, 1 coarse); `texture_size` its features' size in centimeters (each texture's own when left out). Its hollows come out rougher and a little darker. `mottle` 0-1 is how unevenly it is polished: soft patches `grain` centimeters across, some duller and some glossier - few real surfaces shine evenly, so stone, wood, leather, bone and old metal want 0.2-0.5. To make a thing less shiny, lower its polish; to make it rough to the touch, give it a texture; for both, both. `weather` 0-1 is how long it has stood out of doors: broad patches bleached and stained toward `color2`, streaks run down its walls, its foot dark with damp - 0.3 to 0.6 for what is built outside. `odd_stones`, on bricks, rubble or ashlar, is one or two colors a few of its stones are instead, here and there as in a wall mended over the years, and `odd_share` how many (0.05 when left out: 0.03 hardly any, 0.15 a patchwork). Textures:")
+	lines.append("SURFACE: what a material is like to the touch, worked all over it (on every kind but clear glass and crystal). `texture` names a relief from the list below, or a texture kept in the library by its name; `bumps` 0-1 how deep it is (0.5 when left out: 0.2 faint, 1 coarse); `texture_size` its features' size in centimeters (each texture's own when left out). Its hollows come out rougher and a little darker. `mottle` 0-1 is how unevenly it is polished: soft patches `grain` centimeters across, some duller and some glossier - few real surfaces shine evenly, so stone, wood, leather, bone and old metal want 0.2-0.5. To make a thing less shiny, lower its polish; to make it rough to the touch, give it a texture; for both, both. `weather` 0-1 is how long it has stood out of doors: broad patches bleached and stained toward `color2`, streaks run down its walls, its foot dark with damp - 0.3 to 0.6 for what is built outside. `crumble` 0-1 is how far it has decayed and is falling apart: browned rot, grain that grows finer the closer it is seen, and bites eaten in from its edges with cracks running inward, until whole sides fall away - a part of another material, a leaf's veins, is left standing as a skeleton. 0.3 to 0.9 for a dead leaf, rotten wood or old paper. `odd_stones`, on bricks, rubble or ashlar, is one or two colors a few of its stones are instead, here and there as in a wall mended over the years, and `odd_share` how many (0.05 when left out: 0.03 hardly any, 0.15 a patchwork). Textures:")
 	for k: Variant in TEXTURES:
 		lines.append("- %s: %s (features %s cm)"
 			% [k, String((TEXTURES[k] as Dictionary)["about"]), str(float((TEXTURES[k] as Dictionary)["size"]))])
@@ -601,6 +601,9 @@ static func sanitize_material(m: Variant, fallback: String) -> Dictionary:
 	var weather := _num(d.get("weather"), 0.0, 0.0, 1.0)
 	if weather > 0.0:
 		out["weather"] = weather
+	var crumble := _num(d.get("crumble"), 0.0, 0.0, 1.0)
+	if crumble > 0.0:
+		out["crumble"] = crumble
 	if LAID_STONES.has(String(out.get("texture", ""))) and d.get("odd_stones") is Array:
 		var odd: Array = []
 		for c2: Variant in (d["odd_stones"] as Array).slice(0, 2):
@@ -2633,6 +2636,7 @@ static func material(m: Dictionary, orn: Variant, girth: float, height: float, s
 		mat.set_shader_parameter("tex_relief", depth * size * 0.01 * float(row.get("deep", TEX_OWN_DEEP)))
 	mat.set_shader_parameter("mottle", float(m.get("mottle", 0.0)))
 	mat.set_shader_parameter("weather", float(m.get("weather", 0.0)))
+	mat.set_shader_parameter("crumble", float(m.get("crumble", 0.0)))
 	if m.has("odd_stones"):
 		var odd: Array = m["odd_stones"]
 		mat.set_shader_parameter("odd_share", float(m["odd_share"]))

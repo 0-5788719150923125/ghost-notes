@@ -15,7 +15,8 @@ extends "res://tests/unit_ok_case.gd"
 ## Group: cities
 
 const CityLines := preload("res://tests/world/city_lines.gd")
-const ROOT := "user://city_stages_unit"
+## (each run its own: two at once would take each other's stages away)
+static var ROOT := "user://city_stages_unit_%d" % OS.get_process_id()
 const STUFF := {"pale": {"kind": "painted", "color": "#ffffff"}, "lamp": {"kind": "glass", "color": "#ffffff", "clarity": 0.25}}
 const ADDS := [{"thing": "member", "words": "a house"}, {"thing": "member", "words": "a light"}, {"thing": "member",
 	"words": "a tree"}]

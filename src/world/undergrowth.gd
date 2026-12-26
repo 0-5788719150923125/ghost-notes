@@ -31,7 +31,7 @@ const BLOOMS := ["#e9e4d2", "#d9b23c", "#a33a2c", "#7d6aa8"]
 ## What the land's own material is told that this is told too.
 const SHARED := ["ground", "ground2", "growth", "rock", "broad_size", "gather", "steep", "lush", "wet", "lanes", "lanes_rect",
 	"lanes_far",
-	"lanes_far_rect", "cover", "cover_rect", "grounds", "grounds_rect"]
+	"lanes_far_rect", "cover", "cover_rect", "cover_near", "cover_near_rect", "grounds", "grounds_rect"]
 
 
 ## All of it over [param land], painted as [param painted] (its land's material) is, none nearer a lane's edge than [param verge]

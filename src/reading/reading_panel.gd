@@ -374,6 +374,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	Director.played_past = 0.0
 	Illustrations.let_go(things)
 	if _cast.keep != null:
 		_cast.keep.release()
@@ -776,6 +777,8 @@ func _add_youtube() -> void:
 	_panel.add_card(YouTubeCard.KEY, "Upload", &"publish", "youtube").add_child(_youtube)
 	_block_cards[YouTubeCard.KEY] = _youtube
 	_youtube.noted.connect(_set_status)
+	_youtube.wide_changed.connect(_follow_wide)
+	_youtube.tree_exiting.connect(func() -> void: Director.played_past = 0.0)
 	_offer_pipeline(_youtube)
 	var card := Card.holding(_youtube)
 	if card != null and _pipeline.card != null and _pipeline.card.get_parent() == card.get_parent():
@@ -1811,6 +1814,18 @@ func _live_base() -> Dictionary:
 	return base
 
 
+## What the Upload card says of a wide version ([method YouTubeCard.wide]); {} for none.
+func wide_export() -> Dictionary:
+	return _youtube.wide() if _youtube != null and is_instance_valid(_youtube) else {}
+
+
+## The show played to the Upload card's wide version's length where it is longer than its own, a portrait show's
+## ([member Director.played_past]): the live player plays the whole of it, the portrait export the show's own length of it.
+func _follow_wide() -> void:
+	var w := wide_export()
+	Director.played_past = float(w.get("length", 0.0)) if Director.resolved_frame() == "portrait" else 0.0
+
+
 ## Gate for the export button: text and a loaded voice.
 func can_export_take() -> bool:
 	return _has_reading() \
@@ -1958,6 +1973,9 @@ func take_sig(body := "") -> String:
 	# ...and the length it is held to, where the Intro and outro set one
 	if Director.video_length > 0.0:
 		parts.append(["length", Director.video_length])
+	# ...and the longer one it is played past to, its words still ending as above
+	if Director.played_length() > Director.video_length:
+		parts.append(["played", Director.played_length()])
 	# ...and the fade its sound goes out by at the end of an outro hold ([method ShowFeed.end_gain])
 	if Director.outro_hold > 0.0:
 		parts.append(["end fade", ShowFeed.END_FADE])
@@ -2179,7 +2197,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		return _take_stopped(parts, stop)
 	var box := {"at": 0}
 	var job := {"chunks": chunks, "parts": parts, "cfgs": cfgs, "turn": turn, "head": head, "intro": intro, "outro": outro,
-		"length": Director.video_length,
+		"length": Director.video_length, "played": Director.played_length(),
 		"fade": fade_len, "seed": _pad_seed(chunks), "path": take_dir + "/take_%d.wav" % stamp, "sr": _sr, "body": body,
 			"bank": head_bank(), "feel": head_feel(), "placed_before": _placed_last, "stop": stop}
 		# ...on a thread of its own, never the pool's: minutes of work in one of the pool's few low-priority places leave what the
@@ -2347,6 +2365,11 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		outro = fade_len
 	else:
 		pcm.append_array(join.pad(int(outro * float(sr))))
+	# ...and a show played past its own length ([member ShowFeed.played_past]): the words and their outro end as above, and the
+	# take runs on to the longer length, the place heard on under it
+	var played := int(float(job.get("played", 0.0)) * float(sr))
+	if played > pcm.size():
+		pcm.append_array(join.pad(played - pcm.size()))
 
 		# the ambience belongs in the render, so the export matches the audition - a fresh chain, since the live one is
 		# mid-reading and carries its own tails

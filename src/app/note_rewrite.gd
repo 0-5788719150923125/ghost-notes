@@ -139,7 +139,7 @@ static func _hand_parts(fmt: Dictionary, store: Things) -> void:
 
 
 ## Block [param key] of a note's own facet as its card writes it ([method FacetCard.capture]): only what differs from as made,
-## an older shape read as it is now, and its panel's key and the options listed as they were.
+## an older shape read as it is now, and its panel's key, its list's and the options listed as they were.
 static func _facet_block(key: String, block: Dictionary) -> Dictionary:
 	var decl := FacetCard.declaration(key)
 	var facet := String(decl.get("facet", ""))
@@ -152,6 +152,11 @@ static func _facet_block(key: String, block: Dictionary) -> Dictionary:
 		var pk := String((load(panel) as Script).get_script_constant_map().get("KEY", ""))
 		if block.has(pk):
 			out[pk] = block[pk]
+	var listed := String(decl.get("list", ""))
+	if not listed.is_empty() and block.get(listed) is Dictionary:
+		var own := _facet_block(listed, block[listed] as Dictionary)
+		if not own.is_empty():
+			out[listed] = own
 	return out
 
 

@@ -212,13 +212,13 @@ func _run() -> void:
 		var first := String(Filters.REGISTRY.keys()[0])
 		var was_amount := Director.filter_amount(first)
 		look.add(first)
-		look.form_of(FacetList.GLOBAL, first).edit(first, 0.3)
+		look.form_of(FacetList.SHARED, first).edit(first, 0.3)
 		if not is_equal_approx(Director.filter_amount(first), 0.3):
 			print("format_pick_check: FAILED - moving '%s' to 0.30 applied %.2f" % [first, Director.filter_amount(first)])
 			fails += 1
 		else:
 			print("format_pick_check: moving '%s' set the Director to %.2f" % [first, Director.filter_amount(first)])
-		look.form_of(FacetList.GLOBAL, first).edit(first, null)
+		look.form_of(FacetList.SHARED, first).edit(first, null)
 		if Director.filter_amount(first) != 0.0:
 			print("format_pick_check: FAILED - resetting '%s' left it at %.2f" % [first, Director.filter_amount(first)])
 			fails += 1

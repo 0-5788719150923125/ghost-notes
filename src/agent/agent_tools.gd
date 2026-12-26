@@ -55,6 +55,8 @@ const JPEG := 0.88
 const REPORT := "report"
 ## ...and the one it is asked to call as it ends: what would make the next such job better ([method FeedbackFile.suggest]).
 const SUGGEST := "suggest"
+## The picture of the app's window as it is now, served for every toolset: what the author sees, the show playing in it.
+const SCREEN := "screen"
 
 static var _the: AgentTools = null
 ## The feedback records each job's folder has reported: dir -> [their numbers].
@@ -300,6 +302,8 @@ func _call(job: Dictionary, name: String, args: Dictionary) -> Dictionary:
 		var got: Variant
 		if name == REPORT and not bool(job["owns_report"]):
 			got = _report(job, args)
+		elif name == SCREEN and not AgentTools._owns(toolset, SCREEN):
+			got = AgentTools._screen()
 		elif name == SUGGEST and not AgentTools._owns(toolset, SUGGEST):
 			got = _suggest(job, args)
 		else:
@@ -388,6 +392,9 @@ static func _tools_of(toolset: Object, ends := true) -> Array:
 					{"most": FeedbackFile.PICTURES_MOST})},
 				"screen": {"type": "boolean", "description": Rules.say(words + ".args.screen")}},
 			"required": ["what"]}})
+	if not AgentTools._owns(toolset, SCREEN):
+		out.append({"name": SCREEN, "description": Rules.say("%s.screen.blurb" % AgentToolset.SHARED),
+			"inputSchema": {"type": "object", "properties": {}}})
 	if ends and not AgentTools._owns(toolset, SUGGEST):
 		var words := "%s.suggest" % AgentToolset.SHARED
 		out.append({"name": SUGGEST, "description": Rules.say(words + ".blurb"), "inputSchema": {"type": "object",
@@ -444,6 +451,20 @@ func _report(job: Dictionary, args: Dictionary) -> Dictionary:
 	_reports[at] = got
 	print("ghost: an agent reported feedback #%04d (%s)" % [index, dir.get_file()])
 	return {"text": AgentToolset.shared("report.made", {"index": "%04d" % index})}
+
+
+## The app's window as it is now (the show it is playing in it), its longer edge at most [constant TextGen.LOOK_EDGE].
+static func _screen() -> Dictionary:
+	var tree := Engine.get_main_loop() as SceneTree
+	var shot: Image = tree.root.get_texture().get_image() if tree != null and tree.root != null else null
+	if shot == null or shot.is_empty():
+		return {"text": AgentToolset.shared("screen.none"), "error": true}
+	var edge := maxi(shot.get_width(), shot.get_height())
+	if edge > TextGen.LOOK_EDGE:
+		var k := float(TextGen.LOOK_EDGE) / edge
+		shot.resize(maxi(1, roundi(shot.get_width() * k)), maxi(1, roundi(shot.get_height() * k)), Image.INTERPOLATE_LANCZOS)
+	return {"text": AgentToolset.shared("screen.seen", {"size": "%d x %d" % [shot.get_width(), shot.get_height()]}),
+		"images": [shot]}
 
 
 ## What the job would have had different, kept in the author's list.

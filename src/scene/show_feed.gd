@@ -163,6 +163,18 @@ func whole_time() -> float:
 	return show_time() + part_from
 
 
+## A longer length the show is played to past its own, never saved (s; 0 for none): the Upload card's wide version
+## ([method YouTubeCard.wide]). The whole show runs to it ([method whole_length]); the voice and its outro end where they did,
+## the cameras turn as they would in the show's own length and the last goes on past it ([method own_length]), and the show goes
+## out only at this one's end. The portrait export is cut at its own length.
+var played_past := 0.0
+
+
+## The length the show's own turns are timed across: [method whole_length], or the show's own where it is played past it.
+func own_length() -> float:
+	return whole_length()
+
+
 ## ...and how long the whole of it is: about, and held at that, while it is being made.
 func whole_length() -> float:
 	return whole_about if whole_about > 0.0 else show_length()

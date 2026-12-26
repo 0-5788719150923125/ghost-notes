@@ -11,6 +11,10 @@ extends "res://tests/unit_ok_case.gd"
 ## - None is taken until the app has gone untouched a good while (control: touched since, it waits).
 ## - Another picture takes the place of the one there, with its numbers, what is said of it standing; one the same to the eye
 ##   leaves the file as it was, and a black one is refused.
+## - A picture is taken without the opening's blur (control: a show has it).
+## - A paper that follows a series is given a picture of each episode of it: those that went up, and one finished since the last
+##   that did (controls: one left behind while a later one went up, one that cannot be heard yet, and a paper following none), in
+##   the order they came out; one renamed is renamed there, and one that goes up at last is taken in.
 
 var _at := ""
 
@@ -78,11 +82,75 @@ func _init() -> void:
 	said = PortfolioKeeper.keep(d)
 	_ok(FileAccess.get_sha256(pics.path_join("001_place.webp")) == before and said.begins_with("left"),
 		"a black one is refused (%s)" % said)
+	var blur := IntroBlur.new()
+	var lens := CameraAttributesPractical.new()
+	ShowOpening.lens(0.3, blur, lens)
+	_ok(blur.visible and lens.dof_blur_far_enabled, "CONTROL: a show opens out of focus")
+	IntroBlur.never = true
+	ShowOpening.lens(0.2, blur, lens)
+	_ok(not blur.visible and not lens.dof_blur_far_enabled, "a picture taken of it is sharp")
+	IntroBlur.never = false
+	blur.free()
+	_series(papers, work)
 	Episode.root = episodes
 	NoteStore.root = notes
 	Files.remove_tree(_at)
 	print("portfolio_keeper_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
+
+
+func _series(papers: String, work: String) -> void:
+	_made(1, "First", "2026-12-01T00:00:00", 20)
+	_made(2, "Second", "2026-12-20T00:00:00", 21)
+	_made(3, "Left behind", "", 12)
+	_made(4, "Newest", "", 1)
+	_made(5, "Silent", "", 1)
+	Files.remove(Episode.folder("series", 5).path_join(Episode.TAKE))
+	Files.write_text(NoteStore.root.path_join("series.md"), "# Series\n")
+	var paper := papers.path_join("b_paper.md")
+	var none := func() -> Array:
+		return PortfolioKeeper.due_in(papers, work).filter(func(d: Dictionary) -> bool: return String(d["paper"]) == paper)
+	Files.write_text(paper, "# B\n\n%s\n%s\n" % [Portfolio.LATEST_FROM, Portfolio.LATEST_TO])
+	_ok((none.call() as Array).is_empty(), "CONTROL: a paper that follows none is given none")
+	Files.write_json(Portfolio.folder_of(paper).path_join(Portfolio.KEPT), {"follows": [{"note": "series", "show": "series"}]})
+	var due: Array = none.call()
+	var titles := due.map(func(d: Dictionary) -> String: return String((d["piece"] as Dictionary)["title"]))
+	_ok(titles == ["First", "Second", "Newest"], "each episode of its series with no picture is due, first out first (%s)"
+		% [titles])
+	# (taken last to first: the paper has them as they came out all the same)
+	due.reverse()
+	for i in due.size():
+		var folder := String(due[i]["folder"])
+		DirAccess.make_dir_recursive_absolute(folder)
+		_left(folder, _busy(0.2 * i) if i > 0 else Image.create_empty(90, 160, false, Image.FORMAT_RGB8))
+		PortfolioKeeper.keep(due[i] as Dictionary)
+	_ok(Portfolio.pieces_of(paper).size() == 2, "CONTROL: a black first picture is refused")
+	_left(String(due[0]["folder"]), _busy(0.7))
+	var said := PortfolioKeeper.keep(due[0] as Dictionary)
+	var pieces := Portfolio.pieces_of(paper)
+	_ok(pieces.map(func(p: Dictionary) -> String: return String(p["title"])) == ["First", "Second", "Newest"]
+		and String(pieces[2]["line"]) == "The hook of Newest. 0:03, seed 4" and (pieces[2]["from"] as Dictionary)["at"] == 3.0,
+		"they stand as they came out, each with its moment (%s)" % said)
+	_ok(Portfolio.follows(paper).size() == 1 and (none.call() as Array).is_empty(),
+		"it follows its series still, and nothing is due")
+	_made(1, "First of all", "2026-12-01T00:00:00", 20)
+	_made(3, "Left behind", "2026-12-22T00:00:00", 12)
+	PortfolioKeeper.follow(papers)
+	pieces = Portfolio.pieces_of(paper)
+	due = none.call()
+	_ok(String(pieces[0]["title"]) == "First of all", "one renamed is renamed")
+	_ok(due.any(func(d: Dictionary) -> bool: return String((d["piece"] as Dictionary)["title"]) == "Left behind"),
+		"one that went up at last is due")
+
+
+# Episode [param seed] of the series: planned [param days] ago, and heard; gone up at [param up], "" for not.
+func _made(seed: int, title: String, up: String, days: int) -> void:
+	var folder := Episode.folder("series", seed)
+	Files.write_json(folder.path_join("plan.json"), {"episode_title": title, "hook": "The hook of %s." % title})
+	Files.write_text(folder.path_join(Episode.TAKE), "heard")
+	if not up.is_empty():
+		Files.write_json(folder.path_join("youtube.json"), {"uploads": [{"at": up}, {"at": "2026-12-24T00:00:00"}]})
+	OS.execute("touch", PackedStringArray(["-d", "2026-12-26 12:00 UTC - %d days" % days, folder.path_join("plan.json")]))
 
 
 func _left(folder: String, image: Image) -> void:

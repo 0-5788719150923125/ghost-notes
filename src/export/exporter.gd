@@ -19,6 +19,13 @@ class_name Exporter
 ##      and an export it is not ready for is refused before it renders. The menu says nothing of either: the card holds the
 ##      choice, the clients, the sign-ins and a waiting upload's resume.
 ##
+## A WIDE VERSION follows a portrait export where the Upload card asks for one ([member wide_provider]): once the portrait
+## export and its uploads are over, the same show is rendered 16:9 with `--wide-sides` (the portrait picture in the middle, the
+## ghost of what lies past it beside it, [GhostSides]), saved beside it as "<name> (wide).mp4", and goes up to YouTube alone
+## where the portrait one went up. A longer length is the show's whole length ([method Director.played_length]): one take that
+## long, the wide version all of it, and the portrait one its opening: rendered as the show at its own length, outro and all, and
+## cut there, what sounds on under it faded out over the last [constant ShowFeed.END_FADE] seconds.
+##
 ## Status ("Analyzing… / Rendering… / Finalizing… / Saved ✓") shows in the main window, and is logged ([StatusLog]); a line saying
 ## how an export ended stays until the window has been looked at ([method RowStatus.window_seen]). An export audits nothing: the
 ## show is audited before it, on the note's Pipeline card ([AuditSteps]).
@@ -175,6 +182,11 @@ var _sign_named := ""          # ...called this, when the card knows
 var _sign_through := ""        # ...the client the card picked, "" for the channel's own (YouTube.client_for)
 var _sign_move := false        # ...and whether the person asked to sign a channel still signed in in again
 var _sign_landed := ""         # the channel the last sign-in that settled is for
+var _wide_next := {}           # the wide version still to make after this export: {length, upload}, {} for none
+var _wide := false             # this pass is the wide version
+var _cut_at := 0.0             # the portrait pass of a longer show ends here, faded out (seconds), 0 for its end
+var _first_said := ""          # what the line said as the portrait pass ended, kept in front of the wide one's
+var _whole_dur := 0.0          # the whole take's length, where the portrait pass is cut short of it
 
 # The watchdog exists for one failure: a render that can never finish (the audio failed to load, so the session has no end
 # and Movie Maker records silence until the disk fills). It must never fire on a render that is merely slow.
@@ -233,6 +245,9 @@ var name_provider := Callable()
 ## save path is chosen, which decides whether this export goes up; asked again with the take once rendered, so a mode can
 ## time chapters from it.
 var upload_provider := Callable()
+## Whether a portrait export is followed by a wide version, and how long: `() -> Dictionary`, `{length}` (seconds, 0 for the
+## portrait one's) or {} for none (the Upload card's Wide row, [method YouTubeCard.wide]). Unset, none is.
+var wide_provider := Callable()
 ## What the note's show is (`() -> Dictionary`, a panel's `show_plan()`): the storyboard the render must walk comes from the
 ## note, not from what the Director holds (a reading that is not playing has let its storyboard go). Unset (the command
 ## line), the Director's own is used.
@@ -289,7 +304,7 @@ func _notification(what: int) -> void:
 
 func _build_ui() -> void:
 	_btn = Button.new()
-	_btn.text = "⤓"                    # icon-only - matches assistant.gd's chat-bubble toggle
+	_btn.icon = Icons.texture("render", 20)
 	_btn.tooltip_text = READY_TIP
 	_btn.focus_mode = Control.FOCUS_NONE
 	_btn.custom_minimum_size = Vector2(40, 40)
@@ -421,6 +436,9 @@ func _process(dt: float) -> void:
 				int(round(float(_tk.progress) * 100.0))])
 			_set_status((_tiktok_before + "   " if not _tiktok_before.is_empty() else "") + said, Color(0.95, 0.92, 0.7))
 		"done":
+			if not _wide_next.is_empty():
+				_start_wide()
+				return
 			if _window_seen():
 				_done_t -= dt
 			if _done_t <= 0.0:
@@ -537,6 +555,7 @@ func _tick_transcode(dt: float) -> void:
 	var short := _shortfall() if made else ""
 	if not short.is_empty():
 		_drop_scratch()
+		_wide_next = {}
 		var not_done := ("not put back into " + String(_stretch["old"]).get_file()) if not _stretch.is_empty() else "not uploaded"
 		_fail("⚠  %s - kept at %s, %s" % [short, _out, not_done], true)
 	elif made and not _stretch.is_empty():
@@ -554,6 +573,7 @@ func _tick_transcode(dt: float) -> void:
 	elif _released:
 		# what the encoder read was given back as it went, so there is no whole AVI to keep
 		_upload_this = false
+		_wide_next = {}
 		_drop_scratch()
 		_state = "done"
 		_done_t = 30.0
@@ -562,6 +582,7 @@ func _tick_transcode(dt: float) -> void:
 	else:
 		# Transcode failed (ffmpeg missing or errored): keep the raw AVI so the work is not lost.
 		_upload_this = false
+		_wide_next = {}
 		_drop_scratch(false)
 		_state = "done"
 		_done_t = 30.0
@@ -827,6 +848,15 @@ func _on_path(out_path: String) -> void:
 	# (a stretch goes back into a file, and the file goes up once it is whole, if at all)
 	if not _stretch.is_empty():
 		_upload_this = false
+	_wide = false
+	_cut_at = 0.0
+	_first_said = ""
+	_wide_next = {}
+	if _stretch.is_empty() and Director.resolved_frame() == "portrait" and wide_provider.is_valid():
+		var w: Variant = wide_provider.call()
+		if w is Dictionary and not (w as Dictionary).is_empty():
+			_wide_next = (w as Dictionary).duplicate()
+			_wide_next["upload"] = _upload_this and targets_of(peek).has("youtube")
 	if _upload_this and targets_of(peek).has("youtube"):
 		_check_sign_in(Callable(), scopes_for(peek), str(peek.get("channel", "")), str(peek.get("channel_name", "")),
 			str(peek.get("client", "")), false, false)
@@ -864,6 +894,12 @@ func _on_path(out_path: String) -> void:
 		# a provider-rendered take Spectrum has not finished streaming: the file itself says how long it is ([method
 		# _wav_seconds])
 		_song_dur = _wav_seconds(_song)
+	# A show played past its own length (a wide version's longer one): this portrait export is its opening, cut at its own
+	_whole_dur = _song_dur
+	if _stretch.is_empty() and Director.played_past > Director.video_length and Director.video_length > 0.0 \
+			and _song_dur > Director.video_length:
+		_cut_at = Director.video_length
+		_song_dur = _cut_at
 	# Say what was decided, in the terminal: which file and how long are what export failures disagree about, and neither is
 	# visible from the UI.
 	print("ghost/export: take=%s  %.2fs @ %d Hz  ->  %s"
@@ -881,6 +917,67 @@ func _on_path(out_path: String) -> void:
 	if _ask_space():
 		return
 	_set_off()
+
+
+## The wide version of the portrait export just made ([member wide_provider]): its own take where it runs longer, then the
+## render, the encode and YouTube's upload, as any export's.
+func _start_wide() -> void:
+	var plan := _wide_next
+	_wide_next = {}
+	_first_said = _status.text
+	_wide = true
+	_quality = wide_quality(_quality)
+	_out = _out.get_basename() + " (wide).mp4"
+	# (the whole take, where the portrait pass was its opening)
+	_cut_at = 0.0
+	_song_dur = _whole_dur
+	_upload_this = bool(plan.get("upload", false)) and upload_provider.is_valid()
+	_upload_meta = {}
+	if _upload_this:
+		var meta: Variant = upload_provider.call(_song)
+		_upload_meta = wide_meta(meta if meta is Dictionary else {})
+		_upload_this = not _upload_meta.is_empty()
+	print("ghost/export: the wide version, %dx%d, %.2fs -> %s" % [int(_quality.w), int(_quality.h), _song_dur, _out])
+	_avi = _out.get_basename() + ".render.avi"
+	_cache = Bake.cache_path(_song)
+	_state = "idle"
+	_space_asked = false
+	if _ask_space():
+		return
+	_set_off()
+
+
+## The preset a wide version of portrait preset [param q] is made at: the same, turned.
+static func wide_quality(q: Dictionary) -> Dictionary:
+	var out := q.duplicate()
+	out["w"] = q["h"]
+	out["h"] = q["w"]
+	out["tag"] = String(q.get("tag", "")).replace("-portrait", "") + "-wide"
+	return out
+
+
+## What a wide version goes up as, from the portrait one's [param meta]: YouTube alone, its result kept in a record of its own.
+## {} for nothing to send.
+static func wide_meta(meta: Dictionary) -> Dictionary:
+	if meta.is_empty() or meta.has("refused") or not targets_of(meta).has("youtube"):
+		return {}
+	var out := meta.duplicate()
+	out["targets"] = ["youtube"]
+	out.erase("tiktok")
+	var rec := str(out.get("record", ""))
+	if not rec.is_empty():
+		out["record"] = rec.get_basename() + "_wide." + rec.get_extension()
+	return out
+
+
+# The show settings at [param path] played to their own length: a portrait export cut short of a longer show closes as the show
+# does at its own end, its outro and all.
+static func _played_to_own(path: String) -> Error:
+	var cfg := Settings.load_apart(path)
+	if cfg == null:
+		return ERR_FILE_CANT_READ
+	cfg.set_value("director", "played", 0.0)
+	return OK if Files.save_config(cfg, path).is_empty() else ERR_FILE_CANT_WRITE
 
 
 ## The pipeline started: straight to the render when the take is already analyzed, else the bake first.
@@ -1078,6 +1175,8 @@ func _start_render() -> void:
 	# than reading the shared settings file, which holds whatever note is opened next
 	var show := ProjectSettings.globalize_path(SHOW_FILE)
 	var err := Director.write_show_settings(show)
+	if err == OK and _cut_at > 0.0:
+		err = _played_to_own(show)
 	if err != OK:
 		_fail("⚠  Could not write the show's settings for the render (error %d). Nothing was rendered." % err, true)
 		return
@@ -1098,6 +1197,10 @@ func _start_render() -> void:
 		"--write-movie", _avi, "--fixed-fps", str(_quality.fps), "--"])
 	args.append_array(show_args(_song, _cache, show, _storyboard_arg()))
 	args.append_array(PackedStringArray(["--fault-file", fault_path()]))
+	if _wide:
+		args.append("--wide-sides")
+	elif _cut_at > 0.0:
+		args.append_array(PackedStringArray(["--until", "%.3f" % _cut_at]))
 	# A STRETCH ONLY ([Stitch]): from the keyframe before it to the one after
 	if not _stretch.is_empty():
 		var sp := Stitch.span(float(_stretch["t0"]), float(_stretch["t1"]), _song_dur)
@@ -1298,7 +1401,8 @@ func _start_transcode(follow := false) -> void:
 	if not follow:
 		_pct = 0              # reset from the render's 100% so "Finalizing" starts fresh, not stuck full
 	_progress_reset()
-	var args := transcode_args(_quality, _avi, _out, ProjectSettings.globalize_path(_PROGRESS_FILE), follow)
+	var args := transcode_args(_quality, _avi, _out, ProjectSettings.globalize_path(_PROGRESS_FILE), follow,
+		Vector2(_cut_at - ShowFeed.END_FADE, ShowFeed.END_FADE) if _cut_at > 0.0 else Vector2(-1.0, 0.0))
 	_transcode_pid = Subprocess.start("ffmpeg", args, "transcode")
 	if follow:
 		_live_encode = _transcode_pid > 0
@@ -1320,7 +1424,10 @@ func _start_transcode(follow := false) -> void:
 
 ## ffmpeg's arguments for encoding the render's AVI at [param avi] into [param out] as preset [param q] has it ([method
 ## _start_transcode]), its progress written to [param progress]; [param follow] reads the AVI as the render writes it.
-static func transcode_args(q: Dictionary, avi: String, out: String, progress: String, follow := false) -> PackedStringArray:
+## [param fade] fades the sound out from its x over its y seconds, where x is 0 or more: what the take holds past a cut (the
+## place under a show played on past it).  The picture closes in the render.
+static func transcode_args(q: Dictionary, avi: String, out: String, progress: String, follow := false,
+		fade := Vector2(-1.0, 0.0)) -> PackedStringArray:
 	# Color signaling. Godot's MJPEG is yuvj420p (full range, BT.601) and ffmpeg passes the pixels through untouched, but did
 	# not say so: without a `colr` box a player guesses BT.709 limited range for 1080p, which crushes the quarter to half of
 	# the frame below code 16 to black (this content is mostly shadow).
@@ -1350,7 +1457,8 @@ static func transcode_args(q: Dictionary, avi: String, out: String, progress: St
 		"-color_primaries", "bt709", "-color_trc", "bt709", "-chroma_sample_location", "center",
 		# +faststart puts the index at the front: Instagram's API requires it
 		"-g", str(gop), "-keyint_min", str(gop), "-movflags", "+write_colr+faststart",
-		"-c:a", "aac", "-b:a", "192k",
+		"-c:a", "aac", "-b:a", "192k"]) + (PackedStringArray(["-af", "afade=t=out:st=%.3f:d=%.3f" % [fade.x, fade.y]])
+			if fade.x >= 0.0 and fade.y > 0.0 else PackedStringArray()) + PackedStringArray([
 		"-progress", progress, "-nostats", "-loglevel", "error",
 		out])
 	return args
@@ -1837,6 +1945,7 @@ func _clear_override() -> void:
 func _fail(msg: String, sticky := false) -> void:
 	_clear_override()
 	_upload_this = false
+	_wide_next = {}
 	_stretch = {}            # a stretch that failed is over: the next export is a whole one
 	_space_note = ""
 	if _space_dialog != null and _space_dialog.visible:
@@ -1851,7 +1960,7 @@ func _fail(msg: String, sticky := false) -> void:
 
 
 func _set_status(text: String, color: Color) -> void:
-	var t := text + _sign_note()
+	var t := (_first_said + "   " if _wide and not _first_said.is_empty() else "") + text + _sign_note()
 	if t != _status.text:
 		_status.text = t
 		# back to one line's height after the text: a label grown by a long line does not shrink by itself

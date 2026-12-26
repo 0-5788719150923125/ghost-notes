@@ -11,8 +11,8 @@ extends "res://tests/probe_case.gd"
 ## - CARRIED UNLOCKED into a new episode, it is the same song, its words and id, to be made again in the new episode's folder;
 ##   locked, it is the same song where it was made (the control).
 ## - A sound written into the note while an episode keeps its own list (by an agent, say) is listed on the card at once; the
-##   note read again with nothing added changes nothing (the control). A note's stream that an actor is sampled from is listed in
-##   every episode that keeps its own, from the first (one that names no actor is not: the control).
+##   note read again with nothing added changes nothing (the control). An episode that keeps its own list shows only its own: a
+##   note's muted stream an actor is sampled from is not put in it (the control: the note's own list shows it).
 
 const ROOT := "user://made_songs_check"
 
@@ -113,9 +113,10 @@ func _hot(c: SoundCard, root: String) -> void:
 	EpisodeOwn.write(ep, {"rows": {SoundCard.OWN_ROW: []}, "from": "1", "anew": []})
 	c.keep_episode("")
 	c.keep_episode(ep)
-	_ok(listed.call(stream["address"]), "an actor's recording in the note is listed in an episode that keeps its own")
-	_ok(not listed.call(quiet["address"]), "THE CONTROL: a stream that names no actor is not")
+	_ok(not listed.call(stream["address"]) and not listed.call(quiet["address"]),
+		"an episode that keeps its own list shows none of the note's, an actor's muted recording among them")
 	c.keep_episode("")
+	_ok(listed.call(stream["address"]), "THE CONTROL: the note's own list shows the actor's recording")
 
 
 func _frames(n: int) -> void:

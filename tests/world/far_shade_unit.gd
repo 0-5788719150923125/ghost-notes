@@ -66,10 +66,19 @@ func _init() -> void:
 	for _twice in 2:
 		state.cast_by(key)
 		state.cast_within(key, 0.8)
-	_ok(is_equal_approx(key.directional_shadow_max_distance, 0.8) and is_equal_approx(key.shadow_bias, 0.01)
-		and is_equal_approx(key.directional_shadow_pancake_size, 2.0)
+	_ok(is_equal_approx(key.directional_shadow_max_distance, 1.0) and is_equal_approx(key.shadow_bias, 0.0125)
+		and is_equal_approx(key.directional_shadow_pancake_size, 2.5)
 		and key.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL,
 			"a light drawn in, its bias and its depth with it, one map")
+	var steady := true
+	for i in 30:
+		state.cast_within(key, 0.8 + 0.006 * sin(float(i)))
+		steady = steady and is_equal_approx(key.directional_shadow_max_distance, 1.0)
+	_ok(steady, "a drifting shot holds its reach, its texels still under every edge")
+	_ok(not is_equal_approx(ShowState.held_reach(8.0, 0.8 + 0.006, 0.0), 0.8 + 0.006),
+		"CONTROL: a reach fitted to the shot exactly is not one of the steps")
+	state.cast_within(key, 0.3)
+	_ok(key.directional_shadow_max_distance < 0.6, "drawn in again once the shot needs far less")
 	state.cast_within(key, INF)
 	_ok(is_equal_approx(key.directional_shadow_max_distance, 8.0) and is_equal_approx(key.shadow_bias, 0.1)
 		and key.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "and let out again as it was made")

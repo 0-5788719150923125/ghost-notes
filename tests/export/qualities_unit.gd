@@ -92,6 +92,22 @@ func _run() -> void:
 	var as_landscape := Exporter.quality_of("landscape", 2160, 3840, 60.0)
 	var at_30 := Exporter.quality_of("portrait", 2160, 3840, 30.0)
 	_ok(as_landscape.is_empty() and at_30.is_empty(), "the control: not among landscape's presets, nor at another rate")
+
+	# a wide version of a portrait export: the same preset turned, and what goes up of it
+	for q: Dictionary in port:
+		var w := Exporter.wide_quality(q)
+		_ok(int(w.w) == int(q.h) and int(w.h) == int(q.w) and int(w.fps) == int(q.fps) and String(w.tag).ends_with("-wide")
+			and not String(w.tag).contains("portrait"), "%s's wide version is %dx%d, tagged %s" % [q.tag, w.w, w.h, w.tag])
+	var both := {"title": "t", "targets": ["youtube", "tiktok"], "tiktok": {"privacy": "x"}, "record": "/e/youtube.json"}
+	var up := Exporter.wide_meta(both)
+	_ok(Exporter.targets_of(up) == ["youtube"] and not up.has("tiktok") and String(up.get("record", "")) == "/e/youtube_wide.json"
+		and String(up.get("title", "")) == "t", "a wide version goes up to YouTube alone, its result kept apart (%s)" % str(up))
+	_ok(Exporter.wide_meta({"targets": ["tiktok"]}).is_empty() and Exporter.wide_meta({"refused": "no"}).is_empty(),
+		"the control: one that goes only to TikTok, or is refused, sends nothing wide")
+	var cut := " ".join(Exporter.transcode_args(usual, "in.avi", "out.mp4", "p.txt", false, Vector2(171.0, 4.0)))
+	_ok(cut.contains("-af afade=t=out:st=171.000:d=4.000") and not cut.contains("-vf fade"),
+		"a portrait export cut short of a longer show fades its sound out at the cut, the render closing its picture")
+	_ok(not enc_hd.contains("fade="), "the control: a whole export fades nothing")
 	print("qualities_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 

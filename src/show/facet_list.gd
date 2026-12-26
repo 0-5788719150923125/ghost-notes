@@ -6,15 +6,16 @@ class_name FacetList
 ## properties it holds together; a property whose `when` is `<property>=<value>` stands with that property, and any other is an
 ## option of its own.
 ##
-## TWO SCOPES. GLOBAL is the note's, shown on every episode: its values are the note's store's ([Things], [constant
-## Things.NOTE]) and its block's, with the options on the list that set nothing under `listed`. LOCAL is the open episode's
-## alone, kept in its folder ([EpisodeOwn], the row [method local_row]) and never carried to another. A LOCAL OPTION STANDS
-## WHOLE IN PLACE OF THE GLOBAL ONE: what it leaves unset is as made, so a local one at 0 turns a global one off. With no
-## episode open there is one list.
+## TWO SCOPES. SHARED is the note's, shown on every episode: its values are the note's store's ([Things], [constant Things.NOTE])
+## and its block's, with the options on the list that set nothing under `listed`. An episode's OVERRIDES are the open one's alone,
+## kept in its folder ([EpisodeOwn], the row [method own_row]) and never carried to another. AN OVERRIDE STANDS WHOLE IN PLACE OF
+## THE SHARED ONE AND NEVER TOUCHES IT: what it leaves unset is as made, so one at 0 turns a shared one off here.
 ##
-## An entry is dragged from one list to the other, or moved by the button inside it; moved onto the same option there, it takes
-## its place. "+ Add" puts an option on every episode, or where it is there already, on this one, as it stands. The order is the
-## facet's, which is the order the picture goes through them.
+## WITH AN EPISODE OPEN THE SHARED ONES ARE ONLY READ, grayed: "+ Add" makes an override, as does an entry's button or a drag, as
+## the shared one stands ([method override]), and an override's × brings the shared one back. What every episode has changes by
+## one act alone, an override given to all of them ([method share]; one that sets nothing takes it off them). With no episode open
+## there is one list, the shared, and it is edited there. The order is the facet's, which is the order the picture goes through
+## them.
 ##
 ## The show plays what stands now ([method Director.take_facet]), each property as it changes.
 ##
@@ -22,11 +23,11 @@ class_name FacetList
 
 ## The key of the block that names the options listed with nothing set.
 const LISTED := "listed"
-const GLOBAL := "global"
-const LOCAL := "local"
-const TITLES := {GLOBAL: "Global", LOCAL: "Local"}
-const TIPS := {GLOBAL: "On every episode of this note. Drag one to Local to keep it to this episode.",
-	LOCAL: "On this episode alone, in place of the same one in Global. Drag one to Global to put it on every episode."}
+const SHARED := "shared"
+const OWN := "local"
+const TITLES := {SHARED: "Shared", OWN: "Overrides"}
+const TIPS := {SHARED: "On every episode of this note, only shown here. To have one otherwise on this episode, override it.",
+	OWN: "On this episode alone, each in place of the shared one. The shared ones stay as they are."}
 
 
 ## One thing that can be put on the list.
@@ -49,8 +50,8 @@ var _panel: Object = null        # the workspace, asked for the episode open
 var _rows := {}                  # property -> its row
 var _options: Array[Option] = []
 var _option_of := {}             # property -> its option
-var _listed := {}                # option key -> true: on the global list, setting nothing
-var _local := {}                 # option key -> {property: value}, the open episode's
+var _listed := {}                # option key -> true: on the shared list, setting nothing
+var _own := {}                   # option key -> {property: value}, the open episode's
 var _dir := ""                   # its folder, "" with none open
 var _playing := {}               # property -> what the show was last handed
 var _played := false
@@ -78,7 +79,7 @@ func _init(key := "", store: Things = null, panel: Object = null) -> void:
 	_store.changed.connect(_on_changed)
 	_panel = panel
 	add_theme_constant_override("separation", 6)
-	for scope: String in [GLOBAL, LOCAL]:
+	for scope: String in [SHARED, OWN]:
 		var s := Section.new(scope, _take)
 		_sections[scope] = s
 		add_child(s)
@@ -96,9 +97,9 @@ func _init(key := "", store: Things = null, panel: Object = null) -> void:
 	_list()
 
 
-## The row of an episode's own that keeps its local options ([EpisodeOwn]).
-func local_row() -> String:
-	return facet + "." + LOCAL
+## The row of an episode's own that keeps its overrides ([EpisodeOwn]).
+func own_row() -> String:
+	return facet + "." + OWN
 
 
 func _lay_options(groups: Dictionary) -> void:
@@ -139,8 +140,8 @@ func _option(key: String) -> Option:
 
 ## What option [param o] sets in [param scope]: property -> value, what is as made left out.
 func _values(scope: String, o: Option) -> Dictionary:
-	if scope == LOCAL:
-		return (_local.get(o.key, {}) as Dictionary).duplicate(true)
+	if scope == OWN:
+		return (_own.get(o.key, {}) as Dictionary).duplicate(true)
 	var out := {}
 	for p in o.of:
 		var v: Variant = _store.value(Things.NOTE, facet, p)
@@ -151,15 +152,15 @@ func _values(scope: String, o: Option) -> Dictionary:
 
 ## Whether option [param key] is on the list of [param scope].
 func has(scope: String, key: String) -> bool:
-	return _local.has(key) if scope == LOCAL else _listed.has(key) or not _values(GLOBAL, _option(key)).is_empty()
+	return _own.has(key) if scope == OWN else _listed.has(key) or not _values(SHARED, _option(key)).is_empty()
 
 
 ## What the show is at for [param property] now: the open episode's where its option is on the local list, else the note's.
 func standing(property: String) -> Variant:
 	var o: Option = _option_of[property]
-	if not _local.has(o.key):
+	if not _own.has(o.key):
 		return _store.value_or_made(Things.NOTE, facet, property)
-	var v: Variant = (_local[o.key] as Dictionary).get(property)
+	var v: Variant = (_own[o.key] as Dictionary).get(property)
 	return v if v != null else Facets.made(facet, property)
 
 
@@ -189,28 +190,26 @@ func _sync() -> void:
 
 # --- changing it ----------------------------------------------------------------------------------
 
-## Option [param key] put on the list: on every episode, or, where it is there already, on the open one as it stands.
+## Option [param key] put on the list: over the shared one on the open episode, or, with none open, on every episode.
 func add(key: String) -> void:
 	var o := _option(key)
-	var scope := _adds_to(o)
-	if scope.is_empty():
+	var scope := _adds_to()
+	if has(scope, key):
 		return
 	_open[scope + "/" + key] = true
-	if scope == LOCAL:
-		_put(LOCAL, o, _values(GLOBAL, o))
+	if scope == OWN and has(SHARED, key):
+		_put(OWN, o, _values(SHARED, o))
 		return
 	var starts := {}
 	for p in o.of:
 		if (_rows[p] as Dictionary).has("start"):
 			starts[p] = _rows[p]["start"]
-	_put(GLOBAL, o, starts)
+	_put(scope, o, starts)
 
 
-## Where "+ Add" puts option [param o]: "" where it is on every list there is.
-func _adds_to(o: Option) -> String:
-	if not has(GLOBAL, o.key):
-		return GLOBAL
-	return LOCAL if not _dir.is_empty() and not has(LOCAL, o.key) else ""
+## Where "+ Add" puts an option.
+func _adds_to() -> String:
+	return SHARED if _dir.is_empty() else OWN
 
 
 ## Option [param key] taken off the list of [param scope].
@@ -218,28 +217,34 @@ func remove(scope: String, key: String) -> void:
 	_put(scope, _option(key), null)
 
 
-## Option [param key] moved from one list to the other, in place of the same one there.
-func move(key: String, to: String) -> void:
-	var from := LOCAL if to == GLOBAL else GLOBAL
-	if _dir.is_empty() or not has(from, key):
+## Shared option [param key] had otherwise on the open episode: an override that starts as it stands.
+func override(key: String) -> void:
+	if not _dir.is_empty() and has(SHARED, key):
+		add(key)
+
+
+## The open episode's override [param key] given to every episode, in place of the shared one; one that sets nothing takes that
+## off.
+func share(key: String) -> void:
+	if _dir.is_empty() or not has(OWN, key):
 		return
 	var o := _option(key)
-	_open[to + "/" + key] = bool(_open.get(from + "/" + key, false))
+	var values := _values(OWN, o)
 	_busy = true
-	_put(to, o, _values(from, o))
-	_put(from, o, null)
+	_put(SHARED, o, null if values.is_empty() else values)
+	_put(OWN, o, null)
 	_busy = false
 	_sync()
 
 
 ## Option [param o] on the list of [param scope] setting [param values]; null takes it off.
 func _put(scope: String, o: Option, values: Variant) -> void:
-	if scope == LOCAL:
+	if scope == OWN:
 		if values == null:
-			_local.erase(o.key)
+			_own.erase(o.key)
 		else:
-			_local[o.key] = values
-		_keep_local()
+			_own[o.key] = values
+		_keep_own()
 		_sync()
 		return
 	var was := _busy
@@ -253,9 +258,9 @@ func _put(scope: String, o: Option, values: Variant) -> void:
 	_sync()
 
 
-## Option [param o] kept on the global list by name while it sets nothing, or not ([param on]).
+## Option [param o] kept on the shared list by name while it sets nothing, or not ([param on]).
 func _list_bare(o: Option, on: bool) -> void:
-	if on and _values(GLOBAL, o).is_empty():
+	if on and _values(SHARED, o).is_empty():
 		_listed[o.key] = true
 	else:
 		_listed.erase(o.key)
@@ -266,15 +271,15 @@ func _list_bare(o: Option, on: bool) -> void:
 ## Property [param p] of the option listed in [param scope] set by hand: it stays listed, whatever it is set to.
 func _set_by_hand(scope: String, p: String, v: Variant) -> void:
 	var o: Option = _option_of[p]
-	if scope == LOCAL:
-		if not _local.has(o.key):
+	if scope == OWN:
+		if not _own.has(o.key):
 			return
 		var held: Variant = Facets.held(facet, p, v)
 		if Facets.as_made(facet, p, held):
-			(_local[o.key] as Dictionary).erase(p)
+			(_own[o.key] as Dictionary).erase(p)
 		else:
-			_local[o.key][p] = held
-		_keep_local()
+			_own[o.key][p] = held
+		_keep_own()
 		_sync()
 		return
 	_busy = true
@@ -294,7 +299,7 @@ func _episode_moved() -> void:
 	_list()
 
 
-## The open episode and its local options, as its folder holds them.
+## The open episode and its overrides, as its folder holds them.
 func _take_episode() -> void:
 	_dir = ""
 	if _panel != null and is_instance_valid(_panel) and _panel.has_method(&"episode_feed"):
@@ -302,22 +307,22 @@ func _take_episode() -> void:
 		# (a note with no episodes has a feed too, with no number)
 		if feed != null and feed.seed() != 0:
 			_dir = feed.folder()
-	_local = {}
+	_own = {}
 	var rows: Variant = EpisodeOwn.held(_dir).get("rows")
-	var kept: Variant = (rows as Dictionary).get(local_row()) if rows is Dictionary else null
+	var kept: Variant = (rows as Dictionary).get(own_row()) if rows is Dictionary else null
 	for key: Variant in kept if kept is Dictionary else {}:
 		if _option(String(key)) != null and kept[key] is Dictionary:
-			_local[String(key)] = (Facets.clean({Things.NOTE: {facet: kept[key]}}).get(Things.NOTE, {}) as Dictionary).get(facet,
+			_own[String(key)] = (Facets.clean({Things.NOTE: {facet: kept[key]}}).get(Things.NOTE, {}) as Dictionary).get(facet,
 				{})
 
 
-func _keep_local() -> void:
+func _keep_own() -> void:
 	var own := EpisodeOwn.read(_dir)
 	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
-	if _local.is_empty():
-		rows.erase(local_row())
+	if _own.is_empty():
+		rows.erase(own_row())
 	else:
-		rows[local_row()] = _local.duplicate(true)
+		rows[own_row()] = _own.duplicate(true)
 	own["rows"] = rows
 	var err := EpisodeOwn.write(_dir, own)
 	if not err.is_empty():
@@ -343,7 +348,7 @@ func apply(block: Dictionary) -> void:
 	_listed.clear()
 	for key: Variant in block[LISTED] if block.get(LISTED) is Array else []:
 		var o := _option(String(key))
-		if o != null and _values(GLOBAL, o).is_empty():
+		if o != null and _values(SHARED, o).is_empty():
 			_listed[o.key] = true
 	_take_episode()
 	_busy = false
@@ -356,7 +361,7 @@ func apply(block: Dictionary) -> void:
 
 ## The lists drawn again where what is on them changed, else each entry's line and form brought up to what it is at.
 func _list() -> void:
-	var now: Array = [_dir.is_empty()]
+	var now: Array = [_dir]
 	for scope: String in _sections:
 		now.append(_options.filter(func(o: Option) -> bool: return has(scope, o.key)).map(func(o: Option) -> String: return o.key))
 	if now != _drawn:
@@ -394,31 +399,42 @@ func _entry(scope: String, o: Option) -> EntryCard:
 			row["label"] = "Amount"
 		rows[p] = row
 	var form := SchemaForm.bound(rows, _read.bind(scope), func(p: String, v: Variant) -> void: _set_by_hand(scope, p, v))
+	var shown_only := _shown_only(scope)
+	form.read_only = shown_only
 	var e := Entry.new(scope + "/" + o.key, o.label, " ", o.blurb)
 	e.opens = [form] as Array[Control]
-	e.remove = remove.bind(scope, o.key)
-	e.remove_tip = "Take it off %s." \
-		% ("this episode" if scope == LOCAL else "every episode" if not _dir.is_empty() else "the note")
-	if not _dir.is_empty():
-		var to := GLOBAL if scope == LOCAL else LOCAL
-		e.opens.append(Controls.button("Move to %s" % TITLES[to],
-			"Every episode has it." if to == GLOBAL else "Only this episode has it.", move.bind(o.key, to)))
+	if not shown_only:
+		e.remove = remove.bind(scope, o.key)
+		e.remove_tip = "Take it off the note." if scope == SHARED else "Take this override off: the shared one is back." \
+			if has(SHARED, o.key) else "Take it off this episode."
+	if scope == OWN:
+		e.opens.append(Controls.button("Use on every episode",
+			"Make this the shared one, on every episode of the note. At what turns it off, it is taken off them all.",
+				share.bind(o.key)))
+	elif shown_only and not has(OWN, o.key):
+		e.opens.append(Controls.button("Override here", "Have it otherwise on this episode alone. The shared one stays as it is.",
+			override.bind(o.key)))
 	var card := EntryCard.of(e, _open)
-	if not _dir.is_empty():
+	if shown_only and not has(OWN, o.key):
 		card.drags = {"facet": facet, "option": o.key, "from": scope}
 	_entries[e.key] = [card, form]
 	return card
 
 
+## Whether what is on the list of [param scope] is only shown: the shared, while an episode is open.
+func _shown_only(scope: String) -> bool:
+	return scope == SHARED and not _dir.is_empty()
+
+
 func _read(p: String, scope: String) -> Variant:
-	if scope == GLOBAL:
+	if scope == SHARED:
 		return _store.value_or_made(Things.NOTE, facet, p)
-	var v: Variant = (_local.get((_option_of[p] as Option).key, {}) as Dictionary).get(p)
+	var v: Variant = (_own.get((_option_of[p] as Option).key, {}) as Dictionary).get(p)
 	return v if v != null else Facets.made(facet, p)
 
 
-## Entry [param card] of option [param o] as it stands in [param scope]: the rows its choices show, and its line. One standing
-## aside for the episode's own is dim and says so.
+## Entry [param card] of option [param o] as it stands in [param scope]: the rows its choices show, and its line. One only shown
+## is gray, and one overridden grayer, saying so.
 func _refresh(scope: String, o: Option, card: EntryCard, form: SchemaForm) -> void:
 	form.refresh()
 	var said: Array[String] = []
@@ -432,31 +448,33 @@ func _refresh(scope: String, o: Option, card: EntryCard, form: SchemaForm) -> vo
 		var words := FacetCard.shown_as(_rows[p], v)
 		said.append(words if p == o.of[0] and o.of.size() == 1 or _rows[p]["label"] == o.label
 			else "%s %s" % [_rows[p]["label"], words])
-	var aside := scope == GLOBAL and _local.has(o.key)
-	card.line_label.text = ", ".join(said) + (" - this episode has its own" if aside else "")
+	var aside := scope == SHARED and _own.has(o.key)
+	card.line_label.text = ", ".join(said) + (" - overridden here" if aside else "")
 	card.line_label.visible = true
-	card.modulate.a = 0.55 if aside else 1.0
+	card.modulate.a = 0.4 if aside else 0.65 if _shown_only(scope) else 1.0
 
 
 func _offer() -> void:
 	var pop := _add.get_popup()
 	pop.clear()
+	var to := _adds_to()
 	for o in _options:
-		var to := _adds_to(o)
+		var here := has(to, o.key)
 		pop.add_item(o.label)
-		pop.set_item_disabled(-1, to.is_empty())
-		pop.set_item_tooltip(-1, "It is here already." if to.is_empty()
-			else "On every episode already: this puts one on this episode alone, in its place.\n\n" + o.blurb if to == LOCAL
-			else o.blurb)
+		pop.set_item_disabled(-1, here)
+		pop.set_item_tooltip(-1, "It is here already." if here
+			else "Shared by every episode: this overrides it on this one, from how it stands.\n\n" + o.blurb if to == OWN
+				and has(SHARED, o.key)
+			else "On this episode alone.\n\n" + o.blurb if to == OWN else o.blurb)
 
 
-## What was dropped on the list of [param scope].
-func _take(scope: String, what: Dictionary) -> void:
+## A shared entry dropped on the overrides.
+func _take(what: Dictionary) -> void:
 	# (the entry dragged is drawn again elsewhere, and the drop is still being handed round)
-	move.call_deferred(String(what["option"]), scope)
+	override.call_deferred(String(what["option"]))
 
 
-## One list: what it is called, its entries, and over both, while an entry of the other is dragged, where it may be dropped.
+## One list: what it is called, its entries, and over the overrides, while a shared entry is dragged, where it may be dropped.
 class Section:
 	extends PanelContainer
 
@@ -487,20 +505,20 @@ class Section:
 		_over = Panel.new()
 		_over.add_theme_stylebox_override("panel", Controls.box(Color(1, 1, 1, 0.08), 4, Color(1, 1, 1, 0.6), 1))
 		_over.visible = false
-		_over.set_drag_forwarding(Callable(), takes, func(_at: Vector2, what: Variant) -> void: _taken.call(_scope, what))
+		_over.set_drag_forwarding(Callable(), takes, func(_at: Vector2, what: Variant) -> void: _taken.call(what))
 		add_child(_over)
 
 	## Its entries [param rows]: beside another list ([param split]), or the only one.
 	func show_rows(rows: Array[EntryList.Row], split: bool) -> void:
-		visible = split or _scope == GLOBAL
+		visible = split or _scope == SHARED
 		_title.visible = split
 		_none.visible = split and rows.is_empty()
 		_shown.show_rows(rows)
 
-	## Whether [param what] is an entry of the other list.
+	## Whether [param what] is a shared entry and this the overrides.
 	func takes(_at: Vector2, what: Variant) -> bool:
 		var list := get_parent() as FacetList
-		return what is Dictionary and list != null and (what as Dictionary).get("facet") == list.facet \
+		return _scope == OWN and what is Dictionary and list != null and (what as Dictionary).get("facet") == list.facet \
 			and (what as Dictionary).get("from") != _scope
 
 	func _notification(what: int) -> void:

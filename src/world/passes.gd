@@ -445,6 +445,26 @@ static func eased(gone: float, sets_off := 0.0) -> float:
 	return lerpf(x, x * x * (3.0 - 2.0 * x), 0.6)
 
 
+## [method shot] at [param gone] of a pass [param lasts] seconds long, and past its end (a show played on past its own length):
+## the eye goes on drawing away from what it looks at as fast as it was at the end, round the same look, never back.
+static func on_past(gone: float, lasts: float, entry: Dictionary) -> EyeShot:
+	if gone <= 1.0:
+		return shot(gone, entry)
+	var end := shot(1.0, entry)
+	var before := shot(1.0 - minf(ON_PAST_S / lasts, 0.5), entry)
+	var reach := end.eye.distance_to(end.at)
+	var was := before.eye.distance_to(before.at)
+	# (how much farther a second it was going as it ended, as a share)
+	var rate := maxf(log(reach / maxf(was, 1e-6)) / minf(ON_PAST_S, lasts * 0.5), 0.0) if reach > 0.0 else 0.0
+	var over := (gone - 1.0) * lasts
+	end.eye = end.at + (end.eye - end.at) * exp(rate * over)
+	return end
+
+
+## Seconds before a pass's end its last speed is measured over ([method on_past]).
+const ON_PAST_S := 1.5
+
+
 ## The shot of pass [param entry] ([method of]) [param gone] (0 to 1) of the way through its turn: at its place, gently away and
 ## gently there.
 static func shot(gone: float, entry: Dictionary) -> EyeShot:

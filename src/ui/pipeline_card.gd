@@ -173,6 +173,15 @@ func tally() -> String:
 	return "/".join(out)
 
 
+## The tally as lights: the color of each number shown, in its order ([StatusLights]).
+func lit() -> Array[Color]:
+	var out: Array[Color] = []
+	for key: String in _tally:
+		if (_tally[key] as Label).visible:
+			out.append(TALLIES.get(key, Color.WHITE))
+	return out
+
+
 # [param of]: a key of [constant PipelineRow.TALLY] -> the rows in it, each a line.
 func _show_tally(of: Dictionary) -> void:
 	var first := true

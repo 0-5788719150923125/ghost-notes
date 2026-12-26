@@ -1,7 +1,7 @@
 extends PanelContainer
 class_name DepsPanel
 
-## DepsPanel - the Setup panel above the bottom-right row, behind its ⚙ (Chrome): what ghost runs on.
+## DepsPanel - the Setup panel above the bottom-right row, behind its wrench (Chrome): what ghost runs on.
 ##
 ## ghost runs on things it does not draw itself: FFmpeg for video, a Python and its per-feature
 ## environments for the voice, the trackers, URL import and page capture. ghost installs and updates them
@@ -17,8 +17,8 @@ class_name DepsPanel
 ## so it runs on a [Thread] and the panel says "checking…" until the results land; it runs again when a job
 ## finishes. Progress between those comes from the Provisioner's signals.
 ##
-## The backup is its first row, red until the history goes somewhere besides this machine. The ⚙'s dot says nothing of it: a
-## backup is the person's to want.
+## The backup is its first row, red until the history goes somewhere besides this machine. The wrench's light says nothing of it:
+## a backup is the person's to want.
 
 const COL_OK := Color(0.44, 0.84, 0.56)
 const COL_BAD := Color(1.0, 0.50, 0.42)
@@ -33,7 +33,7 @@ const GROUPS := ["kept current by Ghost Notes", "built the first time a feature 
 ## A probe has landed: [Deps]' answers are fresh. A note's "+" grays what needs an agent off them as its
 ## menu opens, so a rescan after installing an agent CLI lights that component up.
 signal probed
-## The one-line state changed ([method state_line], [method state_color]) - the row's ⚙ shows it.
+## The one-line state changed ([method state_line], [method state_color]) - the row's wrench shows it.
 signal state_changed
 ## A probe found something a feature needs missing or failed: Chrome opens the panel without remembering
 ## that as the user's choice.
@@ -119,7 +119,7 @@ func _build_ui() -> void:
 	Accessibility.place(self, null)
 	col.layout_direction = Control.LAYOUT_DIRECTION_LTR
 
-	#--- header: the state, and the two actions on the right (the row's ⚙ opens and closes the whole panel).
+	#--- header: the state, and the two actions on the right (the row's wrench opens and closes the whole panel).
 	var head := Controls.row(6)
 	col.add_child(head)
 
@@ -594,12 +594,12 @@ func _on_app_action() -> void:
 		_app_update.check_now()
 
 
-## The panel's state in one line - the row's ⚙ tooltip.
+## The panel's state in one line - the row's wrench tooltip.
 func state_line() -> String:
 	return _title.text if _title != null else "Setup"
 
 
-## ...and its color: the dot on the ⚙.
+## ...and its color: the light on the wrench.
 func state_color() -> Color:
 	return _title.get_theme_color("font_color") if _title != null else COL_IDLE
 

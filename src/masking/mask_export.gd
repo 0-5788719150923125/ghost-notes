@@ -34,7 +34,7 @@ func chrome() -> Shell:
 func build_ui() -> void:
 	editor._export_btn = Button.new()
 	editor._export_btn.focus_mode = Control.FOCUS_NONE
-	editor._export_btn.text = "⤓"                    # icon-only - matches assistant.gd's chat-bubble toggle
+	editor._export_btn.icon = Icons.texture("render", 20)
 	editor._export_btn.tooltip_text = "Render this mask session to a video file (in the background)"
 	editor._export_btn.custom_minimum_size = Vector2(40, 40)
 	# a row's button, one in from the corner (the Assistant's toggle has the corner)

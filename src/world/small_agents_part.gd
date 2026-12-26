@@ -22,6 +22,8 @@ class_name SmallAgentsPart
 ##
 ## Test: tests/world/small_agent_unit.gd, tests/world/flights_unit.gd, tests/world/small_life_check.gd (drawn).
 
+## Who holds the show's clock while the ground's creatures are walked ([method ShowFeed.wait_for]): none comes in late.
+const WAIT_FOR := "the ground's creatures"
 ## How far ahead the schedule is drawn while the show's length is not known, or shorter (s).
 const HORIZON := 900.0
 
@@ -83,6 +85,9 @@ var _ground_on := NOTHING
 var _ground_for := []
 var _walking: Array[int] = []
 var _walked: Array = []
+## The last ways walked and what they were walked over (`[stands, shots, length, rows]`): a show stopped and played again over
+## the same place puts them back at once, never walks them again.
+var _kept: Array = []
 var _stands := Callable()
 var _moved := Callable()          # how what stands moves over the show ([WorldMoves]): its agents move with it
 const NOTHING := {}
@@ -159,12 +164,16 @@ func _say() -> void:
 	var now: Array = []
 	var grounded: Array = []
 	for spec: Dictionary in _listed:
+		# (one that stands in one spot is the place's to draw: [StandingBody])
+		if StandingBody.stands(spec):
+			continue
 		(now if SmallAgent.flies(spec) else grounded).append([spec, SmallAgent.staged(SmallAgent.values_of(spec), _scale)])
 	if grounded != _grounded_of:
 		_grounded_of = grounded
 		_grounded.clear()
 		for a: Array in grounded:
 			_grounded.append(Grounded.new(a[0], a[1]))
+		_kept = []
 		_unground()
 	if now != _agents:
 		_agents = now
@@ -405,6 +414,7 @@ func _on_ground() -> void:
 			WorkerThreadPool.wait_for_task_completion(task)
 		_walking.clear()
 		_put_walked()
+	_hold(not _walking.is_empty())
 	var t := format.whole_now()
 	for node in _put:
 		(node.material_override as ShaderMaterial).set_shader_parameter(&"clock", t)
@@ -412,9 +422,16 @@ func _on_ground() -> void:
 
 # Everyone of the ground on their way: those walked ahead on a worker, in place once it is done.
 func _walk(stands: Dictionary, shots: ShownShots, length: float) -> void:
+	if not _kept.is_empty() and is_same(_kept[0], stands) and is_same(_kept[1], shots) and _kept[2] == length:
+		_walked = _kept[3]
+		_put_walked()
+		return
 	var trips: Array = []
 	for a in _grounded:
-		trips.append([a, GroundLife.trip(stands, a.body, a.values, shots, length), null])
+		var trip := GroundLife.trip(stands, a.body, a.values, shots, length)
+		if trip != null:
+			trip.ask.stride = float(a.proportions.get("stride", 1.0))
+		trips.append([a, trip, null])
 	_walked = trips
 	# (each kind by itself, side by side)
 	for row: Array in trips:
@@ -424,11 +441,17 @@ func _walk(stands: Dictionary, shots: ShownShots, length: float) -> void:
 		var who := (row[0] as Grounded).name
 		_walking.append(WorkerThreadPool.add_task(func() -> void:
 			var began := Time.get_ticks_msec()
+			if trip.crowded:
+				row[2] = trip.room()
+				print("ghost: room on the ground pictured: %s, in %.1f s" % [who, (Time.get_ticks_msec() - began) * 0.001])
+				return
 			row[2] = trip.walked()
 			if row[2] != null:
-				print("ghost: walked over the ground: %s, %d for %.0f s, in %.1f s"
-					% [who, trip.ask.many, trip.ask.to - trip.ask.from,
-					(Time.get_ticks_msec() - began) * 0.001]), false, "the ground's creatures walked"))
+				var ways := row[2] as Foraging.Ways
+				print("ghost: walked over the ground: %s, %d for %.0f s, in %.1f s%s"
+					% [who, ways.many, trip.ask.to - trip.ask.from, (Time.get_ticks_msec() - began) * 0.001,
+					"" if ways.came.is_empty() else ", close by the camera at %s"
+						% ways.came]), false, "the ground's creatures walked"))
 	if ShowFeed.render_waits() or not format.is_inside_tree() or _walking.is_empty():
 		for task in _walking:
 			Workers.wait(task)
@@ -440,6 +463,13 @@ func _let_walk() -> void:
 	for task in _walking:
 		Workers.release(task)
 	_walking.clear()
+	_hold(false)
+
+
+# The show's clock held, or let go, for the walks under way.
+func _hold(on: bool) -> void:
+	if format != null and format.feed != null:
+		format.feed.wait_for(WAIT_FOR, on)
 
 
 func _put_walked() -> void:
@@ -449,11 +479,14 @@ func _put_walked() -> void:
 	for row: Array in _walked:
 		var a := row[0] as Grounded
 		# (one nobody ever sees is not there)
-		if row[1] != null and row[2] == null:
+		if row[1] != null and not (row[1] as GroundLife.Trip).crowded and row[2] == null:
 			continue
-		for node in GroundLife.put(_ground, a.body, a.values, a.proportions, row[2] as Foraging.Ways):
+		for node in GroundLife.put(_ground, a.body, a.values, a.proportions, row[2] as Foraging.Ways,
+				row[2] as GroundLife.Room):
 			node.name = a.name
 			_put.append(node)
+	if not _ground_for.is_empty():
+		_kept = [_ground_on, _ground_for[0], _ground_for[1], _walked]
 	_walked = []
 
 

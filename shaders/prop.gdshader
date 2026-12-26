@@ -73,6 +73,10 @@ void fragment() {
 			discard;
 		}
 	}
+	float gone = crumble > 0.0 ? crumbled(UV) : 1.0;
+	if (gone < 0.0) {
+		discard;
+	}
 	float n1 = fbm(opos * 0.6);
 	float n2 = fbm(opos * 3.1 + vec3(7.0));
 	vec2 o = ornament(UV, UV2);
@@ -295,6 +299,9 @@ void fragment() {
 	// THE SURFACE (Props.TEXTURES): relief worked all over it, its hollows rougher, darker and dull; and how unevenly it is polished
 	float occl = 1.0;
 	albedo = surface(albedo, color2, rough, coat, relief, spec, occl);
+	if (crumble > 0.0) {
+		albedo = crumble_detail(albedo, color2, gone, rough, relief, occl);
+	}
 	// ...and what a copy in a wide place has besides, as fine as it is seen (rich.gdshaderinc): matte stuff the most, a mirror none
 	vec2 fine = vec2(0.0);
 	if (rich > 0.0) {

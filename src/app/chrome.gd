@@ -10,7 +10,7 @@ class_name Chrome
 ##
 ## - **row**         - the bottom-right row: one container holding every piece of furniture's button
 ##                     ([method row_button]), the ⌂ that leaves a mode among them ([method set_home]).
-## - **environment** - the Setup panel (deps_panel.gd) behind the row's ⚙: what ghost runs on and
+## - **environment** - the Setup panel (deps_panel.gd) behind the row's wrench: what ghost runs on and
 ##                     what it is installing. Open until the user first closes it (`[deps] open`).
 ## - **graphics**    - the Graphics panel ([GraphicsPanel]) behind the row's picture: how finely the stage
 ##                     is drawn, live and in an export ([Graphics]).
@@ -62,7 +62,7 @@ const SHOWS := "res://src/note/episode.gd"
 
 var _env_layer: CanvasLayer
 var _env_button: Button
-var _env_dot: Label
+var _env_lights: StatusLights
 var _gfx_layer: CanvasLayer
 
 
@@ -126,18 +126,14 @@ func _build_environment() -> void:
 	_env_layer.add_child(environment)
 	_place_environment()
 	_env_button = Button.new()
-	_env_button.text = "⚙"
+	_env_button.icon = Icons.texture("setup", 18)
+	_env_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_env_button.focus_mode = Control.FOCUS_NONE
 	_env_button.custom_minimum_size = Vector2(40, 40)
 	_env_button.tooltip_text = "Setup"
 	_env_button.pressed.connect(func() -> void: set_environment_open(not environment.visible, true))
-	# the dot: green when everything is there, blue while installing, red for a problem
-	_env_dot = Label.new()
-	_env_dot.text = "●"
-	_env_dot.add_theme_font_size_override("font_size", 10)
-	_env_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_env_dot.position = Vector2(27, 1)
-	_env_button.add_child(_env_dot)
+	# its light: green when everything is there, blue while installing, red for a problem
+	_env_lights = StatusLights.on(_env_button)
 	row_button(&"environment", _env_button)
 	register_panel(&"environment", func() -> void: _show_environment(false))
 	environment.state_changed.connect(_paint_environment_button)
@@ -173,12 +169,12 @@ func _paint_environment_button() -> void:
 		return
 	var line := environment.state_line()
 	_env_button.tooltip_text = line + "\n\nClick to %s the Setup panel." % ("close" if environment.visible else "open")
-	_env_dot.add_theme_color_override("font_color", environment.state_color())
+	_env_lights.show_colors([environment.state_color()] as Array[Color])
 
 
 # --- the graphics -------------------------------------------------------------------------------
 
-## The Graphics panel, behind the picture beside the ⚙: closed until opened, every time.
+## The Graphics panel, behind the picture beside the wrench: closed until opened, every time.
 func _build_graphics() -> void:
 	_gfx_layer = CanvasLayer.new()
 	_gfx_layer.layer = ROW_LAYER - 1

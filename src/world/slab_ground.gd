@@ -62,6 +62,10 @@ static func of(placed: Array[Distribution.Placed]) -> Dictionary:
 	if not cover.is_empty():
 		out["cover"] = cover["image"]
 		out["cover_rect"] = cover["rect"]
+	var small := DistributedPart.cover_of(placed, true)
+	if not small.is_empty():
+		out["cover_near"] = small["image"]
+		out["cover_near_rect"] = small["rect"]
 	return out
 
 

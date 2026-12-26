@@ -43,8 +43,10 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   clip's sound heard from its screen.
 - **Studio** (studio.md) - its next episode, by ear and eye: the slow brush, loudness against the voice, a piece, the head's
   path, things the plan adds to the room.
-- **Look** - its options are entries, Global or Local to an episode (`FacetList`). To judge: which looks belong together as one
-  entry, and whether "+ Add look" should begin on Global.
+- **Look** - its options are entries, shared by every episode or overriding one (`FacetList`). To judge: which looks belong
+  together as one entry.
+- **Camera profiles** - tilt-shift and macro (`CameraProfile`). To judge: how soft each is at the most, and how wide its sharp
+  band. Next: other lenses, each rows in `data/facets/profile.json` and its numbers.
 - **Copies** (copies.md) - a note's words are its copies: its own and the markdown files beside it, each read as a script, a
   brief, a corpus or notes; a corpus said by a crowd, a distribution of voices drawn for each episode (`Crowd`, `Chorus`,
   `ChorusBank`, `ChorusBed`), a city's episode writing its own crowd (the step Crowd), heard as the

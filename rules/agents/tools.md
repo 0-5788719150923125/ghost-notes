@@ -206,6 +206,20 @@ map{{/map}}{{#word}}"{{given}}"{{/word}}.
 
 Progress could not be saved for resuming: {{why}}
 
+{{! The picture of the app's window every job is served beside its own tools (AgentTools.SCREEN); {{size}} its pixels. }}
+# screen.blurb
+
+Look at the app's window as it is right now: what the author sees, with the show playing in it at its current
+moment. Use it to see what a report is about before and after a change, instead of guessing.
+
+# screen.seen
+
+The app's window as it is now, {{size}} pixels.
+
+# screen.none
+
+The app's window could not be pictured just now (no window is drawn in this session).
+
 {{! The report every job is served beside its own tools (AgentTools): what it could not do, kept as feedback for the author with
 the pictures it chooses, never handed to another agent on its own. `told` follows the toolset's instructions; {{most}} the
 most pictures a report keeps; {{index}} the report's number. }}

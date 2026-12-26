@@ -4,7 +4,7 @@ class_name CritterBody
 ## CritterBody - a small creature of the ground, a small agent's maker ([constant SmallAgent.MAKERS]): a body, a head with its
 ## ears or feelers and its eyes, legs (none, four, six, eight), hairs to swim by, wings, and a tail or a shell where its kind's
 ## file has one ([constant PROPORTIONS], data/small_agents/). Built once for each set of numbers and shared. [GroundLife] places
-## many of it about the land, and its shader (shaders/ground_life.gdshader, which says what a vertex carries) moves it.
+## many of it about the land, and its shader (shaders/ground_life.gdshaderinc, which says what a vertex carries) moves it.
 ##
 ## Its feet are at 0, its nose toward +z, in its own lengths.
 ##
@@ -14,6 +14,10 @@ enum Slot { BACK, OTHER, EYE, LIMB, WING }
 enum Part { BODY, HEAD, FORE, HIND, TAIL, HAIR, WING }
 const SCALE := 8.0
 const SHADER := preload("res://shaders/ground_life.gdshader")
+## One at least this glassy is seen through, drawn over a world's ink and under its fog ([InkSheet]).
+const CLEAR := preload("res://shaders/ground_life_clear.gdshader")
+const CLEAR_FROM := 0.5
+const CLEAR_PRIORITY := InkSheet.PRIORITY + 2
 ## The cells round the camera it is put in: how many to a side, and how wide one is (cm).
 const CELLS := [16, 6.0]
 const RINGS := {"type": "list", "of": {"type": "number"}}
@@ -41,7 +45,7 @@ const PROPORTIONS := {"type": "record", "required": true, "blurb": "The creature
 	"tufts": {"type": "count", "default": 150, "blurb": "How many tufts stand off its tail."},
 	"lash": {"type": "number", "default": 0.0, "blurb": "How far its tail whips from side to side: a swimmer's."},
 	"glassy": {"type": "fraction", "default": 0.0,
-		"blurb": "1 a drop of jelly with the light through it, as under a microscope."},
+		"blurb": "How much of a drop of jelly it is, the light through it, as under a microscope: from a half, what is behind it shows through."},
 	"hairs": {"type": "list", "default": [], "of": {"type": "number"},
 		"blurb": "The hairs it swims by, beating in waves: how many round it, how many along it, how long."}}}
 
@@ -88,6 +92,9 @@ static func mesh(values: Dictionary, proportions: Dictionary) -> ArrayMesh:
 
 ## What [param mat] (shaders/ground_life.gdshader) is told of a creature of [param values] and [param proportions].
 static func paint(mat: ShaderMaterial, values: Dictionary, proportions: Dictionary) -> void:
+	if float(proportions.get("glassy", 0.0)) >= CLEAR_FROM:
+		mat.shader = CLEAR
+		mat.render_priority = CLEAR_PRIORITY
 	mat.set_shader_parameter("back_color", Color.from_string(String(values.get("color", "")), Color("#7a4a26")))
 	mat.set_shader_parameter("other_color", Color.from_string(String(values.get("mane_color", "")), Color("#d9c6a0")))
 	var hips: Array = proportions["hips"]
@@ -100,12 +107,24 @@ static func paint(mat: ShaderMaterial, values: Dictionary, proportions: Dictiona
 	var wings: Array = proportions.get("wings", [])
 	if not wings.is_empty():
 		mat.set_shader_parameter("wing_at", Vector2(float((wings[0] as Array)[0]), float((wings[0] as Array)[1])))
+	var legs: Array = proportions["legs"]
+	if String(values.get("comes_in", "")) == "kicks" and legs.size() == 2:
+		mat.set_shader_parameter("swims", 1.0)
+		mat.set_shader_parameter("fore_leg", _joints(legs[0]))
+		mat.set_shader_parameter("hind_leg", _joints(legs[1]))
 	mat.set_shader_parameter("bounds_by", float(proportions["bounds"]))
 	mat.set_shader_parameter("sits", float(proportions["sits"]))
 	mat.set_shader_parameter("stride", float(proportions["stride"]))
 	mat.set_shader_parameter("glassy", float(proportions.get("glassy", 0.0)))
 	mat.set_shader_parameter("lash", float(proportions.get("lash", 0.0)))
 	mat.set_shader_parameter("gloss", 0.0 if (proportions["shell"] as Array).is_empty() else 1.0)
+
+
+# The hip, knee and foot of leg [param l] as [method _build] lays them, each with how thick the leg is.
+static func _joints(l: Array) -> PackedVector4Array:
+	var thick := float(l[8])
+	return PackedVector4Array([Vector4(float(l[1]), float(l[2]), float(l[0]), thick),
+		Vector4(float(l[4]), float(l[5]), float(l[3]), thick), Vector4(float(l[7]), thick * 0.35, float(l[6]), thick)])
 
 
 ## The creature seen from its side, drawn into [param img].
@@ -151,7 +170,9 @@ func _build(p: Dictionary, girth: float, tail_size: float) -> void:
 	var shelled := not (p["shell"] as Array).is_empty()
 	var body := Slot.LIMB if shelled else Slot.BACK
 	_loft(p["body"], girth, sides, body, Slot.LIMB if shelled else Slot.OTHER, Part.BODY)
-	_loft(p["head"], 1.0, sides, body, Slot.LIMB if shelled else Slot.OTHER, Part.HEAD)
+	# (a drop of jelly is one body: its front is as broad as the rest, with no step between)
+	_loft(p["head"], girth if float(p.get("glassy", 0.0)) > 0.0 else 1.0, sides, body, Slot.LIMB if shelled else Slot.OTHER,
+		Part.HEAD)
 	if shelled:
 		_loft(p["shell"], girth, sides * 2, Slot.BACK, Slot.LIMB, Part.BODY)
 	var eye: Array = p["eye"]

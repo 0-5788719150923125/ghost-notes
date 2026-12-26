@@ -319,6 +319,7 @@ func row_button(who: StringName, b: Button) -> void:
 	_row_buttons[who] = b
 	b.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	b.size_flags_vertical = Control.SIZE_SHRINK_END
+	StatusLights.seat(b, ROW_BUTTON)
 	row.add_child(b)
 	var at := 0
 	for k: Variant in ROW_ORDER:
@@ -367,7 +368,7 @@ static func center_beside(w: Window, host: Node) -> void:
 
 func _build_home() -> void:
 	_home_button = Button.new()
-	_home_button.text = "⌂"
+	_home_button.icon = Icons.texture("home", 20)
 	_home_button.focus_mode = Control.FOCUS_NONE
 	_home_button.custom_minimum_size = Vector2(40, 40)
 	_home_button.visible = false

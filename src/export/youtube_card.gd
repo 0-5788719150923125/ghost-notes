@@ -94,6 +94,8 @@ const DEFAULTS := {"upload": false, "targets": ["youtube"], "title": YouTube.TIT
 ## in most notes - kept once in the library, named by its channel, and named in the block by version (`profile: {kept, v}`,
 ## [method Library.refer]); a block from before carries the profile whole, and is read as it is.
 const OWN := ["upload", "title", "description", "write_tags", "write_description", "privacy"]
+## The note's own fields written only while set: the wide version a portrait export is followed by ([method wide]).
+const OWN_SET := ["wide", "wide_length"]
 ## The name of a profile with no channel.
 const PROFILE_NAME := "Upload"
 
@@ -104,6 +106,8 @@ static var profile := KeptVersions.new("profile", "", func(b: Dictionary) -> Dic
 signal noted(msg: String)
 ## Who writes the episodes' descriptions was changed.
 signal words_chosen
+## The wide version was turned on or off, or its length changed ([method wide]).
+signal wide_changed
 
 ## Set by a panel that adds to the title's macros: () -> Dictionary, laid over the Episodes card's names (a show's own name,
 ## its picked episode's title and seed). Unset, the names alone.
@@ -137,6 +141,8 @@ var _client_del: Button
 var _title: LineEdit
 var _preview: Label
 var _privacy: OptionButton
+var _wide: CheckBox             # a wide version too, of a portrait show
+var _wide_length: LineEdit      # ...this long, "" for the show's own length
 var _category: OptionButton
 var _playlist: OptionButton
 var _management: OptionButton
@@ -316,6 +322,28 @@ func _init() -> void:
 		_live.privacy_set(_privacy_key())
 		refresh())
 	_row("Visibility", _privacy)
+	var wrow := Controls.row(6)
+	_wide = CheckBox.new()
+	_wide.text = "Also 16:9"
+	_wide.add_theme_font_size_override("font_size", 12)
+	_wide.tooltip_text = ("For a portrait show: after the portrait export, a 16:9 one is made too - the portrait picture "
+		+ "in the middle, the ghost of what lies past its sides beside it - and goes up to YouTube with it, as a video of "
+		+ "its own. Saved beside the portrait one, named \"(wide)\".")
+	_wide.toggled.connect(func(_on: bool) -> void:
+		refresh()
+		wide_changed.emit())
+	wrow.add_child(_wide)
+	_wide_length = LineEdit.new()
+	_wide_length.placeholder_text = "same length"
+	_wide_length.custom_minimum_size.x = 90
+	_wide_length.tooltip_text = ("How long the 16:9 version runs, as m:ss. Longer than the show, the show plays this long, "
+		+ "live too: the reading ends where it does and the place goes on until this, the 16:9 video is all of it, and the "
+		+ "portrait one is its opening, cut at the show's own length and faded out there. Empty, both are as long as the show.")
+	_wide_length.text_changed.connect(func(_t: String) -> void:
+		refresh()
+		wide_changed.emit())
+	wrow.add_child(_wide_length)
+	_row("Wide", wrow)
 	_live = YouTubeLive.new(self)
 	add_child(_live)
 	_into.add_child(_live.line)
@@ -618,6 +646,9 @@ func capture() -> Dictionary:
 		var kept := {"profile": _unfound["ref"]}
 		for k: Variant in OWN:
 			kept[k] = out.get(k)
+		for k: Variant in OWN_SET:
+			if out.has(k):
+				kept[k] = out[k]
 		return kept
 	_unfound = {}
 	return referred(out)
@@ -631,6 +662,9 @@ func _block() -> Dictionary:
 		"channel": String(_chan["id"]), "channel_name": _channel_name(), "client": _client_pick, "write_tags": writes_tags(),
 		"write_description": _write_desc.button_pressed,
 		"description": _desc.text, "thumbnail": thumbnail(), "thumbnail_match": _thumb_match.button_pressed}
+	if _wide.button_pressed or _wide_seconds() > 0.0:
+		out["wide"] = _wide.button_pressed
+		out["wide_length"] = _wide_seconds()
 	out.merge(_tt.capture(), true)
 	return out
 
@@ -645,6 +679,9 @@ static func referred(block: Dictionary) -> Dictionary:
 	var out := {"profile": ref}
 	for k: Variant in OWN:
 		out[k] = block.get(k)
+	for k: Variant in OWN_SET:
+		if block.has(k):
+			out[k] = block[k]
 	return out
 
 
@@ -664,7 +701,7 @@ static func whole(block: Dictionary, why: Array = []) -> Dictionary:
 static func _profile_of(block: Dictionary) -> Dictionary:
 	var out := block.duplicate(true)
 	out.erase("profile")
-	for k: Variant in OWN:
+	for k: Variant in OWN + OWN_SET:
 		out.erase(k)
 	return out
 
@@ -706,6 +743,12 @@ func apply(named: Dictionary) -> void:
 	var th := str(b["thumbnail"])
 	_select(_thumbnail, th if YouTube.THUMBNAILS.has(th) else YouTube.THUMBNAIL)
 	_thumb_match.set_pressed_no_signal(bool(b["thumbnail_match"]))
+	_wide.set_pressed_no_signal(bool(b.get("wide", false)))
+	var wl := float(b.get("wide_length", 0.0))
+	var wtext := Clock.text(wl) if wl > 0.0 else ""
+	if _wide_length.text != wtext and _wide_seconds() != wl:
+		_wide_length.text = wtext
+	wide_changed.emit()
 	_thumb_seen = []
 	_chan = {"id": str(b["channel"]), "name": str(b["channel_name"])}
 	if String(_chan["id"]).is_empty():
@@ -745,6 +788,20 @@ static func _select(box: OptionButton, key: String) -> void:
 	for i in box.item_count:
 		if String(box.get_item_metadata(i)) == key:
 			box.select(i)
+
+
+## A wide version of a portrait export, as the card says: `{length}` (seconds, 0 for the portrait one's), {} for none. Made
+## whether or not the export goes up; it goes up to YouTube where the portrait one does.
+func wide() -> Dictionary:
+	return {"length": _wide_seconds()} if _wide.button_pressed else {}
+
+
+# The wide version's length typed, m:ss or seconds; 0 for none or one that does not read.
+func _wide_seconds() -> float:
+	var t := _wide_length.text.strip_edges()
+	if t.is_empty():
+		return 0.0
+	return maxf(Clock.parse(t), 0.0)
 
 
 ## Is an export of this note to go up?

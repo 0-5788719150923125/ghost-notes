@@ -120,6 +120,10 @@ const KINDS := {
 	"hum": {"label": "Hum", "blurb": "A city's hum - traffic and machines far off, run together, swelling and easing slowly.",
 		"group": "sound", "one": false,
 		"part": "hum", "spec": {"size": 0.45, "distance": 0.8}},
+	"drone": {"label": "Drone",
+		"blurb": "A deep sub-bass drone, a little apart in each ear so the two beat inside the head, swelling and ebbing - best on headphones.",
+		"group": "sound", "one": true,
+		"part": "drone", "spec": {"size": 0.6}},
 	"drips": {"label": "Drips", "blurb": "Water dripping, a few places each at its own slow beat.", "group": "sound",
 		"one": false,
 		"part": "drips", "spec": {"size": 0.4, "often": 0.4, "distance": 0.4}},
@@ -776,6 +780,27 @@ const SOUND_FIELDS := {
 		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 0.0},
 		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 1.0, "roll": [0.7, 1.0, 0.05]},
 		"lag": HEARD_LAG},
+	"drone": {"size": {"label": "Strength", "blurb": "How hard it hits.", "type": "fraction", "default": 0.6,
+			"roll": [0.4, 0.8, 0.05]},
+		"pitch": {"label": "Pitch", "blurb": "Its root (Hz): 30 felt more than heard, 60 a low organ note.", "type": "number",
+			"min": 25.0, "max": 110.0, "step": 1.0, "suffix": " Hz", "default": 42.0, "roll": [32.0, 55.0, 1.0]},
+		"beat": {"label": "Beat",
+			"blurb": "How far apart the two ears' tones are (Hz), the slow throb heard inside the head on headphones: 0 none, 2-4 slow, 8-12 quick.",
+			"type": "number", "min": 0.0, "max": 16.0, "step": 0.1, "suffix": " Hz", "default": 4.0, "roll": [2.0, 7.0, 0.1]},
+		"swell": {"label": "Swell", "blurb": "How long one swell takes, from its height through its ebb and back.",
+			"type": "number",
+			"min": 2.0, "max": 120.0, "step": 0.5, "suffix": " s", "default": 14.0, "roll": [8.0, 24.0, 0.5]},
+		"ebb": {"label": "Ebb", "blurb": "How far it falls away between its swells: 0 steady, 1 to almost nothing.",
+			"type": "fraction", "default": 0.6, "roll": [0.4, 0.8, 0.05]},
+		"circle": {"label": "Circle",
+			"blurb": "How long it takes to go once round the head, its pace speeding and slowing unevenly; 0 holds it still in the middle.",
+			"type": "number", "min": 0.0, "max": 120.0, "step": 0.5, "suffix": " s", "default": 12.0, "roll": [6.0, 20.0, 0.5]},
+		"orbit": {"label": "Orbit",
+			"blurb": "How far it swings as it circles: 0 in the middle, 1 wholly into each ear, duller behind.",
+			"type": "fraction", "default": 0.7, "roll": [0.5, 0.9, 0.05]},
+		"steps": {"label": "Steps",
+			"blurb": "How often it moves to another note - the fifth, the fourth, a third, the octave below, home to its root: a slow glide, then a hold, each its own length; 0 never, 1 a hold of a few seconds.",
+			"type": "fraction", "default": 0.6, "roll": [0.2, 0.6, 0.05]}},
 	"throng": {"sort": {"label": "Of", "blurb": "What there are so many of.", "type": "choice", "roll": ["winds", "leaves"]},
 		"many": {"label": "How many",
 			"blurb": "How many of them there are: 5 are told apart, 500 run together into one great breath.",
@@ -1737,6 +1762,9 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 		"hum":
 			parts.append(how.call(float(v.get("size", 0.5)), ["a far murmur", "a hum", "a rumble", "a roar"]))
 			parts.append(off.call(float(v.get("distance", 0.5))))
+		"drone":
+			parts.append("%d Hz" % int(v.get("pitch", 42.0)))
+			parts.append("beating %.1f Hz" % float(v.get("beat", 4.0)))
 		"throng":
 			parts.append("%d %s" % [int(v.get("many", 200.0)), String(v.get("sort", "winds"))])
 			parts.append(off.call(float(v.get("distance", 0.5))))
@@ -2138,7 +2166,8 @@ static func _band(light: PackedFloat32Array, mid: float, rad: float, bright: flo
 ## waves.
 static func _sound_shape(img: Image, kind: String, v: Dictionary, r: RandomNumberGenerator) -> void:
 	var colors := {"rain": "#8fa8c8", "wind": "#c8d0d8", "fire": "#ff9a4a", "insects": "#a8d878", "stream": "#78c8c0",
-		"static": "#d0d0e0", "hum": "#8890a0", "drips": "#8ac0e0", "creaks": "#b09068", "works": "#c0a878", "throng": "#b8c8d0",
+		"static": "#d0d0e0", "hum": "#8890a0", "drone": "#6a5a9a", "drips": "#8ac0e0", "creaks": "#b09068", "works": "#c0a878",
+			"throng": "#b8c8d0",
 		"sea": "#6898d8",
 		"creature": "#d8b888", "ride": "#a89888"}
 	var c := Color.html(String(colors.get(kind, "#cccccc")))

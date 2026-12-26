@@ -135,6 +135,9 @@ func show_now(t: float) -> float:
 ## where the close begins, the show's live fade, and the format's own blacks.
 func brightness_at(t: float, now: float) -> float:
 	var close := float(format.asked("close_held_at", [], spine_st.close_from() if spine_st != null else last_word()))
+	# (a show played past its own length goes on after its words, and goes out only at the end of the longer one)
+	if format.feed.played_past > 0.0 and format.feed.show_length() > 0.0:
+		close = maxf(close, format.feed.show_length() - format.feed.tail())
 	var own := (1.0 - spine_st.fade_at(now)) if spine_st != null else 1.0
 	if not _settings_taken:
 		_take_settings()

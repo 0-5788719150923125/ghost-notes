@@ -31,7 +31,7 @@ Every light preset is a row of numbers each host reads as it can: a desk its lam
 
 Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 
-### Kinds (41)
+### Kinds (42)
 
 Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and whether a scene has at most one.
 
@@ -69,6 +69,7 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `stream` Stream | `sound` |  | Running water - a brook, a fountain, a gutter after rain. |
 | `static` Static | `sound` |  | A set left between stations, a loose wire, a speaker somewhere off - a hiss that swells and fades, and crackles in fits. |
 | `hum` Hum | `sound` |  | A city's hum - traffic and machines far off, run together, swelling and easing slowly. |
+| `drone` Drone | `sound` | yes | A deep sub-bass drone, a little apart in each ear so the two beat inside the head, swelling and ebbing - best on headphones. |
 | `drips` Drips | `sound` |  | Water dripping, a few places each at its own slow beat. |
 | `creaks` Creaks | `sound` |  | Wood, rope, ice or a rind giving under a weight, now and then. |
 | `throng` A multitude | `sound` |  | Hundreds of winds, rains or stands of leaves heard at once, from near to far: a whole country's wind beside one room's. |
@@ -286,6 +287,19 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | `distance` Distance | How far off it is. | `fraction` | 0 to 1 | 0.6 to 0.95, on a grid of 0.05 |
 | `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
 | `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.7 to 1, on a grid of 0.05 |
+
+### Heard: `drone` (`SOUND_FIELDS`)
+
+| Property | What it is | Type | Bounds | Rolled in |
+| --- | --- | --- | --- | --- |
+| `size` Strength | How hard it hits. | `fraction` | 0 to 1 | 0.4 to 0.8, on a grid of 0.05 |
+| `pitch` Pitch | Its root (Hz): 30 felt more than heard, 60 a low organ note. | `number` | 25 to 110 | 32 to 55, on a grid of 1 |
+| `beat` Beat | How far apart the two ears' tones are (Hz), the slow throb heard inside the head on headphones: 0 none, 2-4 slow, 8-12 quick. | `number` | 0 to 16 | 2 to 7, on a grid of 0.1 |
+| `swell` Swell | How long one swell takes, from its height through its ebb and back. | `number` | 2 to 120 | 8 to 24, on a grid of 0.5 |
+| `ebb` Ebb | How far it falls away between its swells: 0 steady, 1 to almost nothing. | `fraction` | 0 to 1 | 0.4 to 0.8, on a grid of 0.05 |
+| `circle` Circle | How long it takes to go once round the head, its pace speeding and slowing unevenly; 0 holds it still in the middle. | `number` | 0 to 120 | 6 to 20, on a grid of 0.5 |
+| `orbit` Orbit | How far it swings as it circles: 0 in the middle, 1 wholly into each ear, duller behind. | `fraction` | 0 to 1 | 0.5 to 0.9, on a grid of 0.05 |
+| `steps` Steps | How often it moves to another note - the fifth, the fourth, a third, the octave below, home to its root: a slow glide, then a hold, each its own length; 0 never, 1 a hold of a few seconds. | `fraction` | 0 to 1 | 0.2 to 0.6, on a grid of 0.05 |
 
 ### Heard: `throng` (`SOUND_FIELDS`)
 

@@ -38,8 +38,10 @@ const FILE := "own.json"
 ## What this session last wrote to each episode's file, as it reads back ([method from_outside]).
 static var _written := {}
 ## The settings that say something of what one episode alone has, which a new one is not begun with (how its distributions are
-## tuned, row by row, its routines run, and the looks put on it alone: [DistributionsCard], [RoutinesCard], [FacetList]).
-const STAYS: Array[String] = ["distributions.rows", "routines.rows", "environment.heard", "environment.air", "look.local"]
+## tuned, row by row, its routines run, and the looks and camera profiles put on it alone: [DistributionsCard], [RoutinesCard],
+## [FacetList]).
+const STAYS: Array[String] = ["distributions.rows", "routines.rows", "environment.heard", "environment.air", "look.local",
+	"profile.local"]
 ## What `from` says of an episode begun from the note's own settings, no episode before it shown.
 const FROM_NOTE := "note"
 ## The folder beside it where each state of it is kept.

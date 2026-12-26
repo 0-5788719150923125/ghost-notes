@@ -27,6 +27,9 @@ class_name Soundscape
 ##     its own numbers).
 ##   - A cricket is a few short tone pulses, chirp after chirp; cicadas a chorus - several broad bands of noise, each pulsing
 ##     shallowly at its own rate, so the pulses blur into a shimmer.
+##   - A drone is the one tone held: a sub-bass sine a little apart in each ear (they beat inside the head), its octave and fifth
+##     faint over it for small earphones, swelling and ebbing on two slow waves - heard dry, after the space, so the ears stay
+##     apart ([method SynthPlace._drone]).
 ##   - The ride ([Rides], the table's `ride`) is a rumble through the floor (low noise, steady) and the roll of the wheels, and
 ##     every jolt the table feels struck as it is felt, from the same plan - a wheel over a rail joint a thump and a steel tick, a
 ##     cart's wheel over a stone a clack, a hard bump a thud and a rattle after it ([method SynthPlace._ride_block]). Struck
@@ -102,6 +105,21 @@ const SPREAD := 0.7
 ## The parts there may be more than one of, each a layer where it is and as wide as it is (written as a list), and how many.
 const LAYERED := ["water", "fire", "stream", "static", "hum", "drips", "creaks", "works", "bells", "throng"]
 const LAYERS_MOST := 3
+## A drone when it says nothing: its root (Hz), how far apart the ears' tones are (Hz, the beat heard inside the head), how long
+## one swell takes (seconds) and how far it ebbs between them (0 steady, 1 to near silence). Its root stays in [constant
+## DRONE_PITCH], under what most earphones lose and over what none can play.
+## Its orbit: how long one turn round the head takes (seconds, 0 none; its pace wanders either side) and how far it swings (0 in
+## the middle, 1 wholly into each ear); and how often it steps to another note of [constant DRONE_STEPS] (0 never).
+const DRONE := {"pitch": 42.0, "beat": 4.0, "swell": 14.0, "ebb": 0.6, "circle": 12.0, "orbit": 0.7, "steps": 0.6}
+## The notes a drone steps to, as ratios to its root, each with its weight: the root most (home), then the fifth and fourth, then
+## the thirds, the sixth, the seventh and the octave below - a mode's notes, so a step is heard as a move away from home and back.
+const DRONE_STEPS := [[1.0, 3.0], [1.5, 3.0], [4.0 / 3.0, 3.0], [6.0 / 5.0, 2.0], [5.0 / 4.0, 1.0], [8.0 / 5.0, 1.5],
+	[16.0 / 9.0, 1.0], [0.75, 1.5], [0.5, 1.0]]
+## How long a step glides (seconds, least and most: each drawn, eased in and out), and how long a note is held between glides at
+## Steps 0 and 1 (seconds, a mean: each hold drawn unevenly). A step always goes to another note.
+const DRONE_GLIDE := Vector2(2.0, 6.0)
+const DRONE_WAIT := Vector2(16.0, 2.0)
+const DRONE_PITCH := Vector2(25.0, 110.0)
 ## Each layered part when it says nothing: its size, where it is (degrees, [method Lights._from]), how far off and how wide; and
 ## how far a breaker runs along the shore ([constant TRAVEL]).
 const PLACED := {"water": {"size": 0.4, "from": 180.0, "distance": 0.3, "width": 0.7},
@@ -174,6 +192,7 @@ const LAYERS := {
 	"throng": "hundreds of winds, rains or stands of leaves heard at once, from near to far - what a whole country sounds like, where one wind is a room's",
 	"insects": "insects of a warm evening or a summer day",
 	"ride": "the ride, heard - the table's own `ride`: a rumble through the floor and the roll of the wheels, every knock and jolt heard as it shakes the table",
+	"drone": "a deep drone under everything - a sub-bass tone a little lower in one ear than the other, so the two beat slowly inside the head, swelling and ebbing",
 	"bells": "a bell in a tower somewhere off - a few strokes and their long hum, then quiet a while",
 	"creatures": "animals heard and never seen, each made of numbers rather than a kind - a hatchling dragon dozing by the hearth, a cat asleep on a chair, frogs at the pond's edge, pigeons roosting under the eaves, an owl out in the yard, a puppy in its basket",
 }
@@ -287,6 +306,19 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	_layers(d, out, "creaks", notes)
 	_layers(d, out, "works", notes)
 	_layers(d, out, "bells", notes)
+	var dr: Variant = d.get("drone")
+	if dr is Dictionary:
+		var dd: Dictionary = dr
+		out["drone"] = {"size": Props._num(dd.get("size"), 0.6, 0.0, 1.0),
+			"pitch": Props._num(dd.get("pitch"), DRONE["pitch"], DRONE_PITCH.x, DRONE_PITCH.y),
+			"beat": Props._num(dd.get("beat"), DRONE["beat"], 0.0, 16.0),
+			"swell": Props._num(dd.get("swell"), DRONE["swell"], 2.0, 120.0),
+			"ebb": Props._num(dd.get("ebb"), DRONE["ebb"], 0.0, 1.0),
+			"circle": Props._num(dd.get("circle"), DRONE["circle"], 0.0, 120.0),
+			"orbit": Props._num(dd.get("orbit"), DRONE["orbit"], 0.0, 1.0),
+			"steps": Props._num(dd.get("steps"), DRONE["steps"], 0.0, 1.0)}
+	elif dr != null:
+		notes.append("the drone was not an object {size, pitch, beat, swell, ebb} - left out")
 	var rd: Variant = d.get("ride")
 	if rd is Dictionary:
 		out["ride"] = {"level": Props._num((rd as Dictionary).get("level"), 0.6, 0.0, 1.0)}

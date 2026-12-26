@@ -120,6 +120,9 @@ var videos: Array = []
 ## The look drawn in a 3D world itself ([constant WorldLook.MADE]'s keys: its ink, its lens's flare), handed to every world as
 ## it changes; `--world-look KEY=VALUE,...` overrides it for one run.
 var world_look: Dictionary = WorldLook.sanitize({})
+## What lens a 3D show's cameras are seen through ([constant CameraProfile.MADE]'s keys); `--camera-profile KEY=VALUE,...`
+## overrides it for one run.
+var camera_profile: Dictionary = CameraProfile.sanitize({})
 const FLOURISH_MIN := 0.0
 const FLOURISH_MAX := 4.0
 const PACING_MIN := 0.25
@@ -345,6 +348,7 @@ func reset_show() -> void:
 	set_subtitle_voices(VOICES_SHOWN)
 	set_tonemap_all(Tonemaps.DEFAULT, {})
 	set_world_look(WorldLook.MADE)
+	set_camera_profile(CameraProfile.MADE)
 	set_videos([])
 
 
@@ -367,6 +371,16 @@ func set_intro_hold(v: float) -> void:
 		return
 	intro_hold = s
 	_save_pacing()
+
+
+func own_length() -> float:
+	return video_length if video_length > 0.0 and played_past > video_length else super()
+
+
+## The length the show plays to (s): its own ([member video_length]), or the longer one it is played past to ([member
+## ShowFeed.played_past]); 0 lets the reading set it.
+func played_length() -> float:
+	return maxf(video_length, played_past)
 
 
 ## The whole show's length exactly, in seconds, the bookends included ([member video_length]); 0 lets the reading set it.
@@ -401,6 +415,9 @@ func set_focus_in(v: float) -> void:
 func take_facet(facet: String, property: String, v: Variant) -> void:
 	if facet == "look":
 		_take_look(property, v)
+		return
+	if facet == "profile":
+		set_camera_profile({property: v})
 		return
 	if facet == "camera" and CameraFollow.FIELDS.has(property):
 		var f: Dictionary = camera_follow.duplicate()
@@ -666,6 +683,16 @@ func set_world_look(part: Dictionary) -> void:
 	WorldLook.choose(world_look)
 
 
+## What [param part] says of the lens a 3D show is seen through ([constant CameraProfile.MADE]'s keys), the rest as it is.
+func set_camera_profile(part: Dictionary) -> void:
+	var now := CameraProfile.sanitize(camera_profile.merged(part, true))
+	if now == camera_profile:
+		return
+	camera_profile = now
+	_save_pacing()
+	CameraProfile.choose(camera_profile)
+
+
 ## How strongly [param key] is applied right now, 0 when it is off.
 func filter_amount(key: String) -> float:
 	return float(filters.get(key, 0.0))
@@ -765,6 +792,7 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	intro_hold = clampf(float(read.call("intro", intro_hold)), INTRO_MIN, INTRO_MAX)
 	outro_hold = clampf(float(read.call("outro", outro_hold)), OUTRO_MIN, OUTRO_MAX)
 	video_length = clampf(float(read.call("length", 0.0)), 0.0, LENGTH_MOST)
+	played_past = clampf(float(given.get_value("director", "played", 0.0)), 0.0, LENGTH_MOST) if given != null else played_past
 	focus_in = clampf(float(read.call("focus", focus_in)), 0.0, FOCUS_MAX)
 	opening = Openings.known(String(read.call("opening", opening)))
 	var v := String(read.call("format", "full"))
@@ -790,6 +818,9 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	videos = (read.call("videos", []) as Array).duplicate(true) if given != null else []
 	world_look = WorldLook.sanitize(drawn if drawn is Dictionary else read.call("world_look", {}))
 	WorldLook.choose(world_look)
+	var through: Variant = CameraProfile.from_args(_cli())
+	camera_profile = CameraProfile.sanitize(through if through is Dictionary else read.call("camera_profile", {}))
+	CameraProfile.choose(camera_profile)
 
 
 ## The show settings handed to this run (`--show-settings PATH`, [method write_show_settings]), or null to read
@@ -810,11 +841,12 @@ static func show_file(path: String) -> ConfigFile:
 ## Every show setting as it stands, by the key it is kept under: what `[director]` keeps and what an export render is handed.
 func show_values() -> Dictionary:
 	return {"pacing": pacing, "flourish": flourish, "camera": camera, "camera_follow": camera_follow, "cameras": cameras,
-		"hand": hand, "intro": intro_hold, "outro": outro_hold, "length": video_length, "focus": focus_in, "opening": opening,
+		"hand": hand, "intro": intro_hold, "outro": outro_hold, "length": video_length, "played": played_past, "focus": focus_in,
+			"opening": opening,
 			"format": format,
 			"frame": frame,
 		"filters": filters, "subtitle_reveal": subtitle_reveal, "subtitle_voices": subtitle_voices, "tonemap": tonemap,
-			"tonemap_adjust": tonemap_adjust, "world_look": world_look, "videos": videos}
+			"tonemap_adjust": tonemap_adjust, "world_look": world_look, "camera_profile": camera_profile, "videos": videos}
 
 
 ## Show setting [param key] ([method show_values]) at [param v], as its own card sets it.
@@ -838,6 +870,8 @@ func take_value(key: String, v: Variant) -> void:
 			set_outro_hold(float(v))
 		"length":
 			set_video_length(float(v))
+		"played":
+			played_past = clampf(float(v), 0.0, LENGTH_MOST)
 		"focus":
 			set_focus_in(float(v))
 		"opening":
@@ -859,6 +893,8 @@ func take_value(key: String, v: Variant) -> void:
 			set_tonemap_all(tonemap, v as Dictionary)
 		"world_look":
 			set_world_look(v as Dictionary)
+		"camera_profile":
+			set_camera_profile(v as Dictionary)
 		"videos":
 			set_videos(v as Array)
 		_:
@@ -877,6 +913,7 @@ func _save_pacing() -> void:
 	if nested:
 		return
 	var values := show_values()
+	values.erase("played")          # (the Upload card's, never the note's)
 	for key: Variant in values:
 		Settings.write("director", key, values[key])
 
@@ -1033,8 +1070,8 @@ func show_time() -> float:
 func show_length() -> float:
 	# an exact video length is the show's from its first frame: what is timed across it (the cameras' turns) never waits for the
 	# reading's end to be made, then jumps to where it should have been
-	if video_length > 0.0:
-		return video_length
+	if played_length() > 0.0:
+		return played_length()
 	var s := _song()
 	var known := s.song_length()
 	# (a stream's, once its end is made: [member Spectrum.stream_length])
@@ -1042,7 +1079,7 @@ func show_length() -> float:
 
 
 func whole_length() -> float:
-	return video_length if video_length > 0.0 else super()
+	return played_length() if played_length() > 0.0 else super()
 
 
 func lead() -> float:
@@ -1452,8 +1489,8 @@ func _bookend_fade() -> float:
 	var slen := _song().song_length()
 	var t := _song().current.time
 	# an exact video length ends the picture there, faded down over the outro before it, whatever plays on
-	if video_length > 0.0:
-		var cap := clampf((video_length - t) / maxf(0.5, outro_hold), 0.0, 1.0)
+	if played_length() > 0.0:
+		var cap := clampf((played_length() - t) / maxf(0.5, outro_hold), 0.0, 1.0)
 		if cap < 1.0:
 			return minf(cap, minf(_bookend_fade_of(slen, t), live_fade))
 	return _bookend_fade_of(slen, t)

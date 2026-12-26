@@ -296,6 +296,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `entries.*.label` | text | yes | Its name on the list. |
 | `entries.*.blurb` | text | yes | What it does. |
 | `entries.*.of` | list of key | yes | Its properties, the one it is named for first. |
+| `list` | key |  | A card whose list ([FacetList]) is drawn below the rows, kept in this one's block under its key. |
 | `panel` | ref of panels |  | A panel drawn below the rows that keeps its own key of the block ([constant PANELS]). |
 
 ## sticker_book
@@ -2502,9 +2503,10 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `proportions.wings` | list |  | Its right wings: the root forward, aside and up, how long and how wide; folded back at rest, a blur as it flies. |
 | `proportions.tufts` | count |  | How many tufts stand off its tail. |
 | `proportions.lash` | number |  | How far its tail whips from side to side: a swimmer's. |
-| `proportions.glassy` | fraction |  | 1 a drop of jelly with the light through it, as under a microscope. |
+| `proportions.glassy` | fraction |  | How much of a drop of jelly it is, the light through it, as under a microscope: from a half, what is behind it shows through. |
 | `proportions.hairs` | list of number |  | The hairs it swims by, beating in waves: how many round it, how many along it, how long. |
 | `proportions` (maker `spark`) | record | yes | How a spark is made. |
 | `proportions.arcs` | count | yes | How many arcs feel about each. |
 | `proportions.pieces` | count | yes | How many pieces an arc is bent in. |
 | `proportions` (maker `prop`) | record | yes | None: its body is a prop. |
+| `proportions` (maker `figure`) | record | yes | None: its body is a figure of data/living/. |

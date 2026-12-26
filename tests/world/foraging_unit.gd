@@ -7,6 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - One turns by stepping: where it does not step it does not turn; and it stops and goes, neither for ever.
 ## - No two go alike: their paces and how long they stop differ.
 ## - One that flies goes straight at an even speed most of the time, turns suddenly, and comes down on food.
+## - One that swims goes in kicks: each a surge that slows, its legs trailed straight behind it most of the way, and it comes down
+##   (control: one that flies keeps an even speed, its legs still).
 ## - The same number is the same walk; another number another.
 
 const LONG := 1.0
@@ -33,6 +35,7 @@ func _init() -> void:
 	_ok(again.image.get_data() == ways.image.get_data() and Foraging.walked(other).image.get_data() != ways.image.get_data(),
 		"the same number is the same walk, another another")
 	_flies(solid)
+	_swims(solid)
 	if OS.get_cmdline_user_args().has("--keep"):
 		ways.image.save_exr("res://dist/check_mine/ways.exr")
 	quit(1 if _fails > 0 else 0)
@@ -142,3 +145,52 @@ func _flies(solid: Footprints) -> void:
 	_ok(straight > air * 0.6 and sudden > 40, "one that flies goes straight, and turns suddenly")
 	_ok(landed > ways.many, "it comes down, again and again")
 	_ok(through < air * 0.01, "over what stands")
+
+
+func _swims(solid: Footprints) -> void:
+	var told := {}
+	for kicks: bool in [true, false]:
+		var ask := _ask(solid)
+		ask.many = 8
+		ask.flies = 14.0
+		ask.pace = 0.8
+		ask.stride = 2.0
+		ask.kicks = kicks
+		var ways := Foraging.walked(ask)
+		var air := 0
+		var trailed := 0
+		var stepped := 0.0
+		var landed := 0
+		var through := 0
+		var surged := 0
+		for k in ways.many:
+			var fast := PackedFloat32Array()
+			for i in range(1, ways.image.get_width()):
+				var now := ways.image.get_pixel(i, k * 2 + 1)
+				var was := ways.image.get_pixel(i - 1, k * 2 + 1)
+				if now.g < 1.5 or was.g < 1.5:
+					landed += int(was.g > 1.5)
+					continue
+				var c := ways.image.get_pixel(i, k * 2)
+				var a := ways.image.get_pixel(i - 1, k * 2)
+				air += 1
+				stepped += now.r - was.r
+				trailed += int(absf(fposmod(now.r / ask.stride, 1.0) - 0.75) < 0.05)
+				fast.append(Vector3(c.r - a.r, c.b - a.b, c.g - a.g).length() * ways.rate / ask.flies)
+				var on := solid.near(Vector2(c.r, c.g))
+				through += int(on.y < 0.0 and c.b < solid.high[int(on.x)] - 0.3)
+			# (against its own usual speed: each has a pace of its own)
+			fast.sort()
+			for f in fast:
+				surged += int(f > fast[fast.size() / 2] * 1.3)
+		told[kicks] = {"trailed": trailed / float(air), "stepped": stepped, "landed": landed, "through": through / float(air),
+			"surge": surged / float(air), "air": air}
+		print("  kicks %s: %s" % [kicks, told[kicks]])
+	var swum: Dictionary = told[true]
+	var flown: Dictionary = told[false]
+	_ok(float(swum["trailed"]) > 0.5, "one that swims trails its legs most of the way (%.2f)" % float(swum["trailed"]))
+	_ok(float(swum["surge"]) > 0.15 and float(flown["surge"]) < 0.05,
+		"it surges and glides (%.2f); control: one that flies keeps an even speed (%.2f)"
+			% [float(swum["surge"]), float(flown["surge"])])
+	_ok(float(swum["stepped"]) > 0.0 and is_zero_approx(float(flown["stepped"])), "its legs kick; control: a flier's are still")
+	_ok(int(swum["landed"]) > 8 and float(swum["through"]) < 0.01, "it comes down, again and again, and goes over what stands")

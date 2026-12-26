@@ -79,6 +79,8 @@ static var _drop_lock := Mutex.new()
 var _for := ""
 ## The episode's folder its file and plan are watched in ([FileWatch]), and its seed.
 var _dir := ""
+var _standing: Array = []     # their rows, as the place is last built
+var _agents: Array = []       # the note's small agents (the document's), those that stand drawn here ([StandingBody])
 var _seed := 0
 ## What the note's Distributions card says of it: the author's sets of colors and how the episode's rows are tuned
 ## ([method DistributionsCard.scene_block]).
@@ -508,6 +510,9 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	if changed.has(RoutinesCard.KEY):
 		_routines = DataPath.record(DataPath.record(doc.get(RoutinesCard.KEY)).get("rows"))
 		_due = true
+	if changed.has(SmallAgent.BLOCK):
+		_agents = SmallAgent.list_of(doc)
+		_due = true
 	if not (changed.has("table") or changed.has("parts") or changed.has("format")):
 		return
 	var told := DataPath.record(doc.get("table"))
@@ -520,7 +525,7 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 		FileWatch.unwatch("", self)
 		_dir = dir
 		if not dir.is_empty():
-			for f: String in [String(setting("file")), "plan.json"]:
+			for f: String in [String(setting("file")), "plan.json", Creatures.FILE]:
 				FileWatch.watch(dir.path_join(f), self, func(_path: String) -> void: _due = true)
 	_due = true
 
@@ -595,8 +600,9 @@ func _restand() -> void:
 	var plan := _dir.path_join("plan.json") if not _dir.is_empty() else ""
 	var set_part := format.part_by("set")
 	var makes: Variant = set_part.setting("makes") if set_part != null else {}
+	_standing = StandingBody.rows_of(SmallAgent.in_use(_agents, _seed) + SmallAgent.in_use(Creatures.of(_dir)))
 	var key := str([path, FileWatch.stamp(path) if not path.is_empty() else "", FileWatch.stamp(plan) if not plan.is_empty()
-		else "", makes, _seed, _card.get("sets", {}), _card.get("rows", {}), _routines])
+		else "", makes, _seed, _card.get("sets", {}), _card.get("rows", {}), _routines, _standing])
 	if key == _for:
 		return
 	_for = key
@@ -640,9 +646,10 @@ func _build(path: String, plan: String, makes: Dictionary, seed: int) -> void:
 	var tiers := String(setting("tiers"))
 	var card := _card.duplicate(true)
 	var routines := _routines.duplicate(true)
+	var standing := _standing.duplicate(true)
 	var made := func() -> void:
 		var city := built(path, plan, makes, seed, role, tiers, DataPath.record(card.get("sets")),
-			DataPath.record(card.get("rows")), routines)
+			DataPath.record(card.get("rows")), routines, standing)
 		var said: Variant = TrueLengths.read(path)
 		moved_of(city, said, plan, makes, role, seed)
 		city["tolls"] = Tolls.of(Soundscape.of_table({"sound": SoundField.sounds_of(said, seed,
@@ -665,11 +672,14 @@ func _build(path: String, plan: String, makes: Dictionary, seed: int) -> void:
 
 ## The distributions of the file at [param path] built off the tree for the episode whose plan is at [param plan], each member
 ## played by its make among [param makes], drawn with [param seed], the author's sets of colors [param own_sets] over its own and
-## its rows and its routines as a hand has them ([param how], [method Distribution.tuned]; [param routines], [Routines]): `{root,
+## its rows and its routines as a hand has them ([param how], [method Distribution.tuned]; [param routines], [Routines]), and
+## [param standing] rows of its own for the small agents that stand ([StandingBody]): `{root,
 ## box, count, problems}`. A worker's.
 static func built(path: String, plan: String, makes: Dictionary, seed: int, role := "member", tiers_key := "land",
-		own_sets: Dictionary = {}, how: Dictionary = {}, routines: Dictionary = {}) -> Dictionary:
-	var file: Variant = TrueLengths.read(path)
+		own_sets: Dictionary = {}, how: Dictionary = {}, routines: Dictionary = {}, standing: Array = []) -> Dictionary:
+	# (the rows of those that stand are written as the file is, in its true lengths)
+	var file: Variant = TrueLengths.drawn(StandingBody.into(JSON.parse_string(FileAccess.get_file_as_string(path))
+		if FileAccess.file_exists(path) else null, standing), path.get_base_dir())
 	routines = TrueLengths.tuned(routines, file)
 	var plan_d: Variant = JSON.parse_string(FileAccess.get_file_as_string(plan)) if FileAccess.file_exists(plan) else null
 	var adds: Array = (plan_d as Dictionary).get("adds", []) if plan_d is Dictionary \
@@ -1198,6 +1208,9 @@ static func land_node(land: Landform, placed: Array[Distribution.Placed] = [], s
 			bores, land)
 		if not worn.is_empty():
 			_pictured(mat, "lanes" if near else "lanes_far", worn["image"], worn["rect"])
+	var small := cover_of(placed, true)
+	if not small.is_empty():
+		_pictured(mat, "cover_near", small["image"], small["rect"])
 	if float(paint["shade_under"]) > 0.0:
 		var shade := cover_of(placed)
 		if not shade.is_empty():
@@ -1445,9 +1458,26 @@ static func _hull_node(ribbon: Ribbon) -> Node3D:
 
 
 ## How thickly what [param placed] stood covers the ground, as a picture over the country near it: each copy darkens the ground it
-## stands on and a little past it. `{image, rect}` (a byte a pixel; meters), {} with nothing stood.
-static func cover_of(placed: Array[Distribution.Placed]) -> Dictionary:
+## stands on and a little past it. `{image, rect}` (a byte a pixel; meters), {} with nothing stood. [param small] pictures only
+## what is under [constant COVER_LEAST], over the box they stand in, its pixels as fine as half the least of them (to
+## [constant COVER_FINEST]): what lives on the ground of a world made small keeps off its pebbles by it (`cover_near`).
+static func cover_of(placed: Array[Distribution.Placed], small := false) -> Dictionary:
 	var half := COVER_REACH * 100.0
+	var mid := Vector2.ZERO
+	if small:
+		var box := Rect2()
+		var least := INF
+		for p in placed:
+			for j in p.count() if not p.moving and not p.aboard else 0:
+				var w := maxf(p.size[j].x, p.size[j].z)
+				if w > 0.0 and w < COVER_LEAST:
+					box = Rect2(p.at[j], Vector2.ZERO) if least == INF else box.expand(p.at[j])
+					least = minf(least, minf(p.size[j].x, p.size[j].z))
+		if least == INF:
+			return {}
+		mid = box.get_center()
+		half = minf(minf(maxf(box.size.x, box.size.y) * 0.5 + COVER_LEAST,
+			maxf(least * 0.5, COVER_FINEST) * COVER_PX * 0.5), half)
 	var px := half * 2.0 / float(COVER_PX)
 	var data := PackedByteArray()
 	data.resize(COVER_PX * COVER_PX)
@@ -1457,11 +1487,14 @@ static func cover_of(placed: Array[Distribution.Placed]) -> Dictionary:
 			continue
 		for j in p.count():
 			var w := maxf(p.size[j].x, p.size[j].z)
-			if w < COVER_LEAST or w > Distribution.THING_WIDEST or absf(p.at[j].x) > half or absf(p.at[j].y) > half:
+			var at := p.at[j] - mid
+			if (w >= COVER_LEAST) == small or w <= 0.0 or w > Distribution.THING_WIDEST or absf(at.x) > half \
+					or absf(at.y) > half:
 				continue
 			any = true
-			var c := (p.at[j] + Vector2.ONE * half) / px
-			var r := minf(p.size[j].x, p.size[j].z) * 0.5 / px + 0.35
+			var c := (at + Vector2.ONE * half) / px
+			# (a small thing is marked to its longer side: a creature keeps off all of it, a jagged corner too)
+			var r := (maxf(p.size[j].x, p.size[j].z) if small else minf(p.size[j].x, p.size[j].z)) * 0.5 / px + 0.35
 			for y in range(maxi(floori(c.y - r), 0), mini(ceili(c.y + r), COVER_PX)):
 				for x in range(maxi(floori(c.x - r), 0), mini(ceili(c.x + r), COVER_PX)):
 					data[y * COVER_PX + x] = 255
@@ -1471,7 +1504,7 @@ static func cover_of(placed: Array[Distribution.Placed]) -> Dictionary:
 	var image := Image.create_from_data(COVER_PX, COVER_PX, false, Image.FORMAT_L8, data)
 	image.resize(COVER_PX / 2, COVER_PX / 2, Image.INTERPOLATE_TRILINEAR)
 	image.resize(COVER_PX, COVER_PX, Image.INTERPOLATE_CUBIC)
-	return {"image": image, "rect": Rect2(-COVER_REACH, -COVER_REACH, COVER_REACH * 2.0, COVER_REACH * 2.0)}
+	return {"image": image, "rect": Rect2((mid - Vector2.ONE * half) * 0.01, Vector2.ONE * half * 0.02)}
 
 
 const LAND_SHADER := preload("res://shaders/land.gdshader")
@@ -1489,6 +1522,8 @@ const WATER_SHADER := preload("res://shaders/land_water.gdshader")
 const COVER_REACH := 10.0
 const COVER_PX := 1024
 const COVER_LEAST := 0.9
+## The finest a pixel of the small things' cover is (cm).
+const COVER_FINEST := 0.01
 ## The lanes' picture: its pixels along its longer side at most, the finest a pixel is (cm), and how far past a lane's edge it
 ## tells the distance (cm); the least half width of a lane, in pixels.
 const LANES_PX := 2560

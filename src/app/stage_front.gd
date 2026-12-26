@@ -18,7 +18,7 @@ class_name StageFront
 ## `seek {t}`, `step {frames}`, `next`, `hold {on}`, `entry {i, into}`, `board {board}`, `look {yaw, pitch, reach, rise}`, `pick
 ## {at}`, `ask {what, args}` ([ShowAsked]), `measure {on}` (what drawing it costs) and `report`. Each has its number `n`. WHAT
 ## COMES: `ready {pid, display, card}`, `state` (how it all stands and the number of the last word it did), `status {text}`,
-## `answer {n, answer}`, and the pictures.
+## `ghost {w, h, px}` (what lies past a portrait frame, [GhostEye]), `answer {n, answer}`, and the pictures.
 ##
 ## Test: tests/app/stage_front_check.gd, tests/app/stage_process_check.gd (the two, for real).
 
@@ -73,6 +73,7 @@ var _rect := Rect2()
 var _sized := []
 var _hung := false
 var _still_in := -1.0         # until the size shown is asked for, -1 for nothing to ask
+var _sides := GhostSides.new()  # the ghost beside a portrait picture, from the stage's [GhostEye]
 
 
 ## Whether the stage is to run in a process of its own: chosen (as it is until somebody says otherwise), and possible here.
@@ -102,6 +103,7 @@ func _ready() -> void:
 	_process_of.log_path = LOG
 	_process_of.started.connect(_started)
 	_process_of.said.connect(_heard)
+	add_child(_sides)
 	_process_of.quiet.connect(func(on: bool) -> void:
 		_hung = on
 		said.emit("The show is busy and answers when it can." if on else ""))
@@ -285,6 +287,12 @@ func _heard(word: StringName, what: Dictionary) -> void:
 			WorldTiers.bill = what
 		&"status":
 			said.emit(String(what["text"]))
+		&"ghost":
+			var w := int(what.get("w", 0))
+			var h := int(what.get("h", 0))
+			var px: Variant = what.get("px")
+			if px is PackedByteArray and w > 0 and h > 0 and (px as PackedByteArray).size() == w * h:
+				_sides.take(Image.create_from_data(w, h, false, Image.FORMAT_L8, px))
 		&"answer":
 			_away.answered(int(what["n"]), what["answer"])
 
@@ -362,6 +370,7 @@ func place(rect: Rect2) -> void:
 	_rect = rect
 	position = rect.position
 	size = rect.size
+	_sides.place(Rect2(-rect.position, get_viewport().get_visible_rect().size), Rect2(Vector2.ZERO, rect.size))
 	# (its buffers are made anew at each size: asked for once what is dragged is still)
 	_still_in = 0.0 if first else STILL_S
 

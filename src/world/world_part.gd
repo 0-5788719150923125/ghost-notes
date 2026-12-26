@@ -120,6 +120,7 @@ func mount(st: SubViewport) -> void:
 	format.world_root = root
 	format.world_env = env
 	format.world_camera = cam
+	format.looks_down_to = vec3("look").y
 	# (the Director's scenes are never drawn here: a hidden one stands in for them)
 	_placeholder = GhostScene.new()
 	_placeholder.init_with_seed(1, "drift")

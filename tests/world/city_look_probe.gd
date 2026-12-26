@@ -5,7 +5,7 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
-##       [--nodes (lists what large things stand in the stage)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--environment=<the Environment's block, as JSON>]
+##       [--nodes (lists what large things stand in the stage)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--profile=<a CameraProfile, as JSON>] [--profiles=<several, each on the same moment>] [--environment=<the Environment's block, as JSON>]
 ##       [--path=<a file under the project the eye's way is written to, 30 places a second>]
 ##       [--agents=<the small agents, a list as the Agents card keeps it, as JSON>]
 ##       [--kept=<a folder under the project its stages are kept in, each as it is made, so the next look builds only what is left or changed>]
@@ -327,6 +327,8 @@ func _run() -> void:
 	format.on_stage_resized(Vector2(_size))
 	if not _arg("mini", "").is_empty():
 		format.feed.cameras = [{"sort": "circle", "miniature": float(_arg("mini", "0"))}]
+	if not _arg("profile", "").is_empty():
+		CameraProfile.choose(JSON.parse_string(_arg("profile", "")) as Dictionary)
 	if not _arg("cameras", "").is_empty():
 		var listed: Variant = JSON.parse_string(_arg("cameras", ""))
 		if listed is Array:
@@ -400,6 +402,8 @@ func _run() -> void:
 			for part: Variant in format.parts:
 				if part is SmallAgentsPart:
 					print("city_look_probe: t flies %s" % str((part as SmallAgentsPart).comings()))
+		if not _arg("profiles", "").is_empty():
+			await _profiled(stage, format, path)
 		if not _arg("try", "").is_empty():
 			await _tried(stage, format, path)
 		if OS.get_cmdline_user_args().has("--lights"):
@@ -486,6 +490,24 @@ func _heaviest(stage: SubViewport, at: float) -> void:
 	for named: String in order.slice(0, 24):
 		var sum: Vector3i = sums[named]
 		print("city_look_probe: t %.1f %-24s %9d triangles, %9d for shadows alone, %d copies" % [at, named, sum.x, sum.y, sum.z])
+
+
+# The same moment as [param path] again through each lens of `--profiles=<a list of CameraProfiles, as JSON>` ({} as made;
+# `fineness` its quality, 0 to 3), held still: what each does to one picture.
+func _profiled(stage: SubViewport, format: Format, path: String) -> void:
+	var lenses: Array = JSON.parse_string(_arg("profiles", "[]"))
+	for n in lenses.size():
+		CameraProfile.fineness = int((lenses[n] as Dictionary).get("fineness", RenderingServer.DOF_BLUR_QUALITY_HIGH)) \
+			as RenderingServer.DOFBlurQuality
+		CameraProfile.choose(lenses[n] as Dictionary)
+		if int(_arg("frames", "0")) > 0:
+			print("city_look_probe: lens %d" % n)
+			await _timed(stage, format, int(_arg("frames", "0")), Spectrum.current.time)
+		for _i in 3:
+			format.advance(Spectrum.current, 0.0, 1.0)
+			await get_tree().process_frame
+		stage.get_texture().get_image().save_png(path.replace(".png", ".lens%d.png" % n))
+	CameraProfile.choose({})
 
 
 # The picture at [param path] again with the set's lights told other things (`--try=Key.shadow_bias:0.02,Key.light_energy:2/...`,

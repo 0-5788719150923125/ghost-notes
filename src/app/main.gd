@@ -298,6 +298,9 @@ func _ready() -> void:
 				_render_audit.call(&"finish")
 			get_tree().quit())
 		_begin_session()
+		#A portrait show rendered wide: the ghost of what lies past the picture beside it, drawn as the live viewer draws it
+		if args.has("--wide-sides") and not _audit_run:
+			_ghost_beside()
 		if _audit_run:
 			_render_audit = (load(RENDER_AUDIT) as GDScript).new(_format, _arg_value(args, "--audit-file"),
 				func() -> float: return Spectrum.current.time)
@@ -955,7 +958,7 @@ func _hide_stage() -> void:
 ## the mode go with the mode. An export already rendering carries on - it is Chrome's.
 func _release_exporter() -> void:
 	_hand_exporter({"take_provider": Callable(), "take_first": false, "take_ready": Callable(), "name_provider": Callable(),
-		"upload_provider": Callable(), "show_provider": Callable()})
+		"upload_provider": Callable(), "show_provider": Callable(), "wide_provider": Callable()})
 
 
 ## The stage the Director attaches scenes to (created on first session): a SubViewport with its own 3D
@@ -1100,6 +1103,20 @@ func _sync_format() -> void:
 	_format.mount(_stage)
 	_slow_said = false
 	print("ghost: format '%s'" % _format.key)
+
+
+## The ghost beside a portrait picture in a wide render ([GhostSides]): seen finer than live and every frame, over the window
+## with the picture where [method _frame_rect] puts it.
+func _ghost_beside() -> void:
+	var sides := GhostSides.new()
+	add_child(sides)
+	var place := func() -> void: sides.place(Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size), _frame_rect())
+	place.call()
+	get_viewport().size_changed.connect(place)
+	var eye := GhostEye.new(sides.take, func() -> bool: return true)
+	eye.size = GhostEye.SIZE * 2
+	eye.every = 0.0
+	add_child(eye)
 
 
 ## The stage shown in the room there is and drawn at its size, now: a show's frame changed, a resolution was chosen.
@@ -1402,7 +1419,8 @@ func _open_reading(workspace := "reading") -> void:
 		_hand_exporter({"take_provider": Callable(editor, &"export_take"), "take_first": true,
 			"take_ready": Callable(editor, &"can_export_take"), "name_provider": Callable(editor, &"export_name"),
 			"upload_provider": Callable(editor, &"upload_meta"), "show_provider": Callable(editor, &"show_plan"),
-			"blocked_provider": Callable(editor, &"export_blocked")})
+			"blocked_provider": Callable(editor, &"export_blocked"),
+			"wide_provider": Callable(editor, &"wide_export")})
 
 
 # Whether [param panel], a note's, is still the one open once it stands whole ([member ReadingPanel.up]): at once where it is

@@ -132,21 +132,21 @@ func _card() -> void:
 	card.apply(back)
 	_ok(Director.tonemap == "aces" and is_equal_approx(float(Director.tonemap_adjustments()["exposure"]), -0.5),
 		"it round-trips through a note's block")
-	var pick: OptionButton = (card.form_of(FacetList.GLOBAL, "tonemap")._row_of["tonemap"] as Node).find_children("*",
+	var pick: OptionButton = (card.form_of(FacetList.SHARED, "tonemap")._row_of["tonemap"] as Node).find_children("*",
 		"OptionButton", true, false)[0]
-	var dial: HSlider = (card.form_of(FacetList.GLOBAL, "tonemap")._row_of["aces_exposure"] as Node).find_children("*", "HSlider",
+	var dial: HSlider = (card.form_of(FacetList.SHARED, "tonemap")._row_of["aces_exposure"] as Node).find_children("*", "HSlider",
 		true, false)[0]
 	_ok(String(pick.get_item_metadata(pick.selected)) == "aces" and is_equal_approx(dial.value, -0.5),
 		"and the card shows it: ACES, its dial at -0.5")
 	card.apply({"filters": {}})
 	_ok(Director.tonemap == "filmic", "a block that names no tonemapper is Filmic")
 	card.add("tonemap")
-	var form := func() -> SchemaForm: return card.form_of(FacetList.GLOBAL, "tonemap")
+	var form := func() -> SchemaForm: return card.form_of(FacetList.SHARED, "tonemap")
 	(form.call() as SchemaForm).edit("tonemap", "agx")
 	_ok(Director.tonemap == "agx", "picking AgX on the card sets the Director")
 	(form.call() as SchemaForm).edit("agx_saturation", 0.8)
 	_ok(is_equal_approx(float(Director.tonemap_adjustments()["saturation"]), 0.8), "a dial moved is AgX's adjustment")
-	var line := func() -> String: return card.entry_of(FacetList.GLOBAL, "tonemap").line_label.text
+	var line := func() -> String: return card.entry_of(FacetList.SHARED, "tonemap").line_label.text
 	_ok(String(line.call()) == "AgX, Saturation 0.8", "its entry says AgX and what is adjusted (%s)" % line.call())
 	_ok(((form.call() as SchemaForm)._row_of["agx_saturation"] as Control).visible
 		and not ((form.call() as SchemaForm)._row_of["filmic_saturation"] as Control).visible,

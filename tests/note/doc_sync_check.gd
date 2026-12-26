@@ -513,7 +513,7 @@ func _check_the_picture_travels() -> void:
 	var hand_pick: OptionButton = (pic._forms["handwriting"] as SchemaForm).find_children("*", "OptionButton", true, false)[0]
 	_ok(hand_pick.get_item_text(hand_pick.selected) == "Patrick",
 		"the panel does not show the document's handwriting")
-	var look := (_ed._block_cards["look"] as FacetList).form_of(FacetList.GLOBAL, "static")
+	var look := (_ed._block_cards["look"] as FacetList).form_of(FacetList.SHARED, "static")
 	var dial: HSlider = (look._row_of["static"] as Node).find_children("*", "HSlider", true, false)[0]
 	var box: SpinBox = (look._row_of["static"] as Node).find_children("*", "SpinBox", true, false)[0]
 	_ok(is_equal_approx(dial.value, 0.3), "the dial does not show the document's filter amount (%.2f)" % dial.value)

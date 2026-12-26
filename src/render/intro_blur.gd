@@ -8,6 +8,9 @@ class_name IntroBlur
 ## The blur: each pixel read from the screen's mips at the level whose blur matches.
 const SHADER := preload("res://shaders/table_intro.gdshader")
 
+## Never drawn in this process, whatever is asked: a picture taken of a show is of its world, sharp ([StillTaker]).
+static var never := false
+
 var _mat := ShaderMaterial.new()
 var _sigma := -1.0
 
@@ -22,7 +25,7 @@ func set_sigma(sigma: float) -> void:
 		return
 	_sigma = sigma
 	_mat.set_shader_parameter("sigma", sigma)
-	visible = sigma > 0.0
+	visible = sigma > 0.0 and not never
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color.WHITE)

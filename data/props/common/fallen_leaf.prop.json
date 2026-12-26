@@ -1,7 +1,8 @@
 {
 	"line": "One fallen leaf lying curled, its stalk toward -z, every vein raised. 68 long and 30 wide as made: set size. Parts, made nearly white: blade and vein.",
 	"materials": {
-		"blade": {"kind": "painted", "color": "#f2f0e6", "color2": "#6f6a50", "polish": 0.2, "mottle": 0.8, "bumps": 0.35},
+		"blade": {"kind": "painted", "color": "#f2f0e6", "color2": "#6f6a50", "polish": 0.2, "mottle": 0.8, "bumps": 0.35,
+			"crumble": 0.85},
 		"vein": {"kind": "painted", "color": "#f4f1e4", "color2": "#a59e80", "polish": 0.15}}, "name": "a fallen leaf",
 	"thing": {"name": "fallen leaf",
 		"parts": [

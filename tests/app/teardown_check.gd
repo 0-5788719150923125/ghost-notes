@@ -11,17 +11,17 @@ extends Node
 ## format mounted); Chrome's claims on the bottom of the frame, the show's room and the export button (the
 ## notes list's own only); the row (Masking's ⤓ gone, the ⌂ hidden); the transport (no conductor, nothing
 ## timed); the Director (no storyboard, no pinned format); the audio buses and effects; the
-## background programs [Subprocess] tracks. A number that grows with every cycle is a leak. The first cycle of
-## a mode may build what later ones reuse, so cycles 2..N must agree with each other.
+## background programs [Subprocess] tracks. A number that grows with every cycle is a leak. What is built once, or
+## lands late, differs once: the last two cycles must agree, and a mode where they do not is gone into again a few times first.
 ##
-## Nothing is measured until the Setup panel's probe has landed: its rows are built when a thread comes
-## back, and rows landing mid-cycle read as a leak. It is waited on by the clock, and a probe that never lands
-## fails here rather than as a count that grew.
+## Nothing is measured until a launch's upkeep has begun and the Setup panel's probe has landed: its rows are built when a thread
+## comes back, and rows landing mid-cycle read as a leak. It is waited on by the clock, and a probe that never lands fails here
+## rather than as a count that grew.
 ##
 ## Leaving is refused, and says why, while an export is making the mode's take (the take is a coroutine on the
 ## mode's panel). Two-sided: the ⌂ grays and the mode stays, then the hold lifts and it leaves.
 ##
-## Control: a node a mode "forgets" to free is seen by the same measure.
+## Control: a node a mode "forgets" to free is seen by the same measure, and one more with every cycle never agrees.
 ##
 ## A note starts from nothing: a chapter that sets its format and look hands neither to the note opened after
 ## it, and a song note opens stopped at its start. Two-sided: the chapter does set them.
@@ -59,9 +59,11 @@ const BOARDS := {
 	"story": {"loop": true, "sequence": [{"scene": "aurora", "hold": 4}, {"scene": "embers", "hold": 4}]},
 	"narrated": {"loop": true, "sequence": [{"scene": "aurora", "hold": 4}]},
 }
-const ROOT := "user://teardown_check_notes"
+## What a mode that leaks leaves more of with every visit.
+const GROWS: Array[String] = ["nodes", "orphans", "buses", "procs", "row"]
+static var ROOT := "user://teardown_check_notes_%d" % OS.get_process_id()
 ## The notes' folders, the test's own.
-const READINGS := "user://teardown_check_readings"
+static var READINGS := "user://teardown_check_readings_%d" % OS.get_process_id()
 ## How long the Setup panel's first probe may take: a backstop only, far over a cold probe on a
 ## loaded runner.
 const PROBE_WAIT_MS := 120000
@@ -87,12 +89,15 @@ func _run() -> void:
 	# the notes list and the Setup panel's first probe (a thread) settle first
 	await _frames(30)
 	await _settle_probe()
+	await _upkeep_begun()
 	var home := _measure()
 	var ch: Chrome = _main._chrome
 	_ok(not ch._home_button.visible, "the notes list has no ⌂ (there is nothing to leave)")
 	for mode: Variant in MODES:
 		var seen: Array = []
-		for cycle in CYCLES:
+		var cycle := -1
+		while cycle + 1 < CYCLES or (cycle + 1 < CYCLES + AGAIN and not _agree(seen)):
+			cycle += 1
 			await _enter(mode, song)
 			_ok(ch._home_button.visible and not ch._home_button.disabled,
 				"%s #%d: the ⌂ shows while the mode is up" % [mode, cycle + 1])
@@ -109,14 +114,18 @@ func _run() -> void:
 			ch._home_button.pressed.emit()
 			await _frames(12)
 			await _quiet(int(home["procs"]))
+			await _still(int(seen[-1]["nodes"]) if seen.size() > 1 else -1)
 			var m := _measure()
 			seen.append(m)
 			_check_home(mode, cycle, m, home)
-		# Cycles 2..N agree: nothing grows with each visit
-		for k: Variant in ["nodes", "orphans", "buses", "procs", "row"]:
-			var vals := seen.slice(1).map(func(x: Dictionary) -> Variant: return x[k])
+		# The last two agree: nothing grows with each visit
+		for k: Variant in GROWS:
+			var vals := seen.slice(-2).map(func(x: Dictionary) -> Variant: return x[k])
 			var same := vals.all(func(v: Variant) -> bool: return str(v) == str(vals[0]))
-			_ok(same, "%s: %s holds steady from the second visit on (%s)" % [mode, k, str(seen.map(func(x: Variant) -> Variant: return x[k]))])
+			if k == "nodes" and not same:
+				for i in range(1, seen.size()):
+					print("  the tree after visit %d and after %d: %s" % [i, i + 1, _apart(seen[i - 1]["tree"], seen[i]["tree"])])
+			_ok(same, "%s: %s holds steady from one visit to the next (%s)" % [mode, k, str(seen.map(func(x: Variant) -> Variant: return x[k]))])
 	await _check_fresh(song)
 	await _control(song)
 	NoteUpload.root = NoteUpload.ROOT
@@ -251,6 +260,9 @@ func _control(song: String) -> void:
 	_main._chrome._home_button.pressed.emit()
 	await _frames(12)
 	var before: int = _measure()["nodes"]
+	var grown := _measure()
+	grown["nodes"] = before + 1
+	_ok(not _agree([_measure(), grown]), "the control: one more with each visit does not agree")
 	stray.queue_free()
 	await _frames(3)
 	var after: int = _measure()["nodes"]
@@ -278,6 +290,7 @@ func _measure() -> Dictionary:
 			modes += 1
 	return {
 		"list": _main._list != null and is_instance_valid(_main._list),
+		"tree": _kinds(get_tree().root, {}),
 		"nodes": get_tree().get_node_count() - _in_ghosts(get_tree().root),
 		"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
 		"bottom": ch._bottom_claims.keys(),
@@ -297,12 +310,74 @@ func _measure() -> Dictionary:
 	}
 
 
+## Whether the last two of visits [param seen] left the app the same. What is made once, or lands late, differs from one visit to
+## the next and then no more; a leak grows with every one, so more visits ([constant AGAIN]) never make it agree.
+const AGAIN := 2
+
+
+func _agree(seen: Array) -> bool:
+	return seen.size() > 1 and GROWS.all(func(k: String) -> bool: return str(seen[-1][k]) == str(seen[-2][k]))
+
+
+## What a launch begins once it has settled (main.gd's `_upkeep`) is in the tree before anything is measured: the last of it is
+## there.
+func _upkeep_begun() -> void:
+	var t0 := Time.get_ticks_msec()
+	while not _main.get_children().any(func(c: Node) -> bool: return c is PortfolioKeeper) \
+			and Time.get_ticks_msec() - t0 < PROBE_WAIT_MS:
+		await _frames(3)
+
+
+## How many nodes there are of each kind under each parent's kind and script, so a count that differs says of what.
+func _kinds(node: Node, out: Dictionary) -> Dictionary:
+	for c in node.get_children(true):
+		var key := "%s in %s" % [_kind(c), _kind(node)]
+		out[key] = int(out.get(key, 0)) + 1
+		_kinds(c, out)
+	return out
+
+
+func _kind(node: Node) -> String:
+	var of := node.get_script() as Script
+	return of.resource_path.get_file() if of != null and of.resource_path != "" else node.get_class()
+
+
+func _apart(a: Dictionary, b: Dictionary) -> String:
+	var out := PackedStringArray()
+	for key: String in b.keys() + a.keys().filter(func(x: String) -> bool: return not b.has(x)):
+		var by := int(b.get(key, 0)) - int(a.get(key, 0))
+		if by != 0:
+			out.append("%+d %s" % [by, key])
+	return ", ".join(out)
+
+
 ## Programs a mode started are stopped as it leaves; give their reaping a moment.
 func _quiet(home_procs: int) -> void:
 	for _i in 60:
 		if Subprocess.tracked() <= home_procs:
 			return
 		await _frames(5)
+
+
+## What a worker brings back is put in the tree when it lands, however long that takes here: waited for until the tree has been as
+## it is for [constant STILL_S], and then, from the third visit on, until it holds what it did after the last ([param was]) or
+## [constant BACK_S] have gone - a leak never comes back to it.
+const STILL_S := 1.5
+const BACK_S := 12.0
+
+
+func _still(was: int) -> void:
+	var began := Time.get_ticks_msec()
+	var since := began
+	var now := get_tree().get_node_count()
+	while Time.get_ticks_msec() - began < BACK_S * 1000.0:
+		await _frames(3)
+		var n := get_tree().get_node_count()
+		if n != now:
+			now = n
+			since = Time.get_ticks_msec()
+		if Time.get_ticks_msec() - since > STILL_S * 1000.0 and (was < 0 or n - _in_ghosts(get_tree().root) == was):
+			return
 
 
 ## The Setup panel's first probe runs on a thread and builds its rows when it returns: waited on by the

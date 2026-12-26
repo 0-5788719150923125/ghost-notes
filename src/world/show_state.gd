@@ -17,6 +17,10 @@ const ACROSS := 5.5
 const DRIFT := 0.02
 ## No sun is so low that a shadow is carried farther aside than this for each meter of height.
 const SLANT_MOST := 4.0
+## A sun's shadow reach goes in and out in steps this far apart, and holds one while it is no more than this many steps too long
+## ([method held_reach]).
+const REACH_STEP := 1.4142135
+const REACH_SLACK := 2.0
 
 const WIDE := 8
 ## No sun is so low that what it casts far off ([FarShade]) is carried farther than this for each meter of height.
@@ -94,7 +98,7 @@ func cast_by(key: DirectionalLight3D) -> void:
 func cast_within(key: DirectionalLight3D, most: float, hangs := false) -> void:
 	if _reach <= 0.0:
 		return
-	var now := minf(_reach, most)
+	var now := held_reach(_reach, most, key.directional_shadow_max_distance)
 	if is_equal_approx(now, key.directional_shadow_max_distance):
 		return
 	key.directional_shadow_max_distance = now
@@ -105,6 +109,20 @@ func cast_within(key: DirectionalLight3D, most: float, hangs := false) -> void:
 	key.directional_shadow_mode = (DirectionalLight3D.SHADOW_ORTHOGONAL if now < _reach else int(said["splits"])) \
 		as DirectionalLight3D.ShadowMode
 	_told[22] = now
+
+
+## The reach (m) a sun's shadows are drawn to for a shot that needs [param most] of the [param full] they may have, now at
+## [param held]: one of fixed steps down from [param full] ([constant REACH_STEP] apart), the nearest that covers [param most],
+## and [param held] kept while it covers it and is no more than [constant REACH_SLACK] steps too long. A reach changed every
+## frame re-scales the map's texels and bias under every edge, and the shadows flicker as the camera drifts.
+static func held_reach(full: float, most: float, held: float) -> float:
+	var need := minf(full, most)
+	if need >= full or need <= 0.0:
+		return full
+	var at := full * pow(REACH_STEP, -floorf(log(full / need) / log(REACH_STEP)))
+	if held >= need and held <= at * pow(REACH_STEP, REACH_SLACK) + 1e-4 and held <= full:
+		return held
+	return at
 
 
 ## What stands gives way round [param at] (x and z in the world, m) as far as [param reach] (m), [param k] of the way (0 to 1; 0

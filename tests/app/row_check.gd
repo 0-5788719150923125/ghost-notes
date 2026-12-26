@@ -4,6 +4,8 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/app/row_check.gd 90
 ##
+## - Every button is the same ROW_BUTTON square, its mark seated in its bottom left corner ([method StatusLights.seat]).
+##   Control: a button of words seated the same stands taller than the square.
 ## - The geometry, measured: the buttons stand in Shell.ROW_ORDER, left to right, with no hole where a hidden
 ##   one would be, nothing over anything else, one bottom edge, the right end ROW_MARGIN in and ROW_FLOOR up from the
 ##   corner; a claim on the bottom of the frame lifts the whole row as one.
@@ -129,6 +131,22 @@ func _geometry(ch: Chrome) -> void:
 		if absf((b as Control).get_global_rect().end.y - (vp.y - Shell.ROW_FLOOR - 120.0)) > 0.5:
 			lifted = false
 	_ok(lifted, "a claim on the bottom lifts every button together")
+	# every button the same square, its mark in its bottom left corner, whatever it shows (control: a mark of words would stand
+	# taller than the square)
+	var squares := true
+	for b: Node in ch.row.get_children():
+		if b is Button and (b as Control).get_combined_minimum_size() != Vector2(Shell.ROW_BUTTON, Shell.ROW_BUTTON):
+			squares = false
+			print("  not square: %s %s" % [(b as Control).name, (b as Control).get_combined_minimum_size()])
+	_ok(squares, "every button in the row, shown or not (home before a note is open), is the same %dpx square"
+		% int(Shell.ROW_BUTTON))
+	var worded := Button.new()
+	worded.text = "⤓"
+	ch.row.add_child(worded)
+	StatusLights.seat(worded, Shell.ROW_BUTTON)
+	await _frames(2)
+	_ok(worded.size.y > Shell.ROW_BUTTON, "control: a button of words is taller than the square (%.0f)" % worded.size.y)
+	worded.free()
 	ch.release_bottom(&"row_check")
 	ch.release_export(&"row_check")
 	await _frames(3)
@@ -141,7 +159,10 @@ func _geometry(ch: Chrome) -> void:
 	for b: Variant in _shown(ch):
 		if (b as Control).get_global_rect().intersects(env):
 			over = true
-	_ok(not over and env.end.y <= vp.y - Shell.ROW_TOP, "the Setup panel stands above the row, over nothing")
+			print("  over the Setup panel: %s at %s" % [(b as Control).name, (b as Control).get_global_rect()])
+	_ok(not over and env.end.y <= vp.y - Shell.ROW_TOP,
+		"the Setup panel stands above the row, over nothing (%s, its foot %.0f, the row's top %.0f)"
+		% [env, env.end.y, vp.y - Shell.ROW_TOP])
 
 
 func _clears_transport(ch: Chrome, vp: Vector2) -> void:

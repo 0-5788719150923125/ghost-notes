@@ -51,6 +51,7 @@ func _apply(values: Dictionary) -> void:
 	Director.set_subtitle_voices(int(values["subtitle_voices"]))
 	Director.set_tonemap_all(String(values["tonemap"]), values["tonemap_adjust"])
 	Director.set_world_look(values["world_look"] as Dictionary)
+	Director.set_camera_profile(values["camera_profile"] as Dictionary)
 	Director.set_videos(values["videos"] as Array)
 
 
@@ -68,6 +69,7 @@ func _run() -> void:
 			"tonemap": "agx",
 		"tonemap_adjust": {"agx": {"exposure": 0.75, "contrast": 0.95, "saturation": 0.9}},
 		"world_look": {"contours": 0.4, "hatching": 0.3, "ink": "#201040", "flare": 0.2},
+		"camera_profile": {"tilt_shift": 0.6, "tilt_band": 0.2, "macro": 0.1, "macro_depth": 0.5},
 		"videos": [{"fps": 25.0, "secs": 12.5, "size": [1920, 1080], "sound": "", "start": 3.0, "video": "/a/film.mkv"}]}
 	_apply(handed)
 	var wrote := Director.show_values().duplicate(true)

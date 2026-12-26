@@ -5,6 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - The latest three stand where the paper asks for them, the newest first, each with its numbers; a fourth sends the first to
 ##   the foot.
 ## - One picture a piece: another of the same one takes its place, and nobody else's moves.
+## - They stand by when they came out, not as they were pictured, and one set aside is not shown.
 ## - What its author wrote is as it was, and writing the same again changes nothing (control: the paper is not the one it was).
 ## - A frame with much in it is graded over a blank one and a black one.
 
@@ -36,6 +37,19 @@ func _init() -> void:
 	_ok(nine.contains("What it says.") and nine.contains("## Next\n\n- More.") and nine.count(Portfolio.HEADING) == 1,
 		"its author's words as they were")
 	_ok(Portfolio.with(nine, "a_paper", _pieces(9)) == nine, "and again the same with a foot")
+	_ok(foot.count("<img src=\"a_paper/001_place.webp\"") == 1 and foot.count("<tr>") == 2
+		and nine.strip_edges().ends_with(Portfolio.TO),
+		"the foot is the last thing in it, some to a row")
+	var dated := _pieces(5)
+	for i in 5:
+		dated[i]["when"] = "2026-12-%d" % (30 - i)
+	var turned := Portfolio.in_order(dated)
+	_ok(String(turned[0]["title"]) == "Place 5" and String(turned[4]["title"]) == "Place 1",
+		"by when they came out, not as they were pictured")
+	_ok(Portfolio.in_order(_pieces(5)) == _pieces(5), "CONTROL: those that do not say stand as they stood")
+	turned[4]["aside"] = true
+	var without := Portfolio.with(PAPER, "a_paper", turned)
+	_ok(without.count("<img") == 4 and not without.contains("Place 1"), "one set aside is not shown")
 	var other := Portfolio.put(_pieces(3), {"title": "Place 2", "line": "", "file": "004_place.webp"})
 	_ok(other.size() == 3 and String(other[1]["file"]) == "004_place.webp" and Portfolio.put(_pieces(3), {"title": "New"}).size()
 		== 4,

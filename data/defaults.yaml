@@ -129,3 +129,8 @@ facets:
   picture: {}
   placed:
     size: 1.0
+  profile:
+    macro: 0.0
+    macro_depth: 0.3
+    tilt_band: 0.35
+    tilt_shift: 0.0

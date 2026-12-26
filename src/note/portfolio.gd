@@ -13,7 +13,9 @@ class_name Portfolio
 ##   Portfolio.add("res://research/some_paper.md", image, "Arcadia Bay", "1:04, seed 130507", {"Copies placed": "75,000"}) # "" or
 ##   why not Portfolio.shown("res://research/some_paper.md") # [{path, title, line, facts}], first to last
 ##
-## A piece with `from` ({note: its file's name, seed, at: seconds}) is kept as its show is by [PortfolioKeeper].
+## A piece with `from` ({note: its file's name, seed, at: seconds}) is kept as its show is by [PortfolioKeeper]. A paper whose
+## KEPT says `follows` ([{note, show}]) has every episode of that series put in it as it is made: its pieces stand by `when` they
+## came out, whatever order they were pictured in, and one marked `aside` is remembered and not shown.
 ##
 ## Pure but for the files it is named. Test: tests/note/portfolio_unit.gd.
 
@@ -27,7 +29,7 @@ const LATEST := 3
 const ACROSS := 4
 ## How wide a picture is shown (pixels): each of the latest, and at the foot.
 const LATEST_WIDE := 260
-const FOOT_WIDE := 140
+const FOOT_WIDE := 200
 ## Where a project keeps its papers.
 const PAPERS := "res://research"
 ## The longest side a picture is kept at (pixels).
@@ -63,8 +65,8 @@ static func folder_of(paper: String) -> String:
 
 
 ## Picture [param image] kept for [param paper] as the one of the piece called [param title]: [param line] what more there is to
-## say of it, [param facts] its numbers, `{what: how much}`. "" once it is, else why not.
-static func add(paper: String, image: Image, title: String, line: String, facts := {}, from := {}) -> String:
+## say of it, [param facts] its numbers, `{what: how much}`, [param when] it came out. "" once it is, else why not.
+static func add(paper: String, image: Image, title: String, line: String, facts := {}, from := {}, when := "") -> String:
 	if not FileAccess.file_exists(paper):
 		return "There is no paper at %s." % paper
 	if image == null or image.is_empty():
@@ -75,9 +77,33 @@ static func add(paper: String, image: Image, title: String, line: String, facts 
 	if not why.is_empty():
 		return why
 	var pieces := put(pieces_of(paper), {"title": title, "line": line, "file": to.get_file(), "facts": facts}.merged(
-		{"from": from} if not from.is_empty() else {}))
-	why = Files.write_json(folder_of(paper).path_join(KEPT), {"pieces": pieces})
+		{"from": from} if not from.is_empty() else {}).merged({"when": when} if not when.is_empty() else {}))
+	return keep(paper, pieces)
+
+
+## [param pieces] kept as those of [param paper], and the paper written from them; what else its KEPT says stands. "" once it is,
+## else why not.
+static func keep(paper: String, pieces: Array[Dictionary]) -> String:
+	var said := _kept_of(paper)
+	said["pieces"] = pieces
+	var why := Files.write_json(folder_of(paper).path_join(KEPT), said)
 	return why if not why.is_empty() else write(paper)
+
+
+## The series [param paper] shows every episode of: `[{note: its file's name, show}]`.
+static func follows(paper: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var said: Variant = _kept_of(paper).get("follows")
+	for e: Variant in said if said is Array else []:
+		if e is Dictionary:
+			out.append(e as Dictionary)
+	return out
+
+
+static func _kept_of(paper: String) -> Dictionary:
+	var at := folder_of(paper).path_join(KEPT)
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(at)) if FileAccess.file_exists(at) else null
+	return got if got is Dictionary else {}
 
 
 static func _fitted(image: Image) -> Image:
@@ -97,8 +123,7 @@ static func again(paper: String, title: String, image: Image, facts: Dictionary)
 			continue
 		var why := Files.save_image(_fitted(image), folder_of(paper).path_join(String(p["file"])), 0.9) if image != null else ""
 		p["facts"] = facts
-		why = why if not why.is_empty() else Files.write_json(folder_of(paper).path_join(KEPT), {"pieces": pieces})
-		return why if not why.is_empty() else write(paper)
+		return why if not why.is_empty() else keep(paper, pieces)
 	return "The paper has no picture of %s." % title
 
 
@@ -138,12 +163,23 @@ static func next_number(paper: String) -> int:
 ## The pieces [param paper] has a picture of, first to last: `{title, line, file, facts}` each.
 static func pieces_of(paper: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var at := folder_of(paper).path_join(KEPT)
-	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(at)) if FileAccess.file_exists(at) else null
-	if got is Dictionary and (got as Dictionary).get("pieces") is Array:
-		for e: Variant in (got as Dictionary)["pieces"]:
-			if e is Dictionary:
-				out.append(e as Dictionary)
+	var said: Variant = _kept_of(paper).get("pieces")
+	for e: Variant in said if said is Array else []:
+		if e is Dictionary:
+			out.append(e as Dictionary)
+	return in_order(out)
+
+
+## [param pieces] by when they came out, those that do not say first; of two alike, as they stood.
+static func in_order(pieces: Array[Dictionary]) -> Array[Dictionary]:
+	var at := range(pieces.size())
+	at.sort_custom(func(a: int, b: int) -> bool:
+		var one := String(pieces[a].get("when", ""))
+		var two := String(pieces[b].get("when", ""))
+		return a < b if one == two else one < two)
+	var out: Array[Dictionary] = []
+	for i: int in at:
+		out.append(pieces[i])
 	return out
 
 
@@ -158,9 +194,10 @@ static func put(pieces: Array[Dictionary], piece: Dictionary) -> Array[Dictionar
 	return out
 
 
-## Paper [param text] showing [param pieces], their files in [param folder]: the latest where it asks for them, the rest at its
-## foot - put there, the first time there are any. A paper that asks for no latest has every one at its foot.
-static func with(text: String, folder: String, pieces: Array[Dictionary]) -> String:
+## Paper [param text] showing the pieces [param all], their files in [param folder]: the latest where it asks for them, the rest
+## at its foot - put there, the first time there are any. A paper that asks for no latest has every one at its foot.
+static func with(text: String, folder: String, all: Array[Dictionary]) -> String:
+	var pieces := _not_aside(all)
 	var asks := text.contains(LATEST_FROM) and text.contains(LATEST_TO)
 	var cut := maxi(pieces.size() - LATEST, 0) if asks else pieces.size()
 	var out := text
@@ -170,6 +207,10 @@ static func with(text: String, folder: String, pieces: Array[Dictionary]) -> Str
 	if out.contains(FROM) and out.contains(TO):
 		return _between(out, FROM, TO, foot)
 	return out if foot.is_empty() else "%s\n\n%s\n\n%s\n\n%s\n" % [out.strip_edges(false, true), FROM, foot, TO]
+
+
+static func _not_aside(pieces: Array[Dictionary]) -> Array[Dictionary]:
+	return pieces.filter(func(p: Dictionary) -> bool: return not bool(p.get("aside", false)))
 
 
 static func _newest_first(pieces: Array[Dictionary]) -> Array[Dictionary]:
@@ -219,23 +260,17 @@ static func _plain(text: String) -> String:
 	return text.replace("\n", " ").xml_escape()
 
 
-# The rest, some to a row, under a heading of their own.
+# The rest, some to a row, under a heading of their own: each cell its picture, with its name under it.
 static func _foot(pieces: Array[Dictionary], folder: String) -> String:
 	if pieces.is_empty():
 		return ""
-	var wide := mini(pieces.size(), ACROSS)
-	var rows: Array[PackedStringArray] = [PackedStringArray(), PackedStringArray()]
-	for _i in wide:
-		rows[0].append("")
-		rows[1].append("---")
+	var rows := PackedStringArray()
 	for at in range(0, pieces.size(), ACROSS):
 		var row := PackedStringArray()
-		for i in wide:
-			var p: Dictionary = pieces[at + i] if at + i < pieces.size() else {}
-			row.append("" if p.is_empty() else "%s<br>**%s**<br>%s" % [_picture(p, folder, FOOT_WIDE), _cell(String(p["title"])),
-				_cell(String(p["line"]))])
-		rows.append(row)
-	return HEADING + "\n\n" + _table(rows)
+		for p: Dictionary in pieces.slice(at, at + ACROSS):
+			row.append("%s<br>%s" % [_picture(p, folder, FOOT_WIDE), _plain(String(p["title"]))])
+		rows.append(_row(row))
+	return "%s\n\n<table>\n%s\n</table>" % [HEADING, "\n".join(rows)]
 
 
 static func _picture(p: Dictionary, folder: String, wide: int) -> String:
@@ -244,21 +279,10 @@ static func _picture(p: Dictionary, folder: String, wide: int) -> String:
 		% [at, at, wide, String(p["title"]).xml_escape(true).replace("|", "/")]
 
 
-static func _cell(text: String) -> String:
-	return text.replace("\n", " ").replace("|", "\\|")
-
-
-static func _table(rows: Array[PackedStringArray]) -> String:
-	var lines := PackedStringArray()
-	for r in rows:
-		lines.append("| %s |" % " | ".join(r))
-	return "\n".join(lines)
-
-
 ## What is pictured for [param paper], first to last: `{path, title, line, facts}` each.
 static func shown(paper: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for p in pieces_of(paper):
+	for p in _not_aside(pieces_of(paper)):
 		out.append({"path": folder_of(paper).path_join(String(p["file"])), "title": p["title"], "line": p["line"],
 			"facts": p.get("facts", {})})
 	return out

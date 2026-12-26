@@ -11,12 +11,14 @@ extends "res://tests/probe_case.gd"
 ##   back so (control: one taken off is not);
 ## - a tonemapper's dials show while it is chosen, an old nested block is read as it is written now, and the first block is played
 ##   whole, so what another note left on goes off;
-## - with no episode open there is one list. With one, a look local to it stands whole in place of the global one, at 0 turning
-##   it off, and another episode has the global one (the control); it is in the episode's folder and not in the note's block, and
-##   is not carried to an episode begun from it (control: another row is);
-## - moved, a look has the same values in the other scope, in place of what stood there, the show playing it all the while;
-## - A DRAG from one list to the other moves it and opens nothing; a click opens it, and a drag let go on its own list moves
-##   nothing (the controls).
+## - with no episode open there is one list, the shared, edited there. With one open the shared are only shown (control: an
+##   override is edited), and one added or overridden is the episode's: it stands whole in place of the shared one, at 0 turning
+##   it off, and never changes it; another episode has the shared one (the control). It is in the episode's folder and not in the
+##   note's block, and is not carried to an episode begun from it (control: another row is); taken off, the shared one is back;
+## - used on every episode, an override takes the shared one's place, or takes it off where it sets nothing, the show playing it
+##   all the while;
+## - A DRAG of a shared entry onto the overrides overrides it and opens nothing; a click opens it, and a drag let go on its own
+##   list does nothing (the controls).
 ##
 ##   tests/run_boot_probe.sh tests/show/facet_list_check.gd 60
 ##
@@ -24,8 +26,45 @@ extends "res://tests/probe_case.gd"
 
 const ROOT := "user://facet_list_check"
 const LIST := preload("res://src/show/facet_list.gd")
-const G := LIST.GLOBAL
-const L := LIST.LOCAL
+const G := LIST.SHARED
+const L := LIST.OWN
+
+
+## The Camera card holds a list too, its profiles ([CameraProfile]): kept in the card's own block, shared, or the open episode's
+## alone, and read back (control: a note that says nothing of one has none, whatever the last had).
+func _in_a_card() -> void:
+	Director.reset_show()
+	var space := Workspace.new()
+	var card := NoteCards.make("camera", {"things": Things.new(), "workspace": space}) as FacetCard
+	add_child(card)
+	card.apply({})
+	space.up(1)
+	var list := card.find_children("*", "FacetList", true, false)
+	_ok(list.size() == 1 and (list[0] as FacetList).facet == "profile", "the Camera card lists its profiles")
+	if list.is_empty():
+		return
+	var profiles := list[0] as FacetList
+	profiles.add("tilt")
+	_ok(is_equal_approx(float(Director.camera_profile["tilt_shift"]), 0.7) and CameraProfile.on(), "one added is played")
+	_ok(not card.capture().has("profile"), "an override is not in the card's block (%s)" % card.capture())
+	profiles.add("macro")
+	profiles.share("macro")
+	_ok(_same(card.capture().get("profile", {}), {"macro": 0.6}), "one used on every episode is (%s)" % card.capture())
+	space.up(2)
+	_ok(float(Director.camera_profile["tilt_shift"]) == 0.0 and is_equal_approx(float(Director.camera_profile["macro"]), 0.6),
+		"another episode has the note's alone (%s)" % Director.camera_profile)
+	space.up(1)
+	_ok(is_equal_approx(float(Director.camera_profile["tilt_shift"]), 0.7), "and back, its own")
+	var block := card.capture()
+	card.queue_free()
+	var again := NoteCards.make("camera", {"things": Things.new(), "workspace": Workspace.new()}) as FacetCard
+	add_child(again)
+	again.apply(block)
+	_ok(is_equal_approx(float(Director.camera_profile["macro"]), 0.6) and _same(again.capture(), block),
+		"read back it is as it was")
+	again.apply({})
+	_ok(not CameraProfile.on(), "CONTROL: a note that says nothing of one has none")
+	again.queue_free()
 
 
 ## An episode up, as a table's card says it: its folder and its number.
@@ -71,6 +110,7 @@ func _run() -> void:
 	_facet()
 	_one_list()
 	await _scopes()
+	_in_a_card()
 	EpisodeOwn.allow_writes_for_test("")
 	Files.remove_tree(ROOT)
 	Director.reset_show()
@@ -179,11 +219,11 @@ func _scopes() -> void:
 	card.form_of(L, "noir").edit("noir", 0.0)
 	_ok(Director.filter_amount("noir") == 0.0 and card.capture() == {"noir": 0.3},
 		"at 0 here it is off, and the note keeps its own (%s)" % [card.capture()])
-	_ok(card.entry_of(G, "noir").line_label.text.contains("its own"), "the global one says it stands aside (%s)"
+	_ok(card.entry_of(G, "noir").line_label.text.contains("overridden"), "the shared one says it stands aside (%s)"
 		% card.entry_of(G, "noir").line_label.text)
 	space.up(2)
 	_ok(_listed(card, L).is_empty() and is_equal_approx(Director.filter_amount("noir"), 0.3),
-		"control: another episode has the global one")
+		"control: another episode has the shared one")
 	space.up(1)
 	_ok(_listed(card, L) == ["noir"] and Director.filter_amount("noir") == 0.0, "and back on the first, its own")
 	var own := EpisodeOwn.read(space.feed.dir)
@@ -191,19 +231,37 @@ func _scopes() -> void:
 	_ok(EpisodeOwn.carry(own, "1")["rows"] == {"part.field": 1},
 		"an episode begun from it has none of its looks (control: it has another row)")
 
+	_ok(card.form_of(G, "noir").read_only and not card.form_of(L, "noir").read_only,
+		"a shared one is only shown while an episode is open (control: its own is not)")
+	card.remove(L, "noir")
+	_ok(is_equal_approx(Director.filter_amount("noir"), 0.3) and _listed(card, G) == ["noir"],
+		"its override off, the shared one is back")
+	card.add("vignette")
+	_ok(_listed(card, L) == ["vignette"] and card.capture() == {"noir": 0.3}, "one no episode has is added to this one alone (%s)"
+		% [card.capture()])
+	card.remove(L, "vignette")
+
+	card.override("noir")
 	card.form_of(L, "noir").edit("noir", 0.7)
 	var heard: Array[float] = []
 	var hear := func() -> void: heard.append(Director.filter_amount("noir"))
 	Director.filters_changed.connect(hear)
-	card.move("noir", G)
+	card.share("noir")
 	Director.filters_changed.disconnect(hear)
 	_ok(_listed(card, L).is_empty() and card.capture() == {"noir": 0.7} and heard.is_empty(),
-		"moved to Global it takes the other's place, the show at the same look throughout (%s, %s)" % [card.capture(), heard])
+		"used on every episode it takes the shared one's place, the show at the same look throughout (%s, %s)"
+			% [card.capture(), heard])
 	_ok(not (EpisodeOwn.read(space.feed.dir).get("rows", {}) as Dictionary).has("look.local"), "and the episode keeps none of it")
-	card.add("tonemap")
-	card.move("tonemap", L)
-	_ok(_listed(card, L) == ["tonemap"] and card.capture() == {"noir": 0.7}, "one that sets nothing moves too (%s)"
-		% [card.capture()])
+	card.override("noir")
+	card.form_of(L, "noir").edit("noir", 0.0)
+	card.share("noir")
+	_ok(_listed(card, G).is_empty() and _listed(card, L).is_empty() and card.capture().is_empty(),
+		"one that turns it off, used on every episode, takes it off them all (%s)" % [card.capture()])
+	space.up(0)
+	card.add("noir")
+	card.form_of(G, "noir").edit("noir", 0.7)
+	_ok(card.capture() == {"noir": 0.7}, "control: with no episode open the shared one is edited (%s)" % [card.capture()])
+	space.up(1)
 
 	# by hand
 	card.entry_of(G, "noir").open = false
@@ -222,15 +280,17 @@ func _scopes() -> void:
 	var over := (card._sections[L] as LIST.Section)._over
 	var seen := [over.visible]
 	await _drag(_mid(head), _mid(card._sections[L] as Control), func() -> void: seen.append(over.visible))
-	_ok(_listed(card, G).is_empty() and _listed(card, L).has("noir") and card.capture().is_empty()
-		and is_equal_approx(Director.filter_amount("noir"), 0.7), "dragged to Local, it is this episode's alone (%s)"
+	_ok(_listed(card, G) == ["noir"] and _listed(card, L) == ["noir"] and card.capture() == {"noir": 0.7}
+		and is_equal_approx(Director.filter_amount("noir"), 0.7),
+			"dragged to the overrides it is overridden, the shared one as it was (%s)"
 			% [_listed(card, L)])
 	_ok(seen == [false, true] and not over.visible, "the list it may be dropped on shows so while it is dragged (%s)" % [seen])
 	card.add("bloom")
-	card.move("tonemap", G)
+	card.add("tonemap")
+	card.share("bloom")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
-			card._open["global/bloom"] = true
+			card._open["shared/bloom"] = true
 			card.entry_of(G, "bloom").open = true
 			await _frames()
 			await RenderingServer.frame_post_draw

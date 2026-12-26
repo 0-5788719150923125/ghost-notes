@@ -771,6 +771,7 @@ func bind_captions(subs: Variant) -> bool:
 ## live [AudioFeatures]; [param bookend] is the whole-show fade, 1 except at the ends.
 func advance(features: Variant, delta: float, bookend: float) -> void:
 	var t_all := Time.get_ticks_usec()
+	_lens_own()
 	_eye_own()
 	# (a worker building it reads what the words would move: they are handed on once it is back)
 	if not building():
@@ -792,6 +793,7 @@ func advance(features: Variant, delta: float, bookend: float) -> void:
 	if poses_parts:
 		part_pose(now())
 	_eye_looked(delta)
+	_lens_profiled()
 
 
 ## Whether the format poses its parts each frame once they have advanced ([method part_pose]); a script that poses them in a
@@ -1401,6 +1403,41 @@ func _eye_own() -> void:
 		and world_camera.transform.is_equal_approx(_look_shown):
 		world_camera.transform = _look_own
 	_looked = false
+
+
+## What the show's eye looks at this frame (the world's), told by the part that poses it; not finite where none does: then it is
+## where the middle of its picture meets the height it was stood to look at ([member looks_down_to]).
+var looks_at := Vector3.INF
+var looks_down_to := 0.0
+var _lens := CameraAttributesPractical.new()      # the eye's as a profile dresses it, and its own the while
+var _lens_was: CameraAttributes = null
+
+
+# The eye given back its own depth of field before the parts advance: an opening pulls that one's focus.
+func _lens_own() -> void:
+	looks_at = Vector3.INF
+	if _lens_was != null and world_camera != null and is_instance_valid(world_camera) and world_camera.attributes == _lens:
+		world_camera.attributes = _lens_was
+	_lens_was = null
+
+
+# The profile over every camera ([CameraProfile]) laid on the eye as this frame has it, an opening's own focus pull mixed into it
+# ([method CameraProfile.dress_over]) so the pull ends on the profile.
+func _lens_profiled() -> void:
+	if not CameraProfile.on() or world_camera == null or not is_instance_valid(world_camera) or not world_camera.is_inside_tree():
+		return
+	var own := world_camera.attributes as CameraAttributesPractical
+	var pulling := own != null and own.dof_blur_far_enabled
+	var at := looks_at
+	if not at.is_finite():
+		var eye := world_camera.global_position
+		var way := -world_camera.global_basis.z
+		var falls := (looks_down_to - eye.y) / way.y if absf(way.y) > 0.01 else 0.0
+		at = eye + way * (falls if falls > 0.0 else maxf(absf(eye.y - looks_down_to), 1.0))
+	var size := world_camera.get_viewport().get_visible_rect().size
+	if CameraProfile.dress_over(world_camera, at, size, _lens, own) if pulling \
+		else CameraProfile.dress(world_camera, at, size, _lens):
+		_lens_was = own
 
 
 # The look laid on the eye the parts posed, once they all have ([method look_over]).

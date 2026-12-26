@@ -20,7 +20,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   it is blended toward another, going through every angle between;
 ## - a `spiral` goes round its place looking at it, drawing out by as many times each second (control: not by as many meters);
 ##   with no jolt anywhere in how fast it draws out (control: corners would show), and nothing puts it aside as it goes (control:
-##   a way that is no spiral is kept out of what stands);
+##   a way that is no spiral is kept out of what stands); played on past its end, it goes on drawing out (control: up to its end
+##   it is its own shot);
 ## - `unbroken` passes hand every way a camera flies that is kept however hurried (control: by default none is).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=passes_unit`)
@@ -89,6 +90,18 @@ func _spirals() -> void:
 	_ok(absf(off[5] / off[4] - off[7] / off[6]) < 0.12 and off[7] - off[6] > (off[5] - off[4]) * 2.0,
 		"as many times farther each second, CONTROL: not as many meters")
 	_ok(absf((e["line"] as PackedVector3Array)[-1].distance_to(mid) - 20.0) < 0.01, "what reads its line has the same way")
+	# past its end (a show played on past its own length) it goes on drawing out, as fast as it ended; CONTROL: up to its end it
+	# is the shot itself
+	var end := Passes.on_past(1.0, 60.0, e)
+	var on := Passes.on_past(1.5, 60.0, e)
+	var later := Passes.on_past(2.0, 60.0, e)
+	_ok(end.eye.is_equal_approx(Passes.shot(1.0, e).eye)
+		and Passes.on_past(0.5, 60.0, e).eye.is_equal_approx(Passes.shot(0.5, e).eye),
+		"CONTROL: up to its end a pass played on is its own shot")
+	_ok(on.eye.distance_to(mid) > off[10] * 1.05 and later.eye.distance_to(mid) > on.eye.distance_to(mid) * 1.05
+		and on.at.is_equal_approx(mid),
+		"past its end it goes on drawing out from its place (%.1f, %.1f, %.1f m)"
+			% [off[10], on.eye.distance_to(mid), later.eye.distance_to(mid)])
 	# (from a hundredth of a centimeter: ten times farther in the first half, twice in the second)
 	var said := {"at": [10, 5, 20], "out": [0.01, 0.1, 0.2], "turns": 1, "up": [40], "lamp": {"until": 0.05, "bright": 2.0}}
 	var world := {"passes": {"ways": [{"key": "out", "spiral": said}]}}

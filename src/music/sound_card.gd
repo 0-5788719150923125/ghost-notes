@@ -306,11 +306,6 @@ func keep_episode(folder: String) -> void:
 				rows[OWN_ROW] = shown.duplicate(true)
 				own["rows"] = rows
 				EpisodeOwn.write(folder, own)
-			# (a recording an actor's voice is sampled from is the note's voice, never one episode's: every episode lists it)
-			var keys := shown.map(func(sg: Dictionary) -> String: return lock_key(sg))
-			for sg: Dictionary in _note_songs:
-				if not String(sg.get("actor", "")).strip_edges().is_empty() and not keys.has(lock_key(sg)):
-					shown.insert(0, sg.duplicate(true))
 		_songs_for = folder
 		_songs_read = shown.duplicate(true)
 	if JSON.stringify(shown) == JSON.stringify(_block["songs"]):
@@ -1446,7 +1441,7 @@ func _build() -> void:
 	_composed_box.add_child(br)
 	# saving the song is the bottom-right row's, where a video is exported ([method _ready] hands it there)
 	_save = Button.new()
-	_save.text = "⤓"                    # icon-only, the row's export glyph
+	_save.icon = Icons.texture("render", 20)
 	_save.focus_mode = Control.FOCUS_NONE
 	_save.custom_minimum_size = Vector2(40, 40)
 	_save.pressed.connect(_save_audio)

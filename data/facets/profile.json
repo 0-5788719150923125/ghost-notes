@@ -1,0 +1,11 @@
+{"label": "Camera profile",
+	"blurb": "What kind of lens every camera of a 3D show is seen through, in place of each camera's own Miniature.",
+	"properties": {
+		"tilt_shift": {"type": "fraction", "label": "Tilt-shift", "default": 0.0, "start": 0.7,
+			"blurb": "The world as a tilt-shift photograph of a model: a band across the frame sharp where the camera looks, everything nearer and farther soft. The dial is how soft. At 0 each camera keeps its own Miniature."},
+		"tilt_band": {"type": "fraction", "label": "Sharp band", "default": 0.35,
+			"blurb": "How much of the frame's height is sharp: 0 a sliver across what the camera looks at, 1 about half the frame."},
+		"macro": {"type": "fraction", "label": "Macro", "default": 0.0, "start": 0.6,
+			"blurb": "A macro lens, close on something small: what the camera looks at is sharp, and what stands behind it, and right before the lens, melts away. The dial is how soft that gets. At 0 each camera keeps its own Miniature."},
+		"macro_depth": {"type": "fraction", "label": "Depth in focus", "default": 0.3,
+			"blurb": "How deep what is sharp is: 0 a sliver, as a real macro lens has it, 1 half as deep again as it is far off."}}}

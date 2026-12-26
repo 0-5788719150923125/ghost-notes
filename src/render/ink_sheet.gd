@@ -8,7 +8,7 @@ class_name InkSheet
 ## they veil the things it is drawn on. A sun hung in the world is left bare, and so is a thing that shows another world's picture
 ## (marked by its stencil, 1: ribbon_back.gdshader), which is inked as it is made. The world's own haze thins it with distance.
 ##
-## Test: tests/render/world_look_check.gd.
+## Test: tests/render/world_look_check.gd, tests/render/ink_hand_over_check.gd.
 
 const LINES := preload("res://shaders/ink.gdshader")
 const HATCHED := preload("res://shaders/ink_hatched.gdshader")

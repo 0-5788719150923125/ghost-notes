@@ -5,15 +5,18 @@ class_name GroundLife
 ## stands is on. A KIND THERE ARE FEW ENOUGH OF where the show's cameras look goes a way walked ahead of time over the place as it
 ## stands, to food and round what is in its way ([Foraging], [method trip]): the card only plays it. One there are too many of, or
 ## on ground not told of (a ribbon, a town's lanes), is a mesh or two drawn many times, which the card places in what each camera
-## sees ([GroundEyes]), a creature or none to a cell of the ground, and moves in bursts (shaders/ground_ways.gdshaderinc). What
+## sees ([GroundEyes]), a creature or none to a cell of the ground, and moves in bursts (shaders/ground_ways.gdshaderinc), each
+## in a circle clear of what stands: how far off the nearest solid is, is pictured for it where the cameras look ([class Room]).
+## What
 ## one is, and how far out it is seen, is its maker's ([CritterBody], [SparkBody]: its `SHADER`, its `CELLS`, `drawn` and
 ## `paint`); a frame tells it the clock alone.
 ##
 ##   var ground := GroundLife.ground_of(stood)          # what stands, as [method DistributedPart.built] answers it
 ##   root.add_child(ground.holds)
-##   var trip := GroundLife.trip(stood, body, values, shots, length)     # null: too many, or nowhere to walk
+##   var trip := GroundLife.trip(stood, body, values, shots, length)     # null: on ground not told of
 ##   GroundLife.put(ground, body, values, proportions)  # -> the nodes whose materials are told `clock`
 ##   GroundLife.put(ground, body, values, proportions, trip.walked())    # ...their ways walked (`walked` is a worker's)
+##   GroundLife.put(ground, body, values, proportions, null, trip.room())   # ...`crowded`: too many to walk (a worker's too)
 ##
 ## The ground is a painted land, level or bent onto a [Ribbon] (placed over the level ground it was bent from, where each camera
 ## is over it: [GroundEyes]), or the top of the slab a city with no land stands on ([SlabGround]); none on a land with no paint.
@@ -21,20 +24,28 @@ class_name GroundLife
 ## verge and off what stands, or along the lanes; dry, always.
 ##
 ## EACH SIZE OF THING HAS ITS OWN DISTANCES (`shy`, `seen_to`): a camera drawing out from a grain of dirt passes germs, then what
-## eats them, then a mite, then beetles, each out only while it is a size to be looked at.
+## eats them, then a mite, then beetles. NONE GROWS, SHRINKS OR COMES FROM NOWHERE: one walked comes into the picture past its
+## edge, no nearer the camera than its kind is shy ([LookedAt]), and is there until it is too small to be made out ([constant
+## LookedAt.FAR]); one the card places is there all along.
 ##
 ## Trap: every copy's own place is the same one, so a node's box is the whole ground's and it is never culled.
 ##
 ## Test: tests/world/small_life_check.gd, tests/world/slab_ground_unit.gd.
 
 ## The ground one may live on, as its shader counts them.
+## How much nearer each finer grid of a crowded kind reaches ([method grids]), the nearest any does (its lengths), and what tells
+## their numbers apart.
+const GRID_FINER := 2.6
+const GRID_NEAREST := 100.0
+const GRID_SALT := 7411
 const KEEPS := ["off the lanes", "the lanes", "anywhere"]
 ## How far from a lane's edge they keep where nothing tells how wide its footway is (cm).
 const VERGE := 1.0
 ## How near the ground a camera sees any of them (m): the farthest a maker's cells reach.
 const NEAR := 1.8
 ## What the land's own material is told that this is told too.
-const SHARED := ["steep", "wet", "lanes", "lanes_rect", "lanes_far", "lanes_far_rect", "cover", "cover_rect", "show_state"]
+const SHARED := ["steep", "wet", "lanes", "lanes_rect", "lanes_far", "lanes_far_rect", "cover", "cover_rect", "cover_near",
+	"cover_near_rect", "show_state"]
 ## ...and what grows on it.
 const GROWN := ["heights", "verge", "lines"]
 
@@ -106,7 +117,7 @@ static func on_slab(slab: Dictionary, state: ShowState = null) -> Ground:
 	var ends: Vector4 = slab["ends"]
 	out.holds = GroundEyes.flat(float(slab["top"]), NEAR)
 	out.told = {"slab": true, "slab_top": slab["top"], "ends": ends}
-	for k: String in ["lanes", "cover"]:
+	for k: String in ["lanes", "cover", "cover_near"]:
 		if slab.has(k):
 			var r: Rect2 = slab[k + "_rect"]
 			out.told[k] = ImageTexture.create_from_image(slab[k] as Image)
@@ -136,11 +147,23 @@ class Trip:
 	var level := -INF                  # the water's (cm)
 	var most := 0.0                    # how many live on a square meter
 	var seen: Array[Vector4] = []      # each look at the ground: where (cm), how far round it, when
+	var crowded := false               # too many to walk: placed by their shader, in the room there is
+
+	## How far off what stands is, where the cameras look; null where nothing does.
+	func room() -> Room:
+		var box := Rect2()
+		for s in seen:
+			var look := Rect2(s.x - s.z, s.y - s.z, s.z * 2.0, s.z * 2.0)
+			box = look if box.size == Vector2.ZERO else box.merge(look)
+		_ground()
+		_solids()
+		return Room.of(ask.solid, box, ask.long) if not ask.solid.at.is_empty() else null
 
 	## Everyone's way; null where the ground seen has none on it.
 	func walked() -> Foraging.Ways:
 		_ground()
-		if ask.many < 1:
+		# (one that comes by the eye may have none of its kind on the ground)
+		if ask.many < 1 and (ask.visits <= 0.0 or ask.flies <= 0.0):
 			return null
 		_solids()
 		if land != null:
@@ -197,6 +220,44 @@ class Trip:
 					ask.food.append(i)
 
 
+## How far off the nearest solid is from each place of some ground, as a picture (cm, a pixel's width less than it is, so what is
+## read between two pixels is never too much).
+class Room:
+	extends RefCounted
+	## Its pixels along a side at the most, how many to a creature's length where they suffice, and how far off it tells
+	## (lengths).
+	const PX := 1024
+	const FINE := 4.0
+	const TELLS := 7.0
+	var image: Image = null
+	var rect := Rect2()                # cm
+
+	static func of(solid: Footprints, over: Rect2, long: float) -> Room:
+		var out := Room.new()
+		var side := maxf(over.size.x, over.size.y)
+		var px := maxf(side / PX, long / FINE)
+		var n := clampi(ceili(side / px), 1, PX)
+		var tells := long * TELLS
+		out.rect = Rect2(over.get_center() - Vector2.ONE * n * px * 0.5, Vector2.ONE * n * px)
+		var far := PackedFloat32Array()
+		far.resize(n * n)
+		far.fill(tells)
+		for i in solid.at.size():
+			var c := solid.turn[i].abs()
+			var h := solid.half[i]
+			var reach := Vector2(h.x * c.x + h.y * c.y, h.x * c.y + h.y * c.x) + Vector2.ONE * tells
+			var a := Vector2i(((solid.at[i] - reach - out.rect.position) / px).floor()).clampi(0, n)
+			var b := Vector2i(((solid.at[i] + reach - out.rect.position) / px).ceil()).clampi(0, n)
+			for y in range(a.y, b.y):
+				for x in range(a.x, b.x):
+					var k := y * n + x
+					if far[k] > -px:
+						far[k] = minf(far[k], solid.off(i, out.rect.position + Vector2(x + 0.5, y + 0.5) * px).z - px)
+		out.image = Image.create_from_data(n, n, false, Image.FORMAT_RF, far.to_byte_array())
+		out.image.convert(Image.FORMAT_RH)
+		return out
+
+
 ## How many squares across the widest look at the ground is told in.
 const SQUARES := 12.0
 ## How often the show's cameras are asked where they look (s), at the least, and at the most how many times.
@@ -210,20 +271,25 @@ const TOO_MANY := 24.0
 
 
 ## What [param body]'s creatures of [param values] are walked from over what stands ([param stood]) where the show's cameras
-## [param shots] look in its [param length] s: null where they are too many or too often seen, or the ground is not one told of.
+## [param shots] look in its [param length] s ([member Trip.crowded] where they are too many to walk, or keep off lanes); null
+## where the ground is not one told of.
 ## The app's thread's.
 static func trip(stood: Dictionary, body: GDScript, values: Dictionary, shots: ShownShots, length: float) -> Trip:
 	var land := stood.get("landform") as Landform
 	if shots == null or length <= 0.0 or body != CritterBody or stood.get("ribbon") != null or not stood.has("placed") \
-			or (land == null and (stood.get("slab", {}) as Dictionary).is_empty()) or String(values["keeps"]) != KEEPS[2] \
-				and not (stood.get("lanes", []) as Array).is_empty():
+			or (land == null and (stood.get("slab", {}) as Dictionary).is_empty()):
+		return null
+	var by_lanes := String(values["keeps"]) != KEEPS[2] and not (stood.get("lanes", []) as Array).is_empty()
+	if by_lanes and String(values["keeps"]) == KEEPS[1]:
 		return null
 	var out := Trip.new()
+	out.crowded = by_lanes
 	var ask := out.ask
 	ask.long = float(values["length"])
 	ask.pace = float(values["speed"])
 	ask.rest = float(values["rest"])
 	ask.flies = float(values.get("flies", 0.0))
+	ask.soft = clampf(float(values.get("soft", 0.0)), 0.0, 1.0)
 	ask.seed = int(values.get("seed", 1))
 	out.land = land
 	out.placed = stood["placed"]
@@ -232,10 +298,22 @@ static func trip(stood: Dictionary, body: GDScript, values: Dictionary, shots: S
 	if land != null and land.spec.has("water"):
 		out.level = float((land.spec["water"] as Dictionary)["level"])
 	out.most = float(values["many"]) * float(values["out"])
-	var seen_to := float(values.get("seen_to", 0.0))
-	if seen_to <= 0.0:
-		seen_to = float(CritterBody.CELLS[0]) * float(CritterBody.CELLS[1]) * 0.5
+	var own := float(values.get("seen_to", 0.0))
+	if own <= 0.0:
+		own = float(CritterBody.CELLS[0]) * float(CritterBody.CELLS[1]) * 0.5
+	var seen_to := maxf(own, ask.long * LookedAt.FAR)
+	var walks_to := own if float(values.get("seen_to", 0.0)) <= 0.0 else seen_to
 	var shy := float(values.get("shy", 0.0))
+	ask.shy = shy
+	ask.out_to = seen_to
+	ask.visits = float(values.get("visits", 0.0))
+	var close := float(values.get("close", 0.0))
+	if close > 0.0:
+		ask.by_size = Vector2(close * 0.6, close)
+	ask.kicks = String(values.get("comes_in", "")) == "kicks"
+	ask.by_depth = clampf(float(values.get("depth", 0.0)), 0.0, 0.95)
+	ask.first_at = float(values.get("first_at", 0.0))
+	ask.eyes = LookedAt.of(shots, length)
 	var level := (stood["slab"] as Dictionary).get("top", 0.0) as float if land == null else 0.0
 	var every := maxf(LOOKS, length / LOOKS_MOST)
 	ask.from = INF
@@ -259,35 +337,48 @@ static func trip(stood: Dictionary, body: GDScript, values: Dictionary, shots: S
 		# (the nearest ground its frame shows is within sight of them, the farthest past where they hide)
 		if far * -way.y / sin(minf(asin(minf(-way.y, 1.0)) + atan(open), PI * 0.5)) > seen_to or far + r < shy:
 			continue
-		r = minf(r, seen_to)
-		ground = maxf(ground, r * r * PI)
+		r = minf(r, walks_to)
+		ground = maxf(ground, pow(minf(r, own), 2.0) * PI)
 		out.seen.append(Vector4(hit.x * 100.0, hit.z * 100.0, r, t))
 		ask.from = minf(ask.from, t - BEFORE)
 		ask.to = maxf(ask.to, t + every + BEFORE)
 	if out.seen.is_empty():
-		return out
+		return null if by_lanes else out
 	ask.from = maxf(ask.from, 0.0)
 	var there := out.most * ground * 0.0001
 	if there > Foraging.MOST * TOO_MANY:
 		print("ghost: %s placed by its shader: %d on the ground seen at once" % [String(values.get("name", "a kind")), there])
-		return null
+		out.crowded = true
 	return out
 
 
 ## The creatures [param body] (a maker, [constant SmallAgent.MAKERS]) makes of [param values] in [param proportions], put about
 ## [param ground]: the nodes it now holds, whose materials a frame tells `clock`. [param ways]: where each goes ([method trip]),
-## null where the card is to place them.
-static func put(ground: Ground, body: GDScript, values: Dictionary, proportions: Dictionary, ways: Foraging.Ways = null) \
-		-> Array[MultiMeshInstance3D]:
+## null where the card is to place them, in the [param room] there is where that is known.
+static func put(ground: Ground, body: GDScript, values: Dictionary, proportions: Dictionary, ways: Foraging.Ways = null,
+		room: Room = null) -> Array[MultiMeshInstance3D]:
 	var made := body.get_script_constant_map()
 	# (one that says how far off it is seen has its cells as wide as that takes: a microbe's a hair across, a beetle's a hand)
-	var seen_to := float(values.get("seen_to", 0.0))
+	var seen_to := seen_to_of(values) if ways == null else ways.out_to
 	if seen_to > 0.0 and ground.holds.squares > 0:
 		ground.holds.reach = maxf(ground.holds.reach, seen_to * 0.01)
 	var out: Array[MultiMeshInstance3D] = []
+	var layers: Array = []
+	var clear := ImageTexture.create_from_image(room.image) if room != null else null
+	var widest := 0.0                  # how far any of it reaches from its middle (its lengths)
 	for layer: Array in body.call(&"drawn", values, proportions):
+		var fills := (layer[0] as Mesh).get_aabb()
+		widest = maxf(widest, maxf(fills.end.z, -fills.position.z))
+		if ways != null or seen_to <= 0.0:
+			layers.append([layer[0], layer[1], seen_to, 1.0, 0])
+			continue
+		var laid := grids(values, seen_to, int(layer[1]))
+		for i in laid.size():
+			layers.append([layer[0], layer[1], laid[i].x, laid[i].y, i])
+	for layer: Array in layers:
 		var across := int(layer[1]) if ways == null else 0
-		var step := seen_to * 2.0 / maxi(across, 1) if seen_to > 0.0 else float((made["CELLS"] as Array)[1])
+		var reach := float(layer[2])
+		var step := reach * 2.0 / maxi(across, 1) if reach > 0.0 else float((made["CELLS"] as Array)[1])
 		var mat := ShaderMaterial.new()
 		mat.shader = made["SHADER"]
 		mat.set_shader_parameter("verge", VERGE)
@@ -295,11 +386,10 @@ static func put(ground: Ground, body: GDScript, values: Dictionary, proportions:
 			mat.set_shader_parameter(named, ground.told[named])
 		mat.set_shader_parameter("across", across)
 		mat.set_shader_parameter("step_cm", step)
-		mat.set_shader_parameter("out_to", seen_to if seen_to > 0.0 else float((made["CELLS"] as Array)[0]) * 0.5
+		mat.set_shader_parameter("out_to", reach if reach > 0.0 else float((made["CELLS"] as Array)[0]) * 0.5
 			* step)
-		mat.set_shader_parameter("shy", float(values.get("shy", 0.0)))
-		mat.set_shader_parameter("salt", int(values.get("seed", 1)) % 1000000 + 1)
-		mat.set_shader_parameter("share", share(values, step))
+		mat.set_shader_parameter("salt", (int(values.get("seed", 1)) + int(layer[4]) * GRID_SALT) % 1000000 + 1)
+		mat.set_shader_parameter("share", share(values, step) if reach <= 0.0 or ways != null else float(layer[3]))
 		mat.set_shader_parameter("keeps", maxi(KEEPS.find(String(values["keeps"])), 0))
 		mat.set_shader_parameter("meets", float(values.get("meets", 0.0)))
 		mat.set_shader_parameter("long_cm", float(values["length"]))
@@ -307,6 +397,12 @@ static func put(ground: Ground, body: GDScript, values: Dictionary, proportions:
 		mat.set_shader_parameter("rest", float(values["rest"]))
 		mat.set_shader_parameter("out_share", float(values["out"]))
 		body.call(&"paint", mat, values, proportions)
+		mat.set_shader_parameter("flows", clampf(float(values.get("soft", 0.0)), 0.0, 1.0))
+		if clear != null:
+			mat.set_shader_parameter("clear_room", clear)
+			mat.set_shader_parameter("clear_rect", Vector4(room.rect.position.x, room.rect.position.y, room.rect.size.x,
+				room.rect.size.y))
+			mat.set_shader_parameter("reaches", widest)
 		if ways != null:
 			mat.set_shader_parameter("tracked", true)
 			mat.set_shader_parameter("tracks", ImageTexture.create_from_image(ways.image))
@@ -328,6 +424,32 @@ static func put(ground: Ground, body: GDScript, values: Dictionary, proportions:
 		node.custom_aabb = ground.box
 		ground.holds.add_child(node)
 		out.append(node)
+	return out
+
+
+## How far off (cm) one of [param values] is seen that says so: until it is too small to be made out, or as far as it says; 0 for
+## one that is seen near the ground alone.
+static func seen_to_of(values: Dictionary) -> float:
+	var said := float(values.get("seen_to", 0.0))
+	return maxf(said, float(values["length"]) * LookedAt.FAR) if said > 0.0 else 0.0
+
+
+## The grids of [param across] cells a side a kind placed by its shader is laid out in, seen as far as [param seen_to] (cm): each
+## how far it reaches and the share of its cells with one. A cell has one at the most, so where as many as its `many` do not fit
+## in the first, a finer grid lies near the camera with the rest, and again, none reaching nearer than [constant GRID_NEAREST]
+## lengths: there one would be large in the picture as its grid ends.
+static func grids(values: Dictionary, seen_to: float, across: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var left := float(values["many"]) * 0.0001
+	var reach := seen_to
+	while left > 0.0 and (out.is_empty() or reach >= float(values["length"]) * GRID_NEAREST):
+		var cell := pow(reach * 2.0 / maxi(across, 1), 2.0)
+		var has := minf(left * cell, 1.0)
+		out.append(Vector2(reach, has))
+		if left * cell <= 1.0:
+			break
+		left -= has / cell
+		reach /= GRID_FINER
 	return out
 
 

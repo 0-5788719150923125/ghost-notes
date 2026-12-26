@@ -5,6 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - every one of data/living/ is built, and does what it says it does;
 ## - a row asking for a figure or an act there is none of is told so (control: one that asks for what there is is not);
 ## - copies in step are in one pose a share of the act apart, whatever the episode's number (control: those that are not differ);
+## - what a figure holds is seen in its hand, not buried in it (control: a phone set inside a palm);
 ## - a crowd's walk is drawn with fewer triangles on the same points, and a figure that goes nowhere has none.
 ##
 ##   a unit of tests/world/cities_units_check.gd (`-- --only=living_figures_unit`)
@@ -54,6 +55,7 @@ func _init() -> void:
 		few.surface_get_array_index_len(0) / 3, walk.mesh.surface_get_array_index_len(0) / 3])
 	_ok(LivingFigures.gait("robot_arm") == null, "what goes nowhere has no walk")
 	_noticed()
+	_held()
 	quit(0 if _fails == 0 else 1)
 
 
@@ -101,3 +103,76 @@ func _same(a: LivingFigures, i: int, b: LivingFigures, j: int) -> bool:
 		if x.get_bone_pose_rotation(k).angle_to(y.get_bone_pose_rotation(k)) > 0.002:
 			return false
 	return true
+
+
+## How much of a held thing's surface is clear of the skin, at the least.
+const SEEN := 0.4
+## How far from its joint a hand's own skin goes (cm).
+const HAND := 16.0
+
+
+func _held() -> void:
+	var held := 0
+	for key: String in LivingFigures.told().map(func(d: Dictionary) -> String: return d["key"]):
+		var file := LivingFigures.said(key)
+		for w: Dictionary in file.get("worn", []):
+			if String(w["joint"]).begins_with("hand"):
+				held += 1
+				var clear := _clear(file, w)
+				_ok(clear >= SEEN, "%s: what is on %s is %d%% clear of the skin" % [key, w["joint"], roundi(clear * 100.0)])
+	_ok(held > 0, "there are things held: %d" % held)
+	var inside := {"joint": "hand_r", "part": {"shape": "box", "size": [6.5, 13, 1.0], "at": [26, 73, 6.6], "round": 0.6}}
+	var hid := _clear(LivingFigures.said("toe_man"), inside)
+	_ok(hid < SEEN, "CONTROL: a phone inside the palm is only %d%% clear" % roundi(hid * 100.0))
+
+
+# The share of worn thing `w`'s surface outside the hand's skin in figure file `file`, as it stands.
+func _clear(file: Dictionary, w: Dictionary) -> float:
+	var mesh := ArrayMesh.new()
+	LivingFigures._surface(mesh, (w["part"] as Dictionary).duplicate(true), w, func(at: PackedVector3Array) -> Array:
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		bones.resize(at.size() * FigureBuild.BONES_PER)
+		weights.resize(at.size() * FigureBuild.BONES_PER)
+		weights.fill(1.0 / FigureBuild.BONES_PER)
+		return [bones, weights])
+	if mesh.get_surface_count() == 0:
+		return 0.0
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	# (by its area: a rounded edge has most of the points and little of what is seen)
+	var clear := 0.0
+	var all := 0.0
+	for i in range(0, index.size(), 3):
+		var a := points[index[i]] * 100.0
+		var b := points[index[i + 1]] * 100.0
+		var c := points[index[i + 2]] * 100.0
+		var area := (b - a).cross(c - a).length()
+		all += area
+		if not _in_skin((a + b + c) / 3.0, file):
+			clear += area
+	return clear / maxf(all, 1e-6)
+
+
+# Whether `p` is inside the skin of file `file`'s hand.
+func _in_skin(p: Vector3, file: Dictionary) -> bool:
+	var at: Array = file["joints"]["hand_r"]
+	var hand := Vector3(at[1], at[2], at[3])
+	for s: Dictionary in file["skin"]:
+		var q := Vector3(absf(p.x), p.y, p.z) if bool(s.get("mirror", true)) else p
+		for stroke: Dictionary in s["strokes"]:
+			if bool(stroke.get("carve", false)):
+				continue
+			var line: Array = stroke["points"]
+			if line.any(func(a: Array) -> bool: return hand.distance_to(Vector3(a[0], a[1], a[2])) > HAND):
+				continue
+			for i in line.size():
+				var a: Array = line[i]
+				var b: Array = line[mini(i + 1, line.size() - 1)]
+				var from := Vector3(a[0], a[1], a[2])
+				var along := Vector3(b[0], b[1], b[2]) - from
+				var u := clampf((q - from).dot(along) / maxf(along.length_squared(), 1e-6), 0.0, 1.0)
+				if q.distance_to(from + along * u) < lerpf(float(a[3]), float(b[3]), u):
+					return true
+	return false

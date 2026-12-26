@@ -29,14 +29,41 @@ class_name Assistant
 ## cards and on the other edge of the window. The Assistant's own entry, open as the panel first opens, holds the notes left in
 ## the feedback console, each expandable to the full exchange, with a delete button.
 
-## The corner button's mark, and the color it is said in by where the making stands ([PipelineState]).
-const HEAD := "⚙"
-## The line a finished run's answer ends with when it waits on the person ([method needs_of]), and its color there.
-const NEEDS := "NEEDS YOU:"
-const NEEDS_COLOR := Color(1.0, 0.8, 0.3)
+## The line a finished run's answer ends with when it waits on the person ([method asked_of]): `NEEDS YOU:`, or
+## `NEEDS YOU (check):` for something only they can try or watch, then the answers it offers, `A) ...` and `B) ...`.
+const NEEDS := "NEEDS YOU"
+## A line over the ask naming a picture of what it asks about: shown beside it, opened whole by a click.
+const PICTURE := "PICTURE:"
+## How tall a picture stands in the ask's bubble (pixels).
+const PICTURE_H := 150
+## What a finished run is waiting on, by kind: its mark on the row, its color and what it is called.
+const ASKS := {
+	"decide": {"mark": "?", "color": Color(1.0, 0.8, 0.3), "label": "Needs your answer"},
+	"check": {"mark": "◎", "color": Color(0.55, 0.75, 1.0), "label": "Needs you to check"},
+}
+## The person's words and the Assistant's, as chat bubbles of tinted glass: blue on the right, maize on the left, each
+## edged in its own color and titled in it where a part of the answer names itself ("What I checked:").
+const ASKED_HUE := Color(0.33, 0.52, 0.85)
+const SAID_HUE := Color(1.0, 0.8, 0.02)
+const GLASS := 0.09
+const GLASS_EDGE := 0.28
+## How much of the panel's width a bubble may take, the rest left empty on the other side.
+const BUBBLE_SHARE := 0.8
+## How long a conversation nobody has touched stays in the list (seconds); its files stay.
+const AGE_OUT := 86400
+## How long after the app opens the runs its closing cut off are sent on (seconds): time for a handover to land first.
+const RESUMES_AFTER := 5.0
+## Whether a Claude run's input is a pipe it is told on through as it works ([method _tell_run]). Off: [FileAccess] cannot open a
+## pipe, so the run's shell would wait for a writer that never comes and the run never begin; a message waits for the run's end.
+const LIVE := false
+## How many times in a row a run stopped by anything but its ⏸ is picked up again by itself.
+const AGAIN := 3
+## How many of a conversation's last bubbles and steps show before "earlier" fans the rest out above them.
+const THREAD_SHOWN := 6
 ## The colors are the Pipeline's own, so the button and the steps it speaks for say a state alike ([OpenPipeline]).
-const HEAD_COLORS := {"active": OpenPipeline.RUNNING, "stopping": OpenPipeline.QUEUED, "failed": OpenPipeline.FAILED,
-	"unfinished": OpenPipeline.STALE, "stale": OpenPipeline.STALE}
+## The corner button's mark for each [PipelineState] key, an [Icons] row; at work it is the turning [Spinner].
+const MARKS := {"idle": "made", "failed": "failed", "stale": "look", "unfinished": "waiting"}
+const MARK_PX := 18
 
 ## The muted caption under the picker.
 const COL_USES := Color(0.42, 0.48, 0.58)
@@ -61,6 +88,7 @@ var note_tools: Callable = Callable()
 const Backends := preload("res://src/agent/assistant_backends.gd")
 
 var _repo_root := ""
+var _pictures := {}                 # a picture's path -> its texture, null where none could be read
 
 var _entries: Array = [] # Array[Dictionary], newest first - see enqueue()
 var _running_count := 0 # how many entries are actively running right now
@@ -74,6 +102,8 @@ var _panel: Control
 var _list_col: VBoxContainer
 var _work: AgentsAtWork             # an entry a role; the Assistant's holds its notes
 var _toggle_btn: Button
+var _mark: Spinner
+var _lights: StatusLights
 var _scroll: ScrollContainer
 var _pinned: PinnedHead
 var _from_end := 0.0                 # how far over its end the list is scrolled
@@ -98,6 +128,50 @@ func _ready() -> void:
 	_load_existing()
 	_refresh_list()
 	FeedbackFile.feed().written.connect(_on_written)
+	get_tree().create_timer(RESUMES_AFTER).timeout.connect(_resume_cut)
+
+
+## Every run stopped by anything but its ⏸ (the app's closing, a crash), sent on where it stood: once the app before this one has
+## handed over what it still runs ([method take_on]), so a run it handed over is never begun twice. A run stopped by its ⏸ waits
+## for its Resume. NEVER IN A TEST OR A PROCESS THAT ONLY READS: what it would send on is the author's.
+## Whether a process is writing entry [param index]'s stream now: any process's output is its `NNNN.out.json` (Linux; false
+## elsewhere).
+func _written_elsewhere(index: int) -> bool:
+	if OS.get_name() != "Linux":
+		return false
+	var out := "%s/%04d.out.json" % [ProjectSettings.globalize_path(_feedback_dir()), index]
+	var proc := DirAccess.open("/proc")
+	if proc == null:
+		return false
+	for pid in proc.get_directories():
+		if pid.is_valid_int() and proc.read_link("/proc/%s/fd/1" % pid) == out:
+			return true
+	return false
+
+
+func _resume_cut() -> void:
+	if Settings.is_read_only() or Settings.is_probe_launch(OS.get_cmdline_args()):
+		return
+	var any := false
+	for e: Dictionary in _entries:
+		if not bool(e.get("cut", false)) or String(e.status) != "interrupted" or not _missing_cli(e).is_empty():
+			continue
+		e.cut = false
+		# (a run still going in some other process - an app beside this one, one never handed over - is never begun twice)
+		if _written_elsewhere(int(e.index)):
+			continue
+		var waiting: Array = e.get("waiting", [])
+		e.waiting = []
+		e.status = "queued"
+		e.pending_prompt = Rules.say("agents/assistant.resume", {"extra": "\n\n".join(PackedStringArray(waiting))})
+		# (one with no session yet is begun again from what it was asked, with what was written since)
+		if String(e.session_id).is_empty():
+			e.pending_prompt = "\n\n".join(PackedStringArray([_build_prompt(e)] + waiting))
+		_save_entry(e)
+		any = true
+	if any:
+		_refresh_list()
+		_pump_queue()
 
 
 # A record written by another than the console (an agent's report, [AgentTools]): listed at once, never sent on its own.
@@ -281,6 +355,13 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	var backend := _backend_of(entry)
 	entry.backend = backend
 	var run := _run_for(entry, prompt_path)
+	# Claude's input stays open as a pipe while it works, so what the person writes reaches it at once ([method _tell_run])
+	var fifo := "%s/%04d.in.fifo" % [base, int(entry.index)]
+	var live := LIVE and Backends.takes_more(backend) and OS.get_name() == "Linux"
+	if live:
+		_delete_file(fifo)
+		live = OS.execute("mkfifo", [fifo]) == 0
+	run["live"] = live
 	#The run's stdout is a stream of JSON events, one per line: _poll_progress tails it each frame for a
 	#live "what's it doing" line; _finish reads the whole thing once the process exits. The prompt reaches
 	#the CLI on stdin from a file, never argv or shell source (see AssistantBackends). Bound like every
@@ -290,8 +371,14 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	if wrote:
 		cli.append_array(_note_tools_for(entry, backend))
 	entry.pid = Subprocess.start_redirected(cli[0], cli.slice(1), {"cwd": _repo_root,
-		"stdin": prompt_path, "out": entry.out_path, "err": entry.err_path, "kept": true}, "assistant") \
+		"stdin": fifo if live else prompt_path, "out": entry.out_path, "err": entry.err_path, "kept": true}, "assistant") \
 		if wrote else -1
+	if live and int(entry.pid) >= 0:
+		# (opened both ways, a pipe's open never waits for its reader)
+		var pipe := FileAccess.open(fifo, FileAccess.READ_WRITE)
+		if pipe != null:
+			entry._pipe = pipe
+			_tell_run(entry, prompt)
 	if int(entry.pid) < 0:
 		#The launch failed outright. _process only calls _finish() on an actual pid, so without this the
 		#entry would sit at "running" and block the queue.
@@ -441,9 +528,31 @@ func _poll_progress(entry: Dictionary) -> void:
 				if sid != "":
 					entry.session_id = sid
 					_save_entry(entry)
+			if String((evt as Dictionary).get("type", "")) == "result":
+				# its answer: what the person sent while it worked was taken into the same turn, so its input ends and
+				# so does the run; what they write after waits for it to end
+				_close_pipe(entry)
 			var said := _log(entry).read(_backend_of(entry), evt)
 			if said:
 				_save_entry(entry)
+
+
+## Send [param text] into [param entry]'s run as a message of the person's, while it works: false where its input is not
+## open to them (a CLI that takes none, a run handed over from the app before).
+func _tell_run(entry: Dictionary, text: String) -> bool:
+	var pipe: FileAccess = entry.get("_pipe")
+	if pipe == null or String(entry.status) != "running":
+		return false
+	pipe.store_string(Backends.message_line(text))
+	pipe.flush()
+	return true
+
+
+func _close_pipe(entry: Dictionary) -> void:
+	var pipe: FileAccess = entry.get("_pipe")
+	entry._pipe = null
+	if pipe != null:
+		pipe.close()
 
 
 ## Dig a session id out of a captured output/error blob when the field was never saved (an interrupted run).
@@ -453,6 +562,8 @@ func _recover_session_id(text: String, backend: String = Backends.LEGACY) -> Str
 
 func _finish(entry: Dictionary) -> void:
 	_close_note_tools(entry)
+	_close_pipe(entry)
+	_delete_file("%s/%04d.in.fifo" % [ProjectSettings.globalize_path(_feedback_dir()), int(entry.index)])
 	var backend := _backend_of(entry)
 	_poll_progress(entry)
 	var out_text := _read_file(entry.out_path)
@@ -479,6 +590,10 @@ func _finish(entry: Dictionary) -> void:
 			if String(res.error) != "":
 				entry.error_text = "%s: %s - Resume to continue this session" \
 					% [Backends.label(backend), String(res.error)]
+		elif bool(entry.get("paused", false)):
+			# paused by its ⏸ before it said anything: nothing to continue, so its Resume begins it again, what was asked kept
+			entry.status = "interrupted"
+			entry.error_text = ""
 		else:
 			entry.status = "error"
 			entry.error_text = err_text if err_text != "" else \
@@ -490,6 +605,23 @@ func _finish(entry: Dictionary) -> void:
 	_save_entry(entry)
 	_refresh_list()
 	_running_count -= 1
+	if entry.status == "done":
+		entry.again = 0
+	elif entry.status == "interrupted" and not bool(entry.get("paused", false)) and int(entry.get("again", 0)) < AGAIN:
+		# stopped by anything but its ⏸: picked up again at once, a few times in a row at most
+		entry.again = int(entry.get("again", 0)) + 1
+		entry.cut = true
+		_resume_cut.call_deferred()
+	var waiting: Array = entry.get("waiting", [])
+	if not waiting.is_empty() and not bool(entry.get("cut", false)):
+		entry.waiting = []
+		var said := "\n\n".join(PackedStringArray(waiting))
+		if entry.status == "done":
+			_follow_up(entry, said)
+		else:
+			entry.draft_resume = said
+			_save_entry(entry)
+			_refresh_list()
 	_pump_queue()
 	#If this run edited ghost's own code, arrange a restart, held by reload_when_idle until other running
 	#agents return. Routed through _reload_requested so it also defers to an in-flight export.
@@ -597,10 +729,19 @@ func _save_entry(entry: Dictionary) -> void:
 		"cost_usd": entry.cost_usd, "error_text": entry.get("error_text", ""),
 		"backend": entry.get("backend", ""), "usage": entry.get("usage", ""),
 		"model": entry.get("model", ""), "effort": entry.get("effort", ""), "from": entry.get("from", ""),
+		"last_ask": entry.get("last_ask", entry.query), "waiting": entry.get("waiting", []),
+		"paused": entry.get("paused", false),
 		"log": _log(entry).told(),
 		"tally": _log(entry).tally.told(),
 	}
 	Files.write_text(path, JSON.stringify(data, "\t"))
+
+
+## Whether the conversation kept in [param path] was last touched over [constant AGE_OUT] ago: it is left out of the list,
+## its files kept.
+static func _aged_out(path: String) -> bool:
+	var at := FileAccess.get_modified_time(path)
+	return at > 0 and Time.get_unix_time_from_system() - at > AGE_OUT
 
 
 ## Conversations from a prior run of the app, rebuilt from the persisted summaries (see _save_entry). A
@@ -623,6 +764,9 @@ func _load_existing() -> void:
 		if not (data is Dictionary):
 			continue
 		var idx := int((data as Dictionary).get("index", 0))
+		if _aged_out("%s/%s" % [_feedback_dir(), fn]):
+			has_record[idx] = true
+			continue
 		var status := str((data as Dictionary).get("status", "error"))
 		var error_text := str((data as Dictionary).get("error_text", ""))
 		var sid := str((data as Dictionary).get("session_id", ""))
@@ -634,13 +778,18 @@ func _load_existing() -> void:
 			sid = _recover_session_id(error_text, backend) # older logs stashed the init event in error_text
 		#A run that was mid-flight when the editor closed (or errored without a clean result) is resumable if
 		#its session id is known: continue it via --resume. Only an unidentifiable run is a dead "error".
+		var paused := bool((data as Dictionary).get("paused", false))
+		var cut := status == "interrupted" and not paused and sid != ""
 		if status == "running" or status == "queued" or (status == "error" and sid != ""):
 			if sid != "":
+				cut = not paused
 				status = "interrupted"
 				error_text = "did not finish before the editor closed - Resume to continue this session"
-			else:
-				status = "error"
-				error_text = "interrupted - the editor closed before this run could be identified"
+			elif status != "error":
+				# cut off before it said anything: begun again from what it was asked, unless its ⏸ holds it
+				status = "interrupted"
+				cut = not paused
+				error_text = ""
 		loaded.append({
 			"index": idx, "query": str((data as Dictionary).get("query", "")), "stem": "%s/%04d" % [_feedback_dir(), idx],
 			"status": status, "session_id": sid,
@@ -649,6 +798,8 @@ func _load_existing() -> void:
 			"pid": - 1, "out_path": "", "err_path": "", "error_text": error_text, "expanded": false,
 			"pending_prompt": "", "backend": backend, "usage": str((data as Dictionary).get("usage", "")),
 			"model": str((data as Dictionary).get("model", "")), "effort": str((data as Dictionary).get("effort", "")),
+			"last_ask": str((data as Dictionary).get("last_ask", (data as Dictionary).get("query", ""))),
+			"waiting": (data as Dictionary).get("waiting", []) as Array, "cut": cut, "paused": paused,
 			"from": str((data as Dictionary).get("from", "")), "log": AgentLog.of((data as Dictionary).get("log")),
 		})
 		(loaded[-1]["log"] as AgentLog).tally = AgentTally.of((data as Dictionary).get("tally"))
@@ -663,7 +814,7 @@ func _load_existing() -> void:
 		if not stem_name.is_valid_int():
 			continue
 		var idx := int(stem_name)
-		if has_record.has(idx):
+		if has_record.has(idx) or _aged_out("%s/%s" % [_feedback_dir(), fn]):
 			continue
 		var fa := FileAccess.open("%s/%s" % [_feedback_dir(), fn], FileAccess.READ)
 		if fa == null:
@@ -759,8 +910,14 @@ func _build_ui() -> void:
 	#Closed by default: the toggle in the bottom-right corner is the whole UI until clicked; the panel
 	#exists on screen only while expanded.
 	_toggle_btn = Button.new()
-	_toggle_btn.text = HEAD
+	_toggle_btn.icon = Icons.texture("made", MARK_PX)
+	_toggle_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toggle_btn.tooltip_text = "Making and agents"
+	_mark = Spinner.new(MARK_PX)
+	_mark.visible = false
+	_toggle_btn.add_child(_mark)
+	_toggle_btn.resized.connect(func() -> void: _mark.position = StatusLights.mark_at(_toggle_btn.size, _mark.size))
+	_lights = StatusLights.on(_toggle_btn)
 	_toggle_btn.focus_mode = Control.FOCUS_NONE
 	_toggle_btn.custom_minimum_size = Vector2(_TOGGLE_SIZE, _TOGGLE_SIZE)
 	_toggle_btn.pressed.connect(func() -> void:
@@ -804,6 +961,8 @@ func _build_ui() -> void:
 		if not _staying:
 			_from_end = maxf(bar.max_value - bar.page - v, 0.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# (its bar's room is always kept, so nothing in the list moves sideways as the bar comes and goes)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	inside.add_child(scroll)
 	var frames := ScrollFrames.new(scroll)
@@ -935,10 +1094,21 @@ func _tell_head() -> void:
 	if said == _told:
 		return
 	_told = said
-	_toggle_btn.text = HEAD + (" %d" % at if at > 0 else "")
-	_toggle_btn.add_theme_color_override("font_color", HEAD_COLORS.get(key, Color.WHITE))
+	_show_mark(key)
+	var lit: Array[Color] = p.call(&"lit") if p != null else ([] as Array[Color])
+	if at > 0 and not lit.has(OpenPipeline.RUNNING):
+		lit.append(OpenPipeline.RUNNING)
+	_lights.show_colors(lit)
 	_toggle_btn.tooltip_text = "Making and agents" + ("\n" + now.said() if now != null else "") \
 		+ ("\n%d at work" % at if at > 0 else "")
+
+
+# The corner button's mark: the Pipeline's own symbol for where the making stands, white; the lights say how.
+func _show_mark(key: String) -> void:
+	var busy := key == "active" or key == "stopping"
+	_mark.visible = busy
+	_mark.turning = key == "active"
+	_toggle_btn.icon = null if busy else Icons.texture(String(MARKS.get(key, "made")), MARK_PX)
 
 
 # The open note's Pipeline button at the panel's foot, once each note.
@@ -983,6 +1153,19 @@ const _GLIDES := 14.0
 
 ## Brings [param part], just opened in the list, into view whole, or its foot where it is taller than the panel: as what it opens
 ## to is laid out, the panel grows for it or the list goes to it. A wheel or a drag meanwhile is the person's, and ends it.
+## Keep [param entry]'s title where it stood on the screen, at [param y], as what opens or closes round it settles: what
+## opens grows above it, and the list scrolls so the title is not moved.
+func _hold_title(entry: Dictionary, y: float) -> void:
+	for i: int in 6:
+		await get_tree().process_frame
+		var t: Variant = entry.get("_head")
+		if not is_instance_valid(t) or not (t as Control).is_visible_in_tree():
+			return
+		_resize_panel()
+		var bar := _scroll.get_v_scroll_bar()
+		bar.value += (t as Control).global_position.y - y
+
+
 func _bring_in(part: Control) -> void:
 	var t := 0.0
 	var last := -1.0
@@ -1047,6 +1230,17 @@ func _build_row(entry: Dictionary) -> Control:
 	var row := PanelContainer.new()
 	var col := Controls.column(4)
 	row.add_child(col)
+	# every row in the same frame, open or closed, so a title stays where it is: open, its edge is lit, and thinks while its
+	# agent works
+	var open := bool(entry.expanded)
+	var st := Controls.box(Color(1, 1, 1, 0.03), 8, Color(1, 1, 1, 0.18 if open else 0.0), 1)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 6
+	st.content_margin_bottom = 6
+	row.add_theme_stylebox_override("panel", st)
+	if open and String(entry.status) == "running":
+		row.add_child(ThinkingEdge.new())
 
 	var head := HBoxContainer.new()
 	col.add_child(head)
@@ -1054,12 +1248,10 @@ func _build_row(entry: Dictionary) -> Control:
 	var toggle := Button.new()
 	toggle.flat = true
 	toggle.focus_mode = Control.FOCUS_NONE
-	# (the ✕ at the end of the title's line, on the side the panel reads to: the color says how it stands)
-	var del := Controls.button("✕", "Delete this feedback + conversation", func() -> void: _delete_entry(entry))
-	del.custom_minimum_size = Vector2(28, 0) # guaranteed footprint regardless of the toggle's width
-	head.add_child(del)
+	# (the title, then its status mark on the side the panel reads to)
 	toggle.text = _title(entry)
 	entry._title = toggle
+	entry._head = head
 	toggle.tooltip_text = _title_tip(entry)
 	# (white: how it stands is said by its status line, open)
 	toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1070,32 +1262,62 @@ func _build_row(entry: Dictionary) -> Control:
 	toggle.pressed.connect(func() -> void:
 		# (one at a time: the list is a list, and one of it is read)
 		var on := not bool(entry.expanded)
+		var was := head.global_position.y
 		for e: Dictionary in _entries:
 			e.expanded = false
 		entry.expanded = on
 		_refresh_list()
-		if entry.expanded:
-			_bring_in(entry["_row"]))
+		_hold_title(entry, was))
 	head.add_child(toggle)
 	if String(entry.status) == "running":
 		var halt := Controls.button("⏸", "Interrupt: halt this run now, so you can add context and resume it",
 			func() -> void: _interrupt_entry(entry))
 		head.add_child(halt)
-		head.move_child(halt, 1)
+		head.move_child(halt, 0)
 	elif String(entry.status) != "queued":
 		# (where a running row's ⏸ stands: ✓ finished, ⚠ stopped before it finished)
 		var done := String(entry.status) == "done"
-		var waits := String(needs_of(String(entry.get("response", "")))[1]) if done else ""
-		var mark := Controls.label("?" if not waits.is_empty() else "✓" if done else "⚠", 16)
-		mark.add_theme_color_override("font_color", NEEDS_COLOR if not waits.is_empty()
+		var asked := asked_of(String(entry.get("response", ""))) if done else {}
+		var waits := String(asked.get("ask", ""))
+		var kind: Dictionary = ASKS.get(String(asked.get("kind", "")), {})
+		var mark := Controls.label(String(kind["mark"]) if not waits.is_empty() else "✓" if done else "⚠", 16)
+		mark.add_theme_color_override("font_color", kind["color"] if not waits.is_empty()
 			else _title_color("done" if done else "interrupted"))
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.custom_minimum_size.x = 28
-		mark.tooltip_text = ("Finished, and needs you: " + waits) if not waits.is_empty() \
+		mark.tooltip_text = ("%s: %s" % [kind["label"], waits]) if not waits.is_empty() \
 			else "Finished" if done else "Stopped before it finished"
 		mark.mouse_filter = Control.MOUSE_FILTER_PASS
 		head.add_child(mark)
-		head.move_child(mark, 1)
+		head.move_child(mark, 0)
+
+	# the chat's toggle, last on the line: the box to write in shows only while it is on
+	var chat := Icons.button("chat", 16, "Write to this conversation")
+	chat.toggle_mode = true
+	chat.button_pressed = bool(entry.get("chatting", false))
+	chat.modulate = Color.WHITE if chat.button_pressed else Color(1, 1, 1, 0.55)
+	chat.toggled.connect(func(on: bool) -> void:
+		var was := head.global_position.y
+		entry.chatting = on
+		if on:
+			for e: Dictionary in _entries:
+				e.expanded = e == entry
+		_refresh_list()
+		_hold_title(entry, was))
+	head.add_child(chat)
+	head.move_child(chat, 0)
+	if chat.button_pressed:
+		# chatting, the box to write in stands where the title was, on the same line
+		var at := toggle.get_index()
+		var busy := String(entry.status) in ["running", "queued"]
+		var hint := ("Tell it now, as it works" if entry.get("_pipe") != null else "Add to this, sent when the run ends") \
+			if busy else ""
+		var box := _answer_line(entry, "", hint,
+			(func(t: String) -> void: _wait_to_send(entry, t)) if busy else Callable())
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(box)
+		head.move_child(box, at)
+		toggle.visible = false
 
 	entry._view = null
 	if entry.expanded:
@@ -1150,18 +1372,17 @@ func _build_body(entry: Dictionary) -> Control:
 		"queued":
 			_add_log(body, entry)
 			body.add_child(_dim_label("queued - waiting for the current run to finish"))
+			_add_waiting(body, entry)
 		"interrupted":
 			_add_log(body, entry)
 			body.add_child(_dim_label(String(entry.error_text)))
 			body.add_child(_build_resume_row(entry))
 		"running":
 			_add_log(body, entry)
+			_add_waiting(body, entry)
 		"done":
-			var read := needs_of(String(entry.response))
-			if not String(read[1]).is_empty():
-				body.add_child(_needs_box(String(read[1])))
-			var resp := _reply_box(String(read[0]))
-			body.add_child(resp)
+			var asked := asked_of(String(entry.response))
+			var resp := _thread(body, entry, String(asked["words"]))
 			#Claude reports dollars; Codex reports tokens and no price. An entry saved before `usage` existed
 			#still has its dollar figure.
 			var usage := String(entry.get("usage", ""))
@@ -1172,7 +1393,8 @@ func _build_body(entry: Dictionary) -> Control:
 				if not String(entry.get(k, "")).is_empty():
 					ran.append(String(entry[k]))
 			resp.tooltip_text = "%s · %s" % [", ".join(ran), usage]
-			body.add_child(_build_followup_row(entry))
+			if not String(asked["ask"]).is_empty():
+				body.add_child(_ask_card(entry, asked))
 		_:
 			var err := FoldedWords.new(String(entry.error_text), 8)
 			err.add_theme_color_override("font_color", Color(1.0, 0.6, 0.55, 0.9))
@@ -1181,15 +1403,112 @@ func _build_body(entry: Dictionary) -> Control:
 	return body
 
 
-## [param response] read for what it waits on: `[words, needs]` - its words without a last line `NEEDS YOU: ...`, and that
-## line's ask ("" where it waits on nobody; rules/agents/assistant.md asks for it).
-static func needs_of(response: String) -> Array:
+## [param response] read for what it waits on: `{words, ask, kind, options}` - its words without its last `NEEDS YOU`
+## line and the answers under it, that line's ask ("" where it waits on nobody), its kind (a key of [constant ASKS]) and
+## the answers it offers (rules/agents/assistant.md asks for them).
+static func asked_of(response: String) -> Dictionary:
 	var lines := response.strip_edges().split("\n")
-	var last := lines[lines.size() - 1].strip_edges() if not lines.is_empty() else ""
-	if not last.to_upper().begins_with(NEEDS):
-		return [response.strip_edges(), ""]
-	lines.remove_at(lines.size() - 1)
-	return ["\n".join(lines).strip_edges(), last.substr(NEEDS.length()).strip_edges()]
+	var out := {"words": response.strip_edges(), "ask": "", "kind": "", "options": PackedStringArray(),
+		"pictures": PackedStringArray()}
+	var at := lines.size() - 1
+	while at >= 0 and not _bare(lines[at]).to_upper().begins_with(NEEDS):
+		at -= 1
+	if at < 0:
+		return out
+	var options := PackedStringArray()
+	for k: int in range(at + 1, lines.size()):
+		var o := _option_of(lines[k])
+		if not o.is_empty():
+			options.append(o)
+		elif not lines[k].strip_edges().is_empty():
+			return out     # words after the ask that are no answer: the ask was not its last
+	var rest := _bare(lines[at]).substr(NEEDS.length()).strip_edges()
+	var kind := "decide"
+	if rest.begins_with("("):
+		var close := rest.find(")")
+		if close > 0:
+			var said := rest.substr(1, close - 1).strip_edges().to_lower()
+			kind = said if ASKS.has(said) else kind
+			rest = rest.substr(close + 1).strip_edges()
+	if not rest.begins_with(":"):
+		return out
+	rest = rest.substr(1).strip_edges()
+	# answers written on the ask's own line: "Which? A) this B) that"
+	var inline := _INLINE.search_all(rest)
+	if options.is_empty() and inline.size() >= 2 and inline[0].get_string(1) == "A":
+		for n: int in inline.size():
+			var from := inline[n].get_end()
+			var to := inline[n + 1].get_start() if n + 1 < inline.size() else rest.length()
+			options.append(rest.substr(from, to - from).strip_edges().trim_suffix(",").trim_suffix(";").strip_edges())
+		rest = rest.left(inline[0].get_start()).strip_edges()
+	var said := PackedStringArray()
+	var pictures := PackedStringArray()
+	for line: String in lines.slice(0, at):
+		var b := _bare(line)
+		if b.to_upper().begins_with(PICTURE):
+			pictures.append(b.substr(PICTURE.length()).strip_edges().trim_prefix("`").trim_suffix("`"))
+		else:
+			said.append(line)
+	out.words = "\n".join(said).strip_edges()
+	out.pictures = pictures
+	out.ask = rest
+	out.kind = kind
+	out.options = options
+	return out
+
+
+## Where an answer begins on a line: its letter, then ")", "." or ":".
+static var _INLINE := RegEx.create_from_string("(?:^|\\s)\\**([A-F])\\**[).:]\\**\\s")
+
+
+# [param line] without the list mark and bold a writer may put round it.
+static func _bare(line: String) -> String:
+	var l := line.strip_edges().trim_prefix("- ").trim_prefix("* ").strip_edges()
+	return l.replace("**", "").strip_edges()
+
+
+# The answer a line `A) ...` (or `A.`, `- A:`, `**A)**`) offers, "" for a line that offers none.
+static func _option_of(line: String) -> String:
+	var l := _bare(line)
+	if l.length() < 3 or not (l[1] == ")" or l[1] == "." or l[1] == ":") or not "ABCDEF".contains(l[0]):
+		return ""
+	return l.substr(2).strip_edges()
+
+
+## The choices an answer lays out as its last numbered list (`1. ...`, `2) ...`), two to five of them, each by its bold
+## name where it has one, else its first sentence: what an answer that offers no `A)` lines may be answered from.
+static func numbered_of(words: String) -> PackedStringArray:
+	var runs: Array[PackedStringArray] = [PackedStringArray()]
+	for line: String in words.split("\n"):
+		var l := line.strip_edges()
+		if l.length() > 2 and l[0].is_valid_int() and (l[1] == "." or l[1] == ")"):
+			runs[-1].append(l.substr(2).strip_edges())
+		elif l.is_empty() or line.begins_with(" ") or line.begins_with("\t") or l.begins_with("-"):
+			continue
+		elif not runs[-1].is_empty():
+			runs.append(PackedStringArray())
+	var out := PackedStringArray()
+	for r: PackedStringArray in runs:
+		if r.size() >= 2 and r.size() <= 5:
+			out = r
+	var named := PackedStringArray()
+	for o: String in out:
+		var b := o.find("**")
+		var e := o.find("**", b + 2) if b == 0 else -1
+		var n := o.substr(2, e - 2) if e > 2 else o.get_slice(". ", 0)
+		named.append(n.strip_edges().trim_suffix(".").trim_suffix(":").left(90))
+	return named
+
+
+# What the person has written while the run works, as their bubbles, and the box to write more in.
+func _add_waiting(body: Control, entry: Dictionary) -> void:
+	for w: Variant in entry.get("waiting", []):
+		body.add_child(_bubble(String(w), true))
+	if not (entry.get("waiting", []) as Array).is_empty():
+		var l := _dim_label("sent the moment this run ends")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.add_theme_font_size_override("font_size", 12)
+		body.add_child(l)
 
 
 func _dim_label(text: String) -> Label:
@@ -1215,83 +1534,312 @@ func _build_send_row(entry: Dictionary) -> Control:
 	return send
 
 
-## What a finished run waits on the person for, framed in its color above its answer.
-func _needs_box(ask: String) -> Control:
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", Controls.box(Color(NEEDS_COLOR, 0.12), 4, Color(NEEDS_COLOR, 0.8), 1))
-	var l := Controls.label("Needs you: " + ask)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	l.add_theme_color_override("font_color", NEEDS_COLOR)
-	box.add_child(l)
-	return box
+## A finished conversation as a thread read upward from its newest: what the person said on the right, what the agent
+## said on the left, what it did between in a dim line, and its answer, a bubble a paragraph. Only the last
+## [constant THREAD_SHOWN] show at first; "earlier" fans the rest out above them. The last bubble is returned.
+func _thread(body: Control, entry: Dictionary, answer: String) -> Control:
+	var items: Array = []   # each [who, words]: "you", "agent" or "did"
+	var did := PackedStringArray()
+	var said := answer.strip_edges()
+	for st: AgentLog.Step in _log(entry).steps:
+		if st.kind != AgentLog.SAID:
+			did.append(st.words())
+			continue
+		if not did.is_empty():
+			items.append(["did", ", ".join(did.slice(0, 3)) + (" and %d more" % (did.size() - 3) if did.size() > 3 else "")])
+			did.clear()
+		var w := st.text.strip_edges()
+		if st.who != AgentLog.YOU and not said.is_empty() and (said.begins_with(w.left(60)) or w.begins_with(said.left(60))):
+			continue
+		items.append(["you" if st.who == AgentLog.YOU else "agent", w])
+	if not did.is_empty():
+		items.append(["did", ", ".join(did.slice(0, 3)) + (" and %d more" % (did.size() - 3) if did.size() > 3 else "")])
+	if items.is_empty() or String(items[0][0]) != "you":
+		items.push_front(["you", String(entry.query)])
+	for part: String in said.split("\n\n", false):
+		items.append(["agent", part.strip_edges()])
+	var hidden := maxi(items.size() - THREAD_SHOWN, 0)
+	if hidden > 0 and not bool(entry.get("_thread_all", false)):
+		var more := Controls.button("▲  earlier (%d)" % hidden, "What was said and done before these",
+			func() -> void:
+				entry._thread_all = true
+				_refresh_list())
+		more.flat = true
+		more.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		body.add_child(more)
+		items = items.slice(hidden)
+	var last: Control = null
+	for it: Array in items:
+		if String(it[0]) == "did":
+			var l := _dim_label(String(it[1]))
+			l.add_theme_font_size_override("font_size", 12)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			body.add_child(l)
+		else:
+			last = _bubble(String(it[1]), String(it[0]) == "you")
+			body.add_child(last)
+	return last if last != null else body
 
 
-## A run's answer as a page: its Markdown drawn, left to right, in a box of its own inside the entry.
-func _reply_box(words: String) -> Control:
+## Words as a bubble, theirs ([param theirs]) on the right and the agent's on the left ([method _bubble_of]): a part that
+## opens with its own name in bold ("**What I checked:**") is titled by it.
+func _bubble(words: String, theirs: bool) -> Control:
+	var col := Controls.column(4)
+	var w := words.strip_edges()
+	if w.begins_with("**"):
+		var e := w.find("**", 2)
+		var first := w.get_slice("\n", 0)
+		if e > 2 and e + 2 >= first.length() - 1:
+			col.add_child(_bubble_title(w.substr(2, e - 2).strip_edges().trim_suffix(":"), theirs))
+			w = w.substr(first.length()).strip_edges()
+	if not w.is_empty():
+		var l := RichTextLabel.new()
+		l.bbcode_enabled = true
+		l.fit_content = true
+		l.scroll_active = false
+		l.selection_enabled = true
+		l.context_menu_enabled = true
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("normal_font_size", 14)
+		l.add_theme_font_size_override("bold_font_size", 14)
+		l.add_theme_font_size_override("mono_font_size", 13)
+		l.text = TextRefine.markdown(w)
+		col.add_child(l)
+	return _bubble_of(col, theirs)
+
+
+## A bubble's title, in its side's color.
+func _bubble_title(text: String, theirs: bool, color := Color.TRANSPARENT) -> Label:
+	var t := Controls.label(text, 12)
+	t.add_theme_color_override("font_color", color if color.a > 0.0 else (ASKED_HUE if theirs else SAID_HUE).lightened(0.25))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return t
+
+
+## [param content] in a bubble of tinted glass, theirs on the right and the agent's on the left, at most
+## [constant BUBBLE_SHARE] of the width.
+func _bubble_of(content: Control, theirs: bool) -> Control:
+	var row := HBoxContainer.new()
+	row.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	var hue := ASKED_HUE if theirs else SAID_HUE
 	var box := PanelContainer.new()
-	var st := Controls.box(Color(0.0, 0.0, 0.0, 0.22), 4)
-	st.set_content_margin_all(8)
+	var st := Controls.box(Color(hue, GLASS), 12, Color(hue, GLASS_EDGE), 1)
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 9
+	st.content_margin_bottom = 9
 	box.add_theme_stylebox_override("panel", st)
-	var l := RichTextLabel.new()
-	l.bbcode_enabled = true
-	l.fit_content = true
-	l.scroll_active = false
-	l.selection_enabled = true
-	l.context_menu_enabled = true
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# (a page reads from its left whichever side the panel stands on)
-	l.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	l.add_theme_font_size_override("normal_font_size", 14)
-	l.add_theme_font_size_override("bold_font_size", 14)
-	l.add_theme_font_size_override("mono_font_size", 13)
-	l.text = TextRefine.markdown(words)
-	box.add_child(l)
-	return box
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_stretch_ratio = BUBBLE_SHARE
+	box.add_child(content)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.size_flags_stretch_ratio = 1.0 - BUBBLE_SHARE
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if theirs:
+		row.add_child(gap)
+		row.add_child(box)
+	else:
+		row.add_child(box)
+		row.add_child(gap)
+	return row
 
 
-## A completed conversation stays resumable: the follow-up is sent via --resume against entry.session_id
-## (see _dispatch).
-func _build_followup_row(entry: Dictionary) -> Control:
-	var row := Controls.column(4)
-	var edit := GrowingText.new(2, 10)
-	edit.placeholder_text = "Answer, or ask for more..."
-	edit.tooltip_text = "Shift+Enter sends; Enter starts a new line."
+## What a finished run waits on the person for, in its kind's color: its ask, an answer to press for each it offers, and
+## a line of its own to write any other in ([method _answer_line]).
+func _ask_card(entry: Dictionary, asked: Dictionary) -> Control:
+	var kind: Dictionary = ASKS[String(asked["kind"])]
+	var color: Color = kind["color"]
+	var col := Controls.column(6)
+	col.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	col.add_child(_bubble_title(String(kind["label"]), false, color))
+	var options: PackedStringArray = asked["options"]
+	var numbered := options.is_empty()
+	if numbered:
+		options = numbered_of(String(asked["words"]))
+	# (an ask that names its choices itself, where they are read off a numbered list, would say them twice)
+	var ask := Controls.label("" if numbered and not options.is_empty() else String(asked["ask"]))
+	ask.visible = not ask.text.is_empty()
+	ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(ask)
+	for path: String in asked.get("pictures", PackedStringArray()):
+		var shown := _picture(path)
+		if shown != null:
+			col.add_child(shown)
+	var letters := "ABCDEF"
+	var live := _missing_cli(entry).is_empty()
+	for i: int in options.size():
+		var said := "%s) %s" % [letters[i], options[i]]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var go := func() -> void: _follow_up(entry, said)
+		var letter := _letter(letters[i], go)
+		letter.disabled = not live
+		row.add_child(letter)
+		var pick := Button.new()
+		pick.text = options[i]
+		pick.flat = true
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pick.focus_mode = Control.FOCUS_NONE
+		pick.disabled = not live
+		pick.pressed.connect(go)
+		row.add_child(pick)
+		col.add_child(row)
+	col.add_child(_answer_line(entry, letters[options.size()] if not options.is_empty() else ""))
+	return _bubble_of(col, false)
+
+
+## The picture at [param path] (absolute, or in this tree) as a button [constant PICTURE_H] tall that opens it whole; null
+## where there is none to read.
+func _picture(path: String) -> Control:
+	var full := path if path.is_absolute_path() else _repo_root.path_join(path)
+	if not _pictures.has(full):
+		# (read once: the list is built again at every change of any run)
+		var img := Image.load_from_file(full) if FileAccess.file_exists(full) else null
+		if img != null and not img.is_empty() and img.get_height() > PICTURE_H * 2:
+			img.resize(maxi(1, img.get_width() * PICTURE_H * 2 / img.get_height()), PICTURE_H * 2)
+		_pictures[full] = ImageTexture.create_from_image(img) if img != null and not img.is_empty() else null
+	if _pictures[full] == null:
+		return _dim_label("(the picture it took is gone: %s)" % path)
+	var b := TextureButton.new()
+	b.texture_normal = _pictures[full]
+	b.ignore_texture_size = true
+	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	b.custom_minimum_size = Vector2(0, PICTURE_H)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.tooltip_text = "Open the picture whole"
+	b.pressed.connect(func() -> void: OS.shell_open(full))
+	return b
+
+
+## A box to write in, as tall as what is written, ruled under, with [param lead] before it ("C)") or none: Shift+Enter or
+## its ➤ sends what is written to [param send] (default: on in [param entry]'s conversation, [method _follow_up]).
+func _answer_line(entry: Dictionary, lead: String, hint := "", send := Callable()) -> Control:
+	var row := HBoxContainer.new()
+	row.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	row.add_theme_constant_override("separation", 8)
+	var edit := GrowingText.new(1, 10)
+	edit.placeholder_text = hint if not hint.is_empty() else "your own answer" if not lead.is_empty() else "Ask for more"
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	edit.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	# (no border of its own: its edge is the gradient that rolls as it is written in)
+	var flat := StyleBoxFlat.new()
+	flat.bg_color = Color(1, 1, 1, 0.03)
+	flat.set_corner_radius_all(int(ThinkingEdge.RADIUS))
+	flat.content_margin_left = 12
+	flat.content_margin_right = 12
+	flat.content_margin_top = 10
+	flat.content_margin_bottom = 10
+	edit.add_theme_stylebox_override("normal", flat)
+	var focus := flat.duplicate() as StyleBoxFlat
+	focus.bg_color = Color(1, 1, 1, 0.06)
+	edit.add_theme_stylebox_override("focus", focus)
+	var edge := ThinkingEdge.new(true)
+	edit.add_child(edge)
+	var missing := _missing_cli(entry)
+	edit.editable = missing.is_empty()
+	edit.tooltip_text = (missing + " - an answer continues that CLI's own session") if not missing.is_empty() \
+		else "Enter starts a new line; Shift+Enter or ➤ sends."
 	#_refresh_list() rebuilds every row when any entry's status changes; the draft is stashed on the entry
 	#so that rebuild does not wipe what someone is typing.
 	edit.text = String(entry.get("draft_followup", ""))
-	edit.text_changed.connect(func() -> void: entry.draft_followup = edit.text)
-	row.add_child(edit)
-	var send := Controls.button("Send")
-	send.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var missing := _missing_cli(entry)
-	send.disabled = not missing.is_empty()
-	if not missing.is_empty():
-		send.tooltip_text = missing + " - a follow-up continues that CLI's own session"
-	#The same queue as a fresh submission (enqueue/_pump_queue), which starts it at once.
-	send.pressed.connect(func() -> void:
-		var text := edit.text.strip_edges()
-		if text.is_empty():
+	edit.text_changed.connect(func() -> void:
+		entry.draft_followup = edit.text
+		edge.push())
+	var go := func() -> void:
+		var t := edit.text.strip_edges()
+		if not edit.editable or t.is_empty():
 			return
-		entry.status = "queued"
-		entry.response = ""
-		entry.pending_prompt = text
+		t = ((lead + ") ") if not lead.is_empty() else "") + t
+		if send.is_valid():
+			entry.draft_followup = ""
+			send.call(t)
+		else:
+			_follow_up(entry, t)
+	edit.sent.connect(go)
+	if not lead.is_empty():
+		var letter := _letter(lead, go)
+		letter.disabled = not edit.editable
+		letter.tooltip_text = "Send your own answer (Shift+Enter)"
+		row.add_child(letter)
+	row.add_child(edit)
+	if lead.is_empty():
+		var b := Controls.button("➤", "Send (Shift+Enter)", go)
+		b.flat = true
+		b.disabled = not edit.editable
+		b.size_flags_vertical = Control.SIZE_SHRINK_END
+		row.add_child(b)
+	# (set in from the conversation's sides, and from what is above it)
+	var inset := MarginContainer.new()
+	for side: String in ["left", "right"]:
+		inset.add_theme_constant_override("margin_" + side, 6)
+	inset.add_theme_constant_override("margin_top", 4)
+	inset.add_child(row)
+	return inset
+
+
+## A choice's letter as a button of its own, square, that does [param act].
+func _letter(letter: String, act: Callable) -> Button:
+	var b := Controls.button(letter, "", act)
+	b.custom_minimum_size = Vector2(34, 34)
+	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_stylebox_override("normal", Controls.box(Color(1, 1, 1, 0.08), 6, Color(1, 1, 1, 0.3), 1))
+	b.add_theme_stylebox_override("hover", Controls.box(Color(1, 1, 1, 0.18), 6, Color(1, 1, 1, 0.6), 1))
+	b.add_theme_stylebox_override("pressed", Controls.box(Color(1, 1, 1, 0.28), 6, Color.WHITE, 1))
+	b.add_theme_stylebox_override("disabled", Controls.box(Color(1, 1, 1, 0.03), 6, Color(1, 1, 1, 0.12), 1))
+	return b
+
+
+## What the person wrote while [param entry]'s run was at work: kept, shown as theirs, and sent on in its conversation the
+## moment the run ends ([method _finish]).
+func _wait_to_send(entry: Dictionary, text: String) -> void:
+	if _tell_run(entry, text):
 		_log(entry).ask(text)
 		entry.draft_followup = ""
-		_entries.erase(entry)
-		_entries.push_front(entry)
+		entry.chatting = false
 		_save_entry(entry)
 		_refresh_list()
-		_pump_queue())
-	#emitting `pressed` by hand bypasses `disabled`, so Shift+Enter asks it too
-	edit.sent.connect(func() -> void:
-		if not send.disabled:
-			send.pressed.emit())
-	row.add_child(send)
-	return row
+		return
+	var waiting: Array = entry.get("waiting", [])
+	waiting.append(text)
+	entry.waiting = waiting
+	entry.chatting = false
+	_save_entry(entry)
+	_refresh_list()
+
+
+## A completed conversation stays resumable: a line to ask for more, sent via --resume against entry.session_id
+## (see _dispatch).
+func _build_followup_row(entry: Dictionary) -> Control:
+	return _answer_line(entry, "")
+
+
+## Send [param text] on in [param entry]'s conversation: the same queue as a fresh submission (enqueue/_pump_queue),
+## which starts it at once.
+func _follow_up(entry: Dictionary, text: String) -> void:
+	if text.is_empty() or not _missing_cli(entry).is_empty():
+		return
+	entry.status = "queued"
+	entry.response = ""
+	entry.pending_prompt = Rules.say("agents/assistant.follow", {"text": text})
+	# (one with no session yet, paused before it said anything, is begun again with this after what it was asked)
+	if String(entry.session_id).is_empty():
+		entry.pending_prompt = _build_prompt(entry) + "\n\n" + entry.pending_prompt
+	entry.last_ask = text
+	entry.chatting = false
+	entry.paused = false
+	_log(entry).ask(text)
+	entry.draft_followup = ""
+	_entries.erase(entry)
+	_entries.push_front(entry)
+	_save_entry(entry)
+	_refresh_list()
+	_pump_queue()
 
 
 ## Halts a live run without discarding it (unlike _delete_entry, which also wipes the feedback record).
@@ -1300,6 +1848,7 @@ func _build_followup_row(entry: Dictionary) -> Control:
 func _interrupt_entry(entry: Dictionary) -> void:
 	if entry.status != "running" or int(entry.pid) < 0:
 		return
+	entry.paused = true
 	Subprocess.stop(int(entry.pid))
 
 
@@ -1321,18 +1870,24 @@ func _build_resume_row(entry: Dictionary) -> Control:
 	var resume := Button.new()
 	resume.text = "↻  Resume"
 	resume.focus_mode = Control.FOCUS_NONE
-	resume.tooltip_text = "Continue the same %s session (%s) where it left off" \
-		% [Backends.label(_backend_of(entry)), String(entry.session_id)]
+	resume.tooltip_text = ("Continue the same %s session (%s) where it left off" \
+		% [Backends.label(_backend_of(entry)), String(entry.session_id)]) if not String(entry.session_id).is_empty() \
+		else "Begin it again: it was paused before it said anything"
 	var missing := _missing_cli(entry)
 	resume.disabled = not missing.is_empty()
 	if not missing.is_empty():
 		resume.tooltip_text = missing + " - a resume continues that CLI's own session"
 	var do_resume := func() -> void:
 		var prompt := Rules.say("agents/assistant.resume", {"extra": edit.text.strip_edges()})
+		# (one paused before it began has no session to continue: it is begun again, with what was added after its ask)
+		if String(entry.session_id).is_empty():
+			prompt = _build_prompt(entry) + ("\n\n" + edit.text.strip_edges() if not edit.text.strip_edges().is_empty() else "")
 		entry.status = "queued"
 		entry.response = ""
 		entry.error_text = ""
 		entry.pending_prompt = prompt
+		entry.paused = false
+		entry.again = 0
 		_log(entry).ask(edit.text)
 		entry.draft_resume = ""
 		_entries.erase(entry)
@@ -1375,7 +1930,7 @@ func _set_expanded(on: bool) -> void:
 
 const ASSIST_TIP := "Feedback left with ` gets handed to the assistant, one-shot, the moment you submit it."
 const INSTALL_HINT := ("Install one or several of them, then press rescan in the Setup panel "
-	+ "(⚙). Click an agent's row there for the command that installs it.")
+	+ "(the wrench). Click an agent's row there for the command that installs it.")
 
 ## Why no note would be run, as a line over them; who runs one is said on hover over the Assistant's name: chosen on any note's
 ## Agents card ([NoteAgents], `[assistant]` in ghost.cfg), so a Masking session, which has no note's cards, runs the one chosen

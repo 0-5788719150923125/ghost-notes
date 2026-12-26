@@ -111,6 +111,8 @@ const PLAYS := {
 		"blurb": "Crickets, each a few short tone pulses chirp after chirp, singing a while, then resting ([method SynthPlace._chirps])."},
 	"chorus": {"label": "Cicadas", "when": "place",
 		"blurb": "Two groups swelling and fading in turn, each a chorus of broad pulsing bands ([method SynthPlace._chorus])."},
+	"drone": {"label": "A drone", "when": "place",
+		"blurb": "A sub-bass tone a little apart in each ear, beating inside the head, swelling and ebbing, heard dry ([method SynthPlace._drone])."},
 	"toll": {"label": "A bell", "when": "place",
 		"blurb": "A bell in a tower: a few strokes a ringing, each the same stroke ([StruckBell]) struck a little harder or softer ([method SynthPlace._toll])."},
 	"calls": {"label": "Creatures", "when": "place",

@@ -98,6 +98,7 @@ var _st: SubViewport = null
 var _away: SubViewport = null
 var _away_cam: Camera3D = null
 var _away_mini: MiniatureSheet = null
+var _away_lens := CameraAttributesPractical.new()      # its camera's, through a profile ([CameraProfile])
 var _lamp: DirectionalLight3D = null     # what the shot carries with it ([method _carry])
 var _over: CanvasLayer = null
 var _bookend := 1.0               # the whole show's fade as the Director hands it (1 whole, 0 black)
@@ -692,7 +693,7 @@ static func of_taken(t: float, since: float, k: Taken, box: AABB, width := 2.6, 
 		Way.RIDE:
 			return ride(t - since, k.entry, k.ribbon)
 		Way.PASS:
-			var p := Passes.shot((t - since) / maxf(k.lasts, 0.1), k.entry)
+			var p := Passes.on_past((t - since) / maxf(k.lasts, 0.1), maxf(k.lasts, 0.1), k.entry)
 			if k.moved != null:
 				var by := k.moved.middle_at(t, k.length)
 				p.eye += by
@@ -995,6 +996,7 @@ func _at_scale(list: Array) -> Array:
 class Asked:
 	var list: Array = []
 	var length := 0.0
+	var whole := 0.0              # how long the show runs, where its last shot goes on past [member length]
 	var seed := 0
 	var story := PackedVector3Array()
 	var places := 0
@@ -1051,7 +1053,7 @@ static func plan_of(a: Asked) -> Planned:
 	var spans := PackedVector2Array()
 	for i in out.starts.size():
 		spans.append(Vector2(float((out.starts[i] as Array)[0]),
-			float((out.starts[i + 1] as Array)[0]) if i + 1 < out.starts.size() else a.length))
+			float((out.starts[i + 1] as Array)[0]) if i + 1 < out.starts.size() else maxf(a.length, a.whole)))
 	var by := out.list
 	var long := out.length
 	var takes := out.takes
@@ -1109,13 +1111,15 @@ func after_advance(_delta: float) -> void:
 		return
 	var box: AABB = _stood.call() if _stood.is_valid() else AABB()
 	var list := _force.list(format.feed.cameras if format.feed != null else [], format.key)
-	var length := format.feed.whole_length() if format.feed != null else 0.0
+	# (turned across the show's own length, where it is played past it: its last shot goes on to the end)
+	var length := format.feed.own_length() if format.feed != null else 0.0
+	var whole := format.feed.whole_length() if format.feed != null else 0.0
 	var story := format.feed.story if format.feed != null else PackedVector3Array()
 	var places := format.feed.story_places if format.feed != null else 0
 	list = _at_scale(list)
 	var calm := _calm
 	var hard := _hard
-	var of := [list, length, _seed, story, places, calm]
+	var of := [list, length, whole, _seed, story, places, calm]
 	var streets: Array = _streets.call() if _streets.is_valid() else []
 	var changed: bool = of != _starts_of or _streets_of.size() != 2 or not is_same(_streets_of[0], streets) or _streets_of[1] \
 		!= box
@@ -1128,6 +1132,7 @@ func after_advance(_delta: float) -> void:
 		var asked := Asked.new()
 		asked.list = list
 		asked.length = length
+		asked.whole = whole
 		asked.seed = _seed
 		asked.story = story
 		asked.places = places
@@ -1181,6 +1186,8 @@ func after_advance(_delta: float) -> void:
 	cam.global_transform = s.transform()
 	cam.keep_aspect = Cameras.keep(_aspect)
 	cam.fov = s.fov
+	format.looks_at = (cam.get_parent() as Node3D).to_global(s.at) if cam.get_parent() is Node3D and cam.is_inside_tree() \
+		else s.at
 	# (the tilt-shift sheet hangs inside the near plane's reach: nearer than it, the sheet is clipped away)
 	cam.near = sheet * 0.4
 	cam.far = maxf(maxf(s.eye.distance_to(s.at) * 6.0, 10.0), maxf(_reach, box.size.length()) * 1.5)
@@ -1242,6 +1249,8 @@ func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
 	_away_cam.fov = v.away.fov
 	_away_cam.near = sheet * 0.4
 	_away_cam.far = maxf(maxf(v.away.eye.distance_to(v.away.at) * 6.0, 10.0), _reach * 1.5)
+	if _away_cam.is_inside_tree():
+		CameraProfile.dress(_away_cam, v.away.at, Vector2(_away.size), _away_lens)
 	_away_mini.far = sheet
 	_away_mini.before(v.away, _aspect)
 	_away_rect.modulate = Color(1.0, 1.0, 1.0, v.away_alpha)

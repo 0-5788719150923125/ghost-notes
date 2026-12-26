@@ -58,9 +58,10 @@ static func pull(style: String, t: float, opening: float, placed: bool) -> float
 	return 1.0 if placed else 0.0
 
 
-## The lens at [param p] of the pull: [param blur]'s sigma, and [param attrs]' depth of field (none
-## for a format whose depth is flat) - 0 the intro, 1 sharp (both off).
-static func lens(p: float, blur: IntroBlur, attrs: CameraAttributesPractical) -> void:
+## The lens at [param asked] of the pull (sharp where [member IntroBlur.never]): [param blur]'s sigma, and [param attrs]' depth of
+## field (none for a format whose depth is flat) - 0 the intro, 1 sharp (both off).
+static func lens(asked: float, blur: IntroBlur, attrs: CameraAttributesPractical) -> void:
+	var p := 1.0 if IntroBlur.never else asked
 	var k := smoothstep(0.0, 1.0, clampf(p / INTRO_LIFT, 0.0, 1.0))
 	blur.set_sigma(Openings.soft(k, TitledOver.BLUR))
 	if attrs == null:
@@ -73,6 +74,7 @@ static func lens(p: float, blur: IntroBlur, attrs: CameraAttributesPractical) ->
 	attrs.dof_blur_far_distance = lerpf(0.04, 1.6, e * e)
 	attrs.dof_blur_far_transition = lerpf(0.05, 0.6, e)
 	attrs.dof_blur_amount = lerpf(FOCUS_BLUR, FOCUS_BLUR * 0.4, e)
+	attrs.set_meta(CameraProfile.PULLED, e)
 
 
 ## The outro: 1 until the voice has said the last of [param total] words ([param follower] knows when), then down to black - a

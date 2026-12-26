@@ -430,7 +430,23 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 static func rows_of(file: Variant) -> Array:
 	if not (file is Dictionary) or not ((file as Dictionary).get("distributions") is Array):
 		return []
-	return colored((Schema.filled(file, SCHEMA) as Dictionary)["distributions"] as Array)
+	return stood_first(colored((Schema.filled(file, SCHEMA) as Dictionary)["distributions"] as Array))
+
+
+## [param rows] with each thing set at one spot of its own (`one`) and reading nothing before it ([method reads_of]) moved
+## ahead of the rest, the order among each kept: what is scattered or grown round a building reads it as standing, and a
+## `clear` in its `keep` leaves room round it wherever the file wrote it.
+static func stood_first(rows: Array) -> Array:
+	var first: Array = []
+	var rest: Array = []
+	for row: Dictionary in rows:
+		var lay: Variant = row.get("layout")
+		var one := lay is Dictionary and String((lay as Dictionary).get("use", "")) == "one" \
+			and not (lay as Dictionary).has("of")
+		var alone := one and not _asks(row, "lane") and not _asks(row, "clear") and not _leads_round(row) \
+			and not _keeps_off(row)
+		(first if alone else rest).append(row)
+	return first + rest
 
 
 ## [param rows] with no part left bare that another of them colors: a thing's parts are made white for their places to color

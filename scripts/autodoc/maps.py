@@ -254,6 +254,9 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--world-look", "<k=v,...>",
      "What a 3D world is drawn in for this run - `--world-look contours=0.5,hatching=0.5,ink=#101020,flare=0.4`. Overrides "
      "the remembered one, as `--filter` does.", False),
+    ("--camera-profile", "<k=v,...>",
+     "The lens a 3D show is seen through for this run - `--camera-profile tilt_shift=0.7,macro=0`. Overrides the "
+     "remembered one, as `--world-look` does.", False),
     ("--tonemap", "<key[=exposure,contrast,saturation]>",
      "The tonemapper for this run and its adjustments - `--tonemap agx=0.75,0.95,0.9`. Overrides the remembered one, as "
      "`--filter` does the filters: a stretch rendered again in the look it was first made in.", False),
@@ -367,6 +370,9 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--virtual-display", "",
      "With `--export`: the exporter put the render on a display of its own (xvfb-run); a render that came up anywhere "
      "but X11 stops itself.", True),
+    ("--wide-sides", "",
+     "With `--export` of a portrait show into a wide window: the picture stands in the middle, and the ghost of what lies "
+     "past its sides fills the black beside it (`src/show/ghost_sides.gd`, `src/show/ghost_eye.gd`).", True),
     ("--display-check", "",
      "With `--export`: say which display driver came up and what graphics card draws it, then exit. Run on the render's "
      "virtual display by Setup's xvfb-run row (`Exporter.display_check`).", True),
@@ -380,7 +386,7 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "quits.", True),
     ("--stills-now", "",
      "Take every picture of the papers in `research/` again now, changed or not, and quit; pairs with `--headless`. A development "
-     "launch takes again by itself the ones whose show has changed (`src/app/portfolio_keeper.gd`).", False),
+     "launch takes by itself those of new episodes and of shows that changed (`src/app/portfolio_keeper.gd`).", False),
     ("--still", "<work dir>",
      "Marks the process that takes one picture of one episode for a paper (set by `PortfolioKeeper`; `src/app/still_taker.gd`).",
          True),

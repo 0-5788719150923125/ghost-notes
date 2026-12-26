@@ -40,6 +40,8 @@ uniform float tex_relief = 0.0;
 uniform float mottle = 0.0;
 // How weathered it is: bleached and stained in broad patches, streaked, damp at its foot (0 new)
 uniform float weather = 0.0;
+// How far it has decayed and is crumbling away: grain finer the nearer it is seen, browned rot, holes and ragged bites (0 whole)
+uniform float crumble = 0.0;
 // Odd stones in a wall laid of them (bricks, rubble, ashlar): how many of them are another's color, and which two
 uniform float odd_share = 0.0;
 uniform vec3 odd_a : source_color = vec3(0.4);
@@ -979,6 +981,47 @@ vec3 surface(vec3 albedo, vec3 second, inout float rough, inout float coat, inou
 		a *= 1.0 + (0.5 - patches) * 0.35 * weather;
 		rough = clamp(rough + stain * 0.15 * weather, 0.03, 1.0);
 	}
+	return a;
+}
+
+// CRUMBLE: decay as fine as the screen shows it. [method crumbled] is how far a point is from being eaten through (below 0 gone,
+// discarded by the caller): bites eaten in from a part's rims (a loft's or a sheet's edges, where [param uv].x is 0, 0.5 or 1, and
+// its ends) and cracks running inward from them, so whole sides fall away and a part of another material (a leaf's veins) is left
+// standing as a skeleton. [method crumble_detail] adds octaves of grain down to the pixel, browns the rot round what is gone and
+// roughens it. Both read `spos` in centimeters, salted per copy, so every copy crumbles its own way
+float crumbled(vec2 uv) {
+	vec3 q = spos * 0.35 + vec3(part_own.x * 13.7, part_own.x * 5.1, part_own.x * 9.3);
+	vec3 w = vec3(vnoise(q * 0.6), vnoise(q * 0.6 + vec3(17.0)), vnoise(q * 0.6 + vec3(31.0)));
+	float n = fbm(q + w * 2.5) * 0.7 + vnoise(q * 5.0 + w) * 0.3;
+	float rim = min(min(abs(uv.x), abs(uv.x - 0.5)), abs(uv.x - 1.0)) * 4.0;
+	rim = clamp(min(rim, min(uv.y, 1.0 - uv.y) * 6.0), 0.0, 1.0);
+	// cracks: thin ridges of a warped noise, deepest near the rim
+	float ridge = 1.0 - abs(vnoise(q * 0.9 + w * 1.5) * 2.0 - 1.0);
+	float crack = smoothstep(0.9, 0.98, ridge) * (1.0 - rim * 0.6);
+	return rim * 1.1 + (n - 0.5) * 1.2 - crack * crumble * 1.2 - crumble * 0.75;
+}
+
+vec3 crumble_detail(vec3 a, vec3 second, float gone, inout float rough, inout float relief, inout float occl) {
+	float px = max(length(dFdx(spos)), length(dFdy(spos)));
+	vec3 q = spos + vec3(part_own.x * 3.3, part_own.x * 8.9, part_own.x * 1.9);
+	float fine = 0.0;
+	float total = 0.0;
+	float s = 0.8;
+	for (int i = 0; i < 6; i++) {
+		// an octave fades in only while its cells are a few pixels across
+		float seen = 1.0 - smoothstep(0.35, 0.9, px * s);
+		fine += (vnoise(q * s + vec3(float(i) * 7.3)) - 0.5) * seen / (1.0 + float(i) * 0.35);
+		total += seen / (1.0 + float(i) * 0.35);
+		s *= 2.3;
+	}
+	fine = total > 0.0 ? fine / max(total, 1.0) : 0.0;
+	float rot = 1.0 - smoothstep(0.0, 0.25, gone);
+	vec3 brown = second * vec3(0.62, 0.5, 0.36);
+	a = mix(a, brown, rot * crumble);
+	a *= 1.0 + fine * 0.9 * crumble;
+	relief += fine * 0.0004 * crumble - rot * 0.0003 * crumble;
+	rough = clamp(rough + rot * 0.3 * crumble + abs(fine) * 0.2 * crumble, 0.03, 1.0);
+	occl *= 1.0 - rot * 0.35 * crumble;
 	return a;
 }
 

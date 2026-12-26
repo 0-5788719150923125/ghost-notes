@@ -5,6 +5,8 @@ class_name MiniatureSheet
 ## the lens, sharp in a band across where the camera looks and soft over and under it, as narrow as the shot's `mini` says; hidden
 ## at none.
 ##
+## A profile laid over every camera ([CameraProfile]) stands in its place.
+##
 ## `focus` keeps the shot's own point ([method focus_of]). Test: tests/world/filmed_top_unit.gd.
 
 const SHADER := preload("res://shaders/table_tilt.gdshader")
@@ -39,7 +41,7 @@ func _init(band: Vector2, distance: float) -> void:
 ## Laid before [param s] in a frame [param aspect] wide for its height.
 func before(s: EyeShot, aspect: float) -> void:
 	var m := clampf(s.mini, 0.0, 1.0)
-	visible = m > LEAST
+	visible = m > LEAST and not CameraProfile.on()
 	if not visible:
 		return
 	var frame := Cameras.lens(s.fov, aspect) * 2.0 * _far * 1.05

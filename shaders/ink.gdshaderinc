@@ -3,6 +3,9 @@
 // hatching (ink_hatched.gdshader). One over the depth runs straight across the screen over any flat thing however it lies, so
 // what bends is a crease and what jumps is an edge, and no normals are drawn for it.
 //
+// A THING GOING FROM ONE DRAWING TO THE NEXT (handed_over.gdshaderinc) IS POINTS OF TWO, one a hair nearer than the other: it bends
+// to and fro at every point, which is no crease ([ink_bends]) and no slope to lay hatching by ([ink_slope]).
+//
 // Widths are in pixels of a frame 1080 across its short side, so a frame of any size is drawn alike. WHAT IS FINE IS LEFT BARE:
 // an edge counts by how far behind it the next thing is, in its own pixels, and by whether there is a body behind the edge as
 // wide as a few lines (a blade of grass, a leaf has none); and a small thing, or one crowded by another, is drawn with a lighter
@@ -54,6 +57,49 @@ float ink_burns(vec3 p) {
 // How much of a thing the haze hides at distance d.
 float ink_haze(float d) {
 	return pow(smoothstep(haze.x, haze.y, d), haze.z) * haze.w;
+}
+
+// What bends about uv, `by` a step (uv): x how much of it bends one way - 1 along a crease, which is a ridge or a groove, 0 where
+// points of two drawings lie among each other - and y how much what is there bends taken five points at a time, for a step.
+vec2 ink_bends(vec2 uv, vec2 by, mat4 inv_proj) {
+	float at[25];
+	for (int i = 0; i < 25; i++) {
+		at[i] = ink_near(uv + vec2(float(i % 5 - 2), float(i / 5 - 2)) * by, inv_proj);
+	}
+	float sum = 0.0;
+	float all = 0.0;
+	for (int y = 1; y < 4; y++) {
+		for (int x = 1; x < 4; x++) {
+			int i = y * 5 + x;
+			float bends = at[i - 1] + at[i + 1] + at[i - 5] + at[i + 5] - 4.0 * at[i];
+			sum += bends;
+			all += abs(bends);
+		}
+	}
+	float across = 0.0;
+	float down = 0.0;
+	for (int i = 0; i < 5; i++) {
+		across += at[i * 5] + at[i * 5 + 4] - 2.0 * at[i * 5 + 2];
+		down += at[i] + at[20 + i] - 2.0 * at[10 + i];
+	}
+	return vec2(abs(sum) / max(all, 1e-12), max(abs(across), abs(down)) / 10.0);
+}
+
+// How one over the distance goes a pixel along `one` (uv) from uv, where it is c: over a few pixels where what is there goes on
+// so far, else the lesser of the two steps away from here, a step over an edge being another thing's.
+float ink_slope(vec2 uv, vec2 one, mat4 inv_proj, float c, float px_angle) {
+	float ahead = ink_near(uv + one, inv_proj) - c;
+	float behind = c - ink_near(uv - one, inv_proj);
+	float close_by = abs(ahead) < abs(behind) ? ahead : behind;
+	float sum = 0.0;
+	float bend = 0.0;
+	for (int i = 3; i < 6; i++) {
+		float a = ink_near(uv + one * float(i), inv_proj);
+		float b = ink_near(uv - one * float(i), inv_proj);
+		sum += (a - b) / (2.0 * float(i));
+		bend = max(bend, abs(a + b - 2.0 * c));
+	}
+	return mix(sum / 3.0, close_by, smoothstep(3.0, 7.0, bend / (c * px_angle)));
 }
 
 // The lines at uv: how much of it is ink. c is one over its distance, px_angle how wide a pixel is at a distance of one.
@@ -131,5 +177,9 @@ float ink_lines(vec2 uv, vec2 size, mat4 inv_proj, mat4 inv_view, float c, float
 	rim = smoothstep(wide * 3.0, wide * 16.0, rim / px_angle) * smoothstep(0.05, 0.3, calm) * smoothstep(0.0, 0.15, contours);
 	float b = max(bend.x, bend.y);
 	float crease = smoothstep(0.35, 0.9, b) * (1.0 - smoothstep(6.0, 14.0, b)) * smoothstep(0.3, 0.8, calm);
+	if (crease > 0.0) {
+		vec2 bends = ink_bends(uv, vec2(dx.x, dy.y), inv_proj);
+		crease *= mix(smoothstep(0.45, 1.0, bends.y / (c * px_angle * point)), 1.0, smoothstep(0.3, 0.6, bends.x));
+	}
 	return max(max(line, rim * 0.9 * (1.0 - ink_haze(length(ray) / c))), crease * 0.85 * min(contours * 2.5, 1.0) * (1.0 - ink_haze(length(ray) / c)));
 }
