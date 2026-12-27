@@ -25,6 +25,7 @@ class_name StageFront
 # (named by their paths: the window compiles none of the world before a note is open)
 const PICTURES := "res://src/world/prop_pictures.gd"
 const ASKED := "res://src/world/show_asked.gd"
+const SIDES := "res://src/show/ghost_sides.gd"
 ## A launch with this is the stage process.
 const FLAG := "--stage"
 const LOG := "user://logs/stage.log"
@@ -73,7 +74,7 @@ var _rect := Rect2()
 var _sized := []
 var _hung := false
 var _still_in := -1.0         # until the size shown is asked for, -1 for nothing to ask
-var _sides := GhostSides.new()  # the ghost beside a portrait picture, from the stage's [GhostEye]
+var _sides: Control = null     # the ghost beside a portrait picture ([GhostSides]), made with the first view of [GhostEye]'s
 
 
 ## Whether the stage is to run in a process of its own: chosen (as it is until somebody says otherwise), and possible here.
@@ -103,7 +104,6 @@ func _ready() -> void:
 	_process_of.log_path = LOG
 	_process_of.started.connect(_started)
 	_process_of.said.connect(_heard)
-	add_child(_sides)
 	_process_of.quiet.connect(func(on: bool) -> void:
 		_hung = on
 		said.emit("The show is busy and answers when it can." if on else ""))
@@ -292,7 +292,7 @@ func _heard(word: StringName, what: Dictionary) -> void:
 			var h := int(what.get("h", 0))
 			var px: Variant = what.get("px")
 			if px is PackedByteArray and w > 0 and h > 0 and (px as PackedByteArray).size() == w * h:
-				_sides.take(Image.create_from_data(w, h, false, Image.FORMAT_L8, px))
+				_ghost().call(&"take", Image.create_from_data(w, h, false, Image.FORMAT_L8, px))
 		&"answer":
 			_away.answered(int(what["n"]), what["answer"])
 
@@ -364,13 +364,28 @@ func color_at(at: Vector2) -> Color:
 	return image.get_pixelv(px.clamp(Vector2i.ZERO, image.get_size() - Vector2i.ONE))
 
 
+# The ghost beside the picture, by its path: compiled once a portrait show has something past its sides.
+func _ghost() -> Control:
+	if _sides == null:
+		_sides = (load(SIDES) as GDScript).new() as Control
+		add_child(_sides)
+		move_child(_sides, 0)
+		_place_ghost()
+	return _sides
+
+
+func _place_ghost() -> void:
+	_sides.call(&"place", Rect2(-_rect.position, get_viewport().get_visible_rect().size), Rect2(Vector2.ZERO, _rect.size))
+
+
 ## The picture shown at [param rect] of the window's canvas, and asked for as large.
 func place(rect: Rect2) -> void:
 	var first := _rect.size.x < 1.0
 	_rect = rect
 	position = rect.position
 	size = rect.size
-	_sides.place(Rect2(-rect.position, get_viewport().get_visible_rect().size), Rect2(Vector2.ZERO, rect.size))
+	if _sides != null:
+		_place_ghost()
 	# (its buffers are made anew at each size: asked for once what is dragged is still)
 	_still_in = 0.0 if first else STILL_S
 

@@ -161,6 +161,22 @@ class Ways:
 	var out_to := INF
 	var came := PackedFloat32Array()      # when one comes by the eye (s)
 
+	## These as plain data a file can hold, and made again from it.
+	func plain() -> Dictionary:
+		return {"wide": image.get_width(), "high": image.get_height(), "told": image.get_data(), "many": many, "from": from,
+			"rate": rate, "sizes": sizes, "out_to": out_to, "came": came}
+
+	static func again(d: Dictionary) -> Ways:
+		var out := Ways.new()
+		out.image = Image.create_from_data(d["wide"], d["high"], false, Image.FORMAT_RGBAF, d["told"])
+		out.many = d["many"]
+		out.from = d["from"]
+		out.rate = d["rate"]
+		out.sizes = d["sizes"]
+		out.out_to = d["out_to"]
+		out.came = d["came"]
+		return out
+
 
 ## What one is like, drawn from its number: traits that go together.
 class Temper:

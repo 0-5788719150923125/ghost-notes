@@ -17,7 +17,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   one with a lower output limit is asked inside it, each once; the reply's text blocks, a cut-off reply
 ##   a failure, the CLI's complaint reported; a text-only model refuses pictures before anything starts.
 ## - Tools: a job's tools as Converse `toolSpec`s with the toolset's own words, then the report's and what is asked as it ends,
-##   beside the system prompt (`report` and `suggest`, which every job is offered, last); a reply asking for tools is answered
+##   beside the system prompt (`report`, `screen` and `suggest`, which every job is offered, last); a reply asking for tools is answered
 ##   inside the app, through the tool server's door (typed, counted, logged), and the turn and the answers go out again as the
 ##   conversation, with a cache point after the system prompt and the first message for Nova (after the tools and at the
 ##   conversation's very end for Claude; none for another model, nor without tools - the control); a picture inside a tool's
@@ -355,9 +355,8 @@ func _tools() -> bool:
 	while Subprocess.alive(started):
 		OS.delay_msec(5)
 	var specs: Array = job.get("tools", [])
-	_ok(specs.size() == 4 and String(((specs[0] as Dictionary)["toolSpec"] as Dictionary)["name"]) == "echo"
-		and String(((specs[2] as Dictionary)["toolSpec"] as Dictionary)["name"]) == AgentTools.REPORT
-		and String(((specs[3] as Dictionary)["toolSpec"] as Dictionary)["name"]) == AgentTools.SUGGEST
+	_ok(specs.map(func(s: Dictionary) -> String: return String((s["toolSpec"] as Dictionary)["name"]))
+			== ["echo", "picture", AgentTools.REPORT, AgentTools.SCREEN, AgentTools.SUGGEST]
 		and String(((specs[1] as Dictionary)["toolSpec"] as Dictionary)["description"]) == "picture"
 		and (((specs[0] as Dictionary)["toolSpec"] as Dictionary)["inputSchema"]["json"]["properties"] as Dictionary).has("say"),
 		"the tools as toolSpecs, a tool with no words named by its name")

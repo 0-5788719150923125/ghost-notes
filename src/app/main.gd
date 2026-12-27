@@ -39,6 +39,9 @@ const POSE_TOOL := "res://src/world/pose_tool.gd"
 const NOTE_SKETCHES := "res://src/format/sketches.gd"
 ## ...and the exporter, for `--deps`, which asks it whether a render really draws on its display of its own.
 const EXPORTER := "res://src/export/exporter.gd"
+## ...and the ghost beside a portrait picture, which a wide render alone draws here.
+const GHOST_SIDES := "res://src/show/ghost_sides.gd"
+const GHOST_EYE := "res://src/show/ghost_eye.gd"
 
 ## How long the show clock may stand still in a render before it is reported, in seconds of render time.
 const CLOCK_STALL_WARN := 0.5
@@ -1105,17 +1108,16 @@ func _sync_format() -> void:
 	print("ghost: format '%s'" % _format.key)
 
 
-## The ghost beside a portrait picture in a wide render ([GhostSides]): seen finer than live and every frame, over the window
-## with the picture where [method _frame_rect] puts it.
+## The ghost beside a portrait picture in a wide render ([GhostSides]): as the live viewer draws it, with a view every frame,
+## over the window with the picture where [method _frame_rect] puts it.
 func _ghost_beside() -> void:
-	var sides := GhostSides.new()
+	var sides := _script(GHOST_SIDES).new() as Control
 	add_child(sides)
-	var place := func() -> void: sides.place(Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size), _frame_rect())
+	var place := func() -> void: sides.call(&"place", Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size), _frame_rect())
 	place.call()
 	get_viewport().size_changed.connect(place)
-	var eye := GhostEye.new(sides.take, func() -> bool: return true)
-	eye.size = GhostEye.SIZE * 2
-	eye.every = 0.0
+	var eye := _script(GHOST_EYE).new(Callable(sides, &"take"), func() -> bool: return true) as Node
+	eye.set(&"every", 0.0)
 	add_child(eye)
 
 

@@ -7,6 +7,9 @@ class_name PictureReader
 ##   var reader := PictureReader.new(viewport, func(image: Image) -> void: ...)
 ##   reader.ask()                        # once a frame drawn; one too many on the way is not begun
 ##
+## WHAT IS HANDED ON COMES BETWEEN TWO OF THE CARD'S FRAMES: a texture updated from inside the callable keeps its old picture,
+## with no error. Keep the image and update in a [method Node._process] ([GhostSides]).
+##
 ## A picture the same as the one before is not handed on ([member again] hands the next whatever it is). A renderer with no
 ## device of its own (the Compatibility one) is read the plain way, which waits.
 ##

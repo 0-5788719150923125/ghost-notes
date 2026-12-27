@@ -140,7 +140,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **A window that never stops** (two_processes.md) - the show, its sound and its building in a process of their own, the panels in
   the window's, speaking by events and pictures: built (`StageFront`, `StageMain`); next what still holds the window up, then the switch off.
 - **Computing faster** (compute.md) - measure a frame first; a kept stage whose result comes out the same leaves what reads it as it
-  stands (`KeptStages` keys a stage by how those it reads were written, so a row said another way remakes all laid round it).
+  stands (`KeptStages` keys a stage by how those it reads were written, so a row said another way remakes all laid round it; next what draws the copies, most of
+  a city's making, `Heaved` and `Rounded` first; what a frame costs the graphics card at the far end of a long pull out).
 - **A recording as a speaker** - a Sound cut into clips, each with its place in the script and its words shown, one episode's own;
   the Voice card lists such recordings (`SoundCard.voices`).
 - **Faster tests** (tests.md) - the long sweeps cut to the least that holds, the impure mid-size tests as units, a lower floor

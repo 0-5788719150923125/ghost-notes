@@ -9,6 +9,10 @@ extends SceneTree
 ##   frame (control: black views draw nothing there).
 ## - What moves drives it: the same disc in one view that never changes draws nothing (control: the changing views above).
 ## - Nothing is drawn on the picture itself.
+## - A second of the same movement is as strong seen sixty times a second, a render's way, as seen eight, the live viewer's
+##   (control: half the movement is weaker).
+## - What [GhostEye] sees is what the card holds after its first view, in one process as a render has it (control: the same views
+##   put on the card as they are handed on are lost, so the holding matters).
 ## With --view, a wide still is shown as the view and the room written to --out, to be looked at.
 
 const ROOM := Vector2i(960, 540)
@@ -69,9 +73,69 @@ func _room(views: Array[Image]) -> Image:
 	sides.place(Rect2(Vector2.ZERO, Vector2(ROOM)), Rect2(Vector2((ROOM.x - wide) * 0.5, 0.0), Vector2(wide, tall)))
 	for i in 50:
 		sides.take(views[i % views.size()])
+		sides._process(GhostSides.APART_S)
 		await process_frame
 	var got := vp.get_texture().get_image()
 	vp.queue_free()
+	return got
+
+
+# How strong a bar crossing the view is after two seconds: [param speed] of its width a second, a view every [param late] frames
+# of sixty a second.
+func _strength(speed: float, late: int) -> float:
+	var sides := GhostSides.new()
+	for i in 120:
+		if i % late == 0:
+			var image := Image.create(GhostEye.SIZE.x, GhostEye.SIZE.y, false, Image.FORMAT_L8)
+			image.fill_rect(Rect2i(int(i / 60.0 * speed * GhostEye.SIZE.x), 0, 90, GhostEye.SIZE.y), Color.WHITE)
+			sides.take(image)
+		sides._process(1.0 / 60.0)
+	var got := sides.strength
+	sides.free()
+	return got
+
+
+# A stage with a white box crossing it, seen by a GhostEye every frame: how far what the card holds at the end is from the last
+# view taken ([0]), and from the first ([1]) - by [GhostSides], or, [param at_once], put on the card as each is handed on.
+func _followed(at_once: bool) -> Vector2:
+	var stage := SubViewport.new()
+	stage.size = Vector2i(270, 480)
+	stage.own_world_3d = true
+	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var cam := Camera3D.new()
+	cam.position = Vector3(0, 0, 5)
+	stage.add_child(cam)
+	var box := MeshInstance3D.new()
+	box.mesh = BoxMesh.new()
+	stage.add_child(box)
+	get_root().add_child(stage)
+	cam.make_current()
+	Graphics.bind_stage(stage)
+	var sides := GhostSides.new()
+	get_root().add_child(sides)
+	var views: Array[Image] = []
+	var plain: Array[ImageTexture] = []
+	var eye := GhostEye.new(func(image: Image) -> void:
+		views.append(image)
+		if not at_once:
+			sides.take(image)
+		elif plain.is_empty():
+			plain.append(ImageTexture.create_from_image(image))
+		else:
+			plain[0].update(image), func() -> bool: return true)
+	eye.every = 0.0
+	get_root().add_child(eye)
+	for i in 60:
+		box.position.x = -3.0 + 6.0 * i / 60.0
+		await process_frame
+	for i in 8:
+		await process_frame
+	var held: ImageTexture = plain[0] if at_once else sides.get("_texture")
+	var on_card := held.get_image().get_data()
+	var got := Vector2(GhostSides.changed(on_card, views[-1].get_data()), GhostSides.changed(on_card, views[0].get_data()))
+	for node: Node in [eye, sides, stage]:
+		node.queue_free()
+	await process_frame
 	return got
 
 
@@ -107,5 +171,16 @@ func _run() -> void:
 	_ok(_brightest(dark, near) < 0.02, "control: a black view draws nothing there (%.2f)" % _brightest(dark, near))
 	_ok(_brightest(still, near) < 0.02, "a view that never changes draws nothing (%.2f)" % _brightest(still, near))
 	_ok(_brightest(lit, Rect2i(left, 0, int(wide), ROOM.y)) < 0.02, "nothing is drawn on the picture")
+	var often := _strength(0.3, 1)
+	var seldom := _strength(0.3, 8)
+	var slower := _strength(0.15, 1)
+	_ok(absf(often - seldom) < 0.08 and often > 0.2,
+		"as strong seen every frame as eight times a second (%.2f, %.2f)" % [often, seldom])
+	_ok(slower < often - 0.08, "control: half the movement is weaker (%.2f)" % slower)
+	var kept := await _followed(false)
+	_ok(kept.x < 0.001 and kept.y > 0.005, "the card holds the last view, not the first (%.4f from the last, %.4f from the first)"
+		% [kept.x, kept.y])
+	var lost := await _followed(true)
+	_ok(lost.x > 0.005, "control: put there as it is handed on, a view is lost (%.4f from the last)" % lost.x)
 	print("ghost_sides_check: %s" % ("PASS" if _fails == 0 else "FAIL (%d)" % _fails))
 	quit(1 if _fails > 0 else 0)

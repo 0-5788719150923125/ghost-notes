@@ -8,6 +8,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   ([constant LookedAt.FAR]), and no longer: a camera drawing out from it leaves it behind (control: a kind seen from as far as
 ##   the camera ever goes is walked to the end).
 ## - It is walked over what stands there and through none of it, and what it seeks is its food.
+## - A walk is kept, and opened by whoever would walk the same.
 ## - One of a crowd is told how much room there is: no solid is nearer any place than its picture says, read as the card reads
 ##   it, and nearly all of the room is told (control: two dozen spots tried round a place miss solids in it).
 ## - A kind there would be thousands of is left to its shader, and near the camera there are as many as it says, its first grid
@@ -66,6 +67,7 @@ func _init() -> void:
 			var here := ways.image.get_pixel(i, k * Foraging.ROWS)
 			through += int(near.ask.solid.near(Vector2(here.r, here.g)).y < 0.0)
 	_ok(through == 0, "and through none of it (%d)" % through)
+	_kept(stood, shots, ways)
 	quit(1 if _fails > 0 else 0)
 
 
@@ -122,3 +124,28 @@ static func _trip(stood: Dictionary, shots: ShownShots, said: Dictionary) -> Gro
 		"shy": 0.0, "seeks": "crumbs"}
 	values.merge(said, true)
 	return GroundLife.trip(stood, CritterBody, values, shots, 100.0)
+
+
+## A walk kept is opened again by whoever would walk the same, to the last number; anything it is walked from changed is another.
+func _kept(stood: Dictionary, shots: ShownShots, ways: Foraging.Ways) -> void:
+	KeptStages.moved = ProjectSettings.globalize_path("user://ground_trip_unit_%d" % OS.get_process_id())
+	var first := _trip(stood, shots, {"seen_to": 100.0})
+	var walked := first.walked(true)
+	_ok(not first.opened and walked.image.get_data() == ways.image.get_data(), "CONTROL: nothing kept, it is walked")
+	var again := _trip(stood, shots, {"seen_to": 100.0})
+	var opened := again.walked(true)
+	_ok(again.opened and str(opened.plain()) == str(ways.plain()), "walked once, it is opened, and is the same walk")
+	var key := first.key()
+	for said: Array in [["speed", 2.1], ["shy", 5.0], ["seed", 4], ["rest", 1.5]]:
+		var other := _trip(stood, shots, {"seen_to": 100.0, said[0]: said[1]})
+		other.walked()
+		_ok(not other.opened and other.key() != key, "another %s is another walk" % said[0])
+	var moved := stood.duplicate(true)
+	var at: PackedVector2Array = moved["placed"]["crumbs"]["at"]
+	at[3] += Vector2(0.5, 0.0)
+	moved["placed"]["crumbs"]["at"] = at
+	var round := _trip(moved, shots, {"seen_to": 100.0})
+	round.walked()
+	_ok(not round.opened, "one thing moved where they go is another walk")
+	Files.remove_tree(KeptStages.moved)
+	KeptStages.moved = ""

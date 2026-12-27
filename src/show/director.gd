@@ -305,7 +305,7 @@ func set_videos(list: Array) -> void:
 		return
 	videos = list.duplicate(true)
 	if _over != null and is_instance_valid(_over):
-		_over.take(videos)
+		_over.call(&"take", videos)
 	_save_pacing()
 
 
@@ -339,6 +339,7 @@ func reset_show() -> void:
 	set_intro_hold(INTRO_DEFAULT)
 	set_outro_hold(OUTRO_DEFAULT)
 	set_video_length(0.0)
+	played_past = 0.0
 	set_focus_in(0.0)
 	part_way = false
 	set_opening(Openings.DEFAULT)
@@ -1166,7 +1167,7 @@ func detach() -> void:
 		_focus.queue_free()
 	_focus = null
 	if _over != null and is_instance_valid(_over):
-		_over.stop()
+		_over.call(&"stop")
 		_over.queue_free()
 	_over = null
 	_host = null
@@ -1551,16 +1552,16 @@ func _tick_focus() -> void:
 	if _focus == null or not is_instance_valid(_focus):
 		if sigma <= 0.0 or _host == null:
 			return
-		_focus = IntroBlur.new()
+		_focus = (load("res://src/render/intro_blur.gd") as GDScript).new() as CanvasItem
 		_focus.z_index = 1
 	if _focus.get_parent() != _host and _host != null:
 		if _focus.get_parent() != null:
 			_focus.get_parent().remove_child(_focus)
 		_host.add_child(_focus)
-	_focus.set_sigma(sigma)
+	_focus.call(&"set_sigma", sigma)
 
 
-var _focus: IntroBlur = null
+var _focus: CanvasItem = null            # an IntroBlur, by its path: compiled once a show opens out of focus
 
 
 ## The note's videos over whatever is drawn ([member videos]), under the picture coming into focus and a format's title: on the
@@ -1569,14 +1570,14 @@ func _tick_videos() -> void:
 	if nested or _host == null or (videos.is_empty() and _over == null):
 		return
 	if _over == null or not is_instance_valid(_over):
-		_over = FilmOver.new()
+		_over = (load("res://src/show/film_over.gd") as GDScript).new() as Node
 		_over.name = "Videos"
 		_host.add_child(_over)
-		_over.take(videos)
-	_over.show_at(_song().current.time, _song().lead_in, picture_light, paused(), ShowFeed.render_waits())
+		_over.call(&"take", videos)
+	_over.call(&"show_at", _song().current.time, _song().lead_in, picture_light, paused(), ShowFeed.render_waits())
 
 
-var _over: FilmOver = null
+var _over: Node = null                   # a FilmOver, by its path: compiled once a note has a video
 
 
 # Fixed simulation timestep. The sim advances in chunks of this size, decoupled from the drawn frame,

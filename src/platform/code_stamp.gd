@@ -18,6 +18,8 @@ class_name CodeStamp
 ## classes that shape nothing of it and are left out. With each script go the shaders and fonts it names by path, what a shader
 ## includes, and every file of each kind of data/ it reads by name.
 ##
+## A SCRIPT IS HELD BY WHAT IT DOES ([method said]): its comments and how its lines are broken are no part of it.
+##
 ## To see which scripts a thing is made by, profile one being made (`scripts/profile.py --most 6000`).
 ##
 ## Test: tests/platform/code_stamp_unit.gd.
@@ -88,11 +90,32 @@ static func digest_of(files: PackedStringArray) -> String:
 		for path: String in [exe, exe.get_basename() + ".pck"]:
 			ctx.update(("%s %d %d" % [path, FileAccess.get_modified_time(path), FileAccess.get_size(path)]).to_utf8_buffer())
 	for path in files:
-		var bytes := FileAccess.get_file_as_bytes(path)
+		var bytes := said(FileAccess.get_file_as_string(path)).to_utf8_buffer() if path.ends_with(".gd") \
+			else FileAccess.get_file_as_bytes(path)
 		ctx.update(("%s %d\n" % [path, bytes.size()]).to_utf8_buffer())
 		if not bytes.is_empty():
 			ctx.update(bytes)
 	return ctx.finish().hex_encode()
+
+
+## What script [param text] does, as it would stand with no comment of its own line, no blank line and no statement broken over
+## several: a header written anew, or a file wrapped at a launch, is the code it was. How far a line is indented is kept.
+static func said(text: String) -> String:
+	if _carried == null:   # (the last one made: another thread asking meanwhile makes its own)
+		_whole = RegEx.create_from_string("(?m)^[ \\t]*(?:##?(?: .*)?)?\\n")
+		_opened = RegEx.create_from_string("([(\\[{])[ \\t]*\\n[ \\t]*")
+		_listed = RegEx.create_from_string(",[ \\t]*\\n[ \\t]*")
+		_carried = RegEx.create_from_string("[ \\t]*(?:\\\\\\n[ \\t]*|\\n[ \\t]*(?=(?:and|or|%|\\+|\\*|==|!=|<|>)[ \\t]))")
+	var out := _whole.sub(text + "\n", "", true)
+	out = _opened.sub(out, "$1", true)
+	out = _listed.sub(out, ", ", true)
+	return _carried.sub(out, " ", true)
+
+
+static var _whole: RegEx = null
+static var _opened: RegEx = null
+static var _listed: RegEx = null
+static var _carried: RegEx = null
 
 
 ## Every file it holds, in order.

@@ -11,6 +11,8 @@ extends "res://tests/check_case.gd"
 ## - Asked for before the note's show was up, it is ready only once that stands.
 ## - The one before says it is gone only where it handed over.
 ## - The one before leaves the fresh one running as it goes (control: one it did not hand over to is ended with it).
+## - One asked for while an export is made begins once that is over, and one getting ready as an export begins is let go
+##   (control: with none being made it begins at once).
 ##
 ## Two real ones, on a display and a copy of the data of their own: tests/app/out_of_sight_probe.sh.
 
@@ -60,6 +62,7 @@ func _run() -> void:
 	var kept := _left_by("showing")
 	_ok(OS.is_process_running(kept), "one that shows goes on as the one before closes")
 	OS.kill(kept)
+	_beside_an_export(settings)
 	quit(0 if _fails == 0 else 1)
 
 
@@ -126,3 +129,33 @@ func _left_by(step: String) -> int:
 	OS.delay_msec(200)
 	Files.remove_tree(dir)
 	return pid
+
+
+func _beside_an_export(settings: Node) -> void:
+	settings.set("successor", "")
+	var stub := GDScript.new()
+	stub.source_code = "extends Node\nfunc _say_for_a_moment(_text: String) -> void:\n\tpass\n"
+	stub.reload()
+	var one: Node = (load("res://src/app/successor.gd") as GDScript).new()
+	one.set("main", stub.new())
+	var made := {"export": true, "asked": 0}
+	one.set("exporting", func() -> bool: return made["export"])
+	root.add_child(one)
+	var ask := func() -> void: made["asked"] += 1
+	_ok(one.call("_put_off", ask), "asked for under an export, it waits")
+	one.call("_take_up_later")
+	_ok(made["asked"] == 0, "...for as long as that is made")
+	made["export"] = false
+	one.call("_take_up_later")
+	one.call("_take_up_later")
+	_ok(made["asked"] == 1, "...and begins once, when it is over (%d)" % made["asked"])
+	_ok(not one.call("_put_off", ask), "CONTROL: with no export it begins at once")
+	made["export"] = true
+	var pid := OS.create_process("sleep", ["30"])
+	one.set("_pid", pid)
+	one.set("_step", "getting")
+	one.call("_lead")
+	OS.delay_msec(200)
+	_ok(not OS.is_process_running(pid) and String(one.get("_step")).is_empty(), "one getting ready as an export begins is let go")
+	(one.get("main") as Node).free()
+	one.free()

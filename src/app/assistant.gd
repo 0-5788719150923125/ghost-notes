@@ -53,9 +53,6 @@ const BUBBLE_SHARE := 0.8
 const AGE_OUT := 86400
 ## How long after the app opens the runs its closing cut off are sent on (seconds): time for a handover to land first.
 const RESUMES_AFTER := 5.0
-## Whether a Claude run's input is a pipe it is told on through as it works ([method _tell_run]). Off: [FileAccess] cannot open a
-## pipe, so the run's shell would wait for a writer that never comes and the run never begin; a message waits for the run's end.
-const LIVE := false
 ## How many times in a row a run stopped by anything but its ⏸ is picked up again by itself.
 const AGAIN := 3
 ## How many of a conversation's last bubbles and steps show before "earlier" fans the rest out above them.
@@ -355,13 +352,6 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	var backend := _backend_of(entry)
 	entry.backend = backend
 	var run := _run_for(entry, prompt_path)
-	# Claude's input stays open as a pipe while it works, so what the person writes reaches it at once ([method _tell_run])
-	var fifo := "%s/%04d.in.fifo" % [base, int(entry.index)]
-	var live := LIVE and Backends.takes_more(backend) and OS.get_name() == "Linux"
-	if live:
-		_delete_file(fifo)
-		live = OS.execute("mkfifo", [fifo]) == 0
-	run["live"] = live
 	#The run's stdout is a stream of JSON events, one per line: _poll_progress tails it each frame for a
 	#live "what's it doing" line; _finish reads the whole thing once the process exits. The prompt reaches
 	#the CLI on stdin from a file, never argv or shell source (see AssistantBackends). Bound like every
@@ -371,14 +361,8 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	if wrote:
 		cli.append_array(_note_tools_for(entry, backend))
 	entry.pid = Subprocess.start_redirected(cli[0], cli.slice(1), {"cwd": _repo_root,
-		"stdin": fifo if live else prompt_path, "out": entry.out_path, "err": entry.err_path, "kept": true}, "assistant") \
+		"stdin": prompt_path, "out": entry.out_path, "err": entry.err_path, "kept": true}, "assistant") \
 		if wrote else -1
-	if live and int(entry.pid) >= 0:
-		# (opened both ways, a pipe's open never waits for its reader)
-		var pipe := FileAccess.open(fifo, FileAccess.READ_WRITE)
-		if pipe != null:
-			entry._pipe = pipe
-			_tell_run(entry, prompt)
 	if int(entry.pid) < 0:
 		#The launch failed outright. _process only calls _finish() on an actual pid, so without this the
 		#entry would sit at "running" and block the queue.
@@ -528,31 +512,9 @@ func _poll_progress(entry: Dictionary) -> void:
 				if sid != "":
 					entry.session_id = sid
 					_save_entry(entry)
-			if String((evt as Dictionary).get("type", "")) == "result":
-				# its answer: what the person sent while it worked was taken into the same turn, so its input ends and
-				# so does the run; what they write after waits for it to end
-				_close_pipe(entry)
 			var said := _log(entry).read(_backend_of(entry), evt)
 			if said:
 				_save_entry(entry)
-
-
-## Send [param text] into [param entry]'s run as a message of the person's, while it works: false where its input is not
-## open to them (a CLI that takes none, a run handed over from the app before).
-func _tell_run(entry: Dictionary, text: String) -> bool:
-	var pipe: FileAccess = entry.get("_pipe")
-	if pipe == null or String(entry.status) != "running":
-		return false
-	pipe.store_string(Backends.message_line(text))
-	pipe.flush()
-	return true
-
-
-func _close_pipe(entry: Dictionary) -> void:
-	var pipe: FileAccess = entry.get("_pipe")
-	entry._pipe = null
-	if pipe != null:
-		pipe.close()
 
 
 ## Dig a session id out of a captured output/error blob when the field was never saved (an interrupted run).
@@ -562,8 +524,6 @@ func _recover_session_id(text: String, backend: String = Backends.LEGACY) -> Str
 
 func _finish(entry: Dictionary) -> void:
 	_close_note_tools(entry)
-	_close_pipe(entry)
-	_delete_file("%s/%04d.in.fifo" % [ProjectSettings.globalize_path(_feedback_dir()), int(entry.index)])
 	var backend := _backend_of(entry)
 	_poll_progress(entry)
 	var out_text := _read_file(entry.out_path)
@@ -1310,8 +1270,7 @@ func _build_row(entry: Dictionary) -> Control:
 		# chatting, the box to write in stands where the title was, on the same line
 		var at := toggle.get_index()
 		var busy := String(entry.status) in ["running", "queued"]
-		var hint := ("Tell it now, as it works" if entry.get("_pipe") != null else "Add to this, sent when the run ends") \
-			if busy else ""
+		var hint := "Add to this, sent when the run ends" if busy else ""
 		var box := _answer_line(entry, "", hint,
 			(func(t: String) -> void: _wait_to_send(entry, t)) if busy else Callable())
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1798,13 +1757,6 @@ func _letter(letter: String, act: Callable) -> Button:
 ## What the person wrote while [param entry]'s run was at work: kept, shown as theirs, and sent on in its conversation the
 ## moment the run ends ([method _finish]).
 func _wait_to_send(entry: Dictionary, text: String) -> void:
-	if _tell_run(entry, text):
-		_log(entry).ask(text)
-		entry.draft_followup = ""
-		entry.chatting = false
-		_save_entry(entry)
-		_refresh_list()
-		return
 	var waiting: Array = entry.get("waiting", [])
 	waiting.append(text)
 	entry.waiting = waiting

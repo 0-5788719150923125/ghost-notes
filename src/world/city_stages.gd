@@ -24,7 +24,8 @@ class_name CityStages
 ## Test: tests/world/city_stages_unit.gd.
 
 const DIR := "user://cache/cities"
-const MOST_BYTES := 1024 * 1024 * 1024
+## Room for a dozen of the largest city, about 300 MB each: every change to the code that builds one keeps another whole.
+const MOST_BYTES := 4 * 1024 * 1024 * 1024
 ## What is in the key as the code that builds one ([CodeStamp]).
 const FROM := "res://src/world/city_stages.gd"
 const MAKERS := ["DistributedPart", "Distribution", "InstancedProps", "TieredProps", "WorldTiers", "Props", "PropBuilds",
@@ -47,14 +48,21 @@ const UNDER := ["Undergrowth", "GroundEyes", "AxisSuns", "FormsDrawn", "FarShade
 ## What builds props.
 const BUILD := ["Props", "PropBuilds", "PropMakes", "PropPart", "CutSolid", "InstancedProps", "HungCloth", "LineNet", "HungLines",
 	"WallSpots", "Motions", "FaceWords", "Rides"]
+## The show as it plays, whose files change most, and what the rest of a place's file is only checked by: no stage but those of
+## the land's edge and of all that stands calls one. (What the checks let through is in every key as it is.)
+const LIVE := ["DistributedPart", "Passes", "Aprons", "Climes", "Conveyed", "Cumulus", "EyeTrail", "Flights", "SharedPlace",
+	"SoundField", "Soundscape", "Surroundings", "Vignettes", "WindowEye", "WorldBill", "WorldMoves"]
 ## A KIND OF STAGE IS KEYED BY THE CODE THAT MAKES IT: each kind (the first word of what it is made from) -> the classes it calls
 ## nothing of, left out of its stamp. What is not named here is in every stage's, so a class left off costs a stage made again,
 ## and one named wrongly would open an old one: name one only where no function of that kind's reaches it but to check what is
 ## written. A stage reads others by their keys, so what it has of them is in its own already.
 const CALLS_NONE := {
-	"member": [DRAW, UNDER], "row": [DRAW, UNDER], "reach": [DRAW, UNDER],
-	"land": [DRAW, UNDER, BUILD], "far": [DRAW, UNDER, BUILD], "crags": [DRAW, UNDER, BUILD],
-	"drawn": [UNDER]}
+	"member": [DRAW, UNDER, LIVE], "row": [DRAW, UNDER, LIVE], "reach": [DRAW, UNDER],
+	"land": [DRAW, UNDER, BUILD, LIVE], "far": [DRAW, UNDER, BUILD, LIVE], "crags": [DRAW, UNDER, BUILD],
+	"drawn": [UNDER, LIVE], "traffic": [UNDER, LIVE]}
+
+## How far into a ribbon's ground what stands on it may reach, as a share of how thick it is.
+const FOOT_IN := 0.6
 
 ## The most workers a city is built by (0: as many as there is room for).
 static var threads := 0
@@ -623,7 +631,7 @@ static func _hung(copies: InstancedProps.Copies, box: AABB, ribbon: Ribbon, outs
 	# than its middle on a band that bends)
 	var foot := minf(box.position.y, 0.0)
 	for xf in copies.xforms:
-		xf.origin.y = maxf(xf.origin.y, ribbon.least() * DistributedPart.FOOT_IN * 0.01 - foot * xf.basis.y.length())
+		xf.origin.y = maxf(xf.origin.y, ribbon.least() * FOOT_IN * 0.01 - foot * xf.basis.y.length())
 		out.xforms.append(ribbon.hung(xf) if outside else ribbon.bent(xf))
 	return out
 

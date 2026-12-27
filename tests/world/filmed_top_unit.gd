@@ -184,6 +184,8 @@ func _shots() -> void:
 	var level := EyeShot.of(Vector3(0, 1, 5), Vector3(0, 0.9, 0), 40.0).under_horizon(4.0)
 	_ok(top.call(level, 16.0 / 9.0) < -deg_to_rad(3.9), "one that saw the horizon looks under it")
 	_ok(absf(MiniatureSheet.focus_of(s, 1.0) - 0.5) < 1e-4, "a miniature is in focus where it looks")
+	# (the profile of the note last open stands over every camera, a test's too)
+	CameraProfile.choose(CameraProfile.MADE)
 	var sheet := MiniatureSheet.new(Vector2(0.24, 0.05), 0.1)
 	sheet.before(s, 1.0)
 	_ok(sheet.visible and is_equal_approx(sheet.position.distance_to(s.eye), 0.1), "its sheet is before the lens")

@@ -148,6 +148,10 @@ class Trip:
 	var most := 0.0                    # how many live on a square meter
 	var seen: Array[Vector4] = []      # each look at the ground: where (cm), how far round it, when
 	var crowded := false               # too many to walk: placed by their shader, in the room there is
+	var opened := false                # whether the ways were opened, not walked
+	## Where ways are kept, and the code that walks them.
+	static var KEPT := KeptStages.new("user://cache/walks", "walks")
+	static var WALKED_BY := CodeStamp.new("res://src/world/foraging.gd", ["Footprints", "LookedAt"], ["Registry", "Files"])
 
 	## How far off what stands is, where the cameras look; null where nothing does.
 	func room() -> Room:
@@ -159,8 +163,9 @@ class Trip:
 		_solids()
 		return Room.of(ask.solid, box, ask.long) if not ask.solid.at.is_empty() else null
 
-	## Everyone's way; null where the ground seen has none on it.
-	func walked() -> Foraging.Ways:
+	## Everyone's way; null where the ground seen has none on it. Opened where it was walked before from the same ([method key]),
+	## and with [param keeps] kept once it is walked ([method KeptStages.writable], the app's thread's to ask).
+	func walked(keeps := false) -> Foraging.Ways:
 		_ground()
 		# (one that comes by the eye may have none of its kind on the ground)
 		if ask.many < 1 and (ask.visits <= 0.0 or ask.flies <= 0.0):
@@ -170,7 +175,40 @@ class Trip:
 			ask.height = land.height_at
 			if level > -INF:
 				ask.dry = func(x: float, z: float) -> bool: return land.height_at(x, z) > level + 0.6
-		return Foraging.walked(ask)
+		var from := key()
+		var before: Variant = KEPT.open(from) if not from.is_empty() else null
+		if before is Dictionary:
+			opened = true
+			return Foraging.Ways.again(before)
+		var out := Foraging.walked(ask)
+		if keeps and out != null and not from.is_empty():
+			KEPT.write(from, out.plain())
+			KEPT.prune(KEPT.most)
+		return out
+
+	## What it is walked from, in a word, once the ground and what stands on it are told: all [Foraging] is asked, the eye at every
+	## moment, how high the ground lies all over it, and the code that walks it. "" where that cannot be told.
+	func key() -> String:
+		var code := WALKED_BY.now()
+		if code.is_empty():
+			return ""
+		var said: Array = [code, level]
+		for p in ask.get_property_list():
+			var v: Variant = ask.get(p["name"])
+			if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and not v is Object and not v is Callable:
+				said.append([p["name"], v])
+		var solid := ask.solid
+		said.append([solid.at, solid.half, solid.turn, solid.low, solid.high] if solid != null else [])
+		var eyes := ask.eyes
+		said.append([eyes.times, eyes.eyes, eyes.wide, eyes.cuts] if eyes != null else [])
+		if land != null:
+			var high := PackedFloat32Array()
+			for mid in ask.ground:
+				for i in 25:
+					var at := mid + (Vector2(i % 5, i / 5) - Vector2(2.0, 2.0)) * ask.side * 0.25
+					high.append(land.height_at(at.x, at.y))
+			said.append(high)
+		return KeptStages.digest(said)
 
 	func _ground() -> void:
 		var wide := ask.long * 6.0

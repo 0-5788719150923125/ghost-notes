@@ -476,7 +476,8 @@ func _ready() -> void:
 		add_to_group("mask_editor")   # so the Assistant can trigger a reload here (see _do_restart)
 		# A killed render leaves its override.cfg, and the next launch would boot into the render's resolution. Safe to
 		# remove while a render runs: Godot reads it once, at that process's startup.
-		_export.clear_override()
+		if not Settings.is_read_only():   # (a test may stand beside the author's own export)
+			_export.clear_override()
 		_build_status_label()   # built up front - prep needs it before a session exists
 		_warn_missing_tools()
 

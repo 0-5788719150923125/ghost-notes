@@ -11,7 +11,8 @@ class_name Successor
 ## app runs from and names it, so that an open app never runs from files being changed. THE FRESH ONE GETS READY WHILE ITS COPY IS
 ## CHECKED, and takes no place before that passed ([method checked]); one that does not pass is let go. One asked for again
 ## while one is getting ready begins over, with the code as it is now. The place is handed over only at a quiet moment ([method
-## _held_by]): never under an export, an upload, an agent at work, or someone typing. ONE NOBODY PRESSED F5 FOR WAITS FOR MORE
+## _held_by]): never under an export, an upload, an agent at work, or someone typing. NONE IS STARTED BESIDE AN EXPORT, which needs
+## the machine's memory and its graphics card: one asked for then begins once that is over ([method _put_off]). ONE NOBODY PRESSED F5 FOR WAITS FOR MORE
 ## ([method _in_use]) - a show that plays, a window left open, a note being written; F5 then has it at once. F5 again while one is
 ## getting ready changes nothing: what is made so far is kept.
 ##
@@ -78,6 +79,11 @@ var _still := 0.0
 var _typed_ms := - TYPING_MS
 var _clicked_ms := - CLICKED_MS
 var _pressed := false                 # the fresh one was asked for by F5
+var _later := Callable()              # what was asked for under an export, done once that is over
+## Whether an export is being made here.
+var exporting := func() -> bool:
+	var shell := Shell.of(self)
+	return shell != null and shell.exporter != null and bool(shell.exporter.call(&"making"))
 var _new_code: NewCode = null
 var _notice: ProgressNotice = null
 var _began := 0                       # when what is shown began (msec), 0 for nothing
@@ -133,8 +139,27 @@ func _lead_now() -> void:
 			return
 		if not _step.is_empty():
 			_lead()
+		_take_up_later()
 		_tell())
 	add_child(every)
+
+
+## Whether [param what] waits, an export being made: it is done once that is over, the last one asked for alone.
+func _put_off(what: Callable) -> bool:
+	if not exporting.call():
+		return false
+	if not _later.is_valid():
+		_say("An export is being made: Ghost Notes updates once it is over.")
+	_later = what
+	return true
+
+
+func _take_up_later() -> void:
+	if not _later.is_valid() or exporting.call():
+		return
+	var what := _later
+	_later = Callable()
+	what.call()
 
 
 func _input(event: InputEvent) -> void:
@@ -159,7 +184,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## A fresh one wanted now: the checkout as it is, or from a copy the newest whole one - made first where the code has changed.
 func press() -> void:
 	_pressed = true
-	if not _step.is_empty() or (_new_code != null and _new_code.copying()):
+	if not _step.is_empty() or (_new_code != null and _new_code.copying()) or _put_off(press):
 		return
 	if Boot.checkout().simplify_path() == Boot.project_dir().simplify_path():
 		ask()
@@ -197,7 +222,7 @@ static func named() -> String:
 ## A fresh one started behind this one, from the project in folder [param from] (this one's own where none is said); one getting
 ## ready already is let go first.
 func ask(from := "") -> void:
-	if _fresh or _step == "showing" or Settings.is_read_only() or Boot.handheld():
+	if _fresh or _step == "showing" or Settings.is_read_only() or Boot.handheld() or _put_off(ask.bind(from)):
 		return
 	_let_go()
 	_askings += 1
@@ -253,7 +278,7 @@ func _held_by() -> String:
 	if not why.is_empty():
 		return "an export"
 	var shell := Shell.of(self)
-	if shell != null and shell.exporter != null and not String(shell.exporter.get(&"_state")) in ["idle", "done", "failed"]:
+	if shell != null and shell.exporter != null and bool(shell.exporter.call(&"at_work")):
 		return "an export"
 	if AgentJobs.busy() > 0:
 		return "an agent at work"
@@ -290,6 +315,10 @@ func _in_use() -> String:
 
 
 func _lead() -> void:
+	# (an export begun since has the machine: this one is let go, and begun over after it)
+	if _step in ["getting", "waiting"] and _put_off(ask.bind(_from)):
+		_let_go()
+		return
 	match _step:
 		"getting":
 			if checked(_from) < 0:

@@ -111,7 +111,7 @@ func _brings(name: String, panel: SidePanel) -> void:
 	# (looks put on the picture, so the panel is taller than its window)
 	for look: Node in panel.find_children("*", "VBoxContainer", true, false):
 		if look is FacetList:
-			for key: String in ["tonemap", "subtitles", "drawn"]:
+			for key: String in ["tonemap", "subtitles", "drawn"] if (look as FacetList).facet == "look" else ["tilt", "macro"]:
 				(look as FacetList).add(key)
 	# (every card come and open first, 5 s at most: a press while they open aims at where the last one lies before they have
 	# grown)

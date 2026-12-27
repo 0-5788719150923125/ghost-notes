@@ -41,6 +41,7 @@ func _apply(values: Dictionary) -> void:
 	Director.set_intro_hold(float(values["intro"]))
 	Director.set_outro_hold(float(values["outro"]))
 	Director.set_video_length(float(values["length"]))
+	Director.take_value("played", values["played"])
 	Director.set_focus_in(float(values["focus"]))
 	Director.set_opening(String(values["opening"]))
 	Director.set_format(String(values["format"]))
@@ -62,7 +63,7 @@ func _run() -> void:
 	Director.reset_show()
 	var plain := Director.show_values().duplicate(true)
 	var handed := {"pacing": 1.6, "flourish": 0.4, "camera": 1.3, "camera_follow": {"settle": 2.7, "top_speed": 60.0},
-		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "length": 200.0, "focus": 3.5,
+		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "length": 200.0, "played": 260.0, "focus": 3.5,
 			"opening": "title",
 			"format": "dispatch",
 		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "subtitle_voices": 5,
@@ -94,6 +95,9 @@ func _run() -> void:
 	var shared := Director.show_values()
 	_ok(String(shared["subtitle_reveal"]) == "glitch" and is_equal_approx(float(shared["pacing"]), 0.7),
 		"control: the shared settings do not hold the note opened since (%s, %s)" % [shared["subtitle_reveal"], shared["pacing"]])
+	# (how long the Upload card has it played is in no settings file)
+	shared.erase("played")
+	other.erase("played")
 	_ok(str(shared) == str(other), "control: loading the shared settings does not give the note opened since")
 	# unreadable: said, and the shared settings used
 	_ok(Director._given_show() == null, "a run handed nothing finds show settings")
@@ -103,6 +107,7 @@ func _run() -> void:
 	Director.reset_show()
 	_ok(Director.subtitle_reveal == "karaoke", "a note opened after one with the word reveal keeps it (%s)"
 		% Director.subtitle_reveal)
+	_ok(Director.played_past == 0.0, "a note opened after one with a longer length is played as long (%.1f)" % Director.played_past)
 	_unreadable()
 	_focus()
 	_live_length()
@@ -161,6 +166,7 @@ func _focus() -> void:
 ## picture goes out over the outro hold as a render's does.
 func _live_length() -> void:
 	Spectrum.begin_stream(1, 24000)
+	Director.take_value("played", 0.0)
 	Director.set_outro_hold(8.0)
 	Spectrum.current.time = 36.0
 	_ok(Director.show_length() == 0.0 and is_equal_approx(Director._bookend_fade(), 1.0),

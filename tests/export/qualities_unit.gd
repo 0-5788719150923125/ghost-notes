@@ -24,6 +24,8 @@ func _run() -> void:
 	for list: Array in [Exporter.QUALITIES, Exporter.PORTRAIT_QUALITIES, Exporter.STANDARD_QUALITIES]:
 		for q: Dictionary in list:
 			tags[String(q.tag)] = int(tags.get(String(q.tag), 0)) + 1
+	_fades()
+	_making()
 	_ok(tags.values().max() == 1, "every preset's tag is its own (%s)" % str(tags.keys()))
 
 	# the high-resolution portrait presets, as they are written
@@ -105,7 +107,7 @@ func _run() -> void:
 	_ok(Exporter.wide_meta({"targets": ["tiktok"]}).is_empty() and Exporter.wide_meta({"refused": "no"}).is_empty(),
 		"the control: one that goes only to TikTok, or is refused, sends nothing wide")
 	var cut := " ".join(Exporter.transcode_args(usual, "in.avi", "out.mp4", "p.txt", false, Vector2(171.0, 4.0)))
-	_ok(cut.contains("-af afade=t=out:st=171.000:d=4.000") and not cut.contains("-vf fade"),
+	_ok(cut.contains("-af afade=t=out:st=171.000:d=4.000:curve=hsin") and not cut.contains("-vf fade"),
 		"a portrait export cut short of a longer show fades its sound out at the cut, the render closing its picture")
 	_ok(not enc_hd.contains("fade="), "the control: a whole export fades nothing")
 	print("qualities_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -135,3 +137,26 @@ func _texts(items: Array[Dictionary], offered: bool) -> PackedStringArray:
 		if not offered or not bool(it["disabled"]):
 			out.append(String(it["text"]))
 	return out
+
+
+## A take cut at a short's length goes quiet as its picture goes dark: over the show's own outro, and at its very end.
+func _fades() -> void:
+	var cut := Exporter.cut_fade(175.0, 6.0)
+	_ok(cut == Vector2(169.0, 6.0), "cut at 175 s with an outro of 6, its sound fades from 169 (%s)" % cut)
+	_ok(Exporter.cut_fade(175.0, 0.0).y >= 0.5, "...and never stops dead, with no outro")
+	_ok(Exporter.cut_fade(0.0, 6.0).x < 0.0, "CONTROL: a take that is not cut is not faded")
+
+
+## An export is being made from its first step to its last file, and between a portrait one and its wide version.
+func _making() -> void:
+	var one := Exporter.new()
+	_ok(not one.making() and not one.at_work(), "CONTROL: none is being made")
+	one.set("_state", "rendering")
+	_ok(one.making() and one.at_work(), "one that renders is")
+	one.set("_state", "done")
+	one.set("_wide_next", {"length": 260.0})
+	_ok(one.making() and one.at_work(), "...and one whose wide version is still to come")
+	one.set("_wide_next", {})
+	one.set("_state", "uploading")
+	_ok(not one.making() and one.at_work(), "one going up is made, and the window stays")
+	one.free()

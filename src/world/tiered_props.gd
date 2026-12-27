@@ -988,7 +988,7 @@ static func _handings(ways: Dictionary, tiers: Dictionary, its: Vector4) -> Arra
 		var row: Dictionary = rows[n]
 		var to := minf(WorldTiers.distance(1.0, float(row["until"]), lens), 1e9)
 		var tell := func(w: Dictionary) -> ShaderMaterial:
-			var mat := (w["material"] as ShaderMaterial).duplicate() as ShaderMaterial
+			var mat := PropBuilds.material_copy(w["material"] as ShaderMaterial) as ShaderMaterial
 			mat.set_shader_parameter("handed", Vector4(from, to, its.z, its.y))
 			mat.set_shader_parameter("handed_spans", Vector2(its.x, its.w))
 			mat.set_shader_parameter("handed_in", Projection((w["xform"] as Transform3D).affine_inverse()))

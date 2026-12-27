@@ -5,21 +5,20 @@ class_name GhostEye
 ## world from the stage's own camera, unshaded and with no sky, drawn [constant EVERY_S] apart and read off the card with nothing
 ## waiting ([PictureReader]), handed on as its brightness alone.
 ##
-##   var eye := GhostEye.new(func(image: Image) -> void: ..., is_portrait)   # an L8 image, [member size] wide
-##   eye.size = Vector2i(768, 432); eye.every = 0.0    # an export's: finer, every frame
+##   var eye := GhostEye.new(func(image: Image) -> void: ..., is_portrait)   # an L8 image, [constant SIZE] wide
+##   eye.every = 0.0                                   # an export's: every frame
 ##   add_child(eye)                                    # draws only while is_portrait.call() is true
 ##
 ## The same vertical angle as the stage's camera: the frame's picture is the middle of what it draws.
 ##
 ## Test: tests/show/ghost_sides_check.gd.
 
-## The view's size (pixels), 16:9, live.
+## The view's size (pixels), 16:9: live and in an export alike, since the ghost's lines are as wide as its pixels.
 const SIZE := Vector2i(384, 216)
 ## Seconds between two views, live.
 const EVERY_S := 0.1
 
-## The view's size, and the seconds between two, set before it is added.
-var size := SIZE
+## The seconds between two views, set before it is added.
 var every := EVERY_S
 
 var _done: Callable
@@ -38,7 +37,7 @@ func _init(done: Callable, wanted: Callable) -> void:
 
 func _ready() -> void:
 	_view = SubViewport.new()
-	_view.size = size
+	_view.size = SIZE
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_view.debug_draw = Viewport.DEBUG_DRAW_UNSHADED
 	_view.positional_shadow_atlas_size = 0

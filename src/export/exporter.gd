@@ -24,7 +24,7 @@ class_name Exporter
 ## ghost of what lies past it beside it, [GhostSides]), saved beside it as "<name> (wide).mp4", and goes up to YouTube alone
 ## where the portrait one went up. A longer length is the show's whole length ([method Director.played_length]): one take that
 ## long, the wide version all of it, and the portrait one its opening: rendered as the show at its own length, outro and all, and
-## cut there, what sounds on under it faded out over the last [constant ShowFeed.END_FADE] seconds.
+## cut there, what sounds on under it going out as its picture does ([method cut_fade]).
 ##
 ## Status ("Analyzing… / Rendering… / Finalizing… / Saved ✓") shows in the main window, and is logged ([StatusLog]); a line saying
 ## how an export ended stays until the window has been looked at ([method RowStatus.window_seen]). An export audits nothing: the
@@ -1402,7 +1402,7 @@ func _start_transcode(follow := false) -> void:
 		_pct = 0              # reset from the render's 100% so "Finalizing" starts fresh, not stuck full
 	_progress_reset()
 	var args := transcode_args(_quality, _avi, _out, ProjectSettings.globalize_path(_PROGRESS_FILE), follow,
-		Vector2(_cut_at - ShowFeed.END_FADE, ShowFeed.END_FADE) if _cut_at > 0.0 else Vector2(-1.0, 0.0))
+		cut_fade(_cut_at, Director.outro_hold))
 	_transcode_pid = Subprocess.start("ffmpeg", args, "transcode")
 	if follow:
 		_live_encode = _transcode_pid > 0
@@ -1420,6 +1420,15 @@ func _start_transcode(follow := false) -> void:
 		_state = "done"
 		_done_t = 30.0
 		_set_status("⚠  ffmpeg not found; raw file kept: %s" % _avi, Color(1.0, 0.7, 0.6))
+
+
+## When the sound of a show cut at [param cut] s goes out, and over how long: with its picture, over the outro hold [param outro]
+## ([method Director._bookend_fade]). From -1 where nothing is cut.
+static func cut_fade(cut: float, outro: float) -> Vector2:
+	if cut <= 0.0:
+		return Vector2(-1.0, 0.0)
+	var over := clampf(outro, 0.5, cut)
+	return Vector2(cut - over, over)
 
 
 ## ffmpeg's arguments for encoding the render's AVI at [param avi] into [param out] as preset [param q] has it ([method
@@ -1457,7 +1466,7 @@ static func transcode_args(q: Dictionary, avi: String, out: String, progress: St
 		"-color_primaries", "bt709", "-color_trc", "bt709", "-chroma_sample_location", "center",
 		# +faststart puts the index at the front: Instagram's API requires it
 		"-g", str(gop), "-keyint_min", str(gop), "-movflags", "+write_colr+faststart",
-		"-c:a", "aac", "-b:a", "192k"]) + (PackedStringArray(["-af", "afade=t=out:st=%.3f:d=%.3f" % [fade.x, fade.y]])
+		"-c:a", "aac", "-b:a", "192k"]) + (PackedStringArray(["-af", "afade=t=out:st=%.3f:d=%.3f:curve=hsin" % [fade.x, fade.y]])
 			if fade.x >= 0.0 and fade.y > 0.0 else PackedStringArray()) + PackedStringArray([
 		"-progress", progress, "-nostats", "-loglevel", "error",
 		out])
@@ -1993,6 +2002,17 @@ func _sign_note() -> String:
 ## take_provider]), so the mode must not be left meanwhile (see main.leave_blocker).
 func preparing() -> bool:
 	return _prepping
+
+
+## Whether an export is being made, from its take to its last file: between a portrait one and the wide version still to come,
+## too. Nothing heavy is begun beside one.
+func making() -> bool:
+	return _prepping or not _wide_next.is_empty() or _state in ["space_wait", "baking", "rendering", "transcoding", "stitching"]
+
+
+## Whether an export or what is done with it is under way: this window is not to go.
+func at_work() -> bool:
+	return making() or not _state in ["idle", "done", "failed"]
 
 
 ## What the mode would upload now, {} for nothing (see [member upload_provider]).

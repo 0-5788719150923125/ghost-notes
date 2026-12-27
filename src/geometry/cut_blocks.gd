@@ -24,6 +24,12 @@ const ROUND := Vector2(0.16, 0.4)
 
 var _salt := 0
 var _rough := 0.5
+# The hearts of the cells round the one last asked of, NEAR each way: a land is asked of along its lines, many points to a cell.
+# One thread's at a time.
+const NEAR := 3
+const ACROSS := NEAR * 2 + 1
+var _hearts := PackedVector2Array()
+var _hearts_of := Vector2i.ZERO
 
 
 static func of(seed: int, rough: float) -> CutBlocks:
@@ -40,12 +46,14 @@ static func _roll(i: int, j: int, salt: int) -> float:
 func at(place: Vector2) -> float:
 	var p := place + Vector2(0.5, 0.5)
 	var own := Vector2i(floori(p.x), floori(p.y))
+	if own != _hearts_of or _hearts.is_empty():
+		_round(own)
 	var best := INF
 	var who := own
 	var heart := Vector2.ZERO
 	for j in range(-1, 2):
 		for i in range(-1, 2):
-			var c := _heart(own.x + i, own.y + j)
+			var c := _hearts[(j + NEAR) * ACROSS + i + NEAR]
 			var d := p.distance_squared_to(c)
 			if d < best:
 				best = d
@@ -53,11 +61,12 @@ func at(place: Vector2) -> float:
 				heart = c
 	# (how far in from the nearest side: the line half way to each neighbor)
 	var side := INF
+	var mid := (who.y - own.y + NEAR) * ACROSS + who.x - own.x + NEAR
 	for j in range(-2, 3):
 		for i in range(-2, 3):
 			if i == 0 and j == 0:
 				continue
-			var c := _heart(who.x + i, who.y + j)
+			var c := _hearts[mid + j * ACROSS + i]
 			side = minf(side, ((heart + c) * 0.5 - p).dot((c - heart).normalized()))
 	var tilt := Vector2(_roll(who.x, who.y, _salt + 3) - 0.5, _roll(who.x, who.y, _salt + 4) - 0.5) * 0.5 * _rough
 	var top := lerpf(LEVEL, lerpf(0.18, 1.0, _roll(who.x, who.y, _salt + 2)), 0.35 + 0.65 * _rough)
@@ -65,6 +74,14 @@ func at(place: Vector2) -> float:
 		top = LEVEL
 		tilt = Vector2.ZERO
 	return clampf((top + (p - heart).dot(tilt)) * smoothstep(GULLY, SIDE + GULLY, side), 0.0, 1.0)
+
+
+func _round(own: Vector2i) -> void:
+	_hearts_of = own
+	_hearts.resize(ACROSS * ACROSS)
+	for j in ACROSS:
+		for i in ACROSS:
+			_hearts[j * ACROSS + i] = _heart(own.x + i - NEAR, own.y + j - NEAR)
 
 
 func _heart(i: int, j: int) -> Vector2:

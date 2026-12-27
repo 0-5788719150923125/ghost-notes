@@ -9,8 +9,12 @@ class_name GhostSides
 ##   sides.place(room_size, picture_rect)     # in this control's parent's pixels
 ##   sides.take(image)                        # each view as it comes; none for [constant FADE_S] and it fades out
 ##
-## HOW MUCH MOVES DRIVES IT: the change between two views is a push, eased up over [constant RISE_S] and let go over [constant
-## DECAY_S]; its strength is 1 - e^-push, so a little shows a little and much never fills the side. A still show has none.
+## HOW MUCH MOVES DRIVES IT: the change between two views [constant APART_S] apart is a push, however many come between them (a
+## render has one a frame, the live viewer a few a second), eased up over [constant RISE_S] and let go over [constant DECAY_S].
+## Its strength is 1 - e^-push, so a little shows a little and much never fills the side. A still show has none.
+##
+## A view is put on the card in the next frame's [method _process], never as it is taken: a render takes it from [PictureReader]
+## between two of the card's frames, where what is sent to the card is lost.
 ##
 ## Test: tests/show/ghost_sides_check.gd.
 
@@ -21,6 +25,9 @@ const FADE_S := 0.6
 const GONE_S := 1.0
 ## How a view's change from the last (its mean, 0 to 1) is a push, and how quickly the push eases up and lets go (seconds).
 const GAIN := 14.0
+## Seconds between the two views compared, near enough ([constant NEAR_S]); a longer wait's change counts as this long's.
+const APART_S := 0.13
+const NEAR_S := 0.02
 const RISE_S := 0.5
 const DECAY_S := 2.5
 ## Every so many bytes of a view are compared.
@@ -29,10 +36,17 @@ const STRIDE := 13
 var _texture: ImageTexture = null
 var _shown := 0.0
 var _since := 1e9
+var _came: Image = null   # the last view taken, not yet on the card
 var _last := PackedByteArray()
+var _last_at := -1e9      # when that one came, by [member _clock]
 var _push := 0.0          # what the last views' change asks for
 var _moved := 0.0         # ...eased
 var _clock := 0.0         # its own time, the frames' (a render's are its film's)
+
+## How far it reaches and how bright it is, 0 to 1.
+var strength: float:
+	get:
+		return 1.0 - exp(-_moved)
 
 
 func _init() -> void:
@@ -58,16 +72,29 @@ func place(room: Rect2, picture: Rect2) -> void:
 func take(image: Image) -> void:
 	if image == null or image.is_empty():
 		return
-	if _texture == null or Vector2i(_texture.get_size()) != image.get_size():
-		_texture = ImageTexture.create_from_image(image)
+	_came = image
+	_since = 0.0
+	var apart := _clock - _last_at
+	if apart < APART_S - NEAR_S:
+		return
+	var now := image.get_data()
+	_push = changed(_last, now) * GAIN * APART_S / apart
+	_last = now
+	_last_at = _clock
+
+
+# The last view taken, put on the card.
+func _put() -> void:
+	if _came == null:
+		return
+	if _texture == null or Vector2i(_texture.get_size()) != _came.get_size():
+		_texture = ImageTexture.create_from_image(_came)
 		var look := material as ShaderMaterial
 		look.set_shader_parameter(&"ghost", _texture)
-		look.set_shader_parameter(&"texel", Vector2.ONE / Vector2(image.get_size()))
+		look.set_shader_parameter(&"texel", Vector2.ONE / Vector2(_came.get_size()))
 	else:
-		_texture.update(image)
-	_since = 0.0
-	_push = changed(_last, image.get_data()) * GAIN
-	_last = image.get_data()
+		_texture.update(_came)
+	_came = null
 
 
 ## How much [param now] differs from [param before], 0 to 1 (a sample of their bytes; 0 where they differ in size).
@@ -84,15 +111,16 @@ static func changed(before: PackedByteArray, now: PackedByteArray) -> float:
 
 func _process(delta: float) -> void:
 	_since += delta
-	_clock = fmod(_clock + delta, 2000.0)
+	_clock += delta
+	_put()
 	var to := 1.0 if _since < GONE_S else 0.0
 	_shown = move_toward(_shown, to, delta / FADE_S)
 	if _since >= GONE_S:
 		_push = 0.0
 	_moved += (_push - _moved) * (1.0 - exp(-delta / (RISE_S if _push > _moved else DECAY_S)))
-	var strength := 1.0 - exp(-_moved)
-	visible = _shown > 0.0 and strength > 0.002
+	var now := strength
+	visible = _shown > 0.0 and now > 0.002
 	if visible:
 		(material as ShaderMaterial).set_shader_parameter(&"shown", _shown)
-		(material as ShaderMaterial).set_shader_parameter(&"strength", strength)
-		(material as ShaderMaterial).set_shader_parameter(&"clock", _clock)
+		(material as ShaderMaterial).set_shader_parameter(&"strength", now)
+		(material as ShaderMaterial).set_shader_parameter(&"clock", fmod(_clock, 2000.0))

@@ -439,6 +439,7 @@ func _walk(stands: Dictionary, shots: ShownShots, length: float) -> void:
 			trip.ask.stride = float(a.proportions.get("stride", 1.0))
 		trips.append([a, trip, null])
 	_walked = trips
+	var keeps := KeptStages.writable()
 	# (each kind by itself, side by side)
 	for row: Array in trips:
 		if row[1] == null:
@@ -451,11 +452,11 @@ func _walk(stands: Dictionary, shots: ShownShots, length: float) -> void:
 				row[2] = trip.room()
 				print("ghost: room on the ground pictured: %s, in %.1f s" % [who, (Time.get_ticks_msec() - began) * 0.001])
 				return
-			row[2] = trip.walked()
+			row[2] = trip.walked(keeps)
 			if row[2] != null:
 				var ways := row[2] as Foraging.Ways
-				print("ghost: walked over the ground: %s, %d for %.0f s, in %.1f s%s"
-					% [who, ways.many, trip.ask.to - trip.ask.from, (Time.get_ticks_msec() - began) * 0.001,
+				print("ghost: %s over the ground: %s, %d for %.0f s, in %.1f s%s"
+					% ["opened, as walked" if trip.opened else "walked", who, ways.many, trip.ask.to - trip.ask.from, (Time.get_ticks_msec() - began) * 0.001,
 					"" if ways.came.is_empty() else ", close by the camera at %s"
 						% ways.came]), false, "the ground's creatures walked"))
 	if ShowFeed.render_waits() or not format.is_inside_tree() or _walking.is_empty():

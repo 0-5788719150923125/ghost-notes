@@ -128,7 +128,7 @@ func refresh() -> void:
 
 ## The ×: asked first, then gone ([DeleteDialog]) - to the trash, or out of the list with its file kept.
 func _ask_delete(path: String) -> void:
-	DeleteDialog.ask(self, path, func(answer: String) -> void:
+	(load("res://src/app/delete_dialog.gd") as GDScript).call(&"ask", self, path, func(answer: String) -> void:
 		var err := ""
 		if answer in ["trash", "forget"] and _editor.path == path:
 			_editor.drop()
