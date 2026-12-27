@@ -19,7 +19,8 @@ class_name WorldWriter
 
 const FORMAT := "city"
 const SECONDS := 33.0
-const INTRO := 1.0
+## (the name takes 1.4 s to come up whole, and stands till the focus pulls: [ShowOpening])
+const INTRO := 4.0
 const OUTRO := 2.0
 const RATE := 48000
 ## How much the place is brought up in its take (dB), with no voice to leave room for: as far as its own limiter
@@ -34,7 +35,7 @@ var kind := ""
 var seed := 0
 var out := ""
 var seconds := SECONDS
-var frame := "portrait"
+var frame := "landscape"
 
 var _said := {}
 

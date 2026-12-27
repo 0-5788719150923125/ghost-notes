@@ -8,11 +8,7 @@ _A spectral experience_
 
 ---
 
-<p align="center"><a href="https://github.com/0-5788719150923125/ghost-notes/releases/latest"><img src="https://raw.githubusercontent.com/0-5788719150923125/ghost-notes/worlds/latest.webp" width="300" alt="The latest build's world: a village drawn from the build's own number, with no agent"></a></p>
-
-_Every build draws a world of its own from its number, with no AI, and films it: this is [the latest](https://github.com/0-5788719150923125/ghost-notes/tree/worlds)._
-
----
+**Latest video:** [a world drawn from the build's own number, with no AI](https://github.com/0-5788719150923125/ghost-notes/releases/latest/download/ghost-notes-world.mp4), a new one with every build.
 
 **Download:** [the latest Linux, Windows, macOS and Android builds](https://github.com/0-5788719150923125/ghost-notes/releases/latest) ([all releases](https://github.com/0-5788719150923125/ghost-notes/releases)).
 

@@ -4,7 +4,7 @@
 # the same commands run on a developer machine: build.sh (Godot setup, export, Linux launch
 # check), check.sh (the tests), smoke-export.sh (launch an export from an empty profile),
 # package_release.py (archives, SHA256SUMS, manifest.json), publish_release.sh, film_world.py (a world
-# made from this run's number and filmed, with no agent and no graphics card) and publish_world.sh. Plan
+# made from this run's number and filmed, with no agent and no graphics card). Plan
 # and open questions: next/shipping.md, next/seeded_worlds.md.
 #
 # The tests run first and stop at the first red test (--fail-fast), so a red commit spends no
@@ -161,14 +161,14 @@ jobs:
   # tests: each share writes the same world for itself and films its part of the 33 seconds. A world that
   # does not hold is red here and stops nothing: `continue-on-error`, so the release goes on without a film.
   world-film:
-    name: Film a world (${{ matrix.part }} of 8)
+    name: Film a world (${{ matrix.part }} of 12)
     runs-on: ubuntu-24.04
     continue-on-error: true
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       MESA_SHADER_CACHE_DIR: ${{ github.workspace }}/dist/mesa
     steps:
@@ -202,7 +202,7 @@ jobs:
       - name: Write the world
         run: python3 scripts/film_world.py write --seed ${{ github.run_number }} --dir dist/world
       - name: Film its share
-        run: python3 scripts/film_world.py film --dir dist/world --part ${{ matrix.part }}/8 --soft
+        run: python3 scripts/film_world.py film --dir dist/world --part ${{ matrix.part }}/12 --soft
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -324,6 +324,3 @@ jobs:
           path: world
       - name: Publish this commit and retain the latest three builds
         run: scripts/publish_release.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" release 3 world
-      - name: Show this run's world in the README
-        continue-on-error: true
-        run: scripts/publish_world.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" world

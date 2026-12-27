@@ -2,7 +2,10 @@
 # Publish one checked build, then retain the newest build releases and their tags.
 # Usage: scripts/publish_release.sh OWNER/REPO FULL_COMMIT_SHA ASSET_DIR KEEP_COUNT [WORLD_DIR]
 # What its page says is scripts/release_notes.md, COMMIT its commit; and, where WORLD_DIR holds the film of a world
-# (scripts/film_world.py), what world it is, the film among the assets.
+# (scripts/film_world.py), what world it is, over everything else: the film moving on the page (`world.webp`; GitHub plays no
+# release's mp4 in place), which opens the whole one. Both are among the assets under names that never change, so
+# `releases/latest/download/ghost-notes-world.mp4`, the README's link, is always the newest. A build with no film of its own
+# carries the last release's.
 # Requires gh authentication with contents:write (GH_TOKEN in Actions, or gh auth locally).
 set -euo pipefail
 
@@ -32,10 +35,26 @@ else
 		exit 2
 	fi
 	notes=$(sed "s/COMMIT/$sha/" "$(dirname "${BASH_SOURCE[0]}")/release_notes.md")
-	if [ -n "$world" ] && [ -s "$world/world.mp4" ]; then
-		cp "$world/world.mp4" "$assets_dir/ghost-notes-world.mp4"
-		assets+=("$assets_dir/ghost-notes-world.mp4")
-		notes+=$'\n\n**[This build'"'"$'s world](https://github.com/'"$repo/releases/download/$tag/ghost-notes-world.mp4"$'), made from a number with no agent.** '"$(cat "$world/world.md")"
+	if [ -n "$world" ]; then
+		said="made from this build's number, with no agent. $(cat "$world/world.md" 2>/dev/null || true)"
+		if [ ! -s "$world/world.mp4" ] || [ ! -s "$world/world.webp" ]; then
+			mkdir -p "$world"
+			said="an earlier build's: this one filmed none."
+			for kind in mp4 webp; do
+				gh release download --repo "$repo" --pattern "ghost-notes-world.$kind" --output "$world/world.$kind" --clobber || true
+			done
+		fi
+		if [ -s "$world/world.mp4" ]; then
+			at="https://github.com/$repo/releases/download/$tag/ghost-notes-world"
+			shown=""
+			for kind in mp4 webp; do
+				[ -s "$world/world.$kind" ] || continue
+				cp "$world/world.$kind" "$assets_dir/ghost-notes-world.$kind"
+				assets+=("$assets_dir/ghost-notes-world.$kind")
+			done
+			[ -s "$world/world.webp" ] && shown="<a href=\"$at.mp4\"><img src=\"$at.webp\" width=\"640\" alt=\"This build's world\"></a>"$'\n\n'
+			notes="$shown**[Watch the whole video]($at.mp4)** - $said"$'\n\n---\n\n'"$notes"
+		fi
 	fi
 	gh release create "$tag" "${assets[@]}" \
 		--repo "$repo" \

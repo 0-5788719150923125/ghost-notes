@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 2649 references inside a folder, 3828 down the stack, 0 up it.
+Between scripts today: 2649 references inside a folder, 3829 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 204,318 lines, `data/` 36,967 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 204,330 lines, `data/` 36,967 lines of JSON.
 
 ## The stack, top first
 

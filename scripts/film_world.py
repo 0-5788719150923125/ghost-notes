@@ -28,15 +28,16 @@ import time
 
 ROOT = Path(__file__).resolve().parent.parent
 GODOT = os.environ.get("GODOT", "godot")
-SIZES = {"portrait": (540, 960), "landscape": (960, 540)}
+SIZES = {"portrait": (1080, 1920), "landscape": (1920, 1080)}
 FPS = 24
-# The processor pays for a light's every tap, the fog's every cell and most of all every triangle: the live column, each row at
-# its least, far things at their lightest.
-DRAWN = "live,supersample=1.0,anisotropy=1,shadows=4,fog=64,occlusion=2,subsurface=1,detail=3"
-# The README's picture: how wide, how many frames a second.
-STILL_WIDE, STILL_FPS = 300, 10
-# ...and the most it weighs: a page's pictures past about this are not shown. The first quality that fits.
-STILL_MOST, STILL_QUALITIES = 4_800_000, (70, 50, 35, 20, 8)
+# The processor pays most for triangles, so far things are at their lightest (`detail`; nothing of it is seen at this size), then
+# for the fog's every cell and the shade's every sample. Pixels are cheap: a frame at 1080p takes 1.4 times one at 540p. So it is
+# drawn larger and scaled down, as any export is, and thin things stand still.
+DRAWN = "live,supersample=1.5,anisotropy=3,shadows=5,fog=64,occlusion=2,subsurface=1,detail=3"
+# The moving picture on the release's page: how wide, how many frames a second.
+STILL_WIDE, STILL_FPS = 640, 12
+# ...and the most it weighs, for whoever opens the page. The first quality that fits.
+STILL_MOST, STILL_QUALITIES = 9_000_000, (70, 50, 35, 20, 8)
 # How loud every film is (LUFS): a place with nobody speaking, under a song's -14.
 LOUD = -20.0
 # How long a film that has begun may stand still (s): a shot's first frame may have shaders to compile, a minute or two of them.
@@ -165,7 +166,7 @@ def told(world: dict) -> str:
     return "\n".join(lines)
 
 
-def film(folder: Path, part: int, parts: int, soft: bool) -> None:
+def film(folder: Path, part: int, parts: int, soft: bool, drawn: str = DRAWN) -> None:
     world = world_of(folder)
     wide, high = SIZES[world["frame"]]
     frames = round(world["seconds"] * FPS)
@@ -174,7 +175,7 @@ def film(folder: Path, part: int, parts: int, soft: bool) -> None:
     avi.unlink(missing_ok=True)
     app = ["--export", "--audio", str(folder / "take.wav"), "--show-settings", str(folder / "show.cfg"), "--seed",
         str(world["seed"]),
-           "--format", "city", "--frame", world["frame"], "--graphics", DRAWN]
+           "--format", "city", "--frame", world["frame"], "--graphics", drawn]
     if first > 0:
         app += ["--from", f"{first / FPS:.6f}"]
     if last < frames:
@@ -246,8 +247,9 @@ def main() -> None:
     ask.add_argument("--kind", default="village")
     ask.add_argument("--seed", type=int, default=1)
     ask.add_argument("--seconds", type=float, default=33.0)
-    ask.add_argument("--frame", choices=list(SIZES), default="portrait")
+    ask.add_argument("--frame", choices=list(SIZES), default="landscape")
     ask.add_argument("--part", default="1/1")
+    ask.add_argument("--drawn", default=DRAWN, help="how finely (the app's --graphics)")
     ask.add_argument("--soft", action="store_true")
     said = ask.parse_args()
     # (stopped, it takes the engine it started with it)
@@ -257,7 +259,7 @@ def main() -> None:
     if said.do in ("write", "all"):
         write(folder, said.kind, said.seed, said.seconds, said.frame)
     if said.do in ("film", "all"):
-        film(folder, part, parts, said.soft)
+        film(folder, part, parts, said.soft, said.drawn)
     if said.do in ("join", "all"):
         join(folder)
 

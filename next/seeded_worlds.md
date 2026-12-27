@@ -1,8 +1,8 @@
 # Seeded worlds
 
 **Status.** The first kind stands: a village (`data/worlds/village.json`), drawn by `--world village --seed N` (`SeededWorld`,
-`WorldWriter`) and filmed by scripts/film_world.py; every CI run films one of its own, 33 seconds, for the release and the README.
-A runner's share takes 4 to 7 minutes, all eight and the join under 8. What a world costs (`WorldBill`) and the numbers in the code that shape it
+`WorldWriter`) and filmed by scripts/film_world.py; every CI run films one of its own, 33 seconds, for the release.
+It is filmed while the tests run, and done before them. What a world costs (`WorldBill`) and the numbers in the code that shape it
 (`ShapedBy`) are shown grayed on the Distributions card.
 
 The goal: a whole world, as rich as the ones agents have written, from a number and no agent at all - and one new world made by every
@@ -45,13 +45,14 @@ What an agent still gives is the choosing: which things belong together, how man
 ## One world in every CI run
 
 - The seed is the run's number, so any one can be made again at home: `scripts/film_world.py all --seed N --dir DIR`.
-- FILMED ON THE PROCESSOR (Mesa's lavapipe): triangles are the cost there and pixels are nearly free, so a kind says the most it may
-  have (`triangles`), and far things are drawn at their lightest (`--graphics detail=3`). About 5 or 6 seconds a frame on four threads,
-  after a minute or so of shaders compiled, which the runner's cache keeps; eight runners share the 792 frames.
+- FILMED ON THE PROCESSOR (Mesa's lavapipe), 1920 x 1080: triangles are the cost there and pixels are cheap (four times as many take
+  1.4 times as long), so a kind says the most it may have (`triangles`), far things are drawn at their lightest
+  (`--graphics detail=3`), and the picture is drawn larger and scaled down. Twelve runners share the 792 frames, after a minute or so
+  of shaders compiled, which the runner's cache keeps.
 - A NEW WORLD NEVER BLOCKS A RELEASE. A red one says a kind is wrong, not that the commit is: its jobs are `continue-on-error`, and
-  the release goes out with no film, the README keeping the last. Left: a list of red seeds every run builds again until green.
-- WHERE IT IS SEEN: the run's artifact `world`, the release's `ghost-notes-world.mp4`, and the branch `worlds`, one commit written
-  over each time, whose picture the README shows (a release's file is served as a download and cannot be shown).
+  the release carries the last one's film. Left: a list of red seeds every run builds again until green.
+- WHERE IT IS SEEN: the run's artifact `world`, and the release: `ghost-notes-world.mp4`, and a moving picture of it on the
+  release's page (GitHub plays no release's mp4 in place). The README links to the latest release's.
 - Left: a gallery, a row each. Looked at now and then, it is where the ranges are judged: a good one narrows a range round it, a dull
   one says what is missing.
 - To try: a macOS runner has a graphics card of a kind (Metal, paravirtual). If Forward+ runs on it, one runner films it all.

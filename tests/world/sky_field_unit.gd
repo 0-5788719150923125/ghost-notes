@@ -8,6 +8,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - one with a `later` is itself at the start, the other at the end and between them between; the card dims both. Control: one
 ##   with none is the same all through.
 ## - its sun is where its height and turn say.
+## - its shadows are softened by a filter as wide as its disc says, never by a width of the light's own, which speckles the shade.
 
 
 func _init() -> void:
@@ -67,5 +68,14 @@ func _init() -> void:
 	_ok(same.at(0.9) == same, "the control: one that becomes no other is the same all through")
 	_ok(SkyField.problems({"later": {"horizon": "#ff0000"}}).is_empty() and not SkyField.problems({"later": {"cloud_size": 2}})
 		.is_empty() and not SkyField.problems({"later": {"over": [0.9, 0.1]}}).is_empty(), "...and what cannot change is said")
+	var key := DirectionalLight3D.new()
+	key.light_angular_distance = 3.0
+	var blurs: Array[float] = []
+	for size: float in [0.0, 1.2, 8.0]:
+		SkyLook.of(SkyField.sanitize({"sun_size": size})).soften(key)
+		blurs.append(key.shadow_blur)
+		_ok(is_zero_approx(key.light_angular_distance), "a sun %.1f degrees wide gives its shadows no width by its own" % size)
+	_ok(blurs[0] > 0.0 and blurs[0] < blurs[1] and blurs[1] < blurs[2], "...a wider one's are filtered wider (%s)" % [blurs])
+	key.free()
 	print("sky_field_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)

@@ -13,10 +13,12 @@ const SHADER := preload("res://shaders/sky.gdshader")
 ## What a sky's light and the light in its shade are to the scene's lights: a model city is seen dim, a day is not.
 const SUN := 1.5
 const FILL := 1.7
-## How wide a sun is to its shadows for how wide its disc is, and the least and most (degrees).
-const SOFT := 1.0
-const SOFT_LEAST := 0.8
-const SOFT_MOST := 3.0
+## How wide its shadows are filtered for how wide its disc is (texels of its map a degree), and the least and most: past the most, a
+## house's own shadow comes away from it. Never by giving the light a width ([ShadowFilter]): what hangs over a place is far off,
+## and the search for it finds nothing at one pixel in ten, lit in the middle of the shade.
+const SOFT := 2.5
+const SOFT_LEAST := 2.0
+const SOFT_MOST := 5.0
 ## Over a world bent onto a band: how soft its shadows are (a filter's `shadow_blur`) and their biases. What stands between it and
 ## the ground may be a loop meters off, and shadows softened by how far that is leave none of a house's.
 const BENT_BLUR := 1.5
@@ -184,8 +186,13 @@ func shine_on(key: DirectionalLight3D, bent := false) -> void:
 		key.global_position)
 	key.light_color = sun
 	key.light_energy = light * SUN
-	# (its shadows soften with how far off what throws them is, as a sun with a width does: a long one ends in nothing)
-	key.light_angular_distance = 0.0 if bent else clampf(sun_size * SOFT, SOFT_LEAST, SOFT_MOST)
+	soften(key, bent)
+
+
+## The shadows of light [param key] as soft as it says, over a world bent onto a band where [param bent].
+func soften(key: DirectionalLight3D, bent := false) -> void:
+	key.light_angular_distance = 0.0
+	key.shadow_blur = ShadowFilter.blur(clampf(sun_size * SOFT, SOFT_LEAST, SOFT_MOST))
 	if bent:
 		key.shadow_blur = BENT_BLUR
 		key.shadow_bias = BENT_BIAS.x

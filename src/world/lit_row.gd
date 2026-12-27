@@ -29,6 +29,8 @@ static func stand(root: Node3D, row: Dictionary) -> Light3D:
 		if sun.shadow_enabled:
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 			sun.directional_shadow_max_distance = float(row.get("reach", REACH))
+			sun.shadow_bias = BIAS.x
+			sun.shadow_normal_bias = BIAS.y
 			if row.has("shadow_blur"):
 				sun.shadow_blur = ShadowFilter.blur(float(row["shadow_blur"]))
 		root.add_child(sun)
@@ -64,6 +66,9 @@ static func stand(root: Node3D, row: Dictionary) -> Light3D:
 
 ## How far from the camera a directional light's shadows reach where its row says none (m).
 const REACH := 12.0
+## A directional light's biases (its depth's, its normal's), its shadows wide-filtered and falling on open ground: at the engine's
+## own (0.1, 2.0) a tree's shadow begins well off from its foot.
+const BIAS := Vector2(0.05, 0.3)
 
 
 static func _vec3(v: Variant) -> Vector3:
