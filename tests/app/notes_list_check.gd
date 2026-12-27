@@ -14,7 +14,7 @@ extends Node
 ##   bottom of the frame, nothing in the row over the Setup panel, and the keyed handover (a note's
 ##   claims survive the list leaving after it).
 ## - What needs an agent is gated in "+": with every agent's program hidden in `Deps._resolved`, New still
-##   makes a note and in its "+" Cards is grayed with a tooltip that says what is missing and lists every
+##   makes a note, and in its "+" a show is lit and an actor grayed with a tooltip that says what is missing and lists every
 ##   supported agent, as paragraphs that survive Boot's re-flow; a press attaches nothing; restored, it is
 ##   lit exactly when the machine has both roles.
 ## - A note goes when asked: the list's × asks first ([DeleteDialog]) - canceled, the note stays; confirmed,
@@ -247,13 +247,17 @@ func _check_gating() -> void:
 	var plus: MenuButton = panel._panel.plus
 	plus.about_to_popup.emit()
 	var pop := plus.get_popup()
-	var cards := _menu_item(pop, "table")
-	_ok(cards >= 0, "\"+\" offers Cards")
+	# a show a person can make alone is offered, saying who else could work on it; what is nothing without an agent is grayed
+	var show := _menu_item(pop, "table")
+	_ok(show >= 0 and not pop.is_item_disabled(show), "with no agent installed, \"+\" offers a show, lit")
+	_ok(show >= 0 and pop.get_item_tooltip(show).contains("No AI writer"), "...and says which agents it could have")
+	var cards := _menu_item(pop, "actor")
+	_ok(cards >= 0, "\"+\" offers an actor")
 	if cards >= 0:
 		var tip := pop.get_item_tooltip(cards)
-		_ok(pop.is_item_disabled(cards), "with no agent installed, Cards is grayed")
-		_ok(tip.contains("No AI writer or painter is installed."), "its tooltip says what is missing")
-		for role: Variant in ["writer", "painter"]:
+		_ok(pop.is_item_disabled(cards), "control: with no agent installed, an actor is grayed")
+		_ok(tip.contains("No AI writer is installed."), "its tooltip says what is missing")
+		for role: Variant in ["writer"]:
 			var reg: Dictionary = Capabilities.agents_of(String(role))
 			for label: Variant in reg.keys().map(func(k: String) -> String: return Registry.label(reg, k)):
 				_ok(tip.contains(String(label).replace(" ", " ")), "it lists the supported %s %s" % [role, label])
@@ -264,14 +268,14 @@ func _check_gating() -> void:
 		# a press on a grayed item attaches nothing
 		pop.id_pressed.emit(pop.get_item_id(cards))
 		await _frames(6)
-		_ok(_main._note_panel == panel and not NoteStore.blocks_of(panel.path).has("table"),
+		_ok(_main._note_panel == panel and not NoteStore.blocks_of(panel.path).has("actor"),
 			"a grayed component is not attached")
 		Deps._resolved = keep
 		plus.about_to_popup.emit()
-		cards = _menu_item(pop, "table")
-		var lit := Capabilities.missing_roles(["writer", "painter"]).is_empty()
+		cards = _menu_item(pop, "actor")
+		var lit := Components.cannot_attach("actor", ["copies"]).is_empty()
 		_ok(cards >= 0 and pop.is_item_disabled(cards) == not lit,
-			"with the agents back, Cards is lit exactly when both roles are filled")
+			"with the agents back, it is lit exactly when nothing it runs on is missing")
 	Deps._resolved = keep
 	_main._chrome._home_button.pressed.emit()
 	await _frames(12)

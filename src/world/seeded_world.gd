@@ -2,13 +2,14 @@ extends RefCounted
 class_name SeededWorld
 
 ## SeededWorld - a whole world from a number, with no agent and nothing of it in code: a KIND of world is a file of
-## `data/worlds/`, what it may be written as rows, and a seed draws one, a place's file (`distributions.json`) as an agent would
-## have written it.
+## `data/worlds/`, what it may be written as rows, and a seed draws one, the file of a step of an episode as an agent would have
+## written it: a place's (`distributions.json`), a set's (`table.json`).
 ##
 ## A KIND ([constant SCHEMA]) says three things. `draws`: what is drawn first, each under a name of its own, in order, each
 ## reading those before it - the kind's defaults are the ranges written there, and nothing is ever drawn outside them. `holds`:
-## what must be so between them ([constant LAW]), each a formula that is 0 or more where it is. `gives`: the place's file, every
-## value of it as [Draws] has them, over those names.
+## what must be so between them ([constant LAW]), each a formula that is 0 or more where it is. `gives`: the file, every value of
+## it as [Draws] has them, over those names. Which `format` it is shown in and which `step` of an episode its file is are its own to
+## say; and it `brings` props that ship, each put in the file whole ([method ThingLibrary.put_on]), as a person's "+ Add" does.
 ##
 ## IN `gives`, beside [Draws]' forms: a map with `when` (a formula over the names) is left out unless it comes to more than 0; a
 ## row's `law` is a map, a term's name to its formula, worked in the order written, `{name}` in it the number drawn; and `warps`
@@ -25,6 +26,10 @@ class_name SeededWorld
 ##
 ## Pure, no frame and no card. Written to a folder, billed and heard by [WorldWriter]. Test: tests/world/seeded_world_unit.gd.
 
+## What a kind is where it says nothing: a place, shown as a city is. Said in a kind's version only where it is otherwise.
+const FORMAT := "city"
+const STEP := "distribution"
+const PLACE := {"format": FORMAT, "step": STEP, "brings": []}
 ## What must be so of what was drawn.
 const LAW := {"type": "record", "fields": {
 	"what": {"type": "text", "required": true, "blurb": "What must be so, in a sentence a person reads."},
@@ -34,8 +39,12 @@ const SCHEMA := {"type": "record", "fields": {
 	"blurb": {"type": "text", "required": true, "blurb": "What a number changes in it, in a sentence a person reads."},
 	"salt": {"type": "text", "required": true,
 		"blurb": "What its generators are salted with: changed, every number draws another."},
-	"triangles": {"type": "whole", "required": true, "min": 1000, "max": 10000000,
-		"blurb": "The most triangles any moment of it may cost, shadows' too ([WorldBill]): what a machine with no graphics card can draw."},
+	"triangles": {"type": "whole", "default": 0, "min": 0, "max": 10000000,
+		"blurb": "The most triangles any moment of it may cost, shadows' too ([WorldBill]): what a machine with no graphics card can draw (0: not counted)."},
+	"format": {"type": "ref", "to": "formats", "default": FORMAT, "blurb": "The format it is shown in."},
+	"step": {"type": "key", "default": STEP, "blurb": "The step of an episode its file is, by its pipeline's key."},
+	"brings": {"type": "list", "of": {"type": "data"}, "default": [],
+		"blurb": "The things that stand in it, each a value: a map with its `prop` (a name of data/props/) and what is written of it there."},
 	"stands": {"type": "map", "of": {"type": "whole", "min": 1}, "default": {},
 		"blurb": "How many of a row's copies must have found room, the least, by the row's key: a village with no houses is none."},
 	"draws": {"type": "map", "required": true, "of": {"type": "data"},
@@ -94,7 +103,7 @@ static func read_code(text: String) -> Dictionary:
 static func code_fault(text: String) -> String:
 	var got := _unpacked(text)
 	if got.is_empty():
-		return "That is no world's code: twelve letters and digits, like %s." % code(Data.keys("worlds")[0], 335)
+		return "That is no world's code: twelve letters and digits, like %s." % code(kinds(FORMAT, STEP)[0], 335)
 	if not bool(got["whole"]):
 		return "That code is mistyped somewhere: one of its letters or digits is not the one it was given with."
 	if String(got["kind"]).is_empty():
@@ -116,10 +125,38 @@ static func seed_of(words: String) -> int:
 	return maxi(1, _sum(said, SEED_BITS))
 
 
-## Which kind world [param seed] is where any will do.
+## The kinds whose file is step [param step] of a show in format [param format], in order.
+static func kinds(format: String, step: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for key in Data.keys("worlds"):
+		var kind := Data.read("worlds", key, SCHEMA)
+		if String(kind["format"]) == format and String(kind["step"]) == step:
+			out.append(key)
+	return out
+
+
+## Step [param step] of an episode in format [param format] as number [param seed] draws it, by the first kind there is of it, and
+## `beside` it how it was drawn ([method record]): what a step `keeps` ([Pipeline] `world_drawn`). Null where there is no kind of it.
+static func drawn(format: Variant, step: Variant, seed: Variant) -> Variant:
+	var of_it := kinds(str(format), str(step))
+	if of_it.is_empty():
+		return null
+	var world := made(of_it[0], seed_of(str(seed)))
+	return {"keeps": world.file, "beside": {EpisodeUsed.WORLD: record(world)}} if not world.file.is_empty() \
+		else null
+
+
+## How [param world] was drawn, as it is kept beside it and shown on its episode's entry ([method EpisodeUsed.world]).
+static func record(world: World) -> Dictionary:
+	return {"code": code(world.kind, world.seed), "build": String(AppUpdate.build_info().get("commit", "")), "kind": world.kind,
+		"seed": world.seed, "draw": world.draw, "title": world.show.get("title", ""), "says": world.show.get("says", ""),
+		"drawn": world.names, "refused": Array(world.refused), "at": int(Time.get_unix_time_from_system())}
+
+
+## Which kind of place world [param seed] is where any will do.
 static func kind_of(seed: int) -> String:
-	var kinds := Data.keys("worlds")
-	return kinds[_sum("kind %d" % seed, SEED_BITS) % kinds.size()]
+	var places := kinds(FORMAT, STEP)
+	return places[_sum("kind %d" % seed, SEED_BITS) % places.size()]
 
 
 ## How kind [param key] is written, as a number under 1024: another once anything it draws by is changed, its words aside.
@@ -127,6 +164,9 @@ static func version(key: String) -> int:
 	var kind := Data.read("worlds", key, SCHEMA).duplicate()
 	kind.erase("label")
 	kind.erase("blurb")
+	for k: String in PLACE:
+		if kind[k] == PLACE[k]:
+			kind.erase(k)
 	return _sum(JSON.stringify(kind), PART)
 
 
@@ -177,7 +217,8 @@ static func of(kind: Dictionary, key: String, seed: int, from := 0) -> World:
 		var why := broken(kind, out.names)
 		if why.is_empty():
 			var given := given_of(kind, out.names, seed, n)
-			why = Distribution.problems(given["file"])
+			# (any other step's reader makes what it is given safe, and refuses nothing)
+			why = Distribution.problems(given["file"]) if String(kind.get("step", STEP)) == STEP else PackedStringArray()
 			if why.is_empty():
 				out.file = given["file"]
 				out.show = given["show"]
@@ -215,8 +256,28 @@ static func given_of(kind: Dictionary, names: Dictionary, seed: int, n := 0) -> 
 		var got: Variant = _given(gives[k], _rng(kind, seed, n, "gives " + k), names)
 		if got != null:
 			(show if k in SHOWS else file)[k] = got
+	file = _brought(kind, file, seed, n, names)
 	# (as it is read back from its file: what is checked is what is built)
 	return {"file": JSON.parse_string(JSON.stringify(file)), "show": JSON.parse_string(JSON.stringify(show))}
+
+
+# [param file] with each of the props [param kind] brings standing in it, what is written of one over the prop's own. Each is drawn
+# by a generator of its own.
+static func _brought(kind: Dictionary, file: Dictionary, seed: int, n: int, names: Dictionary) -> Dictionary:
+	var out := file
+	var brings: Array = kind.get("brings", [])
+	for i in brings.size():
+		var got: Variant = _given(brings[i], _rng(kind, seed, n, "brings %d" % i), names)
+		if not got is Dictionary:
+			continue
+		var said: Dictionary = got
+		var prop := PropMakes.shipped("res://data/props/%s.prop.json" % said["prop"])
+		if prop.is_empty():
+			continue
+		out = ThingLibrary.put_on(out, prop, null)
+		said.erase("prop")
+		((out["things"] as Array)[-1] as Dictionary).merge(said, true)
+	return out
 
 
 ## What is wrong with [param kind] as written, whatever is drawn: a value that cannot be drawn, a name nothing is drawn under.
@@ -233,6 +294,7 @@ static func problems(kind: Dictionary) -> PackedStringArray:
 		if not bool(got["ok"]):
 			out.append("holds (%s): %s" % [law["what"], got["error"]])
 	_check(kind.get("gives", {}), names, "gives", out)
+	_check(kind.get("brings", []), names, "brings", out)
 	return out
 
 

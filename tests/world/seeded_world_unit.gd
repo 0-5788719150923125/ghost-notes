@@ -10,7 +10,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   sounds (each heard as it is drawn, nothing of it put right) that no other has, and nothing drawn is the same in all of them
 ##   (control: a kind that draws one thing only is told so).
 ## - a number draws the same world again, another number another; one range changed moves nothing drawn before or beside it.
-## - a code is its kind and number, there and back (control: a kind alone, or a number that is none, is no code).
+## - a code is its kind and number, there and back (control: a kind alone, or a number that is none, is no code), and one handed out
+##   goes on being read whatever other kinds there are.
+## - a kind that brings props has each whole in its file, its materials with it, what is written of it over the prop's own (control:
+##   one drawn as nothing is not there), and its step is found by the format and the step it is for (control: none for another).
 ## - a law broken is drawn again, and what was refused is said; one no draw can hold gives no world, never a broken one (control:
 ##   the same kind with the law it can hold).
 ## - a map whose `when` comes to nothing is left out (control: with it above 0, it is there), and warps go on as written.
@@ -25,7 +28,10 @@ const SMALL := {"label": "A row", "blurb": "", "salt": "small", "triangles": 100
 		{"key": "extra", "when": "many - 4", "members": [{"thing": "crate"}], "layout": {"use": "one"}, "law": {}}]}}
 
 
-## What of a place's file is its own for each number, by where it is.
+## Codes people hold, and the number each is of its kind.
+const HANDED := {"8TZM-9X74-CMA7": 335, "YZN7-PQGS-DMRW": 336, "EKS0-0ZZP-Y7KP": 365811119}
+## What of a file is its own for each number, by where it is: a place's, and a set's.
+const SET_PARTS := [["top", ["top"]], ["laid", ["layers"]], ["light", ["light"]], ["things", ["things"]]]
 const PARTS := [["colors", ["colors", "sets"]], ["land", ["seen", "land"]], ["sizes", ["distributions"]],
 	["camera", ["world", "passes", "ways"]], ["sounds", ["heard", "sounds"]]]
 
@@ -49,13 +55,16 @@ func _init() -> void:
 		var out_of := PackedStringArray()
 		var seen := {}
 		var unheard := PackedStringArray()
+		var place := String(kind["step"]) == SeededWorld.STEP
+		var parts := PARTS if place else SET_PARTS
 		for seed in range(1, NUMBERS + 1):
 			var w := SeededWorld.of(kind, key, seed)
 			redrawn += w.draw
 			if w.file.is_empty():
 				lost.append("%d: %s" % [seed, "; ".join(w.refused)])
-			SoundField.heard_of(w.file, seed, unheard)
-			for part: Array in PARTS:
+			if place:
+				SoundField.heard_of(w.file, seed, unheard)
+			for part: Array in parts:
 				_note(seen, part[0], DataPath.at(w.file, part[1]))
 			for name: String in kind["draws"]:
 				_note(seen, name, w.names[name])
@@ -67,8 +76,9 @@ func _init() -> void:
 		_ok(redrawn <= NUMBERS, "...drawn again less than once each (%d)" % redrawn)
 		_ok(out_of.is_empty(), "...nothing drawn outside its range (%s)" % ", ".join(out_of))
 		_ok(unheard.is_empty(), "...its sounds heard as they are drawn (%s)" % "; ".join(unheard.slice(0, 4)))
-		var alike := PARTS.filter(func(p: Array) -> bool: return (seen[p[0]] as Dictionary).size() < NUMBERS * 0.9)
-		_ok(alike.is_empty(), "...each with colors, a land, a camera and sounds of its own (%s)" % [alike])
+		var alike := parts.filter(func(p: Array) -> bool: return (seen[p[0]] as Dictionary).size() < NUMBERS * 0.9)
+		_ok(alike.is_empty(), "...each with %s of its own (%s)" % [", ".join(parts.map(func(p: Array) -> String: return p[0])),
+			alike])
 		var still := _still(seen)
 		_ok(still.is_empty(), "...and nothing drawn the same in all of them (%s)" % ", ".join(still))
 		var again := SeededWorld.of(kind, key, 7)
@@ -78,6 +88,7 @@ func _init() -> void:
 			return SeededWorld.read_code(SeededWorld.code(key, n * 2654435)) != {"kind": key, "seed": n * 2654435})
 		_ok(unread.is_empty(), "...its code says which it is, the largest numbers' too (%s)" % [unread])
 
+	_brought()
 	var one_thing := {}
 	for seed in NUMBERS:
 		_note(one_thing, "always", 4)
@@ -122,7 +133,26 @@ func _init() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
+func _brought() -> void:
+	var kind := SMALL.duplicate(true)
+	kind.merge({"step": "table", "format": "table", "brings": [{"prop": "mug", "place": "left", "turn": {"roll": [5, 5]}},
+		{"prop": "mug", "when": "many - 99"}, {"prop": "mug", "place": "right"}]})
+	var w := SeededWorld.of(kind, "small", 5)
+	var things: Array = w.file["things"]
+	_ok(things.size() == 2 and things[0]["place"] == "left" and is_equal_approx(float(things[0]["turn"]), 5.0) and things[1]["name"] != things[0]["name"],
+		"what it brings stands in it, each where it is put; one drawn as nothing does not (%d)" % things.size())
+	var bare := things.filter(func(t: Dictionary) -> bool: return (t["parts"] as Array).any(func(p: Dictionary) -> bool:
+		return not (w.file["materials"] as Dictionary).has(p["material"])))
+	_ok(bare.is_empty(), "...with all it is made of")
+	var got: Variant = SeededWorld.drawn("table", "table", 7)
+	_ok(got is Dictionary and got["keeps"] == SeededWorld.made("table", 7).file and got["beside"][EpisodeUsed.WORLD]["code"] == SeededWorld.code("table", 7),
+		"a step is drawn by the kind that is for it, how beside it")
+	_ok(SeededWorld.drawn("table", "acts", 7) == null, "control: none is for another step")
+
+
 func _codes() -> void:
+	var lost := HANDED.keys().filter(func(c: String) -> bool: return SeededWorld.read_code(c) != {"kind": "village", "seed": HANDED[c]})
+	_ok(lost.is_empty(), "the codes people hold are read (%s)" % [lost])
 	var kind := Data.keys("worlds")[0]
 	var one := SeededWorld.code(kind, 335)
 	_ok(RegEx.create_from_string("^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$").search(one) != null, "a code is twelve letters and digits (%s)" % one)

@@ -373,9 +373,11 @@ func _menu() -> void:
 		% str(AGENT_PROGRAMS))
 	Components.attach_menu(menu, ["copies"])
 	var cards := _item(menu, "table")
-	_ok(cards >= 0 and menu.is_item_disabled(cards), "with no writer, Cards is offered GRAYED")
-	_ok(cards >= 0 and menu.get_item_tooltip(cards).contains("writer"),
-		"...and its tooltip says why ('%s')" % (menu.get_item_tooltip(cards).get_slice("\n\n", 1) if cards >= 0 else ""))
+	_ok(cards >= 0 and not menu.is_item_disabled(cards), "with no writer, a show is offered lit: a person can make one alone")
+	var actor := _item(menu, "actor")
+	_ok(actor >= 0 and menu.is_item_disabled(actor), "control: what cannot do without one (an actor) is offered GRAYED")
+	_ok(actor >= 0 and menu.get_item_tooltip(actor).contains("writer"),
+		"...and its tooltip says why ('%s')" % (menu.get_item_tooltip(actor).get_slice("\n\n", 1) if actor >= 0 else ""))
 	_ok(_item(menu, "copies") < 0, "the text is not offered: it is the note")
 	_ok(_item(menu, "scenes") < 0 and _item(menu, "masks") < 0 and _item(menu, "illustrations") < 0,
 		"what only comes with another component is not offered by itself")

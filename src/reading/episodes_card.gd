@@ -29,6 +29,8 @@ class_name EpisodesCard
 
 ## What its block keeps, and what a value of the wrong kind falls back to.
 const KNOBS := {"show": "", "seed": 1}
+## What beginning an episode with nobody asked says on hover.
+const BY_HAND := "Begin it with nobody asked: its set drawn from its number where its format has one to draw, and an empty script to write in."
 ## Seconds between looks while something is being made.
 const EVERY := 0.25
 
@@ -70,6 +72,7 @@ var _pacing: OfferedForm         # on the show's own entry
 var _paced_of := "-"             # the episode and the step its pacing rows were read from
 var _paced := {}
 var _script_window: MadeText = null
+var _opens_script := false          # the episode a person began: its script opens as it lands
 var _source_window: SourceWindow = null
 var _design_window: DesignWindow = null
 var _dock: TimelineDock = null
@@ -480,6 +483,7 @@ func _spec() -> Dictionary:
 		"voices": reading.cast_names(), "seats": reading.cast_seats(), "said_word": reading.reader_said_word(),
 		"deliveries": reading.delivery_told(), "direction": Direction.text_of(reading.block_now(Direction.KEY)),
 			"format": _note_format(), "distributions": reading.many(),
+			"by_hand": not Capabilities.missing_roles(["writer"]).is_empty(),
 			"read_most": maxf(Director.video_length - Director.intro_hold - Director.outro_hold, 0.0)}
 	for who: String in ["writer", "painter"]:
 		var pick := Asking.who(who)
@@ -544,6 +548,7 @@ func hold_episode(seed: int) -> void:
 
 
 func _go_to(seed: int) -> void:
+	_opens_script = false
 	_copies.leave()
 	_knobs["seed"] = seed
 	_touch()
@@ -717,6 +722,9 @@ func _episode_entry(seed: int, title: String) -> EntryCard:
 		if ep.has(made_by.listed):
 			e.fill_on_open(_fill_entry.bind(e, ep))
 			e.open = e.selected or seed == _folding
+		elif here:
+			e.fill_on_open(func() -> void: e.options.add_child(Controls.button("Write it yourself", BY_HAND, begin_by_hand)))
+			e.open = e.selected
 	e.on_select = _select.bind(seed)
 	e.on_open = open_script
 	return e
@@ -847,6 +855,9 @@ func _delete_episode(ep: Episode) -> void:
 func _refresh() -> void:
 	if _episode == null or _list == null:
 		return
+	if _opens_script and not making():
+		_opens_script = false
+		open_script()
 	if _exported_dir() != _exported_as:
 		_fill_list()
 	elif _drawn_from() != _listed_as:
@@ -858,7 +869,7 @@ func _refresh() -> void:
 
 # [param steps] made, all that is missing for none ([method ShowProducer.begin]). A run keeps what it began with; a request made
 # meanwhile joins it.
-func _run(steps: Array, remake := false, note := "", follow := false, part := 0) -> void:
+func _run(steps: Array, remake := false, note := "", follow := false, part := 0, by_hand := false) -> void:
 	if _episode == null:
 		return
 	if Settings.is_read_only():
@@ -872,6 +883,8 @@ func _run(steps: Array, remake := false, note := "", follow := false, part := 0)
 		_open_episode()
 	if not making():
 		_producer.spec = _spec()
+		if by_hand:
+			_producer.spec["by_hand"] = true
 		_brief_changed = false
 	_producer.begin(steps, remake, note, follow, part)
 	var refused := _producer.error_of("direction")
@@ -901,6 +914,18 @@ func _landed(step: String, err: String) -> void:
 		_dock.say("Could not change it: " + err if not err.is_empty() else "")
 		if err.is_empty():
 			_dock.reload(_episode.copied("timeline"))
+
+
+## The open episode begun by the person writing it, nobody asked: what stands in place of its plan and its set ([method
+## ShowProducer.standing]), and what is worked out from them - its script, a silence to write over, opened as it lands.
+func begin_by_hand() -> void:
+	if _episode == null or making() or Settings.is_read_only():
+		return
+	# (a show's first episode is numbered as every show's is until something is made of it: what is drawn is this one's alone)
+	if _episode.seed == int(KNOBS["seed"]) and not _episode.has(made_by.listed):
+		_new_episode()
+	_opens_script = true
+	_run(_producer.standing(), false, "", false, 0, true)
 
 
 ## The episode's script, read and edited: what a click on its entry, once it is the open one, and its row's ✎ open.

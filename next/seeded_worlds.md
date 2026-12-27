@@ -1,6 +1,6 @@
 # Seeded worlds
 
-**Status.** The first kind stands: a village (`data/worlds/village.json`), drawn and played by its code, `--world CODE` (`SeededWorld`,
+**Status.** Two kinds stand: a table set for an episode (`data/worlds/table.json`), and a village (`data/worlds/village.json`), drawn and played by its code, `--world CODE` (`SeededWorld`,
 `WorldWriter`) and filmed by scripts/film_world.py; every CI run films one of its own, 33 seconds, for the release.
 It is filmed while the tests run, and done before them. What a world costs (`WorldBill`) and the numbers in the code that shape it
 (`ShapedBy`) are shown grayed on the Distributions card.
@@ -81,7 +81,7 @@ The same rows must be open to a person, or no one can set a range well.
 ## In the app
 
 A world's code is pasted on the notes list (the number sign; left empty, a world nobody has seen), drawn by a second Ghost Notes with
-no window, and kept as a note: a city's show with one episode, whole, with nobody asked and no voice needed (`CodeDialog`, `WorldNote`).
+no window (a table's at once), and kept as a note: a show in its kind's format with one episode, whole, with nobody asked and no voice needed (`CodeDialog`, `WorldNote`).
 Its entry shows how it was made - its code, its seed, the build and every value drawn - and copies the code again.
 
 - Left: A CODE THAT CARRIES WHAT A HAND CHANGED. The code is of the world as drawn. What the note changes since (a row tuned, a color, a
@@ -96,23 +96,32 @@ smallest plan there is and reading what steps are left:
 
 - **City**: its place. Done: a seed draws it.
 - **Studio**, **Study**: nothing. The plan is all that is missing.
-- **Desk**: its table.
-- **Table**: its cloth, its room and its table.
+- **Desk**: nothing. Its format carries its own set.
+- **Table**: its cloth, its room and its table. Done: a seed draws the table, bare of paintings.
 
-So, in this order:
+"+" offers a show with no agent installed. An episode with nothing made has "Write it yourself" on its entry: its plan is the smallest there
+is, its set is drawn from its number where a kind of `data/worlds/` is for its format, and an empty script opens. NONE OF IT IS CODE FOR A
+TABLE: the pipeline's rows say what stands in place of asking (`stands` of `plan` and `table`), and a kind says which `format` and `step` it
+draws (`SeededWorld.drawn`). A place begun so is not stood and counted first,
+as one pasted by its code is. With an agent installed later, remaking the set asks it.
 
-1. THE PLAN BY HAND. "+" Table is grayed where no agent is installed (`Components`, `agent:writer` and `agent:painter` among its
-   capabilities), and "+ Add" an episode waits for a producer. An episode begun by a person has the smallest plan at once: its title, its
-   format, one beat, and a script to write in.
-2. THE TABLE BY HAND OR BY SEED. The set dresser's file from a kind of `data/worlds/`, as a village's is: a top, a cloth that ships, a few
-   things of the Dex standing clear of each other (`StoodOn`), each then moved, changed or taken off on the Props card.
-3. THE VOICE WITH NOTHING INSTALLED. A reading nobody speaks in needs none now (`ReadingPanel.can_say`). The formant voice is made in the
-   app too, and is still offered only once the voices' own program is up.
+Left:
 
-ACROSS SHOW TYPES. A terminal standing in a city, a village on a table, a desk in a field: a prop is already the same file everywhere, so
-what is missing is what it is worked by. A city's row stands a prop and nothing on it plays; a desk's screen plays (`FacePlaysPart`)
-and stands only on a desk. First try: one terminal from the Dex, as a city row of one, its screen playing. Then a kind of world says
-what a place is FOR - somewhere to talk over, something to work at, somewhere to travel - and picks its format by it.
+1. More of what an empty script can hold in a person's hands: a beat of work at the table, a card laid.
+2. THE VOICE WITH NOTHING INSTALLED. A reading nobody speaks in needs none (`ReadingPanel.can_say`). The formant voice is made in the app
+   too, and is still offered only once the voices' own program is up.
+
+## Worlds blended
+
+Two unlike scenes in one: a small city on a table, a terminal working in a street. What is there for it, and what is not:
+
+- A KIND IS A PART, NEVER THE WHOLE. It draws one step of one format, so a kind may name others and lay each in its place: one code, each
+  part's own number taken from it and the part's name, so changing one part moves no other.
+- A CITY ON A TABLE. The city is a part of a format like any other (`DistributedPart`), so it can be a row of a table's
+  `data/formats/table.json`. To find out: its scale from a place's meters to a tabletop's centimeters, its sky and air left off, its light
+  the table's, and what it costs there (`WorldBill`), which the table's camera, always near, sees at its finest.
+- A THING THAT WORKS, ANYWHERE. A screen or a clock is worked by `FacePlaysPart`, which only a desk's format has: elsewhere a clock is a
+  black box, so a drawn table brings none. The part in a table's and a city's format is the first step, and the smallest.
 
 ## Next
 

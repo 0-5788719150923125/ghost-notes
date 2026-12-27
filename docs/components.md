@@ -58,8 +58,8 @@ By family - the color a component's card, chip and marks are drawn in.
 
 - **Episodes** (`copies`) - Everything the note is told to do, an entry each: its own words, every markdown file in the folder beside it, and the episodes agents make - each read its own way: as the script a voice reads, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.
   - gives text; kept in `copies:`
-- **Table** (`table`) - Agents plan, build, paint and write a show's episodes, one beat at a time, and a voice reads them - at a table, a desk or the studio. The note's words are the brief they all work from.
-  - needs text; gives text, picture, moments, episode; brings Voice, Format, Environment, Camera, Sound; asks for `forward_plus`, `subprocess`, `agent:writer`, `agent:painter`; kept in `table:`
+- **Table** (`table`) - A show of episodes at a table, a desk, the studio or a city, a voice over them: planned, built, painted and written by agents from the note's words, or set from a number and written by you.
+  - needs text; gives text, picture, moments, episode; brings Voice, Format, Environment, Camera, Sound; asks for `forward_plus`, `subprocess`; kept in `table:`
 - **Cartoon** (`cartoon`) - A cartoon made from drawings: each character a puppet rigged from its maker's drawing, each set painted in their style, and the shots written by a director agent - played silent, mouths moving as they talk.
   - gives picture, moments, audio; takes the clock; asks for `forward_plus`, `subprocess`, `python:puppet`, `agent:writer`, `agent:painter`; kept in `cartoon:`
 

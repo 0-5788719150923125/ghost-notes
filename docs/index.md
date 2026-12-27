@@ -1383,7 +1383,7 @@ The lifecycle around everything, and the one folder that names every other: main
 - [`stage_window.gd`](../src/app/stage_window.gd) **StageWindow** - where the stage process (`StageMain`) has its window, which nobody is to meet and which draws all the same
 - [`still_taker.gd`](../src/app/still_taker.gd) **still_taker** - one picture of one episode at one moment, as the stage process draws it (`StageMain`) and for nobody's window
 - [`successor.gd`](../src/app/successor.gd) **Successor** - Ghost Notes takes up new code without its window going
-- [`world_note.gd`](../src/app/world_note.gd) **WorldNote** - a note made from a world's code (`SeededWorld`), with no agent and no voice
+- [`world_note.gd`](../src/app/world_note.gd) **WorldNote** - a note made from a world's code (`SeededWorld`), with no agent and no voice, kept as a show of the format its kind names with one episode of the world's own number (`keep`)
 - [`world_writer.gd`](../src/app/world_writer.gd) **WorldWriter** - a world from a number written to a folder, ready to be played or rendered, with no agent and no graphics card (`SeededWorld`)
 
 Scene scripts (58) are cataloged separately in [scenes.md](scenes.md).

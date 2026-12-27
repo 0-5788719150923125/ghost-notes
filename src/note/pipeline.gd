@@ -541,6 +541,7 @@ const ASKS := {
 	"place_told": ["res://src/world/shared_place.gd", "told"],
 	"made_here": ["res://src/world/set_makes.gd", "made_here"],
 	"distributions_kept": ["res://src/world/distributed_part.gd", "distributions_kept"],
+	"world_drawn": ["res://src/world/seeded_world.gd", "drawn"],
 	"place_faults": ["res://src/world/distributed_part.gd", "place_faults"],
 	"distribution_language": ["res://src/world/distributed_part.gd", "language"],
 }

@@ -2521,7 +2521,10 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `label` | text | yes | What kind of world it is. |
 | `blurb` | text | yes | What a number changes in it, in a sentence a person reads. |
 | `salt` | text | yes | What its generators are salted with: changed, every number draws another. |
-| `triangles` | whole | yes | The most triangles any moment of it may cost, shadows' too ([WorldBill]): what a machine with no graphics card can draw. |
+| `triangles` | whole |  | The most triangles any moment of it may cost, shadows' too ([WorldBill]): what a machine with no graphics card can draw (0: not counted). |
+| `format` | ref of formats |  | The format it is shown in. |
+| `step` | key |  | The step of an episode its file is, by its pipeline's key. |
+| `brings` | list of data |  | The things that stand in it, each a value: a map with its `prop` (a name of data/props/) and what is written of it there. |
 | `stands` | map of whole |  | How many of a row's copies must have found room, the least, by the row's key: a village with no houses is none. |
 | `draws` | map of data | yes | What is drawn first, by name, in order: each a value ([Draws]) that may read those before it. |
 | `holds` | list of record |  | What must be so between them. |

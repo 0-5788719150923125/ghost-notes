@@ -211,11 +211,11 @@ const REGISTRY := {
 	# the cameras the table sees through, and the Sound, which lists the sounds the show makes (a studio's acts). `heading` is
 	# what it is called where it is not the label; the tips are what the bookends hold at a table.
 	"table": {"label": "Table", "family": &"producer",
-		"blurb": "Agents plan, build, paint and write a show's episodes, one beat at a time, and a voice reads them - at a table, a desk or the studio. The note's words are the brief they all work from.",
+		"blurb": "A show of episodes at a table, a desk, the studio or a city, a voice over them: planned, built, painted and written by agents from the note's words, or set from a number and written by you.",
 		"needs": ["text"], "provides": ["text", "picture", "moments", "episode"],
 			"requires": ["voice", "format", "environment", "camera", "sound"],
 		"slots": [], "workspace": "table", "starter": "res://data/starters/table.md",
-		"capabilities": ["forward_plus", "subprocess", "agent:writer", "agent:painter"],
+		"capabilities": ["forward_plus", "subprocess"],
 		"roles": ["writer", "painter", "designer"], "marks": [],
 		"block": "table", "card": "copies", "heading": "Show",
 		"script": "res://src/reading/episodes_card.gd",
@@ -665,7 +665,10 @@ static func _menu_item(menu: PopupMenu, k: String, attached: Array) -> void:
 	var why := cannot_attach(k, attached)
 	menu.set_item_disabled(i, not why.is_empty())
 	var tip := String(row["blurb"])
+	# (the agents it cannot do without, else those it hands work to)
 	var roles := Capabilities.roles_of(capabilities_of([k]))
+	if roles.is_empty():
+		roles = roles_of(k).filter(func(r: String) -> bool: return not Capabilities.agents_of(r).is_empty())
 	var missing := Capabilities.missing_roles(roles)
 	if not roles.is_empty():
 		tip += "\n\n" + Capabilities.agents_tooltip(roles, missing)

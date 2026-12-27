@@ -114,6 +114,12 @@ func waits_for_hand(step: String) -> bool:
 	return String(_row(step, "makes", "")) in ["agent", "painter"] and not asker.takes()
 
 
+## The steps something may stand in place of asking for ([method _stood]), of those the episode has: all a person's own episode is
+## begun with.
+func standing() -> Array:
+	return made.steps().filter(func(s: String) -> bool: return (_row(s, "with", {}) as Dictionary).has("stands"))
+
+
 ## [param step] left to be written by hand: no longer owed by this run.
 func left(step: String) -> void:
 	_from.erase(step)

@@ -76,10 +76,11 @@ func _build() -> void:
 		+ "it should become - a song, a picture, a voice, a show of cards."))
 	_new.pressed.connect(new_note)
 	_grid.actions.add_child(_new)
-	if WorldNote.possible():
+	# (its dialog names whole worlds: compiled when it is asked for, never before the list is drawn)
+	if LinkedProcess.possible():
 		_code = Icons.button("code", 22, ("New note from a code: paste a world's code and its place, how it was made and its "
 			+ "settings are a note of yours; with no code, a world nobody has seen. No agent is asked."))
-		_code.pressed.connect(func() -> void: CodeDialog.ask(self, _open))
+		_code.pressed.connect(func() -> void: (load("res://src/app/code_dialog.gd") as GDScript).call(&"ask", self, _open))
 		_grid.actions.add_child(_code)
 	_existing = Icons.button("existing", 22, ("Existing note: keep a markdown note from anywhere in this "
 		+ "list - a chapter in another project, a git repository. The file stays where it is."))

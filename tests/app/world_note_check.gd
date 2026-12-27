@@ -11,11 +11,12 @@ extends "res://tests/probe_case.gd"
 ##   its place stands.
 ## - Its episode's entry says its code.
 
-const ROOT := "user://world_note_check"
 const App := preload("res://tests/app_reach.gd")
 const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws"]
 
 var _main: App.Main
+# (a folder a run: two of them at once would each take away the other's)
+var _root := "user://world_note_check_%d" % OS.get_process_id()
 var _code := SeededWorld.code("village", 335)
 
 
@@ -24,11 +25,11 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	Files.remove_tree(ROOT)
-	NoteStore.root = ROOT.path_join("notes")
+	Files.remove_tree(_root)
+	NoteStore.root = _root.path_join("notes")
 	NoteStore.discard = Files.remove
-	Episode.root = ROOT.path_join("table")
-	WorldNote.root = ROOT.path_join("worlds")
+	Episode.root = _root.path_join("table")
+	WorldNote.root = _root.path_join("worlds")
 	for prog: String in AGENT_PROGRAMS:
 		Deps._resolved[prog] = ""
 	_main = preload("res://scenes/main.tscn").instantiate()
@@ -91,6 +92,6 @@ func _frames(n: int) -> void:
 
 
 func _end() -> void:
-	Files.remove_tree(ROOT)
+	Files.remove_tree(_root)
 	print("world_note_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)

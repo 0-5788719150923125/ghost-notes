@@ -76,6 +76,11 @@ func _ready() -> void:
 		var said := SeededWorld.read_code(asked)
 		kind = said["kind"]
 		seed = said["seed"]
+	var step := String(Data.read("worlds", kind, SeededWorld.SCHEMA)["step"])
+	if step != SeededWorld.STEP:
+		printerr("ghost: %s is no place to fly over: paste its code on the notes list, and it is a note." % SeededWorld.code(kind, seed))
+		get_tree().quit(2)
+		return
 	if out.is_empty():
 		out = "user://worlds/" + SeededWorld.code(kind, seed)
 	out = ProjectSettings.globalize_path(out)
@@ -104,10 +109,8 @@ func _write() -> void:
 		held = why.is_empty()
 		if not held:
 			refused.append(why)
-	_said.merge({"code": SeededWorld.code(kind, seed), "build": String(AppUpdate.build_info().get("commit", "")),
-		"kind": kind, "seed": seed, "draw": world.draw, "holds": held, "title": world.show.get("title", ""),
-		"says": world.show.get("says", ""), "environment": _airs(world),
-		"seconds": seconds, "frame": frame, "drawn": world.names, "refused": Array(refused)}, true)
+	_said.merge(SeededWorld.record(world), true)
+	_said.merge({"holds": held, "environment": _airs(world), "seconds": seconds, "frame": frame, "refused": Array(refused)}, true)
 	Files.write_json(out.path_join("world.json"), _said)
 	for r in refused:
 		print("ghost: world - refused, " + r)

@@ -11,6 +11,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   drawn to be heard (control: the same episode before its last steps is not whole).
 ## - How it was drawn is with it, and shown: its code, and every value drawn (control: an episode drawn from no code shows none).
 ## - The same code again is another note with episodes of its own.
+## - A kind that is no place is a note in the format its kind names.
 
 var _code := SeededWorld.code("village", 335)
 
@@ -30,12 +31,10 @@ func _init() -> void:
 
 func _kept(at: String) -> void:
 	var drawn := SeededWorld.made("village", 335)
-	var dir := at.path_join("drawn")
-	Files.write_json(dir.path_join("distributions.json"), drawn.file)
-	Files.write_json(dir.path_join("world.json"), {"code": _code, "kind": "village", "seed": 335, "title": drawn.show["title"],
+	var world := {"code": _code, "kind": "village", "seed": 335, "title": drawn.show["title"],
 		"says": drawn.show["says"], "seconds": 33.0, "frame": "landscape", "drawn": drawn.names, "refused": [], "holds": true,
-		"environment": {"elements": [], "placed": true}})
-	var path := WorldNote.keep(dir)
+		"environment": {"elements": [], "placed": true}}
+	var path := WorldNote.keep(world, drawn.file)
 	_ok(FileAccess.file_exists(path) and NoteStore.title_of(path) == String(drawn.show["title"]), "a note called \"%s\" (%s)"
 		% [drawn.show["title"], path.get_file()])
 	var blocks := NoteStore.blocks_of(path)
@@ -63,6 +62,16 @@ func _kept(at: String) -> void:
 		"how it was drawn is shown: its code, and all %d values" % drawn.names.size())
 	_ok(EpisodeUsed.world(half.dir).is_empty(), "control: an episode of no code shows none")
 
-	var again := WorldNote.keep(dir)
+	var again := WorldNote.keep(world, drawn.file)
 	_ok(again != path and not again.is_empty() and String(DataPath.at(NoteStore.blocks_of(again), ["table", "show"])) != show,
 		"the same code again is another note, its episodes its own")
+
+	# (a kind that is no place: a set, in the format its kind names)
+	var set := SeededWorld.made("table", 21)
+	path = WorldNote.keep(SeededWorld.record(set), set.file)
+	blocks = NoteStore.blocks_of(path)
+	ep = Episode.open(String(DataPath.at(blocks, ["table", "show"])), 21, "table")
+	_ok(DataPath.at(blocks, ["format", "use"]) == "table" and not blocks.has("distributions"), "a set is a note in its own format")
+	_ok(ep.complete() and ep.problems().is_empty() and JSON.stringify(ep.read_json("table")) == JSON.stringify(set.file),
+		"...its episode whole, its set the one drawn (%s; missing %s)" % [", ".join(ep.problems()),
+		ep.steps().filter(func(s: String) -> bool: return not ep.has(s))])

@@ -27,9 +27,9 @@ Owned by [`Format`](../src/format/format.gd), [`FormatPart`](../src/format/forma
 
 An agent is a hand like any other: it makes a show richer or sooner, and is never what makes one possible. A kind of show whose first step only an agent can take is not finished.
 
-The question asked of every show type: CAN A PERSON WITHOUT AI DO IT? Never a whole planned season, but the plain thing it is: a table set and words said over it, a thing worked at the studio's microphone, a world drawn from a seed and looked at. Each step an agent takes has another way to be taken, by a hand, by a seed or by what the app works out, and what is made so is the same files, on the same cards. Not so everywhere yet: what is left, a show type at a time, is in next/seeded_worlds.md.
+The question asked of every show type: CAN A PERSON WITHOUT AI DO IT? Never a whole planned season, but the plain thing it is: a table set and words said over it, a thing worked at the studio's microphone, a world drawn from a seed and looked at. Each step an agent takes has another way to be taken, by a hand, by a seed or by what the app works out, and what is made so is the same files, on the same cards. Every format an episode is shown in can be begun so (`EpisodesCard.begin_by_hand`: the pipeline's rows say what stands in place of asking, `stands`); what is left is in next/seeded_worlds.md.
 
-Owned by [`Asking`](../src/core/asking.gd), [`SeededWorld`](../src/world/seeded_world.gd), [`WorldNote`](../src/app/world_note.gd). Held by [world_note_check.gd](../tests/app/world_note_check.gd).
+Owned by [`Asking`](../src/core/asking.gd), [`SeededWorld`](../src/world/seeded_world.gd), [`WorldNote`](../src/app/world_note.gd). Held by [world_note_check.gd](../tests/app/world_note_check.gd), [begun_by_hand_check.gd](../tests/app/begun_by_hand_check.gd), [begun_unit.gd](../tests/app/begun_unit.gd).
 
 ### 5. Sampled, not baked
 
