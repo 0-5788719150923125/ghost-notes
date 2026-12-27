@@ -5,10 +5,16 @@ class_name WorldWriter
 ## ([SeededWorld]): the tool behind `--world`. It says what it drew, then plays it; with `--headless` the app quits instead: 0
 ## where the world holds, 1 where nothing the number draws does.
 ##
-##   ghost-notes -- --world village-335                          # a world by its code, drawn and played
-##   godot --headless --path . -- --world KIND-N [--out DIR] [--seconds S] [--frame portrait|landscape]
+##   ghost-notes -- --world 7KQ2-M9XD-4TVA                       # a world by its code, drawn and played
+##   ghost-notes -- --world any                                  # one nobody has seen (or of a kind: `--world village`)
+##   godot --headless --path . -- --world CODE|KIND|any [--seed WORDS] [--out DIR] [--seconds S] [--frame portrait|landscape] [--place]
 ##
-## In DIR (`user://worlds/KIND-N` where none is given): `distributions.json`, the place; `plan.json`, empty, for its things are
+## `--seed` is what a world with no code is drawn from: a number, or any words, the same world from the same ([method
+## SeededWorld.seed_of]).
+##
+## `--place` leaves out its sound: the place and what was drawn, all a note made of it needs ([WorldNote]).
+##
+## In DIR (`user://worlds/CODE` where none is given): `distributions.json`, the place; `plan.json`, empty, for its things are
 ## the ones that ship; `take.wav`, S seconds of the place heard ([SoundField]), and `take.json`, the take's sidecar with no word
 ## in it and the show it is of; `show.cfg`, the show's settings, every one of them the app's default but these; and `world.json`,
 ## what was drawn and refused, the place's bill and what its building said.
@@ -20,6 +26,8 @@ class_name WorldWriter
 ## Test: tests/world/seeded_world_unit.gd (what is written); CI writes and films one every run (scripts/film_world.py).
 
 const FORMAT := "city"
+## A world of whatever kind its number draws.
+const ANY := "any"
 const SECONDS := 33.0
 ## (the name takes 1.4 s to come up whole, and stands till the focus pulls: [ShowOpening])
 const INTRO := 4.0
@@ -38,29 +46,38 @@ var seed := 0
 var out := ""
 var seconds := SECONDS
 var frame := "landscape"
+## Whether the place alone is asked for, not heard in its take.
+var place_alone := false
 
 var _said := {}
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	var asked := ""
+	var words := ""
 	for i in args.size() - 1:
 		match args[i]:
-			"--world": kind = args[i + 1]
-			"--seed": seed = int(args[i + 1])
+			"--world": asked = args[i + 1]
+			"--seed": words = args[i + 1]
 			"--out": out = args[i + 1]
 			"--seconds": seconds = clampf(float(args[i + 1]), 5.0, 600.0)
 			"--frame": frame = args[i + 1] if FRAMES.has(args[i + 1]) else frame
-	var said := SeededWorld.read_code(kind)
-	if not said.is_empty():
+	place_alone = args.has("--place")
+	if asked == ANY or asked in Data.keys("worlds"):
+		seed = SeededWorld.seed_of(words)
+		kind = asked if asked != ANY else SeededWorld.kind_of(seed)
+	else:
+		var why := SeededWorld.code_fault(asked)
+		if not why.is_empty():
+			printerr("ghost: %s Or ask for a kind of world: %s, or %s." % [why, ", ".join(Data.keys("worlds")), ANY])
+			get_tree().quit(2)
+			return
+		var said := SeededWorld.read_code(asked)
 		kind = said["kind"]
 		seed = said["seed"]
-	if not (kind in Data.keys("worlds")):
-		printerr("ghost: no kind of world is called \"%s\" (%s)" % [kind, ", ".join(Data.keys("worlds"))])
-		get_tree().quit(2)
-		return
 	if out.is_empty():
-		out = "user://worlds/%s-%d" % [kind, seed]
+		out = "user://worlds/" + SeededWorld.code(kind, seed)
 	out = ProjectSettings.globalize_path(out)
 	_write.call_deferred()
 
@@ -82,20 +99,21 @@ func _write() -> void:
 		for w in why:
 			refused.append("draw %d: %s" % [world.draw, w])
 		from = world.draw + 1
-	if held:
+	if held and not place_alone:
 		var why := await _heard()
 		held = why.is_empty()
 		if not held:
 			refused.append(why)
-	_said.merge({"code": SeededWorld.code(kind, seed), "kind": kind, "seed": seed, "draw": world.draw, "holds": held, "title": world.show.get("title", ""),
-		"says": world.show.get("says", ""),
+	_said.merge({"code": SeededWorld.code(kind, seed), "build": String(AppUpdate.build_info().get("commit", "")),
+		"kind": kind, "seed": seed, "draw": world.draw, "holds": held, "title": world.show.get("title", ""),
+		"says": world.show.get("says", ""), "environment": _airs(world),
 		"seconds": seconds, "frame": frame, "drawn": world.names, "refused": Array(refused)}, true)
 	Files.write_json(out.path_join("world.json"), _said)
 	for r in refused:
 		print("ghost: world - refused, " + r)
-	print("ghost: world - %s %d is \"%s\": %s; %s" % [kind, seed, _said["title"], ("%d things, %s" % [_said.get("things", 0),
+	print("ghost: world - %s is \"%s\": %s; %s" % [_said["code"], _said["title"], ("%d things, %s" % [_said.get("things", 0),
 		WorldBill.line(_said.get("bill", {}))]) if held else "nothing it draws holds", out])
-	if held and DisplayServer.get_name() != "headless":
+	if held and not place_alone and DisplayServer.get_name() != "headless":
 		OS.set_restart_on_exit(true, _playing())
 	get_tree().quit(0 if held else 1)
 
@@ -129,7 +147,12 @@ func _keep_place(world: SeededWorld.World) -> void:
 static func document(world: SeededWorld.World, dir: String, frame_key: String) -> Dictionary:
 	return {"title": String(world.show.get("title", "")), "source": "", "format": {"use": FORMAT, "frame": frame_key},
 		"table": {"dir": dir, "seed": world.seed, "plan": {"adds": []}}, "parts": {"set": {"makes": {}}},
-		"environment": world.show.get("environment", {"elements": [], "placed": true})}
+		"environment": _airs(world)}
+
+
+# What is in its light and its air, as the Environment card keeps it.
+static func _airs(world: SeededWorld.World) -> Dictionary:
+	return world.show.get("environment", {"elements": [], "placed": true})
 
 
 func _take() -> String:

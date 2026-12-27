@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """A world made from a number and filmed, with no agent and no graphics card: what CI films every run.
 
-  scripts/film_world.py write --world village-N --dir DIR [--seconds 33]           the world in a folder (`--world`, WorldWriter)
+  scripts/film_world.py write --world CODE --dir DIR [--seed WORDS] [--seconds 33]  the world in a folder (`--world`, WorldWriter)
   scripts/film_world.py film  --dir DIR [--part I/N] [--soft]                      its frames, or a share of them: DIR/part-I.mp4
   scripts/film_world.py join  --dir DIR                                            the shares and its sound: DIR/world.mp4, .webp
-  scripts/film_world.py all   --world village-N --dir DIR [--soft]                 the three, on this machine
+  scripts/film_world.py all   --world CODE --dir DIR [--soft]                      the three, on this machine
 
-The same code, by the same commit, writes the same folder on every machine, so each runner of a matrix writes it for itself, films its share, and
+CODE is a world's own, or a kind of world, or `any`, drawn from the words of `--seed`: the same world from the same words, one nobody
+has seen from none. The same code, by the same commit, writes the same folder on every machine, so each runner of a matrix writes it for itself, films its share, and
 hands on one small file. `--soft` draws on the processor (Mesa's lavapipe), whatever card there is; without it a machine with no
 card comes to the same by itself. Where a frame is drawn by the processor its triangles are what it costs, not its pixels: a
 kind's `triangles` (data/worlds/) says how long this takes.
@@ -142,11 +143,11 @@ def world_of(folder: Path) -> dict:
     return json.loads(kept.read_text())
 
 
-def write(folder: Path, code: str, seconds: float, frame: str) -> None:
+def write(folder: Path, code: str, seed: str, seconds: float, frame: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "world.json").unlink(missing_ok=True)
     known_scripts()
-    godot(["--headless"], ["--world", code, "--out", str(folder), "--seconds", str(seconds), "--frame", frame],
+    godot(["--headless"], ["--world", code, *(["--seed", seed] if seed else []), "--out", str(folder), "--seconds", str(seconds), "--frame", frame],
           folder / "write.log", 600)
     if not (folder / "world.json").is_file() or not world_of(folder)["holds"]:
         show(folder / "write.log")
@@ -243,7 +244,8 @@ def main() -> None:
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("do", choices=["write", "film", "join", "all"])
     ask.add_argument("--dir", type=Path, required=True)
-    ask.add_argument("--world", default="village-1", metavar="KIND-N", help="its code")
+    ask.add_argument("--world", default="any", metavar="CODE", help="its code, a kind of world, or any")
+    ask.add_argument("--seed", default="", metavar="WORDS", help="what one with no code is drawn from")
     ask.add_argument("--seconds", type=float, default=33.0)
     ask.add_argument("--frame", choices=list(SIZES), default="landscape")
     ask.add_argument("--part", default="1/1")
@@ -255,7 +257,7 @@ def main() -> None:
     folder = said.dir.resolve()
     part, parts = (int(n) for n in said.part.split("/"))
     if said.do in ("write", "all"):
-        write(folder, said.world, said.seconds, said.frame)
+        write(folder, said.world, said.seed, said.seconds, said.frame)
     if said.do in ("film", "all"):
         film(folder, part, parts, said.soft, said.drawn)
     if said.do in ("join", "all"):

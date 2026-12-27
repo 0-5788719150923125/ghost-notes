@@ -93,6 +93,8 @@ var _text: TextEdit
 ## [method transport_hooks]) and the bar along the stage plays, pauses, stops and seeks the reading. True once a
 ## voice has loaded, so Play can do something.
 var _can_play := false
+var _unspoken_of := ""              # the script [method nobody_speaks] was last worked out from, and what it came to
+var _unspoken := false
 
 ## The cast ([ReadingCast]): the voices the script names, and the Voice card's rows - its `voice` block.
 var _cast := ReadingCast.new(self)
@@ -405,7 +407,7 @@ func transport_hooks() -> Dictionary:
 		"pause": _transport_pause,
 		"stop": _stream.stop,
 		"playing": func() -> bool: return _stream.live() and not Spectrum.paused,
-		"can_play": func() -> bool: return _can_play,
+		"can_play": func() -> bool: return _can_play or nobody_speaks(),
 		"can_stop": func() -> bool: return not _stream.at_top() \
 			and (_stream.has_reading() or _stream.playback != null or _stream.planning()),
 				# A stopped reading has nothing on the rail: the sentence scale is the last plan's, and a seek there would
@@ -444,7 +446,7 @@ func _cue_tick() -> void:
 		return
 	if cued and not _stream.stale:
 		return
-	if not _can_play or _host == null or not _host.is_up() or _cast.voice_pick.selected < 0 or _test_busy():
+	if not can_say() or _test_busy():
 		return
 	if Time.get_ticks_msec() - _last_edit_ms < CUE_SETTLE_MS:
 		return
@@ -1272,6 +1274,22 @@ func _has_reading() -> bool:
 	return not _cast_text().strip_edges().is_empty()
 
 
+## Whether nobody speaks in the reading as it stands ([method ReadingPlan.unspoken]). Asked every frame: worked out again only as
+## its script changes.
+func nobody_speaks() -> bool:
+	var text := _cast_text() if _text != null else ""
+	if text != _unspoken_of:
+		_unspoken_of = text
+		_unspoken = ReadingPlan.unspoken(text)
+	return _unspoken
+
+
+## Whether the reading can be said now: the voices are up and one is picked, or it needs none, for its silence is made here
+## ([method VoiceHost.request]) with no voice installed.
+func can_say() -> bool:
+	return _host != null and ((_can_play and _host.is_up() and _cast.voice_pick.selected >= 0) or nobody_speaks())
+
+
 ## The passage every voice is auditioned with by Test, in every kind of note: the one shared passage
 ## ([constant ReadingAudition.PASSAGE]), long enough to work a voice's dials while it reads.
 func _test_passage() -> String:
@@ -1828,8 +1846,7 @@ func _follow_wide() -> void:
 
 ## Gate for the export button: text and a loaded voice.
 func can_export_take() -> bool:
-	return _has_reading() \
-		and not _cast.voice_meta.is_empty() and _host != null and _host.is_up()
+	return _has_reading() and ((not _cast.voice_meta.is_empty() and _host != null and _host.is_up()) or nobody_speaks())
 
 
 ## Render the whole text to one WAV, independent of whatever is playing, with what the take is of held by
@@ -1961,8 +1978,12 @@ func take_sig(body := "") -> String:
 	cast.erase("level")
 	var records := {}
 	var voices: Dictionary = cast.get("voices", {}) if cast.get("voices") is Dictionary else {}
+	# (where nobody speaks, no voice's record is asked: a take made before the voices were up is still the one)
+	var spoken := not ReadingPlan.unspoken(b)
 	for name: Variant in voices:
 		(voices[name] as Dictionary).erase("kept")
+		if not spoken:
+			continue
 		var id := _cast.voice_id_of(voices[name])
 		for v: Variant in _cast.voice_meta:
 			if String((v as Dictionary).get("id", "")) == id:
@@ -2115,7 +2136,7 @@ var unsampled := PackedStringArray()
 ## playback queue: an export captures the entire reading and must not disturb a reading in progress.
 func _render_take(stop: Dictionary = {}, yields := false) -> String:
 	var body := _reading_body().strip_edges()
-	if body.is_empty() or _cast.voice_pick.selected < 0:
+	if body.is_empty() or (_cast.voice_pick.selected < 0 and not ReadingPlan.unspoken(body)):
 		return ""
 	var frames := Engine.get_main_loop() as SceneTree
 	_cast.refresh(body)

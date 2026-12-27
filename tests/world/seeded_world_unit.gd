@@ -39,8 +39,7 @@ func _still(seen: Dictionary) -> PackedStringArray:
 
 
 func _init() -> void:
-	_ok(["village", "village-", "-335", "village-x", ""].all(func(t: String) -> bool: return SeededWorld.read_code(t).is_empty()),
-		"control: what is not a kind and a number is no code")
+	_codes()
 	for key in Data.keys("worlds"):
 		var kind := Data.read("worlds", key, SeededWorld.SCHEMA)
 		var wrong := SeededWorld.problems(kind)
@@ -75,7 +74,9 @@ func _init() -> void:
 		var again := SeededWorld.of(kind, key, 7)
 		_ok(again.file == SeededWorld.of(kind, key, 7).file and again.file != SeededWorld.of(kind, key, 8).file,
 			"...the same again from the same number, another from another")
-		_ok(SeededWorld.read_code(SeededWorld.code(key, 335)) == {"kind": key, "seed": 335}, "...its code says both")
+		var unread := range(1, 400).filter(func(n: int) -> bool:
+			return SeededWorld.read_code(SeededWorld.code(key, n * 2654435)) != {"kind": key, "seed": n * 2654435})
+		_ok(unread.is_empty(), "...its code says which it is, the largest numbers' too (%s)" % [unread])
 
 	var one_thing := {}
 	for seed in NUMBERS:
@@ -119,3 +120,29 @@ func _init() -> void:
 	_ok(none.file.is_empty() and none.refused.size() == SeededWorld.TRIES, "one no draw can hold is no world (%d refused)"
 		% none.refused.size())
 	quit(1 if _fails > 0 else 0)
+
+
+func _codes() -> void:
+	var kind := Data.keys("worlds")[0]
+	var one := SeededWorld.code(kind, 335)
+	_ok(RegEx.create_from_string("^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$").search(one) != null, "a code is twelve letters and digits (%s)" % one)
+	var next := SeededWorld.code(kind, 336)
+	var alike := range(one.length()).filter(func(i: int) -> bool: return one[i] != "-" and one[i] == next[i]).size()
+	_ok(alike <= 4, "the next number's looks nothing like it (%s: %d of 12 the same)" % [next, alike])
+	for text: String in ["  %s\n" % one.to_lower(), one.replace("-", ""), "ghost-notes -- --world " + one, "`%s`." % one,
+			one.replace("0", "O").replace("1", "l")]:
+		_ok(SeededWorld.read_code(text) == {"kind": kind, "seed": 335}, "\"%s\" says it" % text.c_escape())
+	for text: String in ["", kind, "335", "village-335", one + "-" + one.left(4)]:
+		_ok(SeededWorld.read_code(text).is_empty() and SeededWorld.code_fault(text).contains("no world's code"),
+			"control: \"%s\" is no code" % text)
+	var caught := 0
+	var tried := 0
+	for i in one.length():
+		for c in SeededWorld.ALPHABET:
+			if one[i] != "-" and c != one[i]:
+				tried += 1
+				caught += int(SeededWorld.code_fault(one.left(i) + c + one.substr(i + 1)).contains("mistyped"))
+	_ok(caught >= tried - 3, "one letter wrong is caught (%d of %d)" % [caught, tried])
+	_ok(SeededWorld.seed_of("run 7") == SeededWorld.seed_of("run 7") and SeededWorld.seed_of("run 7") != SeededWorld.seed_of("run 8")
+		and SeededWorld.seed_of("335") == 335 and SeededWorld.seed_of("") != SeededWorld.seed_of(""),
+		"words stand for a number, the same for the same; none is a new one each time")

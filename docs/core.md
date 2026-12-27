@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-37 scripts, 8,401 lines; the aim is under 5,000, 3,401 over it.
+37 scripts, 8,405 lines; the aim is under 5,000, 3,405 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -42,7 +42,7 @@
 | [`Terms`](#terms) | 336 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
 | [`TextDiff`](#textdiff) | 200 | what changed from one text to another, line by line as a code editor shows it (`rows`): the lines only the first has, the lines only the second has, and in each the words that differ from its counterpart. |
 | [`Types`](#types) | 114 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
-| [`Used`](#used) | 75 | one part of how a thing was made, as it is shown to a person: what it is called (`label`), a line, and the settings it was made with, each a row (`rows`, as a form draws one: `SchemaForm`) and what it stood at (`values`) - whoever set it, an agent or a hand. Parts of its own ... |
+| [`Used`](#used) | 79 | one part of how a thing was made, as it is shown to a person: what it is called (`label`), a line, and the settings it was made with, each a row (`rows`, as a form draws one: `SchemaForm`) and what it stood at (`values`) - whoever set it, an agent or a hand. Parts of its own ... |
 | [`WholeHash`](#wholehash) | 21 | shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line between two fields the ground is painted in). Whole numbers throughout, so one machine's is ... |
 | [`WrittenJson`](#writtenjson) | 27 | the JSON in a text somebody wrote, read leniently: one written as a bare object, in a code fence, or with a word said before it. Whoever wrote it, a file made by hand and a reply are read the same way. |
 | [`MiniYaml`](#miniyaml) | 581 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
@@ -503,7 +503,7 @@ Offers `rows`, `known`, `of`, `resolve`.
 
 ## Used
 
-[`src/core/used.gd`](../src/core/used.gd), 75 lines.
+[`src/core/used.gd`](../src/core/used.gd), 79 lines.
 
 Used - one part of how a thing was made, as it is shown to a person: what it is called (`label`), a line, and the settings it was made with, each a row (`rows`, as a form draws one: `SchemaForm`) and what it stood at (`values`) - whoever set it, an agent or a hand. Parts of its own are `under` it, or worked out as it is opened (`more`), for a list too long to make at once.
 

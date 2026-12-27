@@ -33,6 +33,8 @@ static func _fill(e: EntryCard, part: Used) -> void:
 			func(_k: String, _v: Variant) -> void: pass)
 		form.read_only = true
 		e.options.add_child(form)
+	if not part.copies.is_empty():
+		e.options.add_child(Controls.button(part.copy_label, part.copy_tip, func() -> void: DisplayServer.clipboard_set(part.copies)))
 	var under := part.parts()
 	if not under.is_empty():
 		e.options.add_child(UsedList.new(under, ""))

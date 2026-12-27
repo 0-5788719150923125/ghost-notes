@@ -159,6 +159,13 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 const STILL_CHUNK := 8.0
 
 
+## Whether nobody speaks in script [param body], as written or as it is said: it writes rests, and no word. Such a reading needs no voice at all.
+static func unspoken(body: String) -> bool:
+	var text := Manuscript.strip_frontmatter(body)
+	return (Manuscript._rx(Manuscript.QUIET).search(text) != null or Manuscript._rx(Manuscript.ACTION_HOLD).search(text) != null) \
+		and RegEx.create_from_string("(?s)<!--.*?-->").sub(text, "", true).strip_edges().is_empty()
+
+
 ## [param body] with no word to say in it: the rests it writes ([method Manuscript.action_hold]) as chunks of nothing heard, each
 ## `still` seconds long ([method VoiceHost.request] makes them with no host), in [param who]'s turn. Empty where it has no rest.
 static func stilled(body: String, who: String) -> Array:

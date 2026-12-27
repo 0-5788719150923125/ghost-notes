@@ -13,6 +13,8 @@ class_name EpisodeUsed
 
 ## What a plan's form has that is edited on the entry itself.
 const NAMED := ["episode_title", "hook"]
+## What an episode drawn from a code keeps of how, in its folder.
+const WORLD := "world.json"
 
 
 ## The parts of what [param plan] holds: the plan, how its cards are handled where it deals any, and the numbers it began from.
@@ -89,6 +91,42 @@ static func place(file: Variant) -> Array[Used]:
 		if through is Dictionary and not Distribution.rows_of(through).is_empty():
 			out.append(_place("through", "Seen through it", through as Dictionary, _scaled(file as Dictionary)))
 	return out
+
+
+## The world drawn from a code that the episode in folder [param dir] is ([SeededWorld]): its code, what drew it and when, and
+## under it every value that was drawn, by the name its kind draws it under.
+static func world(dir: String) -> Array[Used]:
+	var out: Array[Used] = []
+	var path := dir.path_join(WORLD)
+	var kept: Variant = Files.held(path, Episode.json_at) if FileAccess.file_exists(path) else null
+	if not kept is Dictionary:
+		return out
+	var w: Dictionary = kept
+	var part := Used.new("world", "World", String(w.get("code", "")), "Drawn from its code alone, with no agent.")
+	part.copies = String(w.get("code", ""))
+	part.copy_label = "Copy code"
+	part.copy_tip = "The world as it was first drawn, to paste on a notes list: what was changed since is this note's alone."
+	part.say("code", "Code", String(w.get("code", "")), "Paste it on the notes list, and the same version draws the same place.")
+	part.say("kind", "Kind", String(w.get("kind", "")).capitalize(), "The kind of world it is.")
+	part.say("seed", "Seed", Used.plain(w.get("seed", "")), "The number everything in it is drawn from.")
+	part.say("says", "What it is", String(w.get("says", "")), "In a sentence.")
+	part.say("build", "Drawn by", String(w.get("build", "")).left(7) if not String(w.get("build", "")).is_empty()
+		else "a development build", "The version of Ghost Notes that drew it. Another may draw another place from the same code.")
+	part.say("at", "Drawn on", Time.get_datetime_string_from_unix_time(int(w.get("at", 0)), true).left(16) + " UTC" if w.has("at")
+		else "", "When.")
+	part.say("refused", "Refused first", "; ".join(PackedStringArray(w.get("refused", []))),
+		"What it drew before that broke a law of its kind, each drawn again.")
+	var drawn: Dictionary = w.get("drawn", {}) if w.get("drawn") is Dictionary else {}
+	var names := Used.new("drawn", "What was drawn", "%d values" % drawn.size(), "Each by the name its kind of world draws it under.")
+	for k: String in drawn:
+		names.say(k, k.replace("_", " ").capitalize(), _said(drawn[k]))
+	part.under.append(names)
+	out.append(part)
+	return out
+
+
+static func _said(v: Variant) -> String:
+	return ", ".join(PackedStringArray((v as Array).map(_said))) if v is Array else Used.plain(v)
 
 
 static func _scaled(file: Dictionary) -> bool:

@@ -282,6 +282,7 @@ const SCHEMA := {"type": "record", "fields": {
 ## null where nobody does.
 const ASKS := {
 	"used_plan": ["res://src/world/episode_used.gd", "planned"], "used_crowd": ["res://src/world/episode_used.gd", "crowd"],
+	"used_world": ["res://src/world/episode_used.gd", "world"],
 	"used_place": ["res://src/world/episode_used.gd", "place"], "used_air": ["res://src/world/episode_used.gd", "air"],
 	"format_row": ["res://src/format/format.gd", "row_of"],
 	"references_stood": ["res://src/note/references.gd", "stands_on"],

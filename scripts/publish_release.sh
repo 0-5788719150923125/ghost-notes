@@ -35,7 +35,7 @@ else
 	fi
 	notes=$(sed "s/COMMIT/$sha/" "$(dirname "${BASH_SOURCE[0]}")/release_notes.md")
 	if [ -n "$world" ]; then
-		said="made from this build's number, with no agent. $(cat "$world/world.md" 2>/dev/null || true)"
+		said="drawn from a seed, with no agent. $(cat "$world/world.md" 2>/dev/null || true)"
 		if [ ! -s "$world/world.mp4" ] || [ ! -s "$world/world.webp" ]; then
 			mkdir -p "$world"
 			said="an earlier build's: this one filmed none."
@@ -55,9 +55,9 @@ else
 			again=""
 			code=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["code"])' "$world/world.json" 2>/dev/null || true)
 			if [ -n "$code" ]; then
-				again=$'\n\n'"**Make it yourself.** Its code is \`$code\`, and that is all there is of it: no file, no cache. Start this page's app with it (\`ghost-notes.exe\` on Windows), and the same world is drawn on your machine and played:"
+				again=$'\n\n'"**Make it yourself.** Its code is \`$code\`, and that is all there is of it: no file, no cache. In this page's app, press **#** on the notes list and paste it: the same world is drawn on your machine, as a note of yours. Or play it from a terminal (\`ghost-notes.exe\` on Windows):"
 				again+=$'\n\n```\n'"ghost-notes -- --world $code"$'\n```\n\n'
-				again+="Any other number is a world nobody has seen. To film it, from the source at this commit: \`scripts/film_world.py all --world $code --dir $code\`."
+				again+="With no code, either draws a world nobody has seen. To film it, from the source at this commit: \`scripts/film_world.py all --world $code --dir $code\`."
 			fi
 			[ -s "$world/world.webp" ] && shown="<a href=\"$at.mp4\"><img src=\"$at.webp\" width=\"640\" alt=\"This build's world\"></a>"$'\n\n'
 			notes="$shown**[Watch the whole video]($at.mp4)** - $said"$again$'\n\n---\n\n'"$notes"

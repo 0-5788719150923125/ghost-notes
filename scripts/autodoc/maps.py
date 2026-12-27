@@ -312,10 +312,13 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "sanitizer says, the faults of its Timeline and every cue naming nothing, each stale step), then exit - non-zero when "
      "anything is. Reads only: for an edit made in a terminal, in seconds. Pairs with `--headless`.", False),
     ("--world", "<code>",
-     "Draw a whole world from its code, with no agent, and play it: a kind of `data/worlds/` and a number, `village-335` (or the "
-     "kind here and the number by `--seed`). The same build draws the same world on every machine. It is written to `--out` "
-     "(`user://worlds/KIND-N`), `--seconds` long, in `--frame`, and what was drawn and refused is said. With `--headless` it is "
+     "Draw a whole world from its code, with no agent, and play it: twelve letters and digits, as a release says it. A "
+     "kind of `data/worlds/` here, or `any`, draws one nobody has seen, or the one the words of `--seed` stand for. The same build draws the same world on every machine. It is written to `--out` "
+     "(`user://worlds/CODE`), `--seconds` long, in `--frame`, and what was drawn and refused is said. With `--headless` it is "
      "written and not played, and exits non-zero where nothing the number draws holds; scripts/film_world.py films it.", False),
+    ("--place", "",
+     "With `--world`: its place and what was drawn alone, with no sound and nothing played - what the app asks for, to make a note "
+     "of it.", False),
     ("--graphics", "<column or row=value,...>",
      "With `--export`: how finely this one render is drawn, over the Graphics menu's choices - `live` or `export`, a column, "
      "and any of its rows (`supersample=1.0,detail=3`). For a machine with no graphics card.", False),

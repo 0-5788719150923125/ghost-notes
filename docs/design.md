@@ -23,13 +23,21 @@ A format is a definition of parts, a prop a file, an element rows: a new kind is
 
 Owned by [`Format`](../src/format/format.gd), [`FormatPart`](../src/format/format_part.gd), [`SetPart`](../src/world/set_part.gd), [`PropMakes`](../src/world/prop_makes.gd), [`Surroundings`](../src/world/surroundings.gd). Held by [format_parts_check.gd](../tests/format/format_parts_check.gd).
 
-### 4. Sampled, not baked
+### 4. A person with no agent can make every kind of show
+
+An agent is a hand like any other: it makes a show richer or sooner, and is never what makes one possible. A kind of show whose first step only an agent can take is not finished.
+
+The question asked of every show type: CAN A PERSON WITHOUT AI DO IT? Never a whole planned season, but the plain thing it is: a table set and words said over it, a thing worked at the studio's microphone, a world drawn from a seed and looked at. Each step an agent takes has another way to be taken, by a hand, by a seed or by what the app works out, and what is made so is the same files, on the same cards. Not so everywhere yet: what is left, a show type at a time, is in next/seeded_worlds.md.
+
+Owned by [`Asking`](../src/core/asking.gd), [`SeededWorld`](../src/world/seeded_world.gd), [`WorldNote`](../src/app/world_note.gd). Held by [world_note_check.gd](../tests/app/world_note_check.gd).
+
+### 5. Sampled, not baked
 
 Every tunable is a range drawn per instance by its number, so two things of a kind differ and the catalog gains expression for free; what a person sets is kept over the draw.
 
 Owned by [`Roll`](../src/core/roll.gd). Held by nothing yet: review keeps it.
 
-### 5. Convergence over lockstep
+### 6. Convergence over lockstep
 
 What is shown eases toward its target, which may jump, by one follow for every flown camera, so a missed frame is absorbed rather than queued.
 

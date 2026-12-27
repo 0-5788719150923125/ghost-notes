@@ -5,7 +5,8 @@ class_name NotesList
 ## folder and every folder or file added ([NoteStore]), newest first.
 ##
 ## A [NoteGrid] fills the window: the name, a search, and each note a square [NoteTile] bearing its title,
-## first words and components, in a color its components make. Beside the search, two [Icons]: "+" is New,
+## first words and components, in a color its components make. Beside the search, three [Icons]: "+" is New,
+## the number sign a note from a world's code ([CodeDialog]; only where this machine can draw one),
 ## the folder "Existing note…" for a markdown file brought into the list. Each tile has an × that deletes
 ## its note, asked first ([DeleteDialog]). The phone's [PhoneShell] shows the same grid.
 ##
@@ -18,7 +19,8 @@ class_name NotesList
 ## going to be.
 ##
 ## It makes notes and nothing else: a song or a video is a component of a note (the Song card's Choose…,
-## the Clip card's file or link), never a button here. Its one field is the search, which finds notes only.
+## the Clip card's file or link), never a button here. Its one field is the search, which finds notes only; a code
+## is pasted in a dialog of its own, and what it makes is a note.
 ##
 ## The ⤓ export button is suppressed here (nothing is playing) on the way in and released on the way out,
 ## keyed: main opens the note first and frees this list second, so the note's own claims are already made.
@@ -33,6 +35,7 @@ static var waits_in_tests := false
 var _grid: NoteGrid
 var _editor: NoteEditor
 var _new: Button
+var _code: Button
 var _existing: Button
 var _dialog: FileDialog
 var _opening := false
@@ -73,6 +76,11 @@ func _build() -> void:
 		+ "it should become - a song, a picture, a voice, a show of cards."))
 	_new.pressed.connect(new_note)
 	_grid.actions.add_child(_new)
+	if WorldNote.possible():
+		_code = Icons.button("code", 22, ("New note from a code: paste a world's code and its place, how it was made and its "
+			+ "settings are a note of yours; with no code, a world nobody has seen. No agent is asked."))
+		_code.pressed.connect(func() -> void: CodeDialog.ask(self, _open))
+		_grid.actions.add_child(_code)
 	_existing = Icons.button("existing", 22, ("Existing note: keep a markdown note from anywhere in this "
 		+ "list - a chapter in another project, a git repository. The file stays where it is."))
 	_existing.pressed.connect(_open_dialog)

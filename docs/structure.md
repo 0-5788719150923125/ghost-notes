@@ -7,15 +7,15 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 2649 references inside a folder, 3829 down the stack, 0 up it.
+Between scripts today: 2653 references inside a folder, 3846 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 204,347 lines, `data/` 36,967 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 204,470 lines, `data/` 36,968 lines of JSON.
 
 ## The stack, top first
 
 | folder | what it is | scripts | names |
 | --- | --- | --- | --- |
-| `app/` | The shell | 28 | `agent`, `world`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `render`, `audio`, `platform`, `core` |
+| `app/` | The shell | 30 | `agent`, `world`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `render`, `audio`, `platform`, `core` |
 | `agent/` | Agents | 47 | `world`, `cartoon`, `reading`, `music`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `geometry`, `motion`, `render`, `platform`, `core` |
 | `masking/` | Masking | 14 | `timeline`, `voice`, `ui`, `note`, `platform`, `core` |
 | `likeness/` | Likeness | 15 | `world`, `reading`, `show`, `format`, `voice`, `ui`, `note`, `scene`, `platform`, `core` |
@@ -184,7 +184,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 
 The lifecycle around everything, and the one folder that names every other: main, the furniture every mode gets (Chrome), the notes list and a note's own panel, the phone shell, the authoring loop - the log, the feedback console and the Assistant - and the recorder of the README's animation, which drives the real app.
 
-[`assistant`](../src/app/assistant.gd), [`auto_docs`](../src/app/auto_docs.gd), [`chrome`](../src/app/chrome.gd), [`console`](../src/app/console.gd), [`delete_dialog`](../src/app/delete_dialog.gd), [`deps_panel`](../src/app/deps_panel.gd), [`feedback`](../src/app/feedback.gd), [`main`](../src/app/main.gd), [`new_code`](../src/app/new_code.gd), [`note_defaults`](../src/app/note_defaults.gd), [`note_home`](../src/app/note_home.gd), [`note_panel`](../src/app/note_panel.gd), [`note_rewrite`](../src/app/note_rewrite.gd), [`notes_list`](../src/app/notes_list.gd), [`phone_inside`](../src/app/phone_inside.gd), [`phone_link`](../src/app/phone_link.gd), [`phone_shell`](../src/app/phone_shell.gd), [`portfolio_keeper`](../src/app/portfolio_keeper.gd), [`prop_rewrite`](../src/app/prop_rewrite.gd), [`provision_badge`](../src/app/provision_badge.gd), [`showcase`](../src/app/showcase.gd), [`showcase_recorder`](../src/app/showcase_recorder.gd), [`stage_front`](../src/app/stage_front.gd), [`stage_main`](../src/app/stage_main.gd), [`stage_window`](../src/app/stage_window.gd), [`still_taker`](../src/app/still_taker.gd), [`successor`](../src/app/successor.gd), [`world_writer`](../src/app/world_writer.gd)
+[`assistant`](../src/app/assistant.gd), [`auto_docs`](../src/app/auto_docs.gd), [`chrome`](../src/app/chrome.gd), [`code_dialog`](../src/app/code_dialog.gd), [`console`](../src/app/console.gd), [`delete_dialog`](../src/app/delete_dialog.gd), [`deps_panel`](../src/app/deps_panel.gd), [`feedback`](../src/app/feedback.gd), [`main`](../src/app/main.gd), [`new_code`](../src/app/new_code.gd), [`note_defaults`](../src/app/note_defaults.gd), [`note_home`](../src/app/note_home.gd), [`note_panel`](../src/app/note_panel.gd), [`note_rewrite`](../src/app/note_rewrite.gd), [`notes_list`](../src/app/notes_list.gd), [`phone_inside`](../src/app/phone_inside.gd), [`phone_link`](../src/app/phone_link.gd), [`phone_shell`](../src/app/phone_shell.gd), [`portfolio_keeper`](../src/app/portfolio_keeper.gd), [`prop_rewrite`](../src/app/prop_rewrite.gd), [`provision_badge`](../src/app/provision_badge.gd), [`showcase`](../src/app/showcase.gd), [`showcase_recorder`](../src/app/showcase_recorder.gd), [`stage_front`](../src/app/stage_front.gd), [`stage_main`](../src/app/stage_main.gd), [`stage_window`](../src/app/stage_window.gd), [`still_taker`](../src/app/still_taker.gd), [`successor`](../src/app/successor.gd), [`world_note`](../src/app/world_note.gd), [`world_writer`](../src/app/world_writer.gd)
 
 ## What still points up
 
@@ -196,5 +196,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 206 | 71,787 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 256 | 88,955 |
+| the phone shell | `app/main`, `app/phone_shell` | 206 | 71,791 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 640 | 258,549 |

@@ -252,7 +252,7 @@ func _ready() -> void:
 	if args.has("--cartoon"):
 		add_child(_script(CARTOON_TOOL).new())
 		return
-	#`--world <kind>-<n> [--out <dir>]`: a world drawn from its code and written to a folder, with no agent, then played (or exit).
+	#`--world <code>|<kind>|any [--out <dir>]`: a world drawn from its code, or anew, and written to a folder, with no agent, then played (or exit).
 	if args.has("--world"):
 		add_child(_script(WORLD_WRITER).new())
 		return

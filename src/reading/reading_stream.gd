@@ -229,7 +229,7 @@ func play(held := false) -> void:
 		panel._cast.refresh(body)
 		if _play_take(panel.kept_take(body), held):
 			return
-	if panel._host == null or not panel._host.is_up() or panel._cast.voice_pick.selected < 0:
+	if not panel.can_say():
 		return
 	if body.is_empty():
 		panel._set_status("Nothing to read yet: write the words on the Episodes card, then press ▶.")
@@ -509,7 +509,7 @@ func _sync_speak_buttons() -> void:
 ## a worker plans them first and this is asked again when it has ([method planned]).
 func speak_from(k: int) -> void:
 	_seek_k = -1
-	if panel._host == null or not panel._host.is_up() or panel._cast.voice_pick.selected < 0:
+	if not panel.can_say():
 		panel._set_status("The voice is not ready yet - wait for it, then scrub.")
 		return
 	var body := panel._reading_body().strip_edges()
@@ -841,7 +841,7 @@ func yield_host() -> void:
 ## Keep LOOKAHEAD chunks in flight and start playback as soon as the chunk we are waiting for exists. Nothing is asked
 ## while Test plays: it has the host ([method yield_host]).
 func _pump() -> void:
-	if panel._cast.voice_meta.is_empty() or panel._test_busy():
+	if (panel._cast.voice_meta.is_empty() and not panel.nobody_speaks()) or panel._test_busy():
 		return
 	if _held_ahead:
 		if Spectrum.paused:

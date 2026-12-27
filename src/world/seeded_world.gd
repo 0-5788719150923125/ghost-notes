@@ -18,8 +18,10 @@ class_name SeededWorld
 ## itself refuses ([method Distribution.problems]), is drawn again from the seed's next number, [constant TRIES] at the most
 ## ([method made]): what was refused and why is kept, never hidden.
 ##
-## A WORLD HAS A CODE ([method code]), its kind and its number, `village-335`: all there is of it, whoever draws it, by the build
-## that said it. (Another build's kind may be written otherwise, and draw another world from the same number.)
+## A WORLD HAS A CODE ([method code]), twelve letters and digits, `7KQ2-M9XD-4TVA`: its kind, its number, how its kind was written and
+## a check, packed and mixed so that no two look alike. It is all there is of the world, whoever draws it. A mistyped one is told
+## from one whose kind is now written otherwise ([method version]), which would draw another world and is refused; the engine's
+## own code under it is not in it, so only the build that said a code is sure to draw the same place, to the byte.
 ##
 ## Pure, no frame and no card. Written to a folder, billed and heard by [WorldWriter]. Test: tests/world/seeded_world_unit.gd.
 
@@ -45,6 +47,13 @@ const SCHEMA := {"type": "record", "fields": {
 const SHOWS := ["title", "says", "environment"]
 ## How many times one number is drawn before it is given up.
 const TRIES := 8
+## A code's letters and digits (none that is taken for another), how many it has, and how many bits of it are its number, and each of
+## its kind, its kind's version and its check.
+const ALPHABET := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+const LETTERS := 12
+const SEED_BITS := 30
+const PART := 10
+const SEEDS := 1 << SEED_BITS
 const WHEN := "when"
 const LAW_KEY := "law"
 const AS_WRITTEN := ["warps"]
@@ -62,18 +71,94 @@ class World:
 	var refused := PackedStringArray()
 
 
-## The code of world [param seed] of kind [param key].
+## The code of world [param seed] (1 to under [constant SEEDS]) of kind [param key].
 static func code(key: String, seed: int) -> String:
-	return "%s-%d" % [key, seed]
+	var held := (_sum(key, PART) << (SEED_BITS + PART)) | (seed << PART) | version(key)
+	var check := _sum(str(held), PART)
+	var left := (check << (SEED_BITS + 2 * PART)) | (held ^ _sum("mixed %d" % check, SEED_BITS + 2 * PART))
+	var out := ""
+	for i in LETTERS:
+		out = ALPHABET[left & 31] + ("-" if i > 0 and i % 4 == 0 else "") + out
+		left >>= 5
+	return out
 
 
-## [param text] as a code: `{kind, seed}`, or {} where it is none (a kind alone is not).
+## The code in [param text] - alone, its dashes there or not, or the last in a line that says it, as a release's command does:
+## `{kind, seed}`, or {} where there is none this build can draw ([method code_fault] says why).
 static func read_code(text: String) -> Dictionary:
-	var at := text.rfind("-")
-	var number := text.substr(at + 1)
-	if at <= 0 or number.is_empty() or not number.is_valid_int():
-		return {}
-	return {"kind": text.left(at), "seed": int(number)}
+	var got := _unpacked(text)
+	return {"kind": got["kind"], "seed": got["seed"]} if bool(got.get("same", false)) else {}
+
+
+## Why [param text] says no world this build can draw, in a sentence for the person who pasted it; "" where it does.
+static func code_fault(text: String) -> String:
+	var got := _unpacked(text)
+	if got.is_empty():
+		return "That is no world's code: twelve letters and digits, like %s." % code(Data.keys("worlds")[0], 335)
+	if not bool(got["whole"]):
+		return "That code is mistyped somewhere: one of its letters or digits is not the one it was given with."
+	if String(got["kind"]).is_empty():
+		return "That code is of a kind of world this version of %s does not have. Update it, and paste the code again." % Boot.NAME
+	if not bool(got["same"]):
+		return "That code is from another version of %s, which drew this kind of world otherwise: here it would be another place." \
+			% Boot.NAME
+	return ""
+
+
+## The number [param words] stand for, where a world is asked for by them: a number in range is itself, anything else is hashed, and
+## nothing is a number nobody has seen.
+static func seed_of(words: String) -> int:
+	var said := words.strip_edges()
+	if said.is_empty():
+		said = Crypto.new().generate_random_bytes(16).hex_encode()
+	elif said.is_valid_int() and int(said) > 0 and int(said) < SEEDS:
+		return int(said)
+	return maxi(1, _sum(said, SEED_BITS))
+
+
+## Which kind world [param seed] is where any will do.
+static func kind_of(seed: int) -> String:
+	var kinds := Data.keys("worlds")
+	return kinds[_sum("kind %d" % seed, SEED_BITS) % kinds.size()]
+
+
+## How kind [param key] is written, as a number under 1024: another once anything it draws by is changed, its words aside.
+static func version(key: String) -> int:
+	var kind := Data.read("worlds", key, SCHEMA).duplicate()
+	kind.erase("label")
+	kind.erase("blurb")
+	return _sum(JSON.stringify(kind), PART)
+
+
+# What the code in [param text] holds: `{whole, kind, seed, same}`, its kind "" for one this build has not; {} for no code at all.
+static func _unpacked(text: String) -> Dictionary:
+	var said := text.strip_edges().to_upper()
+	var bare := said.replace("-", "").replace(" ", "")
+	if not RegEx.create_from_string("^[0-9A-Z]{%d}$" % LETTERS).search(bare):
+		var found := RegEx.create_from_string("(?<![0-9A-Z-])[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}(?![0-9A-Z-])").search_all(said)
+		if found.is_empty():
+			return {}
+		bare = found[-1].get_string().replace("-", "")
+	# (letters taken for digits, as they are read aloud or copied by hand)
+	bare = bare.replace("O", "0").replace("I", "1").replace("L", "1")
+	var all := 0
+	for c in bare:
+		var at := ALPHABET.find(c)
+		if at < 0:
+			return {"whole": false}
+		all = (all << 5) | at
+	var check := all >> (SEED_BITS + 2 * PART)
+	var held := (all & ((1 << (SEED_BITS + 2 * PART)) - 1)) ^ _sum("mixed %d" % check, SEED_BITS + 2 * PART)
+	if _sum(str(held), PART) != check:
+		return {"whole": false}
+	for key in Data.keys("worlds"):
+		if _sum(key, PART) == held >> (SEED_BITS + PART):
+			return {"whole": true, "kind": key, "seed": (held >> PART) & (SEEDS - 1), "same": version(key) == held & ((1 << PART) - 1)}
+	return {"whole": true, "kind": "", "seed": 0, "same": false}
+
+
+static func _sum(text: String, bits: int) -> int:
+	return text.sha256_text().left(15).hex_to_int() & ((1 << bits) - 1)
 
 
 ## World [param seed] of kind [param key], from its draw [param from] on.

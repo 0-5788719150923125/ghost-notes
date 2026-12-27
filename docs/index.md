@@ -1358,6 +1358,7 @@ The lifecycle around everything, and the one folder that names every other: main
 - [`assistant.gd`](../src/app/assistant.gd) **Assistant** - the feedback browser and, opt-in, the hand-off of each feedback submission to a CLI agent
 - [`auto_docs.gd`](../src/app/auto_docs.gd) **AutoDocs** - `docs.py` run at every development launch, so `docs/`, the README's lists and the roadmap's order follow the code without anyone running it by hand
 - [`chrome.gd`](../src/app/chrome.gd) **Chrome** - the shared session furniture every mode of ghost carries
+- [`code_dialog.gd`](../src/app/code_dialog.gd) **CodeDialog** - "New note from a code": where a world's code (`SeededWorld`) is pasted on the notes list, and its note made (`WorldNote`)
 - [`console.gd`](../src/app/console.gd) **ConsoleView** - a live tail of Godot's own log file
 - [`delete_dialog.gd`](../src/app/delete_dialog.gd) **DeleteDialog** - "Delete this note?", asked before a note goes
 - [`deps_panel.gd`](../src/app/deps_panel.gd) **DepsPanel** - the Setup panel above the bottom-right row, behind its wrench (Chrome)
@@ -1382,6 +1383,7 @@ The lifecycle around everything, and the one folder that names every other: main
 - [`stage_window.gd`](../src/app/stage_window.gd) **StageWindow** - where the stage process (`StageMain`) has its window, which nobody is to meet and which draws all the same
 - [`still_taker.gd`](../src/app/still_taker.gd) **still_taker** - one picture of one episode at one moment, as the stage process draws it (`StageMain`) and for nobody's window
 - [`successor.gd`](../src/app/successor.gd) **Successor** - Ghost Notes takes up new code without its window going
+- [`world_note.gd`](../src/app/world_note.gd) **WorldNote** - a note made from a world's code (`SeededWorld`), with no agent and no voice
 - [`world_writer.gd`](../src/app/world_writer.gd) **WorldWriter** - a world from a number written to a folder, ready to be played or rendered, with no agent and no graphics card (`SeededWorld`)
 
 Scene scripts (58) are cataloged separately in [scenes.md](scenes.md).

@@ -1,6 +1,6 @@
 # Seeded worlds
 
-**Status.** The first kind stands: a village (`data/worlds/village.json`), drawn and played by its code, `--world village-N` (`SeededWorld`,
+**Status.** The first kind stands: a village (`data/worlds/village.json`), drawn and played by its code, `--world CODE` (`SeededWorld`,
 `WorldWriter`) and filmed by scripts/film_world.py; every CI run films one of its own, 33 seconds, for the release.
 It is filmed while the tests run, and done before them. What a world costs (`WorldBill`) and the numbers in the code that shape it
 (`ShapedBy`) are shown grayed on the Distributions card.
@@ -39,13 +39,13 @@ What an agent still gives is the choosing: which things belong together, how man
    in other shares; the soil and crops; the sky, its hour and air; which looks the camera takes, in what order, how long each and
    from where; and the sounds, which follow the season, the hour, the wind, the mills and the tower's bell. Where two must agree
    (snow and its birds, wind and the mill's sails) one is drawn from the other.
-5. **The writer.** `--world KIND-N` writes a folder: the place, its take (the place heard, no voice), the show's settings,
+5. **The writer.** `--world CODE` writes a folder: the place, its take (the place heard, no voice), the show's settings,
    and what was drawn, refused and counted (`world.json`). Nothing of it asks an agent, or a graphics card.
 
 ## One world in every CI run
 
-- The seed is the run's number, so any one can be made again by its code, which the release says: `ghost-notes -- --world
-  village-N` draws and plays it, `scripts/film_world.py all --world village-N --dir DIR` films it. The same build draws the same
+- The seed is the run's id, hashed, and any one can be made again by its code, which the release says: pasted on the notes list, or
+  `ghost-notes -- --world CODE`, it is drawn and played; `scripts/film_world.py all --world CODE --dir DIR` films it. The same build draws the same
   place on any machine, to the byte; another build may not.
 - FILMED ON THE PROCESSOR (Mesa's lavapipe), 1920 x 1080: triangles are the cost there and pixels are cheap (four times as many take
   1.4 times as long), so a kind says the most it may have (`triangles`), far things are drawn at their lightest
@@ -78,6 +78,42 @@ The same rows must be open to a person, or no one can set a range well.
 - WHAT A THING COSTS stands beside it: the bill's lines, grayed, on the Distributions card.
 - One rule holds it: nothing is told to an agent that a person cannot find in the app.
 
+## In the app
+
+A world's code is pasted on the notes list (the number sign; left empty, a world nobody has seen), drawn by a second Ghost Notes with
+no window, and kept as a note: a city's show with one episode, whole, with nobody asked and no voice needed (`CodeDialog`, `WorldNote`).
+Its entry shows how it was made - its code, its seed, the build and every value drawn - and copies the code again.
+
+- Left: A CODE THAT CARRIES WHAT A HAND CHANGED. The code is of the world as drawn. What the note changes since (a row tuned, a color, a
+  prop moved, words) is small - some fifty characters each - and could follow the twelve, so that "Copy code" gives the world as it
+  stands. A code is for copying, never for storing: the note stays the readable one (small_core.md).
+- Left: a show an agent made is no seed's. Its place and plan are some twenty thousand characters: a file to hand over, not a code.
+
+## Can a person without AI do it?
+
+The bar for every show type (design.md, Principles). What each asks of an agent once it has a plan, measured by giving each the
+smallest plan there is and reading what steps are left:
+
+- **City**: its place. Done: a seed draws it.
+- **Studio**, **Study**: nothing. The plan is all that is missing.
+- **Desk**: its table.
+- **Table**: its cloth, its room and its table.
+
+So, in this order:
+
+1. THE PLAN BY HAND. "+" Table is grayed where no agent is installed (`Components`, `agent:writer` and `agent:painter` among its
+   capabilities), and "+ Add" an episode waits for a producer. An episode begun by a person has the smallest plan at once: its title, its
+   format, one beat, and a script to write in.
+2. THE TABLE BY HAND OR BY SEED. The set dresser's file from a kind of `data/worlds/`, as a village's is: a top, a cloth that ships, a few
+   things of the Dex standing clear of each other (`StoodOn`), each then moved, changed or taken off on the Props card.
+3. THE VOICE WITH NOTHING INSTALLED. A reading nobody speaks in needs none now (`ReadingPanel.can_say`). The formant voice is made in the
+   app too, and is still offered only once the voices' own program is up.
+
+ACROSS SHOW TYPES. A terminal standing in a city, a village on a table, a desk in a field: a prop is already the same file everywhere, so
+what is missing is what it is worked by. A city's row stands a prop and nothing on it plays; a desk's screen plays (`FacePlaysPart`)
+and stands only on a desk. First try: one terminal from the Dex, as a city row of one, its screen playing. Then a kind of world says
+what a place is FOR - somewhere to talk over, something to work at, somewhere to travel - and picks its format by it.
+
 ## Next
 
 - The village's seeds looked at side by side, its ranges set by them; then a second kind (a harbor, a night city).
@@ -85,7 +121,6 @@ The same rows must be open to a person, or no one can set a range well.
   look.
 - `tags` and a true height on the shipped props, checked by a unit: a prop is modeled at a size of its own, so a kind says every
   height itself.
-- A kind drawn from inside the app: a note whose world is a number.
 - Music: a song composed from the same number, under the place.
 - How hard each number of "What shapes it" pulls; then the Camera and Voice cards' own.
 
