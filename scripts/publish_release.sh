@@ -3,9 +3,8 @@
 # Usage: scripts/publish_release.sh OWNER/REPO FULL_COMMIT_SHA ASSET_DIR KEEP_COUNT [WORLD_DIR]
 # What its page says is scripts/release_notes.md, COMMIT its commit; and, where WORLD_DIR holds the film of a world
 # (scripts/film_world.py), what world it is, over everything else: the film moving on the page (`world.webp`; GitHub plays no
-# release's mp4 in place), which opens the whole one. Both are among the assets under names that never change, so
-# `releases/latest/download/ghost-notes-world.mp4`, the README's link, is always the newest. A build with no film of its own
-# carries the last release's.
+# release's mp4 in place), which opens the whole one, and its code, by which this build's app draws and plays it again. A build
+# with no film of its own carries the last release's.
 # Requires gh authentication with contents:write (GH_TOKEN in Actions, or gh auth locally).
 set -euo pipefail
 
@@ -40,6 +39,7 @@ else
 		if [ ! -s "$world/world.mp4" ] || [ ! -s "$world/world.webp" ]; then
 			mkdir -p "$world"
 			said="an earlier build's: this one filmed none."
+			rm -f "$world/world.json"
 			for kind in mp4 webp; do
 				gh release download --repo "$repo" --pattern "ghost-notes-world.$kind" --output "$world/world.$kind" --clobber || true
 			done
@@ -52,8 +52,15 @@ else
 				cp "$world/world.$kind" "$assets_dir/ghost-notes-world.$kind"
 				assets+=("$assets_dir/ghost-notes-world.$kind")
 			done
+			again=""
+			code=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["code"])' "$world/world.json" 2>/dev/null || true)
+			if [ -n "$code" ]; then
+				again=$'\n\n'"**Make it yourself.** Its code is \`$code\`, and that is all there is of it: no file, no cache. Start this page's app with it (\`ghost-notes.exe\` on Windows), and the same world is drawn on your machine and played:"
+				again+=$'\n\n```\n'"ghost-notes -- --world $code"$'\n```\n\n'
+				again+="Any other number is a world nobody has seen. To film it, from the source at this commit: \`scripts/film_world.py all --world $code --dir $code\`."
+			fi
 			[ -s "$world/world.webp" ] && shown="<a href=\"$at.mp4\"><img src=\"$at.webp\" width=\"640\" alt=\"This build's world\"></a>"$'\n\n'
-			notes="$shown**[Watch the whole video]($at.mp4)** - $said"$'\n\n---\n\n'"$notes"
+			notes="$shown**[Watch the whole video]($at.mp4)** - $said"$again$'\n\n---\n\n'"$notes"
 		fi
 	fi
 	gh release create "$tag" "${assets[@]}" \

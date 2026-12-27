@@ -206,7 +206,7 @@ jobs:
             mesa-${{ env.RUNNER_IMAGE }}-cpu-${{ env.CPU }}-${{ matrix.part }}-
             mesa-${{ env.RUNNER_IMAGE }}-cpu-${{ env.CPU }}-
       - name: Write the world
-        run: python3 scripts/film_world.py write --seed ${{ github.run_number }} --dir dist/world
+        run: python3 scripts/film_world.py write --world village-${{ github.run_number }} --dir dist/world
       - name: Film its share
         run: python3 scripts/film_world.py film --dir dist/world --part ${{ matrix.part }}/12 --soft
       - uses: actions/upload-artifact@v7

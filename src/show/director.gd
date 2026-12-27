@@ -839,6 +839,13 @@ static func show_file(path: String) -> ConfigFile:
 	return Settings.load_apart(path)
 
 
+## Take the show settings at [param path] ([method write_show_settings]) from here on, in place of the author's own.
+func take_show(path: String) -> void:
+	var given := show_file(path)
+	if given != null:
+		_load_pacing(given)
+
+
 ## Every show setting as it stands, by the key it is kept under: what `[director]` keeps and what an export render is handed.
 func show_values() -> Dictionary:
 	return {"pacing": pacing, "flourish": flourish, "camera": camera, "camera_follow": camera_follow, "cameras": cameras,
@@ -911,7 +918,8 @@ func write_show_settings(path: String) -> Error:
 ## Hand the current values to [Settings], which owns the file and the flushing; writing an unchanged
 ## value is a no-op.
 func _save_pacing() -> void:
-	if nested:
+	# (a show handed to this run is not the author's own: nothing of it is kept as theirs)
+	if nested or _cli().has("--show-settings"):
 		return
 	var values := show_values()
 	values.erase("played")          # (the Upload card's, never the note's)

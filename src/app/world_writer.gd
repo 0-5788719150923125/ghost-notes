@@ -2,10 +2,11 @@ extends Node
 class_name WorldWriter
 
 ## WorldWriter - a world from a number written to a folder, ready to be played or rendered, with no agent and no graphics card
-## ([SeededWorld]): the tool behind `--world`. It says what it drew, and the app quits: 0 where the world holds, 1 where nothing
-## the number draws does.
+## ([SeededWorld]): the tool behind `--world`. It says what it drew, then plays it; with `--headless` the app quits instead: 0
+## where the world holds, 1 where nothing the number draws does.
 ##
-##   godot --headless --path . -- --world KIND --seed N [--out DIR] [--seconds S] [--frame portrait|landscape]
+##   ghost-notes -- --world village-335                          # a world by its code, drawn and played
+##   godot --headless --path . -- --world KIND-N [--out DIR] [--seconds S] [--frame portrait|landscape]
 ##
 ## In DIR (`user://worlds/KIND-N` where none is given): `distributions.json`, the place; `plan.json`, empty, for its things are
 ## the ones that ship; `take.wav`, S seconds of the place heard ([SoundField]), and `take.json`, the take's sidecar with no word
@@ -13,7 +14,8 @@ class_name WorldWriter
 ## what was drawn and refused, the place's bill and what its building said.
 ##
 ## THE PLACE IS STOOD AS THE SHOW STANDS IT, the city's format mounted and never drawn, so its bill is of the camera's own way
-## ([WorldBill], against the kind's `triangles`). One that costs too much is drawn again as one that breaks a law is.
+## ([WorldBill], against the kind's `triangles`), by the show's own settings and never the person's: what is refused must be the
+## same on every machine, or one code would be two worlds. One that costs too much is drawn again as one that breaks a law is.
 ##
 ## Test: tests/world/seeded_world_unit.gd (what is written); CI writes and films one every run (scripts/film_world.py).
 
@@ -49,6 +51,10 @@ func _ready() -> void:
 			"--out": out = args[i + 1]
 			"--seconds": seconds = clampf(float(args[i + 1]), 5.0, 600.0)
 			"--frame": frame = args[i + 1] if FRAMES.has(args[i + 1]) else frame
+	var said := SeededWorld.read_code(kind)
+	if not said.is_empty():
+		kind = said["kind"]
+		seed = said["seed"]
 	if not (kind in Data.keys("worlds")):
 		printerr("ghost: no kind of world is called \"%s\" (%s)" % [kind, ", ".join(Data.keys("worlds"))])
 		get_tree().quit(2)
@@ -81,7 +87,7 @@ func _write() -> void:
 		held = why.is_empty()
 		if not held:
 			refused.append(why)
-	_said.merge({"kind": kind, "seed": seed, "draw": world.draw, "holds": held, "title": world.show.get("title", ""),
+	_said.merge({"code": SeededWorld.code(kind, seed), "kind": kind, "seed": seed, "draw": world.draw, "holds": held, "title": world.show.get("title", ""),
 		"says": world.show.get("says", ""),
 		"seconds": seconds, "frame": frame, "drawn": world.names, "refused": Array(refused)}, true)
 	Files.write_json(out.path_join("world.json"), _said)
@@ -89,7 +95,19 @@ func _write() -> void:
 		print("ghost: world - refused, " + r)
 	print("ghost: world - %s %d is \"%s\": %s; %s" % [kind, seed, _said["title"], ("%d things, %s" % [_said.get("things", 0),
 		WorldBill.line(_said.get("bill", {}))]) if held else "nothing it draws holds", out])
+	if held and DisplayServer.get_name() != "headless":
+		OS.set_restart_on_exit(true, _playing())
 	get_tree().quit(0 if held else 1)
+
+
+## How the app is started to play what is written.
+func _playing() -> PackedStringArray:
+	var args := PackedStringArray()
+	if OS.has_feature("editor"):
+		args.append_array(["--path", ProjectSettings.globalize_path("res://")])
+	args.append_array(["--", "--audio", _take(), "--show-settings", out.path_join("show.cfg"), "--seed", str(seed), "--format",
+		FORMAT, "--frame", frame])
+	return args
 
 
 ## The files of [param world]: the place, its plan, its silent take and the show it is of.
@@ -104,6 +122,7 @@ func _keep_place(world: SeededWorld.World) -> void:
 	var settings := CITY.duplicate()
 	settings.merge({"frame": frame, "length": seconds})
 	Settings.save_apart(out.path_join("show.cfg"), "director", settings)
+	Director.take_show(out.path_join("show.cfg"))
 
 
 ## The document the take of [param world], written at [param dir], is of: what a reading hands the city's format.

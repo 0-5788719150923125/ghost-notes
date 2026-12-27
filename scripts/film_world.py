@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """A world made from a number and filmed, with no agent and no graphics card: what CI films every run.
 
-  scripts/film_world.py write --seed N --dir DIR [--kind village] [--seconds 33]   the world in a folder (`--world`, WorldWriter)
+  scripts/film_world.py write --world village-N --dir DIR [--seconds 33]           the world in a folder (`--world`, WorldWriter)
   scripts/film_world.py film  --dir DIR [--part I/N] [--soft]                      its frames, or a share of them: DIR/part-I.mp4
   scripts/film_world.py join  --dir DIR                                            the shares and its sound: DIR/world.mp4, .webp
-  scripts/film_world.py all   --seed N --dir DIR [--soft]                          the three, on this machine
+  scripts/film_world.py all   --world village-N --dir DIR [--soft]                 the three, on this machine
 
-The same number writes the same folder on every machine, so each runner of a matrix writes it for itself, films its share, and
+The same code, by the same commit, writes the same folder on every machine, so each runner of a matrix writes it for itself, films its share, and
 hands on one small file. `--soft` draws on the processor (Mesa's lavapipe), whatever card there is; without it a machine with no
 card comes to the same by itself. Where a frame is drawn by the processor its triangles are what it costs, not its pixels: a
 kind's `triangles` (data/worlds/) says how long this takes.
@@ -142,16 +142,15 @@ def world_of(folder: Path) -> dict:
     return json.loads(kept.read_text())
 
 
-def write(folder: Path, kind: str, seed: int, seconds: float, frame: str) -> None:
+def write(folder: Path, code: str, seconds: float, frame: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "world.json").unlink(missing_ok=True)
     known_scripts()
-    godot(["--headless"], ["--world", kind, "--seed", str(seed), "--out", str(folder), "--seconds", str(seconds), "--frame",
-        frame],
+    godot(["--headless"], ["--world", code, "--out", str(folder), "--seconds", str(seconds), "--frame", frame],
           folder / "write.log", 600)
     if not (folder / "world.json").is_file() or not world_of(folder)["holds"]:
         show(folder / "write.log")
-        fail(f"{kind} {seed}: no world was written that holds")
+        fail(f"{code}: no world was written that holds")
     print(told(world_of(folder)))
 
 
@@ -159,7 +158,7 @@ def told(world: dict) -> str:
     """The world in a few lines, as a job's page and a release say it."""
     bill = world.get("bill", {})
     cost = (bill.get("triangles", 0) + bill.get("shadows", 0)) / 1e6
-    lines = [f"**{world['title']}** - {world['kind']} {world['seed']}, {world['seconds']:.0f} seconds. {world['says']}.",
+    lines = [f"**{world['title']}** - `{world['code']}`, {world['seconds']:.0f} seconds. {world['says']}.",
              f"{world.get('things', 0):,} things, {cost:.1f}M triangles at its dearest moment (at most {bill.get('budget', 0) / 1e6:.1f}M)."]
     if world["refused"]:
         lines.append(f"Drawn {world['draw'] + 1} times; refused before it: " + "; ".join(world["refused"]) + ".")
@@ -244,8 +243,7 @@ def main() -> None:
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("do", choices=["write", "film", "join", "all"])
     ask.add_argument("--dir", type=Path, required=True)
-    ask.add_argument("--kind", default="village")
-    ask.add_argument("--seed", type=int, default=1)
+    ask.add_argument("--world", default="village-1", metavar="KIND-N", help="its code")
     ask.add_argument("--seconds", type=float, default=33.0)
     ask.add_argument("--frame", choices=list(SIZES), default="landscape")
     ask.add_argument("--part", default="1/1")
@@ -257,7 +255,7 @@ def main() -> None:
     folder = said.dir.resolve()
     part, parts = (int(n) for n in said.part.split("/"))
     if said.do in ("write", "all"):
-        write(folder, said.kind, said.seed, said.seconds, said.frame)
+        write(folder, said.world, said.seconds, said.frame)
     if said.do in ("film", "all"):
         film(folder, part, parts, said.soft, said.drawn)
     if said.do in ("join", "all"):

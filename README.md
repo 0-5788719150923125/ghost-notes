@@ -8,15 +8,7 @@ _A spectral experience_
 
 ---
 
-**Latest video:** [a world drawn from the build's own number, with no AI](https://github.com/0-5788719150923125/ghost-notes/releases/latest/download/ghost-notes-world.mp4), a new one with every build.
-
-**Download:** [the latest Linux, Windows, macOS and Android builds](https://github.com/0-5788719150923125/ghost-notes/releases/latest) ([all releases](https://github.com/0-5788719150923125/ghost-notes/releases)).
-
-<!-- AUTODOC:RESEARCH:BEGIN -->
-
-**Research:** [Progressive generation](research/progressive_generation.md) - a generator whose vocabulary grows each time it fails to say what someone wanted.
-
-<!-- AUTODOC:RESEARCH:END -->
+[Releases](https://github.com/0-5788719150923125/ghost-notes/releases) | [Research](research/)
 
 ---
 

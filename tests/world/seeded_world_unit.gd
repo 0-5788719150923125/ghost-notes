@@ -10,6 +10,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   sounds (each heard as it is drawn, nothing of it put right) that no other has, and nothing drawn is the same in all of them
 ##   (control: a kind that draws one thing only is told so).
 ## - a number draws the same world again, another number another; one range changed moves nothing drawn before or beside it.
+## - a code is its kind and number, there and back (control: a kind alone, or a number that is none, is no code).
 ## - a law broken is drawn again, and what was refused is said; one no draw can hold gives no world, never a broken one (control:
 ##   the same kind with the law it can hold).
 ## - a map whose `when` comes to nothing is left out (control: with it above 0, it is there), and warps go on as written.
@@ -38,6 +39,8 @@ func _still(seen: Dictionary) -> PackedStringArray:
 
 
 func _init() -> void:
+	_ok(["village", "village-", "-335", "village-x", ""].all(func(t: String) -> bool: return SeededWorld.read_code(t).is_empty()),
+		"control: what is not a kind and a number is no code")
 	for key in Data.keys("worlds"):
 		var kind := Data.read("worlds", key, SeededWorld.SCHEMA)
 		var wrong := SeededWorld.problems(kind)
@@ -72,6 +75,7 @@ func _init() -> void:
 		var again := SeededWorld.of(kind, key, 7)
 		_ok(again.file == SeededWorld.of(kind, key, 7).file and again.file != SeededWorld.of(kind, key, 8).file,
 			"...the same again from the same number, another from another")
+		_ok(SeededWorld.read_code(SeededWorld.code(key, 335)) == {"kind": key, "seed": 335}, "...its code says both")
 
 	var one_thing := {}
 	for seed in NUMBERS:

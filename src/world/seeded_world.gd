@@ -18,6 +18,9 @@ class_name SeededWorld
 ## itself refuses ([method Distribution.problems]), is drawn again from the seed's next number, [constant TRIES] at the most
 ## ([method made]): what was refused and why is kept, never hidden.
 ##
+## A WORLD HAS A CODE ([method code]), its kind and its number, `village-335`: all there is of it, whoever draws it, by the build
+## that said it. (Another build's kind may be written otherwise, and draw another world from the same number.)
+##
 ## Pure, no frame and no card. Written to a folder, billed and heard by [WorldWriter]. Test: tests/world/seeded_world_unit.gd.
 
 ## What must be so of what was drawn.
@@ -57,6 +60,20 @@ class World:
 	var file := {}
 	var show := {}
 	var refused := PackedStringArray()
+
+
+## The code of world [param seed] of kind [param key].
+static func code(key: String, seed: int) -> String:
+	return "%s-%d" % [key, seed]
+
+
+## [param text] as a code: `{kind, seed}`, or {} where it is none (a kind alone is not).
+static func read_code(text: String) -> Dictionary:
+	var at := text.rfind("-")
+	var number := text.substr(at + 1)
+	if at <= 0 or number.is_empty() or not number.is_valid_int():
+		return {}
+	return {"kind": text.left(at), "seed": int(number)}
 
 
 ## World [param seed] of kind [param key], from its draw [param from] on.

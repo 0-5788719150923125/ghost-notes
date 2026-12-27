@@ -13,9 +13,9 @@ const SHADER := preload("res://shaders/sky.gdshader")
 ## What a sky's light and the light in its shade are to the scene's lights: a model city is seen dim, a day is not.
 const SUN := 1.5
 const FILL := 1.7
-## How wide its shadows are filtered for how wide its disc is (texels of its map a degree), and the least and most: past the most, a
-## house's own shadow comes away from it. Never by giving the light a width ([ShadowFilter]): what hangs over a place is far off,
-## and the search for it finds nothing at one pixel in ten, lit in the middle of the shade.
+## How wide its shadows are filtered for how wide its disc is (texels of its map a degree), and the least and most: past the most,
+## a house's own shadow comes away from it. Never by giving the light a width ([ShadowFilter]): what hangs over a place is far
+## off, and the search for it finds nothing at one pixel in ten, lit in the middle of the shade.
 const SOFT := 2.5
 const SOFT_LEAST := 2.0
 const SOFT_MOST := 5.0
