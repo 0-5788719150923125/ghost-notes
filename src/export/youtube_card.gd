@@ -6,10 +6,11 @@ class_name YouTubeCard
 ## YouTube was its only target, so every note's settings stay where they are.
 ##
 ## The title and tags are shared: YouTube takes them as they are, TikTok as one caption with the first tags as hashtags ([method
-## TikTok.caption]). The description is YouTube's alone. WHAT IS SET MOST IS HIGHEST, where the card opens, and what grows is last: under the title, a group
-## per target while it is picked - YouTube's (the rest of this header) and TikTok's (tiktok_rows.gd), each with its sign-in - then
-## the description and the tags. A target that cannot take an upload yet (TikTok not signed in, a post's privacy not picked) is
-## said under the title and refused before the export renders ([method why_not_targets]). An old block names no targets: YouTube.
+## TikTok.caption]). The description is YouTube's alone. WHAT IS SET MOST IS HIGHEST, where the card opens, and what grows is
+## last: under the title, a group per target while it is picked - YouTube's (the rest of this header) and TikTok's
+## (tiktok_rows.gd), each with its sign-in - then the description and the tags. A target that cannot take an upload yet (TikTok
+## not signed in, a post's privacy not picked) is said under the title and refused before the export renders ([method
+## why_not_targets]). An old block names no targets: YouTube.
 ##
 ## The title is a template ([method Macros.line]) of the macros in [constant Macros.ROWS], so one note makes many videos; the
 ## description takes them too, as prose ([method Macros.fill]). Its names are the Episodes card's: every panel that shows this

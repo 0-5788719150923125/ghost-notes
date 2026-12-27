@@ -13,8 +13,8 @@ class_name GhostSides
 ## render has one a frame, the live viewer a few a second), eased up over [constant RISE_S] and let go over [constant DECAY_S].
 ## Its strength is 1 - e^-push, so a little shows a little and much never fills the side. A still show has none.
 ##
-## IT GOES DOWN WITH THE PICTURE: [member light] is how lit the picture is ([member Director.picture_light]), told by whoever has the
-## show, and the ghost is as dark at the show's ends.
+## IT GOES DOWN WITH THE PICTURE: [member light] is how lit the picture is ([member Director.picture_light]), told by whoever has
+## the show, and the ghost is as dark at the show's ends.
 ##
 ## A view is put on the card in the next frame's [method _process], never as it is taken: a render takes it from [PictureReader]
 ## between two of the card's frames, where what is sent to the card is lost.
@@ -36,7 +36,8 @@ const DECAY_S := 2.5
 ## Every so many bytes of a view are compared.
 const STRIDE := 13
 
-## How quickly it follows [member light], a second: quicker than any fade, slow enough to smooth what is told a few times a second.
+## How quickly it follows [member light], a second: quicker than any fade, slow enough to smooth what is told a few times a
+## second.
 const LIT_RATE := 4.0
 
 ## How lit the picture beside it is, 0 (black) to 1.

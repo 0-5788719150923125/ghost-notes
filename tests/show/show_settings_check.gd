@@ -63,7 +63,8 @@ func _run() -> void:
 	Director.reset_show()
 	var plain := Director.show_values().duplicate(true)
 	var handed := {"pacing": 1.6, "flourish": 0.4, "camera": 1.3, "camera_follow": {"settle": 2.7, "top_speed": 60.0},
-		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "length": 200.0, "played": 260.0, "focus": 3.5,
+		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "length": 200.0, "played": 260.0,
+			"focus": 3.5,
 			"opening": "title",
 			"format": "dispatch",
 		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "subtitle_voices": 5,
@@ -107,7 +108,8 @@ func _run() -> void:
 	Director.reset_show()
 	_ok(Director.subtitle_reveal == "karaoke", "a note opened after one with the word reveal keeps it (%s)"
 		% Director.subtitle_reveal)
-	_ok(Director.played_past == 0.0, "a note opened after one with a longer length is played as long (%.1f)" % Director.played_past)
+	_ok(Director.played_past == 0.0, "a note opened after one with a longer length is played as long (%.1f)"
+		% Director.played_past)
 	_unreadable()
 	_focus()
 	_live_length()

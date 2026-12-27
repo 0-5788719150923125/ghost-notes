@@ -26,8 +26,8 @@ extends "res://tests/check_case.gd"
 ## - the table episode: upload notes from the plan with a chapter per card timed from a take's word timings (an hour on,
 ##   `h:mm:ss`), the close "The close", and `upload.md` with the show's tags first. `fit_chapters`: the first at 0 and never
 ##   dropped, each at least ten seconds to the next one kept, the last ten from the video's end, none where fewer than three are
-##   left (control: far-apart chapters are kept whole). The reader's chapters: a passage opening on `<!-- chapter: name -->` names its own chapter, a mark inside a
-##   passage starts one at its word's time, one under ten seconds gives way to the next.
+##   left (control: far-apart chapters are kept whole). The reader's chapters: a passage opening on `<!-- chapter: name -->` names
+##   its own chapter, a mark inside a passage starts one at its word's time, one under ten seconds gives way to the next.
 ## - the export menu says nothing of YouTube; an upload whose title cannot be made is refused at the click, saying why.
 ## - the note's names are its Episodes card's: a card no panel bound fills nothing and nothing goes up (control); bound, it shows
 ##   Title, Episode, Author and Book and reads them; an empty Episode leaves the Title alone; an export's values are laid over the

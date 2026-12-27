@@ -6,6 +6,9 @@ extends "res://tests/unit_ok_case.gd"
 ##   a name nothing is drawn under is said, by where it is).
 ## - over many numbers every world of every kind holds: a place its own checks find nothing wrong with, and nothing drawn is
 ##   outside the range written for it.
+## - no two of them are alike in what they are made of: of all the numbers, nearly every one has colors, sizes, a camera's way and
+##   sounds (each heard as it is drawn, nothing of it put right) that no other has, and nothing drawn is the same in all of them
+##   (control: a kind that draws one thing only is told so).
 ## - a number draws the same world again, another number another; one range changed moves nothing drawn before or beside it.
 ## - a law broken is drawn again, and what was refused is said; one no draw can hold gives no world, never a broken one (control:
 ##   the same kind with the law it can hold).
@@ -21,6 +24,19 @@ const SMALL := {"label": "A row", "blurb": "", "salt": "small", "triangles": 100
 		{"key": "extra", "when": "many - 4", "members": [{"thing": "crate"}], "layout": {"use": "one"}, "law": {}}]}}
 
 
+## What of a place's file is its own for each number, by where it is.
+const PARTS := [["colors", ["colors", "sets"]], ["land", ["seen", "land"]], ["sizes", ["distributions"]],
+	["camera", ["world", "passes", "ways"]], ["sounds", ["heard", "sounds"]]]
+
+
+func _note(seen: Dictionary, what: String, value: Variant) -> void:
+	(seen.get_or_add(what, {}) as Dictionary)[JSON.stringify(value)] = true
+
+
+func _still(seen: Dictionary) -> PackedStringArray:
+	return PackedStringArray(seen.keys().filter(func(k: String) -> bool: return (seen[k] as Dictionary).size() < 2))
+
+
 func _init() -> void:
 	for key in Data.keys("worlds"):
 		var kind := Data.read("worlds", key, SeededWorld.SCHEMA)
@@ -29,12 +45,18 @@ func _init() -> void:
 		var lost := PackedStringArray()
 		var redrawn := 0
 		var out_of := PackedStringArray()
+		var seen := {}
+		var unheard := PackedStringArray()
 		for seed in range(1, NUMBERS + 1):
 			var w := SeededWorld.of(kind, key, seed)
 			redrawn += w.draw
 			if w.file.is_empty():
 				lost.append("%d: %s" % [seed, "; ".join(w.refused)])
+			SoundField.heard_of(w.file, seed, unheard)
+			for part: Array in PARTS:
+				_note(seen, part[0], DataPath.at(w.file, part[1]))
 			for name: String in kind["draws"]:
+				_note(seen, name, w.names[name])
 				var v: Variant = kind["draws"][name]
 				if v is Dictionary and Draws.form_of(v as Dictionary) == "roll" and (float(w.names[name]) < float(v["roll"][0])
 						or float(w.names[name]) > float(v["roll"][1])):
@@ -42,13 +64,25 @@ func _init() -> void:
 		_ok(lost.is_empty(), "%s: every one of %d numbers is a world (%s)" % [key, NUMBERS, "; ".join(lost.slice(0, 3))])
 		_ok(redrawn <= NUMBERS, "...drawn again less than once each (%d)" % redrawn)
 		_ok(out_of.is_empty(), "...nothing drawn outside its range (%s)" % ", ".join(out_of))
+		_ok(unheard.is_empty(), "...its sounds heard as they are drawn (%s)" % "; ".join(unheard.slice(0, 4)))
+		var alike := PARTS.filter(func(p: Array) -> bool: return (seen[p[0]] as Dictionary).size() < NUMBERS * 0.9)
+		_ok(alike.is_empty(), "...each with colors, a land, a camera and sounds of its own (%s)" % [alike])
+		var still := _still(seen)
+		_ok(still.is_empty(), "...and nothing drawn the same in all of them (%s)" % ", ".join(still))
 		var again := SeededWorld.of(kind, key, 7)
 		_ok(again.file == SeededWorld.of(kind, key, 7).file and again.file != SeededWorld.of(kind, key, 8).file,
 			"...the same again from the same number, another from another")
 
+	var one_thing := {}
+	for seed in NUMBERS:
+		_note(one_thing, "always", 4)
+		_note(one_thing, "drawn", seed % 3)
+	_ok(_still(one_thing) == PackedStringArray(["always"]), "control: what never changes is found")
+
 	var torn := SMALL.duplicate(true)
 	torn["gives"]["distributions"][0]["law"]["h"] = "{aprt} * 2"
-	_ok(SeededWorld.problems(SMALL).is_empty() and "".join(SeededWorld.problems(torn)).contains("law.h: nothing is drawn under \"aprt\""),
+	_ok(SeededWorld.problems(SMALL).is_empty()
+		and "".join(SeededWorld.problems(torn)).contains("law.h: nothing is drawn under \"aprt\""),
 		"control: a name nothing is drawn under is said, by where it is (%s)" % [SeededWorld.problems(torn)])
 
 	var moved := SMALL.duplicate(true)
@@ -72,7 +106,8 @@ func _init() -> void:
 		as_told = as_told and (rows.size() == 2) == (int(w.names["many"]) > 4)
 		as_told = as_told and rows[0]["members"][0]["warps"][0]["by"] == {"roll": [0.0, 0.5]}
 	_ok(refused > 0 and narrow == 0, "one that breaks a law is drawn again, and said (%d refused, %d let by)" % [refused, narrow])
-	_ok(as_told and with_extra > 0 and with_extra < NUMBERS, "a `when` of nothing is left out, warps as written (%d of %d have it)"
+	_ok(as_told and with_extra > 0 and with_extra < NUMBERS,
+		"a `when` of nothing is left out, warps as written (%d of %d have it)"
 		% [with_extra, NUMBERS])
 	var never := SMALL.duplicate(true)
 	never["holds"][0]["formula"] = "wide - 600"

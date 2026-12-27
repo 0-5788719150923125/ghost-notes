@@ -2,7 +2,7 @@
 
 **Status.** The first kind stands: a village (`data/worlds/village.json`), drawn by `--world village --seed N` (`SeededWorld`,
 `WorldWriter`) and filmed by scripts/film_world.py; every CI run films one of its own, 33 seconds, for the release and the README.
-On a runner itself it is untried until the first push. What a world costs (`WorldBill`) and the numbers in the code that shape it
+A runner's share takes 4 to 7 minutes, all eight and the join under 8. What a world costs (`WorldBill`) and the numbers in the code that shape it
 (`ShapedBy`) are shown grayed on the Distributions card.
 
 The goal: a whole world, as rich as the ones agents have written, from a number and no agent at all - and one new world made by every
@@ -34,6 +34,11 @@ What an agent still gives is the choosing: which things belong together, how man
 4. **Laws between values** (`holds`), checked after the draw, and how many of a row must have found room (`stands`): a draw that
    breaks one is drawn again from the seed's next number, eight at the most, and what was refused is said. Where one value follows
    from another it is drawn from it, so a law is a guard and seldom refuses. Left: the camera is never inside a thing.
+   WHAT IS DRAWN: where everything stands; how large the houses, trees, hedges, tower and mills are, each village's own scale and each
+   copy's within it; the colors, a set by the style and season, shifted in hue, strength and lightness (`shifted`, [Draws]) and mixed
+   in other shares; the soil and crops; the sky, its hour and air; which looks the camera takes, in what order, how long each and
+   from where; and the sounds, which follow the season, the hour, the wind, the mills and the tower's bell. Where two must agree
+   (snow and its birds, wind and the mill's sails) one is drawn from the other.
 5. **The writer.** `--world KIND --seed N` writes a folder: the place, its take (the place heard, no voice), the show's settings,
    and what was drawn, refused and counted (`world.json`). Nothing of it asks an agent, or a graphics card.
 
@@ -73,6 +78,8 @@ The same rows must be open to a person, or no one can set a range well.
 ## Next
 
 - The village's seeds looked at side by side, its ranges set by them; then a second kind (a harbor, a night city).
+- Not drawn yet: which props a kind is made of (it names them; waits for `tags`), rain, night, people and birds about, the title's
+  look.
 - `tags` and a true height on the shipped props, checked by a unit: a prop is modeled at a size of its own, so a kind says every
   height itself.
 - A kind drawn from inside the app: a note whose world is a number.

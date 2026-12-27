@@ -54,7 +54,8 @@ func _kinds() -> void:
 	var held := func(path: String) -> Array:
 		return CityStages.CALLS_NONE.keys().filter(func(kind: String) -> bool:
 			return CodeStamp.files_of(CityStages.FROM, CityStages.makers_of(kind), CityStages.beside_of(kind)).has(path))
-	_ok(held.call("res://src/world/tiered_props.gd") == ["drawn", "traffic"], "how copies are drawn is in what draws and moves them alone")
+	_ok(held.call("res://src/world/tiered_props.gd") == ["drawn", "traffic"],
+		"how copies are drawn is in what draws and moves them alone")
 	_ok(held.call("res://src/world/living_figures.gd") == ["drawn", "traffic"], "...and so are the figures that act")
 	var props: Array = held.call("res://src/world/props.gd")
 	_ok(props.has("member") and props.has("drawn") and not props.has("land") and not props.has("crags"),
@@ -111,6 +112,7 @@ func _said() -> void:
 	var wrapped := "## What it is.\n#\nfunc f(a: int,\n\t\tb: int) -> int:\n\n\t# (why)\n\tif a > 1 \\\n\t\t\tand b > 1:\n" \
 		+ "\t\treturn g(\n\t\t\ta, b)\n\treturn 0\n"
 	_ok(CodeStamp.said(wrapped) == CodeStamp.said(one), "comments and broken lines are no change")
-	for other: String in [one.replace("> 1:", "> 2:"), one.replace("\t\treturn g", "\treturn g"), one.replace("(a, b)\n", "(b, a)\n"),
+	for other: String in [one.replace("> 1:", "> 2:"), one.replace("\t\treturn g", "\treturn g"),
+		one.replace("(a, b)\n", "(b, a)\n"),
 			one.replace("\treturn 0\n", "\t\treturn 0\n"), one.replace("return 0", "return 0 # 1\n\tprint()")]:
 		_ok(CodeStamp.said(other) != CodeStamp.said(one), "CONTROL: what it does differs, and so does what it says")

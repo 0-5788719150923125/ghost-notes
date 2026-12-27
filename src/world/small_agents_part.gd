@@ -456,7 +456,8 @@ func _walk(stands: Dictionary, shots: ShownShots, length: float) -> void:
 			if row[2] != null:
 				var ways := row[2] as Foraging.Ways
 				print("ghost: %s over the ground: %s, %d for %.0f s, in %.1f s%s"
-					% ["opened, as walked" if trip.opened else "walked", who, ways.many, trip.ask.to - trip.ask.from, (Time.get_ticks_msec() - began) * 0.001,
+					% ["opened, as walked" if trip.opened else "walked", who, ways.many, trip.ask.to - trip.ask.from,
+						(Time.get_ticks_msec() - began) * 0.001,
 					"" if ways.came.is_empty() else ", close by the camera at %s"
 						% ways.came]), false, "the ground's creatures walked"))
 	if ShowFeed.render_waits() or not format.is_inside_tree() or _walking.is_empty():

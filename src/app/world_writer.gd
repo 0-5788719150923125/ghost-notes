@@ -22,6 +22,9 @@ const SECONDS := 33.0
 const INTRO := 1.0
 const OUTRO := 2.0
 const RATE := 48000
+## How much the place is brought up in its take (dB), with no voice to leave room for: as far as its own limiter
+## ([constant Soundscape.CEILING]) lets it go and never clip. How loud a film of it is, the film says (scripts/film_world.py).
+const LIFT := 4.5
 ## How long a place may take to stand and be counted (s).
 const PATIENCE := 240.0
 const CITY := {"format": FORMAT, "opening": "title", "intro": INTRO, "outro": OUTRO}
@@ -155,7 +158,8 @@ func _stood(world: SeededWorld.World) -> PackedStringArray:
 	for row: String in least:
 		if int(rows.get(row, 0)) < int(least[row]):
 			why.append("%s: %d stand, fewer than the %d of its kind" % [row, rows.get(row, 0), least[row]])
-	_said.merge({"bill": bill, "rows": rows, "things": int(stood.get("count", 0)), "stood_in": snappedf((Time.get_ticks_msec() - since) / 1000.0,
+	_said.merge({"bill": bill, "rows": rows, "things": int(stood.get("count", 0)),
+		"stood_in": snappedf((Time.get_ticks_msec() - since) / 1000.0,
 		0.1)}, true)
 	Spectrum.stop()
 	Director.detach()
@@ -173,7 +177,7 @@ func _heard() -> String:
 	if bed == null:
 		return "nothing is heard of it"
 	bed.set_level(1.0)
-	bed.gain_db = ReadingPanel.ALONE_GAIN
+	bed.gain_db = LIFT
 	var box := [""]
 	var path := _take()
 	var length := seconds

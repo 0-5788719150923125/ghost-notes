@@ -9,12 +9,12 @@ class_name Successor
 ## Asked for with F5, or in a checkout by touching [constant ASKED], as [NewCode] has done by itself once the code has changed.
 ## Where that file names a folder, the fresh one runs from there: scripts/steady.sh copies the checkout into one of a few that no
 ## app runs from and names it, so that an open app never runs from files being changed. THE FRESH ONE GETS READY WHILE ITS COPY IS
-## CHECKED, and takes no place before that passed ([method checked]); one that does not pass is let go. One asked for again
-## while one is getting ready begins over, with the code as it is now. The place is handed over only at a quiet moment ([method
-## _held_by]): never under an export, an upload, an agent at work, or someone typing. NONE IS STARTED BESIDE AN EXPORT, which needs
-## the machine's memory and its graphics card: one asked for then begins once that is over ([method _put_off]). ONE NOBODY PRESSED F5 FOR WAITS FOR MORE
-## ([method _in_use]) - a show that plays, a window left open, a note being written; F5 then has it at once. F5 again while one is
-## getting ready changes nothing: what is made so far is kept.
+## CHECKED, and takes no place before that passed ([method checked]); one that does not pass is let go. One asked for again while
+## one is getting ready begins over, with the code as it is now. The place is handed over only at a quiet moment ([method
+## _held_by]): never under an export, an upload, an agent at work, or someone typing. NONE IS STARTED BESIDE AN EXPORT, which
+## needs the machine's memory and its graphics card: one asked for then begins once that is over ([method _put_off]). ONE NOBODY
+## PRESSED F5 FOR WAITS FOR MORE ([method _in_use]) - a show that plays, a window left open, a note being written; F5 then has it
+## at once. F5 again while one is getting ready changes nothing: what is made so far is kept.
 ##
 ## IT IS SHOWN FROM ITS FIRST MOMENT TO ITS LAST ([method _tell], a [ProgressNotice]): for how long it has been at it, how long
 ## the last ones took, and what it waits for.

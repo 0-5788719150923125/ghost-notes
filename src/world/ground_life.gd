@@ -186,8 +186,8 @@ class Trip:
 			KEPT.prune(KEPT.most)
 		return out
 
-	## What it is walked from, in a word, once the ground and what stands on it are told: all [Foraging] is asked, the eye at every
-	## moment, how high the ground lies all over it, and the code that walks it. "" where that cannot be told.
+	## What it is walked from, in a word, once the ground and what stands on it are told: all [Foraging] is asked, the eye at
+	## every moment, how high the ground lies all over it, and the code that walks it. "" where that cannot be told.
 	func key() -> String:
 		var code := WALKED_BY.now()
 		if code.is_empty():

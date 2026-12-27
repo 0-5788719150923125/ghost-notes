@@ -76,7 +76,8 @@ func _page() -> void:
 	_ok(await _until(func() -> bool: return _pixels(view) == want), "its picture is the screen's pixels (%s of %s)" % [_pixels(view), want])
 	var blue := ((view.get(&"_picture") as ImageTexture).get_image()).get_pixel(want.x / 2, want.y / 2)
 	_ok(blue.b > 0.9 and blue.r < 0.1, "...and the page's (%s)" % blue)
-	_ok(await _until(func() -> bool: return int(view.get(&"sharpened")) > 0), "standing still, its lossless picture is shown")
+	# (as long as its first start: a busy machine is a while about a picture this large)
+	_ok(await _until(func() -> bool: return int(view.get(&"sharpened")) > 0, 600), "standing still, its lossless picture is shown")
 	var stood := int(view.get(&"sharpened"))
 	for i in 120:
 		await get_tree().process_frame

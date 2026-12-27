@@ -18,6 +18,8 @@ class_name Draws
 ##   number}` (what glows at that heat): a Color; `{"hex": color}` the same as `#rrggbb`.
 ## - `{"pick": "name"}`: one of the list under that name, evenly; `{"mix": [color, color, value]}` the first color, that share of
 ##   the way to the second.
+## - `{"shifted": color, "by": [hue, strength, lightness]}`: `#rrggbb`, the color with its hue turned that share of the circle and
+##   its strength and lightness made that many times as much; a list of colors, all of them by the one shift.
 ## - `{"many": [least, most], "of": value}`: a list of that many, each drawn anew.
 ## - `{"word": [least, most]}`: a made-up word of that many syllables ([method word]); `{"words": [value, ...]}` texts drawn in
 ##   order and set a space apart, one drawn as nothing left out.
@@ -39,7 +41,8 @@ const SCHEMA := {"type": "record", "fields": {
 const FORMS := {"roll": [["roll"], ["whole"]], "formula": [["formula"], []], "one_of": [["one_of"], []],
 	"let": [["let", "give"], []],
 	"drawn": [["drawn"], []], "by": [["by", "of"], []], "hsv": [["hsv"], []], "rgb": [["rgb"], []], "kelvin": [["kelvin"], []],
-	"hex": [["hex"], []], "pick": [["pick"], []], "mix": [["mix"], []], "many": [["many", "of"], []], "word": [["word"], []],
+	"hex": [["hex"], []], "pick": [["pick"], []], "mix": [["mix"], []],
+	"shifted": [["shifted", "by"], []], "many": [["many", "of"], []], "word": [["word"], []],
 		"words": [["words"], []]}
 
 static var _formulas := {}          # a formula's text -> its steps, compiled once
@@ -116,6 +119,12 @@ static func drawn(v: Variant, r: RandomNumberGenerator, names := {}) -> Variant:
 		"mix":
 			var c: Array = drawn(d["mix"], r, names)
 			return _colored(c[0]).lerp(_colored(c[1]), float(c[2]))
+		"shifted":
+			var by: Array = drawn(d["by"], r, names)
+			var from: Variant = drawn(d["shifted"], r, names)
+			if from is Array:
+				return (from as Array).map(func(c: Variant) -> String: return _shifted(c, by))
+			return _shifted(from, by)
 		"many":
 			var out_of: Array = []
 			for i in r.randi_range(int(d["many"][0]), int(d["many"][1])):
@@ -257,6 +266,12 @@ static func why_not(v: Variant, names: PackedStringArray, at := "") -> String:
 			if not (c is Array) or (c as Array).size() < 3:
 				return "%s: a color is three numbers, and a mix two colors and a share" % at
 			return why_not(c, names, at)
+		"shifted":
+			var by: Variant = d["by"]
+			if not (by is Dictionary) and not (by is Array and (by as Array).size() == 3):
+				return "%s: a color is shifted by three numbers, its hue, strength and lightness" % at
+			var why := why_not(by, names, at + ".by")
+			return why if not why.is_empty() else why_not(d["shifted"], names, at + ".shifted")
 	for k: Variant in d:
 		if FORMS.has(k) and form_of(d).is_empty():
 			return "%s: \"%s\" is written with keys that are not its own (%s)" % [at, k, ", ".join(PackedStringArray(d.keys()))]
@@ -268,6 +283,13 @@ static func why_not(v: Variant, names: PackedStringArray, at := "") -> String:
 
 static func _colored(v: Variant) -> Color:
 	return v if v is Color else Color.html(String(v))
+
+
+# Color `v` shifted by `by` (hue, strength, lightness), as eyes see all three.
+static func _shifted(v: Variant, by: Array) -> String:
+	var c := _colored(v)
+	return "#" + Color.from_ok_hsl(fposmod(c.ok_hsl_h + float(by[0]), 1.0), clampf(c.ok_hsl_s * float(by[1]), 0.0, 1.0),
+		clampf(c.ok_hsl_l * float(by[2]), 0.0, 1.0)).to_html(false)
 
 
 static func _is_number(v: Variant) -> bool:

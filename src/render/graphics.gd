@@ -207,8 +207,8 @@ static func stage() -> SubViewport:
 	return _stage.get_ref() as SubViewport if _stage != null else null
 
 
-## What a render's `--graphics` says of how finely it is drawn, taken: `live` or `export`, a column, and `row=value`, each a row of
-## [constant SETTINGS] at one of its options, in any order with commas between. What is wrong with it, "" for nothing.
+## What a render's `--graphics` says of how finely it is drawn, taken: `live` or `export`, a column, and `row=value`, each a row
+## of [constant SETTINGS] at one of its options, in any order with commas between. What is wrong with it, "" for nothing.
 static func take_args(said: String) -> String:
 	for part in said.split(",", false):
 		var pair := part.split("=")
@@ -219,7 +219,8 @@ static func take_args(said: String) -> String:
 		var to: Variant = str_to_var(pair[1]) if pair.size() == 2 else null
 		var found := options.filter(func(o: Variant) -> bool: return str(o) == str(to) or (o is float and to is int and o == float(to)))
 		if found.is_empty():
-			return "--graphics %s: a row is one of %s, at one of its options" % [part, ", ".join(PackedStringArray(SETTINGS.keys()))]
+			return "--graphics %s: a row is one of %s, at one of its options" \
+				% [part, ", ".join(PackedStringArray(SETTINGS.keys()))]
 		overrides[pair[0]] = found[0]
 	return ""
 

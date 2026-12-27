@@ -17,9 +17,9 @@ extends "res://tests/unit_ok_case.gd"
 ##   one with a lower output limit is asked inside it, each once; the reply's text blocks, a cut-off reply
 ##   a failure, the CLI's complaint reported; a text-only model refuses pictures before anything starts.
 ## - Tools: a job's tools as Converse `toolSpec`s with the toolset's own words, then the report's and what is asked as it ends,
-##   beside the system prompt (`report`, `screen` and `suggest`, which every job is offered, last); a reply asking for tools is answered
-##   inside the app, through the tool server's door (typed, counted, logged), and the turn and the answers go out again as the
-##   conversation, with a cache point after the system prompt and the first message for Nova (after the tools and at the
+##   beside the system prompt (`report`, `screen` and `suggest`, which every job is offered, last); a reply asking for tools is
+##   answered inside the app, through the tool server's door (typed, counted, logged), and the turn and the answers go out again
+##   as the conversation, with a cache point after the system prompt and the first message for Nova (after the tools and at the
 ##   conversation's very end for Claude; none for another model, nor without tools - the control); a picture inside a tool's
 ##   answer for Nova and Claude, after the answers and named for another model; a reply asking for tools is no reply; the loop
 ##   ends on a closed job or calls past the most; a model that takes no tools says so, and is asked in one reply once the catalog

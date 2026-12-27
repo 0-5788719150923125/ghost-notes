@@ -10,9 +10,9 @@ extends "res://tests/check_case.gd"
 ## - pieces: the challenge is the hex SHA-256 of the verifier (control: base64url is not); the consent URL asks for the scopes
 ##   comma-separated at a loopback redirect on /callback/; chunks: one under two chunks, else whole chunks with the last taking
 ##   the rest; hashtags run words together, each once; the caption is title and hashtags, never the description: five hashtags at
-##   most, the title's own counted and not said twice, the first tags kept; over 2200 UTF-16 units refused, never cut; a post starts with comments, Duets and Stitches off and labeled AI-generated;
-##   refusals name a privacy not picked or not offered, branded content as Only me, a video too long; TikTok's error codes read as
-##   words.
+##   most, the title's own counted and not said twice, the first tags kept; over 2200 UTF-16 units refused, never cut; a post
+##   starts with comments, Duets and Stitches off and labeled AI-generated; refusals name a privacy not picked or not offered,
+##   branded content as Only me, a video too long; TikTok's error codes read as words.
 ## - the client: kept owner read/write only; one missing its secret, copied as the page's hidden dots or with the secret
 ##   repeating the key is refused and leaves the kept one alone.
 ## - sign-in: the "browser" (TikTok.open_url) knocks on the wrong path first (turned away), then answers; the code is traded

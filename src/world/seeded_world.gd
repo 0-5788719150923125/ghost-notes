@@ -1,8 +1,9 @@
 extends RefCounted
 class_name SeededWorld
 
-## SeededWorld - a whole world from a number, with no agent and nothing of it in code: a KIND of world is a file of `data/worlds/`,
-## what it may be written as rows, and a seed draws one, a place's file (`distributions.json`) as an agent would have written it.
+## SeededWorld - a whole world from a number, with no agent and nothing of it in code: a KIND of world is a file of
+## `data/worlds/`, what it may be written as rows, and a seed draws one, a place's file (`distributions.json`) as an agent would
+## have written it.
 ##
 ## A KIND ([constant SCHEMA]) says three things. `draws`: what is drawn first, each under a name of its own, in order, each
 ## reading those before it - the kind's defaults are the ranges written there, and nothing is ever drawn outside them. `holds`:
@@ -26,7 +27,8 @@ const LAW := {"type": "record", "fields": {
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What kind of world it is."},
 	"blurb": {"type": "text", "required": true, "blurb": "What a number changes in it, in a sentence a person reads."},
-	"salt": {"type": "text", "required": true, "blurb": "What its generators are salted with: changed, every number draws another."},
+	"salt": {"type": "text", "required": true,
+		"blurb": "What its generators are salted with: changed, every number draws another."},
 	"triangles": {"type": "whole", "required": true, "min": 1000, "max": 10000000,
 		"blurb": "The most triangles any moment of it may cost, shadows' too ([WorldBill]): what a machine with no graphics card can draw."},
 	"stands": {"type": "map", "of": {"type": "whole", "min": 1}, "default": {},

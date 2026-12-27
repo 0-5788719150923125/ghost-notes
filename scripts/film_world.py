@@ -37,6 +37,8 @@ DRAWN = "live,supersample=1.0,anisotropy=1,shadows=4,fog=64,occlusion=2,subsurfa
 STILL_WIDE, STILL_FPS = 300, 10
 # ...and the most it weighs: a page's pictures past about this are not shown. The first quality that fits.
 STILL_MOST, STILL_QUALITIES = 4_800_000, (70, 50, 35, 20, 8)
+# How loud every film is (LUFS): a place with nobody speaking, under a song's -14.
+LOUD = -20.0
 # How long a film that has begun may stand still (s): a shot's first frame may have shaders to compile, a minute or two of them.
 STILL_FOR = 300
 LAVAPIPE = ("/usr/share/vulkan/icd.d/lvp_icd.json", "/usr/share/vulkan/icd.d/lvp_icd.x86_64.json")
@@ -47,8 +49,8 @@ def fail(message: str) -> None:
 
 
 def ended(args: list[str], log: Path, seconds: float, env: dict[str, str] | None = None, grows: Path | None = None) -> int | str:
-    """ARGS run to their end, what they say kept in LOG: how they ended. Where GROWS is given they are done too once that file, begun,
-    has not grown for STILL_FOR seconds: a render that crashes in its own teardown may be a long while about it."""
+    """ARGS run to their end, what they say kept in LOG: how they ended. Where GROWS is given they are done too once that file,
+    begun, has not grown for STILL_FOR seconds: a render that crashes in its own teardown may be a long while about it."""
     since, size, grew = time.monotonic(), 0, time.monotonic()
     with log.open("w") as out:
         # (no core of it: a render on the processor is gigabytes, and saving one outlasts the film)
@@ -103,7 +105,8 @@ def sized_root(folder: Path, wide: int, high: int) -> Path:
 
 def godot(engine: list[str], app: list[str], log: Path, seconds: float, soft: bool = False, root: Path = ROOT,
           grows: Path | None = None) -> None:
-    """Godot run. How it ends says nothing - it may crash in its own teardown, all of it done - so whoever asks looks at what it left."""
+    """Godot run. How it ends says nothing - it may crash in its own teardown, all of it done - so whoever asks looks at what it
+    left."""
     env = dict(os.environ, PATH=f"{ROOT / 'scripts' / 'no_dialogs'}:{os.environ['PATH']}")
     if soft:
         icd = os.environ.get("LAVAPIPE_ICD") or next((p for p in LAVAPIPE if Path(p).is_file()), "")
@@ -113,7 +116,8 @@ def godot(engine: list[str], app: list[str], log: Path, seconds: float, soft: bo
     for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET"):
         env.pop(name, None)
     display = [] if "--headless" in engine else ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24"]
-    code = ended(["nice", "-n", "19", *display, GODOT, "--path", str(root), "--audio-driver", "Dummy", "--log-file", f"{log}.godot",
+    code = ended(["nice", "-n", "19", *display, GODOT, "--path", str(root), "--audio-driver", "Dummy", "--log-file",
+        f"{log}.godot",
          *engine, "--", *app], log, seconds, env, grows)
     print(f"film_world: {log.stem} ended with {code}")
 
@@ -141,7 +145,8 @@ def write(folder: Path, kind: str, seed: int, seconds: float, frame: str) -> Non
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "world.json").unlink(missing_ok=True)
     known_scripts()
-    godot(["--headless"], ["--world", kind, "--seed", str(seed), "--out", str(folder), "--seconds", str(seconds), "--frame", frame],
+    godot(["--headless"], ["--world", kind, "--seed", str(seed), "--out", str(folder), "--seconds", str(seconds), "--frame",
+        frame],
           folder / "write.log", 600)
     if not (folder / "world.json").is_file() or not world_of(folder)["holds"]:
         show(folder / "write.log")
@@ -167,7 +172,8 @@ def film(folder: Path, part: int, parts: int, soft: bool) -> None:
     first, last = frames * (part - 1) // parts, frames * part // parts
     avi = folder / f"part-{part}.avi"
     avi.unlink(missing_ok=True)
-    app = ["--export", "--audio", str(folder / "take.wav"), "--show-settings", str(folder / "show.cfg"), "--seed", str(world["seed"]),
+    app = ["--export", "--audio", str(folder / "take.wav"), "--show-settings", str(folder / "show.cfg"), "--seed",
+        str(world["seed"]),
            "--format", "city", "--frame", world["frame"], "--graphics", DRAWN]
     if first > 0:
         app += ["--from", f"{first / FPS:.6f}"]
@@ -178,8 +184,10 @@ def film(folder: Path, part: int, parts: int, soft: bool) -> None:
     if not avi.is_file():
         show(folder / f"film-{part}.log")
         fail(f"no film was written ({folder / f'film-{part}.log'})")
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(avi), "-an", "-frames:v", str(last - first), "-vf", f"scale={wide}:{high}:out_range=tv,format=yuv420p",
-         "-c:v", "libx264", "-crf", "19", "-preset", "slow", "-g", str(FPS * 2), str(folder / f"part-{part}.mp4")], folder / f"cut-{part}.log", 900)
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(avi), "-an", "-frames:v", str(last - first), "-vf",
+        f"scale={wide}:{high}:out_range=tv,format=yuv420p",
+         "-c:v", "libx264", "-crf", "19", "-preset", "slow", "-g", str(FPS * 2), str(folder / f"part-{part}.mp4")],
+             folder / f"cut-{part}.log", 900)
     avi.unlink()
     got = frames_of(folder / f"part-{part}.mp4")
     if got != last - first:
@@ -187,9 +195,20 @@ def film(folder: Path, part: int, parts: int, soft: bool) -> None:
 
 
 def frames_of(film_: Path) -> int:
-    asked = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v", "-show_entries",
+    asked = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v",
+        "-show_entries",
                                                 "stream=nb_read_packets", "-of", "json", str(film_)]))
     return int(asked["streams"][0]["nb_read_packets"])
+
+
+def loudness(sound: Path) -> float:
+    """How loud SOUND is as heard (LUFS, EBU R128)."""
+    said = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(sound), "-af", "ebur128", "-f", "null", "-"], capture_output=True,
+        text=True, check=True)
+    heard = [float(line.split()[1]) for line in said.stderr.splitlines() if line.strip().startswith("I:")]
+    if not heard or heard[-1] < -65:
+        fail(f"nothing is heard in {sound}")
+    return heard[-1]
 
 
 def join(folder: Path) -> None:
@@ -200,14 +219,20 @@ def join(folder: Path) -> None:
     listed = folder / "parts.txt"
     listed.write_text("".join(f"file '{p.resolve()}'\n" for p in parts))
     film_, still = folder / "world.mp4", folder / "world.webp"
-    run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listed), "-i", str(folder / "take.wav"), "-c:v", "copy",
-         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-metadata", f"title={world['title']}", str(film_)], folder / "join.log", 300)
+    lift = LOUD - loudness(folder / "take.wav")
+    run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listed), "-i", str(folder / "take.wav"),
+        "-c:v", "copy",
+         "-af", f"volume={lift:.1f}dB,alimiter=limit=0.8:level=false:attack=5:release=120", "-ar", "48000",
+         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-metadata", f"title={world['title']}", str(film_)],
+             folder / "join.log", 300)
     got, want = frames_of(film_), round(world["seconds"] * FPS)
     if got != want:
         fail(f"{film_} has {got} frames of {want}: a part of it is missing or short")
     for quality in STILL_QUALITIES:
-        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(film_), "-an", "-vf", f"fps={STILL_FPS},scale={STILL_WIDE}:-2:flags=lanczos",
-             "-c:v", "libwebp", "-quality", str(quality), "-compression_level", "4", "-loop", "0", str(still)], folder / "still.log", 600)
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(film_), "-an", "-vf",
+            f"fps={STILL_FPS},scale={STILL_WIDE}:-2:flags=lanczos",
+             "-c:v", "libwebp", "-quality", str(quality), "-compression_level", "4", "-loop", "0", str(still)],
+                 folder / "still.log", 600)
         if still.stat().st_size <= STILL_MOST:
             break
     (folder / "world.md").write_text(told(world) + "\n")

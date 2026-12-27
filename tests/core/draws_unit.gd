@@ -72,6 +72,20 @@ func _initialize() -> void:
 	_ok(counts.size() == 3 and counts.has(1) and counts.has(3) and spans.size() == 2 and spans.has(1) and spans.has(2) and sized,
 		"one to three names, each its own, of one word or two (control: never nothing, always two)")
 
+	var shift := {"shifted": ["#c08040", "#406080"], "by": [{"roll": [-0.03, 0.03]}, {"roll": [0.8, 1.2]}, {"roll": [0.9, 1.1]}]}
+	var near := true
+	var shades := {}
+	for seed in 60:
+		var got: Array = Draws.drawn(shift, Draws.rng("shades", seed, "shades"))
+		shades[got[0]] = true
+		for i in 2:
+			var was := Color.html(String(shift["shifted"][i]))
+			var now := Color.html(String(got[i]))
+			near = near and absf(now.ok_hsl_h - was.ok_hsl_h) < 0.05 and absf(now.ok_hsl_l / was.ok_hsl_l - 1.0) < 0.12
+	_ok(near and shades.size() > 50, "a color shifted is another each time, near the one written (%d of 60)" % shades.size())
+	_ok(Draws.drawn({"shifted": "#c08040", "by": [0, 1, 1]}, null) == "#c08040",
+		"control: shifted by nothing, it is the one written")
+
 	var names := PackedStringArray(["shelf"])
 	_ok(Draws.why_not(bowl, names).is_empty(), "control: the bowl as it is can be drawn (%s)" % Draws.why_not(bowl, names))
 	for bad: Array in [[{"a": {"formula": "nobody * 2"}}, "nobody"], [{"a": {"drawn": "later"}}, "later"],
@@ -79,6 +93,7 @@ func _initialize() -> void:
 			[{"a": {"roll": [1.0, 2.0], "weight": 3.0}}, "weight"],
 				[{"let": {"x": {"formula": "y"}, "y": 1.0}, "give": 1.0}, "y"],
 			[{"one_of": [["a"]]}, "weight"], [{"many": [2], "of": 1.0}, "how many"], [{"word": 2}, "syllables"],
+				[{"shifted": "#ffffff", "by": [1, 2]}, "three numbers"],
 			[{"words": [{"drawn": "nobody"}]}, "nobody"]]:
 		var why := Draws.why_not(bad[0], names)
 		_ok(why.contains(String(bad[1])), "%s is refused, saying why (%s)" % [JSON.stringify(bad[0]), why])
