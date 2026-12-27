@@ -226,7 +226,8 @@ func youtube_built(on: YouTubeCard) -> void:
 	on.words_chosen.connect(refresh)
 	_tags = TagsRow.new("The show's tags - its document's `tags:` line - the one list every episode goes up with. With \"Write each "
 		+ "episode's tags\" ticked above, the writer replaces it with tags written for each episode. × removes one; type in the box and "
-		+ "a comma (or Enter) makes it a tag. YouTube takes 500 characters of tags in all; a dimmed tag is past that.",
+		+ "a comma (or Enter) makes it a tag. YouTube takes 500 characters of tags in all; a dimmed tag is past that. "
+		+ "TikTok takes the first few alone.",
 		"No tags yet: the ones added here are the show's, and go up with every episode.", _keep_tags)
 	_tags.refused.connect(card.tell)
 	on.extra.add_child(_tags)

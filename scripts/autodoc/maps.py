@@ -311,6 +311,14 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "Print what is wrong with a table show's episode as it stands (a step's data that does not parse, what the acts' "
      "sanitizer says, the faults of its Timeline and every cue naming nothing, each stale step), then exit - non-zero when "
      "anything is. Reads only: for an edit made in a terminal, in seconds. Pairs with `--headless`.", False),
+    ("--world", "<kind>",
+     "Draw a whole world from a number, with no agent, and write it to a folder ready to be played or filmed: a kind of "
+     "`data/worlds/` (`village`), the number `--seed`, the folder `--out` (`user://worlds/KIND-N`), `--seconds` long, in "
+     "`--frame`. It is stood and its cost counted, its sound laid, and what was drawn and refused is said; then exit - "
+     "non-zero where nothing the number draws holds. Pairs with `--headless`; scripts/film_world.py films it.", False),
+    ("--graphics", "<column or row=value,...>",
+     "With `--export`: how finely this one render is drawn, over the Graphics menu's choices - `live` or `export`, a column, "
+     "and any of its rows (`supersample=1.0,detail=3`). For a machine with no graphics card.", False),
     ("--cartoon", "<note>",
      "Run a cartoon's agents on the note at that path, as its card's Generate does, each step waited for "
      "and said as it lands, then exit: with `--make` whatever is not made yet, or `--rig NAME`, `--paint NAME`, `--trace NAME`, `--direct`, `--land FILE` (a kept director reply checked, framed and written); "

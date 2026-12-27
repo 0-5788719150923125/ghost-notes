@@ -11,7 +11,7 @@ extends VBoxContainer
 ## that: the author finishes it in the TikTok app. Nor does TikTok's own page (`page`), which shows the sign-in kept in ghost's
 ## browser and the AI-generated label alone.
 ##
-## The caption is the card's title, description and tags (as hashtags), [method TikTok.caption]. What keeps an upload from
+## The caption is the card's title and first tags (as hashtags), [method TikTok.caption]. What keeps an upload from
 ## going up is [method why_not], which the card says under its title and the export refuses on before it renders. The sign-in
 ## runs in the exporter's TikTok node ([method Exporter.tiktok]), so it outlives the card. Loaded by path (no class_name).
 

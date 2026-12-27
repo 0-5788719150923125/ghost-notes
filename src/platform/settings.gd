@@ -99,7 +99,7 @@ static func _read_only_why() -> String:
 	elif is_probe_launch(OS.get_cmdline_args()):
 		why = "a test"
 	# ...and the tools that write the defaults' file or rewrite notes (main.gd), a second ghost beside the author's
-	elif args.has("--write-defaults") or args.has("--rewrite-notes") or args.has("--rewrite-props"):
+	elif args.has("--write-defaults") or args.has("--rewrite-notes") or args.has("--rewrite-props") or args.has("--world"):
 		why = "a tool"
 	# ...and a fresh Ghost Notes while the one before it still has the place (Successor)
 	elif args.has("--successor"):

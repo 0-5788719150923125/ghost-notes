@@ -84,6 +84,7 @@ const KINDS := {
 	"shells": {"dir": "res://data/shells", "schema": "res://src/world/fireworks.gd", "constant": "SHELL", "why": "authored"},
 	"routines": {"dir": "res://data/routines", "schema": "res://src/world/routines.gd", "why": "authored"},
 	"small_agents": {"dir": "res://data/small_agents", "schema": "res://src/world/small_agent.gd", "why": "authored"},
+	"worlds": {"dir": "res://data/worlds", "schema": "res://src/world/seeded_world.gd", "why": "authored"},
 }
 ## Where the words agents read are kept: their files are the catalog `rules` (`group/role`).
 const RULES_DIR := "res://rules"

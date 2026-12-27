@@ -27,8 +27,12 @@ and are searched already; the code drops a tag whose every word is in them as we
 YOUTUBE'S LIMIT is held by the code (YouTube.fit_tags drops what is past {{most}} characters, counted
 as YouTube counts them); the writer is told it so the tags that matter most come first.
 
+THE ORDER IS THE CHOICE FOR TIKTOK: a caption there takes {{few}} hashtags, the title's own among them, and the
+code gives it the first ones (TikTok.hashtags_beside). So the order is by importance, never by how particular
+a tag is: a detail nobody searches for is true of the video and still belongs late.
+
 The code gives: {{show}}, {{title}}, {{description}} and {{given}} (the note's tags), each maybe
-empty; {{words}}, or what it shows where it is {{wordless}}; {{most}}. }}
+empty; {{words}}, or what it shows where it is {{wordless}}; {{most}} and {{few}}. }}
 # system
 
 You write the tags a video goes up to YouTube with. Answer with the JSON asked for and nothing else.
@@ -67,17 +71,23 @@ piece of it, the show's name, a name or phrase from the description - even one o
 
 Name what a viewer might search for and be glad to find this video: the particular things it covers and the
 names it uses that the title and description leave out, the other words people use for its subject, and the
-related subjects, themes and ideas it touches, the kind of video it is among them. Put the most particular
-first, then the wider ones. Every tag must be true of this video: nothing it does not hold, no other channel's
-or creator's name unless the video is about them, and no brand it does not name.
+related subjects, themes and ideas it touches, the kind of video it is among them.
+Every tag must be true of this video: nothing it does not hold, no other channel's or creator's name unless the
+video is about them, and no brand it does not name.
 
 Each tag is a word or a short phrase of a few words, written the way people search: in lowercase except for
 names, in the language the video speaks, with no hashtag sign, no comma and no quotation mark inside it. No
 tag repeats another in a different case, number or word order.
 
 YouTube takes {{most}} characters of tags in all - each tag, a comma between tags, and two quotation marks
-round any tag with a space in it - and the ones past that are dropped. Write between ten and twenty, the most
-important first.
+round any tag with a space in it - and the ones past that are dropped. Write between ten and twenty.
+
+SORT THEM BY IMPORTANCE, the most important first. TikTok takes no more than {{few}}, as hashtags, and it takes
+them from the top of your list: the first {{few}} have to do the whole job by themselves. A tag is important when
+many people look for it and this video is what they hope to find: its main subject, the kind of video it is, the
+theme it is really about. Make the first {{few}} different from each other, each clear to somebody who knows nothing
+of the video and short enough to read as one hashtag with its spaces gone. A character's name, a prop or a passing detail
+comes last, however particular it is to this video, unless people already search for it by that name.
 
 Answer with ONE JSON object and nothing else:
 

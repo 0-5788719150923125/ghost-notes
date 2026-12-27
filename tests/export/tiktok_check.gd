@@ -9,8 +9,8 @@ extends "res://tests/check_case.gd"
 ##
 ## - pieces: the challenge is the hex SHA-256 of the verifier (control: base64url is not); the consent URL asks for the scopes
 ##   comma-separated at a loopback redirect on /callback/; chunks: one under two chunks, else whole chunks with the last taking
-##   the rest; hashtags run words together, each once; the caption is title, description, hashtags, whole: over 2200 UTF-16 units
-##   refused, never cut, the description first; a post starts with comments, Duets and Stitches off and labeled AI-generated;
+##   the rest; hashtags run words together, each once; the caption is title and hashtags, never the description: five hashtags at
+##   most, the title's own counted and not said twice, the first tags kept; over 2200 UTF-16 units refused, never cut; a post starts with comments, Duets and Stitches off and labeled AI-generated;
 ##   refusals name a privacy not picked or not offered, branded content as Only me, a video too long; TikTok's error codes read as
 ##   words.
 ## - the client: kept owner read/write only; one missing its secret, copied as the page's hidden dots or with the secret
@@ -167,16 +167,22 @@ func _pieces() -> void:
 	_ok(TikTok.hashtags(["tarot", "Tarot", "pick a card", "late-night radio", "", "#already"]) == PackedStringArray(
 		["#tarot", "#pickACard", "#lateNightRadio", "#already"]), "hashtags run words together, each once whatever its case")
 	var cap := TikTok.caption({"title": "Night Shift: The Tower", "description": "A reading.", "tags": ["tarot", "night shift"]})
-	_ok(cap == "Night Shift: The Tower\n\nA reading.\n\n#tarot #nightShift", "the caption: title, description, hashtags (%s)"
-		% cap)
-	var long := {"title": "T", "description": "word ".repeat(1000), "tags": ["kept"]}
+	_ok(cap == "Night Shift: The Tower\n\n#tarot #nightShift", "the caption: title and hashtags, no description (%s)" % cap)
+	var many := ["one", "falling high", "two", "three", "four", "five", "six"]
+	_ok(TikTok.caption({"title": "U-TOE-PIA #FallingHigh", "tags": many}) == "U-TOE-PIA #FallingHigh\n\n#one #two #three #four",
+		"five hashtags with the title's own, which is not said twice, the first tags first")
+	_ok(TikTok.hashtags_beside("Issue#4 of 5", many).size() == 5 and TikTok.hashtags_beside("#a #b #c #d #e", many).is_empty(),
+		"control: a title with no hashtag leaves room for five, one with five for none")
+	_ok(TikTok.caption_problem({"title": "T", "description": "word ".repeat(1000), "tags": ["kept"]}).is_empty(),
+		"a description of any length keeps nothing from TikTok")
+	var long := {"title": "T", "tags": ["a".repeat(2200), "kept"]}
 	var said := TikTok.caption_problem(long)
-	_ok(TikTok.caption(long).ends_with("#kept") and TikTok.caption(long).contains("word ".repeat(999).strip_edges())
+	_ok(TikTok.caption(long).ends_with("#kept") and TikTok.caption(long).contains("a".repeat(2200))
 		and "takes 2200" in said, "a long caption keeps every word and is refused: %s" % said)
-	var wide := {"title": "T", "description": "😀".repeat(1098)}
-	_ok(TikTok._units(TikTok.caption(wide)) == 1 + 2 + 2196 and TikTok.caption_problem(wide).is_empty(),
-		"control: counted as TikTok counts it, in UTF-16 units (an emoji is two), 2199 goes up")
-	_ok(not TikTok.caption_problem({"title": "T", "description": "😀".repeat(1099)}).is_empty(), "and 2201 is refused")
+	var wide := {"title": "😀", "tags": ["a".repeat(2195)]}
+	_ok(TikTok._units(TikTok.caption(wide)) == 2 + 2 + 2196 and TikTok.caption_problem(wide).is_empty(),
+		"control: counted as TikTok counts it, in UTF-16 units (an emoji is two), 2200 goes up")
+	_ok(not TikTok.caption_problem({"title": "😀", "tags": ["a".repeat(2196)]}).is_empty(), "and 2201 is refused")
 	var p := TikTok.post_of({"title": "A", "thumbnail_at": 1.25, "tiktok": {"mode": "post", "privacy": "SELF_ONLY"}}, 42.0)
 	_ok(p["mode"] == "post" and p["privacy"] == "SELF_ONLY" and p["disable_comment"] and p["disable_duet"] and p["disable_stitch"]
 		and p["is_aigc"] and not p["brand_content"] and not p["brand_organic"] and p["cover_ms"] == 1250 and p["length"] == 42.0,
@@ -259,7 +265,7 @@ func _post() -> void:
 	_ok(u.get("data", PackedByteArray()) == FileAccess.get_file_as_bytes(file) and int(u.get("puts", 0)) == 4,
 		"the file arrived whole, in three chunks and one sent again")
 	var pi: Dictionary = u.get("post_info", {})
-	_ok(pi.get("title") == "Night Shift\n\nOne night.\n\n#radio" and pi.get("privacy_level") == "FOLLOWER_OF_CREATOR"
+	_ok(pi.get("title") == "Night Shift\n\n#radio" and pi.get("privacy_level") == "FOLLOWER_OF_CREATOR"
 		and pi.get("disable_comment") == false and pi.get("disable_duet") == true and pi.get("disable_stitch") == true
 		and pi.get("is_aigc") == true and int(pi.get("video_cover_timestamp_ms", 0)) == 2000,
 		"the post says what the card said; the account's turned-off Duets stay off (%s)" % str(pi))

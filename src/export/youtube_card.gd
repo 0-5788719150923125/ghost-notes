@@ -5,8 +5,8 @@ class_name YouTubeCard
 ## is called and says, and each target's own rows. Its component, block (`youtube:`) and class keep the name they had when
 ## YouTube was its only target, so every note's settings stay where they are.
 ##
-## The title, description and tags are shared: YouTube takes them as they are, TikTok as one caption with the tags as hashtags
-## ([method TikTok.caption]). WHAT IS SET MOST IS HIGHEST, where the card opens, and what grows is last: under the title, a group
+## The title and tags are shared: YouTube takes them as they are, TikTok as one caption with the first tags as hashtags ([method
+## TikTok.caption]). The description is YouTube's alone. WHAT IS SET MOST IS HIGHEST, where the card opens, and what grows is last: under the title, a group
 ## per target while it is picked - YouTube's (the rest of this header) and TikTok's (tiktok_rows.gd), each with its sign-in - then
 ## the description and the tags. A target that cannot take an upload yet (TikTok not signed in, a post's privacy not picked) is
 ## said under the title and refused before the export renders ([method why_not_targets]). An old block names no targets: YouTube.
@@ -263,7 +263,8 @@ func _init() -> void:
 	Card.put_toggle(_to_yt, true)
 	trow.add_child(_to_yt)
 	_to_tt = _target(TARGETS["tiktok"], ("Send each export to TikTok: posted, or as a draft you finish in the TikTok app. "
-		+ "The caption is the title, the description and the tags as hashtags."))
+		+ "The caption is the title and the first tags as hashtags, %d in all with the title's own: put the tags that matter most "
+		+ "first. The description goes to YouTube alone.") % TikTokRows.TikTok.HASHTAGS_MAX)
 	trow.add_child(_to_tt)
 	_row("Goes to", trow)
 	_title = LineEdit.new()

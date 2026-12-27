@@ -1,7 +1,9 @@
 # Seeded worlds
 
-**Status.** Proposed, but for what is shown grayed on the Distributions card: what a world costs, counted with no graphics card
-(`WorldBill`), and the numbers in the code that shape it (`ShapedBy`).
+**Status.** The first kind stands: a village (`data/worlds/village.json`), drawn by `--world village --seed N` (`SeededWorld`,
+`WorldWriter`) and filmed by scripts/film_world.py; every CI run films one of its own, 33 seconds, for the release and the README.
+On a runner itself it is untried until the first push. What a world costs (`WorldBill`) and the numbers in the code that shape it
+(`ShapedBy`) are shown grayed on the Distributions card.
 
 The goal: a whole world, as rich as the ones agents have written, from a number and no agent at all - and one new world made by every
 CI run, which passes when the world could be built, was within its limits, and shows what it made. The method's name is research's
@@ -13,7 +15,7 @@ every choice its weights, so what comes out is a surprise inside limits that are
 - A WORLD IS ONE FILE. `distributions.json` says its rows, courses, routines, colors, land, sky, sounds and camera ways, each with a
   schema (`Distribution.SCHEMA`), and `Distribution.problems` says what is wrong with one. Whatever writes that file makes a world.
 - DRAWING IS DATA. `Draws` draws from rows of `data/draws/`: ranges, weighted choices, values that depend on others. Lands, skies,
-  airs, crowds and sounds are drawn this way now; rows, courses, routines and camera ways are not.
+  airs, crowds and sounds are drawn this way, and by a kind of world its rows, routines and camera ways; courses not yet.
 - THINGS TO PLACE. 162 props ship in `data/props/common/`, with data's palettes, living figures, routines and clouds. Nothing has
   to be modeled for a first world.
 - ONE NUMBER, THE SAME WORLD. The build is pure and seeded.
@@ -29,23 +31,25 @@ What an agent still gives is the choosing: which things belong together, how man
    kind asks for a tag, never a name. A prop added is then in every kind it fits, and none is named twice.
 3. **Limits, in three rings.** What a value may be at all (the schema's `min` and `max`). What is good for this kind (its `roll`).
    What the whole may cost (the budget). A draw outside the first is a bug, outside the third is thinned.
-4. **Laws between values**, checked after the draw: a road reaches the town, nothing floats, the camera is never inside a thing, the
-   middle is not empty. A draw that breaks one is drawn again from the next number of the same seed, a few times at the most, and how
-   often is reported: a kind that is refused often has ranges that are too wide.
-5. **The writer.** `--world KIND --seed N` writes an episode folder holding the file and its bill, and nothing of it asks an agent.
+4. **Laws between values** (`holds`), checked after the draw, and how many of a row must have found room (`stands`): a draw that
+   breaks one is drawn again from the seed's next number, eight at the most, and what was refused is said. Where one value follows
+   from another it is drawn from it, so a law is a guard and seldom refuses. Left: the camera is never inside a thing.
+5. **The writer.** `--world KIND --seed N` writes a folder: the place, its take (the place heard, no voice), the show's settings,
+   and what was drawn, refused and counted (`world.json`). Nothing of it asks an agent, or a graphics card.
 
 ## One world in every CI run
 
-- The seed is the run's number, so every run is another world and any one can be made again at home from its number.
-- IT FAILS when the file has problems, the build errs, a law is broken past its tries, or the bill is over budget. All of these are the
-  same on any machine; no time is measured.
-- IT REPORTS the seed, the kind, the bill, what was drawn and refused, and a picture. A runner has no graphics card: the picture needs
-  Vulkan done in software, untried here, so the first version may report numbers and a plan of the place from above.
-- A NEW WORLD NEVER BLOCKS A RELEASE. A red seed says a kind is wrong, not that the commit is; it is kept in a list (`worlds/red`) that
-  every run builds again until it is green, and only a listed seed that was green before stops one. A failure that cannot be told from
-  chance teaches people to ignore red.
-- The worlds are kept as a gallery, a row each. Looked at now and then, it is where the ranges are judged: a good one narrows a range
-  round it, a dull one says what is missing.
+- The seed is the run's number, so any one can be made again at home: `scripts/film_world.py all --seed N --dir DIR`.
+- FILMED ON THE PROCESSOR (Mesa's lavapipe): triangles are the cost there and pixels are nearly free, so a kind says the most it may
+  have (`triangles`), and far things are drawn at their lightest (`--graphics detail=3`). About 5 or 6 seconds a frame on four threads,
+  after a minute or so of shaders compiled, which the runner's cache keeps; eight runners share the 792 frames.
+- A NEW WORLD NEVER BLOCKS A RELEASE. A red one says a kind is wrong, not that the commit is: its jobs are `continue-on-error`, and
+  the release goes out with no film, the README keeping the last. Left: a list of red seeds every run builds again until green.
+- WHERE IT IS SEEN: the run's artifact `world`, the release's `ghost-notes-world.mp4`, and the branch `worlds`, one commit written
+  over each time, whose picture the README shows (a release's file is served as a download and cannot be shown).
+- Left: a gallery, a row each. Looked at now and then, it is where the ranges are judged: a good one narrows a range round it, a dull
+  one says what is missing.
+- To try: a macOS runner has a graphics card of a kind (Metal, paravirtual). If Forward+ runs on it, one runner films it all.
 
 ## Seeing what there is
 
@@ -68,9 +72,11 @@ The same rows must be open to a person, or no one can set a range well.
 
 ## Next
 
-- One kind, a village, from the shipped props alone, made by hand from an episode that worked; ten seeds of it looked at side by side.
-- `tags` and a true height on the shipped props, checked by a unit.
-- The CI job, after the tests are split over runners.
+- The village's seeds looked at side by side, its ranges set by them; then a second kind (a harbor, a night city).
+- `tags` and a true height on the shipped props, checked by a unit: a prop is modeled at a size of its own, so a kind says every
+  height itself.
+- A kind drawn from inside the app: a note whose world is a number.
+- Music: a song composed from the same number, under the place.
 - How hard each number of "What shapes it" pulls; then the Camera and Voice cards' own.
 
 ## To judge

@@ -36,6 +36,7 @@ const NOTE_CARDS := "res://src/ui/note_cards.gd"
 const RENDER_AUDIT := "res://src/export/render_audit.gd"
 const CARTOON_TOOL := "res://src/agent/cartoon_tool.gd"
 const POSE_TOOL := "res://src/world/pose_tool.gd"
+const WORLD_WRITER := "res://src/app/world_writer.gd"
 const NOTE_SKETCHES := "res://src/format/sketches.gd"
 ## ...and the exporter, for `--deps`, which asks it whether a render really draws on its display of its own.
 const EXPORTER := "res://src/export/exporter.gd"
@@ -251,6 +252,10 @@ func _ready() -> void:
 	if args.has("--cartoon"):
 		add_child(_script(CARTOON_TOOL).new())
 		return
+	#`--world <kind> --seed <n> [--out <dir>]`: a world drawn from a number and written to a folder, with no agent, then exit.
+	if args.has("--world"):
+		add_child(_script(WORLD_WRITER).new())
+		return
 	#`--poses <name>`: a character's key poses painted, then exit (src/world/pose_tool.gd).
 	if args.has("--poses") or args.has("--poses-again"):
 		add_child(_script(POSE_TOOL).new())
@@ -286,6 +291,12 @@ func _ready() -> void:
 		#resolution and stretch mode at engine startup (Movie Maker locks resolution before any script
 		#runs). Run clean and quit when the song ends.
 		_fault_file = _arg_value(args, "--fault-file")
+		var drawn := Graphics.take_args(_arg_value(args, "--graphics"))
+		if not drawn.is_empty():
+			_stop_export(drawn)
+			return
+		# (told outright, a render draws far things as lightly as a live show that cannot keep up)
+		WorldTiers.eased = maxi(int(Graphics.overrides.get("detail", 0)), 0)
 		var display := DisplayServer.get_name()
 		print("ghost export: display %s | %s%s" % [display, RenderingServer.get_video_adapter_name(),
 			" | an audit run: nothing drawn or recorded" if _audit_run else ""])

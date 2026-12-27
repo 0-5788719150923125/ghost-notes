@@ -103,8 +103,8 @@ const LINES_AS_DRAWN := 1080
 const BOUNCE_REACH := 0.35
 const BOUNCE_STRENGTH := 1.0
 
-## Set by a probe, never by the app: a tier to draw at whatever the process is (`--graphics export`), and rows told
-## outright (`--graphics supersample=2`), laid over the settings.
+## Set by a probe, or by one render told so ([method take_args]), never by a person's own app: a tier to draw at whatever the
+## process is (`--graphics export`), and rows told outright (`--graphics supersample=2`), laid over the settings.
 static var tier_override := ""
 ## The screen's pixels to a unit of the shown frame, told by the viewer's window ([StageFront]'s `size`); 0 where no viewer shows
 ## it (a still, a render).
@@ -205,6 +205,23 @@ static func bind_stage(stage: SubViewport, refit := Callable()) -> void:
 
 static func stage() -> SubViewport:
 	return _stage.get_ref() as SubViewport if _stage != null else null
+
+
+## What a render's `--graphics` says of how finely it is drawn, taken: `live` or `export`, a column, and `row=value`, each a row of
+## [constant SETTINGS] at one of its options, in any order with commas between. What is wrong with it, "" for nothing.
+static func take_args(said: String) -> String:
+	for part in said.split(",", false):
+		var pair := part.split("=")
+		if part in TIERS:
+			tier_override = part
+			continue
+		var options := values_of(pair[0]) if SETTINGS.has(pair[0]) else []
+		var to: Variant = str_to_var(pair[1]) if pair.size() == 2 else null
+		var found := options.filter(func(o: Variant) -> bool: return str(o) == str(to) or (o is float and to is int and o == float(to)))
+		if found.is_empty():
+			return "--graphics %s: a row is one of %s, at one of its options" % [part, ", ".join(PackedStringArray(SETTINGS.keys()))]
+		overrides[pair[0]] = found[0]
+	return ""
 
 
 ## Everything as this process's tier has it: the renderer's globals, the stage, and every environment handed in.

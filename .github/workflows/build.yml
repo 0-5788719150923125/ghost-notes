@@ -3,8 +3,9 @@
 # THIS FILE HOLDS NO BUILD OR RELEASE LOGIC. Every step calls a script under scripts/ with arguments, so
 # the same commands run on a developer machine: build.sh (Godot setup, export, Linux launch
 # check), check.sh (the tests), smoke-export.sh (launch an export from an empty profile),
-# package_release.py (archives, SHA256SUMS, manifest.json), publish_release.sh. Plan and open questions:
-# next/shipping.md.
+# package_release.py (archives, SHA256SUMS, manifest.json), publish_release.sh, film_world.py (a world
+# made from this run's number and filmed, with no agent and no graphics card) and publish_world.sh. Plan
+# and open questions: next/shipping.md, next/seeded_worlds.md.
 #
 # The tests run first and stop at the first red test (--fail-fast), so a red commit spends no
 # export or Windows compute. Pull requests build and test but never publish. A push to main
@@ -156,6 +157,99 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # A world drawn from this run's number (`--world`, data/worlds/) and filmed on the processor, beside the
+  # tests: each share writes the same world for itself and films its part of the 33 seconds. A world that
+  # does not hold is red here and stops nothing: `continue-on-error`, so the release goes on without a film.
+  world-film:
+    name: Film a world (${{ matrix.part }} of 8)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      MESA_SHADER_CACHE_DIR: ${{ github.workspace }}/dist/mesa
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/tools/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ hashFiles('scripts/setup_godot.py') }}
+      - name: Install Godot
+        run: echo "GODOT=$(python3 scripts/setup_godot.py --target linux --print-godot)" >> "$GITHUB_ENV"
+      - name: Name the runner image
+        run: echo "RUNNER_IMAGE=$ImageOS-$ImageVersion" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        with:
+          path: ~/apt-archives
+          key: apt-film-${{ env.RUNNER_IMAGE }}
+          restore-keys: apt-film-
+      - name: Install ffmpeg, a display and a Vulkan with no card
+        timeout-minutes: 10
+        run: scripts/apt_install.sh ffmpeg xvfb mesa-vulkan-drivers
+      # The shaders compiled for the processor: about half a minute of a share's first frame.
+      - uses: actions/cache@v6
+        with:
+          path: dist/mesa
+          key: mesa-${{ env.RUNNER_IMAGE }}-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: |
+            mesa-${{ env.RUNNER_IMAGE }}-${{ matrix.part }}-
+            mesa-${{ env.RUNNER_IMAGE }}-
+      - name: Write the world
+        run: python3 scripts/film_world.py write --seed ${{ github.run_number }} --dir dist/world
+      - name: Film its share
+        run: python3 scripts/film_world.py film --dir dist/world --part ${{ matrix.part }}/8 --soft
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: world-part-${{ matrix.part }}
+          path: |
+            dist/world/part-*.mp4
+            dist/world/*.json
+            dist/world/*.log
+            ${{ matrix.part == 1 && 'dist/world/take.wav' || '' }}
+          retention-days: 7
+
+  world:
+    name: Join the world's film
+    needs: world-film
+    if: "!cancelled()"
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Name the runner image
+        run: echo "RUNNER_IMAGE=$ImageOS-$ImageVersion" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/apt-archives
+          key: apt-film-${{ env.RUNNER_IMAGE }}
+          restore-keys: apt-film-
+      - name: Install ffmpeg
+        timeout-minutes: 10
+        run: scripts/apt_install.sh ffmpeg
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: world-part-*
+          path: dist/world
+          merge-multiple: true
+      - name: Join
+        run: |
+          python3 scripts/film_world.py join --dir dist/world
+          cat dist/world/world.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: world
+          path: |
+            dist/world/world.*
+            dist/world/distributions.json
+          retention-days: 30
+
   windows-launch:
     name: Launch the Windows build
     needs: export
@@ -204,8 +298,13 @@ jobs:
 
   publish:
     name: Publish release
-    needs: [tests, export, windows-launch, macos-launch]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # The world is waited for and never asked how it went: one that does not hold, or runs out of time, stops nothing. The
+    # exports run only once the tests are green, so theirs says both.
+    needs: [tests, export, windows-launch, macos-launch, world]
+    if: >-
+      !cancelled() && needs.export.result == 'success' && needs.windows-launch.result == 'success'
+      && needs.macos-launch.result == 'success' && github.ref == 'refs/heads/main'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -218,5 +317,13 @@ jobs:
         with:
           name: release
           path: release
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: world
+          path: world
       - name: Publish this commit and retain the latest three builds
-        run: scripts/publish_release.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" release 3
+        run: scripts/publish_release.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" release 3 world
+      - name: Show this run's world in the README
+        continue-on-error: true
+        run: scripts/publish_world.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" world

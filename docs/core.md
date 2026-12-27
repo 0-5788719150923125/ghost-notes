@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-37 scripts, 8,378 lines; the aim is under 5,000, 3,378 over it.
+37 scripts, 8,379 lines; the aim is under 5,000, 3,379 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
 | [`ColorSets`](#colorsets) | 171 | the colors a place's things are drawn from, by name: a SET is a few colors that belong together (a street's roofs, its limewashed walls, its painted doors), how common each is, and how far a thing may stray from them; a PALETTE is the sets of one place, a file of `data/palettes/` ([constant ... |
-| [`Data`](#data) | 284 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`Data`](#data) | 285 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 238 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 141 | what a note's blocks hold where they say nothing: one file, `data/defaults.yaml`. As a note is read its values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and follows the defaults as ... |
 | [`Described`](#described) | 279 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
@@ -113,7 +113,7 @@ Offers `files`, `told`, `of`, `made`, `problems`, `part_for`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 284 lines.
+[`src/core/data.gd`](../src/core/data.gd), 285 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 

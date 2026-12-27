@@ -75,7 +75,7 @@ const EYES_STRAY := 1.0
 const NEARER := 0.8
 
 ## The level all that is drawn in tiers is drawn at, live: 0 as the tiers say, then a row of their `eased` each ([EyeTrail]
-## follows it). Whoever plays the show sets it; a render never does.
+## follows it). Whoever plays the show sets it; a render only where it is told to (`--graphics detail=3`).
 static var eased := 0
 ## How many levels what stands now has, and the engine's count of frames when it was last shown.
 static var levels := 0

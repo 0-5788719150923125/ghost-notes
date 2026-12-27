@@ -63,6 +63,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`shells`](#shells) | `data/shells` | authored | [src/world/fireworks.gd](../src/world/fireworks.gd) |
 | [`routines`](#routines) | `data/routines` | authored | [src/world/routines.gd](../src/world/routines.gd) |
 | [`small_agents`](#small_agents) | `data/small_agents` | authored | [src/world/small_agent.gd](../src/world/small_agent.gd) |
+| [`worlds`](#worlds) | `data/worlds` | authored | [src/world/seeded_world.gd](../src/world/seeded_world.gd) |
 
 ## formats
 
@@ -2510,3 +2511,20 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `proportions.pieces` | count | yes | How many pieces an arc is bent in. |
 | `proportions` (maker `prop`) | record | yes | None: its body is a prop. |
 | `proportions` (maker `figure`) | record | yes | None: its body is a figure of data/living/. |
+
+## worlds
+
+`data/worlds`, authored; its schema is [src/world/seeded_world.gd](../src/world/seeded_world.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What kind of world it is. |
+| `blurb` | text | yes | What a number changes in it, in a sentence a person reads. |
+| `salt` | text | yes | What its generators are salted with: changed, every number draws another. |
+| `triangles` | whole | yes | The most triangles any moment of it may cost, shadows' too ([WorldBill]): what a machine with no graphics card can draw. |
+| `stands` | map of whole |  | How many of a row's copies must have found room, the least, by the row's key: a village with no houses is none. |
+| `draws` | map of data | yes | What is drawn first, by name, in order: each a value ([Draws]) that may read those before it. |
+| `holds` | list of record |  | What must be so between them. |
+| `holds[].what` | text | yes | What must be so, in a sentence a person reads. |
+| `holds[].formula` | text | yes | Over the names drawn: 0 or more where it is so. |
+| `gives` | map of data | yes | The place's file, its values over those names; `title`, `says` (what it is, in a sentence) and `environment` are the show's. |

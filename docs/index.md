@@ -1108,6 +1108,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`screen_plays.gd`](../src/world/screen_plays.gd) **ScreenPlays** - what a screen plays when a script says `play (terminal)
 - [`script_part.gd`](../src/world/script_part.gd) **ScriptPart** - a show walked from its script (`ScriptWalk`) as it is read aloud
 - [`scrolled.gd`](../src/world/scrolled.gd) **Scrolled** - long sheets moved under a window by whoever reads them
+- [`seeded_world.gd`](../src/world/seeded_world.gd) **SeededWorld** - a whole world from a number, with no agent and nothing of it in code
 - [`serpent_body.gd`](../src/world/serpent_body.gd) **SerpentBody** - the serpent dragon's body, a small agent's maker (`SmallAgent.MAKERS`)
 - [`set_air.gd`](../src/world/set_air.gd) **SetAir** - the air a still's set stands in, blowing on its people's hair and cloth (`CelPuppet.wind`)
 - [`set_down.gd`](../src/world/set_down.gd) **SetDown** - things set down on a surface round what is worked there
@@ -1381,5 +1382,6 @@ The lifecycle around everything, and the one folder that names every other: main
 - [`stage_window.gd`](../src/app/stage_window.gd) **StageWindow** - where the stage process (`StageMain`) has its window, which nobody is to meet and which draws all the same
 - [`still_taker.gd`](../src/app/still_taker.gd) **still_taker** - one picture of one episode at one moment, as the stage process draws it (`StageMain`) and for nobody's window
 - [`successor.gd`](../src/app/successor.gd) **Successor** - Ghost Notes takes up new code without its window going
+- [`world_writer.gd`](../src/app/world_writer.gd) **WorldWriter** - a world from a number written to a folder, ready to be played or rendered, with no agent and no graphics card (`SeededWorld`)
 
 Scene scripts (58) are cataloged separately in [scenes.md](scenes.md).

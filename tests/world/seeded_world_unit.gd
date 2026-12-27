@@ -1,0 +1,82 @@
+extends "res://tests/unit_ok_case.gd"
+
+## A world from a number (src/world/seeded_world.gd): a unit of tests/world/world_units_check.gd (`-- --only=seeded_world_unit`)
+##
+## - every kind of data/worlds/ reads: each value can be drawn from the names before it, each `{name}` of a law is drawn (control:
+##   a name nothing is drawn under is said, by where it is).
+## - over many numbers every world of every kind holds: a place its own checks find nothing wrong with, and nothing drawn is
+##   outside the range written for it.
+## - a number draws the same world again, another number another; one range changed moves nothing drawn before or beside it.
+## - a law broken is drawn again, and what was refused is said; one no draw can hold gives no world, never a broken one (control:
+##   the same kind with the law it can hold).
+## - a map whose `when` comes to nothing is left out (control: with it above 0, it is there), and warps go on as written.
+
+const NUMBERS := 60
+const SMALL := {"label": "A row", "blurb": "", "salt": "small", "triangles": 1000, "stands": {},
+	"draws": {"many": {"roll": [2, 6], "whole": true}, "apart": {"roll": [1.0, 3.0]}, "wide": {"formula": "many * apart"}},
+	"holds": [{"what": "it is wide enough", "formula": "wide - 6"}],
+	"gives": {"title": "x", "distributions": [
+		{"key": "posts", "members": [{"thing": "barrel", "variants": 2, "warps": [{"use": "taper", "by": {"roll": [0.0, 0.5]}}]}],
+			"layout": {"use": "one", "at": [{"drawn": "wide"}, 0]}, "law": {"h": "{apart} * 2", "turn": "r1 * 360"}},
+		{"key": "extra", "when": "many - 4", "members": [{"thing": "crate"}], "layout": {"use": "one"}, "law": {}}]}}
+
+
+func _init() -> void:
+	for key in Data.keys("worlds"):
+		var kind := Data.read("worlds", key, SeededWorld.SCHEMA)
+		var wrong := SeededWorld.problems(kind)
+		_ok(wrong.is_empty(), "%s: every value of it can be drawn (%s)" % [key, "; ".join(wrong)])
+		var lost := PackedStringArray()
+		var redrawn := 0
+		var out_of := PackedStringArray()
+		for seed in range(1, NUMBERS + 1):
+			var w := SeededWorld.of(kind, key, seed)
+			redrawn += w.draw
+			if w.file.is_empty():
+				lost.append("%d: %s" % [seed, "; ".join(w.refused)])
+			for name: String in kind["draws"]:
+				var v: Variant = kind["draws"][name]
+				if v is Dictionary and Draws.form_of(v as Dictionary) == "roll" and (float(w.names[name]) < float(v["roll"][0])
+						or float(w.names[name]) > float(v["roll"][1])):
+					out_of.append("%d %s" % [seed, name])
+		_ok(lost.is_empty(), "%s: every one of %d numbers is a world (%s)" % [key, NUMBERS, "; ".join(lost.slice(0, 3))])
+		_ok(redrawn <= NUMBERS, "...drawn again less than once each (%d)" % redrawn)
+		_ok(out_of.is_empty(), "...nothing drawn outside its range (%s)" % ", ".join(out_of))
+		var again := SeededWorld.of(kind, key, 7)
+		_ok(again.file == SeededWorld.of(kind, key, 7).file and again.file != SeededWorld.of(kind, key, 8).file,
+			"...the same again from the same number, another from another")
+
+	var torn := SMALL.duplicate(true)
+	torn["gives"]["distributions"][0]["law"]["h"] = "{aprt} * 2"
+	_ok(SeededWorld.problems(SMALL).is_empty() and "".join(SeededWorld.problems(torn)).contains("law.h: nothing is drawn under \"aprt\""),
+		"control: a name nothing is drawn under is said, by where it is (%s)" % [SeededWorld.problems(torn)])
+
+	var moved := SMALL.duplicate(true)
+	moved["draws"]["apart"] = {"roll": [1.0, 9.0]}
+	var one := SeededWorld.names_of(SMALL, 5)
+	var other := SeededWorld.names_of(moved, 5)
+	_ok(one["many"] == other["many"] and one["apart"] != other["apart"], "a range changed moves its own number alone")
+
+	var refused := 0
+	var narrow := 0
+	var with_extra := 0
+	var as_told := true
+	for seed in range(1, NUMBERS + 1):
+		var w := SeededWorld.of(SMALL, "small", seed)
+		refused += w.refused.size()
+		if w.file.is_empty() or float(w.names["wide"]) < 6.0:
+			narrow += 1
+			continue
+		var rows: Array = w.file["distributions"]
+		with_extra += int(rows.size() == 2)
+		as_told = as_told and (rows.size() == 2) == (int(w.names["many"]) > 4)
+		as_told = as_told and rows[0]["members"][0]["warps"][0]["by"] == {"roll": [0.0, 0.5]}
+	_ok(refused > 0 and narrow == 0, "one that breaks a law is drawn again, and said (%d refused, %d let by)" % [refused, narrow])
+	_ok(as_told and with_extra > 0 and with_extra < NUMBERS, "a `when` of nothing is left out, warps as written (%d of %d have it)"
+		% [with_extra, NUMBERS])
+	var never := SMALL.duplicate(true)
+	never["holds"][0]["formula"] = "wide - 600"
+	var none := SeededWorld.of(never, "small", 5)
+	_ok(none.file.is_empty() and none.refused.size() == SeededWorld.TRIES, "one no draw can hold is no world (%d refused)"
+		% none.refused.size())
+	quit(1 if _fails > 0 else 0)

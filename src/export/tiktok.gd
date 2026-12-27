@@ -53,6 +53,8 @@ const PRIVACIES := {"PUBLIC_TO_EVERYONE": "Everyone", "MUTUAL_FOLLOW_FRIENDS": "
 	"SELF_ONLY": "Only me"}
 ## What TikTok shows of a post's caption, counted in UTF-16 units; hashtags are part of it.
 const CAPTION_MAX := 2200
+## The hashtags a caption holds, the title's own among them: TikTok's page refuses a sixth.
+const HASHTAGS_MAX := 5
 ## A chunk, in bytes: at least 5 MB and at most 64 MB as TikTok counts either way; the last takes the rest, up to 128 MB.
 const CHUNK := 10000000
 const MAX_CHUNKS := 1000
@@ -468,12 +470,13 @@ static func post_of(meta: Dictionary, length := 0.0) -> Dictionary:
 	return out
 
 
-## The caption: the title, the description (its own words: no playlist or chapters, which TikTok cannot link) and the tags as
-## hashtags, whole: a caption too long is refused ([method caption_problem]), never cut.
+## The caption: the title and the first tags as hashtags ([method hashtags_beside]); one too long is refused ([method
+## caption_problem]), never cut. The description is YouTube's alone: TikTok has no field for one, and shows a caption as the
+## video's title.
 static func caption(meta: Dictionary) -> String:
 	var parts := PackedStringArray()
-	for s: String in [YouTube.title_line(str(meta.get("title", ""))), _clean(str(meta.get("description", ""))).strip_edges(),
-			" ".join(hashtags(_tags_of(meta)))]:
+	var title := YouTube.title_line(str(meta.get("title", "")))
+	for s: String in [title, " ".join(hashtags_beside(title, _tags_of(meta)))]:
 		if not s.is_empty():
 			parts.append(s)
 	return "\n\n".join(parts)
@@ -484,8 +487,8 @@ static func caption_problem(meta: Dictionary) -> String:
 	var n := _units(caption(meta))
 	if n <= CAPTION_MAX:
 		return ""
-	return ("TikTok's caption - the title, the description and the tags - is %d characters, and TikTok takes %d: shorten them by "
-		+ "%d, or nothing goes up.") % [n, CAPTION_MAX, n - CAPTION_MAX]
+	return ("TikTok's caption - the title and the tags - is %d characters, and TikTok takes %d: shorten them by %d, or nothing "
+		+ "goes up.") % [n, CAPTION_MAX, n - CAPTION_MAX]
 
 
 static func _tags_of(meta: Dictionary) -> Array:
@@ -509,6 +512,21 @@ static func hashtags(tags: Array) -> PackedStringArray:
 			continue
 		seen[tag.to_lower()] = true
 		out.append("#" + tag)
+	return out
+
+
+## The hashtags that go up beside [param title]: the first of [param tags], which are kept most important first, as many as
+## [constant HASHTAGS_MAX] leaves room for after the title's own, and none the title already has.
+static func hashtags_beside(title: String, tags: Array) -> PackedStringArray:
+	var held := {}
+	for m in RegEx.create_from_string("(?<=^|\\s)#[\\p{L}\\p{N}_]+").search_all(title):
+		held[m.get_string().to_lower()] = true
+	var out := PackedStringArray()
+	for tag in hashtags(tags):
+		if held.size() + out.size() >= HASHTAGS_MAX:
+			break
+		if not held.has(tag.to_lower()):
+			out.append(tag)
 	return out
 
 
@@ -830,17 +848,6 @@ static func _json_headers(token: String) -> PackedStringArray:
 func _send(url: String, headers: PackedStringArray, method: HTTPClient.Method, body: PackedByteArray,
 		timeout: float) -> Dictionary:
 	return await WebAsk.send(self, url, headers, method, body, timeout)
-
-
-# --- text ----------------------------------------------------------------------------------------
-
-## [param text] without control characters other than line breaks and tabs.
-static func _clean(text: String) -> String:
-	var out := ""
-	for ch in text:
-		if ch.unicode_at(0) >= 32 or ch == "\n" or ch == "\t":
-			out += ch
-	return out
 
 
 ## The length of [param text] as TikTok counts it, in UTF-16 units.

@@ -12,12 +12,16 @@ class_name YouTubeTags
 ## searched already, so the writer is told to leave their words out, and a tag whose every word is in them is dropped as it
 ## lands ([method land]), said on its row ([method summary]). Its own words in another order or with one more are a tag.
 ##
+## They are written most important first, and nothing puts them in another order: TikTok takes the first few alone
+## ([method TikTok.hashtags_beside]).
+##
 ## The answer replaces the note's tags: written over the note's `tags:` line as it lands ([method EpisodeFeed.replace_tags]),
 ## the one list the YouTube card shows and every upload takes, editable by hand. What landed is also kept in the episode's
 ## folder (`youtube_tags.json`) with the fingerprint of the words it was written from, which is all that says the step is
 ## made: words written again make it stale, and Generate writes new ones.
 
 const YouTube := preload("res://src/export/youtube.gd")
+const TikTok := preload("res://src/export/tiktok.gd")
 ## The fewest usable tags an answer must hold to be kept.
 const FEWEST := 3
 ## Its key: its file in the episode's folder is `youtube_tags.json`.
@@ -76,7 +80,7 @@ static func prompt(show: String, title: String, description: String, given: Pack
 		"prompt": Rules.say("youtube/tags.prompt", {"show": show.strip_edges(), "title": title.strip_edges(),
 			"description": description.strip_edges(), "given": ", ".join(given), "words": words.strip_edges(),
 			"wordless": wordless,
-			"most": str(YouTube.TAGS_MAX)})}
+			"most": str(YouTube.TAGS_MAX), "few": str(TikTok.HASHTAGS_MAX)})}
 
 
 ## The writer's answer, landed, and written over the note's tags; why not, when it cannot be.

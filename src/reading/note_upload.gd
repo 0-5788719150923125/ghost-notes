@@ -83,7 +83,7 @@ func _init(panel: ReadingPanel, card: YouTubeCard) -> void:
 	_tags = TagsRow.new("The note's tags - its `tags:` line - the one list its videos go up with. With "
 		+ "\"Write the note's tags\" ticked above, the writer replaces it with tags written from the note's "
 		+ "words. × removes one; type in the box and a comma (or Enter) makes it a tag. YouTube takes 500 "
-		+ "characters of tags in all; a dimmed tag is past that.", "No tags yet.", write_tags)
+		+ "characters of tags in all; a dimmed tag is past that. TikTok takes the first few alone.", "No tags yet.", write_tags)
 	_tags.refused.connect(func(_err: String) -> void: reading.status("The tags could not be saved into the note."))
 	add_child(_tags)
 	_steps = youtube.pipeline()
