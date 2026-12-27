@@ -95,6 +95,8 @@ const TAGS_MAX := 500
 ## A chapter is at least this many seconds, or YouTube shows none of them; the last one counts to the video's end ([method
 ## fit_chapters]).
 const CHAPTER_LEAST := 10.0
+## The fewest chapters YouTube draws: a video with fewer has none listed at all.
+const CHAPTERS_LEAST := 3
 ## A chunk: a multiple of 256 KiB, as the protocol requires of every chunk but the last.
 const CHUNK := 8 * 1024 * 1024
 ## Seconds the browser's answer is waited for, and one chunk may take.
@@ -1191,13 +1193,16 @@ static func same_words(a: Dictionary, b: Dictionary) -> bool:
 			== PackedStringArray(Array(b.get("tags", [])) if b.get("tags") is Array else [])
 
 
-## The chapters a description ends with: its last paragraph when every line of it begins with a time (0:00), else "".
+## The chapters a description ends with: its last paragraph when every line of it begins with a time (0:00) and there are
+## [constant CHAPTERS_LEAST] or more, else "".
 static func chapters_of(description: String) -> String:
 	var paras := description.strip_edges().split("\n\n")
 	if paras.is_empty():
 		return ""
 	var last := paras[paras.size() - 1].strip_edges()
 	var timed := RegEx.create_from_string("^\\(?\\d{1,2}:\\d{2}(:\\d{2})?")
+	if last.split("\n").size() < CHAPTERS_LEAST:
+		return ""
 	for line in last.split("\n"):
 		if timed.search(line.strip_edges()) == null:
 			return ""
@@ -1250,18 +1255,15 @@ static func uploads_in(path: String) -> Array:
 
 ## What an upload of episode [param ep] says: the title, the description and the tags its pipeline's `upload` gives - and, given
 ## the take at [param take], its chapters timed from its sidecar's words, as YouTube takes them ([method fit_chapters]), each a
-## line. `{title, description, chapters, tags}`; no chapters without a readable take.
+## line. `{title, description, chapters, tags}`; no chapters without a readable take, or where too few are left.
 static func notes_of(ep: Episode, take := "") -> Dictionary:
 	var side: Dictionary = DataPath.record(Episode.json_at(take.get_basename() + ".json")) if not take.is_empty() else {}
 	var words: Array = side["words"] if side.get("words") is Array else []
 	var up: Dictionary = ep.fact_handed("upload", {"take_words": words if not side.is_empty() else null})
-	var chapters := PackedStringArray()
 	var end := -1.0
 	if not words.is_empty() and words.back() is Dictionary:
 		end = float((words.back() as Dictionary).get("t1", -1.0)) + float(DataPath.record(side.get("bookend")).get("out", 0.0))
-	for c: Dictionary in fit_chapters(up["chapters"], end):
-		chapters.append("%s %s" % [Clock.text(float(int(c["t"]))), String(c["label"])])
-	return {"title": up["title"], "description": up["description"], "chapters": chapters,
+	return {"title": up["title"], "description": up["description"], "chapters": chapter_lines(up["chapters"], end),
 		"tags": PackedStringArray(up["tags"] if up["tags"] is Array else [])}
 
 
@@ -1274,8 +1276,10 @@ static func write_notes(ep: Episode, take: String, tags := PackedStringArray(), 
 	var n := notes_of(ep, take)
 	var desc := description.strip_edges() if not description.strip_edges().is_empty() else String(n["description"])
 	var head := title.strip_edges() if not title.strip_edges().is_empty() else String(n["title"])
-	var lines := PackedStringArray(["# " + head, "", desc, "", "Chapters"])
-	lines.append_array(n["chapters"] as PackedStringArray)
+	var lines := PackedStringArray(["# " + head, "", desc])
+	var chapters: PackedStringArray = n["chapters"]
+	if not chapters.is_empty():
+		lines.append_array(PackedStringArray(["", "Chapters"]) + chapters)
 	var going: PackedStringArray = fit_tags(Array(tags))
 	if not going.is_empty():
 		lines.append("")
@@ -1417,8 +1421,8 @@ static func _unquote(s: String) -> String:
 ## [param chapters] (`[{t, label}]`, seconds from the video's start) as YouTube takes them: in time order, the first at 0, and
 ## each at least [constant CHAPTER_LEAST] long, running to the next one kept (the last to [param end], the video's length;
 ## unknown, below 0). One shorter is dropped and the chapter before it runs on, so what begins next keeps its start. The first
-## is never dropped or moved. A label is one line. YouTube draws chapters only from three or more; fewer are still
-## timestamps a viewer can click.
+## is never dropped or moved. A label is one line. Fewer than [constant CHAPTERS_LEAST] left are none (a show with no words has
+## its intro alone).
 static func fit_chapters(chapters: Array, end := -1.0) -> Array:
 	var sorted: Array = []
 	for c: Variant in chapters:
@@ -1439,7 +1443,27 @@ static func fit_chapters(chapters: Array, end := -1.0) -> Array:
 			next = t
 	while not kept.is_empty() and float((kept[0] as Dictionary)["t"]) < CHAPTER_LEAST:
 		kept.pop_front()
-	return [{"t": 0.0, "label": (sorted[0] as Dictionary)["label"]}] + kept
+	kept.push_front({"t": 0.0, "label": (sorted[0] as Dictionary)["label"]})
+	return kept if kept.size() >= CHAPTERS_LEAST else []
+
+
+## [param chapters] as the lines a description lists them in, fitted to a video [param end] seconds long ([method fit_chapters]).
+static func chapter_lines(chapters: Array, end := -1.0) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for c: Dictionary in fit_chapters(chapters, end):
+		lines.append("%s %s" % [Clock.text(float(int(c["t"]))), String(c["label"])])
+	return lines
+
+
+## Chapter lines [param lines] of a show as they stand for its opening [param end] seconds alone.
+static func lines_within(lines: Array, end: float) -> PackedStringArray:
+	var inside: Array = []
+	for line: Variant in lines:
+		var at := String(line).get_slice(" ", 0)
+		var t := Clock.parse(at)
+		if t >= 0.0 and t < end:
+			inside.append({"t": t, "label": String(line).substr(at.length() + 1)})
+	return chapter_lines(inside, end)
 
 
 ## [param tags] as YouTube takes them: cleaned (no commas or quotes inside a tag), each once whatever its case, in order, and

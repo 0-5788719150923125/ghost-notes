@@ -18,7 +18,7 @@ class_name StageFront
 ## `seek {t}`, `step {frames}`, `next`, `hold {on}`, `entry {i, into}`, `board {board}`, `look {yaw, pitch, reach, rise}`, `pick
 ## {at}`, `ask {what, args}` ([ShowAsked]), `measure {on}` (what drawing it costs) and `report`. Each has its number `n`. WHAT
 ## COMES: `ready {pid, display, card}`, `state` (how it all stands and the number of the last word it did), `status {text}`,
-## `ghost {w, h, px}` (what lies past a portrait frame, [GhostEye]), `answer {n, answer}`, and the pictures.
+## `ghost {w, h, px, light}` (what lies past a portrait frame, [GhostEye]), `answer {n, answer}`, and the pictures.
 ##
 ## Test: tests/app/stage_front_check.gd, tests/app/stage_process_check.gd (the two, for real).
 
@@ -293,6 +293,7 @@ func _heard(word: StringName, what: Dictionary) -> void:
 			var px: Variant = what.get("px")
 			if px is PackedByteArray and w > 0 and h > 0 and (px as PackedByteArray).size() == w * h:
 				_ghost().call(&"take", Image.create_from_data(w, h, false, Image.FORMAT_L8, px))
+				_sides.set(&"light", float(what.get("light", 1.0)))
 		&"answer":
 			_away.answered(int(what["n"]), what["answer"])
 

@@ -524,7 +524,7 @@ func _export_management() -> bool:
 
 ## The Upload card's live link: changes to videos already up, without uploading again.
 func _live() -> bool:
-	var chapters := "0:00 Intro\n1:16 The middle"
+	var chapters := "0:00 Intro\n1:16 The middle\n2:30 The close"
 	_fake.videos["live-1"] = {"id": "live-1", "snippet": {"channelId": "UC-arc", "title": "Show: One",
 		"description": "Old words\n\n" + chapters, "tags": ["a"], "categoryId": "22"}, "status": {"privacyStatus": "unlisted"}}
 	var puts := _fake.snippet_puts
@@ -536,6 +536,12 @@ func _live() -> bool:
 	_ok(moved == {"changed": true} and _fake.snippet_puts == puts + 1
 		and _fake.videos["live-1"]["snippet"]["description"] == "New words\n\n" + chapters,
 		"changed words are written once, the video's chapters kept (%s)" % _fake.videos["live-1"]["snippet"]["description"])
+	_fake.videos["live-lone"] = {"id": "live-lone", "snippet": {"channelId": "UC-arc", "title": "Show: Two",
+		"description": "Hello\n\n0:00 Intro", "tags": ["a"], "categoryId": "22"}, "status": {"privacyStatus": "unlisted"}}
+	await _yt.update_video("live-lone", "UC-arc", "", {"title": "Show: Two", "description": "Hello", "tags": ["a"],
+		"categoryId": "22"})
+	_ok(_fake.videos["live-lone"]["snippet"]["description"] == "Hello", "a lone intro on the video goes with the next change (%s)"
+		% _fake.videos["live-lone"]["snippet"]["description"])
 	_fake.videos["ink-1"] = {"id": "ink-1", "snippet": {"channelId": "UC-ink", "title": "Ink"},
 		"status": {"privacyStatus": "public"}}
 	var own: Dictionary = await _yt.owner_of("live-1")

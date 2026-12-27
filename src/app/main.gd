@@ -1119,6 +1119,8 @@ func _ghost_beside() -> void:
 	var eye := _script(GHOST_EYE).new(Callable(sides, &"take"), func() -> bool: return true) as Node
 	eye.set(&"every", 0.0)
 	add_child(eye)
+	sides.set(&"light", Director.picture_light)
+	Director.picture_lit.connect(func(light: float) -> void: sides.set(&"light", light))
 
 
 ## The stage shown in the room there is and drawn at its size, now: a show's frame changed, a resolution was chosen.

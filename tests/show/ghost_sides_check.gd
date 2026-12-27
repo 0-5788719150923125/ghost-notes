@@ -9,6 +9,7 @@ extends SceneTree
 ##   frame (control: black views draw nothing there).
 ## - What moves drives it: the same disc in one view that never changes draws nothing (control: the changing views above).
 ## - Nothing is drawn on the picture itself.
+## - Under a picture gone black it is black (control: the same views beside a lit one).
 ## - A second of the same movement is as strong seen sixty times a second, a render's way, as seen eight, the live viewer's
 ##   (control: half the movement is weaker).
 ## - What [GhostEye] sees is what the card holds after its first view, in one process as a render has it (control: the same views
@@ -57,7 +58,7 @@ func _view(at := Vector2(-1, -1), seed := 0) -> Image:
 
 
 # The room drawn with [param views] taken in turn as what lies past the sides.
-func _room(views: Array[Image]) -> Image:
+func _room(views: Array[Image], light := 1.0) -> Image:
 	var vp := SubViewport.new()
 	vp.size = ROOM
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -67,6 +68,7 @@ func _room(views: Array[Image]) -> Image:
 	vp.add_child(black)
 	var sides := GhostSides.new()
 	vp.add_child(sides)
+	sides.light = light
 	get_root().add_child(vp)
 	var tall := float(ROOM.y)
 	var wide := roundf(tall * 9.0 / 16.0)
@@ -166,9 +168,11 @@ func _run() -> void:
 	var lit := await _room([_view(at, 1), _view(at, 2), _view(at, 3)] as Array[Image])
 	var dark := await _room([_view()] as Array[Image])
 	var still := await _room([_view(at)] as Array[Image])
+	var gone := await _room([_view(at, 1), _view(at, 2), _view(at, 3)] as Array[Image], 0.0)
 	var near := Rect2i(left - 80, 100, 80, 120)
 	_ok(_brightest(lit, near) > 0.15, "a disc past the left side draws white beside the frame (%.2f)" % _brightest(lit, near))
 	_ok(_brightest(dark, near) < 0.02, "control: a black view draws nothing there (%.2f)" % _brightest(dark, near))
+	_ok(_brightest(gone, near) < 0.02, "beside a picture gone black it is black (%.2f)" % _brightest(gone, near))
 	_ok(_brightest(still, near) < 0.02, "a view that never changes draws nothing (%.2f)" % _brightest(still, near))
 	_ok(_brightest(lit, Rect2i(left, 0, int(wide), ROOM.y)) < 0.02, "nothing is drawn on the picture")
 	var often := _strength(0.3, 1)

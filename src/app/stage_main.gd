@@ -73,7 +73,8 @@ func _ready() -> void:
 	# what lies past a portrait frame's sides, for the front's ghost of it ([GhostSides])
 	add_child(GhostEye.new(func(image: Image) -> void:
 		if _link != null:
-			_link.send(&"ghost", {"w": image.get_width(), "h": image.get_height(), "px": image.get_data()}),
+			_link.send(&"ghost", {"w": image.get_width(), "h": image.get_height(), "px": image.get_data(),
+				"light": Director.picture_light}),
 		func() -> bool: return Director.resolved_frame() == "portrait"))
 	RenderingServer.frame_post_draw.connect(func() -> void:
 		if _draws:

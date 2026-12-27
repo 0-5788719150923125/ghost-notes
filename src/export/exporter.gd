@@ -900,6 +900,8 @@ func _on_path(out_path: String) -> void:
 			and _song_dur > Director.video_length:
 		_cut_at = Director.video_length
 		_song_dur = _cut_at
+		if _upload_meta.has("chapters"):
+			_upload_meta["chapters"] = YouTube.lines_within(Array(_upload_meta["chapters"]), _cut_at)
 	# Say what was decided, in the terminal: which file and how long are what export failures disagree about, and neither is
 	# visible from the UI.
 	print("ghost/export: take=%s  %.2fs @ %d Hz  ->  %s"

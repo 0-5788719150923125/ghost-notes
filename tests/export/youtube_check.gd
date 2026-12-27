@@ -25,8 +25,8 @@ extends "res://tests/check_case.gd"
 ##   queued with no channel is aimed at the channel its sign-in lands on, one that names a channel keeps it.
 ## - the table episode: upload notes from the plan with a chapter per card timed from a take's word timings (an hour on,
 ##   `h:mm:ss`), the close "The close", and `upload.md` with the show's tags first. `fit_chapters`: the first at 0 and never
-##   dropped, each at least ten seconds to the next one kept, the last ten from the video's end (control: far-apart chapters are
-##   kept whole). The reader's chapters: a passage opening on `<!-- chapter: name -->` names its own chapter, a mark inside a
+##   dropped, each at least ten seconds to the next one kept, the last ten from the video's end, none where fewer than three are
+##   left (control: far-apart chapters are kept whole). The reader's chapters: a passage opening on `<!-- chapter: name -->` names its own chapter, a mark inside a
 ##   passage starts one at its word's time, one under ten seconds gives way to the next.
 ## - the export menu says nothing of YouTube; an upload whose title cannot be made is refused at the click, saying why.
 ## - the note's names are its Episodes card's: a card no panel bound fills nothing and nothing goes up (control); bound, it shows
@@ -410,14 +410,26 @@ func _fit() -> bool:
 	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 50.0, "label": "B"}, {"t": 55.0, "label": "C"},
 		{"t": 100.0, "label": "D"}], 200.0)
 		== "A@0, C@55, D@100", "a chapter under ten seconds gives way to the one after it")
-	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 5.0, "label": "B"}, {"t": 30.0, "label": "C"}]) == "A@0, C@30",
+	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 5.0, "label": "B"}, {"t": 30.0, "label": "C"},
+		{"t": 60.0, "label": "D"}]) == "A@0, C@30, D@60",
 		"the first is never dropped: what begins too soon after it goes")
-	_ok(chaptered.call([{"t": 3.0, "label": "A"}, {"t": 40.0, "label": "B"}]) == "A@0, B@40", "the first chapter starts at 0")
-	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 50.0, "label": "B"}, {"t": 95.0, "label": "C"}], 100.0) == "A@0, B@50",
+	_ok(chaptered.call([{"t": 3.0, "label": "A"}, {"t": 40.0, "label": "B"}, {"t": 80.0, "label": "C"}])
+		== "A@0, B@40, C@80", "the first chapter starts at 0")
+	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 30.0, "label": "B"}, {"t": 50.0, "label": "C"},
+		{"t": 95.0, "label": "D"}], 100.0) == "A@0, B@30, C@50",
 		"a last chapter under ten seconds from the end goes")
-	_ok(chaptered.call([{"t": 40.0, "label": "B"}, {"t": 0.0, "label": "A\nsplit"}, {"t": 20.0, "label": " "}])
-		== "A split@0, B@40",
+	_ok(chaptered.call([{"t": 40.0, "label": "B"}, {"t": 0.0, "label": "A\nsplit"}, {"t": 20.0, "label": " "},
+		{"t": 60.0, "label": "C"}]) == "A split@0, B@40, C@60",
 		"in time order, a label one line, an empty one dropped")
+	_ok(chaptered.call([{"t": 0.0, "label": "Intro"}]) == "" and chaptered.call([{"t": 0.0, "label": "A"},
+		{"t": 50.0, "label": "B"}, {"t": 95.0, "label": "C"}], 100.0) == "", "fewer than three left are none")
+	var whole := ["0:00 Intro", "0:40 The Tower", "1:30 The Star", "2:50 The Moon", "3:20 The close"]
+	_ok(Array(YouTube.lines_within(whole, 175.0)) == whole.slice(0, 3) and YouTube.lines_within(whole, 60.0).is_empty()
+		and Array(YouTube.lines_within(whole, 260.0)) == whole,
+		"a show's opening lists what begins in it alone (control: the whole show, all of them)")
+	_ok(YouTube.chapters_of("Hello\n\n0:00 Intro").is_empty()
+		and YouTube.chapters_of("Hello\n\n" + "\n".join(PackedStringArray(whole))) == "\n".join(PackedStringArray(whole)),
+		"a video's lone intro is no chapters to keep (control: five are)")
 	_ok(YouTube.clean("a <b> c\u0007\r\n\td") == "a ‹b› c\n\td",
 		"< and > are made safe; control characters but breaks and tabs go")
 	_ok(YouTube.title_line("  Why <you> keep\nwaking   up  ") == "Why ‹you› keep waking up", "a title is one clean line")
@@ -619,6 +631,13 @@ func _episode_notes() -> bool:
 	_ok(md.begins_with("# Why You Keep Waking Up At 4AM\n\nHello.\n\nChapters\n0:00 Intro\n"),
 		"upload.md: title, description, chapters")
 	_ok(md.contains("\nTags: Truthful Tarot, satire\n"), "its tags are the show's, as they go up")
+	_ok(md.contains("\nChapters\n0:00 Intro\n"), "its chapters under their heading")
+	var mute := ProjectSettings.globalize_path(ROOT + "_files/take_mute.wav")
+	side = FileAccess.open(mute.get_basename() + ".json", FileAccess.WRITE)
+	side.store_string(JSON.stringify({"words": []}))
+	side.close()
+	_ok(YouTube.write_notes(ep, mute) == "" and not ep.read_text("upload").contains("Chapters")
+		and not ep.read_text("upload").contains("0:00"), "a take with no words lists no chapters and no heading for them")
 	_ok(YouTube.write_notes(ep, ProjectSettings.globalize_path(ROOT + "_files/no_take.wav")) != "", "no take's sidecar, no notes")
 	_ok(YouTube.uploads_in(ep.file_of("youtube")).is_empty(), "an episode never uploaded has no uploads")
 	YouTube.record_upload(ep.file_of("youtube"), {"id": "v1", "url": "https://youtu.be/v1"})

@@ -13,6 +13,9 @@ class_name GhostSides
 ## render has one a frame, the live viewer a few a second), eased up over [constant RISE_S] and let go over [constant DECAY_S].
 ## Its strength is 1 - e^-push, so a little shows a little and much never fills the side. A still show has none.
 ##
+## IT GOES DOWN WITH THE PICTURE: [member light] is how lit the picture is ([member Director.picture_light]), told by whoever has the
+## show, and the ghost is as dark at the show's ends.
+##
 ## A view is put on the card in the next frame's [method _process], never as it is taken: a render takes it from [PictureReader]
 ## between two of the card's frames, where what is sent to the card is lost.
 ##
@@ -32,6 +35,13 @@ const RISE_S := 0.5
 const DECAY_S := 2.5
 ## Every so many bytes of a view are compared.
 const STRIDE := 13
+
+## How quickly it follows [member light], a second: quicker than any fade, slow enough to smooth what is told a few times a second.
+const LIT_RATE := 4.0
+
+## How lit the picture beside it is, 0 (black) to 1.
+var light := 1.0
+var _lit := 0.0
 
 var _texture: ImageTexture = null
 var _shown := 0.0
@@ -113,14 +123,17 @@ func _process(delta: float) -> void:
 	_since += delta
 	_clock += delta
 	_put()
+	_lit = move_toward(_lit, light, delta * LIT_RATE)
 	var to := 1.0 if _since < GONE_S else 0.0
 	_shown = move_toward(_shown, to, delta / FADE_S)
 	if _since >= GONE_S:
 		_push = 0.0
 	_moved += (_push - _moved) * (1.0 - exp(-delta / (RISE_S if _push > _moved else DECAY_S)))
 	var now := strength
-	visible = _shown > 0.0 and now > 0.002
+	# (squared, as a picture under its black goes down)
+	var shown := _shown * _lit * _lit
+	visible = shown > 0.0 and now > 0.002
 	if visible:
-		(material as ShaderMaterial).set_shader_parameter(&"shown", _shown)
+		(material as ShaderMaterial).set_shader_parameter(&"shown", shown)
 		(material as ShaderMaterial).set_shader_parameter(&"strength", now)
 		(material as ShaderMaterial).set_shader_parameter(&"clock", fmod(_clock, 2000.0))
