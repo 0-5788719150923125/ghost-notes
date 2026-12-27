@@ -191,14 +191,20 @@ jobs:
       - name: Install ffmpeg, a display and a Vulkan with no card
         timeout-minutes: 10
         run: scripts/apt_install.sh ffmpeg xvfb mesa-vulkan-drivers
-      # The shaders compiled for the processor: about half a minute of a share's first frame.
+      # The shaders compiled for the processor: about half a minute of a share's first frame. They are that
+      # processor's own machine code, and runners differ: another's may end a film with 132 (an illegal
+      # instruction), so they are kept by the processor's name and what it can do.
+      - name: Name the processor
+        run: |
+          grep -m1 '^model name' /proc/cpuinfo
+          echo "CPU=$(grep -m2 -E '^(model name|flags)' /proc/cpuinfo | sha256sum | cut -c1-12)" >> "$GITHUB_ENV"
       - uses: actions/cache@v6
         with:
           path: dist/mesa
-          key: mesa-${{ env.RUNNER_IMAGE }}-${{ matrix.part }}-${{ github.run_id }}
+          key: mesa-${{ env.RUNNER_IMAGE }}-cpu-${{ env.CPU }}-${{ matrix.part }}-${{ github.run_id }}
           restore-keys: |
-            mesa-${{ env.RUNNER_IMAGE }}-${{ matrix.part }}-
-            mesa-${{ env.RUNNER_IMAGE }}-
+            mesa-${{ env.RUNNER_IMAGE }}-cpu-${{ env.CPU }}-${{ matrix.part }}-
+            mesa-${{ env.RUNNER_IMAGE }}-cpu-${{ env.CPU }}-
       - name: Write the world
         run: python3 scripts/film_world.py write --seed ${{ github.run_number }} --dir dist/world
       - name: Film its share

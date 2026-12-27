@@ -66,7 +66,8 @@
 # for and did not find, the keys of ghost.cfg its Settings read), with Godot's version, the test's run
 # line and this script's own hash. A run checks every record first and leaves out each test whose
 # record still holds; a failure deletes its record. `--full` runs them anyway (and records again);
-# without strace on the machine every test runs, as on CI, whose runs start with no records. strace is
+# without strace on the machine every test runs, and so on CI ($CI), which keeps no records and traces nothing. A
+# test whose strace died under it (a process killed as it was traced) is run once more without. strace is
 # OUTSIDE the timeout: with `-o` it holds fatal signals, so a timeout signalling it would never end the
 # test. `test_cache` is the cache's own control (`test_cache.py --selftest`).
 
@@ -339,7 +340,7 @@ fi
 CACHE=dist/test_cache
 read -ra STRACE <<<"$(python3 scripts/test_cache.py strace)"
 tracing=0
-command -v strace >/dev/null 2>&1 && tracing=1
+[ -z "${CI:-}" ] && command -v strace >/dev/null 2>&1 && tracing=1
 declare -A why_runs=()
 cached=()
 mkdir -p "$OUT"
@@ -372,7 +373,7 @@ if [ "$list" -eq 1 ]; then
 		printf '    %-28s %-46s %-10s %s\n' "$g" "$(how "$g")" "${took[$g]:+last ${took[$g]}s}" "$w"
 	done
 	[ "$gpu" -eq 0 ] && [ -z "$only" ] && printf '    (%d GPU tests need --gpu)\n' "${#GPU[@]}"
-	[ "$tracing" -eq 0 ] && printf '    (no strace here: nothing is cached, every test runs)\n'
+	[ "$tracing" -eq 0 ] && printf '    (nothing is traced here: nothing is cached, every test runs)\n'
 	exit 0
 fi
 
@@ -455,7 +456,7 @@ say "${#tests[@]} test(s)$([ "$gpu" -eq 1 ] && echo ', GPU included')"
 if [ "${#cached[@]}" -gt 0 ]; then
 	say "${#cached[@]} more cached: nothing they read has changed since they passed (--full runs them)"
 elif [ "$tracing" -eq 0 ]; then
-	say "no strace here: nothing is cached, every test runs"
+	say "nothing is traced here: nothing is cached, every test runs"
 fi
 failed=()
 dirty=()
@@ -478,9 +479,20 @@ run_one() {
 	t0=$(date +%s)
 	run_test "$g" "$OUT/$g.log"
 	rc=$?
+	# strace gone is no verdict of the test's: it runs again untraced, and keeps no record
+	local traced=$tracing
+	if [ "$tracing" -eq 1 ] && [ "$rc" -ne 0 ] && grep -q '^strace: ptrace(' "$OUT/$g.log" && ! said_pass "$g" "$OUT/$g.log"; then
+		tr=()
+		traced=0
+		run_test "$g" "$OUT/$g.log"
+		rc=$?
+		echo "its strace died: run again without, and not kept" >"$OUT/.nokeep.$g"
+	fi
 	dt=$(( $(date +%s) - t0 ))
 	if [ "$tracing" -eq 1 ]; then
-		if [ "$rc" -eq 0 ] || said_pass "$g" "$OUT/$g.log"; then
+		if [ "$traced" -eq 0 ]; then
+			:
+		elif [ "$rc" -eq 0 ] || said_pass "$g" "$OUT/$g.log"; then
 			python3 scripts/test_cache.py record --dir "$CACHE" --meta "$META" --test "$g" --trace "$tdir" \
 				--start "$start" --settings-reads "$tdir/settings" --cfg-start "$tdir/ghost.cfg.start" \
 				--out "$CACHE/.$g.new" >"$OUT/.nokeep.$g" 2>&1

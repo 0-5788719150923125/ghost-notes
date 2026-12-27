@@ -608,6 +608,7 @@ func _live() -> bool:
 		"an episode that wrote its own tags goes up with them, not the note's line (%s)"
 			% [_fake.videos["live-1"]["snippet"]["tags"]])
 	card.call("keep_tags", ROOT + "_files/ep1", PackedStringArray(["edited"]))
+	card.call("refresh")  # (as the panel that edits them does)
 	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "_files/ep1/youtube_tags.json"))
 	_ok(kept is Dictionary and (kept as Dictionary)["tags"] == ["edited"] and (kept as Dictionary)["from"] == "words-hash",
 		"tags edited by hand are kept as the episode's own, what they were written from kept (%s)" % [kept])
