@@ -33,6 +33,7 @@ func _run() -> void:
 	panel.pin_title_row(self)
 	var words := Controls.words("Words on a card.")
 	panel.add_card("one", "One", &"paper").add_child(words)
+	await App.probed(main)
 	(ch.assistant as Assistant)._set_expanded(true)
 	(ch.assistant as Assistant)._work.card("writer").open = true
 	await _shown(panel, words, _name(ch))
@@ -43,7 +44,7 @@ func _run() -> void:
 	var show := main._frame_rect() as Rect2
 	_ok((right["the cards"] as Rect2).position.x < 40.0 and (right["the row"] as Rect2).end.x > wide - 40.0,
 		"for the right hand the cards are at the left and the row at the right")
-	_ok(_outer(words, false) and _outer(_name(ch), true), "words lie from the outer edges")
+	_ok(_outer(words, false) and _outer(_name(ch), true), "words lie from the outer edges (%s; %s)" % [_lies(words), _lies(_name(ch))])
 
 	Settings.write(Accessibility.SECTION, Accessibility.HAND, "left")
 	await _shown(panel, words, _name(ch))
@@ -52,15 +53,11 @@ func _run() -> void:
 		var want := Accessibility.turned(right[k], wide)
 		_ok(_near(left[k], want), "%s in the mirror (%s)" % [k, left[k]])
 	_ok(_near(main._frame_rect(), Accessibility.turned(show, wide)), "the show beside the cards (%s)" % main._frame_rect())
-	# (the Agents panel is not counted: its opened entry loads its past jobs on a clock of its own; the Setup's rows come from
-	# its probe of the machine, so it is counted once that is in)
-	var t0 := Time.get_ticks_msec()
-	while ch.environment._rows.is_empty() and Time.get_ticks_msec() - t0 < 30000:
-		await get_tree().process_frame
+	# (the Agents panel is not counted: its opened entry loads its past jobs on a clock of its own)
 	var counted := parts.keys().filter(func(k: String) -> bool: return k != "the Agents")
 	var after := await _still(counted.map(func(k: String) -> Node: return parts[k]))
 	var each := counted.map(func(k: String) -> String: return "%s %d" % [k, _nodes_in(parts[k])])
-	_ok(_outer(words, true) and _outer(_name(ch), false), "words lie from the outer edges there too")
+	_ok(_outer(words, true) and _outer(_name(ch), false), "words lie from the outer edges there too (%s; %s)" % [_lies(words), _lies(_name(ch))])
 	panel.custom_minimum_size.x += 90.0
 	panel._fit()
 	await _settle()
@@ -90,7 +87,7 @@ func _run() -> void:
 	var late := Controls.words("Made after.")
 	words.add_sibling(late)
 	await _settle()
-	_ok(_outer(words, true) and _outer(late, true) and _outer(_name(ch), true), "words start at the right everywhere")
+	_ok(_outer(words, true) and _outer(late, true) and _outer(_name(ch), true), "words start at the right everywhere (%s; %s; %s)" % [_lies(words), _lies(late), _lies(_name(ch))])
 	Settings.write(Accessibility.SECTION, Accessibility.READING, "right")
 	await _settle()
 	_ok(_outer(words, false) and _outer(late, false) and words.text_direction == Control.TEXT_DIRECTION_AUTO,
@@ -112,6 +109,11 @@ func _outer(l: Label, right: bool) -> bool:
 		from = minf(from, b.position.x)
 		to = maxf(to, b.end.x)
 	return l.size.x - to < 3.0 and from > 3.0 if right else from < 3.0 and l.size.x - to > 3.0
+
+
+## How [param l] lies, for a line of this test: its words, its width, where its first letter is and whether it shows.
+func _lies(l: Label) -> String:
+	return "\"%s\" %.0f wide, first letter %s, %s" % [l.text, l.size.x, l.get_character_bounds(0), "seen" if l.is_visible_in_tree() else "hidden"]
 
 
 func _where(parts: Dictionary) -> Dictionary:

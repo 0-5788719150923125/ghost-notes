@@ -41,9 +41,7 @@ func _run() -> void:
 		await get_tree().process_frame
 	var chrome: Chrome = main._chrome
 	var env: DepsPanel = chrome.environment
-	var t0 := Time.get_ticks_msec()
-	while env._rows.is_empty() and Time.get_ticks_msec() - t0 < 30000:
-		await get_tree().process_frame
+	await App.probed(main)
 	_assistant = chrome.assistant
 	_line = (chrome.assistant as Assistant)._backend_row
 	(chrome.assistant as Assistant)._set_expanded(true)

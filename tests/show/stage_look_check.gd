@@ -60,6 +60,7 @@ func _run() -> void:
 			"status": "orphaned", "session_id": "", "response": "", "cost_usd": 0.0, "pid": -1, "out_path": "",
 			"err_path": "", "error_text": "", "expanded": false, "pending_prompt": "", "backend": "", "usage": "",
 		})
+	await App.probed(main)
 	assistant._set_expanded(true)
 	for _i in 6:
 		await get_tree().process_frame
