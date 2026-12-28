@@ -100,6 +100,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`resized.gd`](../src/core/resized.gd) **Resized** - a formula (`Formula`) written again for lengths in another unit
 - [`roll.gd`](../src/core/roll.gd) **Roll** - a thing's properties as a person tunes them
 - [`rules.gd`](../src/core/rules.gd) **Rules** - what the agents are told, kept as text a person reads
+- [`safe_ranges.gd`](../src/core/safe_ranges.gd) **SafeRanges** - what a drawn world may be and still hold together
 - [`schema.gd`](../src/core/schema.gd) **Schema** - what a value may be, written as rows, and what is wrong with one
 - [`shaped_by.gd`](../src/core/shaped_by.gd) **ShapedBy** - the numbers in the code that shape what a card's thing looks or sounds like, as a person is shown them
 - [`talked_over.gd`](../src/core/talked_over.gd) **TalkedOver** - a conversation about a text
@@ -326,6 +327,7 @@ Geometry a live part builds from: a seeded noise field (`Field`), the helpers sh
 - [`massing.gd`](../src/geometry/massing.gd) **Massing** - how a building is put together out of blocks, so a street of one house is not one house many times
 - [`outlines.gd`](../src/geometry/outlines.gd) **Outlines** - the shapes a flat thing is cut or ruled in (`SHAPES`, each with its words
 - [`picture_fit.gd`](../src/geometry/picture_fit.gd) **PictureFit** - a picture fitted to a place
+- [`quarters.gd`](../src/geometry/quarters.gd) **Quarters** - several layouts side by side in one place, each on ground of its own
 - [`ranges.gd`](../src/geometry/ranges.gd) **Ranges** - the mountains along both edges of a strip of land (`Landform` `rims`)
 - [`reach.gd`](../src/geometry/reach.gd) **Reach** - a chain of hinges and slides solved for where its tip should be
 - [`ribbon.gd`](../src/geometry/ribbon.gd) **Ribbon** - a long band of ground laid through space

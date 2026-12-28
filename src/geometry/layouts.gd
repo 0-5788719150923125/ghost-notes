@@ -155,7 +155,9 @@ const FINEST := 300.0
 const NOT_TILED := Vector2i(-1, -1)
 const TILED := ["scatter", "fields", "along", "crossing"]
 ## The layouts worked round the middle, then moved whole to their `at`.
-const MOVED := ["grid", "blocks", "scatter", "spiral", "rings"]
+const MOVED := ["grid", "blocks", "scatter", "spiral", "rings", "quarters"]
+## The layouts whose streets run straight, and are worn into the ground where its paint asks (`streets`).
+const STRAIGHT := ["blocks", "quarters"]
 
 ## A region a layout fills, or a hole in it.
 const REGION := {"type": "record", "fields": {
@@ -204,6 +206,8 @@ const REGISTRY := {
 				"blurb": "How wide an avenue is (m; 0: twice a street)."},
 			"shape": {"type": "choice", "options": ["rect", "disc"], "default": "rect",
 				"blurb": "Whether the city fills a rectangle or the disc inside it."},
+			"squares": {"type": "number", "min": 0.0, "max": 3.0, "default": 1.0,
+				"blurb": "How large the open ground is where its streets meet, beside what their widths ask (0: they cross as they lie)."},
 			"turn": {"type": "angle", "default": 0.0, "blurb": "How far the whole grid is turned (degrees)."}},
 		"names": {"edge": "How far the lot's middle is from the nearest street or avenue (m).",
 			"block": "The block's own number, 0 to 1: every lot of one block has the same.",
@@ -353,6 +357,7 @@ const REGISTRY := {
 			"edge": "How far the point is from the nearer road (m)."}},
 	"form": RoundForm.LAYOUT,
 	"flowing": Flowing.LAYOUT,
+	"quarters": Quarters.LAYOUT,
 	"spans": Spans.LAYOUT,
 	"shelves": {"label": "Shelves of a crater",
 		"blurb": "Places along the shelves of a crater's walls (the land's `torn`), each facing the crater's middle: houses with their backs to the rock, a rail or lamps along the edge. Each shelf has a lane along its edge that `along` follows.",
@@ -493,6 +498,16 @@ static func _shapes() -> Dictionary:
 		f["use"] = {"type": "key", "required": true, "blurb": "Which layout."}
 		f["holes"] = {"type": "list", "of": REGION, "default": [], "blurb": "Where no point stands."}
 		shapes[k] = {"type": "record", "fields": f}
+	# (a quarter is laid by any of these, checked as it would be alone)
+	var laid := {}
+	for k: String in Quarters.LAID:
+		laid[k] = shapes[k]
+	var quarter := Quarters.QUARTER.duplicate()
+	quarter["lay"] = {"type": "one_of", "by": "use", "required": true, "shapes": laid}
+	var fields: Dictionary = (shapes["quarters"] as Dictionary)["fields"]
+	var of := (fields["quarters"] as Dictionary).duplicate()
+	of["of"] = {"type": "record", "fields": quarter}
+	fields["quarters"] = of
 	return {"type": "one_of", "by": "use", "shapes": shapes}
 
 
@@ -537,6 +552,8 @@ static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array 
 			_rings(spec, seed, out)
 		"flowing":
 			Flowing.lay(spec, seed, out)
+		"quarters":
+			Quarters.lay(spec, seed, out)
 		"along":
 			var pts := PackedVector2Array()
 			for p: Variant in spec.get("points", []):

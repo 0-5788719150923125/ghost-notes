@@ -1,0 +1,16 @@
+{"label": "Things nobody expected", "blurb": "Some thing from somewhere else, set down among the rest at a size it never was.",
+	"draws": {
+		"stray": {
+			"one_of": [["vase", 1], ["neon_ring", 2], ["cheese_wheel", 1], ["salt_crystal", 1], ["server_rack", 1],
+				["solar_panel", 1], ["dark_castle", 1], ["headstone", 1], ["crystal_bank", 1], ["glass_tank", 1],
+				["steam_engine", 1], ["cloth_parasol", 1]]},
+		"stray_h": {"roll": [7, 20]}},
+	"gives": {
+		"distributions": [
+			{"key": "strays", "label": "Things from somewhere else",
+				"members": [{"thing": {"drawn": "stray"}}],
+				"layout": {"use": "scatter",
+					"size": [{"formula": "open * 2.6"}, {"formula": "open * 2.6"}],
+					"spacing": {"roll": [34, 60]}, "shape": "disc"},
+				"law": {"keep": "step(r1, 0.5) * step(4, clear) * step(3, lane) * step(wet, -0.8) * step(slope, 0.7)",
+					"h": "{stray_h} * lerp(0.6, 1.4, r2)", "turn": "r4 * 360", "lit": "1 + {night} * 2"}, "most": 26}]}}

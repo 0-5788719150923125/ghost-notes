@@ -1,0 +1,3 @@
+{"label": "A clear day", "blurb": "High sun, a few clouds.",
+	"draws": {"night": 0},
+	"gives": {"seen": {"sky": "sky_clear_day", "air": {"one_of": [["air_clear", 3], ["air_valley", 1], ["air_clouds", 1]]}}}}

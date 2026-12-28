@@ -1,0 +1,92 @@
+{"label": "A tower", "blurb": "One tower over the roofs.",
+	"draws": {"mark_least": {"safe": "buildings.mark_h"},
+		"mark_by": {"roll": [1.15, 1.6]},
+		"mark_h": {"formula": "min(max(mark_least, top * mark_by), 120)"},
+		"tower": {"one_of": [["spired_tower", 2], ["clock_tower", 2], ["watch_tower", 2], ["arcaded_tower", 2]]},
+		"slim": {"roll": [0.2, 0.3]}},
+	"gives": {
+		"distributions": [
+			{"key": "mark", "label": "The tower",
+				"members": [{"thing": {"drawn": "tower"}}],
+				"layout": {"use": "one", "at": [0, 0]},
+				"law": {"h": "{mark_h} * 1", "w": "{mark_h} * {slim}", "d": "{mark_h} * {slim}", "turn": "{tilt} * 1"},
+				"colors": {"wall": "mark_wall", "trim": "mark_trim", "roof": "mark_roof"}, "level": 0.2}],
+		"colors": {
+			"sets": {
+				"mark_wall": {
+					"one_of": [
+						[
+							{"blurb": "honeyed stone and limewash",
+								"colors": {"shifted": ["#d8c49a", "#e2d3b0", "#f3e6cc", "#cbb48a"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "painted boards",
+								"colors": {"shifted": ["#9c3b2c", "#b8863c", "#e4ddcb", "#7d4a35", "#5f7680"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "sun-bleached plaster",
+								"colors": {"shifted": ["#f6f2e8", "#efe6d4", "#f2d9b8", "#f4e9dc"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "red and brown brick",
+								"colors": {"shifted": ["#8c4a38", "#a05a42", "#7a4032", "#b58a6c"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "white stone",
+								"colors": {"shifted": ["#eceae4", "#dcdad2", "#f4f1ea"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1]]},
+				"mark_roof": {
+					"one_of": [
+						[
+							{"blurb": "thatch",
+								"colors": {"shifted": ["#c9a868", "#b79a5e", "#9c8350"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "clay tile",
+								"colors": {"shifted": ["#b5553a", "#c4694a", "#a04a34"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "slate",
+								"colors": {"shifted": ["#5a626c", "#6b727a", "#4b525b"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "green copper",
+								"colors": {"shifted": ["#6fa08c", "#5c8f7e", "#88b09c"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "tarred shingle",
+								"colors": {"shifted": ["#4a4038", "#5c5046", "#3c3632"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "washes of every color",
+								"colors": {"shifted": ["#b5553a", "#4f7a8c", "#8a8f4a", "#6a4a6a"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1]]},
+				"mark_trim": {"blurb": "painted wood",
+					"colors": {"shifted": ["#f2ece0", "#5b6e5a", "#7a4b3a", "#3f5a6e"], "by": {"safe": "buildings.color_shift"}},
+					"vary": {"roll": [0.03, 0.08]},
+					"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}}}},
+	"stands": {"mark": 1}}

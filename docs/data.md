@@ -64,6 +64,8 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`routines`](#routines) | `data/routines` | authored | [src/world/routines.gd](../src/world/routines.gd) |
 | [`small_agents`](#small_agents) | `data/small_agents` | authored | [src/world/small_agent.gd](../src/world/small_agent.gd) |
 | [`worlds`](#worlds) | `data/worlds` | authored | [src/world/seeded_world.gd](../src/world/seeded_world.gd) |
+| [`world_parts`](#world_parts) | `data/world_parts` | authored | [src/world/seeded_world.gd](../src/world/seeded_world.gd) |
+| [`safe`](#safe) | `data/safe` | authored | [src/core/safe_ranges.gd](../src/core/safe_ranges.gd) |
 
 ## formats
 
@@ -2525,9 +2527,38 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `format` | ref of formats |  | The format it is shown in. |
 | `step` | key |  | The step of an episode its file is, by its pipeline's key. |
 | `brings` | list of data |  | The things that stand in it, each a value: a map with its `prop` (a name of data/props/) and what is written of it there. |
+| `parts` | list of data |  | What it is made of beside itself, in order: each a value that draws the name of a file of data/world_parts/, or nothing. |
+| `same_as` | list of whole |  | The versions of it before this one that drew the same places: their codes are still read. |
 | `stands` | map of whole |  | How many of a row's copies must have found room, the least, by the row's key: a village with no houses is none. |
 | `draws` | map of data | yes | What is drawn first, by name, in order: each a value ([Draws]) that may read those before it. |
 | `holds` | list of record |  | What must be so between them. |
 | `holds[].what` | text | yes | What must be so, in a sentence a person reads. |
 | `holds[].formula` | text | yes | Over the names drawn: 0 or more where it is so. |
 | `gives` | map of data | yes | The place's file, its values over those names; `title`, `says` (what it is, in a sentence) and `environment` are the show's. |
+
+## world_parts
+
+`data/world_parts`, authored; its schema is [src/world/seeded_world.gd](../src/world/seeded_world.gd)'s `PIECE`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is. |
+| `blurb` | text | yes | What it brings to a world, in a sentence a person reads. |
+| `draws` | map of data |  | What it draws, by name, in order, over the names drawn before it: a name drawn already stands. |
+| `holds` | list of record |  | What must be so of it. |
+| `holds[].what` | text | yes | What must be so, in a sentence a person reads. |
+| `holds[].formula` | text | yes | Over the names drawn: 0 or more where it is so. |
+| `stands` | map of whole |  | How many of a row's copies must have found room, the least, by the row's key. |
+| `gives` | map of data |  | Its share of the world's file. |
+
+## safe
+
+`data/safe`, authored; its schema is [src/core/safe_ranges.gd](../src/core/safe_ranges.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What these are the ranges of. |
+| `blurb` | text | yes | What they keep a world from, in a sentence. |
+| `ranges` | map of record | yes | Each range, by its name. |
+| `ranges.*.value` | data | yes | What may be drawn: a value as Draws has them, mostly a roll. |
+| `ranges.*.why` | text | yes | What goes wrong outside it, in a sentence. |

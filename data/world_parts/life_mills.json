@@ -1,0 +1,23 @@
+{"label": "Windmills", "blurb": "Mills out past the last houses, their sails turning.",
+	"draws": {"mill_a": {"roll": [0, 360]}, "mill_h": {"roll": [18, 28]}},
+	"gives": {
+		"distributions": [
+			{"key": "mills", "label": "Windmills",
+				"members": [{"thing": "tower_mill"}],
+				"layout": {"use": "scatter",
+					"at": [{"formula": "cos(rad(mill_a)) * (open + 46)"}, {"formula": "sin(rad(mill_a)) * (open + 46)"}],
+					"size": [74, 74], "spacing": 32},
+				"law": {"keep": "step(i, 2.5) * step(8, clear) * step(wet, -1) * step(slope, 0.6)",
+					"h": "{mill_h} * lerp(0.9, 1.1, r2)", "turn": "{mill_a} - face"},
+				"colors": {"wall": "mill_wall"}, "level": 0.12},
+			{"key": "sails", "label": "Their sails",
+				"members": [{"thing": "mill_sails"}],
+				"layout": {"use": "on", "of": "mills", "where": "middle"},
+				"law": {"by": "on_h / 27", "dx": "-2.8 * by", "dz": "6.4 * by", "h": "25.4 * by", "lift": "10.4 * by"}}],
+		"routines": [{"use": "mill_sails", "of": "sails", "with": {"rate": {"roll": [3, 8]}}}],
+		"colors": {
+			"sets": {
+				"mill_wall": {"blurb": "limewash",
+					"colors": {"shifted": ["#e8e0cc", "#d8c49a"], "by": {"safe": "buildings.color_shift"}},
+					"vary": {"roll": [0.03, 0.08]},
+					"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}}}}}

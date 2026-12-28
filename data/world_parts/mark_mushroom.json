@@ -1,0 +1,19 @@
+{"label": "A great mushroom", "blurb": "One mushroom as tall as a tower.",
+	"draws": {"mark_least": {"safe": "buildings.mark_h"},
+		"mark_by": {"roll": [1.15, 1.6]},
+		"mark_h": {"formula": "min(max(mark_least, top * mark_by), 120)"},
+		"crown": {"roll": [0.7, 1.2]}},
+	"gives": {
+		"distributions": [
+			{"key": "mark", "label": "A great mushroom",
+				"members": [{"thing": {"one_of": [["broad_mushroom", 3], ["bell_mushroom", 2]]}}],
+				"layout": {"use": "one", "at": [0, 0]},
+				"law": {"h": "{mark_h} * 1", "w": "{mark_h} * {crown}", "d": "w"},
+				"colors": {"cap": "mark_cap", "stem": "mark_stem", "gills": "mark_stem"}, "level": 0.2}],
+		"colors": {
+			"sets": {
+				"mark_cap": {"blurb": "its cap",
+					"colors": [{"hex": {"hsv": [{"roll": [0, 1]}, {"roll": [0.45, 0.8]}, {"roll": [0.55, 0.85]}]}}]},
+				"mark_stem": {"blurb": "its stem",
+					"colors": [{"hex": {"hsv": [{"roll": [0.08, 0.16]}, {"roll": [0.08, 0.22]}, {"roll": [0.78, 0.92]}]}}]}}}},
+	"stands": {"mark": 1}}

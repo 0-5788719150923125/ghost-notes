@@ -1,0 +1,23 @@
+{"label": "Straight down", "blurb": "Looking down on its pattern, turning slowly.",
+	"draws": {"way_s": {"one_of": [[1, 1], [-1, 1]]},
+		"eye_r": {"formula": "max(reach, top * 1.5)"},
+		"o_far": {"roll": [1.5, 1.9]}},
+	"gives": {
+		"world": {
+			"passes": {"only": true,
+				"ways": [
+					{"key": "down",
+						"path": [
+							[{"formula": "cos(rad(a0)) * eye_r * 0.5"},
+								{"formula": "floor + eye_r * o_far"},
+								{"formula": "sin(rad(a0)) * eye_r * 0.5"}],
+							[{"formula": "cos(rad(a0 + way_s * 50)) * eye_r * 0.42"},
+								{"formula": "floor + eye_r * (o_far - 0.2)"},
+								{"formula": "sin(rad(a0 + way_s * 50)) * eye_r * 0.42"}],
+							[{"formula": "cos(rad(a0 + way_s * 100)) * eye_r * 0.6"},
+								{"formula": "floor + eye_r * (o_far - 0.45)"},
+								{"formula": "sin(rad(a0 + way_s * 100)) * eye_r * 0.6"}]],
+						"look": [0, {"drawn": "floor"}, 0],
+						"lens": {"safe": "cameras.lens"},
+						"transition": {"one_of": [["fly", 4], ["dissolve", 1]]}, "from": 0,
+						"glide": {"roll": [2.4, 4.2]}}]}}}}

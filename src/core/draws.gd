@@ -23,6 +23,8 @@ class_name Draws
 ## - `{"many": [least, most], "of": value}`: a list of that many, each drawn anew.
 ## - `{"word": [least, most]}`: a made-up word of that many syllables ([method word]); `{"words": [value, ...]}` texts drawn in
 ##   order and set a space apart, one drawn as nothing left out.
+## - `{"safe": "streets.width"}`: what is written for that name in `data/safe/` ([SafeRanges]), the range known to come out well;
+##   of a roll, with `"part": [0.6, 1]`, that part of it alone.
 ##
 ## A file's words are checked whole, never as they are drawn: [method why_not].
 ##
@@ -43,7 +45,7 @@ const FORMS := {"roll": [["roll"], ["whole"]], "formula": [["formula"], []], "on
 	"drawn": [["drawn"], []], "by": [["by", "of"], []], "hsv": [["hsv"], []], "rgb": [["rgb"], []], "kelvin": [["kelvin"], []],
 	"hex": [["hex"], []], "pick": [["pick"], []], "mix": [["mix"], []],
 	"shifted": [["shifted", "by"], []], "many": [["many", "of"], []], "word": [["word"], []],
-		"words": [["words"], []]}
+		"words": [["words"], []], "safe": [["safe"], ["part"]]}
 
 static var _formulas := {}          # a formula's text -> its steps, compiled once
 static var _formulas_lock := Mutex.new()
@@ -130,6 +132,8 @@ static func drawn(v: Variant, r: RandomNumberGenerator, names := {}) -> Variant:
 			for i in r.randi_range(int(d["many"][0]), int(d["many"][1])):
 				out_of.append(drawn(d["of"], r, names))
 			return out_of
+		"safe":
+			return drawn(SafeRanges.value(String(d["safe"]), d.get("part")), r, names)
 		"word":
 			return word(r, int(d["word"][0]), int(d["word"][1]))
 		"words":
@@ -174,6 +178,8 @@ static func said(v: Variant) -> String:
 				var weighed := o is Array and (o as Array).size() == 2
 				out.append("%s (%s)" % [said((o as Array)[0]), Used.plain((o as Array)[1])] if weighed else said(o))
 			return ", ".join(out)
+		if form_of(d) == "safe":
+			return said(SafeRanges.value(String(d["safe"]), d.get("part")))
 		if d.has("formula"):
 			return str(d["formula"])
 		return JSON.stringify(d)
@@ -229,6 +235,12 @@ static func why_not(v: Variant, names: PackedStringArray, at := "") -> String:
 		"many":
 			return why_not(d["of"], names, at + ".of") if _is_span(d["many"]) \
 				else "%s: how many is two numbers, [least, most]" % at
+		"safe":
+			if SafeRanges.row(String(d["safe"])).is_empty():
+				return "%s: no range of data/safe/ is called \"%s\"" % [at, d["safe"]]
+			if d.has("part") and not (_is_span(d["part"]) and float(d["part"][0]) >= 0.0 and float(d["part"][1]) <= 1.0):
+				return "%s: a part of a range is two numbers, each 0 to 1" % at
+			return why_not(SafeRanges.value(String(d["safe"]), d.get("part")), names, at)
 		"word":
 			return "" if _is_span(d["word"]) else "%s: a word is two numbers, its least and most syllables" % at
 		"words":

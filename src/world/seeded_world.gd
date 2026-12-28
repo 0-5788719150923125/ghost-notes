@@ -11,6 +11,13 @@ class_name SeededWorld
 ## it as [Draws] has them, over those names. Which `format` it is shown in and which `step` of an episode its file is are its own to
 ## say; and it `brings` props that ship, each put in the file whole ([method ThingLibrary.put_on]), as a person's "+ Add" does.
 ##
+## A KIND MAY BE MADE OF PARTS, so what differs is which pieces came together and not only their numbers: each of its `parts` draws
+## one file of `data/world_parts/` ([constant PIECE]) - the plan of its streets, what is built, its country, its light, what lives
+## there, how it is seen - and any of one goes with any of another. A part has draws, laws and a share of the file like a kind's,
+## laid over what is there ([method joined]): A ROW TWO PARTS WRITE UNDER ONE KEY IS ONE ROW, the streets' plan giving where its
+## things go and the buildings what they are. A name drawn already stands, so a kind sets what its parts would else draw. What
+## is known to hold up is a range of `data/safe/` by name ([SafeRanges]), and a part draws from those.
+##
 ## IN `gives`, beside [Draws]' forms: a map with `when` (a formula over the names) is left out unless it comes to more than 0; a
 ## row's `law` is a map, a term's name to its formula, worked in the order written, `{name}` in it the number drawn; and `warps`
 ## are handed on as they stand, a variant's own rolls being the place's to draw.
@@ -29,7 +36,7 @@ class_name SeededWorld
 ## What a kind is where it says nothing: a place, shown as a city is. Said in a kind's version only where it is otherwise.
 const FORMAT := "city"
 const STEP := "distribution"
-const PLACE := {"format": FORMAT, "step": STEP, "brings": []}
+const PLACE := {"format": FORMAT, "step": STEP, "brings": [], "parts": []}
 ## What must be so of what was drawn.
 const LAW := {"type": "record", "fields": {
 	"what": {"type": "text", "required": true, "blurb": "What must be so, in a sentence a person reads."},
@@ -45,6 +52,10 @@ const SCHEMA := {"type": "record", "fields": {
 	"step": {"type": "key", "default": STEP, "blurb": "The step of an episode its file is, by its pipeline's key."},
 	"brings": {"type": "list", "of": {"type": "data"}, "default": [],
 		"blurb": "The things that stand in it, each a value: a map with its `prop` (a name of data/props/) and what is written of it there."},
+	"parts": {"type": "list", "of": {"type": "data"}, "default": [],
+		"blurb": "What it is made of beside itself, in order: each a value that draws the name of a file of data/world_parts/, or nothing."},
+	"same_as": {"type": "list", "of": {"type": "whole"}, "default": [],
+		"blurb": "The versions of it before this one that drew the same places: their codes are still read."},
 	"stands": {"type": "map", "of": {"type": "whole", "min": 1}, "default": {},
 		"blurb": "How many of a row's copies must have found room, the least, by the row's key: a village with no houses is none."},
 	"draws": {"type": "map", "required": true, "of": {"type": "data"},
@@ -52,6 +63,16 @@ const SCHEMA := {"type": "record", "fields": {
 	"holds": {"type": "list", "of": LAW, "default": [], "blurb": "What must be so between them."},
 	"gives": {"type": "map", "required": true, "of": {"type": "data"},
 		"blurb": "The place's file, its values over those names; `title`, `says` (what it is, in a sentence) and `environment` are the show's."}}}
+## A part a kind may be made of (a file of `data/world_parts/`).
+const PIECE := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "What it is."},
+	"blurb": {"type": "text", "required": true, "blurb": "What it brings to a world, in a sentence a person reads."},
+	"draws": {"type": "map", "default": {}, "of": {"type": "data"},
+		"blurb": "What it draws, by name, in order, over the names drawn before it: a name drawn already stands."},
+	"holds": {"type": "list", "of": LAW, "default": [], "blurb": "What must be so of it."},
+	"stands": {"type": "map", "of": {"type": "whole", "min": 1}, "default": {},
+		"blurb": "How many of a row's copies must have found room, the least, by the row's key."},
+	"gives": {"type": "map", "default": {}, "of": {"type": "data"}, "blurb": "Its share of the world's file."}}}
 ## What of `gives` is the show's and not the place's.
 const SHOWS := ["title", "says", "environment"]
 ## How many times one number is drawn before it is given up.
@@ -78,6 +99,9 @@ class World:
 	var file := {}
 	var show := {}
 	var refused := PackedStringArray()
+	## The parts it is made of, by their files' names; and how many of each row must have found room.
+	var parts := PackedStringArray()
+	var stands := {}
 
 
 ## The code of world [param seed] (1 to under [constant SEEDS]) of kind [param key].
@@ -150,7 +174,7 @@ static func drawn(format: Variant, step: Variant, seed: Variant) -> Variant:
 static func record(world: World) -> Dictionary:
 	return {"code": code(world.kind, world.seed), "build": String(AppUpdate.build_info().get("commit", "")), "kind": world.kind,
 		"seed": world.seed, "draw": world.draw, "title": world.show.get("title", ""), "says": world.show.get("says", ""),
-		"drawn": world.names, "refused": Array(world.refused), "at": int(Time.get_unix_time_from_system())}
+		"parts": Array(world.parts), "drawn": world.names, "refused": Array(world.refused), "at": int(Time.get_unix_time_from_system())}
 
 
 ## Which kind of place world [param seed] is where any will do.
@@ -164,10 +188,22 @@ static func version(key: String) -> int:
 	var kind := Data.read("worlds", key, SCHEMA).duplicate()
 	kind.erase("label")
 	kind.erase("blurb")
+	kind.erase("same_as")
 	for k: String in PLACE:
 		if kind[k] == PLACE[k]:
 			kind.erase(k)
-	return _sum(JSON.stringify(kind), PART)
+	var said := JSON.stringify(kind)
+	var ranges := SafeRanges.named_in(kind)
+	for name in parts_in(kind):
+		var piece := piece_of(name).duplicate()
+		piece.erase("label")
+		piece.erase("blurb")
+		said += JSON.stringify(piece)
+		ranges = SafeRanges.named_in(piece, ranges)
+	ranges.sort()
+	for name in ranges:
+		said += name + JSON.stringify(SafeRanges.row(name).get("value"))
+	return _sum(said, PART)
 
 
 # What the code in [param text] holds: `{whole, kind, seed, same}`, its kind "" for one this build has not; {} for no code at all.
@@ -193,8 +229,13 @@ static func _unpacked(text: String) -> Dictionary:
 		return {"whole": false}
 	for key in Data.keys("worlds"):
 		if _sum(key, PART) == held >> (SEED_BITS + PART):
-			return {"whole": true, "kind": key, "seed": (held >> PART) & (SEEDS - 1), "same": version(key) == held & ((1 << PART) - 1)}
+			return {"whole": true, "kind": key, "seed": (held >> PART) & (SEEDS - 1), "same": _draws_as(key, held & ((1 << PART) - 1))}
 	return {"whole": true, "kind": "", "seed": 0, "same": false}
+
+
+# Whether kind [param key] draws what its version [param was] drew.
+static func _draws_as(key: String, was: int) -> bool:
+	return version(key) == was or (Data.read("worlds", key, SCHEMA)["same_as"] as Array).any(func(v: Variant) -> bool: return int(v) == was)
 
 
 static func _sum(text: String, bits: int) -> int:
@@ -213,10 +254,15 @@ static func of(kind: Dictionary, key: String, seed: int, from := 0) -> World:
 	out.seed = seed
 	for n in range(from, TRIES):
 		out.draw = n
-		out.names = names_of(kind, seed, n)
+		out.parts = PackedStringArray()
+		out.names = names_of(kind, seed, n, out.parts)
+		out.stands = (kind.get("stands", {}) as Dictionary).duplicate()
 		var why := broken(kind, out.names)
+		for name in out.parts:
+			why.append_array(broken(piece_of(name), out.names))
+			out.stands.merge(piece_of(name)["stands"], true)
 		if why.is_empty():
-			var given := given_of(kind, out.names, seed, n)
+			var given := given_of(kind, out.names, seed, n, out.parts)
 			# (any other step's reader makes what it is given safe, and refuses nothing)
 			why = Distribution.problems(given["file"]) if String(kind.get("step", STEP)) == STEP else PackedStringArray()
 			if why.is_empty():
@@ -228,12 +274,61 @@ static func of(kind: Dictionary, key: String, seed: int, from := 0) -> World:
 	return out
 
 
-## What draw [param n] of number [param seed] draws under each of [param kind]'s names.
-static func names_of(kind: Dictionary, seed: int, n := 0) -> Dictionary:
+## What draw [param n] of number [param seed] draws under each of [param kind]'s names, and its parts', which are told in
+## [param parts], each once.
+static func names_of(kind: Dictionary, seed: int, n := 0, parts := PackedStringArray()) -> Dictionary:
 	var out := {}
-	var draws: Dictionary = kind["draws"]
+	_draw_names(kind, kind["draws"], seed, n, out)
+	var slots: Array = kind.get("parts", [])
+	for i in slots.size():
+		var name: Variant = Draws.drawn(slots[i], _rng(kind, seed, n, "part %d" % i), out)
+		if name is String and not parts.has(name) and Data.has("world_parts", name):
+			parts.append(name)
+			_draw_names(kind, piece_of(name)["draws"], seed, n, out)
+	return out
+
+
+static func _draw_names(kind: Dictionary, draws: Dictionary, seed: int, n: int, out: Dictionary) -> void:
 	for name: String in draws:
-		out[name] = Draws.drawn(draws[name], _rng(kind, seed, n, name), out)
+		if not out.has(name):
+			out[name] = Draws.drawn(draws[name], _rng(kind, seed, n, name), out)
+
+
+## Part [param name], a file of `data/world_parts/`.
+static func piece_of(name: String) -> Dictionary:
+	return Data.read("world_parts", name, PIECE)
+
+
+## Every part [param kind] may draw, each once.
+static func parts_in(kind: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for slot: Variant in kind.get("parts", []):
+		for name: Variant in _options(slot, kind):
+			if name is String and not out.has(name):
+				out.append(name)
+	return out
+
+
+# What part a slot's value [param v] may come to: names, and null where it may come to nothing.
+static func _options(v: Variant, kind: Dictionary) -> Array:
+	if v == null:
+		return [null]
+	if v is String:
+		return [v]
+	if not v is Dictionary:
+		return []
+	var out := []
+	match Draws.form_of(v):
+		"one_of":
+			for o: Array in v["one_of"]:
+				out.append_array(_options(o[0], kind))
+		"by":
+			for o: Variant in (v["of"] as Dictionary).values():
+				out.append_array(_options(o, kind))
+		"let":
+			out = _options(v["give"], kind)
+		"drawn":
+			out = _options((kind["draws"] as Dictionary).get(v["drawn"]), kind)
 	return out
 
 
@@ -247,18 +342,52 @@ static func broken(kind: Dictionary, names: Dictionary) -> PackedStringArray:
 	return out
 
 
-## The place's `file` and what is the show's (`show`) as [param names] have them.
-static func given_of(kind: Dictionary, names: Dictionary, seed: int, n := 0) -> Dictionary:
+## The place's `file` and what is the show's (`show`) as [param names] have them, its parts [param parts] laid over it in order.
+static func given_of(kind: Dictionary, names: Dictionary, seed: int, n := 0, parts := PackedStringArray()) -> Dictionary:
+	var all := {}
 	var gives: Dictionary = kind["gives"]
-	var file := {}
-	var show := {}
 	for k: String in gives:
 		var got: Variant = _given(gives[k], _rng(kind, seed, n, "gives " + k), names)
 		if got != null:
-			(show if k in SHOWS else file)[k] = got
+			all[k] = got
+	for name in parts:
+		gives = piece_of(name)["gives"]
+		for k: String in gives:
+			var got: Variant = _given(gives[k], _rng(kind, seed, n, "gives %s %s" % [name, k]), names)
+			if got != null:
+				all[k] = joined(all[k], got) if all.has(k) else got
+	var file := {}
+	var show := {}
+	for k: String in all:
+		(show if k in SHOWS else file)[k] = all[k]
 	file = _brought(kind, file, seed, n, names)
 	# (as it is read back from its file: what is checked is what is built)
 	return {"file": JSON.parse_string(JSON.stringify(file)), "show": JSON.parse_string(JSON.stringify(show))}
+
+
+## [param over] laid over [param under]: maps name by name; lists of maps one after the other, those of one `key` (a row, a
+## course, a camera's way) or one `name` (a law's term) made one where the first of them stands; anything else is [param over].
+static func joined(under: Variant, over: Variant) -> Variant:
+	if under is Dictionary and over is Dictionary:
+		var out := (under as Dictionary).duplicate()
+		for k: Variant in over:
+			out[k] = joined(out[k], over[k]) if out.has(k) else over[k]
+		return out
+	if not (under is Array and over is Array) or not (over as Array).all(func(e: Variant) -> bool: return e is Dictionary) \
+			or not (under as Array).all(func(e: Variant) -> bool: return e is Dictionary):
+		return over
+	var out := (under as Array).duplicate()
+	for e: Dictionary in over:
+		var by := "key" if e.has("key") else "name"
+		var at := -1
+		for i in out.size():
+			if e.has(by) and (out[i] as Dictionary).get(by) == e[by]:
+				at = i
+		if at < 0:
+			out.append(e)
+		else:
+			out[at] = joined(out[at], e)
+	return out
 
 
 # [param file] with each of the props [param kind] brings standing in it, what is written of one over the prop's own. Each is drawn
@@ -295,7 +424,40 @@ static func problems(kind: Dictionary) -> PackedStringArray:
 			out.append("holds (%s): %s" % [law["what"], got["error"]])
 	_check(kind.get("gives", {}), names, "gives", out)
 	_check(kind.get("brings", []), names, "brings", out)
+	# (a part may read what the kind draws, and what every part that may stand in a slot before its own does)
+	var slots: Array = kind.get("parts", [])
+	for i in slots.size():
+		var at := "parts[%d]" % i
+		var why := Draws.why_not(slots[i], names, at)
+		if not why.is_empty():
+			out.append(why)
+			continue
+		var shared: Array = []
+		var first := true
+		for name: Variant in _options(slots[i], kind):
+			if name != null and not Data.has("world_parts", name):
+				out.append("%s: no part of data/world_parts/ is called \"%s\"" % [at, name])
+				continue
+			var own: Array = (piece_of(name)["draws"] as Dictionary).keys() if name != null else []
+			shared = own if first else shared.filter(func(k: String) -> bool: return own.has(k))
+			first = false
+			if name != null:
+				for w in _piece_problems(piece_of(name), names):
+					out.append("%s: %s" % [name, w])
+		for k: String in shared:
+			if not names.has(k):
+				names.append(k)
 	return out
+
+
+static func _piece_problems(piece: Dictionary, known: PackedStringArray) -> PackedStringArray:
+	var alone := piece.duplicate()
+	var draws := {}
+	for name in known:
+		draws[name] = 0
+	draws.merge(piece["draws"])
+	alone["draws"] = draws
+	return problems(alone)
 
 
 static func _rng(kind: Dictionary, seed: int, n: int, what: String) -> RandomNumberGenerator:
@@ -324,7 +486,7 @@ static func _given(v: Variant, r: RandomNumberGenerator, names: Dictionary) -> V
 		if k == LAW_KEY:
 			out[k] = _law(d[k], names)
 			continue
-		var got: Variant = (d[k] as Array).duplicate(true) if k in AS_WRITTEN else _given(d[k], r, names)
+		var got: Variant = SafeRanges.plain(d[k]) if k in AS_WRITTEN else _given(d[k], r, names)
 		if got != null:
 			out[k] = got
 	return out

@@ -1,0 +1,20 @@
+{"label": "A standing rock", "blurb": "A great rock the town was built round.",
+	"draws": {"mark_least": {"safe": "buildings.mark_h"},
+		"mark_by": {"roll": [1.15, 1.6]},
+		"mark_h": {"formula": "min(max(mark_least, top * mark_by), 120)"},
+		"crown": {"roll": [0.5, 0.8]}},
+	"gives": {
+		"distributions": [
+			{"key": "mark", "label": "A standing rock",
+				"members": [
+					{"thing": {"one_of": [["sea_stack", 1], ["sea_stack_2", 1], ["sea_stack_3", 1], ["jagged_stone_2", 1]]}}],
+				"layout": {"use": "one", "at": [0, 0]},
+				"law": {"h": "{mark_h} * 1", "w": "{mark_h} * {crown}", "d": "w"},
+				"colors": {"rock": "mark_rock"}, "level": 0.2}],
+		"colors": {
+			"sets": {
+				"mark_rock": {"blurb": "its rock",
+					"colors": {"shifted": ["#7d766c", "#8f8676", "#6a665f"], "by": {"safe": "buildings.color_shift"}},
+					"vary": {"roll": [0.03, 0.08]},
+					"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}}}},
+	"stands": {"mark": 1}}

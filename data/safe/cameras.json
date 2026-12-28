@@ -1,0 +1,11 @@
+{"label": "Cameras", "blurb": "They keep a camera over what stands, near enough to see it and slow enough to follow.",
+	"ranges": {"lens": {"value": {"roll": [42, 57]}, "why": "Narrower is a telescope, wider bends what is near the edges."},
+		"street_lens": {"value": {"roll": [56, 68]}, "why": "Narrower, a street has no walls."},
+		"near": {"value": {"roll": [1.2, 1.6]}, "why": "In reaches of the place: nearer, its edges are cut off."},
+		"far": {"value": {"roll": [1.7, 2.4]}, "why": "Farther, it is a mark in a field."},
+		"high_up": {"value": {"roll": [38, 64]}, "why": "Degrees over the level: flatter hides its plan behind its near side."},
+		"low_up": {"value": {"roll": [10, 24]}, "why": "Flatter meets the ground."},
+		"turns": {"value": {"roll": [0.28, 0.6]}, "why": "Of a full turn: more in the seconds it has makes one dizzy."},
+		"over": {"value": {"roll": [9, 26]}, "why": "Meters over what stands: less clips a roof."},
+		"cut": {"value": {"roll": [0.3, 0.38]},
+			"why": "Each look has a third of the show, more or less: under five seconds is no look."}}}

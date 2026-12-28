@@ -1,0 +1,6 @@
+{"label": "Low golden sun", "blurb": "Long shadows and warm light, the sun nearly down.",
+	"draws": {"night": 0.3},
+	"gives": {
+		"seen": {"sky": "sky_golden_hour",
+			"air": {"one_of": [["air_clear", 2], ["air_valley", 2], ["air_banks", 1]]},
+			"sun_rays": {"one_of": [[null, 2], [{}, 1]]}}}}

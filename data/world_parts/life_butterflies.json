@@ -1,0 +1,19 @@
+{"label": "Great butterflies", "blurb": "Butterflies the size of kites, going round over it all.",
+	"gives": {
+		"distributions": [
+			{"key": "wings", "label": "Butterflies",
+				"members": [{"thing": "butterfly"}],
+				"layout": {"use": "rounds", "at": [0, 0], "count": [5, 9],
+					"radius": [{"formula": "reach * 0.2"}, {"formula": "reach * 1.2"}],
+					"up": [{"formula": "top * 0.6 + 4"}, {"formula": "top + 16"}], "spacing": 26},
+				"law": {"keep": "step(r1, 0.5)", "w": "lerp(2, 5, r2)", "d": "w * 0.8"},
+				"colors": {"wing": "wing_now"}, "most": 240, "shadows": false}],
+		"routines": [
+			{"use": "birds_wheeling", "of": "wings",
+				"with": {"speed": [3, 6], "both": true, "flap": 2.5, "bob": 2.2, "side": [-6, 6]}}],
+		"colors": {
+			"sets": {
+				"wing_now": {"blurb": "wings",
+					"colors": [{"hex": {"hsv": [{"roll": [0, 1]}, {"roll": [0.5, 0.85]}, {"roll": [0.7, 0.95]}]}},
+						{"hex": {"hsv": [{"roll": [0, 1]}, {"roll": [0.5, 0.85]}, {"roll": [0.7, 0.95]}]}},
+						{"hex": {"hsv": [{"roll": [0, 1]}, {"roll": [0.5, 0.85]}, {"roll": [0.7, 0.95]}]}}], "vary": 0.05}}}}}

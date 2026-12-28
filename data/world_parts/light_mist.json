@@ -1,0 +1,6 @@
+{"label": "Morning mist", "blurb": "Mist in every hollow, a pale sun.",
+	"draws": {"night": 0.1},
+	"gives": {
+		"seen": {"sky": "sky_morning_mist",
+			"air": {"one_of": [["air_valley", 2], ["air_banks", 2]]},
+			"sun_rays": {"one_of": [[null, 2], [{}, 1]]}}}}

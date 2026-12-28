@@ -1,0 +1,3 @@
+{"label": "Winter light", "blurb": "Cold low light, clean air.",
+	"draws": {"night": 0.2},
+	"gives": {"seen": {"sky": "sky_winter", "air": {"one_of": [["air_clear", 3], ["air_valley", 1]]}}}}

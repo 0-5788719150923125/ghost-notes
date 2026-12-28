@@ -1,0 +1,10 @@
+{"label": "Boats", "blurb": "Small boats on the water.",
+	"gives": {
+		"distributions": [
+			{"key": "boats", "label": "Boats",
+				"members": [{"thing": "fishing_boat", "share": 2}, {"thing": "wooden_canoe", "share": 1}],
+				"layout": {"use": "scatter",
+					"size": [{"formula": "reach * 6"}, {"formula": "reach * 6"}],
+					"spacing": {"roll": [34, 60]}},
+				"law": {"keep": "step(2.2, wet) * step(r1, 0.4)", "size": "1", "lift": "wet - 0.3", "turn": "r4 * 360"},
+				"most": 90, "shadows": false}]}}

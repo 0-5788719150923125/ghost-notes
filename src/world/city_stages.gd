@@ -294,7 +294,7 @@ static func _grown_rows(w: World, paved: Variant) -> Array:
 	var out: Array = []
 	for r: Dictionary in w.rows:
 		var use := String((r["layout"] as Dictionary).get("use", "")) if r["layout"] is Dictionary else ""
-		if use == "blocks" or use == "grown" and paved is Dictionary:
+		if Layouts.STRAIGHT.has(use) or use == "grown" and paved is Dictionary:
 			out.append(r)
 	return out
 

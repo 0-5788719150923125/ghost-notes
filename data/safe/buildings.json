@@ -1,0 +1,11 @@
+{"label": "Buildings", "blurb": "They keep what is built standing in true sizes on its lot.",
+	"ranges": {"house_h": {"value": {"roll": [5.8, 8]}, "why": "Lower, a door has no room; taller, a cottage is a tower."},
+		"row_h": {"value": {"roll": [9, 17]}, "why": "Two storeys to five."},
+		"tower_h": {"value": {"roll": [28, 62]}, "why": "Lower, it is no tower; taller, the middle ones leave the frame."},
+		"tower_spread": {"value": {"roll": [1.4, 2.1]},
+			"why": "How many times as tall the tallest are: less is a table's top, more leaves the picture."},
+		"fill": {"value": {"roll": [0.8, 0.95]},
+			"why": "The share of its lot a building takes: more, walls run through each other."},
+		"mark_h": {"value": {"roll": [24, 46]}, "why": "Lower, roofs hide it; taller, it no longer belongs to a town this size."},
+		"color_shift": {"value": [{"roll": [-0.05, 0.05]}, {"roll": [0.7, 1.35]}, {"roll": [0.88, 1.06]}],
+			"why": "Past it, a wall's color is another set's, or white burns out."}}}

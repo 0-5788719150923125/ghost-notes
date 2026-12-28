@@ -1,0 +1,10 @@
+{"label": "Scattered clusters", "blurb": "No streets at all: homes in knots about open ground.",
+	"draws": {"paved": 0, "knots": {"roll": [0.018, 0.04]}, "street": {"safe": "streets.lane"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses",
+				"layout": {"use": "scatter",
+					"size": [{"formula": "reach * 2"}, {"formula": "reach * 2"}],
+					"spacing": {"formula": "lot * 1.35"}, "shape": "disc"},
+				"law": {"wide": "{lot} * 1", "deep": "{lot} * 1", "knot": "noise2(x * {knots} + seed, z * {knots})",
+					"room": "step(-0.12, knot)"}}]}}

@@ -1,0 +1,75 @@
+{"label": "Towers", "blurb": "A city of towers, set back as they climb, tallest where it is oldest.",
+	"draws": {"house_h": {"safe": "buildings.tower_h"},
+		"spread": {"safe": "buildings.tower_spread"},
+		"peak": {"roll": [-0.2, 0.8]},
+		"top": {"formula": "house_h * spread * 1.3"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses", "label": "Towers",
+				"members": [
+					{"thing": "arcaded_hall", "variants": 10,
+						"massing": {"storeys": [7, 26],
+							"back": {"roll": [2, 5]},
+							"twins": {"roll": [1, 3]},
+							"corner": {"roll": [0.5, 2]}}}],
+				"law": {
+					"keep": "room * step(min(wide, deep) * 0.5, clear) * step(wet, -0.7) * step(slope, 0.6) * step(r1, {full})",
+					"h": "{house_h} * lerp(0.45, {spread}, r2 * r2) * (1 + {peak} * (0.6 - mid))",
+					"w": "min(wide, {lot} * 1.3) * {fill}", "d": "min(deep, {lot} * 1.3) * {fill}",
+					"variant": "clamp(h / ({house_h} * {spread} * 1.3), 0, 1)"},
+				"colors": {"wall": "walls_now", "roof": "roofs_now", "trim": "trim_now"}, "most": 2600}],
+		"colors": {
+			"sets": {
+				"walls_now": {
+					"one_of": [
+						[
+							{"blurb": "concrete and glass",
+								"colors": {"shifted": ["#c9ced3", "#aeb8c2", "#8fa0b0", "#dedad2", "#6f8192"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "sandstone and bronze",
+								"colors": {"shifted": ["#c7ab83", "#a98a62", "#8f6f50", "#dcc9a6"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "dark glass",
+								"colors": {"shifted": ["#2b3440", "#3a4656", "#222a33", "#4c5a6a"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "painted towers",
+								"colors": {"shifted": ["#d9563b", "#e0a63a", "#2f7f86", "#dedad2", "#6a4a7a"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "white stone",
+								"colors": {"shifted": ["#eceae4", "#dcdad2", "#f4f1ea"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1]]},
+				"roofs_now": {"blurb": "gravel and membrane",
+					"colors": {"shifted": ["#9a9ea2", "#7f858b", "#b9bbb8"], "by": {"safe": "buildings.color_shift"}},
+					"vary": {"roll": [0.03, 0.08]},
+					"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+				"trim_now": {"blurb": "fins and frames",
+					"colors": {"shifted": ["#eef1f3", "#5a6672", "#b08d57"], "by": {"safe": "buildings.color_shift"}},
+					"vary": {"roll": [0.03, 0.08]},
+					"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}}},
+		"seen": {
+			"land": {
+				"paint": {"path": {"hex": {"hsv": [{"roll": [0.55, 0.65]}, {"roll": [0.02, 0.08]}, {"roll": [0.24, 0.36]}]}}}}}},
+	"stands": {"houses": 20}}

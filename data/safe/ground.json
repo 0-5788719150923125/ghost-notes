@@ -1,0 +1,9 @@
+{"label": "The land", "blurb": "They keep land under a place level enough to stand on, and hills under the camera.",
+	"ranges": {
+		"hills": {"value": {"roll": [16, 62]}, "why": "Lower, the land is a floor; higher, a hill stands before the camera."},
+		"hill_size": {"value": {"roll": [260, 700]}, "why": "Narrower, hills are bumps; wider, they are never seen to end."},
+		"steep_high": {"value": {"roll": [60, 150]}, "why": "Higher near a place, cliffs hide it."},
+		"rough": {"value": {"roll": [0.1, 0.42]}, "why": "Rougher, what grows stands on edges."},
+		"far_high": {"value": {"roll": [120, 420]}, "why": "Lower, nothing closes the view; higher, the sky is gone."},
+		"far_size": {"value": {"roll": [1100, 2600]}, "why": "Narrower, far mountains are teeth."},
+		"sea": {"value": {"roll": [0.12, 0.45]}, "why": "Rougher, a sea is a storm a town would not stand by."}}}

@@ -49,6 +49,9 @@ var frame := "landscape"
 ## Whether the place alone is asked for, not heard in its take.
 var place_alone := false
 
+## What was drawn and would not hold, a line each.
+var refused := PackedStringArray()
+
 var _said := {}
 
 
@@ -89,36 +92,39 @@ func _ready() -> void:
 
 func _write() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
-	var refused := PackedStringArray()
 	var held := false
 	var world: SeededWorld.World = null
 	var from := 0
 	while from < SeededWorld.TRIES and not held:
 		world = SeededWorld.made(kind, seed, from)
-		refused.append_array(world.refused)
+		for w in world.refused:
+			_refuse(w)
 		if world.file.is_empty():
 			break
 		_keep_place(world)
 		var why := await _stood(world)
 		held = why.is_empty()
 		for w in why:
-			refused.append("draw %d: %s" % [world.draw, w])
+			_refuse("draw %d: %s" % [world.draw, w])
 		from = world.draw + 1
 	if held and not place_alone:
 		var why := await _heard()
 		held = why.is_empty()
 		if not held:
-			refused.append(why)
+			_refuse(why)
 	_said.merge(SeededWorld.record(world), true)
 	_said.merge({"holds": held, "environment": _airs(world), "seconds": seconds, "frame": frame, "refused": Array(refused)}, true)
 	Files.write_json(out.path_join("world.json"), _said)
-	for r in refused:
-		print("ghost: world - refused, " + r)
 	print("ghost: world - %s is \"%s\": %s; %s" % [_said["code"], _said["title"], ("%d things, %s" % [_said.get("things", 0),
 		WorldBill.line(_said.get("bill", {}))]) if held else "nothing it draws holds", out])
 	if held and not place_alone and DisplayServer.get_name() != "headless":
 		OS.set_restart_on_exit(true, _playing())
 	get_tree().quit(0 if held else 1)
+
+
+func _refuse(why: String) -> void:
+	refused.append(why)
+	print("ghost: world - refused, " + why)
 
 
 ## How the app is started to play what is written.
@@ -200,7 +206,7 @@ func _stood(world: SeededWorld.World) -> PackedStringArray:
 	var rows := {}
 	for row: String in stood.get("placed", {}):
 		rows[row] = (((stood["placed"] as Dictionary)[row] as Dictionary)["at"] as PackedVector2Array).size()
-	var least: Dictionary = Data.read("worlds", kind)["stands"]
+	var least := world.stands
 	for row: String in least:
 		if int(rows.get(row, 0)) < int(least[row]):
 			why.append("%s: %d stand, fewer than the %d of its kind" % [row, rows.get(row, 0), least[row]])

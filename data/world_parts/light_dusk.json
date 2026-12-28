@@ -1,0 +1,3 @@
+{"label": "Dusk", "blurb": "The sun gone, the first lights lit.",
+	"draws": {"night": 0.7},
+	"gives": {"seen": {"sky": "sky_dusk", "air": {"one_of": [["air_clear", 2], ["air_valley", 1], ["air_low_fog", 1]]}}}}

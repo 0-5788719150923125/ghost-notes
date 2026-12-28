@@ -1,0 +1,52 @@
+{"label": "Round huts", "blurb": "Round huts of poles under shaggy thatch.",
+	"draws": {"house_h": {"safe": "buildings.house_h", "part": [0, 0.7]},
+		"spread": {"roll": [1.1, 1.5]},
+		"peak": {"roll": [-0.3, 0.9]},
+		"top": {"formula": "house_h * spread * 1.5"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses", "label": "Round huts",
+				"members": [
+					{"thing": "thatched_hut", "share": 3, "variants": 3,
+						"warps": [
+							{"use": "scale", "by": [{"roll": [0.88, 1.18]}, {"roll": [0.86, 1.18]}, {"roll": [0.88, 1.18]}]}]},
+					{"thing": "stilted_hut", "share": 1, "variants": 2,
+						"warps": [
+							{"use": "scale", "by": [{"roll": [0.88, 1.18]}, {"roll": [0.86, 1.18]}, {"roll": [0.88, 1.18]}]}]}],
+				"law": {
+					"keep": "room * step(min(wide, deep) * 0.5, clear) * step(wet, -0.7) * step(slope, 0.6) * step(r1, {full} * 0.5)",
+					"h": "{house_h} * lerp(1, {spread}, r2)", "w": "min(wide, h * 1.25) * {fill}", "d": "w"},
+				"colors": {"thatch": "roofs_now", "wall": "walls_now"}, "most": 420}],
+		"colors": {
+			"sets": {
+				"walls_now": {
+					"one_of": [
+						[
+							{"blurb": "mud and clay",
+								"colors": {"shifted": ["#b98a5e", "#c79a6c", "#a87850", "#d2ad82"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "honeyed stone and limewash",
+								"colors": {"shifted": ["#d8c49a", "#e2d3b0", "#f3e6cc", "#cbb48a"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1]]},
+				"roofs_now": {
+					"one_of": [
+						[
+							{"blurb": "thatch",
+								"colors": {"shifted": ["#c9a868", "#b79a5e", "#9c8350"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "tarred shingle",
+								"colors": {"shifted": ["#4a4038", "#5c5046", "#3c3632"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1]]}}},
+		"seen": {
+			"land": {"paint": {"path": {"hex": {"hsv": [{"roll": [0.06, 0.11]}, {"roll": [0.25, 0.42]}, {"roll": [0.5, 0.7]}]}}}}}},
+	"stands": {"houses": 10}}

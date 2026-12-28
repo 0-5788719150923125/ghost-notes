@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-37 scripts, 8,405 lines; the aim is under 5,000, 3,405 over it.
+38 scripts, 8,493 lines; the aim is under 5,000, 3,493 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -14,11 +14,11 @@
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
 | [`ColorSets`](#colorsets) | 171 | the colors a place's things are drawn from, by name: a SET is a few colors that belong together (a street's roofs, its limewashed walls, its painted doors), how common each is, and how far a thing may stray from them; a PALETTE is the sets of one place, a file of `data/palettes/` ([constant ... |
-| [`Data`](#data) | 285 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`Data`](#data) | 292 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 238 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 141 | what a note's blocks hold where they say nothing: one file, `data/defaults.yaml`. As a note is read its values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and follows the defaults as ... |
 | [`Described`](#described) | 279 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
-| [`Draws`](#draws) | 348 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
+| [`Draws`](#draws) | 360 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
 | [`Facets`](#facets) | 273 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 113 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
 | [`Files`](#files) | 534 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
@@ -36,6 +36,7 @@
 | [`Resized`](#resized) | 231 | a formula (`Formula`) written again for lengths in another unit: the same arithmetic, its numbers changed and its names left as they are. Each name it reads is so many times what it was (`by`: name -> times, 1 where it is not told), and its own result is to be `to` times what it was: |
 | [`Roll`](#roll) | 180 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 515 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here. |
+| [`SafeRanges`](#saferanges) | 69 | what a drawn world may be and still hold together: values by name, a file of `data/safe/` an area (streets, buildings, ground, light, air, cameras), each as wide as it was seen to come out well and a word on what goes wrong past it. Whatever draws one names it, `{"safe": "streets.width"}` ... |
 | [`Schema`](#schema) | 274 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
 | [`ShapedBy`](#shapedby) | 139 | the numbers in the code that shape what a card's thing looks or sounds like, as a person is shown them: grayed, never set. A file of data/shaping/ for each card says which (`SCHEMA`): what each is called, what it does, and the constant it is (or the value of a data file). THE NUMBER IS ... |
 | [`TalkedOver`](#talkedover) | 113 | a conversation about a text: a person says what to change, and whoever is on the other end changes it. What the text is, how a change lands in it and what it is told are its owner's; who answers is whoever registered as `talk` (`Asking`). Where nobody did it is silent: nothing sent is taken, and a ... |
@@ -113,7 +114,7 @@ Offers `files`, `told`, `of`, `made`, `problems`, `part_for`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 285 lines.
+[`src/core/data.gd`](../src/core/data.gd), 292 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 
@@ -127,7 +128,7 @@ Any thread: a set stood on a worker reads its rows too. THE LOCK IS NEVER HELD A
 
 Test: tests/core/data_unit.gd, tests/core/data_lock_check.gd.
 
-Offers `read`, `keys`, `path_of`, `schema_of`, `catalogs`, `problems`, `parsed`.
+Offers `read`, `has`, `keys`, `path_of`, `schema_of`, `catalogs`, `problems`, `parsed`.
 
 ## DataPath
 
@@ -171,11 +172,11 @@ Offers `values`, `shown`, `applying`, `over`, `applies`, `of`, `put`, `safe`, `l
 
 ## Draws
 
-[`src/core/draws.gd`](../src/core/draws.gd), 348 lines.
+[`src/core/draws.gd`](../src/core/draws.gd), 360 lines.
 
 Draws - what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own (`rng`: the file's salt, the seed and its name), so one changed moves no other (`plain` is one generator for the file).
 
-A VALUE (`drawn`) is a number, a text or a toggle as written, a list or a map of values drawn in the order they are written (one drawn as nothing is left out of its map), or one of these, each a map of the keys named: - `{"roll": [lo, hi]}`: a number between, evenly - a whole one, either end too, with `"whole": true`. - `{"formula": "..."}`: arithmetic over the numbers named (`Formula`): what the caller hands, and each `let` round it. - `{"one_of": [[value, weight], ...]}`: one of them by weight, drawn itself once chosen; `null` for nothing. - `{"let": {name: value, ...}, "give": value}`: values drawn first and named, each reading those before it, for the one given. - `{"drawn": "name"}`: what was drawn under that name, the same again. - `{"by": "name", "of": {text: value, ...}}`: the value for the text under that name; nothing where it has none. - `{"hsv": [hue, saturation, value, alpha]}` (the hue wraps, the alpha may be left out), `{"rgb": [...]}` or `{"kelvin": number}` (what glows at that heat): a Color; `{"hex": color}` the same as `#rrggbb`. - `{"pick": "name"}`: one of the list under that name, evenly; `{"mix": [color, color, value]}` the first color, that share of the way to the second. - `{"shifted": color, "by": [hue, strength, lightness]}`: `#rrggbb`, the color with its hue turned that share of the circle and its strength and lightness made that many times as much; a list of colors, all of them by the one shift. - `{"many": [least, most], "of": value}`: a list of that many, each drawn anew. - `{"word": [least, most]}`: a made-up word of that many syllables (`word`); `{"words": [value, ...]}` texts drawn in order and set a space apart, one drawn as nothing left out.
+A VALUE (`drawn`) is a number, a text or a toggle as written, a list or a map of values drawn in the order they are written (one drawn as nothing is left out of its map), or one of these, each a map of the keys named: - `{"roll": [lo, hi]}`: a number between, evenly - a whole one, either end too, with `"whole": true`. - `{"formula": "..."}`: arithmetic over the numbers named (`Formula`): what the caller hands, and each `let` round it. - `{"one_of": [[value, weight], ...]}`: one of them by weight, drawn itself once chosen; `null` for nothing. - `{"let": {name: value, ...}, "give": value}`: values drawn first and named, each reading those before it, for the one given. - `{"drawn": "name"}`: what was drawn under that name, the same again. - `{"by": "name", "of": {text: value, ...}}`: the value for the text under that name; nothing where it has none. - `{"hsv": [hue, saturation, value, alpha]}` (the hue wraps, the alpha may be left out), `{"rgb": [...]}` or `{"kelvin": number}` (what glows at that heat): a Color; `{"hex": color}` the same as `#rrggbb`. - `{"pick": "name"}`: one of the list under that name, evenly; `{"mix": [color, color, value]}` the first color, that share of the way to the second. - `{"shifted": color, "by": [hue, strength, lightness]}`: `#rrggbb`, the color with its hue turned that share of the circle and its strength and lightness made that many times as much; a list of colors, all of them by the one shift. - `{"many": [least, most], "of": value}`: a list of that many, each drawn anew. - `{"word": [least, most]}`: a made-up word of that many syllables (`word`); `{"words": [value, ...]}` texts drawn in order and set a space apart, one drawn as nothing left out. - `{"safe": "streets.width"}`: what is written for that name in `data/safe/` (`SafeRanges`), the range known to come out well; of a roll, with `"part": [0.6, 1]`, that part of it alone.
 
 A file's words are checked whole, never as they are drawn: `why_not`.
 
@@ -416,6 +417,18 @@ tools.<key>   each tool the role's toolset serves (`AgentToolset`), by its row's
 Nothing is filled in silently: a name the code did not give is left as `{{name}}` and said in `missing`, which the test holds empty (tests/core/rules_unit.gd), as it holds every file to read. A file that cannot be read - a section never closed, words before the first heading - is an error naming its line, and reads as no parts.
 
 Offers `say`, `job`, `has`, `is_there`, `names`, `written`, `file_path`, `hold`, `clear`, `parse`, `truthy`, `fill`.
+
+## SafeRanges
+
+[`src/core/safe_ranges.gd`](../src/core/safe_ranges.gd), 69 lines.
+
+SafeRanges - what a drawn world may be and still hold together: values by name, a file of `data/safe/` an area (streets, buildings, ground, light, air, cameras), each as wide as it was seen to come out well and a word on what goes wrong past it. Whatever draws one names it, `{"safe": "streets.width"}` (`Draws`), so a range widened or narrowed there is so in every world.
+
+Narrower than what the engine can do (a schema's `min` and `max`), wider than any one place: a place that wants a part of a range says which, `"part": [0.6, 1]` the upper end of it, and is never outside it.
+
+Pure; any thread. Test: tests/core/safe_ranges_unit.gd.
+
+Offers `row`, `value`, `plain`, `named_in`.
 
 ## Schema
 

@@ -1,0 +1,15 @@
+{"label": "Winding lanes", "blurb": "Lanes that wind out from an open middle, side lanes leaving them.",
+	"draws": {"paved": 1, "deep_n": {"roll": [0.5, 1]}, "green_n": {"roll": [1.1, 2.2]}, "street": {"safe": "streets.lane"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses",
+				"layout": {"use": "lanes",
+					"size": [{"formula": "reach * 2"}, {"formula": "reach * 2 * deep_n"}],
+					"lanes": {"roll": [2, 7], "whole": true},
+					"branches": {"roll": [1, 4], "whole": true},
+					"wander": {"safe": "streets.wander"},
+					"width": {"safe": "streets.lane"},
+					"plot": [{"formula": "lot * 0.95"}, {"formula": "lot * 1.1"}],
+					"gap": {"roll": [0.6, 2.2]},
+					"green": {"formula": "lot * green_n"}},
+				"law": {"wide": "lot_w", "deep": "lot_d", "room": "1"}}]}}

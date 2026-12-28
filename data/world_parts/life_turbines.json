@@ -1,0 +1,14 @@
+{"label": "Wind turbines", "blurb": "White turbines on the high ground, turning.",
+	"draws": {"mill_a": {"roll": [0, 360]}},
+	"gives": {
+		"distributions": [
+			{"key": "turbines", "label": "Wind turbines",
+				"members": [{"thing": "turbine_tower"}],
+				"layout": {"use": "scatter", "size": [1500, 1500], "spacing": {"roll": [120, 190]}},
+				"law": {"keep": "step({open} * 1.8, away) * step(r1, 0.45) * step(slope, 0.6) * step(wet, -1)",
+					"h": "lerp(48, 66, r2)", "turn": "{mill_a} - face"}, "most": 40},
+			{"key": "blades", "label": "Their blades",
+				"members": [{"thing": "turbine_blades"}],
+				"layout": {"use": "on", "of": "turbines", "where": "middle"},
+				"law": {"h": "on_h * 0.8", "lift": "on_h * 0.6", "dz": "on_h * 0.05"}}],
+		"routines": [{"use": "mill_sails", "of": "blades", "with": {"rate": {"roll": [5, 10]}}}]}}

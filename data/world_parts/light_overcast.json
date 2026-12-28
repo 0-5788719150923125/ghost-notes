@@ -1,0 +1,3 @@
+{"label": "A gray day", "blurb": "Soft light with no shadows.",
+	"draws": {"night": 0.2},
+	"gives": {"seen": {"sky": "sky_overcast", "air": {"one_of": [["air_valley", 2], ["air_clouds", 1], ["air_rain", 1]]}}}}

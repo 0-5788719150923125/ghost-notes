@@ -1,6 +1,6 @@
 {"label": "A village",
 	"blurb": "A village among its fields, its hour and season, what it is built of, what stands over it and how it is flown over: another number is another place.",
-	"salt": "world village", "triangles": 1800000,
+	"salt": "world village", "triangles": 1800000, "same_as": [938],
 	"draws": {"season": {"one_of": [["spring", 2], ["summer", 3], ["autumn", 3], ["winter", 2]]},
 		"style": {
 			"one_of": [["limestone_and_thatch", 3], ["northern_timber", 2], ["southern_whitewash", 2], ["brick_and_soot", 1]]},
@@ -234,11 +234,7 @@
 		{"what": "what is beyond the hills stands over them", "formula": "beyond_high - hills * 2.5"},
 		{"what": "each look lasts long enough to be seen", "formula": "min(cut1, cut2 - cut1) * 33 - 5"},
 		{"what": "what skims the fields is over the trees", "formula": "skim_high - tree_h * tree_spread - 4"}],
-	"gives": {
-		"title": {
-			"words": [{"word": [2, 3]},
-				{"by": "season",
-					"of": {"spring": "in spring", "summer": "in summer", "autumn": "in autumn", "winter": "under snow"}}]},
+	"gives": {"title": {"words": [{"word": [2, 3]}]},
 		"says": {
 			"words": ["A village of",
 				{"by": "style",

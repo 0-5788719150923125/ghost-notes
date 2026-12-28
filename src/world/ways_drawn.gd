@@ -38,8 +38,8 @@ static func of(placed: Array[Distribution.Placed], courses: Array[Courses.Line],
 		out.past = out.past or not p.winding
 		var k := 0
 		for way in Layouts.chains(p.streets):
-			var w := maxf(p.street_width, 0.5) * streets if not p.winding else (width if width > 0.0
-				else maxf(p.street_wide[k] if k < p.street_wide.size() else p.street_width, 0.5))
+			var cut_wide := maxf(p.street_wide[k] if k < p.street_wide.size() else p.street_width, 0.5)
+			var w := cut_wide * streets if not p.winding else (width if width > 0.0 else cut_wide)
 			k += way.size() - 1
 			out._take(_fine(way), w, land, bridges, under, bounds, cut)
 	var laid := Squares.Net.new(out.ways, out.wide)

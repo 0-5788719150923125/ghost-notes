@@ -1,0 +1,6 @@
+{"label": "A storm", "blurb": "A dark sky, showers going over.",
+	"draws": {"night": 0.6},
+	"gives": {
+		"seen": {"sky": "sky_storm",
+			"air": {"one_of": [["air_rain", 3], ["air_banks", 1]]},
+			"rainbow": {"one_of": [[null, 1], [{}, 1]]}}}}

@@ -1,0 +1,68 @@
+{"label": "Flat-roofed houses", "blurb": "Plastered houses heaped out of blocks, terraces on their roofs.",
+	"draws": {"house_h": {"safe": "buildings.house_h"},
+		"spread": {"roll": [1.4, 2.2]},
+		"peak": {"roll": [-0.3, 0.9]},
+		"top": {"formula": "house_h * spread * 1.5"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses", "label": "Flat-roofed houses",
+				"members": [
+					{"thing": "leaning_house", "variants": 10,
+						"massing": {"storeys": [1, 4], "back": {"roll": [1, 4]}, "wings": {"roll": [0.5, 2]}}}],
+				"law": {
+					"keep": "room * step(min(wide, deep) * 0.5, clear) * step(wet, -0.7) * step(slope, 0.6) * step(r1, {full})",
+					"h": "{house_h} * lerp(1, {spread}, r2 * r2) * (1 + {peak} * (0.5 - mid))", "w": "wide * {fill}",
+					"d": "deep * {fill}", "variant": "clamp((h / {house_h} - 0.8) / max({spread} - 0.6, 0.2), 0, 1)"},
+				"colors": {"wall": "walls_now", "roof": "roofs_now", "trim": "trim_now"}, "most": 2600}],
+		"colors": {
+			"sets": {
+				"walls_now": {
+					"one_of": [
+						[
+							{"blurb": "sun-bleached plaster",
+								"colors": {"shifted": ["#f6f2e8", "#efe6d4", "#f2d9b8", "#f4e9dc"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "washes of every color",
+								"colors": {"shifted": ["#d98a7a", "#e6c27a", "#8fb7a8", "#7fa0c4", "#dcc7d6", "#c9705e"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "mud and clay",
+								"colors": {"shifted": ["#b98a5e", "#c79a6c", "#a87850", "#d2ad82"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1]]},
+				"roofs_now": {
+					"one_of": [
+						[
+							{"blurb": "sun-bleached plaster",
+								"colors": {"shifted": ["#f6f2e8", "#efe6d4", "#f2d9b8", "#f4e9dc"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "mud and clay",
+								"colors": {"shifted": ["#b98a5e", "#c79a6c", "#a87850", "#d2ad82"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1]]},
+				"trim_now": {"blurb": "painted wood",
+					"colors": {"shifted": ["#f2ece0", "#5b6e5a", "#7a4b3a", "#3f5a6e"], "by": {"safe": "buildings.color_shift"}},
+					"vary": {"roll": [0.03, 0.08]},
+					"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}}},
+		"seen": {
+			"land": {"paint": {"path": {"hex": {"hsv": [{"roll": [0.06, 0.11]}, {"roll": [0.25, 0.42]}, {"roll": [0.5, 0.7]}]}}}}}},
+	"stands": {"houses": 24}}

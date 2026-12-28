@@ -1,0 +1,125 @@
+{"label": "Arcaded halls", "blurb": "Halls and open towers of arches, a town of cloisters.",
+	"draws": {"house_h": {"safe": "buildings.row_h", "part": [0, 0.6]},
+		"spread": {"roll": [1.1, 1.5]},
+		"peak": {"roll": [-0.3, 0.9]},
+		"top": {"formula": "house_h * spread * 1.5"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses", "label": "Arcaded halls",
+				"members": [
+					{"thing": "arcaded_hall", "share": 3, "variants": 3,
+						"warps": [
+							{"use": "scale", "by": [{"roll": [0.88, 1.18]}, {"roll": [0.86, 1.18]}, {"roll": [0.88, 1.18]}]}]},
+					{"thing": "arcaded_tower",
+						"share": {"roll": [0.4, 1.4]}, "variants": 3,
+						"warps": [
+							{"use": "scale", "by": [{"roll": [0.88, 1.18]}, {"roll": [0.86, 1.18]}, {"roll": [0.88, 1.18]}]}]},
+					{"thing": "crooked_cottage_2",
+						"share": {"roll": [1, 3]}, "variants": 3,
+						"warps": [
+							{"use": "scale", "by": [{"roll": [0.88, 1.18]}, {"roll": [0.86, 1.18]}, {"roll": [0.88, 1.18]}]}]}],
+				"law": {
+					"keep": "room * step(min(wide, deep) * 0.5, clear) * step(wet, -0.7) * step(slope, 0.6) * step(r1, {full})",
+					"h": "{house_h} * lerp(1, {spread}, r2)", "w": "wide * {fill}", "d": "deep * {fill}"},
+				"colors": {"wall": "walls_now", "roof": "roofs_now", "trim": "trim_now"}, "most": 900}],
+		"colors": {
+			"sets": {
+				"walls_now": {
+					"one_of": [
+						[
+							{"blurb": "honeyed stone and limewash",
+								"colors": {"shifted": ["#d8c49a", "#e2d3b0", "#f3e6cc", "#cbb48a"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "painted boards",
+								"colors": {"shifted": ["#9c3b2c", "#b8863c", "#e4ddcb", "#7d4a35", "#5f7680"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "sun-bleached plaster",
+								"colors": {"shifted": ["#f6f2e8", "#efe6d4", "#f2d9b8", "#f4e9dc"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "red and brown brick",
+								"colors": {"shifted": ["#8c4a38", "#a05a42", "#7a4032", "#b58a6c"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "washes of every color",
+								"colors": {"shifted": ["#d98a7a", "#e6c27a", "#8fb7a8", "#7fa0c4", "#dcc7d6", "#c9705e"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]},
+									{"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "mud and clay",
+								"colors": {"shifted": ["#b98a5e", "#c79a6c", "#a87850", "#d2ad82"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1],
+						[
+							{"blurb": "dark tarred boards",
+								"colors": {"shifted": ["#3b3a3c", "#4a4038", "#2f3438", "#5c4a3e"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1]]},
+				"roofs_now": {
+					"one_of": [
+						[
+							{"blurb": "thatch",
+								"colors": {"shifted": ["#c9a868", "#b79a5e", "#9c8350"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "clay tile",
+								"colors": {"shifted": ["#b5553a", "#c4694a", "#a04a34"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "slate",
+								"colors": {"shifted": ["#5a626c", "#6b727a", "#4b525b"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "green copper",
+								"colors": {"shifted": ["#6fa08c", "#5c8f7e", "#88b09c"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "tarred shingle",
+								"colors": {"shifted": ["#4a4038", "#5c5046", "#3c3632"], "by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}, 1],
+						[
+							{"blurb": "washes of every color",
+								"colors": {"shifted": ["#b5553a", "#4f7a8c", "#8a8f4a", "#6a4a6a"],
+									"by": {"safe": "buildings.color_shift"}},
+								"vary": {"roll": [0.03, 0.08]},
+								"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]},
+							1]]},
+				"trim_now": {"blurb": "painted wood",
+					"colors": {"shifted": ["#f2ece0", "#5b6e5a", "#7a4b3a", "#3f5a6e"], "by": {"safe": "buildings.color_shift"}},
+					"vary": {"roll": [0.03, 0.08]},
+					"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}}},
+		"seen": {
+			"land": {"paint": {"path": {"hex": {"hsv": [{"roll": [0.06, 0.11]}, {"roll": [0.25, 0.42]}, {"roll": [0.5, 0.7]}]}}}}}},
+	"stands": {"houses": 24}}

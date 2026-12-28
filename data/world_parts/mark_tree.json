@@ -1,0 +1,20 @@
+{"label": "One great tree", "blurb": "A single tree as tall as a tower, a whole town in its shade.",
+	"draws": {"mark_least": {"safe": "buildings.mark_h"},
+		"mark_by": {"roll": [1.15, 1.6]},
+		"mark_h": {"formula": "min(max(mark_least, top * mark_by), 34 + reach * 0.08)"},
+		"crown": {"roll": [0.95, 1.3]}},
+	"gives": {
+		"distributions": [
+			{"key": "mark", "label": "One great tree",
+				"members": [{"thing": {"one_of": [["round_tree", 3], ["flat_acacia", 2]]}}],
+				"layout": {"use": "one", "at": [0, 0]},
+				"law": {"h": "{mark_h} * 1", "w": "{mark_h} * {crown}", "d": "w"},
+				"colors": {"leaves": "mark_leaf", "bark": "bark_now"}, "level": 0.2}],
+		"colors": {
+			"sets": {
+				"mark_leaf": {"blurb": "leaves",
+					"colors": {"shifted": [{"drawn": "leaf"}, {"drawn": "leaf2"}, {"drawn": "leaf"}],
+						"by": [{"roll": [-0.12, 0.12]}, {"roll": [0.85, 1.2]}, {"roll": [0.88, 1.14]}]},
+					"vary": {"roll": [0.05, 0.12]}},
+				"bark_now": {"blurb": "bark", "colors": [{"drawn": "bark"}], "vary": 0.06}}}},
+	"stands": {"mark": 1}}

@@ -1,0 +1,26 @@
+{"label": "Backing off", "blurb": "Going away over the country, still looking at it.",
+	"draws": {"way_s": {"one_of": [[1, 1], [-1, 1]]},
+		"eye_r": {"formula": "max(reach, top * 1.5)"},
+		"e_over": {"safe": "cameras.over"},
+		"e_h": {"formula": "top + e_over"},
+		"e_out": {"roll": [2.3, 3]}},
+	"gives": {
+		"world": {
+			"passes": {"only": true,
+				"ways": [
+					{"key": "away", "over": "ground",
+						"path": [
+							[{"formula": "cos(rad(a0 + 140)) * eye_r * 1.3"},
+								{"formula": "e_h * 0.8"},
+								{"formula": "sin(rad(a0 + 140)) * eye_r * 1.3"}],
+							[{"formula": "cos(rad(a0 + 140 + way_s * 12)) * eye_r * 1.8"},
+								{"formula": "e_h"},
+								{"formula": "sin(rad(a0 + 140 + way_s * 12)) * eye_r * 1.8"}],
+							[{"formula": "cos(rad(a0 + 140 + way_s * 20)) * eye_r * e_out"},
+								{"formula": "e_h * 1.35"},
+								{"formula": "sin(rad(a0 + 140 + way_s * 20)) * eye_r * e_out"}]],
+						"look": [0, {"formula": "top * 0.4"}, 0],
+						"lens": {"safe": "cameras.lens"},
+						"transition": {"one_of": [["fly", 4], ["dissolve", 1]]},
+						"from": {"drawn": "cut2"},
+						"glide": {"roll": [2.4, 4.2]}}]}}}}

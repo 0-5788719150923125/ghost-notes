@@ -1,0 +1,9 @@
+{"label": "Light and air", "blurb": "They keep a place lit enough to be read and dark enough to have a mood.",
+	"ranges": {"sun_low": {"value": {"roll": [5, 16]}, "why": "Lower, all is shadow; higher, the light is a plain day's."},
+		"sun_high": {"value": {"roll": [24, 58]}, "why": "Higher, nothing has a side in shade."},
+		"sun_light": {"value": {"roll": [1.0, 1.5]}, "why": "Weaker is dusk; stronger burns out pale walls."},
+		"moon_light": {"value": {"roll": [0.5, 0.8]}, "why": "Weaker, nothing is seen; stronger is a blue day."},
+		"sight": {"value": {"roll": [3000, 9000]}, "why": "Nearer, the land ends in a wall of haze."},
+		"strange_s": {"value": {"roll": [0.35, 0.72]},
+			"why": "How strong an unearthly sky's color is: past it every thing is the one color."},
+		"fill": {"value": {"roll": [0.45, 0.8]}, "why": "Weaker, shade is black; stronger, there is none."}}}

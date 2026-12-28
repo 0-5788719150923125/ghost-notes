@@ -1,0 +1,14 @@
+{"label": "Down a street", "blurb": "Along a street at the height of its upper windows.",
+	"gives": {
+		"world": {
+			"passes": {"only": true,
+				"ways": [
+					{"key": "street",
+						"street": [{"formula": "cos(rad(a0)) * reach * 0.3"}, {"formula": "sin(rad(a0)) * reach * 0.3"}],
+						"far": {"roll": [38, 64]},
+						"above": {"roll": [3.8, 8]},
+						"look": [0, {"formula": "min(top * 0.4, 11)"}, 0],
+						"lens": {"safe": "cameras.street_lens"},
+						"transition": {"one_of": [["fly", 4], ["dissolve", 1]]},
+						"from": {"drawn": "cut1"},
+						"glide": {"roll": [2.4, 4.2]}}]}}}}

@@ -1,0 +1,16 @@
+{"label": "Chimney smoke", "blurb": "Smoke going up from the roofs.",
+	"draws": {"smoke_n": {"roll": [0.1, 0.45]}, "drift": {"roll": [-4.5, 4.5]}},
+	"gives": {
+		"distributions": [
+			{"key": "smoke", "label": "Smoke from the roofs",
+				"members": [{"thing": "puffball"}],
+				"layout": {"use": "on", "of": "houses", "where": "top", "count": [0, {"drawn": "smoke_n"}]},
+				"law": {"w": "lerp(1, 1.9, r2)", "d": "w", "h": "w * 0.9", "shade": "0.95"},
+				"colors": {"skin": "smoke", "mouth": "smoke"}, "shadows": false, "most": 240}],
+		"routines": [
+			{"use": "chimney_smoke", "of": "smoke",
+				"with": {"height": {"roll": [9, 16]},
+					"seconds": {"roll": [9, 14]},
+					"grow": {"roll": [2.4, 3.6]},
+					"drift": [{"drawn": "drift"}, 1.5]}}],
+		"colors": {"sets": {"smoke": {"blurb": "smoke", "colors": ["#d9d6d0", "#c6c4c2"]}}}}}

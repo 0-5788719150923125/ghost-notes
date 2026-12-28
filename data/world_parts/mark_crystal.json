@@ -1,0 +1,18 @@
+{"label": "A great crystal", "blurb": "A crystal grown as tall as a tower, catching the light.",
+	"draws": {"mark_least": {"safe": "buildings.mark_h"},
+		"mark_by": {"roll": [1.15, 1.6]},
+		"mark_h": {"formula": "min(max(mark_least, top * mark_by), 120)"},
+		"crown": {"roll": [0.4, 0.75]},
+		"shine": {"roll": [0, 0.7]}},
+	"gives": {
+		"distributions": [
+			{"key": "mark", "label": "A great crystal",
+				"members": [{"thing": {"one_of": [["crystal_point", 2], ["crystal_bank", 1], ["crystal_needles", 1]]}}],
+				"layout": {"use": "one", "at": [0, 0]},
+				"law": {"h": "{mark_h} * 1", "w": "{mark_h} * {crown}", "d": "w", "glow": "{shine} * 1"},
+				"colors": {"gem": "mark_gem"}, "level": 0.2}],
+		"colors": {
+			"sets": {
+				"mark_gem": {"blurb": "its crystal",
+					"colors": [{"hex": {"hsv": [{"roll": [0, 1]}, {"roll": [0.3, 0.7]}, {"roll": [0.6, 0.9]}]}}], "vary": 0.04}}}},
+	"stands": {"mark": 1}}

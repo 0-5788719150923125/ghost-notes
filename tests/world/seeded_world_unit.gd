@@ -17,6 +17,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a law broken is drawn again, and what was refused is said; one no draw can hold gives no world, never a broken one (control:
 ##   the same kind with the law it can hold).
 ## - a map whose `when` comes to nothing is left out (control: with it above 0, it is there), and warps go on as written.
+## - a kind made of parts draws each by itself: every part of data/world_parts/ is some kind's and most come up in so many numbers,
+##   and two writing a row of one key write one row (control: a part there is none of is said).
 
 const NUMBERS := 60
 const SMALL := {"label": "A row", "blurb": "", "salt": "small", "triangles": 1000, "stands": {},
@@ -46,6 +48,7 @@ func _still(seen: Dictionary) -> PackedStringArray:
 
 func _init() -> void:
 	_codes()
+	var drawn_parts := {}
 	for key in Data.keys("worlds"):
 		var kind := Data.read("worlds", key, SeededWorld.SCHEMA)
 		var wrong := SeededWorld.problems(kind)
@@ -65,7 +68,11 @@ func _init() -> void:
 			if place:
 				SoundField.heard_of(w.file, seed, unheard)
 			for part: Array in parts:
-				_note(seen, part[0], DataPath.at(w.file, part[1]))
+				var got: Variant = DataPath.at(w.file, part[1])
+				_note(seen, part[0], got if not got is String else [got, seed])   # (a field by its key is drawn by the number)
+			for p in w.parts:
+				drawn_parts[p] = true
+				_note(seen, "parts", w.parts)
 			for name: String in kind["draws"]:
 				_note(seen, name, w.names[name])
 				var v: Variant = kind["draws"][name]
@@ -88,6 +95,7 @@ func _init() -> void:
 			return SeededWorld.read_code(SeededWorld.code(key, n * 2654435)) != {"kind": key, "seed": n * 2654435})
 		_ok(unread.is_empty(), "...its code says which it is, the largest numbers' too (%s)" % [unread])
 
+	_parts(drawn_parts)
 	_brought()
 	var one_thing := {}
 	for seed in NUMBERS:
@@ -131,6 +139,32 @@ func _init() -> void:
 	_ok(none.file.is_empty() and none.refused.size() == SeededWorld.TRIES, "one no draw can hold is no world (%d refused)"
 		% none.refused.size())
 	quit(1 if _fails > 0 else 0)
+
+
+func _parts(drawn_parts: Dictionary) -> void:
+	var may := {}
+	for key in Data.keys("worlds"):
+		for p in SeededWorld.parts_in(Data.read("worlds", key, SeededWorld.SCHEMA)):
+			may[p] = true
+	var never := Array(Data.keys("world_parts")).filter(func(p: String) -> bool: return not may.has(p))
+	_ok(never.is_empty(), "every part of data/world_parts/ is some kind's (%s)" % [never])
+	_ok(drawn_parts.size() >= may.size() * 0.8, "most of them are drawn in %d numbers (%d of %d)" % [NUMBERS, drawn_parts.size(), may.size()])
+	var under := {"rows": [{"key": "a", "law": [{"name": "h", "formula": "1"}, {"name": "keep", "formula": "1"}]}], "land": {"size": 4, "paint": {"x": 1}}}
+	var over := {"rows": [{"key": "b"}, {"key": "a", "layout": {"use": "grid"}, "law": [{"name": "keep", "formula": "0"}, {"name": "w", "formula": "h"}]}], "land": {"paint": {"y": 2}, "size": 5}}
+	var both: Dictionary = SeededWorld.joined(under, over)
+	_ok(both["rows"] == [{"key": "a", "law": [{"name": "h", "formula": "1"}, {"name": "keep", "formula": "0"}, {"name": "w", "formula": "h"}], "layout": {"use": "grid"}}, {"key": "b"}]
+		and both["land"] == {"size": 5, "paint": {"x": 1, "y": 2}}, "two parts' rows of one key are one row, a term said again said over, and the rest beside it (%s)" % [both])
+	_ok(under["rows"][0]["law"].size() == 2 and SeededWorld.joined({"at": [1, 2]}, {"at": [3, 4]}) == {"at": [3, 4]}, "control: a pair of numbers is taken whole, and what was laid over is as it was")
+	var made_of := SMALL.duplicate(true)
+	made_of["parts"] = ["light_day", {"one_of": [["light_day", 1]]}, {"one_of": [[null, 1]]}]
+	var w := SeededWorld.of(made_of, "small", 5)
+	_ok(w.parts == PackedStringArray(["light_day"]) and String(DataPath.at(w.file, ["seen", "sky"])) == "sky_clear_day" and w.names.has("night"),
+		"a part's names and its share are the world's, one drawn twice laid once (%s)" % [w.parts])
+	_ok(w.names["many"] == SeededWorld.of(SMALL, "small", 5).names["many"], "...and what the kind draws is as it was without")
+	made_of["parts"] = ["no_such_part"]
+	_ok("".join(SeededWorld.problems(made_of)).contains("no_such_part"), "control: a part there is none of is said")
+	var town := Data.read("worlds", "town", SeededWorld.SCHEMA)
+	_ok(SeededWorld.parts_in(town).size() > 40, "a town may be made of %d parts" % SeededWorld.parts_in(town).size())
 
 
 func _brought() -> void:

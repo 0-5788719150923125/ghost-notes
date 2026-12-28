@@ -1,7 +1,8 @@
 # Seeded worlds
 
-**Status.** Two kinds stand: a table set for an episode (`data/worlds/table.json`), and a village (`data/worlds/village.json`), drawn and played by its code, `--world CODE` (`SeededWorld`,
-`WorldWriter`) and filmed by scripts/film_world.py; every CI run films one of its own, 33 seconds, for the release.
+**Status.** Four kinds stand (`data/worlds/`): a table set for an episode, a village, a TOWN and a GARDEN, a place with nothing built in it. A place is drawn and played by its code, `--world CODE` (`SeededWorld`,
+`WorldWriter`), and filmed by scripts/film_world.py; every CI run films one of its own, 33 seconds, for the release, of any kind of place.
+A town and a garden are MADE OF PARTS (below), each part drawing from ranges known to be safe. A world's title is its made-up name alone.
 It is filmed while the tests run, and done before them. What a world costs (`WorldBill`) and the numbers in the code that shape it
 (`ShapedBy`) are shown grayed on the Distributions card.
 
@@ -21,6 +22,25 @@ every choice its weights, so what comes out is a surprise inside limits that are
 - ONE NUMBER, THE SAME WORLD. The build is pure and seeded.
 
 What an agent still gives is the choosing: which things belong together, how many, how large, what stands where.
+
+## Made of parts, inside safe ranges
+
+What makes two worlds differ is which pieces came together, more than any number in them.
+
+- A PART (`data/world_parts/`, 78 of them) is one side of a place, drawn by itself: the plan of its streets (one grid, two or three or five
+  grids meeting at a slant, rings among grids, old lanes with grids grown on, flowing rows, a grown town, no streets), what is built (cottages, flat roofs, town rows, towers, round huts,
+  arcades), its country (meadow, fields, sand, mesas, snow, heath, terraces, valley, island, coast, river, marsh, and one in colors no country has), what stands over it (a tower, or one great
+  tree, mushroom, rock or crystal), what grows, its light, what lives there, and its three looks: an opening, a middle, a close. A kind names which may stand in each place and how often; any goes with any other.
+- TWO PARTS WRITING A ROW OF ONE KEY WRITE ONE ROW (`SeededWorld.joined`): the plan says where houses go, the stock says what they are, and neither knows the other. They agree
+  on a few names only: `reach` how far a place goes, `open` how far out what grows keeps clear, `top` how high what stands is, `lot`, `floor`, `night`.
+- SEVERAL PLANS IN ONE PLACE is a layout like any other, `quarters` (`Quarters`), which an agent's city may use too.
+- THE SAFE RANGES (`data/safe/`, `SafeRanges`): what a drawn world may be and still hold together, a file an area (streets, buildings, ground, plants, light, cameras), each range with a word on what goes
+  wrong outside it. A part says `{"safe": "streets.lane"}`, or the upper end of it, and never a number of its own where a range is there. Widened there, it is wider in every world.
+- A PLANTING IS HELD TO SO MANY COPIES by its spacing: over a wider ground it stands farther apart and larger, its pattern whole. The caps follow what a copy costs (a mushroom ten thousand triangles, a clump of flowers fifteen, a palm or a round hut thirty and more).
+- A CODE GIVEN OUT GOES ON BEING READ while its kind draws as it did: a kind's version is of its text, its parts' and the ranges they name; one that draws the same places with other words says so (`same_as`).
+  So a range changed makes the town's and the garden's older codes another build's.
+
+Left: the village as parts of the town, once its codes may lapse; other plans (a harbor, a hill town over a ramp, a crater's shelves, a town along one road); small agents and living figures as parts; music.
 
 ## The pieces
 
@@ -115,8 +135,8 @@ Left:
 
 Two unlike scenes in one: a small city on a table, a terminal working in a street. What is there for it, and what is not:
 
-- A KIND IS A PART, NEVER THE WHOLE. It draws one step of one format, so a kind may name others and lay each in its place: one code, each
-  part's own number taken from it and the part's name, so changing one part moves no other.
+- A KIND IS MADE OF PARTS within one step of one format (above). Left: a kind that lays another kind in its place, each its own step: one code, each
+  one's number taken from it and its name.
 - A CITY ON A TABLE. The city is a part of a format like any other (`DistributedPart`), so it can be a row of a table's
   `data/formats/table.json`. To find out: its scale from a place's meters to a tabletop's centimeters, its sky and air left off, its light
   the table's, and what it costs there (`WorldBill`), which the table's camera, always near, sees at its finest.
@@ -125,9 +145,8 @@ Two unlike scenes in one: a small city on a table, a terminal working in a stree
 
 ## Next
 
-- The village's seeds looked at side by side, its ranges set by them; then a second kind (a harbor, a night city).
-- Not drawn yet: which props a kind is made of (it names them; waits for `tags`), rain, night, people and birds about, the title's
-  look.
+- The town's and the garden's seeds looked at side by side, `data/safe/` set by them.
+- Not drawn yet: which props a kind is made of (it names them; waits for `tags`), people and birds about, the title's look.
 - `tags` and a true height on the shipped props, checked by a unit: a prop is modeled at a size of its own, so a kind says every
   height itself.
 - Music: a song composed from the same number, under the place.
@@ -137,4 +156,5 @@ Two unlike scenes in one: a small city on a table, a terminal working in a stree
 
 - Whether "What shapes it" on the Distributions card is worth its room: too many, too few, and which a person wants to move.
 - Whether a world with no agent behind it can hold a story, or is a place only.
-- How wide a kind may be before its worlds stop looking like one another, and how narrow before they all do.
+- How strange a strange country's colors may be, and how often one comes.
+- Which plans, countries and pairings are dull: a part's weight in its kind is one number.

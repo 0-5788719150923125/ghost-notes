@@ -1,0 +1,15 @@
+{"label": "A long town", "blurb": "A few streets side by side, many times as long as the town is wide.",
+	"draws": {"paved": 1, "street": {"safe": "streets.street"}, "block_n": {"safe": "streets.block"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses",
+				"layout": {"use": "blocks",
+					"size": [{"formula": "reach * 2.3"}, {"formula": "reach * 0.85"}],
+					"block": [{"formula": "lot * block_n * 0.8"}, {"formula": "lot * block_n * 1.25"}],
+					"lots": [{"formula": "max(1, floor(block_n * 0.8))"}, {"formula": "ceil(block_n)"}],
+					"street": {"drawn": "street"},
+					"gap": {"roll": [0.2, 1.6]},
+					"squares": {"one_of": [[0, 3], [0.35, 1]]},
+					"turn": {"drawn": "tilt"}, "avenues": 0},
+				"law": {"wide": "lot_w", "deep": "lot_d", "room": "1"}}],
+		"seen": {"land": {"paint": {"streets": 1.0, "worn": {"roll": [0.05, 0.35]}}}}}}

@@ -1036,15 +1036,15 @@ static func _leads_round(row: Dictionary) -> bool:
 
 ## The layouts that set things down with no thought of the streets cut before them: what is built there stands off every one
 ## ([method _over_lane]). What is laid along a street, across it or at a spot written for it stands where that put it.
-const OFF_ROADS := ["grid", "blocks", "scatter", "lanes", "fields", "grown", "spiral", "rings"]
+const OFF_ROADS := ["grid", "blocks", "scatter", "lanes", "fields", "grown", "spiral", "rings", "quarters"]
 ## The layouts that cut streets.
-const CUTS := ["blocks", "lanes", "grown", "rings"]
+const CUTS := ["blocks", "lanes", "grown", "rings", "quarters"]
 ## How near a street's edge a thing's side may come (cm): on open ground so far off it that what goes by has room; on a plot a
 ## little over it, as eaves do and the corner of a house turned a little.
 const OFF_EDGE := 1.5
 const PLOT_OFF_EDGE := -0.3
 ## The layouts of plots, which are cut along streets of their own.
-const PLOTTED := ["blocks", "lanes", "grown"]
+const PLOTTED := ["blocks", "lanes", "grown", "quarters"]
 
 
 # Whether the built things of row [param row] are kept off the streets cut before it: none that goes about or is a figure's.
