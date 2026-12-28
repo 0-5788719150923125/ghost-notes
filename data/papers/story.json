@@ -1,0 +1,5 @@
+{"label": "Story",
+	"blurb": "A piece sent to a contest or a magazine: a book's page with nothing bound, its title and who wrote it over the first words, and no numbers.",
+	"lines": ["title", "author"], "heads": ["center", "center italic", "left italic"],
+	"look": {"page": "6x9", "face": "garamond", "size": 11.0, "margin": 0.75, "spacing": 1.1, "gap": 0.0, "indent": 0.25,
+		"numbers": "none", "title_size": 18.0}}

@@ -44,7 +44,8 @@ func _run() -> void:
 	var show := main._frame_rect() as Rect2
 	_ok((right["the cards"] as Rect2).position.x < 40.0 and (right["the row"] as Rect2).end.x > wide - 40.0,
 		"for the right hand the cards are at the left and the row at the right")
-	_ok(_outer(words, false) and _outer(_name(ch), true), "words lie from the outer edges (%s; %s)" % [_lies(words), _lies(_name(ch))])
+	_ok(_outer(words, false) and _outer(_name(ch), true), "words lie from the outer edges (%s; %s)"
+		% [_lies(words), _lies(_name(ch))])
 
 	Settings.write(Accessibility.SECTION, Accessibility.HAND, "left")
 	await _shown(panel, words, _name(ch))
@@ -57,7 +58,8 @@ func _run() -> void:
 	var counted := parts.keys().filter(func(k: String) -> bool: return k != "the Agents")
 	var after := await _still(counted.map(func(k: String) -> Node: return parts[k]))
 	var each := counted.map(func(k: String) -> String: return "%s %d" % [k, _nodes_in(parts[k])])
-	_ok(_outer(words, true) and _outer(_name(ch), false), "words lie from the outer edges there too (%s; %s)" % [_lies(words), _lies(_name(ch))])
+	_ok(_outer(words, true) and _outer(_name(ch), false), "words lie from the outer edges there too (%s; %s)"
+		% [_lies(words), _lies(_name(ch))])
 	panel.custom_minimum_size.x += 90.0
 	panel._fit()
 	await _settle()
@@ -87,7 +89,8 @@ func _run() -> void:
 	var late := Controls.words("Made after.")
 	words.add_sibling(late)
 	await _settle()
-	_ok(_outer(words, true) and _outer(late, true) and _outer(_name(ch), true), "words start at the right everywhere (%s; %s; %s)" % [_lies(words), _lies(late), _lies(_name(ch))])
+	_ok(_outer(words, true) and _outer(late, true) and _outer(_name(ch), true), "words start at the right everywhere (%s; %s; %s)"
+		% [_lies(words), _lies(late), _lies(_name(ch))])
 	Settings.write(Accessibility.SECTION, Accessibility.READING, "right")
 	await _settle()
 	_ok(_outer(words, false) and _outer(late, false) and words.text_direction == Control.TEXT_DIRECTION_AUTO,
@@ -113,7 +116,8 @@ func _outer(l: Label, right: bool) -> bool:
 
 ## How [param l] lies, for a line of this test: its words, its width, where its first letter is and whether it shows.
 func _lies(l: Label) -> String:
-	return "\"%s\" %.0f wide, first letter %s, %s" % [l.text, l.size.x, l.get_character_bounds(0), "seen" if l.is_visible_in_tree() else "hidden"]
+	return "\"%s\" %.0f wide, first letter %s, %s" \
+		% [l.text, l.size.x, l.get_character_bounds(0), "seen" if l.is_visible_in_tree() else "hidden"]
 
 
 func _where(parts: Dictionary) -> Dictionary:

@@ -109,7 +109,7 @@ RULES: List[Rule] = [
     # writes one when a file is dropped into the script editor (unless UID_OVERRIDE is kept) and when it saves
     # a scene that references another file. A scene's own header names itself.
     Rule("no uids", ("project.godot", "export_presets.cfg", "src/**/*", "tests/**/*", "scenes/**/*", "shaders/**/*",
-                     "fonts/**/*", "data/**/*"), r"uid://\w*",
+                     "data/**/*"), r"uid://\w*",
          "{file}:{line} names a file by {hit}: name it by its res:// path (the .uid files are gitignored, so a "
          "UID holds in one checkout only)",
          (("a.gd", 'const A := preload("uid://b1x")', 1),

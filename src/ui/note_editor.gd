@@ -16,7 +16,7 @@ class_name NoteEditor
 ## them, or says why not. WHAT IS REFUSED is said in the bar and stays in the editor; leaving once more leaves without it.
 ##
 ## Who opens it: on the desktop, New and a note with nothing attached ([NotesList]) - a note that is more
-## than its words opens on its own panel, where the Episodes card shows its first lines and Edit; the card's
+## than its words opens on its own panel, where the Contents card shows its first lines and Edit; the card's
 ## [Icons] "open" takes a note there, where "+" attaches what it becomes. On a phone, every note ([PhoneShell]).
 ##
 ## Written as it is typed, on a quiet period ([constant SAVE_MS]) and as it closes: the words through

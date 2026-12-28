@@ -55,7 +55,8 @@ func _run() -> void:
 	await _frames(30)
 	var ep := card.open_episode()
 	var write: Array = card._list.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Write it yourself")
-	_ok(not ep.has("plan") and write.size() == 1, "control: nothing is made, and it offers to be written by hand (%d)" % write.size())
+	_ok(not ep.has("plan") and write.size() == 1, "control: nothing is made, and it offers to be written by hand (%d)"
+		% write.size())
 	if write.is_empty():
 		return _end()
 	# (a test's launch makes nothing: let for the press alone, every folder it writes in the test's own)
@@ -68,7 +69,8 @@ func _run() -> void:
 		await get_tree().process_frame
 	ep = card.open_episode()
 	var plan: Variant = ep.read_json("plan")
-	_ok(plan is Dictionary and String((plan as Dictionary)["episode_title"]) == "Plain talk", "it is planned, under the note's title")
+	_ok(plan is Dictionary and String((plan as Dictionary)["episode_title"]) == "Plain talk",
+		"it is planned, under the note's title")
 	var set: Variant = ep.read_json("table")
 	_ok(set is Dictionary and ((set as Dictionary)["things"] as Array).size() >= 3, "its table is set")
 	_ok(ep.has("script") and ReadingPlan.unspoken(ep.script()), "its script has no word in it (%s)" % ep.script().left(200))
@@ -78,7 +80,8 @@ func _run() -> void:
 	var world: Array[Used] = EpisodeUsed.world(ep.dir)
 	var code := world[0].copies if not world.is_empty() else ""
 	var said := SeededWorld.read_code(code)
-	_ok(not said.is_empty() and JSON.stringify(SeededWorld.made(said["kind"], said["seed"]).file, "", true) == JSON.stringify(set, "", true),
+	_ok(not said.is_empty() and JSON.stringify(SeededWorld.made(said["kind"], said["seed"]).file, "", true)
+		== JSON.stringify(set, "", true),
 		"its code (%s) draws the same table again" % code)
 	from = Time.get_ticks_msec()
 	while not Spectrum.transport_can_play() and Time.get_ticks_msec() - from < 20000:
@@ -107,7 +110,8 @@ func _run() -> void:
 	_ok(wrote.is_empty() and ep.script().contains("This is all there is to it.") and not ReadingPlan.unspoken(ep.script()),
 		"words written in its script are its words (%s)" % wrote)
 	await _frames(40)
-	print("    (%s: %s)" % [ep.dir, DirAccess.get_files_at(ep.dir) if DirAccess.dir_exists_absolute(ep.dir) else PackedStringArray(["gone"])])
+	print("    (%s: %s)"
+		% [ep.dir, DirAccess.get_files_at(ep.dir) if DirAccess.dir_exists_absolute(ep.dir) else PackedStringArray(["gone"])])
 	_ok(ep.read_text("table") == was and not card._producer.needs_work(), "...and its table stands as it was, nothing owed")
 	_end()
 

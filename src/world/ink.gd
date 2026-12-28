@@ -5,7 +5,7 @@ class_name Ink
 ##
 ## TeX lays out, a hand writes. `hosts/math/typeset.py` sets each formula with TeX and answers where every glyph and rule landed,
 ## in TeX's own order, with each glyph's PostScript name ("alpha", "summationdisplay", "radicalbig"). This draws each glyph as pen
-## strokes from the Hershey fonts (centerline fonts made for plotters - fonts/hands/hershey/, free with credit), fitted into the
+## strokes from the Hershey fonts (centerline fonts made for plotters - data/fonts/hands/hershey/, free with credit), fitted into the
 ## box TeX gave it, so the structure is TeX's and the writing is a hand's: a fraction's bar lands between its numerator and its
 ## denominator because that is where TeX set it.
 ##
@@ -29,10 +29,10 @@ class_name Ink
 
 ## The stroke fonts, by the name the table below uses.
 const FONTS := {
-	"futural": "res://fonts/hands/hershey/futural.jhf",     # simplex Roman: Latin, digits, punctuation
-	"greeks": "res://fonts/hands/hershey/greeks.jhf",       # simplex Greek, lowercase italic
-	"scripts": "res://fonts/hands/hershey/scripts.jhf",     # script capitals, for \mathcal
-	"mathlow": "res://fonts/hands/hershey/mathlow.jhf",     # operators, big delimiters, integrals
+	"futural": "res://data/fonts/hands/hershey/futural.jhf",     # simplex Roman: Latin, digits, punctuation
+	"greeks": "res://data/fonts/hands/hershey/greeks.jhf",       # simplex Greek, lowercase italic
+	"scripts": "res://data/fonts/hands/hershey/scripts.jhf",     # script capitals, for \mathcal
+	"mathlow": "res://data/fonts/hands/hershey/mathlow.jhf",     # operators, big delimiters, integrals
 }
 
 ## Lowercase and uppercase Greek in the order the Greek font keeps them, from its "a" and its "A".

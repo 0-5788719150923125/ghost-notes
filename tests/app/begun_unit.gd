@@ -1,12 +1,12 @@
 extends "res://tests/unit_ok_case.gd"
 
-## begun_unit - an episode begun by a person in each format a show has ([method EpisodesCard.begin_by_hand]'s steps, `by_hand`), with
-## nobody to ask, in folders of the test's own:
+## begun_unit - an episode begun by a person in each format a show has ([method EpisodesCard.begin_by_hand]'s steps, `by_hand`),
+## with nobody to ask, in folders of the test's own:
 ##
 ##   a unit of tests/app/app_units_check.gd (`-- --only=begun_unit`)
 ##
-## - In every format an episode is shown in (its row's `mode`) it is whole and nothing is wrong with it, its plan in that format and
-##   its script a silence (control: one not begun by hand has no plan).
+## - In every format an episode is shown in (its row's `mode`) it is whole and nothing is wrong with it, its plan in that format
+##   and its script a silence (control: one not begun by hand has no plan).
 ## - A plan somebody made is left as it is.
 
 

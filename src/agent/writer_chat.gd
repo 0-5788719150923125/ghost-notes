@@ -389,6 +389,7 @@ func _close_tools() -> void:
 ## with tools or answers with the text, [param from] the rules ([member rules]).
 static func system_of(info: Dictionary, tools: bool, from := "agents/refine") -> String:
 	var vars := {"what": "the note's words", "title": "", "direction": false, "brief": false, "script": false, "episode": false,
+		"book": false, "paper": false, "own": false, "chapter": false, "beside": "",
 		"parts": [],
 		"marks": [], "tools": tools, "format_rules": ""}
 	vars.merge(info, true)
@@ -404,7 +405,9 @@ static func system_of(info: Dictionary, tools: bool, from := "agents/refine") ->
 ## again ([param earlier], [method replay]'s), the text whole, and the author's words.
 static func first_message(info: Dictionary, text: String, message: String, earlier := "", note := "",
 	from := "agents/refine") -> String:
-	return Rules.say(from + ".first", {"title": String(info.get("title", "")), "has_note": not note.strip_edges().is_empty(),
+	return Rules.say(from + ".first",
+		{"title": String(info.get("title", "")), "book": bool(info.get("book", false)), "paper": bool(info.get("paper", false)),
+		"has_note": not note.strip_edges().is_empty(),
 		"note": note.strip_edges(), "has_replay": not earlier.is_empty(), "replay": earlier,
 			"has_text": not text.strip_edges().is_empty(),
 		"text": text, "message": message})

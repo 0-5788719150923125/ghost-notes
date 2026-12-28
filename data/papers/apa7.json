@@ -1,0 +1,6 @@
+{"label": "APA 7",
+	"blurb": "A student paper as APA's seventh edition asks: double spaced throughout, a title page of its own, the page's number at the top right and first headings centered.",
+	"lines": ["title", "author", "affiliation", "course", "instructor", "date"],
+	"heads": ["center bold", "left bold", "left bold italic"],
+	"look": {"spacing": 2.0, "gap": 0.0, "head_gap": 0.0, "numbers": "header_right", "title_page": true, "drop": 144.0,
+		"appendix_size": 12.0}}

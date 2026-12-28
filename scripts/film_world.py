@@ -6,11 +6,11 @@
   scripts/film_world.py join  --dir DIR                                            the shares and its sound: DIR/world.mp4, .webp
   scripts/film_world.py all   --world CODE --dir DIR [--soft]                      the three, on this machine
 
-CODE is a world's own, or a kind of world, or `any`, drawn from the words of `--seed`: the same world from the same words, one nobody
-has seen from none. The same code, by the same commit, writes the same folder on every machine, so each runner of a matrix writes it for itself, films its share, and
-hands on one small file. `--soft` draws on the processor (Mesa's lavapipe), whatever card there is; without it a machine with no
-card comes to the same by itself. Where a frame is drawn by the processor its triangles are what it costs, not its pixels: a
-kind's `triangles` (data/worlds/) says how long this takes.
+CODE is a world's own, or a kind of world, or `any`, drawn from the words of `--seed`: the same world from the same words, one
+nobody has seen from none. The same code, by the same commit, writes the same folder on every machine, so each runner of a matrix
+writes it for itself, films its share, and hands on one small file. `--soft` draws on the processor (Mesa's lavapipe), whatever
+card there is; without it a machine with no card comes to the same by itself. Where a frame is drawn by the processor its
+triangles are what it costs, not its pixels: a kind's `triangles` (data/worlds/) says how long this takes.
 
 GODOT names the editor (else `godot`). Needs ffmpeg, and xvfb-run for a display of its own.
 """
@@ -147,7 +147,8 @@ def write(folder: Path, code: str, seed: str, seconds: float, frame: str) -> Non
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "world.json").unlink(missing_ok=True)
     known_scripts()
-    godot(["--headless"], ["--world", code, *(["--seed", seed] if seed else []), "--out", str(folder), "--seconds", str(seconds), "--frame", frame],
+    godot(["--headless"], ["--world", code, *(["--seed", seed] if seed else []), "--out", str(folder), "--seconds", str(seconds),
+        "--frame", frame],
           folder / "write.log", 600)
     if not (folder / "world.json").is_file() or not world_of(folder)["holds"]:
         show(folder / "write.log")

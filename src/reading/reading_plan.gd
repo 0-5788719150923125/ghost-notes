@@ -159,10 +159,12 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 const STILL_CHUNK := 8.0
 
 
-## Whether nobody speaks in script [param body], as written or as it is said: it writes rests, and no word. Such a reading needs no voice at all.
+## Whether nobody speaks in script [param body], as written or as it is said: it writes rests, and no word. Such a reading needs
+## no voice at all.
 static func unspoken(body: String) -> bool:
 	var text := Manuscript.strip_frontmatter(body)
-	return (Manuscript._rx(Manuscript.QUIET).search(text) != null or Manuscript._rx(Manuscript.ACTION_HOLD).search(text) != null) \
+	return (Manuscript._rx(Manuscript.QUIET).search(text) != null or Manuscript._rx(Manuscript.ACTION_HOLD).search(text)
+		!= null) \
 		and RegEx.create_from_string("(?s)<!--.*?-->").sub(text, "", true).strip_edges().is_empty()
 
 

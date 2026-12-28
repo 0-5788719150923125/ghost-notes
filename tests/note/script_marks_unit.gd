@@ -59,7 +59,7 @@ func _registry_shape() -> void:
 		_ok(ScriptMarks.GROUPS.has(e.get("group", "")), "%s names an unknown group" % k)
 		_ok(String(e.get("line", "")) in ["", "own", "start"], "%s has an unknown line rule" % k)
 		for m: Variant in e.get("modes", []):
-			_ok(m in ["generative", "table", "song"], "%s names an unknown mode %s" % [k, m])
+			_ok(m in ["generative", "table", "song", "book", "chapter", "paper"], "%s names an unknown mode %s" % [k, m])
 		for m: Variant in e.get("blurbs", {}):
 			_ok((e["modes"] as Array).has(m) and not String(e["blurbs"][m]).is_empty(),
 				"%s words itself for %s, a panel it is not offered in" % [k, m])
@@ -560,6 +560,11 @@ func _parsers_agree() -> void:
 					"switch", "live", "image_screen", "video_screen", "terminal", "moving", "plane", "reply", "redact", "gain", "bell", "lamp", "fade", "tablet", \
 					"tablet_end", "page", "player", "replay", "power", "environment_switch", "play_screen":
 				_dispatch_mark(k, ex)
+			"quote":
+				_ok(Book.pieces("Before.\n\n" + ex + "\n\nAfter.").map(func(p: Book.Piece) -> String: return p.what) == ["text", "quote", "text"],
+					"a quotation is not set apart in a book")
+				_ok(Book.pieces("Before > after.").size() == 1 and Book.pieces("Before > after.")[0].what == "text",
+					"the control: a > inside a line is no quotation")
 			_:
 				_ok(false, "%s has no check in script_marks_unit - prove it before shipping it" % k)
 	# The synthesis fix, two-sided: the raw text DOES read a cue aloud, the stripped text not.

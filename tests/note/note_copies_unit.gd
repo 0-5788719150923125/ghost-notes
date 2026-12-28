@@ -22,6 +22,7 @@ func _init() -> void:
 	_wrong()
 	_block()
 	_brief()
+	_printed()
 	Files.remove_tree(ROOT)
 	print("note_copies_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -70,6 +71,45 @@ func _of() -> void:
 	_ok(copies[1].read == "notes", "...and one it names a way only the note's own words are read")
 	_ok(copies[2].title() == "people/vendor" and copies[0].title() == "show", "what each is called")
 	_ok(NoteCopies.read_as(copies, "corpus").size() == 1, "the copies read one way")
+
+
+func _printed() -> void:
+	_ok(NoteCopies.heading_of("c/03-the-way-of-salt.md") == "The Way of Salt" and NoteCopies.heading_of("chapter 2.md")
+		== "Chapter 2",
+		"a chapter is headed by its file's name, its number left out")
+	_ok(NoteCopies.heading_of("On McHale.md") == "On McHale" and NoteCopies.heading_of("1984.md") == "1984",
+		"control: a name with capitals, and one all number, as written")
+	var note := ROOT.path_join("show.md")
+	var block := {"a.md": {"read": "chapter"}, "b.md": {"read": "chapter"}, "c.md": {"read": "chapter"},
+		"end.md": {"read": "page", "stands": "after"},
+		"front.md": {"read": "page"}}
+	var files := PackedStringArray(["a.md", "b.md", "c.md", "end.md", "front.md", "notes.md"])
+	var keys := func(b: Dictionary) -> Array:
+		return NoteCopies.of(note, b, files).map(func(c: NoteCopies.Copy) -> String: return c.key)
+	_ok(keys.call(block) == ["", "front.md", "a.md", "b.md", "c.md", "end.md", "notes.md"],
+		"pages before, chapters, pages after, the rest %s"
+		% str(keys.call(block)))
+	var up := NoteCopies.moved(block, NoteCopies.of(note, block, files), "c.md", -1)
+	_ok(keys.call(up) == ["", "front.md", "a.md", "c.md", "b.md", "end.md", "notes.md"], "a chapter moved is where it was put %s"
+		% str(keys.call(up)))
+	_ok(NoteCopies.moved(block, NoteCopies.of(note, block, files), "a.md", -1) == block
+		and NoteCopies.moved(block, NoteCopies.of(note, block, files), "notes.md", 1) == block,
+			"control: not past the first, and notes have no place")
+	_ok(NoteCopies.offers("chapter", ["copies", "book"]) and not NoteCopies.offers("chapter", ["copies"])
+		and NoteCopies.offers("corpus", ["copies"]) and not NoteCopies.offers("corpus", ["copies", "book"])
+		and not NoteCopies.offers("script", ["copies"]),
+			"a book is offered chapters and no crowd; the own words' way is never offered")
+	_ok(NoteCopies.offers("appendix", ["copies", "paper"]) and NoteCopies.offers("chapter", ["copies", "paper"])
+		and not NoteCopies.offers("page", ["copies", "paper"]) and not NoteCopies.offers("appendix", ["copies", "book"]),
+			"a paper is offered chapters and an appendix, and no page of a book's (control: a book, no appendix)")
+	block = {"a.md": {"read": "appendix"}, "b.md": {"read": "appendix"}, "end.md": {"read": "chapter"}}
+	files = PackedStringArray(["a.md", "b.md", "end.md", "notes.md"])
+	keys = func(b: Dictionary) -> Array:
+		return NoteCopies.of(note, b, files).map(func(c: NoteCopies.Copy) -> String: return c.key)
+	_ok(keys.call(block) == ["", "end.md", "a.md", "b.md", "notes.md"], "appendices follow the chapters %s" % str(keys.call(block)))
+	up = NoteCopies.moved(block, NoteCopies.of(note, block, files), "b.md", -1)
+	_ok(keys.call(up) == ["", "end.md", "b.md", "a.md", "notes.md"],
+		"...and one moved is where it was put %s" % str(up))
 
 
 func _lines() -> void:

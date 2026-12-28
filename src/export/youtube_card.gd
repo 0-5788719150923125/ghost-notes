@@ -13,8 +13,8 @@ class_name YouTubeCard
 ## why_not_targets]). An old block names no targets: YouTube.
 ##
 ## The title is a template ([method Macros.line]) of the macros in [constant Macros.ROWS], so one note makes many videos; the
-## description takes them too, as prose ([method Macros.fill]). Its names are the Episodes card's: every panel that shows this
-## card binds it to its Episodes card ([method name_from]), which shows every field a macro names ([method Macros.fields]), and
+## description takes them too, as prose ([method Macros.fill]). Its names are the Contents card's: every panel that shows this
+## card binds it to its Contents card ([method name_from]), which shows every field a macro names ([method Macros.fields]), and
 ## the card reads %title%, %episode%, %author% and %book% from there. A panel adds only what it alone knows ([member values]: a
 ## show's own name, its episode's seed), and what it hands with an export (the episode rendered) is laid over the note's names.
 ## The card claims only what the note fills: the title box's tooltip names only those macros, and a title naming one the note does
@@ -110,7 +110,7 @@ signal words_chosen
 ## The wide version was turned on or off, or its length changed ([method wide]).
 signal wide_changed
 
-## Set by a panel that adds to the title's macros: () -> Dictionary, laid over the Episodes card's names (a show's own name,
+## Set by a panel that adds to the title's macros: () -> Dictionary, laid over the Contents card's names (a show's own name,
 ## its picked episode's title and seed). Unset, the names alone.
 var values: Callable
 ## Set by a panel whose uploads are recorded: () -> Dictionary, the base ([method meta]) of the episode shown, whose video
@@ -188,7 +188,7 @@ var _thumb_seen := []           # what the thumbnail's rows were last drawn for
 var _thumb_shown := ""          # the picture the preview holds, with its time
 var _title_screen: TitleScreen  # catches the title screen off the stage, for the preview while the Thumbnail is Title screen
 var _tags_seen := []            # what the tag rows were last drawn for
-## The Episodes card the note's names are read from ([method name_from]); null until a panel binds it.
+## The Contents card the note's names are read from ([method name_from]); null until a panel binds it.
 var _names: ScriptWriter
 ## The channel the note's uploads go to, kept whole even when it is not signed in here: `{id, name}`.
 var _chan := {"id": "", "name": ""}
@@ -869,7 +869,7 @@ func pipeline() -> PipelineSection:
 	return _section
 
 
-## The note's names are [param writer]'s (its Episodes card's) from now on: %title% its Title (else the note's file name), and
+## The note's names are [param writer]'s (its Contents card's) from now on: %title% its Title (else the note's file name), and
 ## each other field a macro names ([method Macros.fields]) as it stands there, every row shown. Every panel that shows this card
 ## calls it.
 func name_from(writer: ScriptWriter) -> void:
@@ -879,7 +879,7 @@ func name_from(writer: ScriptWriter) -> void:
 	refresh()
 
 
-## What the title's macros are worth now, and so which this note fills: the Episodes card's fields ([method Macros.fields]),
+## What the title's macros are worth now, and so which this note fills: the Contents card's fields ([method Macros.fields]),
 ## under what the panel adds ([member values]). {} while no panel has bound the card: it fills nothing, and nothing goes up.
 func values_now() -> Dictionary:
 	if _names == null:

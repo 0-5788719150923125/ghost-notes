@@ -102,11 +102,12 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   the table standing again (a move is; the table's own properties and a thing an act names are not), and a table built aside
   while the last one still shows.
 - **What a note makes** (pipeline_home.md) - listed by role on the Agents panel, Generate at its foot, the Builder's made with
-  no press; left: the Script's lock on the Episodes card, and agent steps made by themselves under a budget.
+  no press; left: the Script's lock on the Contents card, and agent steps made by themselves under a budget.
 - **History and backup** (history.md) - built: every save kept in a git repository of the app's own, its diff, put back and
   backed up; left: old history thinned by age, a thing's history in the window, what an agent was asked beside what it changed.
-- **Writing and print** (books.md) - proposed: a long work written, heard and set for paper from one manuscript; first, one note
-  to a PDF and a Word file; then history, a work of many parts, editions, covers.
+- **Writing and print** (books.md) - built: a book of the chapters beside a note, its covers, pages and ebook, and a paper of
+  the note's own words, a Word file and a PDF in a style of its own; next: the writer reading across chapters, a book heard,
+  footnotes, tables and pictures in a paper.
 - **Sound** - a stream heard in the crowd by ear (`MediaFeed`, `PlacedSound`: its level, its place, its duck), its words heard by
   Whisper for the voices reveal (`MediaFeed.hear`, `Subtitles` `voices`), judged in a video; the chorus by
   ear, as a cast of singers; lyrics aligned by Whisper; a piano roll on the Timeline; a key's mode;

@@ -115,9 +115,9 @@ const FETCHED := [
 		"tier": TIER_FEATURE,
 		"size": "~55 MB (~250 MB on Windows), ~190 MB installed",
 		"used_for": "TeX itself: it lays out every formula and drawing a table show's pen writes on a "
-			+ "page (hosts/math/typeset.py) - and the labels of a Letter's sketches. TinyTeX's small "
-			+ "build of TeX Live, its newest monthly release. Downloaded the first time a show or a "
-			+ "Letter needs it.",
+			+ "page (hosts/math/typeset.py) - and the labels of a Letter's sketches - and sets a book's pages. "
+			+ "TinyTeX's small build of TeX Live, its newest monthly release. Downloaded the first time a "
+			+ "show, a Letter or a book needs it.",
 		"sources": {
 			"linux-x86_64": {"via": "github", "repo": "rstudio/tinytex-releases",
 				"asset": "^TinyTeX-1-linux-x86_64-v([0-9.]+)\\.tar\\.xz$"},

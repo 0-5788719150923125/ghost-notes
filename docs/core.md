@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-38 scripts, 8,493 lines; the aim is under 5,000, 3,493 over it.
+39 scripts, 8,553 lines; the aim is under 5,000, 3,553 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
 | [`ColorSets`](#colorsets) | 171 | the colors a place's things are drawn from, by name: a SET is a few colors that belong together (a street's roofs, its limewashed walls, its painted doors), how common each is, and how far a thing may stray from them; a PALETTE is the sets of one place, a file of `data/palettes/` ([constant ... |
-| [`Data`](#data) | 292 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`Data`](#data) | 296 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 238 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 141 | what a note's blocks hold where they say nothing: one file, `data/defaults.yaml`. As a note is read its values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and follows the defaults as ... |
 | [`Described`](#described) | 279 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
@@ -43,10 +43,11 @@
 | [`Terms`](#terms) | 336 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
 | [`TextDiff`](#textdiff) | 200 | what changed from one text to another, line by line as a code editor shows it (`rows`): the lines only the first has, the lines only the second has, and in each the words that differ from its counterpart. |
 | [`Types`](#types) | 114 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
-| [`Used`](#used) | 79 | one part of how a thing was made, as it is shown to a person: what it is called (`label`), a line, and the settings it was made with, each a row (`rows`, as a form draws one: `SchemaForm`) and what it stood at (`values`) - whoever set it, an agent or a hand. Parts of its own ... |
+| [`Used`](#used) | 80 | one part of how a thing was made, as it is shown to a person: what it is called (`label`), a line, and the settings it was made with, each a row (`rows`, as a form draws one: `SchemaForm`) and what it stood at (`values`) - whoever set it, an agent or a hand. Parts of its own ... |
 | [`WholeHash`](#wholehash) | 21 | shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line between two fields the ground is painted in). Whole numbers throughout, so one machine's is ... |
 | [`WrittenJson`](#writtenjson) | 27 | the JSON in a text somebody wrote, read leniently: one written as a bare object, in a code fence, or with a word said before it. Whoever wrote it, a file made by hand and a reply are read the same way. |
 | [`MiniYaml`](#miniyaml) | 581 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
+| [`Zipped`](#zipped) | 55 | files packed into one archive, some of them not compressed: what the engine's own `ZIPPacker` never leaves alone, and an EPUB's first file must be. The packing is the engine's gzip, whose stream is a zip's and whose end carries its check sum. |
 
 ## Asking
 
@@ -114,7 +115,7 @@ Offers `files`, `told`, `of`, `made`, `problems`, `part_for`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 292 lines.
+[`src/core/data.gd`](../src/core/data.gd), 296 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 
@@ -320,7 +321,7 @@ Offers `writable`, `what`, `hash_of`, `entry`, `let_go`, `read_file`, `versions`
 
 [`src/core/macros.gd`](../src/core/macros.gd), 283 lines.
 
-Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its format shows them (`dated`). Whoever fills one hands what the note says now (its Episodes card's Title, Episode, Author and Book; a show's episode and its seed); a date is the clock's unless told.
+Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its format shows them (`dated`). Whoever fills one hands what the note says now (its Contents card's Title, Episode, Author and Book; a show's episode and its seed); a date is the clock's unless told.
 
 A night keeps its date past midnight: `%tonight%` is the evening the night began, the day before until noon (`NIGHT_TURNS`), so a show made at one in the morning is set on the night it began. A date is written in the form after its name (`%tonight MM/DD/YYYY%`: YYYY, YY, MM, DD, MON for NOV), ISO bare; a count is written 2,557.
 
@@ -516,7 +517,7 @@ Offers `rows`, `known`, `of`, `resolve`.
 
 ## Used
 
-[`src/core/used.gd`](../src/core/used.gd), 79 lines.
+[`src/core/used.gd`](../src/core/used.gd), 80 lines.
 
 Used - one part of how a thing was made, as it is shown to a person: what it is called (`label`), a line, and the settings it was made with, each a row (`rows`, as a form draws one: `SchemaForm`) and what it stood at (`values`) - whoever set it, an agent or a hand. Parts of its own are `under` it, or worked out as it is opened (`more`), for a list too long to make at once.
 
@@ -559,3 +560,15 @@ Rejected (with a line-numbered error): anchors/aliases (`&`, `*`), tags (`!`), m
 `parse(text)` returns `{ok: bool, data: Variant, error: String}`. Numbers parse as int when integral, float otherwise (JSON parses everything as float; every consumer casts its numeric fields).
 
 Offers `parse`, `emit`.
+
+## Zipped
+
+[`src/core/zipped.gd`](../src/core/zipped.gd), 55 lines.
+
+Zipped - files packed into one archive, some of them not compressed: what the engine's own `ZIPPacker` never leaves alone, and an EPUB's first file must be. The packing is the engine's gzip, whose stream is a zip's and whose end carries its check sum.
+
+Pure: a worker's.
+
+Test: tests/core/zipped_unit.gd.
+
+Offers `of`.

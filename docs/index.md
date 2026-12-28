@@ -8,7 +8,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Actor](actor.md) (28 steps) - a person made from video of them, their face and their voice learned on this machine, who then reads a note in their own room.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Cartoon](cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
-- [Components](components.md) (24 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
+- [Components](components.md) (26 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Delivery](delivery.md) (129 deliveries, 19 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Environment](surroundings.md) (42 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
@@ -29,7 +29,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Table](table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
 - [Tools](tools.md) (89 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 - [Voices](voices.md) (21 settings a speaker, 5 ways to blend, 7 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
-- [Writing a script](script.md) (99 marks) - every mark a script may carry - the script editor's palette.
+- [Writing a script](script.md) (100 marks) - every mark a script may carry - the script editor's palette.
 
 ## Subsystems
 
@@ -46,10 +46,10 @@ Generated from the source of record (doc comments, registries, the scene roster)
 
 - **`audio/`** - Drop a `song.wav` here to bundle one (runtime, git-ignored); or use `--audio`.
 - **[`data/`](../data/)** - Data the code reads - formats, sets, figures, sounds and settings as rows, pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's animation (`showcase.json`, a storyboard) - each license beside its file.
+- **[`data/fonts/`](../data/fonts/)** - The faces words are set and written in, each with its license beside it.
 - **`dist/`** - Build artifacts and the tests' logs (runtime, git-ignored).
 - **[`docs/`](../docs/)** - Generated documentation. Regenerate with `python docs.py`; do not edit by hand.
 - **`feedback/`** - Feedback console output: `NNNN.json` + `NNNN.png` per report (runtime, git-ignored).
-- **[`fonts/`](../fonts/)** - Faces the media draw with: the notebook's handwriting and the card table's lettering.
 - **[`hosts/`](../hosts/)** - The Python hosts ghost spawns, each in an environment of its own the Provisioner builds (`src/platform/deps.gd`): `voice/` the neural voice, `face/` Masking's face and body pre-passes, `capture/` the tablet's page capture. Kept out of the exported .pck.
 - **`masks/`** - Saved Masking sessions, one directory per source video (runtime, git-ignored).
 - **[`next/`](../next/)** - Where Ghost Notes is going: [roadmap.md](../next/roadmap.md), one line a part, and a note for each piece of work still under way.
@@ -111,6 +111,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`whole_hash.gd`](../src/core/whole_hash.gd) **WholeHash** - shaders/whole_hash.gdshaderinc's numbers on the CPU: the same number for a cell of a lattice here as a shader draws it there, so what is placed here falls where it is drawn there (a hedge on the line ...
 - [`written_json.gd`](../src/core/written_json.gd) **WrittenJson** - the JSON in a text somebody wrote, read leniently
 - [`yaml.gd`](../src/core/yaml.gd) **MiniYaml** - an in-house parser for the YAML subset storyboards are written in
+- [`zipped.gd`](../src/core/zipped.gd) **Zipped** - files packed into one archive, some of them not compressed
 
 ### `platform/` - The machine
 
@@ -191,13 +192,15 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 
 How things get drawn and how a heavy scene stays interactive: thousands of shapes in one draw call, geometry built off the main thread, the lens, planes and meshes of the software 3D path, color, and how soft a light's shadow is.
 
+- [`binding.gd`](../src/render/binding.gd) **Binding** - how a book is bound (data/bindings/, `SCHEMA`) and the arithmetic of its cover's sheet
 - [`callout.gd`](../src/render/callout.gd) **Callout** - words written on a picture that moves under them (a scope, a map, a plan of a room)
 - [`camera_profile.gd`](../src/render/camera_profile.gd) **CameraProfile** - what kind of lens a 3D show is filmed through, one over all its cameras (the Camera card's Profiles, the facet `profile`)
 - [`colors.gd`](../src/render/colors.gd) **Colors** - a color as data says it and how two stand apart
 - [`contact_shade.gd`](../src/render/contact_shade.gd) **ContactShade** - the soft shade where things meet what they stand on and each other, in a 3D world's ambient light (screen-space ambient occlusion)
+- [`cover_art.gd`](../src/render/cover_art.gd) **CoverArt** - a book's cover drawn from a design (data/covers/, `SCHEMA`) for whatever sheet it is bound in (`Binding`)
 - [`detail_governor.gd`](../src/render/detail_governor.gd) **DetailGovernor** - how much of a wide world is drawn while the show plays live, by what its frames cost
 - [`foil_print.gd`](../src/render/foil_print.gd) **FoilPrint** - a printed face with foil in it (`shaders/foil_print.gdshader`)
-- [`fonts.gd`](../src/render/fonts.gd) **Fonts** - the type faces the app sets words in, by key (OFL fonts, `fonts/cards/`)
+- [`fonts.gd`](../src/render/fonts.gd) **Fonts** - the type faces the app sets words in, by key (OFL fonts, `data/fonts/cards/`)
 - [`frame_blend.gd`](../src/render/frame_blend.gd) **FrameBlend** - a share of the last frame kept in each new one
 - [`frame_forge.gd`](../src/render/frame_forge.gd) **FrameForge** - scene geometry built off the main thread, so a heavy scene frame never blocks the UI
 - [`glyph_cut.gd`](../src/render/glyph_cut.gd) **GlyphCut** - words cut from a font as flat shapes
@@ -215,11 +218,13 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 - [`mesh3d.gd`](../src/render/mesh3d.gd) **Mesh3D** - a tiny software 3D mesh for the 2D canvas
 - [`mesh_faces.gd`](../src/render/mesh_faces.gd) **MeshFaces** - a mesh's triangles read straight off its surfaces' arrays
 - [`mirrored_room.gd`](../src/render/mirrored_room.gd) **MirroredRoom** - what the polished things of a 3D world reflect where nothing stands
+- [`outline_type.gd`](../src/render/outline_type.gd) **OutlineType** - words set for print as outlines (`PrintSheet`), measured by what they are
 - [`palette.gd`](../src/render/palette.gd) **Palette** - a color ramp sampled by a scalar (0..1)
 - [`picture_mips.gd`](../src/render/picture_mips.gd) **PictureMips** - a cut-out picture made smaller without its ground
 - [`picture_reader.gd`](../src/render/picture_reader.gd) **PictureReader** - what a viewport draws, read off the graphics card a few frames later with nothing waiting for it
 - [`pictures_read.gd`](../src/render/pictures_read.gd) **PicturesRead** - pictures read from their files away from the app's thread, by key
 - [`plane3d.gd`](../src/render/plane3d.gd) **Plane3D** - a flat quad genuinely placed in 3D space, projected through a `Lens3D`
+- [`print_sheet.gd`](../src/render/print_sheet.gd) **PrintSheet** - one sheet drawn for print as flat shapes and pictures, exact at any size
 - [`rolled_print.gd`](../src/render/rolled_print.gd) **RolledPrint** - a print lying flat, held at one edge and rolled back from the other, as a photo is peeked under
 - [`ruled_paper.gd`](../src/render/ruled_paper.gd) **RuledPaper** - the lines printed on a sheet before anyone writes on it
 - [`scheme.gd`](../src/render/scheme.gd) **Scheme** - a scene's color identity, drawn from a named mood
@@ -497,8 +502,8 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`card_row.gd`](../src/ui/card_row.gd) **CardRow** - the chips under a panel's title, one per `Card` in its color
 - [`comings.gd`](../src/ui/comings.gd) **Comings** - whatever comes onto a side panel by an event comes softly
 - [`controls.gd`](../src/ui/controls.gd) **Controls** - the buttons and labels every card, window and bar builds, made one way
-- [`copies_list.gd`](../src/ui/copies_list.gd) **CopiesList** - the Episodes card's list of a note's copies (`NoteCopies`)
-- [`copy_editor.gd`](../src/ui/copy_editor.gd) **CopyEditor** - one copy beside a note (`NoteCopies`) written in the Episodes editor, a tab of its own beside the note's words (`ScriptWriter`)
+- [`copies_list.gd`](../src/ui/copies_list.gd) **CopiesList** - the Contents card's list of a note's copies (`NoteCopies`)
+- [`copy_editor.gd`](../src/ui/copy_editor.gd) **CopyEditor** - one copy beside a note (`NoteCopies`) written in the note's editor, a tab of its own beside the note's words (`ScriptWriter`)
 - [`curve_edit.gd`](../src/ui/curve_edit.gd) **CurveEdit** - a curve of points dragged in a box
 - [`design_window.gd`](../src/ui/design_window.gd) **DesignWindow** - a painted design's elements as rows
 - [`dex_window.gd`](../src/ui/dex_window.gd) **DexWindow** - the Dex
@@ -524,11 +529,11 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`log_highlighter.gd`](../src/ui/log_highlighter.gd) **LogHighlighter** - a log's lines colored by what they say (`kind_of`)
 - [`made_text.gd`](../src/ui/made_text.gd) **MadeText** - the words a step of an episode made, read and edited in a window of their own
 - [`mark_palette.gd`](../src/ui/mark_palette.gd) **MarkPalette** - the Insert list beside a text that takes marks
-- [`name_rows.gd`](../src/ui/name_rows.gd) **NameRows** - what an entry of the Episodes card is called, as lines to edit
+- [`name_rows.gd`](../src/ui/name_rows.gd) **NameRows** - what an entry of the Contents card is called, as lines to edit
 - [`note_cards.gd`](../src/ui/note_cards.gd) **NoteCards** - a note's component cards, built one way on whichever panel shows the note, and the two edits that change what a note is made of
 - [`note_editor.gd`](../src/ui/note_editor.gd) **NoteEditor** - a note opened as a notes app opens one
 - [`note_grid.gd`](../src/ui/note_grid.gd) **NoteGrid** - the notes, as a notes app shows them
-- [`note_kept.gd`](../src/ui/note_kept.gd) **NoteKept** - what is kept of a note, on its Episodes card, the card every note has:
+- [`note_kept.gd`](../src/ui/note_kept.gd) **NoteKept** - what is kept of a note, on its Contents card, the card every note has:
 - [`note_tile.gd`](../src/ui/note_tile.gd) **NoteTile** - one note on the notes list, a square card
 - [`offered_form.gd`](../src/ui/offered_form.gd) **OfferedForm** - a titled form of the rows its owner offers now (`SchemaForm`)
 - [`panel_deck.gd`](../src/ui/panel_deck.gd) **PanelDeck** - a side panel's cards as a deck
@@ -561,7 +566,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`status_log.gd`](../src/ui/status_log.gd) **StatusLog** - what the panels, cards and the Pipeline card say on screen, written to the log as well (the log console and the log file), where it can be copied
 - [`tag_field.gd`](../src/ui/tag_field.gd) **tag_field** - tags as chips, the way YouTube Studio shows them
 - [`text_field.gd`](../src/ui/text_field.gd) **TextField** - words too long for a line on a card
-- [`text_refine.gd`](../src/ui/text_refine.gd) **TextRefine** - Refine… for a note's text, opened from the window the text is written in (the Episodes' editor, the Direction's box)
+- [`text_refine.gd`](../src/ui/text_refine.gd) **TextRefine** - Refine… for a note's text, opened from the window the text is written in (the note's editor, the Direction's box)
 - [`text_versions.gd`](../src/ui/text_versions.gd) **TextVersions** - the row under an editor that steps through the versions its text has had
 - [`thinking_edge.gd`](../src/ui/thinking_edge.gd) **ThinkingEdge** - a border drawn round its parent while something is thought out
 - [`time_field.gd`](../src/ui/time_field.gd) **TimeField** - a moment or a length typed as a clock says it
@@ -652,7 +657,7 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 - [`web_script.gd`](../src/format/web_script.gd) **WebScript** - a chapter written as somebody browsing the web
 - [`word_match.gd`](../src/format/word_match.gd) **WordMatch** - the voice's words matched to a script's, one at a time as they arrive
 - [`words_read.gd`](../src/format/words_read.gd) **WordsRead** - where a reading is in what is shown, and what it has just lit
-- [`writing_hands.gd`](../src/format/writing_hands.gd) **WritingHands** - the hands words are written in, all OFL, bundled under fonts/hands/ (licenses beside them)
+- [`writing_hands.gd`](../src/format/writing_hands.gd) **WritingHands** - the hands words are written in, all OFL, bundled under data/fonts/hands/ (licenses beside them)
 
 ### `show/` - The show
 
@@ -747,6 +752,23 @@ Rendering a session to video (bake + Movie Maker, background processes) and uplo
 - [`youtube_live.gd`](../src/export/youtube_live.gd) **YouTubeLive** - the Upload card's link to the videos it sent up (`YouTubeCard`)
 - [`youtube_tags.gd`](../src/export/youtube_tags.gd) **YouTubeTags** - each episode's tags, written from what it says
 - [`youtube_thumbnail.gd`](../src/export/youtube_thumbnail.gd) **YouTubeThumbnail** - a thumbnail painted for each episode
+
+### `book/` - Books and papers
+
+A note's chapters as a book: what is printed in each binding and in what order (`Book`), as an ebook (`BookEpub`) and as typeset pages (`BookTex`), all of it made in the note's folder with its cover (`BookBake`), and the Book card. The note's own words as one document (`Paper`), a Word file (`PaperWord`) and a PDF (`PaperTex`), in a style of `data/papers/`, and the Paper card.
+
+- [`book.gd`](../src/book/book.gd) **Book** - a note read as a book (`NoteCopies`
+- [`book_bake.gd`](../src/book/book_bake.gd) **BookBake** - a book made (`PrintBake`)
+- [`book_card.gd`](../src/book/book_card.gd) **BookCard** - the Book card
+- [`book_epub.gd`](../src/book/book_epub.gd) **BookEpub** - a book (`Book`) as an EPUB 3: a page of text for each chapter and page, a list of them a reader's device shows, and the cover
+- [`book_tex.gd`](../src/book/book_tex.gd) **BookTex** - a book's pages (`Book`) written for TeX, which sets them
+- [`paper.gd`](../src/book/paper.gd) **Paper** - a note read as one document handed in (`NoteCopies`)
+- [`paper_bake.gd`](../src/book/paper_bake.gd) **PaperBake** - a paper made (`PrintBake`)
+- [`paper_card.gd`](../src/book/paper_card.gd) **PaperCard** - the Paper card
+- [`paper_tex.gd`](../src/book/paper_tex.gd) **PaperTex** - a paper's pages (`Paper`) written for TeX, which `PaperBake` runs
+- [`paper_word.gd`](../src/book/paper_word.gd) **PaperWord** - a paper (`Paper`) as a Word document
+- [`print_bake.gd`](../src/book/print_bake.gd) **PrintBake** - what a note is printed as, made a file at a time in the note's own folder (`folder`)
+- [`print_card.gd`](../src/book/print_card.gd) **PrintCard** - the half the Book card (`BookCard`) and the Paper card (`PaperCard`) share
 
 ### `reading/` - The voice's workspaces
 

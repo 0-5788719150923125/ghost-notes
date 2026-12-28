@@ -1,35 +1,37 @@
 extends RefCounted
 class_name Fonts
 
-## Fonts - the type faces the app sets words in, by key (OFL fonts, `fonts/cards/`): a card's name and numeral, a title, a
+## Fonts - the type faces the app sets words in, by key (OFL fonts, `data/fonts/cards/`): a card's name and numeral, a title, a
 ## booklet's text - each loaded once ([method face]), a variable face at the weight its row names. A part or a look names a face
 ## by its key.
 
 ## The type on a card: the face its name and numeral are set in. One string literal per entry,
-## and the description is what the producer reads when it chooses (OFL fonts, `fonts/cards/`).
+## and the description is what the producer reads when it chooses (OFL fonts, `data/fonts/cards/`).
 const FACES := {
-	"roman": {"file": "res://fonts/cards/Cinzel-Variable.ttf", "weight": 600,
+	"roman": {"file": "res://data/fonts/cards/Cinzel-Variable.ttf", "weight": 600,
 		"about": "inscriptional Roman capitals - classical, carved, the traditional tarot title"},
-	"fell": {"file": "res://fonts/cards/IMFellEnglish-Regular.ttf",
+	"fell": {"file": "res://data/fonts/cards/IMFellEnglish-Regular.ttf",
 		"about": "seventeenth-century English printing type, a little rough - old almanacs and broadsides"},
-	"black": {"file": "res://fonts/cards/UnifrakturMaguntia-Book.ttf",
+	"black": {"file": "res://data/fonts/cards/UnifrakturMaguntia-Book.ttf",
 		"about": "blackletter - Gothic manuscripts, German woodcuts"},
-	"uncial": {"file": "res://fonts/cards/UncialAntiqua-Regular.ttf",
+	"uncial": {"file": "res://data/fonts/cards/UncialAntiqua-Regular.ttf",
 		"about": "insular uncial - illuminated Celtic manuscripts"},
-	"deco": {"file": "res://fonts/cards/Limelight-Regular.ttf",
+	"deco": {"file": "res://data/fonts/cards/Limelight-Regular.ttf",
 		"about": "high-contrast Art Deco display - 1920s cinema, cocktail menus"},
-	"sign": {"file": "res://fonts/cards/Bungee-Regular.ttf",
+	"sign": {"file": "res://data/fonts/cards/Bungee-Regular.ttf",
 		"about": "chunky signage capitals - storefronts, arcades, roadside neon"},
-	"typed": {"file": "res://fonts/cards/CourierPrime-Bold.ttf",
+	"typed": {"file": "res://data/fonts/cards/CourierPrime-Bold.ttf",
 		"about": "a typewriter - carbon copies, case files, office memos"},
 }
 
 ## The booklet's text face, whatever the deck: little white booklets are set in a book face.
-const BOOK_FACE := "res://fonts/cards/EBGaramond-Variable.ttf"
-const BOOK_ITALIC := "res://fonts/cards/EBGaramond-Italic-Variable.ttf"
-## The text faces by key, beside the card faces: a booklet's, a byline's, a typewriter's plain weight, a hand's.
-const TEXT := {"book": BOOK_FACE, "book_italic": BOOK_ITALIC, "typed_plain": "res://fonts/cards/CourierPrime-Regular.ttf",
-	"handwritten": "res://fonts/hands/Caveat-Variable.ttf"}
+const BOOK_FACE := "res://data/fonts/cards/EBGaramond-Variable.ttf"
+const BOOK_ITALIC := "res://data/fonts/cards/EBGaramond-Italic-Variable.ttf"
+## The text faces by key, beside the card faces: a booklet's, a byline's, a typewriter's plain weight,
+## a hand's, a poster's grotesque.
+const TEXT := {"book": BOOK_FACE, "book_italic": BOOK_ITALIC, "typed_plain": "res://data/fonts/cards/CourierPrime-Regular.ttf",
+	"handwritten": "res://data/fonts/hands/Caveat-Variable.ttf",
+	"grotesque": "res://data/fonts/cards/LiberationSans-Regular.ttf", "grotesque_bold": "res://data/fonts/cards/LiberationSans-Bold.ttf"}
 
 static var _fonts := {}
 ## ...guarded: the set dresser's table is built on a worker thread while the show may build its own

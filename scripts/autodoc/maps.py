@@ -90,6 +90,10 @@ FOLDERS: List[Tuple[str, str, str]] = [
     ("export", "Export",
      "Rendering a session to video (bake + Movie Maker, background processes) and uploading it to YouTube. Under the "
      "workspaces: a reading and a show of cards export a take and fill in an upload, and the exporter names neither."),
+    ("book", "Books and papers",
+     "A note's chapters as a book: what is printed in each binding and in what order (`Book`), as an ebook (`BookEpub`) and "
+     "as typeset pages (`BookTex`), all of it made in the note's folder with its cover (`BookBake`), and the Book card. The note's own words as one document (`Paper`), a Word "
+     "file (`PaperWord`) and a PDF (`PaperTex`), in a style of `data/papers/`, and the Paper card."),
     ("reading", "The voice's workspaces",
      "The panels a voice runs in: the reading (script, cast, voice, stream, export), the Voice card and its Lab (who "
      "reads, a blend of readers, and the fishing game that breeds the formant voice)."),
@@ -435,7 +439,7 @@ TOP_LEVEL: List[Tuple[str, str]] = [
     ("data/",
      "Data the code reads - formats, sets, figures, sounds and settings as rows, pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's "
      "animation (`showcase.json`, a storyboard) - each license beside its file."),
-    ("fonts/", "Faces the media draw with: the notebook's handwriting and the card table's lettering."),
+    ("data/fonts/", "The faces words are set and written in, each with its license beside it."),
     ("hosts/",
      "The Python hosts ghost spawns, each in an environment of its own the Provisioner builds "
      "(`src/platform/deps.gd`): `voice/` the neural voice, `face/` Masking's face and body pre-passes, `capture/` the "

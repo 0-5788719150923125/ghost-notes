@@ -2,9 +2,9 @@ extends RefCounted
 class_name Quarters
 
 ## Quarters - several layouts side by side in one place, each on ground of its own: the layout `quarters` ([Layouts]). The ground
-## nearest a quarter's middle is that quarter's, so where two meet is a straight line, and a wide street runs along it: the grid of
-## one town coming up against the grid of another at a slant, rings round a square with blocks beyond them, lanes grown old inside
-## a surveyed plan.
+## nearest a quarter's middle is that quarter's, so where two meet is a straight line, and a wide street runs along it: the grid
+## of one town coming up against the grid of another at a slant, rings round a square with blocks beyond them, lanes grown old
+## inside a surveyed plan.
 ##
 ## A quarter's streets end where its ground does, and no lot of it stands over the line. Pure, for a worker. Test:
 ## tests/geometry/quarters_unit.gd.
@@ -90,8 +90,8 @@ static func _over_seam(p: Vector2, lot: Vector2, yaw: float, k: int, hearts: Pac
 	return false
 
 
-## How far [param p] is from the line where quarter [param k] of [param hearts] ends (cm): below 0 on another's ground. [param with]: the
-## line it has with that one alone.
+## How far [param p] is from the line where quarter [param k] of [param hearts] ends (cm): below 0 on another's ground. [param
+## with]: the line it has with that one alone.
 static func seam_of(p: Vector2, k: int, hearts: PackedVector2Array, pulls: PackedFloat32Array, with := -1) -> float:
 	var best := FAR * 100.0
 	var own := p.distance_squared_to(hearts[k]) - pulls[k] * absf(pulls[k])

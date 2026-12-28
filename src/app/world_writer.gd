@@ -81,7 +81,8 @@ func _ready() -> void:
 		seed = said["seed"]
 	var step := String(Data.read("worlds", kind, SeededWorld.SCHEMA)["step"])
 	if step != SeededWorld.STEP:
-		printerr("ghost: %s is no place to fly over: paste its code on the notes list, and it is a note." % SeededWorld.code(kind, seed))
+		printerr("ghost: %s is no place to fly over: paste its code on the notes list, and it is a note."
+			% SeededWorld.code(kind, seed))
 		get_tree().quit(2)
 		return
 	if out.is_empty():

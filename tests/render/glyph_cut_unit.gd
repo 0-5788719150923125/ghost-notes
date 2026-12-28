@@ -11,8 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - Two lines stand one over the other; no words give nothing.
 
 ## Letters whose strokes cross themselves, by the font that draws them so.
-const CROSSED := {"res://fonts/cards/EBGaramond-Variable.ttf": "g", "res://fonts/cards/Cinzel-Variable.ttf": "8",
-	"res://fonts/hands/Caveat-Variable.ttf": "y"}
+const CROSSED := {"res://data/fonts/cards/EBGaramond-Variable.ttf": "g", "res://data/fonts/cards/Cinzel-Variable.ttf": "8",
+	"res://data/fonts/hands/Caveat-Variable.ttf": "y"}
 
 
 func _initialize() -> void:
@@ -53,9 +53,9 @@ func _initialize() -> void:
 ## Every letter of [constant CROSSED]'s fonts and of the hands' own, each against what its outlines enclose.
 func _whole() -> void:
 	var fonts := PackedStringArray(CROSSED.keys())
-	for file: String in DirAccess.get_files_at("res://fonts/hands"):
+	for file: String in DirAccess.get_files_at("res://data/fonts/hands"):
 		if file.get_extension() == "ttf":
-			fonts.append("res://fonts/hands/" + file)
+			fonts.append("res://data/fonts/hands/" + file)
 	var bad := PackedStringArray()
 	for path in fonts:
 		var font := load(path) as Font

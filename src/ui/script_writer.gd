@@ -1,8 +1,8 @@
 extends VBoxContainer
 class_name ScriptWriter
 
-## ScriptWriter - where a note's words are written: the Episodes card on its panel, and an editor window it
-## opens. A show's Brief keeps its own words ([constant WORDING]).
+## ScriptWriter - where a note's words are written: the card of its contents on its panel ([method Components.contents_title]),
+## and an editor window it opens. A brief, a show's or a book's, keeps its own wording ([constant WORDING]).
 ##
 ## The panel holds a card - a row of buttons, then an entry for each of the note's copies ([CopiesList], [NoteCopies]), its own
 ## words first: the file they are in, how many there are, how many voices and pictures they ask for, their first lines and what
@@ -22,16 +22,17 @@ class_name ScriptWriter
 ## direction (a note has it too): Save... puts what is here into a file, Open... takes what is in a
 ## file and writes nothing.
 ##
-## Refine… in the editor's foot talks the words over with a writer ([TextRefine], [TalkedOver]): it is told what they are for,
-## what the note is made of and every mark the palette offers, and changes them in the editor as the author asks, each change a
-## step Ctrl+Z takes back. The conversation is kept in the note's folder ([member refine_folder]) and goes on with the window
+## Refine… in the editor's foot talks the words shown over with a writer ([TextRefine], [TalkedOver]): it is told what they are
+## for, what the note is made of and every mark the palette offers, and changes them in the editor as the author asks, each change
+## a step Ctrl+Z takes back. The conversation is kept in the note's folder ([member refine_folder]) and goes on with the window
 ## closed; the panel says what the note is made of ([member refine_parts]).
 ##
 ## Ctrl+F, or the magnifier in the foot, finds and replaces in the words ([FindBar]). Under them, the versions they have had
 ## ([TextVersions]): each as what has changed since, the one stopped on kept as the window is left.
 ##
-## The window gives each copy opened a tab of its own beside the note's words ([CopyEditor], [method open_copy]). Refine… and the
-## foot's find are the note's own words', shown on its tab alone.
+## The window gives each copy opened a tab of its own beside the note's words ([CopyEditor], [method open_copy]), with a
+## conversation of its own: Refine… opens the one of the tab shown, its writer told what that copy is and handed the note's brief
+## beside it ([method about_copy]). The foot's find is the note's own words', shown on its tab alone.
 
 const Macros := preload("res://src/core/macros.gd")
 ## The document's own metadata - top-level frontmatter keys, not ghost's block - edited on the entry of the note's own words,
@@ -40,28 +41,38 @@ const Macros := preload("res://src/core/macros.gd")
 ## card shows every field a macro names, [method Macros.fields]). One `of_episode` is each episode's own where a show makes them,
 ## kept on that episode's entry ([EpisodesCard]) and never on the show's.
 const FIELDS := {
-	"title": {"label": "Title", "modes": ["generative", "table", "note", "song"],
-		"tip": "The chapter's title. Read aloud first, by the voice that opens the chapter, and set at the head of the chapter in the Novel and Notebook. For a show, its name: on the title screen while the intro holds."},
+	"title": {"label": "Title", "modes": ["generative", "table", "note", "song", "book", "paper"],
+		"tip": "The chapter's title. Read aloud first, by the voice that opens the chapter, and set at the head of the chapter in the Novel and Notebook. For a show, its name: on the title screen while the intro holds. A book's, on its cover and its title page."},
 	"byline": {"label": "Byline", "takes": true, "modes": ["generative", "table"],
 		"tip": "A line under the title on the title screen while the intro holds (a show's, under its name) - \"with Pen & Ink\", or \"%episode%\". Empty, a note's Author stands there, else the title alone."},
+	"subtitle": {"label": "Subtitle", "modes": ["book", "paper"],
+		"tip": "A line under the title: on a book's cover, its spine and its title page, and in a paper's title block."},
 	"episode": {"label": "Episode", "modes": [], "of_episode": true,
 		"tip": "What this video is called. A show's episode is named by its writer as it is planned; an edit here is written into the episode, and it names the export. A note read as it is written names its own."},
 	"hook": {"label": "Hook", "modes": [], "of_episode": true,
 		"tip": "What this video says of itself on a short-video feed, in a line. A show's episode has one written as it is planned, and an edit here is written into the episode. With none, what the video is called stands for it."},
-	"author": {"label": "Author", "modes": ["generative"],
-		"tip": "Who wrote it. Printed on the cover in the Novel and Notebook."},
+	"author": {"label": "Author", "modes": ["generative", "book", "paper"],
+		"tip": "Who wrote it. Printed on the cover of a book, the Novel's and the Notebook's too, and under a paper's title."},
 	"book": {"label": "Book", "modes": ["generative"],
 		"tip": "The book this chapter belongs to. Printed on the cover in the Novel and Notebook."},
 }
 
-## What the document is called, where it is not a script: a card show's body is the brief its agents
-## work from, written by hand, never read aloud. Its marks are its own ([ScriptMarks], "table"): what
+## What the document is called, where it is not a script: a show's or a book's body is the brief it is made
+## from (`brief`), written by hand, never read aloud and never printed. Its marks are its own ([ScriptMarks], "table"): what
 ## each does in a brief is the registry's `blurbs`.
 const WORDING := {
-	"table": {"window": "Brief",
+	"table": {"window": "Brief", "brief": true, "what": "the show's brief",
 		"edit_tip": "Open the show's brief in an editor, with every mark a brief understands listed beside it - the deck, other voices, notes to yourself - ready to insert at the cursor. The brief is what the show is, who reads it and by what rules, and every agent behind every episode is handed it.",
 		"placeholder": "What is this show? Who reads it, how, and by what rules?",
 		"speakers": "Voices in this brief"},
+	"book": {"window": "Brief", "brief": true, "what": "the book's brief",
+		"edit_tip": "Open the book's brief in an editor: what the book is, who it is about, how it is written and what it never does. It is never printed; the writer behind every chapter's Refine… is handed it.",
+		"placeholder": "What is this book? How is it written, and what does it never do?",
+		"speakers": "Voices in this brief"},
+	"paper": {"window": "Paper", "what": "the paper",
+		"edit_tip": "Open the paper in an editor, with every mark it understands listed beside it - a heading, a quotation, italics, notes to yourself - ready to insert at the cursor. A heading that says References begins the list of them.",
+		"placeholder": "The paper's words. Its title is typed on the card, and a heading that says References begins the list of them.",
+		"speakers": "Voices in these words"},
 	"song": {"window": "Lyrics",
 		"edit_tip": "Open the song's words in an editor, with every mark a song understands listed beside it - where a verse, a chorus or a bridge begins, a section sung again, how a word is sung, notes to yourself - ready to insert at the cursor.",
 		"placeholder": "The song's words: a verse, a chorus, a verse...",
@@ -104,6 +115,7 @@ var refine_parts: Callable
 var refine_tools: Callable
 var _chat: TalkedOver = null
 var _refine: TextRefine = null
+var _beside := {}        # a copy's key -> its own conversation: {chat: TalkedOver, refine: TextRefine}
 ## Find and replace over the editor (Ctrl+F, or its button in the foot).
 var _find: FindBar
 ## The versions the words have had, under them.
@@ -112,9 +124,14 @@ var _versions: TextVersions
 var copies: CopiesList = null
 ## The note's own words, then a tab for each copy opened.
 var _tabs: TabContainer
-## The foot's find and Refine…, the note's own words', hidden on a copy's tab.
+## The foot's find, the note's own words', hidden on a copy's tab, and Refine…, the tab's shown.
 var _own_find: Button
-var _own_refine: Button
+var _refine_btn: Button
+
+
+## Whether the note's own words are a brief: what is made of it is made from them, and they are never read or printed themselves.
+func is_brief() -> bool:
+	return bool((WORDING.get(_mode, {}) as Dictionary).get("brief", false))
 
 
 func _wording(key: String, dflt: String) -> String:
@@ -214,10 +231,13 @@ func open_copy(key: String) -> void:
 	if at < 0:
 		for c in copies.copies():
 			if c.key == key:
-				var ed := CopyEditor.new(doc.doc_path(), c)
+				# (a brief beside the note's own carries the marks that one does)
+				var ed := CopyEditor.new(doc.doc_path(), c, _mode if c.read == "brief" and is_brief()
+					else "paper" if c.read == "chapter" and _is_paper() else String((NoteCopies.READS[c.read] as Dictionary)["marks"]))
 				ed.name = key.get_file().get_basename()
 				_tabs.add_child(ed)
-				_tabs.set_tab_title(_tabs.get_tab_count() - 1, key.get_basename())
+				_tabs.set_tab_title(_tabs.get_tab_count() - 1, c.heading() if NoteCopies.PRINTED_FIELDS.has(c.read)
+					else key.get_basename())
 				_tabs.set_tab_tooltip(_tabs.get_tab_count() - 1, c.path)
 				at = _tabs.get_tab_count() - 1
 		if at < 0:
@@ -245,6 +265,7 @@ func _copies_listed() -> void:
 			if _tabs.current_tab == i:
 				_tabs.current_tab = 0
 			ed.left()
+			_let_go_beside(ed.key)
 			_tabs.remove_child(ed)
 			ed.queue_free()
 	_tabs.tabs_visible = _tabs.get_tab_count() > 1
@@ -252,7 +273,15 @@ func _copies_listed() -> void:
 
 func _tab_changed(at: int) -> void:
 	_own_find.visible = at == 0
-	_own_refine.visible = at == 0 and TalkedOver.offered()
+	# (one conversation stands in the window, the tab's shown: an open one gives way to it)
+	var open := false
+	for r in _refines():
+		if RefineDock.is_open(r):
+			open = true
+			RefineDock.close(r)
+	if open:
+		toggle_refine(_refine_btn)
+	_title()
 	var ed := _tabs.get_tab_control(at) as CopyEditor
 	if ed != null:
 		ed.shown()
@@ -281,7 +310,8 @@ func open_as_note(path: String) -> void:
 func _build_copies() -> void:
 	copies = CopiesList.new()
 	copies.add.visible = false
-	copies.brief_own = func() -> bool: return _mode == "table"
+	copies.brief_own = is_brief
+	copies.attached = func() -> Array: return refine_parts.call() if refine_parts.is_valid() else []
 	copies.edit = open_copy
 	copies.say = func(line: String) -> void: doc.tell(line)
 	copies.listed.connect(_copies_listed)
@@ -368,6 +398,8 @@ func set_field(key: String, text: String) -> String:
 func _process(_dt: float) -> void:
 	if _chat != null:
 		_chat.poll()
+	for key: String in _beside:
+		(_beside[key]["chat"] as TalkedOver).poll()
 
 
 func _recount_soon() -> void:
@@ -386,6 +418,9 @@ func chat() -> TalkedOver:
 	_chat.apply = _splice_words
 	_chat.about = about
 	_chat.toolset = refine_tools
+	# (a paper's writer is handed what it was written for: the briefs beside it)
+	if _is_paper():
+		_chat.read_note = briefs_beside
 	return _chat
 
 
@@ -400,10 +435,81 @@ func _splice_words(at: int, gone: int, put: String) -> void:
 ## What the writer is told it works on ([method TalkedOver.system_of]): what the words are for, the note's title, what it is
 ## made of, and the marks this card's palette offers.
 func about() -> Dictionary:
-	var brief := _mode == "table"
-	return {"what": "the show's brief" if brief else "the note's words", "title": field_value("title"), "brief": brief,
-		"script": not brief, "parts": TextRefine.parts_of(refine_parts.call() if refine_parts.is_valid() else []),
+	var brief := is_brief()
+	return {"what": _wording("what", "the note's words"), "title": field_value("title"), "brief": brief, "book": _is_book(),
+		"paper": _is_paper(), "own": _is_paper(), "script": not brief and _mode != "paper", "parts": TextRefine.parts_of(refine_parts.call() if refine_parts.is_valid() else []),
 		"marks": TextRefine.marks_of(_mode)}
+
+
+func _is_book() -> bool:
+	return _mode == "book"
+
+
+## Whether the note is printed as a paper, whatever else reads its words.
+func _is_paper() -> bool:
+	return refine_parts.is_valid() and (refine_parts.call() as Array).has("paper")
+
+
+## The conversation about the copy open in [param ed], and its Refine: made the first time, its writer handed the note's brief.
+func _talked_beside(ed: CopyEditor) -> TextRefine:
+	if not _beside.has(ed.key):
+		var folder := String(refine_folder.call()) if refine_folder.is_valid() else ""
+		var talk := TalkedOver.at(TextRefine.folder_for(folder, "copy-" + ed.key.md5_text().left(12)))
+		talk.read_text = func() -> String: return ed.text_edit.text
+		talk.apply = ed.splice
+		talk.read_note = brief_whole
+		talk.about = about_copy.bind(ed)
+		var made := TextRefine.new(talk, ed.key.get_file().get_basename())
+		add_child(made)
+		_beside[ed.key] = {"chat": talk, "refine": made}
+	return _beside[ed.key]["refine"]
+
+
+## What a writer is told it works on where that is the copy in [param ed]: how it is read, and what its note is.
+func about_copy(ed: CopyEditor) -> Dictionary:
+	var out := {"what": "\"%s\"" % ed.key.get_file().get_basename(), "title": title_or_name(), "book": _is_book(), "paper": _is_paper(),
+		"beside": String((NoteCopies.READS[ed.read] as Dictionary)["blurb"]), "chapter": ed.read in ["chapter", "appendix"], "marks": [],
+		"parts": TextRefine.parts_of(refine_parts.call() if refine_parts.is_valid() else [])}
+	if not ed.marks.is_empty():
+		out["marks"] = TextRefine.marks_of(ed.marks)
+	return out
+
+
+## The note's brief as an agent is handed it: its own words and each copy read as a brief ([method NoteCopies.brief_with]).
+func brief_whole() -> String:
+	return NoteCopies.brief_with(text_edit.text, _briefs())
+
+
+## Every copy read as a brief, under its title, "" for none.
+func briefs_beside() -> String:
+	return NoteCopies.brief_with("", _briefs()).strip_edges()
+
+
+func _briefs() -> Array:
+	var briefs: Array = []
+	for c in copies.copies():
+		if c.read == "brief" and not c.own():
+			briefs.append({"title": c.title(),
+				"words": Manuscript.unspoken(NoteCopies.words_of(FileAccess.get_file_as_string(c.path)))})
+	return briefs
+
+
+func _let_go_beside(key: String) -> void:
+	if _beside.has(key):
+		(_beside[key]["chat"] as TalkedOver).let_go()
+		var r := _beside[key]["refine"] as TextRefine
+		RefineDock.close(r)
+		r.queue_free()
+		_beside.erase(key)
+
+
+func _refines() -> Array[TextRefine]:
+	var out: Array[TextRefine] = []
+	if _refine != null and is_instance_valid(_refine):
+		out.append(_refine)
+	for key: String in _beside:
+		out.append(_beside[key]["refine"])
+	return out
 
 
 ## Refine…: the conversation, docked into the editor's window ([RefineDock]).
@@ -411,14 +517,16 @@ func open_refine() -> void:
 	_made_refine().open_beside(_window)
 
 
-## The Refine button's toggle: the conversation opened in the editor's window, or folded away ([param button] pressed while open).
+## The Refine button's toggle: the conversation of the tab shown opened in the editor's window, or folded away ([param button]
+## pressed while open).
 func toggle_refine(button: BaseButton = null) -> void:
-	_made_refine().toggle(_window, button)
+	var ed := _tabs.get_current_tab_control() as CopyEditor
+	(_talked_beside(ed) if ed != null else _made_refine()).toggle(_window, button)
 
 
 func _made_refine() -> TextRefine:
 	if _refine == null or not is_instance_valid(_refine):
-		_refine = TextRefine.new(chat(), _wording("window", "Episodes"))
+		_refine = TextRefine.new(chat(), _wording("window", "Script"))
 		add_child(_refine)
 	return _refine
 
@@ -432,6 +540,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _chat != null:
 		_chat.let_go()
+	for key: String in _beside:
+		(_beside[key]["chat"] as TalkedOver).let_go()
 
 
 ## Show the editor, centered and sized to the window it opens over.
@@ -468,7 +578,7 @@ func _past() -> Array:
 
 func _build_window(section: String, blocks: PackedStringArray) -> void:
 	_window = Window.new()
-	_window.title = _wording("window", "Episodes")
+	_window.title = _wording("window", "Script")
 	_window.visible = false
 	_window.transient = true
 	_window.min_size = Vector2i(760, 440)
@@ -553,7 +663,7 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	_own_find = _find.button()
 	foot.add_child(_own_find)
 	foot.add_child(refine)
-	_own_refine = refine
+	_refine_btn = refine
 	var close := Button.new()
 	close.text = "Done"
 	close.pressed.connect(_leave)
@@ -567,21 +677,21 @@ func _refresh() -> void:
 		return
 	var text := text_edit.text
 	var source := doc.doc_path().get_file() if doc.is_sync() \
-		else "Unsaved %s" % _wording("window", "Episodes").to_lower()
+		else "Unsaved %s" % _wording("window", "Script").to_lower()
 	copies.own.set_file(doc.doc_path() if doc.is_sync() else "")
-	_window.title = "%s - %s" % [_wording("window", "Episodes"), source]
-	_tabs.set_tab_title(0, source.get_basename() if doc.is_sync() else _wording("window", "Episodes"))
+	_title()
+	_tabs.set_tab_title(0, source.get_basename() if doc.is_sync() else _wording("window", "Script"))
 	_names.refresh()
 	var spoken := Manuscript.unspoken(text)
-	CopiesList.mark(copies.own, "brief" if _mode == "table" else "script", _wording("window", "Script").to_lower())
-	var parts := PackedStringArray([_count(Manuscript._rx("\\S+").search_all(spoken).size(), "word")])
+	CopiesList.mark(copies.own, "brief" if is_brief() else "script", _wording("window", "Script").to_lower())
+	var parts := PackedStringArray([count_of(Manuscript._rx("\\S+").search_all(spoken).size(), "word")])
 	if _mode in ["generative", "table"]:
 		var names := Manuscript.speakers(text)
 		if not names.is_empty():
-			parts.append(_count(names.size(), "voice"))
+			parts.append(count_of(names.size(), "voice"))
 		var pics := Manuscript.images(text).size()
 		if pics > 0:
-			parts.append(_count(pics, "picture"))
+			parts.append(count_of(pics, "picture"))
 		if _palette != null:
 			_palette.take_text(text)
 	var more := String(counted.call()) if counted.is_valid() else ""
@@ -595,11 +705,19 @@ func _refresh() -> void:
 	TextField.show_words(_preview, NoteStore.plain_of(text), _wording("placeholder", "Take a note…"))
 
 
-static func _count(n: int, noun: String) -> String:
+## The window titled after the words shown in it, and the note they are of.
+func _title() -> void:
+	var note := doc.doc_path().get_file() if doc.is_sync() else "Unsaved %s" % _wording("window", "Script").to_lower()
+	var beside := _tabs.current_tab > 0
+	_window.title = "%s - %s" % [_tabs.get_tab_title(_tabs.current_tab) if beside else _wording("window", "Script"), note]
+
+
+## [param n] with its thousands parted, and what is counted (a [param noun] of "" is the number alone).
+static func count_of(n: int, noun := "") -> String:
 	var digits := str(n)
 	var out := ""
 	for i in digits.length():
 		if i > 0 and (digits.length() - i) % 3 == 0:
 			out += ","
 		out += digits[i]
-	return "%s %s%s" % [out, noun, "" if n == 1 else "s"]
+	return out if noun.is_empty() else "%s %s%s" % [out, noun, "" if n == 1 else "s"]

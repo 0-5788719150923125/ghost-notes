@@ -31,8 +31,8 @@ class_name ScriptMarks
 ##            ends up in the fill is left selected so typing replaces it.
 ##   line     "own": the mark goes on a line of its own; "start": at the head of the line;
 ##            "" anywhere
-##   modes    the Episodes cards that offer it, by their workspace's mode ([method Components.script_mode]:
-##            "generative", "table"), or "song" - a note with a Sound, whose words are its lyrics ([Lyrics])
+##   modes    where it is offered: the workspace's mode ([method Components.script_mode]: "generative", "table"), "song" - a
+##            note with a Sound, whose words are its lyrics ([Lyrics]) - "book", a book's brief, "paper", a document's own words, or "chapter", what a book prints
 ##   blurbs   optional, {mode: blurb}: what it does in a panel where that differs ([method blurb])
 ##   within   optional, a key of [constant REGIONS]: colored only inside that section of the script
 ##   pattern  how [ScriptHighlighter] finds it. Registry ORDER is highlight priority: a span
@@ -299,8 +299,9 @@ const REGISTRY := {
 		"group": "text",
 		"blurb": "A placeholder for a fact only the book's build knows. Ghost Notes reads the default after the colon, never the macro itself; one with no default is skipped and named in the panel.",
 		"before": "${", "fill": "CHAPTERS_BEFORE:twenty-one", "after": "}", "line": "",
-		"modes": ["generative", "table"],
-		"blurbs": {"table": "A placeholder for a fact only the build knows. The agents are handed the default after the colon, never the macro itself; one with no default is left out."},
+		"modes": ["generative", "table", "chapter"],
+		"blurbs": {"chapter": "A number the book keeps of itself, written out in words as it is printed: WORD_COUNT_IN_WORDS, how many words the chapters have, and NOTE_POSITION_IN_WORDS, how many come before the first quotation in square brackets. Any other name prints what follows its colon.",
+			"table": "A placeholder for a fact only the build knows. The agents are handed the default after the colon, never the macro itself; one with no default is left out."},
 		"pattern": "\\$\\{[A-Za-z_][A-Za-z0-9_.]*(?::(?:[^{}]|\\{[^{}]*\\})*)?\\}",
 	},
 	"date": {
@@ -335,13 +336,25 @@ const REGISTRY := {
 		"modes": ["table"], "within": "deck",
 		"pattern": "(?m)^[ \\t]*(?:[-*+]|\\d+[.)])[ \\t]+.+$",
 	},
+	"quote": {
+		"label": "Quotation",
+		"group": "typography",
+		"blurb": "A line set apart from the words round it, in italics and in from both margins; lines following one another each keep their own line: a letter, a verse, an inscription.",
+		"before": "> ", "fill": "what is quoted", "after": "", "line": "start",
+		"modes": ["chapter", "paper"],
+		"blurbs": {"paper": "A passage set apart from the words round it, in from the margin: a long quotation. Lines following one another are one passage."},
+		"pattern": "(?m)^[ \\t]*>.*$",
+	},
 	"heading": {
 		"label": "Heading",
 		"group": "typography",
 		"blurb": "Spoken like any line, set as a heading on the page. The frontmatter's title is read first on its own.",
 		"before": "# ", "fill": "Heading", "after": "", "line": "start",
-		"modes": ["generative", "table", "song"],
-		"blurbs": {"table": "A section of the brief, for the agents to find their way by. One heading is read by Ghost Notes itself: Cards, the show's deck.",
+		"modes": ["generative", "table", "song", "book", "chapter", "paper"],
+		"blurbs": {"paper": "A heading; ## and ### are smaller ones under it. One that says References, Works Cited or Bibliography begins the list of them on a page of its own, and one that begins with Appendix an appendix.",
+			"table": "A section of the brief, for the agents to find their way by. One heading is read by Ghost Notes itself: Cards, the show's deck.",
+			"book": "A section of the book's brief, to find your way by.",
+			"chapter": "A heading inside the chapter. The chapter's own is its name, set on the Chapters card.",
 			"song": "A heading, for the words' reader: never sung."},
 		"pattern": "(?m)^#{1,6}[ \\t].*$",
 	},
@@ -366,8 +379,9 @@ const REGISTRY := {
 		"group": "typography",
 		"blurb": "Shown in italics in the subtitles and on the page, and a word or a few so marked is hit: held longer and said louder. A longer run is typography, said plainly. The asterisks are never spoken.",
 		"before": "*", "fill": "emphasized", "after": "*", "line": "",
-		"modes": ["generative", "table"],
-		"blurbs": {"table": "In a line the brief gives the host to say word for word, the word the voice hits, shown in italics in the subtitle. Anywhere else it is emphasis for the agents reading the brief."},
+		"modes": ["generative", "table", "book", "chapter", "paper"],
+		"blurbs": {"paper": "Set in italics: the title of a work, a word leaned on.", "book": "Emphasis for whoever reads the brief.", "chapter": "Set in italics in the book.",
+			"table": "In a line the brief gives the host to say word for word, the word the voice hits, shown in italics in the subtitle. Anywhere else it is emphasis for the agents reading the brief."},
 		"pattern": "(?<![*\\w])\\*(?![*\\s])[^*\\n]*?[^*\\s]\\*(?![*\\w])|(?<![*\\w])\\*[^*\\s]\\*(?![*\\w])",
 	},
 	"bold": {
@@ -375,8 +389,9 @@ const REGISTRY := {
 		"group": "typography",
 		"blurb": "Shown in bold in the subtitles and on the page, and a word or a few so marked is hit harder than an italic one. The asterisks are never spoken.",
 		"before": "**", "fill": "strong", "after": "**", "line": "",
-		"modes": ["generative", "table"],
-		"blurbs": {"table": "In a line the brief gives the host to say word for word, the word the voice hits hardest, shown in bold in the subtitle. Anywhere else it is emphasis for the agents reading the brief."},
+		"modes": ["generative", "table", "book", "chapter", "paper"],
+		"blurbs": {"paper": "Set in bold.", "book": "Strong emphasis for whoever reads the brief.", "chapter": "Set in bold in the book.",
+			"table": "In a line the brief gives the host to say word for word, the word the voice hits hardest, shown in bold in the subtitle. Anywhere else it is emphasis for the agents reading the brief."},
 		"pattern": "\\*\\*(?![*\\s])[^*\\n]*?\\*\\*",
 	},
 	"rule": {
@@ -384,7 +399,8 @@ const REGISTRY := {
 		"group": "typography",
 		"blurb": "A rule across the page between two scenes. Silent.",
 		"before": "* * *", "fill": "", "after": "", "line": "own",
-		"modes": ["generative"],
+		"modes": ["generative", "chapter", "paper"],
+		"blurbs": {"paper": "A line across the page between two parts.", "chapter": "A break between two scenes: stars, a space or nothing, as the Book card says."},
 		"pattern": "(?m)^[ \\t]*(?:\\* \\* \\*|\\*\\*\\*|---)[ \\t]*$",
 	},
 	"outro": {
@@ -859,8 +875,10 @@ const REGISTRY := {
 		"group": "notes",
 		"blurb": "Any other HTML comment is an authoring note: never spoken, never printed.",
 		"before": "<!-- ", "fill": "a note to yourself", "after": " -->", "line": "",
-		"modes": ["generative", "table", "song"],
-		"blurbs": {"table": "Any other HTML comment is a note to yourself: taken out of the brief before any agent is handed it.",
+		"modes": ["generative", "table", "song", "book", "chapter", "paper"],
+		"blurbs": {"paper": "Any other HTML comment is a note to yourself: never printed, and no word of the count.", "book": "Any other HTML comment is a note to yourself: the book never prints the brief, nor this.",
+			"chapter": "Any other HTML comment is a note to yourself: never printed.",
+			"table": "Any other HTML comment is a note to yourself: taken out of the brief before any agent is handed it.",
 			"song": "Any other HTML comment is a note to yourself: never sung, however many lines it runs over."},
 		"pattern": Manuscript.COMMENT,
 	},

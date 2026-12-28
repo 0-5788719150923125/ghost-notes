@@ -5,10 +5,10 @@ class_name WorldNote
 ## names with one episode of the world's own number ([method keep]). A place is drawn, stood and counted by a second Ghost Notes
 ## with no window ([WorldWriter], `--place`), so the app goes on meanwhile; a kind with nothing to count is drawn at once.
 ##
-## THE EPISODE IS ONE LIKE ANY OTHER: what was drawn, a plan nobody speaks in, and the steps [ShowProducer] works out by itself, so its
-## cards tune it, a hand writes words over it, and an agent may be asked for more. How it was drawn is kept beside them ([constant
-## FILE]) and shown grayed on its entry ([method EpisodeUsed.world]). The file it was drawn as is the note's from then on: another
-## version of Ghost Notes, whose kinds may be written otherwise, never draws it anew.
+## THE EPISODE IS ONE LIKE ANY OTHER: what was drawn, a plan nobody speaks in, and the steps [ShowProducer] works out by itself,
+## so its cards tune it, a hand writes words over it, and an agent may be asked for more. How it was drawn is kept beside them
+## ([constant FILE]) and shown grayed on its entry ([method EpisodeUsed.world]). The file it was drawn as is the note's from then
+## on: another version of Ghost Notes, whose kinds may be written otherwise, never draws it anew.
 ##
 ## Use: added to the tree, [method draw] with a code; one of [signal made] and [signal failed] follows. Freed, it stops.
 ## Test: tests/app/world_note_unit.gd.
@@ -91,8 +91,8 @@ func _keep(world: Dictionary, file: Variant) -> void:
 		made.emit(path)
 
 
-## The world drawn as [param world] ([method SeededWorld.record], or a [WorldWriter]'s), [param file] what it drew, as a note of its
-## own: its path, "" where it could not be written.
+## The world drawn as [param world] ([method SeededWorld.record], or a [WorldWriter]'s), [param file] what it drew, as a note of
+## its own: its path, "" where it could not be written.
 static func keep(world: Dictionary, file: Variant) -> String:
 	var step := String(Data.read("worlds", String(world["kind"]), SeededWorld.SCHEMA)["step"])
 	var seed := int(world["seed"])
@@ -112,16 +112,18 @@ static func keep(world: Dictionary, file: Variant) -> String:
 	return NoteStore.create(String(world["title"]), "", blocks_of(world, show))
 
 
-## What an episode of [param world] is planned as: nobody speaking in it, as long as the world was drawn to be seen - the rests its
-## moves take of themselves counted in.
+## What an episode of [param world] is planned as: nobody speaking in it, as long as the world was drawn to be seen - the rests
+## its moves take of themselves counted in.
 static func plan_of(world: Dictionary) -> Dictionary:
 	var rests := 0.0
 	var bare := MarkedScript.of(SHOW).speakable(ScriptEdit.joined(SHOW, MOVES, Episode.new(), false, [], [0.0, 0.0]))
 	for c: Dictionary in ReadingPlan.stilled(bare, ""):
 		rests += float(c["still"])
-	var minutes := maxf(float(world.get("seconds", WorldWriter.SECONDS)) - WorldWriter.INTRO - WorldWriter.OUTRO - rests, 1.0) / 60.0
+	var minutes := maxf(float(world.get("seconds", WorldWriter.SECONDS)) - WorldWriter.INTRO - WorldWriter.OUTRO - rests, 1.0) \
+		/ 60.0
 	return {"episode_title": String(world["title"]), "description": String(world["says"]), "format": format_of(world),
-		"by_hand": true, "wordless": true, "minutes": [minutes, minutes], "adds": [], "seed": int(world["seed"]), "spread": {"positions": []},
+		"by_hand": true, "wordless": true, "minutes": [minutes, minutes], "adds": [], "seed": int(world["seed"]),
+			"spread": {"positions": []},
 		"staging": {"source": "none"}}
 
 

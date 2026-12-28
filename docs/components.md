@@ -21,7 +21,7 @@ A row's `script` is the path of the script that builds the component's card, loa
 
 Static and free of autoload names, like `Capabilities`, so a test can read it under `--script`.
 
-Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (24 components, 2 slots, 4 workspaces).
+Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (26 components, 4 slots, 4 workspaces).
 
 ## Slots
 
@@ -30,6 +30,8 @@ Where a note has room for exactly one. Components that take the same slot are al
 | Slot | What it is | Taken by |
 | --- | --- | --- |
 | `clock` | What the show is timed by, and how long it is: a sound (a song from a file, or composed), a voice reading the text, or a clip. | Voice, Cartoon, Clip |
+| `print` | What it is printed as: a book of the chapters beside it, or a paper of its own words. | Book, Paper |
+| `main` | What its words are for: a voice that reads them, or a book they are printed in. | Voice, Book |
 | `presentation` | What the show is seen in: the Format card and the format it names, a card table, an actor's room, or a clip's own frame. | Format, Actor, Clip |
 
 ## Workspaces
@@ -56,10 +58,14 @@ By family - the color a component's card, chip and marks are drawn in.
 
 ### Producer
 
-- **Episodes** (`copies`) - Everything the note is told to do, an entry each: its own words, every markdown file in the folder beside it, and the episodes agents make - each read its own way: as the script a voice reads, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.
+- **Contents** (`copies`) - Everything the note is made from, an entry each: its own words, every markdown file in the folder beside it, and what is made of them - each read its own way: as the script a voice reads, a chapter of a book, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.
   - gives text; kept in `copies:`
 - **Table** (`table`) - A show of episodes at a table, a desk, the studio or a city, a voice over them: planned, built, painted and written by agents from the note's words, or set from a number and written by you.
   - needs text; gives text, picture, moments, episode; brings Voice, Format, Environment, Camera, Sound; asks for `forward_plus`, `subprocess`; kept in `table:`
+- **Book** (`book`) - A book of the chapters beside the note: written here, its cover drawn from a design, and made as an ebook and as pages and covers ready to print.
+  - needs text; takes the main and the print; asks for `subprocess`; kept in `book:`
+- **Paper** (`paper`) - The note's words as one document to hand in: an essay, a paper with its references, a report or a story, set in the style asked for and made as a Word file and a PDF.
+  - needs text; takes the print; asks for `subprocess`; kept in `paper:`
 - **Cartoon** (`cartoon`) - A cartoon made from drawings: each character a puppet rigged from its maker's drawing, each set painted in their style, and the shots written by a director agent - played silent, mouths moving as they talk.
   - gives picture, moments, audio; takes the clock; asks for `forward_plus`, `subprocess`, `python:puppet`, `agent:writer`, `agent:painter`; kept in `cartoon:`
 
@@ -71,7 +77,7 @@ By family - the color a component's card, chip and marks are drawn in.
 ### Voice
 
 - **Voice** (`voice`) - A voice reads the note: a cast of speakers, each with their own delivery and room, in a local neural voice or Ghost Notes' own formant synthesizer (its voices bred in the Lab's fishing game).
-  - needs text; gives audio, reading, moments; takes the clock; asks for `stage`, `subprocess`, `python:voice`; kept in `voice:`
+  - needs text; gives audio, reading, moments; takes the clock and the main; asks for `stage`, `subprocess`, `python:voice`; kept in `voice:`
 - **Voice training** (`voice_training`) - Teaches a voice to speak like someone, from their recordings - files, a folder, or links to videos. The note reads in it, and any Voice card can pick it.
   - needs reading; brings Voice; asks for `subprocess`, `ffmpeg`, `python:voice`, `python:speech`, `python:download`, `python:voice_train`; kept in `voice_training:`
 

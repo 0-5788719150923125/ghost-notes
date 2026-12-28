@@ -85,7 +85,11 @@ const KINDS := {
 	"routines": {"dir": "res://data/routines", "schema": "res://src/world/routines.gd", "why": "authored"},
 	"small_agents": {"dir": "res://data/small_agents", "schema": "res://src/world/small_agent.gd", "why": "authored"},
 	"worlds": {"dir": "res://data/worlds", "schema": "res://src/world/seeded_world.gd", "why": "authored"},
-	"world_parts": {"dir": "res://data/world_parts", "schema": "res://src/world/seeded_world.gd", "constant": "PIECE", "why": "authored"},
+	"world_parts": {"dir": "res://data/world_parts", "schema": "res://src/world/seeded_world.gd", "constant": "PIECE",
+		"why": "authored"},
+	"bindings": {"dir": "res://data/bindings", "schema": "res://src/render/binding.gd", "why": "catalog"},
+	"papers": {"dir": "res://data/papers", "schema": "res://src/book/paper.gd", "why": "authored"},
+	"covers": {"dir": "res://data/covers", "schema": "res://src/render/cover_art.gd", "why": "authored"},
 	"safe": {"dir": "res://data/safe", "schema": "res://src/core/safe_ranges.gd", "why": "authored"},
 }
 ## Where the words agents read are kept: their files are the catalog `rules` (`group/role`).

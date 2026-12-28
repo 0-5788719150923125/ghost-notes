@@ -18,7 +18,8 @@ const WIDTH := 12.0
 
 static func _two(pull := 0.0) -> Dictionary:
 	return _filled({"use": "quarters", "size": [260.0, 260.0], "width": WIDTH, "quarters": [
-		{"at": [-60.0, 0.0], "pull": pull, "lay": GRID.merged({"turn": 10.0})}, {"at": [60.0, 0.0], "lay": GRID.merged({"turn": 40.0})}]})
+		{"at": [-60.0, 0.0], "pull": pull, "lay": GRID.merged({"turn": 10.0})},
+			{"at": [60.0, 0.0], "lay": GRID.merged({"turn": 40.0})}]})
 
 
 static func _filled(spec: Dictionary) -> Dictionary:
@@ -38,7 +39,8 @@ func _init() -> void:
 			over += int((corner.x < 0.0) != (which[i] < 0.5) or absf(corner.x) < WIDTH * 0.5 - 0.01)
 	_ok(p.count() > 60, "they stand (%d lots)" % p.count())
 	var ways: Array = facing.keys()
-	_ok(ways.size() == 2 and (ways[0] as Vector2).x != (ways[1] as Vector2).x and (ways[0] as Vector2).y != (ways[1] as Vector2).y,
+	_ok(ways.size() == 2 and (ways[0] as Vector2).x != (ways[1] as Vector2).x and (ways[0] as Vector2).y
+		!= (ways[1] as Vector2).y,
 		"each faces its own way, and only that (%s)" % [ways])
 	_ok(over == 0, "no corner of a lot over the line between or on its street (%d)" % over)
 	var alone := Layouts.points(_filled(GRID), 5)
@@ -54,13 +56,15 @@ func _init() -> void:
 			seams += int(is_equal_approx(p.street_wide[i], WIDTH))
 		else:
 			across += int(a.x < -0.01 and b.x > 0.01 or a.x > 0.01 and b.x < -0.01)
-	_ok(across == 0 and p.streets.size() > 20, "no street of one runs on into the other (%d of %d)" % [across, p.streets.size() / 2])
+	_ok(across == 0 and p.streets.size() > 20, "no street of one runs on into the other (%d of %d)"
+		% [across, p.streets.size() / 2])
 	_ok(seams == 1, "the line between is one street, %d wide (%d)" % [WIDTH, seams])
 	_ok(p.street_wide.size() == p.streets.size() / 2, "every street has its width")
 
 	var wide := Layouts.points(_two(80.0), 5)
 	var first := func(q: Layouts.Points) -> int: return Array(q.named("quarter")).filter(func(k: float) -> bool: return k < 0.5).size()
-	_ok(first.call(wide) > first.call(p) * 1.2, "more pull, more ground (%d lots, %d without)" % [first.call(wide), first.call(p)])
+	_ok(first.call(wide) > first.call(p) * 1.2, "more pull, more ground (%d lots, %d without)"
+		% [first.call(wide), first.call(p)])
 
 	var mixed := _filled({"use": "quarters", "size": [300.0, 300.0], "quarters": [
 		{"at": [0.0, 0.0], "lay": {"use": "rings", "radius": 70.0, "inner": 16.0, "rings": 4, "spacing": 12.0}},

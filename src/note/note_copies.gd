@@ -10,6 +10,11 @@ class_name NoteCopies
 ## A file the block does not name is read as `notes`, so nothing a person did not choose changes what a show does. The note's
 ## own words are read as its script, or as its brief where a show's words are its brief.
 ##
+## A BOOK'S CHAPTERS ARE COPIES: each copy read as a `chapter` is one, headed by its own name ([method heading_of]) or a title set
+## for it, in the order they are printed in ([method in_order]: the places a person gave them, then their paths), its `page`s
+## before or after them. One may be printed in one binding alone (`bound`). A PAPER is the note's own words, any chapters after them,
+## then each copy read as an `appendix`.
+##
 ## A corpus's lines are its paragraphs and list items, marks and headings taken out ([method lines_of]): each a thing its voice
 ## may say, drawn by [Chorus].
 ##
@@ -24,23 +29,42 @@ const EXTS := ["md", "markdown"]
 ## How deep in the folder copies are found.
 const DEPTH := 4
 
-## How a copy is read: its label, what it does, the marks its editor offers ([ScriptMarks]' panel mode, "" none) and whether
-## only the note's own words may be read so (`own`).
+## How a copy is read: its label, what it does, the marks its editor offers ([ScriptMarks]' panel mode, "" none), whether
+## only the note's own words may be read so (`own`), and the components a note must have one of for it to be offered (`with`) or must not
+## (`without`): a copy already read so stays as it is.
 const READS := {
 	"script": {"label": "Script", "marks": "generative", "own": true,
 		"blurb": "Read top to bottom, timed by its marks: the words the voices read."},
+	"chapter": {"label": "Chapter", "marks": "chapter", "own": false, "with": ["book", "paper"],
+		"blurb": "A chapter of what is printed, under its heading in its place among the others."},
+	"appendix": {"label": "Appendix", "marks": "paper", "own": false, "with": ["paper"],
+		"blurb": "Attached after the paper on a page of its own, under its heading: a transcript, a table, a source."},
+	"page": {"label": "Page", "marks": "chapter", "own": false, "with": ["book"],
+		"blurb": "A page of the book beside its chapters: a dedication, an author's note, an afterword."},
+	"blurb": {"label": "Back cover", "marks": "", "own": false, "with": ["book"],
+		"blurb": "What the back of the cover says, its paragraphs parted by empty lines."},
 	"brief": {"label": "Brief", "marks": "table", "own": false,
-		"blurb": "Handed to every agent with the show's brief, never read aloud."},
-	"corpus": {"label": "Corpus", "marks": "generative", "own": false,
+		"blurb": "Handed to every agent with the note's own brief, never read aloud and never printed."},
+	"corpus": {"label": "Corpus", "marks": "generative", "own": false, "without": "book",
 		"blurb": "Each paragraph or list item a line that may be said, drawn at random over time without end in its voice: several are a crowd."},
 	"notes": {"label": "Notes", "marks": "", "own": false,
 		"blurb": "Kept with the note; nothing reads it."},
 }
 
-## A copy's settings in the note's block. `voice`, `every` and `level` are a corpus's.
+## A copy's settings in the note's block. `voice`, `every` and `level` are a corpus's; `title`, `bound` and `place` a chapter's
+## and a page's, `stands` a page's.
 const FIELDS := {
-	"read": {"label": "Read as", "type": "choice", "options": ["brief", "corpus", "notes"], "default": "notes",
-		"blurb": "How the copy is read: Brief, handed to every agent; Corpus, its lines drawn at random over time in its voice; Notes, kept and read by nothing."},
+	"read": {"label": "Read as", "type": "choice", "options": ["chapter", "appendix", "page", "blurb", "brief", "corpus", "notes"],
+		"default": "notes",
+		"blurb": "How these words are read: a Chapter of a book or a paper, a Page or the Back cover of a book, an Appendix of a paper; Brief, handed to every agent; Corpus, its lines drawn at random over time in its voice; Notes, kept and read by nothing."},
+	"title": {"label": "Heading", "type": "text", "default": "",
+		"blurb": "What it is headed as it is printed. Empty, its file's name, its number left out: `03-the-long-way.md` is The Long Way."},
+	"bound": {"label": "Printed in", "type": "key", "default": "",
+		"blurb": "Which bindings of the book it is printed in: every one, or one alone, for a chapter that is not the same in each."},
+	"stands": {"label": "Stands", "type": "choice", "options": ["before", "after"], "default": "before",
+		"labels": {"before": "Before the chapters", "after": "After the chapters"}, "blurb": "Where in the book the page is."},
+	"place": {"label": "Place", "type": "whole", "min": 0, "max": 100000, "default": 0,
+		"blurb": "Its place among the chapters, counted from 1; 0, after those that have one, by its file's name."},
 	"crowd": {"label": "Said by", "type": "key", "default": "",
 		"blurb": "Who says its lines: one of the note's voices (empty), the episode's own crowd (its lines among the crowd's), or a crowd - dozens of voices drawn anew for each episode, each its own reader, tone and pace, heard from its own place, near or far, speaking in its own spells (a crowd of data/draws/)."},
 	"voice": {"label": "Voice", "type": "key", "default": "",
@@ -58,6 +82,10 @@ const FIELDS := {
 const CORPUS_FIELDS := ["crowd", "voice", "every", "level", "only"]
 const CROWD_FIELDS := ["crowd", "voice", "crowd_level", "only"]
 const JOINED_FIELDS := ["crowd", "only"]
+## The settings of a copy that is printed; `bound` is a book's alone.
+const PRINTED_FIELDS := {"chapter": ["title", "bound"], "appendix": ["title"], "page": ["title", "stands", "bound"]}
+## Words a heading made from a file's name keeps small, but for its first and last.
+const SMALL := ["a", "an", "and", "at", "but", "by", "for", "in", "of", "on", "or", "the", "to"]
 ## Said by the episode's own crowd: the corpus's lines said among those its crowd was written with, by the same voices.
 const EPISODE_CROWD := "episode"
 
@@ -82,6 +110,11 @@ class Copy:
 	func title() -> String:
 		var p := path.get_file() if key.is_empty() else key
 		return p.get_basename() if p.get_extension().to_lower() in NoteCopies.EXTS else p
+
+	## What it is headed in a book: its `title`, else its file's name as a heading ([method NoteCopies.heading_of]).
+	func heading() -> String:
+		var t := String(setting("title")).strip_edges()
+		return t if not t.is_empty() else NoteCopies.heading_of(key)
 
 	## Its setting [param field] ([constant NoteCopies.FIELDS]), its default where the note says none.
 	func setting(field: String) -> Variant:
@@ -134,7 +167,78 @@ static func of(note: String, block: Dictionary, files: PackedStringArray, brief_
 		c.settings = (block[f] as Dictionary).duplicate() if block.get(f) is Dictionary else {}
 		c.read = read_of(c.settings)
 		out.append(c)
+	return in_order(out)
+
+
+## [param copies] in the order a book prints them: the note's own words, the pages before the chapters, the chapters, the pages
+## after them - each by its `place`, one with none after those that have one - then the rest, those alike as they came.
+static func in_order(copies: Array[Copy]) -> Array[Copy]:
+	var out := copies.duplicate()
+	var came := {}
+	for i in copies.size():
+		came[copies[i]] = i
+	out.sort_custom(func(a: Copy, b: Copy) -> bool:
+		var x := _group(a)
+		var y := _group(b)
+		if x != y:
+			return x < y
+		var at := _place(a) if x in [1, 2, 3] else 0
+		var to := _place(b) if x in [1, 2, 3] else 0
+		return at < to if at != to else int(came[a]) < int(came[b]))
 	return out
+
+
+static func _group(c: Copy) -> int:
+	return 0 if c.own() else 2 if c.read == "chapter" else 3 if c.read == "appendix" else 4 if c.read != "page" else 1 if c.setting("stands") == "before" else 3
+
+
+static func _place(c: Copy) -> int:
+	var p := int(c.setting("place"))
+	return p if p > 0 else 0x7fffffff
+
+
+## [param block] with copy [param key] moved [param by] places among those of [param copies] it stands with in the book (as
+## [method in_order] has them), each of them given its place; as it was where there is no such place.
+static func moved(block: Dictionary, copies: Array[Copy], key: String, by: int) -> Dictionary:
+	var with := PackedStringArray()
+	var group := -1
+	for c in copies:
+		if c.key == key:
+			group = _group(c)
+	for c in in_order(copies):
+		if _group(c) == group:
+			with.append(c.key)
+	var at := with.find(key)
+	if group not in [1, 2, 3] or at + by < 0 or at + by >= with.size():
+		return block
+	with.remove_at(at)
+	with.insert(at + by, key)
+	var out := block
+	for i in with.size():
+		out = with_setting(out, with[i], "place", i + 1)
+	return out
+
+
+## The file name in [param key] as a heading: a number before it left out, its dashes spaces, each word a capital but the
+## [constant SMALL] ones inside it. A name already written with capitals is as it is written.
+static func heading_of(key: String) -> String:
+	var name := RegEx.create_from_string("^\\d+\\s*[-_. ]\\s*").sub(key.get_file().get_basename(), "")
+	if name.is_empty():
+		return key.get_file().get_basename()
+	if name != name.to_lower():
+		return name
+	var words := name.replace("_", "-").replace(" ", "-").split("-", false)
+	for i in words.size():
+		if i == 0 or i == words.size() - 1 or not SMALL.has(words[i]):
+			words[i] = words[i].left(1).to_upper() + words[i].substr(1)
+	return " ".join(words)
+
+
+## Whether a note made of [param attached] is offered [param read] as a way a copy beside it is read.
+static func offers(read: String, attached: Array) -> bool:
+	var row: Dictionary = READS[read]
+	return not bool(row["own"]) and (not row.has("with") or (row["with"] as Array).any(attached.has)) \
+		and (not row.has("without") or not attached.has(row["without"]))
 
 
 ## The copies of the note at [param note], read off the disk with its [param block] ([method found], [method of]).

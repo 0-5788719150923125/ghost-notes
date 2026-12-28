@@ -37,9 +37,13 @@ func _init() -> void:
 	_ok(inside and upper, "drawn inside its range, and inside the part asked for")
 	_ok(whole_below, "control: the whole range goes outside that part")
 	var none := PackedStringArray()
-	_ok(Draws.why_not({"safe": "plants.nothing"}, none, "a.b").begins_with("a.b") and not Draws.why_not({"safe": "plants"}, none).is_empty()
-		and not Draws.why_not({"safe": NAMED, "part": [0.5, 3.0]}, none).is_empty() and Draws.why_not({"safe": NAMED, "part": [0.0, 0.5]}, none).is_empty(),
+	_ok(Draws.why_not({"safe": "plants.nothing"}, none, "a.b").begins_with("a.b")
+		and not Draws.why_not({"safe": "plants"}, none).is_empty()
+		and not Draws.why_not({"safe": NAMED, "part": [0.5, 3.0]}, none).is_empty()
+			and Draws.why_not({"safe": NAMED, "part": [0.0, 0.5]}, none).is_empty(),
 		"one there is none of, and a part past its ends, are refused (control: a part within is not)")
-	_ok(SafeRanges.plain([{"by": {"safe": NAMED}, "use": "x"}]) == [{"by": SafeRanges.value(NAMED), "use": "x"}], "handed on, it is its range")
-	_ok(SafeRanges.named_in({"a": [{"safe": NAMED}, {"b": {"safe": NAMED, "part": [0, 1]}}]}) == PackedStringArray([NAMED]), "what a value names is told once")
+	_ok(SafeRanges.plain([{"by": {"safe": NAMED}, "use": "x"}]) == [{"by": SafeRanges.value(NAMED), "use": "x"}],
+		"handed on, it is its range")
+	_ok(SafeRanges.named_in({"a": [{"safe": NAMED}, {"b": {"safe": NAMED, "part": [0, 1]}}]}) == PackedStringArray([NAMED]),
+		"what a value names is told once")
 	quit(0 if _fails == 0 else 1)

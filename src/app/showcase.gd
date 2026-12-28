@@ -64,7 +64,7 @@ const DAY := 86400
 const STARTED := "started"
 ## Folders whose files a recording could load. Everything else in the project (tests, hosts,
 ## reference imagery, the work folder itself) is never part of the show.
-const SOURCE_DIRS := ["src", "shaders", "scenes", "fonts", "data"]
+const SOURCE_DIRS := ["src", "shaders", "scenes", "data"]
 ## Read with FileAccess rather than loaded as resources, so the cache never lists them.
 const ALWAYS := ["res://project.godot", "res://scenes/main.tscn", STORYBOARD]
 ## What only the demo note's making asks, loaded then: every desktop launch builds this node, and these reach the

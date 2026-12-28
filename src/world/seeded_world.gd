@@ -8,15 +8,15 @@ class_name SeededWorld
 ## A KIND ([constant SCHEMA]) says three things. `draws`: what is drawn first, each under a name of its own, in order, each
 ## reading those before it - the kind's defaults are the ranges written there, and nothing is ever drawn outside them. `holds`:
 ## what must be so between them ([constant LAW]), each a formula that is 0 or more where it is. `gives`: the file, every value of
-## it as [Draws] has them, over those names. Which `format` it is shown in and which `step` of an episode its file is are its own to
-## say; and it `brings` props that ship, each put in the file whole ([method ThingLibrary.put_on]), as a person's "+ Add" does.
+## it as [Draws] has them, over those names. Which `format` it is shown in and which `step` of an episode its file is are its own
+## to say; and it `brings` props that ship, each put in the file whole ([method ThingLibrary.put_on]), as a person's "+ Add" does.
 ##
-## A KIND MAY BE MADE OF PARTS, so what differs is which pieces came together and not only their numbers: each of its `parts` draws
-## one file of `data/world_parts/` ([constant PIECE]) - the plan of its streets, what is built, its country, its light, what lives
-## there, how it is seen - and any of one goes with any of another. A part has draws, laws and a share of the file like a kind's,
-## laid over what is there ([method joined]): A ROW TWO PARTS WRITE UNDER ONE KEY IS ONE ROW, the streets' plan giving where its
-## things go and the buildings what they are. A name drawn already stands, so a kind sets what its parts would else draw. What
-## is known to hold up is a range of `data/safe/` by name ([SafeRanges]), and a part draws from those.
+## A KIND MAY BE MADE OF PARTS, so what differs is which pieces came together and not only their numbers: each of its `parts`
+## draws one file of `data/world_parts/` ([constant PIECE]) - the plan of its streets, what is built, its country, its light, what
+## lives there, how it is seen - and any of one goes with any of another. A part has draws, laws and a share of the file like a
+## kind's, laid over what is there ([method joined]): A ROW TWO PARTS WRITE UNDER ONE KEY IS ONE ROW, the streets' plan giving
+## where its things go and the buildings what they are. A name drawn already stands, so a kind sets what its parts would else
+## draw. What is known to hold up is a range of `data/safe/` by name ([SafeRanges]), and a part draws from those.
 ##
 ## IN `gives`, beside [Draws]' forms: a map with `when` (a formula over the names) is left out unless it comes to more than 0; a
 ## row's `law` is a map, a term's name to its formula, worked in the order written, `{name}` in it the number drawn; and `warps`
@@ -26,10 +26,10 @@ class_name SeededWorld
 ## itself refuses ([method Distribution.problems]), is drawn again from the seed's next number, [constant TRIES] at the most
 ## ([method made]): what was refused and why is kept, never hidden.
 ##
-## A WORLD HAS A CODE ([method code]), twelve letters and digits, `7KQ2-M9XD-4TVA`: its kind, its number, how its kind was written and
-## a check, packed and mixed so that no two look alike. It is all there is of the world, whoever draws it. A mistyped one is told
-## from one whose kind is now written otherwise ([method version]), which would draw another world and is refused; the engine's
-## own code under it is not in it, so only the build that said a code is sure to draw the same place, to the byte.
+## A WORLD HAS A CODE ([method code]), twelve letters and digits, `7KQ2-M9XD-4TVA`: its kind, its number, how its kind was written
+## and a check, packed and mixed so that no two look alike. It is all there is of the world, whoever draws it. A mistyped one is
+## told from one whose kind is now written otherwise ([method version]), which would draw another world and is refused; the
+## engine's own code under it is not in it, so only the build that said a code is sure to draw the same place, to the byte.
 ##
 ## Pure, no frame and no card. Written to a folder, billed and heard by [WorldWriter]. Test: tests/world/seeded_world_unit.gd.
 
@@ -77,8 +77,8 @@ const PIECE := {"type": "record", "fields": {
 const SHOWS := ["title", "says", "environment"]
 ## How many times one number is drawn before it is given up.
 const TRIES := 8
-## A code's letters and digits (none that is taken for another), how many it has, and how many bits of it are its number, and each of
-## its kind, its kind's version and its check.
+## A code's letters and digits (none that is taken for another), how many it has, and how many bits of it are its number, and each
+## of its kind, its kind's version and its check.
 const ALPHABET := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 const LETTERS := 12
 const SEED_BITS := 30
@@ -131,15 +131,16 @@ static func code_fault(text: String) -> String:
 	if not bool(got["whole"]):
 		return "That code is mistyped somewhere: one of its letters or digits is not the one it was given with."
 	if String(got["kind"]).is_empty():
-		return "That code is of a kind of world this version of %s does not have. Update it, and paste the code again." % Boot.NAME
+		return "That code is of a kind of world this version of %s does not have. Update it, and paste the code again." \
+			% Boot.NAME
 	if not bool(got["same"]):
 		return "That code is from another version of %s, which drew this kind of world otherwise: here it would be another place." \
 			% Boot.NAME
 	return ""
 
 
-## The number [param words] stand for, where a world is asked for by them: a number in range is itself, anything else is hashed, and
-## nothing is a number nobody has seen.
+## The number [param words] stand for, where a world is asked for by them: a number in range is itself, anything else is hashed,
+## and nothing is a number nobody has seen.
 static func seed_of(words: String) -> int:
 	var said := words.strip_edges()
 	if said.is_empty():
@@ -160,7 +161,8 @@ static func kinds(format: String, step: String) -> PackedStringArray:
 
 
 ## Step [param step] of an episode in format [param format] as number [param seed] draws it, by the first kind there is of it, and
-## `beside` it how it was drawn ([method record]): what a step `keeps` ([Pipeline] `world_drawn`). Null where there is no kind of it.
+## `beside` it how it was drawn ([method record]): what a step `keeps` ([Pipeline] `world_drawn`). Null where there is no kind of
+## it.
 static func drawn(format: Variant, step: Variant, seed: Variant) -> Variant:
 	var of_it := kinds(str(format), str(step))
 	if of_it.is_empty():
@@ -174,7 +176,8 @@ static func drawn(format: Variant, step: Variant, seed: Variant) -> Variant:
 static func record(world: World) -> Dictionary:
 	return {"code": code(world.kind, world.seed), "build": String(AppUpdate.build_info().get("commit", "")), "kind": world.kind,
 		"seed": world.seed, "draw": world.draw, "title": world.show.get("title", ""), "says": world.show.get("says", ""),
-		"parts": Array(world.parts), "drawn": world.names, "refused": Array(world.refused), "at": int(Time.get_unix_time_from_system())}
+		"parts": Array(world.parts), "drawn": world.names, "refused": Array(world.refused),
+			"at": int(Time.get_unix_time_from_system())}
 
 
 ## Which kind of place world [param seed] is where any will do.
@@ -229,7 +232,8 @@ static func _unpacked(text: String) -> Dictionary:
 		return {"whole": false}
 	for key in Data.keys("worlds"):
 		if _sum(key, PART) == held >> (SEED_BITS + PART):
-			return {"whole": true, "kind": key, "seed": (held >> PART) & (SEEDS - 1), "same": _draws_as(key, held & ((1 << PART) - 1))}
+			return {"whole": true, "kind": key, "seed": (held >> PART) & (SEEDS - 1),
+				"same": _draws_as(key, held & ((1 << PART) - 1))}
 	return {"whole": true, "kind": "", "seed": 0, "same": false}
 
 
@@ -390,8 +394,8 @@ static func joined(under: Variant, over: Variant) -> Variant:
 	return out
 
 
-# [param file] with each of the props [param kind] brings standing in it, what is written of one over the prop's own. Each is drawn
-# by a generator of its own.
+# [param file] with each of the props [param kind] brings standing in it, what is written of one over the prop's own. Each is
+# drawn by a generator of its own.
 static func _brought(kind: Dictionary, file: Dictionary, seed: int, n: int, names: Dictionary) -> Dictionary:
 	var out := file
 	var brings: Array = kind.get("brings", [])

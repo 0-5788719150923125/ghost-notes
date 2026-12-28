@@ -77,7 +77,8 @@ func _run() -> void:
 	_ok(Spectrum.current.time >= 6.0, "it plays, past its title (%.1f s of the show)" % Spectrum.current.time)
 	_ok(not WorldTiers.bill.is_empty(), "its place stands (%s)" % WorldBill.line(WorldTiers.bill))
 	var card: Array = _main.find_children("*", "EpisodesCard", true, false)
-	_ok(card.size() == 1 and (card[0] as EpisodesCard)._used((card[0] as EpisodesCard).open_episode())[0].values.get("code") == _code,
+	_ok(card.size() == 1 and (card[0] as EpisodesCard)._used((card[0] as EpisodesCard).open_episode())[0].values.get("code")
+		== _code,
 		"its episode says its code")
 	_end()
 

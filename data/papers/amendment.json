@@ -1,0 +1,5 @@
+{"label": "Amendment",
+	"blurb": "A proposed article: no first line indented, a line that says only Article a heading, and each Section's number in bold.",
+	"lines": ["title", "subtitle", "author", "date"], "heads": ["center bold", "left bold", "left bold"], "headed": ["Article"],
+	"labeled": "^Section \\d+\\.",
+	"look": {"indent": 0.0}}

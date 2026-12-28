@@ -2,8 +2,9 @@ extends ConfirmationDialog
 class_name CodeDialog
 
 ## CodeDialog - "New note from a code": where a world's code ([SeededWorld]) is pasted on the notes list, and its note made
-## ([WorldNote]); left empty, a world nobody has seen is drawn. A code on the clipboard is there already. While the world is drawn it says so and how long it has been, and
-## Cancel stops it; what is wrong with a code, or with what it drew, is said in place, the code there to mend.
+## ([WorldNote]); left empty, a world nobody has seen is drawn. A code on the clipboard is there already. While the world is drawn
+## it says so and how long it has been, and Cancel stops it; what is wrong with a code, or with what it drew, is said in place,
+## the code there to mend.
 
 const WIDE := 560
 
@@ -48,7 +49,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var held := SeededWorld.read_code(DisplayServer.clipboard_get()) if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD) \
+	var held := SeededWorld.read_code(DisplayServer.clipboard_get()) \
+		if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD) \
 		else {}
 	if not held.is_empty():
 		field.text = SeededWorld.code(held["kind"], held["seed"])

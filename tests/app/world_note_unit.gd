@@ -1,14 +1,14 @@
 extends "res://tests/unit_ok_case.gd"
 
-## world_note_unit - a world written by its code is a note of its own ([WorldNote.keep]), with no agent and no voice, in folders of
-## the test's own:
+## world_note_unit - a world written by its code is a note of its own ([WorldNote.keep]), with no agent and no voice, in folders
+## of the test's own:
 ##
 ##   a unit of tests/app/app_units_check.gd (`-- --only=world_note_unit`)
 ##
 ## - The note is called as the world is, shows its episode in the city's format, in the world's frame and its opening, and has no
 ##   words nobody wrote.
-## - Its episode is whole and nothing is wrong with it: its place is the one drawn, and its script a silence as long as the world was
-##   drawn to be heard (control: the same episode before its last steps is not whole).
+## - Its episode is whole and nothing is wrong with it: its place is the one drawn, and its script a silence as long as the world
+##   was drawn to be heard (control: the same episode before its last steps is not whole).
 ## - How it was drawn is with it, and shown: its code, and every value drawn (control: an episode drawn from no code shows none).
 ## - The same code again is another note with episodes of its own.
 ## - A kind that is no place is a note in the format its kind names.
@@ -71,7 +71,8 @@ func _kept(at: String) -> void:
 	path = WorldNote.keep(SeededWorld.record(set), set.file)
 	blocks = NoteStore.blocks_of(path)
 	ep = Episode.open(String(DataPath.at(blocks, ["table", "show"])), 21, "table")
-	_ok(DataPath.at(blocks, ["format", "use"]) == "table" and not blocks.has("distributions"), "a set is a note in its own format")
+	_ok(DataPath.at(blocks, ["format", "use"]) == "table" and not blocks.has("distributions"),
+		"a set is a note in its own format")
 	_ok(ep.complete() and ep.problems().is_empty() and JSON.stringify(ep.read_json("table")) == JSON.stringify(set.file),
 		"...its episode whole, its set the one drawn (%s; missing %s)" % [", ".join(ep.problems()),
 		ep.steps().filter(func(s: String) -> bool: return not ep.has(s))])

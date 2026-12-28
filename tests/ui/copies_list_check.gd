@@ -16,7 +16,7 @@ extends "res://tests/probe_case.gd"
 ##   out of the folder is refused (control: the file stays where it was).
 ## - A copy's editor writes its file once the typing rests (control: not before it), takes in a change made outside while
 ##   nothing waits (control: a change waiting keeps what was typed).
-## - On a note's panel, the Episodes card lists them, a click on a copy opens a tab of the editor for it, the panel's save carries
+## - On a note's panel, the Contents card lists them, a click on a copy opens a tab of the editor for it, the panel's save carries
 ##   the block; a copy renamed away closes its tab. The note's own entry is there and selected from the start, with its first
 ##   lines and its Title, and gives way to a copy selected.
 ## - ON A SHOW the episodes stand under its copies, on the same card, one entry of them all selected: the open episode's first,
@@ -133,7 +133,7 @@ func _editor(note: String, dir: String) -> void:
 	for c in NoteCopies.read(note, {}):
 		if c.key == "people/guard.md":
 			copy = c
-	var ed := CopyEditor.new(note, copy)
+	var ed := CopyEditor.new(note, copy, "")
 	add_child(ed)
 	await _frames()
 	_ok(ed.text_edit.text == "Halt.\n", "it holds its file")
@@ -166,7 +166,7 @@ func _panel(note: String, dir: String) -> void:
 	await _frames(8)
 	var writer: ScriptWriter = np._writer
 	_ok(writer.copies != null and writer.copies.copies().size() == 5,
-		"the Episodes card lists the note's copies (%d)" % (writer.copies.copies().size() if writer.copies != null else -1))
+		"the Contents card lists the note's copies (%d)" % (writer.copies.copies().size() if writer.copies != null else -1))
 	var own := writer.copies.own
 	_ok(own.selected and own.open and own.name_label.text == "World" and own.is_ancestor_of(writer._preview)
 		and writer.shows_field("title") and not writer.shows_field("byline"),
@@ -197,6 +197,23 @@ func _panel(note: String, dir: String) -> void:
 	writer.copies._setting("vendor.md", "level", -6.0)
 	_ok(float(((np._doc_capture().get(NoteCopies.BLOCK, {}) as Dictionary).get("vendor.md", {}) as Dictionary).get("level", 0.0))
 		== -6.0, "the panel's save carries the copies block")
+	var kept := _entry_of(writer.copies, "people/guard.md")
+	Files.write_text(dir.path_join("outside.md"), "Another word or two.\n")
+	writer.copies.refresh()
+	_ok(kept != null and _entry_of(writer.copies, "people/guard.md") == kept,
+		"the list drawn again keeps an entry nothing changed")
+	Files.write_text(dir.path_join("people/guard.md"), "Halt there, all of you.\n")
+	writer.copies.refresh()
+	_ok(_entry_of(writer.copies, "people/guard.md") != kept, "THE CONTROL: one whose words changed is made again")
+	var room := Control.new()
+	room.set_meta(Comings.ROOM, true)
+	writer.copies._box.add_child(room)
+	Files.write_text(dir.path_join("people/guard.md"), "Halt there, all of you, at once.\n")
+	kept = _entry_of(writer.copies, "people/guard.md")
+	writer.copies.refresh()
+	_ok(_entry_of(writer.copies, "people/guard.md") != kept and not room.is_queued_for_deletion(),
+		"...and drawn again while an entry's room opens, which is left to open")
+	room.free()
 	writer.copies._rename("vendor.md", "crowd")
 	await _frames()
 	_ok(writer._tabs.get_tab_count() == 1, "a copy renamed away closes its tab")
@@ -268,10 +285,12 @@ func _show() -> void:
 	await _frames()
 	_ok(is_instance_valid(says) and says.selected and dirn.text() == "Make it rain.", "the list drawn again leaves it as it is")
 	var adds := _offered(ed._writer.copies)
-	_ok(adds.keys() == CopiesList.ADDS.keys() + ["Episode", "Direction"] and adds["Episode's crowd"] and adds["Episode"]
+	_ok(adds.keys() == ["Notes", "Brief", "One voice", "Crowd", "Episode's crowd", "Episode", "Direction"]
+		and adds["Episode's crowd"] and adds["Episode"]
 		and not adds["Direction"]
 		and ed._writer.copies.add.get_parent() == ed._writer._row and ed._writer._row.get_index() == 0,
-		"one + Add in the row over it all offers each kind, a second direction grayed %s" % str(adds))
+		"one + Add in the row over it all offers each kind a show has (control: no chapter), a second direction grayed %s"
+			% str(adds))
 	_click(own)
 	await get_tree().create_timer(CopiesList.FOLDS + 0.2).timeout
 	one = _episode(show, 1)
@@ -364,3 +383,10 @@ func _offered(list: CopiesList) -> Dictionary:
 	for i in pop.item_count:
 		out[pop.get_item_text(i)] = not pop.is_item_disabled(i)
 	return out
+
+
+func _entry_of(list: CopiesList, key: String) -> EntryCard:
+	for c in list._box.get_children():
+		if c is EntryCard and String(c.get_meta("key")) == key and not c.is_queued_for_deletion():
+			return c
+	return null

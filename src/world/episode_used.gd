@@ -109,7 +109,8 @@ static func world(dir: String) -> Array[Used]:
 	part.say("code", "Code", String(w.get("code", "")), "Paste it on the notes list, and the same version draws the same place.")
 	part.say("kind", "Kind", String(w.get("kind", "")).capitalize(), "The kind of world it is.")
 	part.say("parts", "Made of", ", ".join((w.get("parts", []) as Array).map(func(p: String) -> String:
-		return String(SeededWorld.piece_of(p)["label"]) if Data.has("world_parts", p) else p)), "The parts it drew, each with any of the others.")
+		return String(SeededWorld.piece_of(p)["label"]) if Data.has("world_parts", p) \
+			else p)), "The parts it drew, each with any of the others.")
 	part.say("seed", "Seed", Used.plain(w.get("seed", "")), "The number everything in it is drawn from.")
 	part.say("says", "What it is", String(w.get("says", "")), "In a sentence.")
 	part.say("build", "Drawn by", String(w.get("build", "")).left(7) if not String(w.get("build", "")).is_empty()
@@ -119,7 +120,8 @@ static func world(dir: String) -> Array[Used]:
 	part.say("refused", "Refused first", "; ".join(PackedStringArray(w.get("refused", []))),
 		"What it drew before that broke a law of its kind, each drawn again.")
 	var drawn: Dictionary = w.get("drawn", {}) if w.get("drawn") is Dictionary else {}
-	var names := Used.new("drawn", "What was drawn", "%d values" % drawn.size(), "Each by the name its kind of world draws it under.")
+	var names := Used.new("drawn", "What was drawn", "%d values" % drawn.size(),
+		"Each by the name its kind of world draws it under.")
 	for k: String in drawn:
 		names.say(k, k.replace("_", " ").capitalize(), _said(drawn[k]))
 	part.under.append(names)

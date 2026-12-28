@@ -65,6 +65,9 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`small_agents`](#small_agents) | `data/small_agents` | authored | [src/world/small_agent.gd](../src/world/small_agent.gd) |
 | [`worlds`](#worlds) | `data/worlds` | authored | [src/world/seeded_world.gd](../src/world/seeded_world.gd) |
 | [`world_parts`](#world_parts) | `data/world_parts` | authored | [src/world/seeded_world.gd](../src/world/seeded_world.gd) |
+| [`bindings`](#bindings) | `data/bindings` | catalog | [src/render/binding.gd](../src/render/binding.gd) |
+| [`papers`](#papers) | `data/papers` | authored | [src/book/paper.gd](../src/book/paper.gd) |
+| [`covers`](#covers) | `data/covers` | authored | [src/render/cover_art.gd](../src/render/cover_art.gd) |
 | [`safe`](#safe) | `data/safe` | authored | [src/core/safe_ranges.gd](../src/core/safe_ranges.gd) |
 
 ## formats
@@ -503,6 +506,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `.*.max` | number |  | The most it may be. |
 | `.*.step` | number |  | How its dial steps. |
 | `.*.options` | list of key |  | For a `choice`: what it is one of. |
+| `.*.placeholder` | text |  | For a `text`: what stands in its box while it is empty. |
 | `.*.labels` | map of text |  | Each option as a person reads it, where its key does not say it. |
 | `.*.roll` | data |  | What a roll draws it from ([Roll]): a list of options or colors, or [least, most, step]. |
 | `.*.at` | list of data |  | Where its value lies in the thing's description ([Described]). |
@@ -2550,6 +2554,114 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `holds[].formula` | text | yes | Over the names drawn: 0 or more where it is so. |
 | `stands` | map of whole |  | How many of a row's copies must have found room, the least, by the row's key. |
 | `gives` | map of data |  | Its share of the world's file. |
+
+## bindings
+
+`data/bindings`, catalog; its schema is [src/render/binding.gd](../src/render/binding.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text | yes | What it is. |
+| `screen` | vec2 |  | Read on a screen: its cover's size in pixels, a front alone. |
+| `bleed` | number |  | How far the cover's sheet runs past the closed book on every side (inches). |
+| `boards` | record |  | The boards of a case. |
+| `boards.over` | vec2 |  | How much wider and taller a board is than the page (inches). |
+| `boards.hinge` | number |  | The joint between the spine and each board (inches). |
+| `boards.thick` | number |  | What the boards add to the spine (inches). |
+| `fewest` | whole |  | The fewest pages it is made with. |
+| `most` | whole |  | The most pages it is made with; 0 for any. |
+
+## papers
+
+`data/papers`, authored; its schema is [src/book/paper.gd](../src/book/paper.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What the style is called. |
+| `blurb` | text | yes | What it is for and how it looks. |
+| `lines` | list of choice |  | What stands in the title block, in order; one the note has nothing for is left out. |
+| `heads` | list of text |  | How a heading of each rank is set: `left` or `center`, `bold`, `italic`. |
+| `headed` | list of text |  | Paragraphs that are a heading where they say only this. |
+| `labeled` | text |  | A pattern: what of a paragraph's beginning is in bold. |
+| `look` | record |  | Its page. |
+| `look.page` | choice: letter, a4, 6x9 |  | The size of a page. |
+| `look.face` | choice: times, arial, garamond, typed |  | What it is set in. |
+| `look.size` | number |  | How large its words are. |
+| `look.margin` | number |  | The room round the words, on all four sides. |
+| `look.spacing` | number |  | How far apart its lines are: 1 single, 2 double. |
+| `look.gap` | number |  | The room after a paragraph; the references and an appendix have half. |
+| `look.indent` | number |  | How far in a paragraph's first line begins, and a reference's others. |
+| `look.hanging` | toggle |  | Each reference's first line at the margin and its others in from it. |
+| `look.justify` | toggle |  | Its lines all as wide as the page's words. |
+| `look.numbers` | choice: footer_center, footer_right, header_right, none |  | Where a page's number stands. |
+| `look.title_page` | toggle |  | The title and what stands under it on a page of their own, else over the first words. |
+| `look.title_size` | number |  | How large the title is over the first words; on a page of its own it is the words' size. |
+| `look.drop` | number |  | The room over the title on a page of its own. |
+| `look.head_gap` | number |  | The room over a heading. |
+| `look.appendix_size` | number |  | How large an appendix's words are. |
+
+## covers
+
+`data/covers`, authored; its schema is [src/render/cover_art.gd](../src/render/cover_art.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What the design is called. |
+| `blurb` | text | yes | What it looks like. |
+| `inks` | map of color | yes | Its colors by name: `ink` and `paper`, and any more. |
+| `mass` | record |  | What is solid ink: all of the sheet under every one of its lines. |
+| `mass.under` | list of record | yes | The lines. |
+| `mass.under[].from` | record |  |  |
+| `mass.under[].from.on` | choice: front, back, spine, sheet |  | The panel it is on. |
+| `mass.under[].from.at` | vec2 |  | Where on it, shares of its width and height, up from its lower left corner. |
+| `mass.under[].from.along` | whole |  | In place of `at`: a point of this earlier line (its number)... |
+| `mass.under[].from.up` | number |  | ...as high as this share of the sheet's height. |
+| `mass.under[].to` | record |  |  |
+| `mass.under[].to.on` | choice: front, back, spine, sheet |  | The panel it is on. |
+| `mass.under[].to.at` | vec2 |  | Where on it, shares of its width and height, up from its lower left corner. |
+| `mass.under[].to.along` | whole |  | In place of `at`: a point of this earlier line (its number)... |
+| `mass.under[].to.up` | number |  | ...as high as this share of the sheet's height. |
+| `mass.under[].wraps` | toggle |  | Only on a sheet with a back and a spine. |
+| `frames` | list of record |  | Lines round a panel. |
+| `frames[].on` | choice: front, back |  | The panel. |
+| `frames[].in` | number |  | How far in from its edge, of its width. |
+| `frames[].wide` | number |  | How wide the line is (points). |
+| `frames[].ink` | key |  | Its color, one of `inks`. |
+| `picture` | record |  | Where a picture stands. |
+| `picture.on` | choice: front, back |  | The panel. |
+| `picture.box` | data | yes | Its left, foot, width and height, shares of the panel. |
+| `type` | list of record |  | Blocks of display type. |
+| `type[].say` | key | yes | What it says: a name of the cover's words. |
+| `type[].on` | choice: front, back |  | The panel. |
+| `type[].face` | ref of fonts | yes | Its type face. |
+| `type[].case` | choice |  | Capitals, small letters or as written. |
+| `type[].breaks` | choice: words, fill |  | `words`, a line for each word, the longest as wide as `wide`; `fill`, as many words to a line as fit. |
+| `type[].wide` | number |  | How wide it may be, of its panel. |
+| `type[].tall` | number |  | How tall it may be, of its panel. |
+| `type[].size` | number |  | Its type's size, of its panel's height. |
+| `type[].of` | key |  | Sized by an earlier block: the name that block says... |
+| `type[].share` | number |  | ...and the share of its size. |
+| `type[].center` | vec2 | yes | Where its middle is, shares of its panel. |
+| `type[].alone` | vec2 |  | ...and where it is on a cover with no picture, where that is another place. |
+| `type[].pitch` | number |  | From line to line, in the height of a capital. |
+| `type[].ink` | key |  | Its color, one of `inks`; none, the opposite of what is under it. |
+| `column` | record |  | The back's running text (`blurb`), its paragraphs parted. |
+| `column.face` | ref of fonts | yes | Its type face. |
+| `column.wide` | number |  | How wide it is, of the back. |
+| `column.sizes` | vec2 |  | The smallest and the largest its type may be (points). |
+| `column.pitch` | number |  | From line to line, in its size. |
+| `column.apart` | number |  | Between paragraphs, in lines. |
+| `column.stretch` | number |  | The most a space opens to fill a line, in its size; 0, set from the left. |
+| `column.clear_of` | whole |  | The line of the mass it stands under (its number). |
+| `column.clear` | number |  | How far under it (points). |
+| `column.top` | number |  | The highest it reaches, of the back. |
+| `column.ink` | key |  | Its color, one of `inks`; none, the opposite of what is under it. |
+| `spine` | record |  | The line down the spine: the title and its subtitle, the author at its foot. |
+| `spine.face` | ref of fonts | yes | Its type face. |
+| `spine.case` | choice |  | The title's and the author's case. |
+| `spine.ink` | key |  | Its color, one of `inks`. |
+| `knobs` | map of data |  | What a person may turn: each a typed row, with `at`, the path in the design of what it is. |
 
 ## safe
 

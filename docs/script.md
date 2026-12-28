@@ -13,7 +13,7 @@ A table brief is not a script, and has marks of its own: a show's document is th
 
 Source: [src/note/script_marks.gd](../src/note/script_marks.gd)
 
-`ScriptMarks.REGISTRY` in [src/note/script_marks.gd](../src/note/script_marks.gd), 99 rows.
+`ScriptMarks.REGISTRY` in [src/note/script_marks.gd](../src/note/script_marks.gd), 100 rows.
 
 **Voices.**
 
@@ -67,18 +67,19 @@ Source: [src/note/script_marks.gd](../src/note/script_marks.gd)
 
 | Mark | Example | Where | What it does | In a brief |
 | --- | --- | --- | --- | --- |
-| Template macro | `${CHAPTERS_BEFORE:twenty-one}` | `generative`, `table` | A placeholder for a fact only the book's build knows. Ghost Notes reads the default after the colon, never the macro itself; one with no default is skipped and named in the panel. | `table` A placeholder for a fact only the build knows. The agents are handed the default after the colon, never the macro itself; one with no default is left out. |
+| Template macro | `${CHAPTERS_BEFORE:twenty-one}` | `generative`, `table`, `chapter` | A placeholder for a fact only the book's build knows. Ghost Notes reads the default after the colon, never the macro itself; one with no default is skipped and named in the panel. | `chapter` A number the book keeps of itself, written out in words as it is printed: WORD_COUNT_IN_WORDS, how many words the chapters have, and NOTE_POSITION_IN_WORDS, how many come before the first quotation in square brackets. Any other name prints what follows its colon.; `table` A placeholder for a fact only the build knows. The agents are handed the default after the colon, never the macro itself; one with no default is left out. |
 | Date | `%tonight MM/DD/YYYY%` | `generative` | The night it is made on, filled wherever the words are read or shown: %tonight% is the evening the night began (the day before until noon), %date% today's date. A form after the name writes it so (YYYY, YY, MM, DD, MON for NOV); %nights since 2019-11-20% (or %days since ...) counts up to it, written 2,557. |  |
 
 **Typography.**
 
 | Mark | Example | Where | What it does | In a brief |
 | --- | --- | --- | --- | --- |
-| Heading | `# Heading` | `generative`, `table`, `song` | Spoken like any line, set as a heading on the page. The frontmatter's title is read first on its own. | `table` A section of the brief, for the agents to find their way by. One heading is read by Ghost Notes itself: Cards, the show's deck.; `song` A heading, for the words' reader: never sung. |
+| Quotation | `> what is quoted` | `chapter`, `paper` | A line set apart from the words round it, in italics and in from both margins; lines following one another each keep their own line: a letter, a verse, an inscription. | `paper` A passage set apart from the words round it, in from the margin: a long quotation. Lines following one another are one passage. |
+| Heading | `# Heading` | `generative`, `table`, `song`, `book`, `chapter`, `paper` | Spoken like any line, set as a heading on the page. The frontmatter's title is read first on its own. | `paper` A heading; ## and ### are smaller ones under it. One that says References, Works Cited or Bibliography begins the list of them on a page of its own, and one that begins with Appendix an appendix.; `table` A section of the brief, for the agents to find their way by. One heading is read by Ghost Notes itself: Cards, the show's deck.; `book` A section of the book's brief, to find your way by.; `chapter` A heading inside the chapter. The chapter's own is its name, set on the Chapters card.; `song` A heading, for the words' reader: never sung. |
 | Scene line | `*Nine-thirty. Orientation.*` | `generative` | A short paragraph entirely in italics announces a change of time or place; a picture just before it gets a full page. |  |
-| Italic | `*emphasized*` | `generative`, `table` | Shown in italics in the subtitles and on the page, and a word or a few so marked is hit: held longer and said louder. A longer run is typography, said plainly. The asterisks are never spoken. | `table` In a line the brief gives the host to say word for word, the word the voice hits, shown in italics in the subtitle. Anywhere else it is emphasis for the agents reading the brief. |
-| Bold | `**strong**` | `generative`, `table` | Shown in bold in the subtitles and on the page, and a word or a few so marked is hit harder than an italic one. The asterisks are never spoken. | `table` In a line the brief gives the host to say word for word, the word the voice hits hardest, shown in bold in the subtitle. Anywhere else it is emphasis for the agents reading the brief. |
-| Scene break | `* * *` | `generative` | A rule across the page between two scenes. Silent. |  |
+| Italic | `*emphasized*` | `generative`, `table`, `book`, `chapter`, `paper` | Shown in italics in the subtitles and on the page, and a word or a few so marked is hit: held longer and said louder. A longer run is typography, said plainly. The asterisks are never spoken. | `paper` Set in italics: the title of a work, a word leaned on.; `book` Emphasis for whoever reads the brief.; `chapter` Set in italics in the book.; `table` In a line the brief gives the host to say word for word, the word the voice hits, shown in italics in the subtitle. Anywhere else it is emphasis for the agents reading the brief. |
+| Bold | `**strong**` | `generative`, `table`, `book`, `chapter`, `paper` | Shown in bold in the subtitles and on the page, and a word or a few so marked is hit harder than an italic one. The asterisks are never spoken. | `paper` Set in bold.; `book` Strong emphasis for whoever reads the brief.; `chapter` Set in bold in the book.; `table` In a line the brief gives the host to say word for word, the word the voice hits hardest, shown in bold in the subtitle. Anywhere else it is emphasis for the agents reading the brief. |
+| Scene break | `* * *` | `generative`, `chapter`, `paper` | A rule across the page between two scenes. Silent. | `paper` A line across the page between two parts.; `chapter` A break between two scenes: stars, a space or nothing, as the Book card says. |
 
 **Tablet.**
 
@@ -176,7 +177,7 @@ A forum for people who are being followed.
 
 | Mark | Example | Where | What it does | In a brief |
 | --- | --- | --- | --- | --- |
-| Note to self | `<!-- a note to yourself -->` | `generative`, `table`, `song` | Any other HTML comment is an authoring note: never spoken, never printed. | `table` Any other HTML comment is a note to yourself: taken out of the brief before any agent is handed it.; `song` Any other HTML comment is a note to yourself: never sung, however many lines it runs over. |
+| Note to self | `<!-- a note to yourself -->` | `generative`, `table`, `song`, `book`, `chapter`, `paper` | Any other HTML comment is an authoring note: never spoken, never printed. | `paper` Any other HTML comment is a note to yourself: never printed, and no word of the count.; `book` Any other HTML comment is a note to yourself: the book never prints the brief, nor this.; `chapter` Any other HTML comment is a note to yourself: never printed.; `table` Any other HTML comment is a note to yourself: taken out of the brief before any agent is handed it.; `song` Any other HTML comment is a note to yourself: never sung, however many lines it runs over. |
 
 **Song.**
 

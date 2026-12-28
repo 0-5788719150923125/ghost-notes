@@ -1,14 +1,17 @@
 extends VBoxContainer
 class_name CopiesList
 
-## CopiesList - the Episodes card's list of a note's copies ([NoteCopies]): an entry each ([EntryCard]), the note's own words
+## CopiesList - the Contents card's list of a note's copies ([NoteCopies]): an entry each ([EntryCard]), the note's own words
 ## first ([member own], always there), then each copy beside the note - its name, how it is read, how many words it has and its
 ## file. A click selects an entry and shows below it what it is called ([NameRows]) and how it is read (Read as; a corpus's voice,
-## how often and how loud: [constant NoteCopies.FIELDS]), the next opens the Episodes editor on it ([ScriptWriter], a tab each,
+## how often and how loud: [constant NoteCopies.FIELDS]), the next opens the editor on it ([ScriptWriter], a tab each,
 ## which fills the note's own entry too). A copy's × throws its file away to the trash, its settings with it.
 ##
-## A PERSON READS THEM AS EPISODES, every one a thing to do: the card and its words say Episode, the code copy ([Episode] is one
-## agents made). A corpus said by a crowd shows, grayed, how that crowd's voices are sampled ([UsedList]).
+## A PERSON IS NEVER SHOWN THE WORD COPY: the card is titled after what the note makes ([method Components.contents_title]) and an
+## entry called what its kind is. A corpus said by a crowd shows, grayed, how that crowd's voices are sampled ([UsedList]).
+##
+## A BOOK'S CHAPTERS stand in the order they are printed in ([method NoteCopies.in_order]), each under its heading, with ↑ and ↓
+## to move it; only what the note can use is offered ([member attached], [method NoteCopies.offers]).
 ##
 ## EVERY ENTRY SAYS ITS KIND, in small words in its head and the color of its frame ([constant KINDS], [method mark]), the same
 ## for all of a kind: how a copy is read, a corpus said by one voice apart from one said by a crowd ([method kind_of]). What is no
@@ -33,6 +36,10 @@ const KEY := NoteCopies.BLOCK
 ## Each kind of entry: what it says on the entry, and its color, a hue in degrees (under 0 the card's gray).
 const KINDS := {
 	"script": {"tag": "script", "hue": 130.0},
+	"chapter": {"tag": "chapter", "hue": 275.0},
+	"appendix": {"tag": "appendix", "hue": 300.0},
+	"page": {"tag": "page", "hue": 300.0},
+	"blurb": {"tag": "back cover", "hue": 20.0},
 	"brief": {"tag": "brief", "hue": 210.0},
 	"voice": {"tag": "one voice", "hue": 175.0},
 	"crowd": {"tag": "crowd", "hue": 335.0},
@@ -43,9 +50,16 @@ const KINDS := {
 ## The kinds of copy "+ Add" makes: the settings each begins with (a `crowd` of true: the first there is), its file's name and
 ## what it is for.
 const ADDS := {
+	"Chapter": {"stem": "chapter", "with": {"read": "chapter"},
+		"blurb": "The next chapter, headed by its file's name or a heading of its own."},
+	"Appendix": {"stem": "appendix", "with": {"read": "appendix"},
+		"blurb": "Attached after the paper on a page of its own: a transcript, a table, a source."},
+	"Page": {"stem": "page", "with": {"read": "page"},
+		"blurb": "A page of the book beside its chapters: a dedication, an author's note, an afterword."},
+	"Back cover": {"stem": "back-cover", "with": {"read": "blurb"}, "blurb": "What the back of the book's cover says."},
 	"Notes": {"stem": "notes", "with": {}, "blurb": "Words kept with the note that nothing reads."},
 	"Brief": {"stem": "brief", "with": {"read": "brief"},
-		"blurb": "Words handed to every agent with the show's brief, never read aloud: its world, its people, its rules."},
+		"blurb": "Words handed to every agent with the note's own brief, never read aloud and never printed: its world, its people, its rules."},
 	"One voice": {"stem": "voice", "with": {"read": "corpus"},
 		"blurb": "Lines one of the note's voices says now and then: each paragraph or list item a line, drawn at random without end."},
 	"Crowd": {"stem": "crowd", "with": {"read": "corpus", "crowd": true},
@@ -64,8 +78,10 @@ signal chose
 
 ## The note's file: `() -> String`, "" while it has none.
 var note_path := Callable()
-## Whether the note's own words are a show's brief: `() -> bool`.
+## Whether the note's own words are a brief: `() -> bool`.
 var brief_own := Callable()
+## The components the note is made of: `() -> Array`; unset, its copies alone.
+var attached := Callable()
 ## The names of the note's voices, a corpus's Voice chosen among them: `() -> PackedStringArray`.
 var voices := Callable()
 ## The number of the episode open, a corpus kept to it alone: `() -> int`, 0 for none.
@@ -91,6 +107,7 @@ var _standing := {}      # key -> an entry that is no copy, never drawn again
 ## The key of the entry selected, "" the note's own, kept as the list is drawn again; null for none.
 var _chosen: Variant = ""
 var _due := false
+static var _counts := {}         # a file's path -> what [method _counted] says of it
 
 
 func _init() -> void:
@@ -115,7 +132,8 @@ func _init() -> void:
 	add_child(add)
 	for what: String in ADDS:
 		offer(what, String(ADDS[what]["blurb"]) + "\n\nA markdown file in the folder beside the note, opened in the editor.",
-			_add.bind(what), _unheard if (ADDS[what] as Dictionary).has("episodic") else Callable())
+			_add.bind(what), _unheard if (ADDS[what] as Dictionary).has("episodic") else Callable(),
+			_offers_read.bind(String((ADDS[what]["with"] as Dictionary).get("read", "notes"))))
 
 
 ## The color of entries of [param kind] ([constant KINDS]).
@@ -141,10 +159,15 @@ func _unheard() -> String:
 	return "" if episode.is_valid() and int(episode.call()) != 0 else "Only a show's episodes have crowds of their own."
 
 
+## Whether this note is offered [param read] as a way a copy is read.
+func _offers_read(read: String) -> bool:
+	return NoteCopies.offers(read, attached.call() if attached.is_valid() else [])
+
+
 ## "+ Add" lists [param what], said by [param tip] on hover, and calls [param act] as it is picked. [param off], `() -> String`,
-## is why it cannot be now, "" where it can.
-func offer(what: String, tip: String, act: Callable, off := Callable()) -> void:
-	_offers[what] = {"tip": tip, "act": act, "off": off}
+## is why it cannot be now, "" where it can; [param here], `() -> bool`, whether it is listed at all.
+func offer(what: String, tip: String, act: Callable, off := Callable(), here := Callable()) -> void:
+	_offers[what] = {"tip": tip, "act": act, "off": off, "here": here}
 
 
 func _list_offers() -> void:
@@ -152,6 +175,8 @@ func _list_offers() -> void:
 	pop.clear()
 	for what: String in _offers:
 		var row: Dictionary = _offers[what]
+		if (row["here"] as Callable).is_valid() and not bool((row["here"] as Callable).call()):
+			continue
 		var off := row["off"] as Callable
 		var why := String(off.call()) if off.is_valid() else ""
 		pop.add_item(what)
@@ -206,17 +231,41 @@ func refresh() -> void:
 	_watch(note)
 	if _chosen is String and not _standing.has(_chosen) and not _copies.any(func(c: NoteCopies.Copy) -> bool: return c.key == String(_chosen)):
 		_chosen = ""
+	# (an entry that says what it said is kept, with what its form was made for: one chapter of a book saved is one entry made;
+	# the room one coming opens is [Comings]'s, and no entry)
+	var held := {}
 	for c in _box.get_children():
-		if c != own and not _standing.values().has(c):
-			c.queue_free()
-	for copy in _copies:
-		if not copy.own():
-			_box.add_child(_entry(copy))
+		if c is EntryCard and c != own and not _standing.values().has(c) and not c.is_queued_for_deletion():
+			held[String(c.get_meta("key"))] = c
+	for i in _copies.size():
+		if _copies[i].own():
+			continue
+		var says := _says(_copies[i], i)
+		var e: EntryCard = held.get(_copies[i].key)
+		if e != null and not says.is_empty() and String(e.get_meta("says")) == says:
+			held.erase(_copies[i].key)
+			_copies[i] = e.get_meta("copy")
+		else:
+			e = _entry(_copies[i])
+			e.set_meta("says", says)
+			e.set_meta("copy", _copies[i])
+			_box.add_child(e)
+		_box.move_child(e, -1)
+	for c: EntryCard in held.values():
+		c.queue_free()
 	for e: EntryCard in _standing.values():
 		_box.move_child(e, -1)
 	own.selected = _chosen is String and String(_chosen).is_empty()
 	own.open = own.selected
 	listed.emit()
+
+
+## All the entry of [param copy], [param at] in the list, is made from; "" for a corpus, which shows what an episode has too.
+func _says(copy: NoteCopies.Copy, at: int) -> String:
+	if copy.read == "corpus":
+		return ""
+	return JSON.stringify([copy.settings, copy.read, [at, _copies.size()] if NoteCopies.PRINTED_FIELDS.has(copy.read) else [],
+		_counted(copy.path)["words"], _counted(copy.path)["wrong"]])
 
 
 func _note() -> String:
@@ -250,30 +299,46 @@ func _watch(note: String) -> void:
 			sub = sub.get_base_dir()
 
 
+## What the file at [param path] holds, `{words, wrong}`, counted again only once it has changed: a book has dozens.
+static func _counted(path: String) -> Dictionary:
+	var stamp := FileWatch.stamp(path)
+	var held: Dictionary = _counts.get(path, {})
+	if String(held.get("stamp", "")) != stamp:
+		var raw := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+		held = {"stamp": stamp, "words": Manuscript.word_count(NoteCopies.words_of(raw)), "wrong": NoteCopies.wrong_of(raw)}
+		_counts[path] = held
+	return held
+
+
 ## The entry of [param copy], beside the note: its name, how it is read and its words; opened, its settings and what can be done
 ## with it.
 func _entry(copy: NoteCopies.Copy) -> EntryCard:
 	var read: Dictionary = NoteCopies.READS[copy.read]
-	var raw := FileAccess.get_file_as_string(copy.path) if FileAccess.file_exists(copy.path) else ""
-	var words := Manuscript.word_count(NoteCopies.words_of(raw))
-	var line := "%d word%s" % [words, "" if words == 1 else "s"]
-	var wrong := NoteCopies.wrong_of(raw)
+	var said := _counted(copy.path)
+	var words := int(said["words"])
+	var line := ScriptWriter.count_of(words, "word")
+	var wrong := String(said["wrong"])
 	if not wrong.is_empty():
 		line += " · ⚠ settings of its own"
 	if copy.read == "corpus":
-		var n := NoteCopies.lines_of(raw).size()
+		var n := NoteCopies.lines_of(FileAccess.get_file_as_string(copy.path)).size()
 		line += " · %d line%s" % [n, "" if n == 1 else "s"]
 		var by := String(copy.setting("crowd"))
 		if not by.is_empty():
 			line += " · " + ("the episode's own" if by == NoteCopies.EPISODE_CROWD else String(Crowd.files().get(by, by)))
-	var e := EntryCard.new(copy.title(), line, String(read["blurb"]) + ("\n\n" + wrong if not wrong.is_empty() else ""))
+	var printed := NoteCopies.PRINTED_FIELDS.has(copy.read)
+	if printed and not String(copy.setting("bound")).is_empty():
+		line += " · in the %s alone" % String(Binding.labels().get(copy.setting("bound"), copy.setting("bound"))).to_lower()
+	var e := EntryCard.new(copy.heading() if printed else copy.title(), line, String(read["blurb"])
+		+ ("\n\n" + wrong if not wrong.is_empty() else ""))
 	e.set_meta("key", copy.key)
 	mark(e, kind_of(copy))
 	e.set_file(copy.path)
 	e.on_select = _choose.bind(copy.key)
 	e.on_open = _edit.bind(copy.key)
 	e.selected = _chosen is String and String(_chosen) == copy.key
-	e.set_remove(_remove.bind(copy.key), "Throw this episode away: its file goes to the trash, and how it is read with it.")
+	e.set_remove(_remove.bind(copy.key), "Throw this %s away: its file goes to the trash, and how it is read with it."
+		% String(read["label"]).to_lower())
 	e.open = e.selected
 	e.fill_on_open(func() -> void: _fill(e, copy))
 	return e
@@ -328,9 +393,25 @@ func _fill(e: EntryCard, copy: NoteCopies.Copy) -> void:
 			return "", SchemaForm.LABEL_W))
 	var rows := {"read": (NoteCopies.FIELDS["read"] as Dictionary).duplicate(true)}
 	var labels := {}
-	for k: Variant in (rows["read"] as Dictionary)["options"]:
-		labels[k] = String((NoteCopies.READS[k] as Dictionary)["label"])
+	var offered: Array = []
+	for k: String in (rows["read"] as Dictionary)["options"]:
+		if k == copy.read or _offers_read(k):
+			offered.append(k)
+			labels[k] = String((NoteCopies.READS[k] as Dictionary)["label"])
+	(rows["read"] as Dictionary)["options"] = offered
 	(rows["read"] as Dictionary)["labels"] = labels
+	if NoteCopies.PRINTED_FIELDS.has(copy.read):
+		e.options.add_child(_movers(copy.key))
+		for f: String in NoteCopies.PRINTED_FIELDS[copy.read]:
+			if f != "bound" or _offers_read("page"):
+				rows[f] = (NoteCopies.FIELDS[f] as Dictionary).duplicate(true)
+		(rows["title"] as Dictionary)["placeholder"] = NoteCopies.heading_of(copy.key)
+		if rows.has("bound"):
+			var in_all: Dictionary = rows["bound"]
+			in_all["type"] = "choice"
+			in_all["options"] = [""] + Binding.labels().keys()
+			in_all["labels"] = {"": "Every binding"}
+			(in_all["labels"] as Dictionary).merge(Binding.labels())
 	if copy.read == "corpus":
 		var crowds := Crowd.files()
 		var crowded := crowds.has(String(copy.setting("crowd")))
@@ -377,7 +458,7 @@ func _setting(key: String, field: String, value: Variant) -> void:
 	var was := _read_of(key)
 	_block = NoteCopies.with_setting(_block, key, field, value)
 	_held = true
-	if field in ["read", "crowd"]:
+	if field in ["read", "crowd", "title", "bound", "stands"]:
 		if field == "read" and "brief" in [was, String(value)]:
 			briefs_changed.emit()
 		refresh.call_deferred()
@@ -385,6 +466,25 @@ func _setting(key: String, field: String, value: Variant) -> void:
 		for c in _copies:
 			if c.key == key:
 				c.settings = (_block.get(key, {}) as Dictionary).duplicate()
+
+
+## Its place among those printed with it: ↑ and ↓, each grayed at that end.
+func _movers(key: String) -> Control:
+	var row := Controls.row(6)
+	for by: int in [-1, 1]:
+		var b := Controls.button("↑ Earlier" if by < 0 else "↓ Later", "Printed one place %s."
+			% ("sooner" if by < 0 else "later"),
+			_move.bind(key, by))
+		b.disabled = NoteCopies.moved(_block, _copies, key, by) == _block
+		row.add_child(b)
+	return row
+
+
+## Copy [param key] [param by] places on in the book.
+func _move(key: String, by: int) -> void:
+	_block = NoteCopies.moved(_block, _copies, key, by)
+	_held = true
+	refresh.call_deferred()
 
 
 func _edit(key: String) -> void:
@@ -401,22 +501,30 @@ func _tell(line: String) -> void:
 func _add(what: String) -> void:
 	var note := _note()
 	if note.is_empty():
-		_tell("Save the note into a file first: its episodes are kept in the folder beside it.")
+		_tell("Save the note into a file first: what is added is kept in the folder beside it.")
 		return
 	var taken := PackedStringArray()
 	for c in _copies:
 		taken.append(c.key)
-	var key := NoteCopies.new_key(taken, String(ADDS[what]["stem"]))
+	var with: Dictionary = ADDS[what]["with"]
+	# (a chapter goes in the folder the last one is in, and after it)
+	var alike := _copies.filter(func(c: NoteCopies.Copy) -> bool: return NoteCopies.PRINTED_FIELDS.has(c.read) and c.read == with.get("read"))
+	var key := NoteCopies.new_key(taken, (alike[-1] as NoteCopies.Copy).key.get_base_dir().path_join(String(ADDS[what]["stem"]))
+		if not alike.is_empty() else String(ADDS[what]["stem"]))
 	var path := NoteCopies.folder_of(note).path_join(key)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
 	var why := Files.write_text(path, "")
 	if not why.is_empty():
-		_tell("⚠  The episode could not be made: %s" % why)
+		_tell("⚠  The %s could not be made: %s" % [what.to_lower(), why])
 		return
-	var with: Dictionary = ADDS[what]["with"]
 	for field: String in with:
 		_block = NoteCopies.with_setting(_block, key, field, with[field] if with[field] is String else Crowd.files().keys()[0])
 		_held = true
+	if not alike.is_empty():
+		var now := NoteCopies.read(note, _block)
+		while NoteCopies.moved(_block, now, key, 1) != _block:
+			_block = NoteCopies.moved(_block, now, key, 1)
+			now = NoteCopies.read(note, _block)
 	_chosen = key
 	refresh()
 	_edit(key)
@@ -425,13 +533,13 @@ func _add(what: String) -> void:
 func _rename(from: String, asked: String) -> void:
 	var to := NoteCopies.key_for(asked)
 	if to.is_empty():
-		_tell("⚠  An episode is a markdown file in the folder beside the note: no hidden name, nothing outside it.")
+		_tell("⚠  A name here is a markdown file's in the folder beside the note: no hidden name, nothing outside it.")
 		return
 	if to == from:
 		return
 	var dir := NoteCopies.folder_of(_note())
 	if FileAccess.file_exists(dir.path_join(to)):
-		_tell("⚠  There is an episode called %s already." % to)
+		_tell("⚠  There is a file called %s already." % to)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir.path_join(to).get_base_dir()))
 	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(dir.path_join(from)),

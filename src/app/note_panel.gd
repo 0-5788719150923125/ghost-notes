@@ -108,13 +108,15 @@ func _ready() -> void:
 	_build_header(box)
 	_panel.add_component_row(func() -> Array: return _attached, _attach)
 	_panel.card_prefix = SECTION
-	var script_card: VBoxContainer = _panel.add_card("copies", "Episodes", &"producer")
+	var script_card: VBoxContainer = _panel.add_card("copies", Components.contents_title(_attached), &"producer")
 	#The note's own file, from the first frame: the source is pointed at it before it is bound
 	Settings.write(SECTION, "doc_path", path)
 	Settings.write(SECTION, "sync", not path.is_empty())
 	_writer = preload("res://src/ui/script_writer.gd").new()
-	# a note with a Sound is written as a song: its editor offers a song's marks (ScriptMarks, "song")
-	_writer.setup(SECTION, PackedStringArray(_doc_blocks()), "song" if _attached.has("sound") else SECTION)
+	# a book's own words are its brief, and a note with a Sound is written as a song: its editor offers a song's marks
+	# (ScriptMarks, "song")
+	_writer.setup(SECTION, PackedStringArray(_doc_blocks()), "book" if _attached.has("book") else "song" if _attached.has("sound")
+		else "paper" if _attached.has("paper") else SECTION)
 	_writer.refine_folder = func() -> String: return NoteUpload.folder_of(path)
 	_writer.refine_parts = func() -> Array: return _attached
 	_writer.refine_tools = func(t: Object) -> Object:

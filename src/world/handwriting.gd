@@ -12,7 +12,7 @@ class_name Handwriting
 ## The hands are a book's written by hand: Kalam, Caveat and Patrick Hand ([constant WritingHands.ROWS]) at its
 ## sizes, each traced once into the lines a pen draws it with (scripts/hand_strokes.py: its centerline cut where
 ## it branches and walked into strokes in a hand's order, a dot filled as a small spiral; kept in Hershey's format under
-## fonts/hands/strokes/, which [Ink]'s reader takes) and written with a round nib as wide as the font's own stroke. A print
+## data/fonts/hands/strokes/, which [Ink]'s reader takes) and written with a round nib as wide as the font's own stroke. A print
 ## hand: the pen lifts between letters, and a letter's strokes that meet are one.
 ##
 ## The hand is seeded, never the layout: each word is a little bigger or smaller, set a little off its line and turned a
@@ -24,11 +24,11 @@ class_name Handwriting
 ## cannot hold, as the tracer prints it - a font unit's share of the em (`units`), the baseline (font
 ## units, y down), how far the hand reaches above and below it and how wide its stroke is (em).
 const HANDS := {
-	"caveat": {"label": "Caveat", "strokes": "res://fonts/hands/strokes/caveat.jhf",
+	"caveat": {"label": "Caveat", "strokes": "res://data/fonts/hands/strokes/caveat.jhf",
 		"units": 88, "base": 19, "ascent": 0.767, "descent": 0.223, "nib": 0.060},
-	"kalam": {"label": "Kalam", "strokes": "res://fonts/hands/strokes/kalam.jhf",
+	"kalam": {"label": "Kalam", "strokes": "res://data/fonts/hands/strokes/kalam.jhf",
 		"units": 81, "base": 22, "ascent": 0.875, "descent": 0.245, "nib": 0.082},
-	"patrick": {"label": "Patrick Hand", "strokes": "res://fonts/hands/strokes/patrick.jhf",
+	"patrick": {"label": "Patrick Hand", "strokes": "res://data/fonts/hands/strokes/patrick.jhf",
 		"units": 77, "base": 18, "ascent": 0.870, "descent": 0.310, "nib": 0.0831},
 }
 ## The hand words that name none are written in: the hand layout's own first choice.

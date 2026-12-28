@@ -140,7 +140,8 @@ static func streets_of(key: String, pts: Layouts.Points) -> Distribution.Placed:
 	return p
 
 
-# The straight streets ([constant Layouts.STRAIGHT]) of every place that stands in the middle alone, where the land's paint shows them.
+# The straight streets ([constant Layouts.STRAIGHT]) of every place that stands in the middle alone, where the land's paint shows
+# them.
 static func _grids(rows: Array, land: Landform, seed: int, courses: Array[Courses.Line], grades: Grades) -> void:
 	if float((land.spec.get("paint", {}) as Dictionary).get("streets", 0.0)) <= 0.0:
 		return

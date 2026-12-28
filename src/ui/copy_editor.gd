@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name CopyEditor
 
-## CopyEditor - one copy beside a note ([NoteCopies]) written in the Episodes editor, a tab of its own beside the note's words
+## CopyEditor - one copy beside a note ([NoteCopies]) written in the note's editor, a tab of its own beside the note's words
 ## ([ScriptWriter]): its file as it is, whole, in a text box of its own - so a copy edited never touches what the reading listens
 ## to. Find (Ctrl+F) and its versions from the history ([TextVersions]) as the note's words have, the marks for how it is read
 ## beside it ([MarkPalette], none for Notes).
@@ -16,6 +16,8 @@ const QUIET_MS := 800
 var key := ""
 var path := ""
 var read := ""
+## The marks it offers (a [ScriptMarks] mode), "" none.
+var marks := ""
 var text_edit: CodeEdit
 ## Something to say over the words (saved, waiting, refused), the copy's place under it.
 var _said: Label
@@ -29,12 +31,14 @@ var _quiet := false
 var _note := ""
 
 
-## The editor of copy [param copy] of the note at [param note], marked for how it is read ([constant NoteCopies.READS]).
-func _init(note: String, copy: NoteCopies.Copy) -> void:
+## The editor of copy [param copy] of the note at [param note], offered the marks [param with_marks] (a [ScriptMarks] mode, ""
+## none).
+func _init(note: String, copy: NoteCopies.Copy, with_marks: String) -> void:
 	_note = note
 	key = copy.key
 	path = copy.path
 	read = copy.read
+	marks = with_marks
 	add_theme_constant_override("separation", 6)
 	var top := HBoxContainer.new()
 	add_child(top)
@@ -47,7 +51,6 @@ func _init(note: String, copy: NoteCopies.Copy) -> void:
 	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(split)
-	var marks := String((NoteCopies.READS.get(copy.read, {}) as Dictionary).get("marks", ""))
 	text_edit = CodeEdit.new()
 	text_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -94,6 +97,11 @@ func _init(note: String, copy: NoteCopies.Copy) -> void:
 
 func _exit_tree() -> void:
 	FileWatch.unwatch("", self)
+
+
+## What a writer it is talked over with ([TalkedOver]) changes: [param gone] characters from [param at] replaced by [param put].
+func splice(at: int, gone: int, put: String) -> void:
+	TextRefine.splice(text_edit, at, gone, put)
 
 
 ## Shown: its versions looked up, the caret in it.

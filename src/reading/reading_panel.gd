@@ -138,7 +138,7 @@ var _format_rows := {}
 var note_path := ""
 
 ## Set by main: (from: String, to: String) -> String - the note was saved into another file (its
-## Episodes card's Save…), which is the note from here on; returns what became of the file it left.
+## Contents card's Save…), which is the note from here on; returns what became of the file it left.
 var note_moved: Callable
 
 ## Set by main: (path: String) -> void - open the note again, as what a component attached to it
@@ -186,7 +186,7 @@ var _episodes_up := 0                    # each episode put up counts one: a cue
 ## cast): the workspace's (its row's `section`). A synced document's settings are not per mode: its blocks are
 ## the components' ([method _doc_blocks]), so two panels reading one chapter share its voice.
 var _section := "generative"
-## The mode its Episodes card works in - its rows, wording and marks ([method Components.script_mode]): a table's
+## The mode its Contents card works in - its rows, wording and marks ([method Components.script_mode]): a table's
 ## is "table", though its settings keep the section "cards".
 var _mode := "generative"
 
@@ -270,7 +270,7 @@ var environment := func() -> PropSection: return null
 var own_lights := Callable()
 
 ## What the episode up now keeps of its own taken again as its folder holds it (`() -> void`, a state of it put back on the
-## Episodes card, [NoteKept]): the Format card's rows hand it ([method PartRows.retake_own]). None, as it is.
+## Contents card, [NoteKept]): the Format card's rows hand it ([method PartRows.retake_own]). None, as it is.
 var own_retaken := Callable()
 ## ...and said to every card that shows something the episode keeps of its own (the Environment card's elements).
 signal own_put_back
@@ -499,14 +499,14 @@ func _build_panel() -> void:
 	_panel.card_prefix = _section
 	_panel.add_component_row(_has, _attach)
 	await _spread.breath()
-	_build_source(_panel.add_card("copies", "Episodes", &"producer"))
+	_build_source(_panel.add_card("copies", Components.contents_title(_components()), &"producer"))
 	# the transport's rail seeks by sentence, once a drag settles (see ReadingStream.seek)
 	_seek_timer = Timer.new()
 	_seek_timer.one_shot = true
 	_seek_timer.wait_time = SEEK_SETTLE
 	_seek_timer.timeout.connect(_stream.seek_now)
 	add_child(_seek_timer)
-		# what produces the text comes before the voice that reads it (a table show's episodes, on the Episodes card)
+		# what produces the text comes before the voice that reads it (a table show's episodes, on the Contents card)
 	await _note_cards(true)
 		# the rest are the note's: the Voice ([VoiceCard], the cast this panel reads), the Format, the
 		# Look, the bookends...
@@ -1033,12 +1033,12 @@ func block_now(key: String) -> Dictionary:
 	return stored if stored is Dictionary else {}
 
 
-## The note's Episodes card: its words, and the entries listed on it.
+## The note's Contents card: its words, and the entries listed on it.
 func writer() -> ScriptWriter:
 	return _writer
 
 
-## The document the Episodes card holds (the note, or a draft).
+## The document the Contents card holds (the note, or a draft).
 func doc_source() -> DocSource:
 	return _doc
 
@@ -1059,7 +1059,7 @@ func section() -> String:
 	return _section
 
 
-## The mode its Episodes card works in ([member _mode]): what marks its words may carry.
+## The mode its Contents card works in ([member _mode]): what marks its words may carry.
 func script_mode() -> String:
 	return _mode
 
@@ -1186,7 +1186,7 @@ func cast_names() -> Array:
 	return _cast.cast_dict().keys()
 
 
-## The note's `copies:` block as its Episodes card holds it ({} where it has none, or no note: [NoteCopies]).
+## The note's `copies:` block as its Contents card holds it ({} where it has none, or no note: [NoteCopies]).
 func copies_block() -> Dictionary:
 	var block: Variant = _writer.copies.capture() if _writer != null and _writer.copies != null else null
 	return block if block is Dictionary else {}

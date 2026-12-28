@@ -1,0 +1,5 @@
+{"label": "Hardcover",
+	"//": "A case laminate as amazon kdp makes one: boards narrower and taller than the page, a joint beside the spine, the sheet turned over the boards' edges",
+	"blurb": "Pages in a case of boards, printed on demand: the cover's sheet is glued round the boards and folded over their edges.",
+	"bleed": 0.5907,
+	"boards": {"over": [-0.197, 0.236], "hinge": 0.393, "thick": 0.1905}, "fewest": 75, "most": 550}

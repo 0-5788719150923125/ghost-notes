@@ -1,6 +1,6 @@
 """Trace a handwriting font into the strokes a pen writes it with: a stroke font in Hershey's format.
 
-    python3 scripts/hand_strokes.py fonts/hands/Kalam-Regular.ttf fonts/hands/strokes/kalam.jhf
+    python3 scripts/hand_strokes.py data/fonts/hands/Kalam-Regular.ttf data/fonts/hands/strokes/kalam.jhf
     python3 scripts/hand_strokes.py <font.ttf> <out.jhf> --sample <out.png>    # and a picture to check it by
 
 A LETTER IS WRITTEN BY A PEN ([Handwriting], src/world/handwriting.gd): every glyph is drawn as lines, in the
@@ -13,7 +13,7 @@ i's, a period) last, as a small spiral. Written with a round nib as wide as the 
 (its ink's area over its centerline's length), the strokes are the font again.
 
 THE FORMAT IS HERSHEY'S (.jhf, one glyph a line from code 32), so [Ink]'s reader takes them as it takes the
-plotter fonts and the export ships them with those (export_presets.cfg's `fonts/*.jhf`). Coordinates are
+plotter fonts and the export ships them with those (export_presets.cfg's `data/*`). Coordinates are
 whole units, as there; a unit is 1/units of the em (at Kalam's body size about half a pixel). What the
 format cannot hold - the units, where the baseline is, how tall and deep the hand runs, the nib - is
 printed as the row [constant LetterHand.HANDS] takes.

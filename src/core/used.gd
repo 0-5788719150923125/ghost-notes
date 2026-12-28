@@ -20,7 +20,8 @@ var values := {}
 var under: Array[Used] = []
 ## The parts under it, where they wait until it is opened: `() -> Array[Used]`.
 var more := Callable()
-## Words of it a person may want elsewhere, copied by a button that says [member copy_label] ("" for none), and what it says of them.
+## Words of it a person may want elsewhere, copied by a button that says [member copy_label] ("" for none), and what it says of
+## them.
 var copies := ""
 var copy_label := "Copy"
 var copy_tip := ""

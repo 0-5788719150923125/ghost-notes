@@ -23,7 +23,7 @@ Steam release. No person has run Ghost Notes on Windows or a Mac.
 - Linux FFmpeg from a GPL build (BtbN's): Martin Riedl's Linux build is configured `--enable-nonfree`, which FFmpeg's
   license calls unredistributable (the `ffmpeg` row in `src/platform/deps.gd`).
 - A THIRD_PARTY_NOTICES.txt beside the binary and an About panel, which docs.py could make from `Deps` and the license
-  files: Godot's bundled libraries, the OFL fonts in `fonts/`, CMUdict, LibriTTS (Google LLC) and LibriTTS-P.
+  files: Godot's bundled libraries, the OFL fonts in `data/fonts/`, CMUdict, LibriTTS (Google LLC) and LibriTTS-P.
 - A "remove downloaded components" action in the Setup panel: Steam runs no uninstall scripts on Linux.
 - The store page and Content Survey: Live-Generated AI (the voices, the table's text and images, illustrations) and its
   guardrails, "Requires 3rd-Party Account", and the first-run downloads with their sizes.

@@ -25,13 +25,13 @@ const SHADER := preload("res://shaders/sheet_writing.gdshader")
 ## others' - Caveat's small letters set at Kalam's size read a size smaller), its `strokes` (the hand a pen writes it in,
 ## [Handwriting]; a typewriter's has none, and is set) and what it is (`about`, for the producer).
 const HANDS := {
-	"neat": {"file": "res://fonts/hands/Kalam-Regular.ttf", "strokes": "kalam", "scale": 1.0,
+	"neat": {"file": "res://data/fonts/hands/Kalam-Regular.ttf", "strokes": "kalam", "scale": 1.0,
 		"about": "a careful, rounded hand - a cook copying a recipe out for keeps"},
-	"quick": {"file": "res://fonts/hands/Caveat-Variable.ttf", "strokes": "caveat", "scale": 1.3,
+	"quick": {"file": "res://data/fonts/hands/Caveat-Variable.ttf", "strokes": "caveat", "scale": 1.3,
 		"about": "a quick, slanted, looping hand - a note dashed off, a recipe taken down over the phone"},
-	"print": {"file": "res://fonts/hands/PatrickHand-Regular.ttf", "strokes": "patrick", "scale": 1.1,
+	"print": {"file": "res://data/fonts/hands/PatrickHand-Regular.ttf", "strokes": "patrick", "scale": 1.1,
 		"about": "plain printed capitals and small letters, felt-tip or ballpoint - a label, a class's card"},
-	"typed": {"file": "res://fonts/cards/CourierPrime-Regular.ttf", "scale": 0.92,
+	"typed": {"file": "res://data/fonts/cards/CourierPrime-Regular.ttf", "scale": 0.92,
 		"about": "a typewriter - a typed card, an office's or a community cookbook's"},
 }
 ## The share of a sheet's width and length kept clear round its words, and more for an outline that narrows at its ends

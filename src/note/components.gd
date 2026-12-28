@@ -56,13 +56,16 @@ const FAMILIES := {
 const SLOTS := {
 	"clock": {"label": "clock",
 		"blurb": "What the show is timed by, and how long it is: a sound (a song from a file, or composed), a voice reading the text, or a clip."},
+	"print": {"label": "printed form", "blurb": "What it is printed as: a book of the chapters beside it, or a paper of its own words."},
+	"main": {"label": "main part",
+		"blurb": "What its words are for: a voice that reads them, or a book they are printed in."},
 	"presentation": {"label": "presentation",
 		"blurb": "What the show is seen in: the Format card and the format it names, a card table, an actor's room, or a clip's own frame."},
 }
 
 ## The workspaces: the panels that run a note. Most components are a card on whichever panel is up; a few are an
 ## editor of their own, and name the workspace that is ([method workspace_of]). `section` is the panel's [Settings]
-## section, and `mode` the name its Episodes card works in (the rows it shows, what its words are called, the marks it
+## section, and `mode` the name its Contents card works in (the rows it shows, what its words are called, the marks it
 ## offers: [ScriptWriter], [ScriptMarks] `modes`), the section's where the row names none ([method script_mode]).
 ## The two a [ReadingPanel] runs say the rest of that panel too, so nothing extends it: `hosts` (which of a note's
 ## component cards it can show; a table show's Format offers only Table's formats, [method Format.offered]) and `classic` (what a
@@ -94,9 +97,10 @@ const WORKSPACES := {
 
 const REGISTRY := {
 	# The note's words, every one a copy ([NoteCopies]): its own body, and each markdown file in the folder beside it, read as
-	# the `copies:` block says. Always there, never attached or taken off.
-	"copies": {"label": "Episodes", "family": &"producer",
-		"blurb": "Everything the note is told to do, an entry each: its own words, every markdown file in the folder beside it, and the episodes agents make - each read its own way: as the script a voice reads, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.",
+	# the `copies:` block says. Always there, never attached or taken off. Its card is titled after what the note makes
+	# ([method contents_title]): Episodes on a show's, Chapters on a book's (their rows' `contents`), Contents on any other.
+	"copies": {"label": "Contents", "family": &"producer",
+		"blurb": "Everything the note is made from, an entry each: its own words, every markdown file in the folder beside it, and what is made of them - each read its own way: as the script a voice reads, a chapter of a book, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.",
 		"needs": [], "provides": ["text"], "requires": [], "slots": [], "workspace": "", "capabilities": [],
 		"marks": [], "block": "copies", "card": "copies"},
 	# The note's sound: a song from a file, or one composed for the note - its parts synthesized, its
@@ -116,7 +120,7 @@ const REGISTRY := {
 		"capabilities": ["forward_plus"], "marks": [], "block": "", "card": ""},
 	"voice": {"label": "Voice", "family": &"voice",
 		"blurb": "A voice reads the note: a cast of speakers, each with their own delivery and room, in a local neural voice or Ghost Notes' own formant synthesizer (its voices bred in the Lab's fishing game).",
-		"needs": ["text"], "provides": ["audio", "reading", "moments"], "requires": [], "slots": ["clock"],
+		"needs": ["text"], "provides": ["audio", "reading", "moments"], "requires": [], "slots": ["clock", "main"],
 			"workspace": "reading",
 		"capabilities": ["stage", "subprocess", "python:voice"], "marks": ["voices", "timing", "pronunciation"],
 		"block": "voice", "card": "voice", "script": "res://src/reading/voice_card.gd"},
@@ -187,7 +191,7 @@ const REGISTRY := {
 		"script": "res://src/show/facet_list.gd"},
 	# Where to take what is made next: a direction beside the note's words and above them, read by
 	# whatever runs agents for the note - a table's episode keeps the one it was made from ([Direction]). An entry of the
-	# Episodes card, added there
+	# Contents card, added there
 	"direction": {"label": "Direction", "family": &"paper",
 		"blurb": "Where to take what is made next: every agent making the next episode is told it first. The note's own words stay as you wrote them.",
 		"needs": [], "provides": [], "requires": [], "slots": [], "workspace": "",
@@ -204,7 +208,7 @@ const REGISTRY := {
 		"needs": ["audio"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "bookends", "card": "bookends",
 		"script": "res://src/show/facet_card.gd"},
-	# Its episodes are listed on the Episodes card (its `card`), under a heading that takes it off the note. It hands the reading
+	# Its episodes are listed on the Contents card (its `card`), under a heading that takes it off the note. It hands the reading
 	# what is read (the episode's script), where it is heard (the table's sound) and how it goes out (the episode's title and
 	# upload notes). It brings a Format, whose formats are Table's (the table, the desk - an episode keeps the one it was made
 	# for), the Environment, which lists what the episode's table is heard with and what lasts in its air, the Camera, which lists
@@ -217,12 +221,25 @@ const REGISTRY := {
 		"slots": [], "workspace": "table", "starter": "res://data/starters/table.md",
 		"capabilities": ["forward_plus", "subprocess"],
 		"roles": ["writer", "painter", "designer"], "marks": [],
-		"block": "table", "card": "copies", "heading": "Show",
+		"block": "table", "card": "copies", "heading": "Show", "contents": "Episodes",
 		"script": "res://src/reading/episodes_card.gd",
 		"shown_by": {"things": "res://src/world/set_props.gd", "air": "res://src/world/set_environment.gd",
 			"picked": "res://src/world/set_inspector.gd"},
 		"intro_tip": "Seconds the table holds with the channel's name and the episode's title over it; then the table itself, a few seconds more, before the reader speaks. The deck starts shuffling a beat before the first word.",
 		"outro_tip": "Seconds held after the last word, the spread on the table and the channel's name over it, fading picture and sound out together."},
+	# A book made of the note's chapters ([Book]): its pages, its cover and its ebook, for each binding it comes in. The note's
+	# own words are the book's brief, and never printed.
+	"book": {"label": "Book", "family": &"producer",
+		"blurb": "A book of the chapters beside the note: written here, its cover drawn from a design, and made as an ebook and as pages and covers ready to print.",
+		"needs": ["text"], "provides": [], "requires": [], "slots": ["main", "print"], "workspace": "",
+		"capabilities": ["subprocess"], "marks": [], "block": "book", "card": "book", "contents": "Chapters",
+		"script": "res://src/book/book_card.gd"},
+	# The note's own words printed as one document. It leaves the note's main part free: the same words may be read aloud by a
+	# Voice and shown, their marks never printed.
+	"paper": {"label": "Paper", "family": &"producer",
+		"blurb": "The note's words as one document to hand in: an essay, a paper with its references, a report or a story, set in the style asked for and made as a Word file and a PDF.",
+		"needs": ["text"], "provides": [], "requires": [], "slots": ["print"], "workspace": "",
+		"capabilities": ["subprocess"], "marks": [], "block": "paper", "card": "paper", "script": "res://src/book/paper_card.gd"},
 	# A cartoon: its characters puppets rigged from their makers' drawings, its sets painted in their style, its
 	# shots written by a director agent into the note's storyboard - played silent, timed by that storyboard, so it is the note's
 	# clock: its `audio` is a silent track as long as the storyboard (CartoonCard.playable), what the show, the transport and an
@@ -288,7 +305,7 @@ static func card_blurb(card: String, component := "") -> String:
 	return ""
 
 
-## The mode the Episodes card of workspace [param key] works in: its row's `mode`, else its section.
+## The mode the Contents card of workspace [param key] works in: its row's `mode`, else its section.
 static func script_mode(key: String) -> String:
 	return String(Registry.field(WORKSPACES, key, "mode", Registry.field(WORKSPACES, key, "section", "generative")))
 
@@ -321,6 +338,10 @@ static func attach_blocks(key: String) -> Dictionary:
 			return {"voice": {}}
 		"table":
 			return {"table": {}}
+		"book":
+			return {"book": {}}
+		"paper":
+			return {"paper": {}}
 		"direction":
 			return {"direction": {}}
 		"reference":
@@ -396,6 +417,16 @@ static func detach_blocker(key: String, attached: Array) -> String:
 static func title_of(key: String) -> String:
 	var row: Dictionary = REGISTRY.get(key, {})
 	return String(row.get("heading", row.get("label", key)))
+
+
+## What the card of a note's words is titled on a note with [param attached]: what the first of them that says so makes of them
+## (its row's `contents`), else Contents.
+static func contents_title(attached: Array) -> String:
+	for k: Variant in attached:
+		var row: Dictionary = REGISTRY.get(k, {})
+		if row.has("contents"):
+			return String(row["contents"])
+	return title_of("copies")
 
 
 ## Which components a note has, read off its blocks: its copies always, and each component whose block it carries. A

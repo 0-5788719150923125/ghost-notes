@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 2660 references inside a folder, 3850 down the stack, 0 up it.
+Between scripts today: 2692 references inside a folder, 3911 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 204,696 lines, `data/` 40,433 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 204,703 lines, `data/` 40,515 lines of JSON.
 
 ## The stack, top first
 
@@ -22,6 +22,7 @@ Where the code is: `layers/` 12,966 lines, `world/` 204,696 lines, `data/` 40,43
 | `world/` | What a world is made of | 458 | `cartoon`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `cartoon/` | Cartoon | 5 | `timeline`, `show`, `voice`, `ui`, `note`, `stage`, `platform`, `core` |
 | `reading/` | The voice's workspaces | 36 | `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `motion`, `audio`, `platform`, `core` |
+| `book/` | Books and papers | 12 | `voice`, `ui`, `note`, `render`, `platform`, `core` |
 | `export/` | Export | 20 | `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `music/` | Music | 21 | `timeline`, `show`, `voice`, `ui`, `note`, `scene`, `audio`, `platform`, `core` |
 | `timeline/` | The storyboard's editor | 10 | `show`, `format`, `ui`, `note`, `stage`, `scene`, `audio`, `platform`, `core` |
@@ -35,10 +36,10 @@ Where the code is: `layers/` 12,966 lines, `world/` 204,696 lines, `data/` 40,43
 | `scene/` | Scene substrate | 14 | `geometry`, `motion`, `render`, `audio`, `core` |
 | `geometry/` | Generative form | 62 | `motion`, `render`, `core` |
 | `motion/` | Motion & simulation | 41 | `render`, `audio`, `platform`, `core` |
-| `render/` | Drawing | 46 | `platform`, `core` |
+| `render/` | Drawing | 50 | `platform`, `core` |
 | `audio/` | Audio & analysis | 28 | `platform`, `core` |
 | `platform/` | The machine | 37 | `core` |
-| `core/` | The core | 38 | nothing |
+| `core/` | The core | 39 | nothing |
 
 ## The folders, bottom first
 
@@ -46,7 +47,7 @@ Where the code is: `layers/` 12,966 lines, `world/` 204,696 lines, `data/` 40,43
 
 Plain data in and out, at the bottom because it needs nothing: the YAML-subset parser, a document's frontmatter (re-read, one key edited, verified), pure edits of nested data, reading any registry's rows (`Registry`), what an agent is told (`rules/`), and a script read into cues, hesitations and pictures.
 
-[`asking`](../src/core/asking.gd), [`block_code`](../src/core/block_code.gd), [`citations`](../src/core/citations.gd), [`clock`](../src/core/clock.gd), [`color_sets`](../src/core/color_sets.gd), [`data`](../src/core/data.gd), [`data_path`](../src/core/data_path.gd), [`defaults`](../src/core/defaults.gd), [`described`](../src/core/described.gd), [`draws`](../src/core/draws.gd), [`facets`](../src/core/facets.gd), [`feedback_file`](../src/core/feedback_file.gd), [`files`](../src/core/files.gd), [`formula`](../src/core/formula.gd), [`front_matter`](../src/core/front_matter.gd), [`glance`](../src/core/glance.gd), [`http_wire`](../src/core/http_wire.gd), [`image_header`](../src/core/image_header.gd), [`json_layout`](../src/core/json_layout.gd), [`kept_versions`](../src/core/kept_versions.gd), [`macros`](../src/core/macros.gd), [`manuscript`](../src/core/manuscript.gd), [`measure`](../src/core/measure.gd), [`registry`](../src/core/registry.gd), [`resized`](../src/core/resized.gd), [`roll`](../src/core/roll.gd), [`rules`](../src/core/rules.gd), [`safe_ranges`](../src/core/safe_ranges.gd), [`schema`](../src/core/schema.gd), [`shaped_by`](../src/core/shaped_by.gd), [`talked_over`](../src/core/talked_over.gd), [`terms`](../src/core/terms.gd), [`text_diff`](../src/core/text_diff.gd), [`types`](../src/core/types.gd), [`used`](../src/core/used.gd), [`whole_hash`](../src/core/whole_hash.gd), [`written_json`](../src/core/written_json.gd), [`yaml`](../src/core/yaml.gd)
+[`asking`](../src/core/asking.gd), [`block_code`](../src/core/block_code.gd), [`citations`](../src/core/citations.gd), [`clock`](../src/core/clock.gd), [`color_sets`](../src/core/color_sets.gd), [`data`](../src/core/data.gd), [`data_path`](../src/core/data_path.gd), [`defaults`](../src/core/defaults.gd), [`described`](../src/core/described.gd), [`draws`](../src/core/draws.gd), [`facets`](../src/core/facets.gd), [`feedback_file`](../src/core/feedback_file.gd), [`files`](../src/core/files.gd), [`formula`](../src/core/formula.gd), [`front_matter`](../src/core/front_matter.gd), [`glance`](../src/core/glance.gd), [`http_wire`](../src/core/http_wire.gd), [`image_header`](../src/core/image_header.gd), [`json_layout`](../src/core/json_layout.gd), [`kept_versions`](../src/core/kept_versions.gd), [`macros`](../src/core/macros.gd), [`manuscript`](../src/core/manuscript.gd), [`measure`](../src/core/measure.gd), [`registry`](../src/core/registry.gd), [`resized`](../src/core/resized.gd), [`roll`](../src/core/roll.gd), [`rules`](../src/core/rules.gd), [`safe_ranges`](../src/core/safe_ranges.gd), [`schema`](../src/core/schema.gd), [`shaped_by`](../src/core/shaped_by.gd), [`talked_over`](../src/core/talked_over.gd), [`terms`](../src/core/terms.gd), [`text_diff`](../src/core/text_diff.gd), [`types`](../src/core/types.gd), [`used`](../src/core/used.gd), [`whole_hash`](../src/core/whole_hash.gd), [`written_json`](../src/core/written_json.gd), [`yaml`](../src/core/yaml.gd), [`zipped`](../src/core/zipped.gd)
 
 ### `platform/` - The machine
 
@@ -64,7 +65,7 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 
 How things get drawn and how a heavy scene stays interactive: thousands of shapes in one draw call, geometry built off the main thread, the lens, planes and meshes of the software 3D path, color, and how soft a light's shadow is.
 
-[`callout`](../src/render/callout.gd), [`camera_profile`](../src/render/camera_profile.gd), [`colors`](../src/render/colors.gd), [`contact_shade`](../src/render/contact_shade.gd), [`detail_governor`](../src/render/detail_governor.gd), [`foil_print`](../src/render/foil_print.gd), [`fonts`](../src/render/fonts.gd), [`frame_blend`](../src/render/frame_blend.gd), [`frame_forge`](../src/render/frame_forge.gd), [`glyph_cut`](../src/render/glyph_cut.gd), [`glyph_run`](../src/render/glyph_run.gd), [`graphics`](../src/render/graphics.gd), [`ink_sheet`](../src/render/ink_sheet.gd), [`intro_blur`](../src/render/intro_blur.gd), [`kept_picture`](../src/render/kept_picture.gd), [`late_label`](../src/render/late_label.gd), [`legible`](../src/render/legible.gd), [`lens3d`](../src/render/lens3d.gd), [`lens_flare`](../src/render/lens_flare.gd), [`looks_seen`](../src/render/looks_seen.gd), [`made_of`](../src/render/made_of.gd), [`mesh3d`](../src/render/mesh3d.gd), [`mesh_faces`](../src/render/mesh_faces.gd), [`mirrored_room`](../src/render/mirrored_room.gd), [`palette`](../src/render/palette.gd), [`picture_mips`](../src/render/picture_mips.gd), [`picture_reader`](../src/render/picture_reader.gd), [`pictures_read`](../src/render/pictures_read.gd), [`plane3d`](../src/render/plane3d.gd), [`rolled_print`](../src/render/rolled_print.gd), [`ruled_paper`](../src/render/ruled_paper.gd), [`scheme`](../src/render/scheme.gd), [`shaders_ahead`](../src/render/shaders_ahead.gd), [`shadow_casters`](../src/render/shadow_casters.gd), [`shadow_filter`](../src/render/shadow_filter.gd), [`stage_fit`](../src/render/stage_fit.gd), [`stage_governor`](../src/render/stage_governor.gd), [`sticker_thumbs`](../src/render/sticker_thumbs.gd), [`studio_look`](../src/render/studio_look.gd), [`tonemaps`](../src/render/tonemaps.gd), [`tri_batch`](../src/render/tri_batch.gd), [`turnaround`](../src/render/turnaround.gd), [`type_column`](../src/render/type_column.gd), [`waterfall`](../src/render/waterfall.gd), [`wire_clip`](../src/render/wire_clip.gd), [`world_look`](../src/render/world_look.gd)
+[`binding`](../src/render/binding.gd), [`callout`](../src/render/callout.gd), [`camera_profile`](../src/render/camera_profile.gd), [`colors`](../src/render/colors.gd), [`contact_shade`](../src/render/contact_shade.gd), [`cover_art`](../src/render/cover_art.gd), [`detail_governor`](../src/render/detail_governor.gd), [`foil_print`](../src/render/foil_print.gd), [`fonts`](../src/render/fonts.gd), [`frame_blend`](../src/render/frame_blend.gd), [`frame_forge`](../src/render/frame_forge.gd), [`glyph_cut`](../src/render/glyph_cut.gd), [`glyph_run`](../src/render/glyph_run.gd), [`graphics`](../src/render/graphics.gd), [`ink_sheet`](../src/render/ink_sheet.gd), [`intro_blur`](../src/render/intro_blur.gd), [`kept_picture`](../src/render/kept_picture.gd), [`late_label`](../src/render/late_label.gd), [`legible`](../src/render/legible.gd), [`lens3d`](../src/render/lens3d.gd), [`lens_flare`](../src/render/lens_flare.gd), [`looks_seen`](../src/render/looks_seen.gd), [`made_of`](../src/render/made_of.gd), [`mesh3d`](../src/render/mesh3d.gd), [`mesh_faces`](../src/render/mesh_faces.gd), [`mirrored_room`](../src/render/mirrored_room.gd), [`outline_type`](../src/render/outline_type.gd), [`palette`](../src/render/palette.gd), [`picture_mips`](../src/render/picture_mips.gd), [`picture_reader`](../src/render/picture_reader.gd), [`pictures_read`](../src/render/pictures_read.gd), [`plane3d`](../src/render/plane3d.gd), [`print_sheet`](../src/render/print_sheet.gd), [`rolled_print`](../src/render/rolled_print.gd), [`ruled_paper`](../src/render/ruled_paper.gd), [`scheme`](../src/render/scheme.gd), [`shaders_ahead`](../src/render/shaders_ahead.gd), [`shadow_casters`](../src/render/shadow_casters.gd), [`shadow_filter`](../src/render/shadow_filter.gd), [`stage_fit`](../src/render/stage_fit.gd), [`stage_governor`](../src/render/stage_governor.gd), [`sticker_thumbs`](../src/render/sticker_thumbs.gd), [`studio_look`](../src/render/studio_look.gd), [`tonemaps`](../src/render/tonemaps.gd), [`tri_batch`](../src/render/tri_batch.gd), [`turnaround`](../src/render/turnaround.gd), [`type_column`](../src/render/type_column.gd), [`waterfall`](../src/render/waterfall.gd), [`wire_clip`](../src/render/wire_clip.gd), [`world_look`](../src/render/world_look.gd)
 
 ### `motion/` - Motion & simulation
 
@@ -144,6 +145,12 @@ Rendering a session to video (bake + Movie Maker, background processes) and uplo
 
 [`audit_reuse`](../src/export/audit_reuse.gd), [`audit_steps`](../src/export/audit_steps.gd), [`export_space`](../src/export/export_space.gd), [`exporter`](../src/export/exporter.gd), [`google_setup`](../src/export/google_setup.gd), [`oauth`](../src/export/oauth.gd), [`render_audit`](../src/export/render_audit.gd), [`render_watch`](../src/export/render_watch.gd), [`stitch`](../src/export/stitch.gd), [`tags_row`](../src/export/tags_row.gd), [`tiktok`](../src/export/tiktok.gd), [`tiktok_page`](../src/export/tiktok_page.gd), [`tiktok_rows`](../src/export/tiktok_rows.gd), [`title_screen`](../src/export/title_screen.gd), [`youtube`](../src/export/youtube.gd), [`youtube_card`](../src/export/youtube_card.gd), [`youtube_description`](../src/export/youtube_description.gd), [`youtube_live`](../src/export/youtube_live.gd), [`youtube_tags`](../src/export/youtube_tags.gd), [`youtube_thumbnail`](../src/export/youtube_thumbnail.gd)
 
+### `book/` - Books and papers
+
+A note's chapters as a book: what is printed in each binding and in what order (`Book`), as an ebook (`BookEpub`) and as typeset pages (`BookTex`), all of it made in the note's folder with its cover (`BookBake`), and the Book card. The note's own words as one document (`Paper`), a Word file (`PaperWord`) and a PDF (`PaperTex`), in a style of `data/papers/`, and the Paper card.
+
+[`book`](../src/book/book.gd), [`book_bake`](../src/book/book_bake.gd), [`book_card`](../src/book/book_card.gd), [`book_epub`](../src/book/book_epub.gd), [`book_tex`](../src/book/book_tex.gd), [`paper`](../src/book/paper.gd), [`paper_bake`](../src/book/paper_bake.gd), [`paper_card`](../src/book/paper_card.gd), [`paper_tex`](../src/book/paper_tex.gd), [`paper_word`](../src/book/paper_word.gd), [`print_bake`](../src/book/print_bake.gd), [`print_card`](../src/book/print_card.gd)
+
 ### `reading/` - The voice's workspaces
 
 The panels a voice runs in: the reading (script, cast, voice, stream, export), the Voice card and its Lab (who reads, a blend of readers, and the fishing game that breeds the formant voice).
@@ -196,5 +203,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 206 | 71,808 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 257 | 89,070 |
+| the phone shell | `app/main`, `app/phone_shell` | 206 | 71,952 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 257 | 89,234 |

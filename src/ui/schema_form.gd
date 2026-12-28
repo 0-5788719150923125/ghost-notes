@@ -45,6 +45,7 @@ const ROWS := {"type": "map", "of": {"type": "record", "fields": {
 	"max": {"type": "number", "blurb": "The most it may be."},
 	"step": {"type": "number", "blurb": "How its dial steps."},
 	"options": {"type": "list", "of": {"type": "key"}, "blurb": "For a `choice`: what it is one of."},
+	"placeholder": {"type": "text", "blurb": "For a `text`: what stands in its box while it is empty."},
 	"labels": {"type": "map", "of": {"type": "text"},
 		"blurb": "Each option as a person reads it, where its key does not say it."},
 	"roll": {"type": "data", "blurb": "What a roll draws it from ([Roll]): a list of options or colors, or [least, most, step]."},
@@ -438,7 +439,7 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 		"text":
 			if read_only and value != null and String(value).length() > READ_LINE:
 				return _read_words(String(value))
-			return _line(key, String(value) if has and value != null else "", "", func(t: String) -> Variant:
+			return _line(key, String(value) if has and value != null else "", String(field.get("placeholder", "")), func(t: String) -> Variant:
 				return t.strip_edges() if not t.strip_edges().is_empty() else null)
 		"targets":
 			return _targets(key, value, context.get("actors", []) as Array)

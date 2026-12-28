@@ -98,7 +98,7 @@ func _check_title_renames() -> void:
 		_ok(false, "the note opens on its panel")
 		return
 	var body: Array = panel._panel.cards().filter(func(c: Card) -> bool: return c.key.ends_with(".copies"))
-	_ok(body.size() == 1 and (body[0] as Card).title == "Episodes", "its words are on a card called Episodes (%s)"
+	_ok(body.size() == 1 and (body[0] as Card).title == "Contents", "its words are on a card called Contents (%s)"
 		% str(panel._panel.cards().map(func(c: Card) -> String: return c.key)))
 	panel._writer._refresh()        # (recounted 0.4 s after the words change, as the card does)
 	_ok(panel._writer._preview.text.begins_with("Words for the plan."), "which shows their first lines (%s)"
@@ -383,8 +383,8 @@ func _check_round_trip() -> void:
 		var before := NoteStore.blocks_of(note)
 		var x := _detach_button(panel, "Sound")
 		_ok(x != null and not x.disabled, "the Sound card has an ×")
-		_ok(_has_card(panel, "Episodes") and _detach_button(panel, "Episodes") == null,
-			"...and the Episodes card has none: the words are the note")
+		_ok(_has_card(panel, "Contents") and _detach_button(panel, "Contents") == null,
+			"...and the Contents card has none: the words are the note")
 		if x != null:
 			x.pressed.emit()
 			await _frames(3)
@@ -435,7 +435,7 @@ func _check_round_trip() -> void:
 				"...and the note reopened as a reading of itself")
 			if reading != null:
 				var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
-				_ok(titles == ["Episodes", "Voice"],
+				_ok(titles == ["Contents", "Voice"],
 					"a voice alone: its words and its voice, and no picture until one is attached (%s)" % str(titles))
 				_ok(not bool(reading.show_plan()["picture"]), "...so its reading puts no stage up")
 				# The real way in: a panel built in the tree, which the panel tests' are not

@@ -10,15 +10,16 @@ extends "res://tests/unit_ok_case.gd"
 ##   sounds (each heard as it is drawn, nothing of it put right) that no other has, and nothing drawn is the same in all of them
 ##   (control: a kind that draws one thing only is told so).
 ## - a number draws the same world again, another number another; one range changed moves nothing drawn before or beside it.
-## - a code is its kind and number, there and back (control: a kind alone, or a number that is none, is no code), and one handed out
-##   goes on being read whatever other kinds there are.
-## - a kind that brings props has each whole in its file, its materials with it, what is written of it over the prop's own (control:
-##   one drawn as nothing is not there), and its step is found by the format and the step it is for (control: none for another).
+## - a code is its kind and number, there and back (control: a kind alone, or a number that is none, is no code), and one handed
+##   out goes on being read whatever other kinds there are.
+## - a kind that brings props has each whole in its file, its materials with it, what is written of it over the prop's own
+##   (control: one drawn as nothing is not there), and its step is found by the format and the step it is for (control: none for
+##   another).
 ## - a law broken is drawn again, and what was refused is said; one no draw can hold gives no world, never a broken one (control:
 ##   the same kind with the law it can hold).
 ## - a map whose `when` comes to nothing is left out (control: with it above 0, it is there), and warps go on as written.
-## - a kind made of parts draws each by itself: every part of data/world_parts/ is some kind's and most come up in so many numbers,
-##   and two writing a row of one key write one row (control: a part there is none of is said).
+## - a kind made of parts draws each by itself: every part of data/world_parts/ is some kind's and most come up in so many
+##   numbers, and two writing a row of one key write one row (control: a part there is none of is said).
 
 const NUMBERS := 60
 const SMALL := {"label": "A row", "blurb": "", "salt": "small", "triangles": 1000, "stands": {},
@@ -148,17 +149,26 @@ func _parts(drawn_parts: Dictionary) -> void:
 			may[p] = true
 	var never := Array(Data.keys("world_parts")).filter(func(p: String) -> bool: return not may.has(p))
 	_ok(never.is_empty(), "every part of data/world_parts/ is some kind's (%s)" % [never])
-	_ok(drawn_parts.size() >= may.size() * 0.8, "most of them are drawn in %d numbers (%d of %d)" % [NUMBERS, drawn_parts.size(), may.size()])
-	var under := {"rows": [{"key": "a", "law": [{"name": "h", "formula": "1"}, {"name": "keep", "formula": "1"}]}], "land": {"size": 4, "paint": {"x": 1}}}
-	var over := {"rows": [{"key": "b"}, {"key": "a", "layout": {"use": "grid"}, "law": [{"name": "keep", "formula": "0"}, {"name": "w", "formula": "h"}]}], "land": {"paint": {"y": 2}, "size": 5}}
+	_ok(drawn_parts.size() >= may.size() * 0.8, "most of them are drawn in %d numbers (%d of %d)"
+		% [NUMBERS, drawn_parts.size(), may.size()])
+	var under := {"rows": [{"key": "a", "law": [{"name": "h", "formula": "1"}, {"name": "keep", "formula": "1"}]}],
+		"land": {"size": 4, "paint": {"x": 1}}}
+	var over := {"rows": [{"key": "b"},
+		{"key": "a", "layout": {"use": "grid"}, "law": [{"name": "keep", "formula": "0"}, {"name": "w", "formula": "h"}]}],
+		"land": {"paint": {"y": 2}, "size": 5}}
 	var both: Dictionary = SeededWorld.joined(under, over)
-	_ok(both["rows"] == [{"key": "a", "law": [{"name": "h", "formula": "1"}, {"name": "keep", "formula": "0"}, {"name": "w", "formula": "h"}], "layout": {"use": "grid"}}, {"key": "b"}]
-		and both["land"] == {"size": 5, "paint": {"x": 1, "y": 2}}, "two parts' rows of one key are one row, a term said again said over, and the rest beside it (%s)" % [both])
-	_ok(under["rows"][0]["law"].size() == 2 and SeededWorld.joined({"at": [1, 2]}, {"at": [3, 4]}) == {"at": [3, 4]}, "control: a pair of numbers is taken whole, and what was laid over is as it was")
+	_ok(both["rows"]
+		== [{"key": "a", "law": [{"name": "h", "formula": "1"}, {"name": "keep", "formula": "0"}, {"name": "w", "formula": "h"}],
+		"layout": {"use": "grid"}}, {"key": "b"}]
+		and both["land"] == {"size": 5, "paint": {"x": 1, "y": 2}},
+			"two parts' rows of one key are one row, a term said again said over, and the rest beside it (%s)" % [both])
+	_ok(under["rows"][0]["law"].size() == 2 and SeededWorld.joined({"at": [1, 2]}, {"at": [3, 4]}) == {"at": [3, 4]},
+		"control: a pair of numbers is taken whole, and what was laid over is as it was")
 	var made_of := SMALL.duplicate(true)
 	made_of["parts"] = ["light_day", {"one_of": [["light_day", 1]]}, {"one_of": [[null, 1]]}]
 	var w := SeededWorld.of(made_of, "small", 5)
-	_ok(w.parts == PackedStringArray(["light_day"]) and String(DataPath.at(w.file, ["seen", "sky"])) == "sky_clear_day" and w.names.has("night"),
+	_ok(w.parts == PackedStringArray(["light_day"]) and String(DataPath.at(w.file, ["seen", "sky"])) == "sky_clear_day"
+		and w.names.has("night"),
 		"a part's names and its share are the world's, one drawn twice laid once (%s)" % [w.parts])
 	_ok(w.names["many"] == SeededWorld.of(SMALL, "small", 5).names["many"], "...and what the kind draws is as it was without")
 	made_of["parts"] = ["no_such_part"]
@@ -173,13 +183,15 @@ func _brought() -> void:
 		{"prop": "mug", "when": "many - 99"}, {"prop": "mug", "place": "right"}]})
 	var w := SeededWorld.of(kind, "small", 5)
 	var things: Array = w.file["things"]
-	_ok(things.size() == 2 and things[0]["place"] == "left" and is_equal_approx(float(things[0]["turn"]), 5.0) and things[1]["name"] != things[0]["name"],
+	_ok(things.size() == 2 and things[0]["place"] == "left" and is_equal_approx(float(things[0]["turn"]), 5.0)
+		and things[1]["name"] != things[0]["name"],
 		"what it brings stands in it, each where it is put; one drawn as nothing does not (%d)" % things.size())
 	var bare := things.filter(func(t: Dictionary) -> bool: return (t["parts"] as Array).any(func(p: Dictionary) -> bool:
 		return not (w.file["materials"] as Dictionary).has(p["material"])))
 	_ok(bare.is_empty(), "...with all it is made of")
 	var got: Variant = SeededWorld.drawn("table", "table", 7)
-	_ok(got is Dictionary and got["keeps"] == SeededWorld.made("table", 7).file and got["beside"][EpisodeUsed.WORLD]["code"] == SeededWorld.code("table", 7),
+	_ok(got is Dictionary and got["keeps"] == SeededWorld.made("table", 7).file and got["beside"][EpisodeUsed.WORLD]["code"]
+		== SeededWorld.code("table", 7),
 		"a step is drawn by the kind that is for it, how beside it")
 	_ok(SeededWorld.drawn("table", "acts", 7) == null, "control: none is for another step")
 
@@ -189,7 +201,8 @@ func _codes() -> void:
 	_ok(lost.is_empty(), "the codes people hold are read (%s)" % [lost])
 	var kind := Data.keys("worlds")[0]
 	var one := SeededWorld.code(kind, 335)
-	_ok(RegEx.create_from_string("^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$").search(one) != null, "a code is twelve letters and digits (%s)" % one)
+	_ok(RegEx.create_from_string("^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$").search(one) != null,
+		"a code is twelve letters and digits (%s)" % one)
 	var next := SeededWorld.code(kind, 336)
 	var alike := range(one.length()).filter(func(i: int) -> bool: return one[i] != "-" and one[i] == next[i]).size()
 	_ok(alike <= 4, "the next number's looks nothing like it (%s: %d of 12 the same)" % [next, alike])
@@ -207,6 +220,7 @@ func _codes() -> void:
 				tried += 1
 				caught += int(SeededWorld.code_fault(one.left(i) + c + one.substr(i + 1)).contains("mistyped"))
 	_ok(caught >= tried - 3, "one letter wrong is caught (%d of %d)" % [caught, tried])
-	_ok(SeededWorld.seed_of("run 7") == SeededWorld.seed_of("run 7") and SeededWorld.seed_of("run 7") != SeededWorld.seed_of("run 8")
+	_ok(SeededWorld.seed_of("run 7") == SeededWorld.seed_of("run 7") and SeededWorld.seed_of("run 7")
+		!= SeededWorld.seed_of("run 8")
 		and SeededWorld.seed_of("335") == 335 and SeededWorld.seed_of("") != SeededWorld.seed_of(""),
 		"words stand for a number, the same for the same; none is a new one each time")

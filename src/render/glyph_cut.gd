@@ -52,6 +52,29 @@ static func of(words: String, font: Font, px: int, fine: float, left := false, a
 	return {"fill": fill, "rings": rings}
 
 
+## One line of [param words] in [param font] at [param px] pixels from the pen's start, on its baseline at 0 (y up), its curves
+## cut every [param fine] pixels: `{rings, advance}` - its letters' outlines, as [method of]'s, and how far the pen has gone.
+static func line(words: String, font: Font, px: int, fine: float) -> Dictionary:
+	var ts := TextServerManager.get_primary_interface()
+	var set_in := TextLine.new()
+	set_in.add_string(words, font, px)
+	var rings: Array[PackedVector2Array] = []
+	var cut := {}
+	var at := 0.0
+	for g: Dictionary in ts.shaped_text_get_glyphs(set_in.get_rid()):
+		var id := int(g["index"])
+		var face: RID = g["font_rid"]
+		var key := [face, g["font_size"], id]
+		if id != 0 and face.is_valid() and not cut.has(key):
+			cut[key] = _glyph(ts.font_get_glyph_contours(face, int(g["font_size"]), id), fine)["rings"]
+		var off: Vector2 = g["offset"]
+		for _again in int(g["repeat"]):
+			for ring: PackedVector2Array in cut.get(key, []):
+				rings.append(Transform2D(0.0, Vector2(at + off.x, -off.y)) * ring)
+			at += float(g["advance"])
+	return {"rings": rings, "advance": at}
+
+
 ## One letter of [param contours] ([method TextServer.font_get_glyph_contours]) as [method of] gives them.
 static func _glyph(contours: Dictionary, fine: float) -> Dictionary:
 	var fill := PackedVector2Array()
