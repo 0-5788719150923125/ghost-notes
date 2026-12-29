@@ -988,6 +988,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`handwriting.gd`](../src/world/handwriting.gd) **Handwriting** - words in a hand, as strokes
 - [`head_part.gd`](../src/world/head_part.gd) **HeadPart** - the world's eye as a person's head, performed over the words, a part any format with a world and a set names
 - [`head_phrases.gd`](../src/world/head_phrases.gd) **HeadPhrases** - how the head a note's world is seen through moves
+- [`heard_spots.gd`](../src/world/heard_spots.gd) **HeardSpots** - sounds that stand somewhere in a place, heard from where its camera is
 - [`held_out.gd`](../src/world/held_out.gd) **HeldOut** - the layer of a thing a hand brings out from beside the chair to show and work (`HandsPart`'s kind `held`
 - [`held_up.gd`](../src/world/held_up.gd) **HeldUp** - a flat thing held up to a camera by an unseen hand, as a row of `data/holds/` (`SCHEMA`) says
 - [`hinged_case.gd`](../src/world/hinged_case.gd) **HingedCase** - a case of three stiff boards
@@ -995,6 +996,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`hung_lines.gd`](../src/world/hung_lines.gd) **HungLines** - a net of lines (`LineNet`) drawn
 - [`ink.gd`](../src/world/ink.gd) **Ink** - a formula written by hand, as a function of time
 - [`ink_picture.gd`](../src/world/ink_picture.gd) **InkPicture** - THE ONE WAY INK BECOMES VISIBLE. What is written is drawn once, off the app's thread and off the tree, into a picture that says of each point how much ink is on it, which write put it there and when ...
+- [`insides.gd`](../src/world/insides.gd) **Insides** - rooms to be seen behind a building's own windows (`SCHEMA`, a row's `insides`)
 - [`instanced_props.gd`](../src/world/instanced_props.gd) **InstancedProps** - one built prop drawn many times at once
 - [`kerbside.gd`](../src/world/kerbside.gd) **Kerbside** - how high the paved roads of a world (`RoadStrips`) lie where things stand on them and beside them
 - [`laid_book_part.gd`](../src/world/laid_book_part.gd) **LaidBookPart** - a bound book lying open on a dressed top (`TopPart`)
@@ -1012,6 +1014,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`leaf_line.gd`](../src/world/leaf_line.gd) **LeafLine** - a bound leaf's paper as it is bent (`bound_leaf` of data/bends/, `Sheet`), for every shader that has to keep to one side of a leaf
 - [`leaf_tabs.gd`](../src/world/leaf_tabs.gd) **LeafTabs** - the little flags stuck on bound leaves to find them again
 - [`leaf_turns.gd`](../src/world/leaf_turns.gd) **LeafTurns** - how bound leaves go over as their reading moves on
+- [`led_way.gd`](../src/world/led_way.gd) **LedWay** - a way that is a creature's own, the camera going with it (`Passes`' `led`)
 - [`ledger.gd`](../src/world/ledger.gd) **Ledger** - what is so in something played by agents, kept by no one who could fudge it
 - [`legged_walk.gd`](../src/world/legged_walk.gd) **LeggedWalk** - the walk of a thing made with legs of its own
 - [`level_ground.gd`](../src/world/level_ground.gd) **LevelGround** - where a thing that must stand level stands

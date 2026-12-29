@@ -30,7 +30,8 @@ func _init() -> void:
 	add_child(_said)
 	add_child(_entries)
 	var row := Controls.row(6)
-	row.add_child(Controls.button("Open Word file", "The Word file as it was last made, in the program your machine opens it with.",
+	row.add_child(Controls.button("Open Word file",
+		"The Word file as it was last made, in the program your machine opens it with.",
 		open_made.bind("word")))
 	row.add_child(Controls.button("Open PDF", "The pages as they were last made.", open_made.bind("pages")))
 	row.add_child(Controls.button("Open folder", "Open your file manager at the files made.", open_folder))
@@ -80,13 +81,15 @@ func length_line() -> String:
 		return "…"
 	var says := PackedStringArray([ScriptWriter.count_of(int(n["words"]), "word")])
 	if int(n["citations"]) > 0:
-		says.append("%s without its %s" % [ScriptWriter.count_of(int(n["bare"])), ScriptWriter.count_of(int(n["citations"]), "citation")])
+		says.append("%s without its %s"
+			% [ScriptWriter.count_of(int(n["bare"])), ScriptWriter.count_of(int(n["citations"]), "citation")])
 	if int(n["references"]) > 0:
 		says.append("%s in the references" % ScriptWriter.count_of(int(n["references"])))
 	if int(n["appendices"]) > 0:
 		says.append("%s in what is attached" % ScriptWriter.count_of(int(n["appendices"])))
 	if bake.pages_in("pages") > 0:
-		says.append(ScriptWriter.count_of(bake.pages_in("pages"), "page") + (" when last made" if bake.state("pages") != "made" else ""))
+		says.append(ScriptWriter.count_of(bake.pages_in("pages"), "page")
+			+ (" when last made" if bake.state("pages") != "made" else ""))
 	return " · ".join(says)
 
 

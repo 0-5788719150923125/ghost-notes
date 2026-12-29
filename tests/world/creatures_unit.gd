@@ -36,6 +36,9 @@ func _landed() -> void:
 	_ok(agents.size() == 2 and String(agents[0]["maker"]) == Creatures.KIND and String(agents[0]["body"]) == "creature"
 		and int(agents[0]["many"]) == 200 and String(agents[0]["name"]) != String(agents[1]["name"]),
 		"a reply kept as creature agents, held to their bounds, named apart: %s" % str(kept))
+	_ok(String(DataPath.at(agents, [0, "thing"], "")) == "creature" and String(DataPath.at(agents, [1, "thing"], ""))
+		== "creature_2",
+		"each keeps which of the plan's it is, for a way it leads")
 	var stray := Creatures.landed(JSON.stringify({"agents": [{"thing": "member", "name": "Pod"},
 		{"thing": "creature", "name": "Fish"}]}), ADDS)
 	_ok(String(stray.get("error", "")).contains("`member` is none of the creatures")

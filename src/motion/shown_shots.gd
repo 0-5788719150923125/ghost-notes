@@ -21,6 +21,22 @@ var fading := Callable()
 ## ([method settled]), the side of the frame it comes in
 ## from (1 the right), where it goes on toward (m) and how much of the frame's width it is long ([method Flights.beside]).
 var beside: Array[Dictionary] = []
+## The shots a creature leads.
+var led: Array[Lead] = []
+
+
+## A shot a creature leads: which it is, its shot (s) and its way over it, as whoever flies it reads it.
+class Lead:
+	var by := ""
+	var span := Vector2.ZERO
+	var track: RefCounted = null
+
+	static func of(name: String, over: Vector2, way: RefCounted) -> Lead:
+		var lead := Lead.new()
+		lead.by = name
+		lead.span = over
+		lead.track = way
+		return lead
 
 
 func _init(over: PackedVector2Array, seen_by: Callable, frame: float) -> void:
@@ -33,6 +49,15 @@ func _init(over: PackedVector2Array, seen_by: Callable, frame: float) -> void:
 ## then that this takes.
 const ALONE := 3.0
 const ALONE_SHARE := 0.25
+
+
+## The way the creature known as any of [param names] leads the eye at show time [param t]; null where it leads
+## none then.
+func led_by(names: PackedStringArray, t: float) -> Lead:
+	for lead in led:
+		if t >= lead.span.x and t < lead.span.y and names.has(lead.by):
+			return lead
+	return null
 
 
 ## When shot [param i] has been seen by itself long enough for something to come into it (s): nothing that flies enters a shot

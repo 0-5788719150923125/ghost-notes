@@ -56,7 +56,8 @@ const FAMILIES := {
 const SLOTS := {
 	"clock": {"label": "clock",
 		"blurb": "What the show is timed by, and how long it is: a sound (a song from a file, or composed), a voice reading the text, or a clip."},
-	"print": {"label": "printed form", "blurb": "What it is printed as: a book of the chapters beside it, or a paper of its own words."},
+	"print": {"label": "printed form",
+		"blurb": "What it is printed as: a book of the chapters beside it, or a paper of its own words."},
 	"main": {"label": "main part",
 		"blurb": "What its words are for: a voice that reads them, or a book they are printed in."},
 	"presentation": {"label": "presentation",

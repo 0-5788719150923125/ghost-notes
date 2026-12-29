@@ -7,11 +7,11 @@ class_name LevelGround
 ## strict]), else it stands at the levelest there was.
 ##
 ## A spot is as good a place as the one it left: dry, no nearer a course than it was unless clear of it, on the same side of a
-## crater's rim, and no other of its row there.
+## crater's rim, on the floor of a deep course where it was on that, and no other of its row there.
 ##
-## WHAT MUST: every copy whose thing is built ([method built]: it does not grow), of a row laid over open ground with no
-## thought of it ([constant OPEN]), and any row that writes `level` ([constant Distribution.ROW]). What is laid along a street or
-## a wall, on a plot, or goes about stands where that put it.
+## WHAT MUST: every copy whose thing is built ([method built]: it does not grow, nor is its row `wild`), of a row laid over open
+## ground with no thought of it ([constant OPEN]), and any row that writes `level` ([constant Distribution.ROW]). What is laid
+## along a street or a wall, on a plot, or goes about stands where that put it.
 ##
 ## Test: tests/world/level_ground_unit.gd.
 
@@ -104,11 +104,16 @@ func spot(at: Vector2, w: float, d: float, yaw: float, must: bool) -> Vector2:
 	return Vector2.INF if strict else _take(best)
 
 
-# Whether spot [param to] is nearer a course than [param from] was, and not clear of it.
+# Whether spot [param to] is nearer a course than [param from] was, and not clear of it - or, for what stands on the floor of one
+# sunk deeper than it is wide, out of that.
 func _nearer(from: Vector2, to: Vector2, across: float) -> bool:
 	for c in courses:
 		var off := absf(c.aside(to))
 		var wide := maxf(float(c.spec.get("wide", 0.0)), float(c.spec.get("road", 0.0)))
+		if float(c.spec.get("rise", 0.0)) < -across and absf(c.aside(from)) < wide * 0.5:
+			if off >= wide * 0.5:
+				return true
+			continue
 		if off < (wide + across) * 0.5 and off < absf(c.aside(from)):
 			return true
 	return false

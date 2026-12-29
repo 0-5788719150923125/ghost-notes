@@ -71,7 +71,7 @@ void vertex() {
 		VERTEX = at_v;
 		NORMAL = at_n;
 	}
-	VERTEX = grown(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM.z);
+	VERTEX = grown(surged(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM.z), MODEL_MATRIX, INSTANCE_CUSTOM.z);
 	shown_of = handed_over(MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, INSTANCE_CUSTOM.z);
 	VERTEX *= shown_at_all(shown_of) ? 1.0 : 0.0;
 	float packed = INSTANCE_CUSTOM.x;

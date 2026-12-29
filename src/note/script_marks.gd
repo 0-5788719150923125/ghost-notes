@@ -32,7 +32,8 @@ class_name ScriptMarks
 ##   line     "own": the mark goes on a line of its own; "start": at the head of the line;
 ##            "" anywhere
 ##   modes    where it is offered: the workspace's mode ([method Components.script_mode]: "generative", "table"), "song" - a
-##            note with a Sound, whose words are its lyrics ([Lyrics]) - "book", a book's brief, "paper", a document's own words, or "chapter", what a book prints
+##            note with a Sound, whose words are its lyrics ([Lyrics]) - "book", a book's brief, "paper", a document's own words,
+##            or "chapter", what a book prints
 ##   blurbs   optional, {mode: blurb}: what it does in a panel where that differs ([method blurb])
 ##   within   optional, a key of [constant REGIONS]: colored only inside that section of the script
 ##   pattern  how [ScriptHighlighter] finds it. Registry ORDER is highlight priority: a span
@@ -380,7 +381,8 @@ const REGISTRY := {
 		"blurb": "Shown in italics in the subtitles and on the page, and a word or a few so marked is hit: held longer and said louder. A longer run is typography, said plainly. The asterisks are never spoken.",
 		"before": "*", "fill": "emphasized", "after": "*", "line": "",
 		"modes": ["generative", "table", "book", "chapter", "paper"],
-		"blurbs": {"paper": "Set in italics: the title of a work, a word leaned on.", "book": "Emphasis for whoever reads the brief.", "chapter": "Set in italics in the book.",
+		"blurbs": {"paper": "Set in italics: the title of a work, a word leaned on.",
+			"book": "Emphasis for whoever reads the brief.", "chapter": "Set in italics in the book.",
 			"table": "In a line the brief gives the host to say word for word, the word the voice hits, shown in italics in the subtitle. Anywhere else it is emphasis for the agents reading the brief."},
 		"pattern": "(?<![*\\w])\\*(?![*\\s])[^*\\n]*?[^*\\s]\\*(?![*\\w])|(?<![*\\w])\\*[^*\\s]\\*(?![*\\w])",
 	},
@@ -390,7 +392,8 @@ const REGISTRY := {
 		"blurb": "Shown in bold in the subtitles and on the page, and a word or a few so marked is hit harder than an italic one. The asterisks are never spoken.",
 		"before": "**", "fill": "strong", "after": "**", "line": "",
 		"modes": ["generative", "table", "book", "chapter", "paper"],
-		"blurbs": {"paper": "Set in bold.", "book": "Strong emphasis for whoever reads the brief.", "chapter": "Set in bold in the book.",
+		"blurbs": {"paper": "Set in bold.", "book": "Strong emphasis for whoever reads the brief.",
+			"chapter": "Set in bold in the book.",
 			"table": "In a line the brief gives the host to say word for word, the word the voice hits hardest, shown in bold in the subtitle. Anywhere else it is emphasis for the agents reading the brief."},
 		"pattern": "\\*\\*(?![*\\s])[^*\\n]*?\\*\\*",
 	},
@@ -400,7 +403,8 @@ const REGISTRY := {
 		"blurb": "A rule across the page between two scenes. Silent.",
 		"before": "* * *", "fill": "", "after": "", "line": "own",
 		"modes": ["generative", "chapter", "paper"],
-		"blurbs": {"paper": "A line across the page between two parts.", "chapter": "A break between two scenes: stars, a space or nothing, as the Book card says."},
+		"blurbs": {"paper": "A line across the page between two parts.",
+			"chapter": "A break between two scenes: stars, a space or nothing, as the Book card says."},
 		"pattern": "(?m)^[ \\t]*(?:\\* \\* \\*|\\*\\*\\*|---)[ \\t]*$",
 	},
 	"outro": {
@@ -876,7 +880,8 @@ const REGISTRY := {
 		"blurb": "Any other HTML comment is an authoring note: never spoken, never printed.",
 		"before": "<!-- ", "fill": "a note to yourself", "after": " -->", "line": "",
 		"modes": ["generative", "table", "song", "book", "chapter", "paper"],
-		"blurbs": {"paper": "Any other HTML comment is a note to yourself: never printed, and no word of the count.", "book": "Any other HTML comment is a note to yourself: the book never prints the brief, nor this.",
+		"blurbs": {"paper": "Any other HTML comment is a note to yourself: never printed, and no word of the count.",
+			"book": "Any other HTML comment is a note to yourself: the book never prints the brief, nor this.",
 			"chapter": "Any other HTML comment is a note to yourself: never printed.",
 			"table": "Any other HTML comment is a note to yourself: taken out of the brief before any agent is handed it.",
 			"song": "Any other HTML comment is a note to yourself: never sung, however many lines it runs over."},

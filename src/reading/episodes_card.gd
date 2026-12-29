@@ -368,7 +368,8 @@ class Bed extends ReadingBed:
 		if ep == null or bed.is_empty():
 			return ReadingBed.Place.new()
 		var beds: Array = [bed] + ([bed["else"]] if bed.get("else") is Dictionary else [])
-		var now := [ep.dir, ep.seed, EpisodeRows.stamp(ep.dir.path_join(EpisodeOwn.FILE)), EpisodeRows.stamp(ep.take_file())]
+		var now := [ep.dir, ep.seed, EpisodeRows.stamp(ep.dir.path_join(EpisodeOwn.FILE)), EpisodeRows.stamp(ep.take_file()),
+			Director.played_length()]
 		for b: Dictionary in beds:
 			now.append(EpisodeRows.stamp(ep.file_of(String(b["step"]))) if ep.has(String(b["step"])) else 0)
 		if now != _held:
@@ -376,7 +377,10 @@ class Bed extends ReadingBed:
 			_place = ReadingBed.Place.new()
 			var own: Variant = EpisodeOwn.held(ep.dir).get("rows")
 			var take := HeardWave.wav_info(ep.take_file())
-			var length := float(take.get("frames", 0)) / float(take["rate"]) if not take.is_empty() else 0.0
+			# (as long as the show is, where the note sets that: what is heard by the camera keeps the picture's own time)
+			var length := Director.played_length()
+			if length <= 0.0 and not take.is_empty():
+				length = float(take.get("frames", 0)) / float(take["rate"])
 			for b: Dictionary in beds:
 				if not ep.has(String(b["step"])):
 					continue

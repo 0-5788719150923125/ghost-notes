@@ -13,7 +13,8 @@ const HEAD := "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
 const TYPES := "application/vnd.openxmlformats-officedocument.wordprocessingml."
 const RELS := "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
 ## The style a block's words are in, by its section and what it is.
-const BLOCKS := {"para": "BodyText", "quote": "Quote", "item": "ListParagraph", "references": "Bibliography", "appendix": "Appendix"}
+const BLOCKS := {"para": "BodyText", "quote": "Quote", "item": "ListParagraph", "references": "Bibliography",
+	"appendix": "Appendix"}
 ## The style a line of the title block is in; any other is the Author's.
 const TITLES := {"title": "Title", "subtitle": "Subtitle", "date": "Date"}
 
@@ -37,7 +38,8 @@ static func files(paper: Paper, when: String) -> Dictionary:
 			+ (_type("word/%s1.xml" % where, TYPES + where + "+xml") if where != "none" else "")
 			+ _type("docProps/core.xml", "application/vnd.openxmlformats-package.core-properties+xml") + "</Types>",
 		"_rels/.rels": _rels([["rId1", RELS + "officeDocument", "word/document.xml"],
-			["rId2", "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties", "docProps/core.xml"]]),
+			["rId2", "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties",
+				"docProps/core.xml"]]),
 		"docProps/core.xml": HEAD
 			+ "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><dc:title>%s</dc:title><dc:subject>%s</dc:subject><dc:creator>%s</dc:creator><dcterms:created xsi:type=\"dcterms:W3CDTF\">%s</dcterms:created></cp:coreProperties>"
 				% [_x(paper.title), _x(paper.subtitle), _x(paper.author), when],
@@ -169,7 +171,8 @@ static func _styles(paper: Paper) -> String:
 
 
 static func _style(id: String, named: String, how: String, face := "", size := 0.0) -> String:
-	var run := face + ("<w:sz w:val=\"%d\"/><w:szCs w:val=\"%d\"/>" % [roundi(size * 2.0), roundi(size * 2.0)] if size > 0.0 else "")
+	var run := face \
+		+ ("<w:sz w:val=\"%d\"/><w:szCs w:val=\"%d\"/>" % [roundi(size * 2.0), roundi(size * 2.0)] if size > 0.0 else "")
 	return "<w:style w:type=\"paragraph\"%s w:styleId=\"%s\"><w:name w:val=\"%s\"/><w:basedOn w:val=\"Normal\"/><w:qFormat/><w:pPr>%s</w:pPr>%s</w:style>" \
 		% [" w:customStyle=\"1\"" if id in ["Appendix", "Author", "PageNumber"] else "", id, named, how,
 			"<w:rPr>%s</w:rPr>" % run if not run.is_empty() else ""]

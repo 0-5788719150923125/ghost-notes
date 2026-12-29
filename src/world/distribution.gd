@@ -190,6 +190,10 @@ const MEMBER := {"type": "record", "fields": {
 	"variants": {"type": "whole", "min": 1, "max": VARIANTS_MOST, "default": 1, "blurb": "How many variants of it are built."},
 	"goes": {"type": "number", "min": 0.05, "max": 4.0, "default": 1.0,
 		"blurb": "How fast it goes beside its row's routine, where that minds the others (`passes`): 0.4 a walker the rest have to pass."},
+	"without": {"type": "list", "default": [], "of": {"type": "text"},
+		"blurb": "Parts of it left out here, by their names, with all that is in them: a hall `without` its crowd."},
+	"clear": {"type": "toggle", "default": false,
+		"blurb": "Its glass is seen through here, as it is up close: for the few with something in them a camera comes near (elsewhere glass is drawn solid, in its own color)."},
 	"warps": {"type": "list", "default": [], "of": {"type": "data"},
 		"blurb": "Warps added after the thing's own in each variant ([Deforms]), a number written `{\"roll\": [lo, hi]}` drawn for each."}}}
 const LAW_TERM := {"type": "record", "fields": {
@@ -226,12 +230,15 @@ const ROW := {"type": "record", "fields": {
 		"wider": {"type": "centimeters", "max": 5.0, "default": 0.12, "blurb": "How far it stands out past the walls (m)."}}},
 	"level": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0,
 		"blurb": "For what must stand level: the most the ground may fall from one side of a copy to the other, a share of how wide it is (0.1 nearly flat). A copy on steeper ground goes to the nearest level spot, and is left out where there is none. Left out, what is built still looks for ground that falls no more than a third, and stands at the levelest there is ([LevelGround])."},
+	"wild": {"type": "toggle", "default": false,
+		"blurb": "That its things grew or lie loose there, whatever they are made of: coral, boulders, heaps. They stand where they come to, on a slope and across a lane too. Left out, what has leaves grows and all else is built, and looks for level ground off the roads."},
 	"apron": Aprons.SCHEMA,
 	"only_on": {"type": "choice", "options": ["any", "land", "water"], "default": "any",
 		"blurb": "What it has to stand on where it comes to stand, moved by its law (`dx`, `dz`) and all: `water` a stack off a cliff, never one on the next headland; `land` what has no business afloat."},
 	"shadows": {"type": "toggle", "default": true, "blurb": "Whether its copies cast shadows."},
 	"light": RowLights.SCHEMA,
 	"flickers": CityLights.FAILING,
+	"insides": Insides.SCHEMA,
 	"wanders": Wanders.SCHEMA,
 	"acts": LivingFigures.SCHEMA,
 	"cycle": Cycled.SCHEMA,
@@ -274,6 +281,9 @@ const SCHEMA := {"type": "record", "fields": {
 	"eye": WindowEye.SCHEMA,
 	"heard": {"type": "record", "blurb": "What the episode is heard in ([SoundField]).", "fields": {
 		"sounds": {"type": "data", "blurb": "A field of sounds' key, or tiers of a field's parts written for it."},
+		"places": {"type": "list", "of": HeardSpots.SCHEMA, "default": [],
+			"blurb": "Sounds that stand somewhere in the place, heard from where the camera is ([HeardSpots])."},
+		"water": HeardSpots.WATER,
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}},
 	"seen": {"type": "record", "blurb": "What the episode is seen through and stands on ([AirField], [Landform]).", "fields": {
 		"air": {"type": "data", "blurb": "A field of air's key, or tiers of the elements it gives written for it."},
@@ -288,6 +298,7 @@ const SCHEMA := {"type": "record", "fields": {
 		"fireworks": {"type": "data",
 			"blurb": "How its fireworks are, where the Environment card does not say ([constant Surroundings.FIREWORK_FIELDS])."},
 		"city_lights": {"type": "data", "blurb": "How its city's lights are, where the Environment card does not say ([constant Surroundings.CITY_LIGHT_FIELDS])."},
+		"dark": ShowState.DARK,
 		"sky": {"type": "data", "blurb": "A sky's key, or one written for it ([SkyField]); none: the dark."},
 		"why": {"type": "text", "default": "", "blurb": "Why, in a few words."}}}}}
 
@@ -412,6 +423,7 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 		seen[String(row["key"])] = true
 	out.append_array(Routines.problems(file))
 	out.append_array(SoundField.problems((file as Dictionary).get("heard")))
+	out.append_array(HeardSpots.problems(file))
 	var looks: Variant = (file as Dictionary).get("seen")
 	if looks is Dictionary:
 		out.append_array(AirField.problems((looks as Dictionary).get("air")))
@@ -538,15 +550,16 @@ static func fitted(lay: Dictionary, rings: Vector2i, thin: Array, most: int, str
 
 
 ## The variants of every member of [param rows], each `{thing, variant, warps}`: the warps added to the thing's own for it
-## ([Deforms] steps, every roll drawn for the variant), `crosses` where it may be a bridge, `hung_on` where a row hangs on
-## its walls, keyed `thing#variant` as [method work] reads their boxes.
+## ([Deforms] steps, every roll drawn for the variant), `without` the parts left out of it ([method left_out]), `clear` where its
+## glass is, `crosses` where it may be a bridge, `hung_on` where a row hangs on its walls, keyed `thing#variant` as [method work]
+## reads their boxes.
 static func variants_of(rows: Array) -> Dictionary:
 	var out := {}
 	var hung_on := {}
 	for row: Dictionary in rows:
 		var lay: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
 		if String(lay.get("use", "")) in ["walls", "across", "strung"] \
-				or String(lay.get("use", "")) == "on" and (lay.has("room") or String(lay.get("where", "")) == "ridge"):
+				or String(lay.get("use", "")) == "on" and (lay.has("room") or String(lay.get("where", "")) in ["ridge", "over"]):
 			hung_on[String(lay.get("of", ""))] = true
 	for row: Dictionary in rows:
 		for m: Dictionary in row["members"]:
@@ -557,11 +570,26 @@ static func variants_of(rows: Array) -> Dictionary:
 					"warps": _drawn_warps(m.get("warps", []) as Array, (v + 0.5) / n), "f": float(v) / float(maxi(n - 1, 1))}
 				if row["layout"] is Dictionary and String((row["layout"] as Dictionary).get("use", "")) == "crossing":
 					out[key]["crosses"] = true
+				if not (m.get("without", []) as Array).is_empty():
+					out[key]["without"] = PackedStringArray(m["without"])
+				if bool(m.get("clear", false)):
+					out[key]["clear"] = true
 				if m.get("massing") is Dictionary:
 					out[key]["massing"] = m["massing"]
 				if hung_on.has(String(row["key"])):
 					out[key]["hung_on"] = true
 	return out
+
+
+## Thing [param thing] (a copy of its own) with none of the parts named in [param names], nor what is in them.
+static func left_out(thing: Dictionary, names: PackedStringArray) -> Dictionary:
+	if not names.is_empty() and thing.get("parts") is Array:
+		thing["parts"] = (thing["parts"] as Array).filter(func(p: Variant) -> bool:
+			return not (p is Dictionary and names.has(String((p as Dictionary).get("name", "")))))
+		for p: Variant in thing["parts"]:
+			if p is Dictionary:
+				left_out(p, names)
+	return thing
 
 
 ## The key a member's variant is built and boxed under: its row's, so two rows may warp one thing their own ways.
@@ -826,6 +854,7 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 			variants.size() - 1)
 		var vk := String(variants[vi])
 		var box: AABB = boxes[vk]
+		var is_built := bool(boxes.get(LevelGround.TOLD + vk, false)) and not bool(row.get("wild", false))
 		var own := box.size * 100.0
 		var by := unit if unit > 0.0 else _in_proportion(row_v, reads, own)
 		var sz := _read(row_v, reads, "size", 1.0) * larger
@@ -849,14 +878,14 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 			var turned := deg_to_rad(yaw) - out_by
 			at += Vector2(sin(out_by), cos(out_by)) * (absf(cos(turned)) * d + absf(sin(turned)) * w) * 0.5
 		if level != null:
-			at = level.spot(at, w, d, yaw, bool(boxes.get(LevelGround.TOLD + vk, false)))
+			at = level.spot(at, w, d, yaw, is_built)
 			if at == Vector2.INF:
 				continue           # (no level ground near it)
 		if only != "any" and not _all_on(land, at, w, d, yaw, level_of_water, only == "water"):
 			continue
 		if round_them != null and round_them.meets(at, Vector2(w, d), deg_to_rad(yaw)):
 			continue           # (a street bends over this ground)
-		if off_roads and bool(boxes.get(LevelGround.TOLD + vk, false)) and _read(row_v, reads, "lift", 0.0) < h \
+		if off_roads and is_built and _read(row_v, reads, "lift", 0.0) < h \
 				and _over_lane(at, Vector2(w, d), deg_to_rad(yaw), before.lanes, before.widths, widest,
 					off_edge):
 			continue           # (on a road or a track, or against it)
@@ -1817,7 +1846,9 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 	var count := Layouts._v2(lay, "count", Vector2.ONE)
 	var dice := Roll.rng(seed, "on")
 	var room := float(lay.get("room", 0.0)) if where == "top" else 0.0
-	var stood := of.walls() if room > 0.0 else null
+	var stood := of.walls() if room > 0.0 or where == "over" else null
+	if where == "over":
+		stood.lay()
 	var ridges: Array[PackedVector3Array] = []
 	if where == "ridge":
 		for told in of.fronts:
@@ -1858,6 +1889,12 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 					var spot := line[dice.randi() % line.size()]
 					local = Vector2(spot.x * sz.x, spot.z * sz.z)
 					base += spot.y * sz.y
+				"over":
+					local = Vector2((dice.randf() - 0.5) * sz.x, (dice.randf() - 0.5) * sz.z)
+					var lies := WallSpots.over(stood, c + local.rotated(-yaw))
+					if is_nan(lies):
+						continue
+					base = lies
 				"middle":
 					pass
 				"side":

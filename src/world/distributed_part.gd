@@ -310,10 +310,12 @@ static func language(card: Variant = {}) -> String:
 				else Measure.number(Measure.rounded(PropMakes.life_of(k), 3))}), "course_fields": each.call(Courses.ROW),
 		"road_fields": each.call(RoadStrips.SCHEMA),
 			"footing_fields": each.call((Distribution.ROW["fields"] as Dictionary)["footing"]),
-		"light_fields": each.call(RowLights.SCHEMA), "flicker_fields": each.call(CityLights.FAILING), "wander_fields": drifts,
+		"light_fields": each.call(RowLights.SCHEMA), "flicker_fields": each.call(CityLights.FAILING),
+			"inside_fields": each.call(Insides.SCHEMA), "led_fields": each.call(LedWay.SCHEMA), "dark_fields": each.call(ShowState.DARK), "wander_fields": drifts,
 			"cycle_fields": each.call(Cycled.SCHEMA), "cycle_moves": each.call(Cycled.MOVE),
 			"act_fields": each.call(LivingFigures.SCHEMA), "figures": LivingFigures.told(),
 			"form_fields": each.call(RoundForm.ROW), "pass_fields": each.call(Passes.WAY),
+			"spot_fields": each.call(HeardSpots.SCHEMA), "spot_parts": HeardSpots.told(),
 			"ground_fields": each.call(Aprons.PATCH), "grounds_most": Aprons.PATCHES_MOST,
 			"ground_kinds": Aprons.GROUNDS.keys().map(func(k: String) -> Dictionary: return {"key": k, "what": Aprons.GROUNDS[k]["blurb"]}),
 		"routines": Routines.told(), "routine_does": Routines.does_told(), "ribbon_fields": each.call(Ribbon.SCHEMA), "clime_fields": Climes.told(),
@@ -847,7 +849,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 		var sp := PropMakes.spec(role, choice, seed) if not choice.is_empty() else {}
 		if sp.is_empty():
 			continue
-		var thing: Dictionary = (sp["thing"] as Dictionary).duplicate(true)
+		var thing := Distribution.left_out((sp["thing"] as Dictionary).duplicate(true), v.get("without", PackedStringArray()))
 		if v.has("massing"):
 			var whole := Props.sanitize({"things": [thing], "materials": sp["materials"]}, ["#ffffff"])
 			if (whole["things"] as Array).is_empty():
@@ -857,7 +859,8 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 			thing = Massing.of(thing, sp["materials"], (as_made["size"] as AABB).size * 100.0, v["massing"], float(v["f"]),
 				hash([seed, vk, "massing"]))
 		thing["warps"] = ((thing.get("warps", []) as Array) if thing.get("warps") is Array else []) + (v["warps"] as Array)
-		var safe := Props.sanitize({"things": [thing], "materials": InstancedProps.drawable(sp["materials"])}, ["#ffffff"])
+		var safe := Props.sanitize({"things": [thing], "materials": InstancedProps.drawable(sp["materials"], v.has("clear"))},
+			["#ffffff"])
 		if (safe["things"] as Array).is_empty():
 			continue
 		var b := Props.build((safe["things"] as Array)[0], safe["materials"], hash([seed, vk]), false, true)
@@ -1002,6 +1005,8 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 					mat.set_shader_parameter("copy_wakes", wakes)
 			Routines.grow(CityLights.mats_of(node), row, copies)
 			Routines.once(CityLights.mats_of(node), row, boxes[vk] if boxes.get(vk) is AABB else AABB())
+			Routines.surge(CityLights.mats_of(node), row, (boxes[vk] as AABB).size.y if boxes.get(vk) is AABB else 1.0)
+			Insides.tell(CityLights.mats_of(node), row)
 			root.add_child(node)
 			var going := Cycled.over(node, copies, boxes[vk], row["cycle"]) if row.get("cycle") is Dictionary else null
 			if going != null:
@@ -1048,7 +1053,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 			"scale": TrueLengths.scale_of(file),
 			"fireworks": said_of(file, "fireworks"),
 		"city_lights": said_of(file, "city_lights"), "air": AirField.elements_of(file, seed),
-			"glow": glow_of(placed, framed)
+			"glow": glow_of(awake(placed, rows), framed)
 			if ribbon == null else {},
 		"skyline": Skyline.of(lows, highs, framed, framed.position.y) if ribbon == null else Skyline.along(ribbon, framed.size.y),
 			"streets": streets_of(placed, framed.position.y, land), "lifts": lifts_of(file, placed, land)}
@@ -1104,6 +1109,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 			out["reach"] = land.rect.size.x * 0.005
 	var state := ShowState.of(sky, seed, float((land.spec["water"] as Dictionary)["level"]) * 0.01 if land != null
 		and land.spec.has("water") else 0.0)
+	state.deepen(DataPath.at(file, ["seen", "dark"]))
 	var climes := Climes.stood(world, ribbon)
 	out["climes"] = climes
 	if ribbon == null:
@@ -1676,6 +1682,16 @@ static func lanes_worn(placed: Array[Distribution.Placed], width := 0.0, courses
 		"rect": Rect2(box.position * 0.01, Vector2(nx, nz) * px * 0.01)}
 
 
+## Those of [param placed] that shine for most of the show: a row ([param rows]) woken past its middle ([Routines]'
+## `windows_wake`) lights no mist before that.
+static func awake(placed: Array[Distribution.Placed], rows: Array) -> Array[Distribution.Placed]:
+	var asleep := {}
+	for row: Dictionary in rows:
+		if Layouts._v2(row, "wakes", Vector2.ZERO).x > 0.5:
+			asleep[String(row["key"])] = true
+	return placed.filter(func(p: Distribution.Placed) -> bool: return not asleep.has(p.key))
+
+
 ## The light beneath the air of the city [param placed], seen from above over [param framed] and past it: each copy's own light
 ## (its glow in its tint, more for a wider thing) spread into pools, its brightest made 1 - `{image, rect}` (linear colors, a
 ## float picture; meters), {} where nothing glows.
@@ -1869,8 +1885,11 @@ func environment_inputs(doc: Dictionary = {}) -> Dictionary:
 		return {}
 	var stage := {"layer_light": layer_light(format.world_env, format.world_root)}
 	if format.world_env != null and format.world_env.fog_enabled:
-		var f := format.world_env.fog_light_color.srgb_to_linear()
-		stage["air_fog"] = Color(f.r, f.g, f.b, SkyField.thickness(format.world_env))
+		stage["air_fog"] = _air_fog()
+	if _state != null:
+		stage["state"] = _state.texture
+	if not SkyField.changes_in(DataPath.record(stood.get("sky")).get("later")).is_empty():
+		stage["lit_by"] = _layers_lit
 	if stood.get("land") is Dictionary:
 		stage["land"] = stood["land"]
 	if stood.get("glow") is Dictionary and not (stood["glow"] as Dictionary).is_empty():
@@ -1884,9 +1903,24 @@ func environment_inputs(doc: Dictionary = {}) -> Dictionary:
 	return {"elements": air if bool(setting("air")) else [], "stage": stage}
 
 
+# The world's own fog: its color (linear) and how thick it is (per meter).
+func _air_fog() -> Color:
+	var env := format.world_env
+	if env == null or not env.fog_enabled:
+		return Color(0.0, 0.0, 0.0, 0.0)
+	var f := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+	return Color(f.r, f.g, f.b, SkyField.thickness(env))
+
+
+# The light on its fog's layers now, and the world's own fog ([FogLayers] `lit_by`).
+func _layers_lit() -> Array:
+	return [layer_light(format.world_env, format.world_root, Color.BLACK), _air_fog()]
+
+
 ## The light falling on what lies in the air of a world seen through [param env] with its lights under [param root]: its ambient,
-## and each sun's color at its strength by how high it stands (linear), no more than [constant LAYER_LIGHT_MOST].
-static func layer_light(env: Environment, root: Node) -> Color:
+## and each sun's color at its strength by how high it stands (linear), no more than [constant LAYER_LIGHT_MOST]; [param none]
+## where there is no light at all.
+static func layer_light(env: Environment, root: Node, none := Color.WHITE) -> Color:
 	var out := Color(0.0, 0.0, 0.0)
 	if env != null:
 		var a := env.ambient_light_color.srgb_to_linear()
@@ -1901,7 +1935,7 @@ static func layer_light(env: Environment, root: Node) -> Color:
 			out += Color(c.r, c.g, c.b) * sun.light_energy * up
 	var lum := out.get_luminance()
 	if lum <= 0.0:
-		return Color.WHITE
+		return none
 	var share := minf(1.0, LAYER_LIGHT_MOST / lum)
 	return Color(out.r * share, out.g * share, out.b * share)
 

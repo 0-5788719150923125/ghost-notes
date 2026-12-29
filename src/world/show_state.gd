@@ -3,8 +3,9 @@ class_name ShowState
 
 ## ShowState - what every material of a scene of copies is told of the moment: the show's clock, what moves by it ([Movers], the
 ## water), the clouds whose shadows drift over the land, as its sky says ([SkyField] `cloud_shadow`, `clouds`, `cloud_drift`), and
-## the world's one wind ([Weather]), which its cloth moves in ([HungCloth]), and how far its bells have swung ([Tolls]). One
-## picture of five pixels that they all read (shaders/show_state.gdshaderinc), written once a frame ([method tick]), so a scene of
+## the world's one wind ([Weather]), which its cloth moves in ([HungCloth]), how far its bells have swung ([Tolls]), and how
+## far down the sky's light reaches ([constant DARK]). One
+## picture of nine pixels that they all read (shaders/show_state.gdshaderinc), written once a frame ([method tick]), so a scene of
 ## hundreds of materials costs a frame one small write.
 ##
 ## Use: [method of] where the scene is built (a worker may), [method wear] its materials, [method tick] each frame.
@@ -22,7 +23,14 @@ const SLANT_MOST := 4.0
 const REACH_STEP := 1.4142135
 const REACH_SLACK := 2.0
 
-const WIDE := 8
+const WIDE := 9
+const DARK := {"type": "record", "blurb": "How far down the sky's light reaches, where the place goes deep: a chasm is black under its lip, seen from over it, and only what shines by itself is seen in it.", "fields": {
+	"from": {"type": "centimeters", "min": -100000.0, "max": 100000.0, "default": -20.0,
+		"blurb": "The height it begins to fail at, going down (m)."},
+	"gone": {"type": "centimeters", "min": -100000.0, "max": 100000.0, "default": -200.0,
+		"blurb": "The height it is gone by (m), below `from`."},
+	"until": {"type": "fraction", "default": 1.0,
+		"blurb": "The share of the show it is so until: from there on the eye is down in it with a light of its own, which this would put out, and the sky's own `later` has it dark."}}}
 ## No sun is so low that what it casts far off ([FarShade]) is carried farther than this for each meter of height.
 const LOWEST := 14.0
 
@@ -34,6 +42,8 @@ var tolls: Tolls = null
 var _image: Image = null
 var _told := PackedFloat32Array()
 var _drift := 0.0
+var _dark := 0.0                     # how much of the sky's light fails in the deep, and until what share of the show
+var _dark_until := 1.0
 var _reach := 0.0                    # how far the sun's own shadows reach (m)
 
 
@@ -47,6 +57,18 @@ static func of(sky: Dictionary, seed: int, water := 0.0) -> ShowState:
 	s._image = Image.create_from_data(WIDE, 1, false, Image.FORMAT_RGBAF, s._told.to_byte_array())
 	s.texture = ImageTexture.create_from_image(s._image)
 	return s
+
+
+## The sky's light failing going down as [param said] has it ([constant DARK]; nothing said: it reaches all the way).
+func deepen(said: Variant) -> void:
+	_dark = 0.0
+	if not said is Dictionary:
+		return
+	var d: Dictionary = Schema.filled(said, DARK)
+	_dark = 1.0
+	_dark_until = float(d["until"])
+	_told[32] = float(d["from"]) * 0.01
+	_told[33] = float(d["gone"]) * 0.01
 
 
 ## The clouds of sky [param sky] (null: none) from now on.
@@ -141,6 +163,7 @@ func tick(t: float, share := 0.0, weather: Weather.Plan = null) -> void:
 	_told[12] = wind.x
 	_told[13] = wind.y
 	_told[11] = share
+	_told[34] = _dark if share < _dark_until or _dark_until >= 1.0 else 0.0
 	var swung := tolls.at(t) if tolls != null else Vector4.ZERO
 	for i in 4:
 		_told[16 + i] = swung[i]

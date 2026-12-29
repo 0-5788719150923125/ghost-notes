@@ -81,6 +81,45 @@ uniform int beat_part = 0;
 uniform vec2 beats = vec2(0.0);
 uniform mat4 beat_inner = mat4(1.0);
 uniform vec3 beat_hinge = vec3(0.0);
+// A creature that swims with the whole of its body ([PropBody.sways], [PropBody.bent]): the wave's phase, how deep it is, how far the body
+// bends into its turn (radians) and how long it is (in its prop's own meters; 0: it does not); its nose's z and its middle's x. What
+// hangs before it on a stalk ([PropBody.dangled]): from where (w 1: this part does), its end, and how far that is left behind.
+uniform vec4 swims = vec4(0.0);
+uniform vec2 swims_from = vec2(0.0);
+uniform vec4 dangles_from = vec4(0.0);
+uniform vec3 dangles_to = vec3(0.0);
+uniform vec3 dangles_by = vec3(0.0);
+
+vec3 turned_about(vec3 v, vec3 axis, float by) {
+	return v * cos(by) + cross(axis, v) * sin(by) + axis * dot(axis, v) * (1.0 - cos(by));
+}
+
+void dangled(inout vec3 p, inout vec3 n) {
+	vec3 along = dangles_to - dangles_from.xyz;
+	vec3 axis = cross(along, dangles_by);
+	float long2 = max(dot(along, along), 1e-12);
+	if (dangles_from.w < 0.5 || length(axis) < 1e-9) {
+		return;
+	}
+	axis = normalize(axis);
+	float far = length(dangles_by - along * dot(dangles_by, along) / long2) / sqrt(long2);
+	float q = clamp(dot(p - dangles_from.xyz, along) / long2, 0.0, 1.0);
+	float by = 0.8 * tanh(far / 0.8) * q * (3.0 - q) * 0.5;
+	p = dangles_from.xyz + turned_about(p - dangles_from.xyz, axis, by);
+	n = turned_about(n, axis, by);
+}
+
+void swum(inout vec3 p, inout vec3 n) {
+	float u = (swims_from.x - p.z) / swims.w;
+	float ph = swims.x - 0.95 * 6.2831853 * u;
+	float deep = 0.02 - 0.06 * u + 0.135 * u * u;
+	float off = deep * sin(ph) * swims.y + swims.z * (u - 0.35) * (u - 0.35) * 0.5;
+	float leans = ((-0.06 + 0.27 * u) * sin(ph) - deep * 0.95 * 6.2831853 * cos(ph)) * swims.y + swims.z * (u - 0.35);
+	float yaw = atan(-leans);
+	float x = p.x - swims_from.y;
+	p = vec3(swims_from.y + off * swims.w + x * cos(yaw), p.y, p.z - x * sin(yaw));
+	n = vec3(n.x * cos(yaw) + n.z * sin(yaw), n.y, n.z * cos(yaw) - n.x * sin(yaw));
+}
 // Whether a copy gives way where the show says what stands gives way (show_state.gdshaderinc pixel 7: a vignette's place): a
 // vignette's own things never do.
 uniform bool gives_way = true;
@@ -92,9 +131,11 @@ varying vec3 lpos;          // ...in centimeters from the middle of its own copy
 varying flat float tag;     // the copy's own number, 0..1
 varying vec3 onrm;          // the surface's facing in the thing's own space
 varying flat vec3 inst_tint;    // an instanced copy's tint (linear), white for one drawn alone
-varying flat float inst_glow;   // ...its light of its own, 0 for one drawn alone
+// (two in one: a shader has 32 varyings at most, and prop.gdshader has them all)
+varying flat vec2 inst_shines;
+#define inst_glow inst_shines.x // ...its light of its own, 0 for one drawn alone
+#define inst_lit inst_shines.y  // ...how brightly its shining parts shine, 1 for one drawn alone
 varying flat float inst_own;    // ...its own number, 0 for one drawn alone
-varying flat float inst_lit;    // ...how brightly its shining parts shine, 1 for one drawn alone
 varying vec3 inst_wpos;         // ...where it is in the world (meters), for its windows
 varying vec3 inst_wnrm;         // ...the way it faces there
 // What a surface's texture is laid in: the thing's own centimeters - and on a copy stretched its own way, those as it stands, so
@@ -275,22 +316,27 @@ void vertex() {
 		inst_glow *= shine;
 		inst_lit *= shine;
 #ifdef CLOTH
-		if (beat_part > 0 && beats.x > 0.0) {
+		if (swims.w > 0.0 || (beat_part > 0 && beats.x > 0.0)) {
 			vec3 bp = (beat_inner * vec4(VERTEX, 1.0)).xyz - beat_hinge;
 			vec3 bn = mat3(beat_inner) * NORMAL;
-			float ba = sin((show_clock() * beats.x + own_n * 7.0) * 6.28318) * beats.y;
+			float ba = sin(swims.w > 0.0 ? swims.x * 0.5 + own_n * 7.0 : (show_clock() * beats.x + own_n * 7.0) * 6.28318) * beats.y;
 			if (beat_part == 1) {
 				// (each side up and down together, about the middle of its body)
 				ba *= sign(bp.x);
 				mat2 bm = mat2(vec2(cos(ba), sin(ba)), vec2(-sin(ba), cos(ba)));
 				bp.xy = bm * bp.xy;
 				bn.xy = bm * bn.xy;
-			} else {
+			} else if (beat_part == 2 && swims.w <= 0.0) {
 				mat2 bm = mat2(vec2(cos(ba), sin(ba)), vec2(-sin(ba), cos(ba)));
 				bp.xz = bm * bp.xz;
 				bn.xz = bm * bn.xz;
 			}
-			VERTEX = (inverse(beat_inner) * vec4(bp + beat_hinge, 1.0)).xyz;
+			bp += beat_hinge;
+			if (swims.w > 0.0) {
+				dangled(bp, bn);
+				swum(bp, bn);
+			}
+			VERTEX = (inverse(beat_inner) * vec4(bp, 1.0)).xyz;
 			NORMAL = normalize(inverse(mat3(beat_inner)) * bn);
 		}
 		vec3 hung_v = VERTEX;
@@ -460,7 +506,7 @@ void vertex() {
 #endif
 #ifdef CLOTH
 	if (instanced && told) {
-		VERTEX = grown(VERTEX, MODEL_MATRIX, own_n);
+		VERTEX = grown(surged(VERTEX, MODEL_MATRIX, own_n), MODEL_MATRIX, own_n);
 	}
 	// (where what stands gives way, each copy whose foot is in its reach goes down into its foot, each at a moment of its own: only a
 	// copy the show's state is handed to, which has the pixel)
@@ -494,6 +540,11 @@ void vertex() {
 	if (instanced || drawn_in < 1.0) {
 		VERTEX *= shown_at_all(shown_of) ? 1.0 : 0.0;
 	}
+#ifdef ROOMS
+	if (instanced && copy_insides.x > 0.0) {
+		room_from = rooms_from(MODEL_MATRIX);
+	}
+#endif
 }
 
 #include "res://shaders/noise_common.gdshaderinc"
@@ -765,6 +816,37 @@ vec2 upright(vec3 q, vec3 n) {
 	return vec2(abs(n.x) > abs(n.z) ? q.z : q.x, q.y / lean);
 }
 
+// Coins lying loose, each tipped its own way over those under it, with a raised rim, a worn head on its face and its own tone: the
+// highest of those that reach over q shows. Dark in what is left between them
+vec3 loose_coins(vec2 q, float px) {
+	vec2 i = floor(q);
+	float top = -1.0;
+	vec3 out_ = vec3(0.1, 0.0, 0.85);
+	for (int x = -1; x <= 1; x++) {
+		for (int y = -1; y <= 1; y++) {
+			vec3 c = vec3(i + vec2(float(x), float(y)), 51.0);
+			for (int two = 0; two < 2; two++) {
+				vec3 s = c + vec3(0.0, 0.0, float(two) * 9.0);
+				float rank = hash3(s + 3.3);
+				vec2 r = q - c.xy - vec2(hash3(s), hash3(s + 17.1));
+				vec2 tip = (vec2(hash3(s + 5.7), hash3(s + 29.3)) - 0.5) * 1.5;
+				// (one tipped far is seen narrow)
+				r += tip * dot(tip, r) * 0.35;
+				float d = length(r) / 0.52;
+				if (d < 1.0 && rank > top) {
+					top = rank;
+					float edge = smoothstep(1.0, 1.0 - max(0.09, px * 2.0), d);
+					float rim = smoothstep(0.74, 0.82, d);
+					float head = smoothstep(0.35, 0.6, vnoise(vec3(r * 7.0, rank * 40.0))) * (1.0 - smoothstep(0.4, 0.6, d));
+					float h = 0.35 + rank * 0.25 + dot(r, tip) * 0.55 + rim * 0.12 + head * 0.09;
+					out_ = vec3(clamp(h, 0.0, 1.0) * mix(0.35, 1.0, edge), (rank - 0.5) * 0.25, (1.0 - edge) * 0.6 + rank * rank * 0.22);
+				}
+			}
+		}
+	}
+	return out_;
+}
+
 // THE SURFACE at q (the thing's space in its texture's size) facing n, a pixel `px` of those units across: its relief 0..1, how much
 // rougher it is there (-1..1) and how much of `color2` shows there (0..1). Every texture but masonry is noise in three dimensions, so
 // nothing on it tiles or seams; masonry is laid on the plane each face is nearest to, blended where a face turns. A line is never
@@ -858,6 +940,10 @@ vec3 texture_at(vec3 q, vec3 n, float px) {
 		}
 		h = total > 1e-4 ? h / total : 0.5;
 		return vec3(smoothstep(0.12, 0.88, h), 0.0, 0.0);
+	}
+	if (tex == 24) {
+		// COINS: they lie, so they are laid across all but a steep face
+		return loose_coins(abs(n.y) > 0.45 ? q.xz : upright(q, n), px);
 	}
 	if (tex >= 16) {
 		vec2 at = upright(q, n);

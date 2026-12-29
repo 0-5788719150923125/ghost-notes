@@ -5,7 +5,7 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
-##       [--nodes (lists what large things stand in the stage)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--profile=<a CameraProfile, as JSON>] [--profiles=<several, each on the same moment>] [--environment=<the Environment's block, as JSON>]
+##       [--nodes (lists what large things stand in the stage)] [--near=M (lists what copies reach within M m of the eye)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--profile=<a CameraProfile, as JSON>] [--profiles=<several, each on the same moment>] [--environment=<the Environment's block, as JSON>]
 ##       [--path=<a file under the project the eye's way is written to, 30 places a second>]
 ##       [--agents=<the small agents, a list as the Agents card keeps it, as JSON>]
 ##       [--kept=<a folder under the project its stages are kept in, each as it is made, so the next look builds only what is left or changed>]
@@ -421,6 +421,8 @@ func _run() -> void:
 				var fills := mi.global_transform * mi.get_aabb()
 				if mi.is_visible_in_tree() and fills.size.length() > 4.0:
 					print("city_look_probe: t stands %s %s" % [stage.get_path_to(mi), fills])
+		if float(_arg("near", "0")) > 0.0:
+			_near(stage, float(_arg("near", "0")))
 		if OS.get_cmdline_user_args().has("--heaviest"):
 			_heaviest(stage, float(want))
 		if int(_arg("burnt", "0")) > 0:
@@ -433,6 +435,30 @@ func _run() -> void:
 	Director.detach()
 	# (left at once: the engine's own teardown may wait for good after a world this size, as the app's own close never does)
 	OS.kill(OS.get_process_id())
+
+
+# The drawn copies that reach within `far` (m) of the eye: whose they are, how many, and the size and place of the largest.
+func _near(stage: SubViewport, far: float) -> void:
+	var eye := stage.get_camera_3d().global_position
+	for n in stage.find_children("*", "MultiMeshInstance3D", true, false):
+		var mi := n as MultiMeshInstance3D
+		if not mi.is_visible_in_tree() or mi.multimesh == null or mi.multimesh.mesh == null:
+			continue
+		var of := mi.multimesh.mesh.get_aabb()
+		var many := 0
+		var largest := AABB()
+		var how := Transform3D()
+		for i in mi.multimesh.instance_count:
+			var fills := mi.global_transform * mi.multimesh.get_instance_transform(i) * of
+			if fills.grow(far).has_point(eye):
+				many += 1
+				if fills.size.length() > largest.size.length():
+					largest = fills
+					how = mi.multimesh.get_instance_transform(i)
+		if many > 0:
+			print("city_look_probe: t near %s: %d of %d, the largest %s, its mesh %s at %s times %s"
+				% [stage.get_path_to(mi), many,
+				mi.multimesh.instance_count, largest, of, how.origin, how.basis.get_scale()])
 
 
 # The eye's way over the whole show, 30 places a second, into the file `to`: when, where it is and where it looks (m). How even it

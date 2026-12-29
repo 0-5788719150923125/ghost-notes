@@ -233,7 +233,8 @@ func open_copy(key: String) -> void:
 			if c.key == key:
 				# (a brief beside the note's own carries the marks that one does)
 				var ed := CopyEditor.new(doc.doc_path(), c, _mode if c.read == "brief" and is_brief()
-					else "paper" if c.read == "chapter" and _is_paper() else String((NoteCopies.READS[c.read] as Dictionary)["marks"]))
+					else "paper" if c.read == "chapter" and _is_paper()
+						else String((NoteCopies.READS[c.read] as Dictionary)["marks"]))
 				ed.name = key.get_file().get_basename()
 				_tabs.add_child(ed)
 				_tabs.set_tab_title(_tabs.get_tab_count() - 1, c.heading() if NoteCopies.PRINTED_FIELDS.has(c.read)
@@ -437,7 +438,8 @@ func _splice_words(at: int, gone: int, put: String) -> void:
 func about() -> Dictionary:
 	var brief := is_brief()
 	return {"what": _wording("what", "the note's words"), "title": field_value("title"), "brief": brief, "book": _is_book(),
-		"paper": _is_paper(), "own": _is_paper(), "script": not brief and _mode != "paper", "parts": TextRefine.parts_of(refine_parts.call() if refine_parts.is_valid() else []),
+		"paper": _is_paper(), "own": _is_paper(), "script": not brief and _mode != "paper",
+			"parts": TextRefine.parts_of(refine_parts.call() if refine_parts.is_valid() else []),
 		"marks": TextRefine.marks_of(_mode)}
 
 
@@ -467,8 +469,10 @@ func _talked_beside(ed: CopyEditor) -> TextRefine:
 
 ## What a writer is told it works on where that is the copy in [param ed]: how it is read, and what its note is.
 func about_copy(ed: CopyEditor) -> Dictionary:
-	var out := {"what": "\"%s\"" % ed.key.get_file().get_basename(), "title": title_or_name(), "book": _is_book(), "paper": _is_paper(),
-		"beside": String((NoteCopies.READS[ed.read] as Dictionary)["blurb"]), "chapter": ed.read in ["chapter", "appendix"], "marks": [],
+	var out := {"what": "\"%s\"" % ed.key.get_file().get_basename(), "title": title_or_name(), "book": _is_book(),
+		"paper": _is_paper(),
+		"beside": String((NoteCopies.READS[ed.read] as Dictionary)["blurb"]), "chapter": ed.read in ["chapter", "appendix"],
+			"marks": [],
 		"parts": TextRefine.parts_of(refine_parts.call() if refine_parts.is_valid() else [])}
 	if not ed.marks.is_empty():
 		out["marks"] = TextRefine.marks_of(ed.marks)

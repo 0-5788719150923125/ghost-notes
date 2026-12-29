@@ -1,7 +1,7 @@
 extends "res://tests/probe_case.gd"
 
-## paper_card_check - a note made a paper on its panel ([PaperCard], [PaperBake], [CopiesList], [ScriptWriter]), on a note made in a
-## folder of the test's own with what it was written for beside it.
+## paper_card_check - a note made a paper on its panel ([PaperCard], [PaperBake], [CopiesList], [ScriptWriter]), on a note made in
+## a folder of the test's own with what it was written for beside it.
 ##
 ##   tests/run_boot_probe.sh tests/book/paper_card_check.gd 120
 ##
@@ -26,7 +26,8 @@ func _run() -> void:
 	var keep := NoteStore.root
 	NoteStore.root = ROOT
 	var note := ROOT.path_join("On Salt.md")
-	Files.write_text(note, "---\ntitle: On Salt\nauthor: Ann Other\nghost:\n  paper: {}\n  copies:\n    asked.md:\n      read: brief\n---\n"
+	Files.write_text(note,
+		"---\ntitle: On Salt\nauthor: Ann Other\nghost:\n  paper: {}\n  copies:\n    asked.md:\n      read: brief\n---\n"
 		+ "Salt keeps (Reed, 2020).\n\n## References\n\nReed. (2020). *Salt*.\n")
 	Files.write_text(NoteCopies.folder_of(note).path_join("asked.md"), "Four hundred words on one mineral.\n")
 	var np := NotePanel.new()
@@ -45,7 +46,8 @@ func _run() -> void:
 	np.queue_free()
 	await _frames(4)
 	_ok(Components.cannot_attach("voice", ["copies", "paper"]).is_empty()
-		and Components.cannot_attach("book", ["copies", "paper"]).contains("Paper"), "a Voice goes with a Paper, and a Book does not")
+		and Components.cannot_attach("book", ["copies", "paper"]).contains("Paper"),
+			"a Voice goes with a Paper, and a Book does not")
 	NoteStore.root = keep
 	Files.remove_tree(ROOT)
 	print("paper_card_check: " + ("ALL OK" if _fails == 0 else "%d FAILURE(S)" % _fails))
@@ -86,7 +88,8 @@ func _words(np: NotePanel) -> void:
 
 func _styled(card: PaperCard) -> void:
 	print("-- how it is set")
-	_ok(card.length_line() == "4 words · 2 without its 1 citation · 4 in the references", "how long it is: %s" % card.length_line())
+	_ok(card.length_line() == "4 words · 2 without its 1 citation · 4 in the references", "how long it is: %s"
+		% card.length_line())
 	_ok(card.line_of("style").contains("single lines"), "an essay's lines (%s)" % card.line_of("style"))
 	for e: EntryCard in card._entries.get_children():
 		e.open = true

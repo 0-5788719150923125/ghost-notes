@@ -9,9 +9,21 @@ class_name PropBody
 ##
 ## Alone, it is turned the way the middle of its spine goes, banked into the turn and swaying as `sway` says; one designed upright
 ## (taller than it is long, a squid) stays upright, turned only the way it goes across. Its fins, wings and flippers flap and its
-## tail and arms sweep as `beats` and `beat` say, by their parts' names ([method beat_of], prop_common.gdshaderinc `beat_part`). A
-## school keeps each one at a place of its own in a long ball round the spine, drawn from the agent's number, so a turn runs back
-## through them as a flock's does ([FlockBody]); each darts a little about its place as `restless` says.
+## tail and arms sweep as `beats` and `beat` say, by their parts' names ([method beat_of], prop_common.gdshaderinc `beat_part`).
+##
+## ONE ALONE WITH A TAIL SWIMS WITH THE WHOLE OF ITS BODY: a wave runs from its head to its tail, `sway` deep and `beats` a second
+## ([method sways]), and it bends into its turns ([method bent]); every part goes with the skin it is on, its tail fin the last of
+## it (`swims`). One that leads the camera has its beat and its turns from its way ([method LedWay.Led.gait]), so they quicken
+## with its kicks and never start over, and its lure hangs back on its stalk and swings as it goes ([method LedWay.Led.hung],
+## [method dangled]).
+##
+## A school keeps each one at a place of its own in a long ball round the spine, drawn from the agent's number, so a turn runs
+## back through them as a flock's does ([FlockBody]); each darts a little about its place as `restless` says.
+##
+## ONE THAT CARRIES A LIGHT (`bright`) throws it on what it passes, from its lure where its prop has one ([constant LURES]), else
+## from over its head: as far as `reach`, or as the way it leads the camera on says ([method Follower.led], [LedWay]), falling off
+## the more slowly the farther it goes ([method falls]), so a light that fills a hall never burns out what is beside it. Its own
+## body is lit by a small one of its own, on a layer the great one leaves out.
 ##
 ## One that comes within [constant LENS_CLEAR] of its lengths of the camera shrinks away into its middle, never cut by the lens.
 ##
@@ -31,6 +43,14 @@ const SWAY_LONG := 0.1
 ## How near the lens one may come, in its own lengths, before it shrinks away (whole at twice this): nearer, the lens's near
 ## plane would cut it into slices.
 const LENS_CLEAR := 2.5
+## ...and one the camera goes with, which is followed closer than that.
+const LED_CLEAR := 0.7
+## The part its light is in, by its name.
+const LURES := {"lure": true, "lantern": true, "lamp": true, "light": true, "bulb": true}
+## The visual layer of one that carries a light, beside the world's: its great light leaves that out.
+const LIT_LAYER := 1 << 10
+## How many times as bright its light may be five of its lengths off as a third of the way out.
+const FALLS := 3.0
 ## The parts that flap as it goes, about the middle of its body (a wing, a fin, a flipper), and those that sweep from side to
 ## side (a tail, an arm), by their names ([method ColorSets.part_for]).
 const FLAPS := {"wing": true, "wings": true, "fin": true, "fins": true, "flipper": true, "flippers": true}
@@ -38,11 +58,63 @@ const SWEEPS := {"tail": true, "tails": true, "fluke": true, "flukes": true, "ar
 	"tentacles": true}
 
 
+## The wave down one that swims: how many of it there are from its nose to its tail, and how deep it is at its nose, down its
+## length and along that squared (shares of its length): least behind its head, most at its tail.
+const WAVES := 0.95
+const DEEP := Vector3(0.02, -0.06, 0.135)
+## ...the Sway it is that deep at, how much of it is left as it glides, and where down its length it bends about.
+const DEEP_AT := 0.35
+const GLIDES := 0.3
+const BENDS_ABOUT := 0.35
+## The glow round the lure of one that leads the camera: how wide (its own lengths), and how far it lights (its own lengths) as
+## that is at its full.
+const SPARK := preload("res://shaders/lamp_spark.gdshader")
+const SPARK_WIDE := 0.22
+const SPARK_AT := 60.0
+## The part its lure hangs from, and the most that swings (radians).
+const STALKS := {"stalk": true, "stem": true, "rod": true}
+const DANGLES_MOST := 0.8
+
+
+## How far aside the wave down one that swims is at [param u] (0 its nose, 1 its tail) at [param phase] (a share of its length).
+static func sways(u: float, phase: float) -> float:
+	return (DEEP.x + DEEP.y * u + DEEP.z * u * u) * sin(phase - WAVES * TAU * u)
+
+
+## How deep that is for how hard its tail works, [param works] (0 to 1).
+static func works_at(works: float) -> float:
+	return lerpf(GLIDES, 1.0, works)
+
+
+## How far aside one bent [param bend] radians over its length is at [param u] (a share of its length), toward the way it turns.
+static func bent(u: float, bend: float) -> float:
+	return bend * (u - BENDS_ABOUT) * (u - BENDS_ABOUT) * 0.5
+
+
+## Place [param p] of what hangs from [param root] by its end [param tip], its end left [param lag] behind (all in one space): the
+## stalk bent back from its root, ever more toward its end, never stretched. (prop_common.gdshaderinc has the same.)
+static func dangled(p: Vector3, root: Vector3, tip: Vector3, lag: Vector3) -> Vector3:
+	var along := tip - root
+	var axis := along.cross(lag)
+	if along.length() < 1e-6 or axis.length() < 1e-9:
+		return p
+	var far := (lag - along * lag.dot(along) / along.length_squared()).length() / along.length()
+	var q := clampf((p - root).dot(along) / along.length_squared(), 0.0, 1.0)
+	return root + (p - root).rotated(axis.normalized(), DANGLES_MOST * tanh(far / DANGLES_MOST) * q * (3.0 - q) * 0.5)
+
+
 ## How the part named [param part] beats: 1 it flaps, 2 it sweeps, 0 it is still (the shader's `beat_part`).
 static func beat_of(part: String) -> int:
 	if not ColorSets.part_for(part, FLAPS).is_empty():
 		return 1
 	return 2 if not ColorSets.part_for(part, SWEEPS).is_empty() else 0
+
+
+## How fast the light of one [param one] (m) long falls off as it reaches [param reach] (m): by the distance (1) where that is
+## near, ever more slowly as it is farther, five lengths off at most [constant FALLS] times as bright as a third of the way out.
+static func falls(one: float, reach: float) -> float:
+	var out := reach / maxf(one * 15.0, 1e-6)
+	return clampf(log(FALLS) / log(out), 0.2, 1.0) if out > FALLS else 1.0
 
 
 ## How long the agent [param values] (staged: centimeters of its model) is first to last (m): one, or the school.
@@ -203,6 +275,20 @@ class Follower:
 	var _places: Array[Vector3] = []
 	var _phase := PackedFloat32Array()
 	var _upright := false
+	var _state := ShowState.of({}, 0)   # the show's clock, which its fins and tail beat by
+	var _light: OmniLight3D = null
+	var _own_light: OmniLight3D = null
+	var _spark: MeshInstance3D = null            # ...and the glow round it, as one that leads the camera has
+	var _spark_mat: ShaderMaterial = null
+	var _lure := Vector3.INF         # where in its prop its light is (m)
+	var _reach := 0.0                # how far its light goes now (m)
+	var _led := false
+	var _mats: Array[ShaderMaterial] = []   # its meshes', told how it swims
+	var _swims := false              # whether its whole body does
+	var _root := Vector3.INF         # where its lure's stalk grows from, in its prop (m)
+	var _way: LedWay.Led = null      # the way it leads the camera on now, how far into it (s), and how its lure swings there
+	var _into := 0.0
+	var _hung: LedWay.Hung = null
 	var _across := Vector3.BACK      # the way it last went across, for one upright going straight up or down
 
 	func _init(v: Dictionary, long: float, of: Dictionary) -> void:
@@ -221,6 +307,34 @@ class Follower:
 			_copies.glow.append(0.0)
 			_copies.own.append(fposmod(float(i) * 0.7548776662 + 0.5, 1.0))
 			_copies.lit.append(1.0)
+
+		_reach = float(values.get("reach", 0.0)) * 0.01
+		if float(values.get("bright", 0.0)) > 0.0:
+			_light = _lit("Light")
+			_own_light = _lit("Own light")
+			_own_light.light_cull_mask = PropBody.LIT_LAYER
+			_sparks()
+
+	func _lit(named: String) -> OmniLight3D:
+		var l := OmniLight3D.new()
+		l.name = named
+		l.light_color = Color.from_string(String(values.get("light", "#8fe8ff")), Color.WHITE)
+		l.light_size = 0.0
+		l.shadow_enabled = false
+		l.visible = false
+		add_child(l)
+		return l
+
+	## The way [param way] it leads the camera on now (null: none), [param into] seconds into it: its light reaches as far as that
+	## says, or as its own does.
+	func led(way: LedWay.Led, into: float) -> void:
+		_led = way != null
+		_into = into
+		if way != _way:
+			_way = way
+			_hung = null
+		var shine := way.shine(into) if way != null else -1.0
+		_reach = shine if shine > 0.0 else float(values.get("reach", 0.0)) * 0.01
 
 	func _enter_tree() -> void:
 		if _task >= 0 or not _built.is_empty():
@@ -259,16 +373,51 @@ class Follower:
 		for m: Dictionary in meshes:
 			_inner.append(m["xform"])
 			_parts.append(ColorSets.part_for(m["name"], _copies.parts))
+		_swims = _places.size() == 1 and not _upright and meshes.any(func(m: Dictionary) -> bool:
+			return PropBody.beat_of(String(m["name"])) == 2)
 		for c in _drawn.get_children():
 			if c is MultiMeshInstance3D and k < meshes.size():
 				var mat := (c as MultiMeshInstance3D).material_override as ShaderMaterial
 				var how := PropBody.beat_of(String(meshes[k]["name"]))
+				if mat != null:
+					mat.set_shader_parameter("show_state", _state.texture)
+				if _light != null:
+					(c as MultiMeshInstance3D).layers = PropBody.LIT_LAYER
+					(c as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if not ColorSets.part_for(String(meshes[k]["name"]), PropBody.LURES).is_empty():
+					_lure = (meshes[k]["xform"] as Transform3D) * (meshes[k]["mesh"] as Mesh).get_aabb().get_center()
+				if mat != null and _swims:
+					_mats.append(mat)
+					mat.set_shader_parameter("beat_inner", Projection(meshes[k]["xform"] as Transform3D))
+					mat.set_shader_parameter("swims_from", Vector2(box.end.z, box.get_center().x))
 				if mat != null and how > 0:
 					mat.set_shader_parameter("beat_part", how)
 					mat.set_shader_parameter("beats", beats)
 					mat.set_shader_parameter("beat_inner", Projection(meshes[k]["xform"] as Transform3D))
 					mat.set_shader_parameter("beat_hinge", box.get_center())
 				k += 1
+		if _light != null and not _lure.is_finite():
+			_lure = box.position + box.size * Vector3(0.5, 1.15, 0.95)
+		elif _swims:
+			_stalked(meshes, box)
+
+	# Its stalk, from the corner of it farthest behind and below its lure, and the parts that swing with it.
+	func _stalked(meshes: Array[Dictionary], box: AABB) -> void:
+		var stalk := AABB()
+		for m in meshes:
+			if not ColorSets.part_for(String(m["name"]), PropBody.STALKS).is_empty():
+				var fills := (m["xform"] as Transform3D) * (m["mesh"] as Mesh).get_aabb()
+				stalk = fills if stalk.size == Vector3.ZERO else stalk.merge(fills)
+		if stalk.size == Vector3.ZERO:
+			return
+		_root = Vector3(stalk.get_center().x, stalk.position.y, stalk.position.z if _lure.z > box.get_center().z else stalk.end.z)
+		for i in meshes.size():
+			var named := String(meshes[i]["name"])
+			if ColorSets.part_for(named, PropBody.STALKS).is_empty() and ColorSets.part_for(named, PropBody.LURES).is_empty():
+				continue
+			if i < _mats.size():
+				_mats[i].set_shader_parameter("dangles_from", Vector4(_root.x, _root.y, _root.z, 1.0))
+				_mats[i].set_shader_parameter("dangles_to", _lure)
 
 	## Where the agent is this frame: [param spine] (head first) [param size] (m) long at show time [param t].
 	func follow(spine: PackedVector4Array, size: float, t: float) -> void:
@@ -285,6 +434,10 @@ class Follower:
 		var sway := float(values.get("sway", 0.0)) * PropBody.SWAY
 		var restless := float(values.get("restless", 0.0))
 		var rate := PropBody.SWAY_RATE * sqrt(PropBody.SWAY_LONG / maxf(one, 1e-4))
+		# (one made small with its world is no quicker for it: it sways as its tail beats)
+		if float(values.get("beats", 0.0)) > 0.0:
+			rate = minf(rate, float(values["beats"]))
+		_state.tick(t)
 		for i in n:
 			var s := _places[i]
 			var ph := _phase[i]
@@ -299,7 +452,7 @@ class Follower:
 				var dart := Vector3(sin(t * 0.9 + ph), sin(t * 1.3 + ph * 1.7), sin(t * 0.7 + ph * 2.3)) * restless * 0.5
 				where += side * (s.x * PropBody.HALF.x + dart.x * PropBody.HALF.x) * size \
 					+ up * (s.y * PropBody.HALF.y + dart.y * PropBody.HALF.y) * size + goes * dart.z * one
-			var yaw := sin(t * TAU * rate + ph) * sway
+			var yaw := sin(t * TAU * rate + ph) * sway if not _swims else 0.0
 			if _upright:
 				var flat := Vector3(goes.x, 0.0, goes.z)
 				if flat.length() > 0.15:
@@ -307,10 +460,12 @@ class Follower:
 				_copies.xforms[i] = PropBody.held(where, _across, 0.0, yaw, by, box)
 			else:
 				_copies.xforms[i] = PropBody.held(where, goes, float(on[2]), yaw, by, box)
+		var lure := _swum(box, by, one, float(spine[POINT_MID].w), t) if _swims else _lure
+		_shine(box, by, one, lure)
 		# (one at the lens shrinks away into its own middle rather than be sliced by the near plane)
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		if cam != null:
-			var clear := maxf(one * PropBody.LENS_CLEAR, cam.near * 4.0)
+			var clear := maxf(one * PropBody.LENS_CLEAR, cam.near * 4.0) if not _led else one * PropBody.LED_CLEAR
 			var eye := global_transform.affine_inverse() * cam.global_position
 			for i in n:
 				var xf := _copies.xforms[i]
@@ -324,3 +479,70 @@ class Follower:
 			if c is MultiMeshInstance3D and k < _inner.size():
 				(c as MultiMeshInstance3D).multimesh.buffer = InstancedProps.buffer(_copies, _inner[k], _parts[k])
 				k += 1
+
+	const POINT_MID := Flights.POINTS / 2
+
+	# Its body told how it swims this moment, [param one] (m) long and drawn [param by] its prop's size, banked [param bank]:
+	# where its lure is then, in its prop.
+	func _swum(box: AABB, by: float, one: float, bank: float, t: float) -> Vector3:
+		var beats := float(values.get("beats", 0.0))
+		var deep := float(values.get("sway", 0.0)) / PropBody.DEEP_AT
+		var g := LedWay.Gait.new()
+		g.beaten = t
+		g.works = 0.6
+		g.bend = -bank
+		if _way != null:
+			g = _way.gait(_into)
+			if _root.is_finite() and _hung == null:
+				_hung = _way.hung(one, beats, deep)
+		var phase := g.beaten * beats * TAU
+		var told := Vector4(phase, deep * PropBody.works_at(g.works), g.bend, box.size.z)
+		var lure := _lure
+		var lag := Vector3.ZERO
+		if _hung != null:
+			lag = _copies.xforms[0].basis.orthonormalized().inverse() * _hung.at(_into) / by
+			lure = PropBody.dangled(_lure, _root, _lure, lag)
+		for mat in _mats:
+			mat.set_shader_parameter("swims", told)
+			mat.set_shader_parameter("dangles_by", lag)
+		var u := clampf((box.end.z - lure.z) / box.size.z, 0.0, 1.0)
+		lure.x += (PropBody.sways(u, phase) * told.y + PropBody.bent(u, g.bend)) * box.size.z
+		return lure
+
+	func _sparks() -> void:
+		_spark_mat = ShaderMaterial.new()
+		_spark_mat.shader = PropBody.SPARK
+		_spark_mat.set_shader_parameter("color", Color.html(String(values["light"])))
+		var card := QuadMesh.new()
+		card.size = Vector2(2.0, 2.0)
+		_spark = MeshInstance3D.new()
+		_spark.name = "Spark"
+		_spark.mesh = card
+		_spark.material_override = _spark_mat
+		_spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_spark.extra_cull_margin = 100.0
+		_spark.visible = false
+		add_child(_spark)
+
+	# Its light where its lure is ([param lure], in its prop), [param one] (m) long and drawn [param by] its prop's size.
+	func _shine(box: AABB, by: float, one: float, lure: Vector3) -> void:
+		if _light == null or _copies.xforms.is_empty():
+			return
+		var on := _copies.xforms[0] * lure if _copies.xforms.size() == 1 else _copies.xforms[0].origin
+		var bright := float(values["bright"])
+		var fall := PropBody.falls(one, _reach)
+		_light.visible = _reach > 0.0
+		_light.position = on
+		_light.omni_range = maxf(_reach, 1e-4)
+		_light.omni_attenuation = fall
+		_light.light_energy = bright * pow(maxf(_reach / 3.0, 1e-5), fall)
+		# (its spark grows with how far it lights, and carries as far as it is seen)
+		_spark.visible = _light.visible and _led
+		_spark.position = on
+		_spark_mat.set_shader_parameter("own", one * PropBody.SPARK_WIDE)
+		_spark_mat.set_shader_parameter("strength", clampf(sqrt(_reach / maxf(one * PropBody.SPARK_AT, 1e-6)), 0.0, 1.6))
+		_own_light.visible = _light.visible
+		_own_light.position = on + _copies.xforms[0].basis.orthonormalized() * Vector3(0.0, 0.5, 0.55) * box.size.y * by
+		_own_light.omni_range = one * 4.0
+		_own_light.omni_attenuation = 1.0
+		_own_light.light_energy = maxf(bright, 1.0) * one * 0.7

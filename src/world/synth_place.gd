@@ -76,6 +76,8 @@ var _making := ""                 # the layer whose bands and bubbles are being 
 var _layers := {}                 # each part's layers heard, by part: the keys of their states (the first is the part's own name)
 var _order: Array = []            # every layer heard, in the order the set hears its parts
 var _earshot: Earshot = null      # what lives there heard from the camera; null: as the field says
+## Whether it is handed over as its voices sound, for another to level and to put in a space: no dial, no space, no ceiling.
+var bare := false
 var _crng := 1                    # the creatures' own dice: a creature added changes nothing else in a place
 
 
@@ -83,7 +85,7 @@ var _crng := 1                    # the creatures' own dice: a creature added ch
 ## [param sample_rate], its first sample at show time [param t0], drawn from [param seed] ([method Soundscape._init]).
 func _init(sound: Dictionary, wind: Dictionary, seed: int, sample_rate: int, t0 := 0.0, ride := {},
 		earshot: Earshot = null) -> void:
-	_earshot = earshot
+	_earshot = earshot.own() if earshot != null else null
 	_sr = float(maxi(8000, sample_rate))
 	_t0 = t0
 	_sound = sound
@@ -222,7 +224,7 @@ func _recipe(part: String, x: Variant) -> Dictionary:
 		return r
 	var of := String(r.get("of", ""))
 	var src: Dictionary = (x if x is Dictionary else {}) if of == "" else _plan(of)
-	var pick := String(src.get(String(r["by"]), ""))
+	var pick := String(src.get(String(r["by"]), r.get("plain", "")))
 	var rows: Dictionary = r["each"]
 	if not rows.has(pick):
 		push_error("SynthPlace: the recipe '%s' has no row '%s' (%s)" % [part, pick, ", ".join(PackedStringArray(rows.keys()))])
@@ -361,11 +363,15 @@ func _block() -> void:
 	kit.run_bands()
 	kit.run_eddies()
 	kit.run_bubbles()
-	kit.run_space(_wet)
+	if not bare:
+		kit.run_space(_wet)
 	# a drone is heard dry, after the space: a room's tail would smear one ear's tone into the other and lose its beat
 	for key: Variant in _order:
 		if String((_state[key]["r"] as Dictionary)["play"]) == "drone":
 			_drone(_state[key], _state[key]["r"], t, String(key))
+	if bare:
+		_n += Soundscape.CR
+		return
 	# the dial: level eased across the block, then the brightness of distance
 	# the dial's level, and the fade in at the start (a smoothstep, eased across the block)
 	var fn := Soundscape.FADE * _sr
@@ -1262,6 +1268,13 @@ func _drips(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		if t + dt <= float(spot["next"]):
 			continue
 		spot["next"] = t + float(spot["every"]) * _range(0.82, 1.2)
+		if r.has("run"):
+			# (several close together, then none for a while)
+			var more := int(spot.get("more", 0))
+			more = more - 1 if more > 0 else roundi(_drawn(r["run"]))
+			spot["more"] = more
+			if more > 0:
+				spot["next"] = t + _drawn(r["gap"])
 		var g := near * float(spot["loud"]) * _hard(0.4)
 		var hz := float(spot["hz"]) * _range(0.94, 1.07)
 		var ears: Vector2 = spot["ears"]
@@ -1331,6 +1344,11 @@ func _make_works(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
 ## with it. One that lets go steam goes on breathing a moment after.
 func _works(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var near := float(r["level"]) * lerpf(float(r["near"][0]), float(r["near"][1]), float(st["far"]))
+	if r.has("rounds"):
+		# (played so long, swelling and dying away, then rested)
+		var on := float(r["rounds"][0])
+		var at := fposmod(t, on + float(r["rounds"][1]))
+		near *= smoothstep(0.0, on * 0.35, at) * (1.0 - smoothstep(on * 0.75, on, at))
 	for v: Dictionary in st["voices"]:
 		var kind: Dictionary = v["kind"]
 		var ears: Vector2 = v["ears"]

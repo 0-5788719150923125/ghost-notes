@@ -14,16 +14,31 @@ extends "res://tests/unit_ok_case.gd"
 ## - one that comes once comes once: risen from below to its height at its moment, lingering and sunk away, never in the
 ##   routines' schedule; an agent up meanwhile is still seen (control: with no moment set, it is planned as any is).
 
+## - one with a tail swims with its whole body: the wave is least behind its head and most at its tail and runs backward (control:
+##   run the other way it does not), and what hangs from a stalk swings by its end, never stretched, its root still.
+
 
 func _init() -> void:
 	_kind()
+	_swims()
+	_dangles()
 	_lengths()
 	_places()
 	_held()
 	_along()
 	_beats()
 	_once()
+	_shines()
 	quit(0 if _fails == 0 else 1)
+
+
+# A light that reaches far falls off the more slowly, so what is beside it is not burned out (control: a near one falls by the
+# distance).
+func _shines() -> void:
+	var near := PropBody.falls(0.004, 0.02)
+	var far := PropBody.falls(0.004, 3.0)
+	_ok(is_equal_approx(near, 1.0), "control: a near light falls off by the distance (%f)" % near)
+	_ok(far < 0.5 and far >= 0.2 and PropBody.falls(0.004, 0.5) > far, "the farther it goes the more slowly it falls (%f)" % far)
 
 
 func _of(more := {}) -> Dictionary:
@@ -147,3 +162,35 @@ func _once() -> void:
 	var both := SmallAgentsPart.flights_of(7, plain, box, 200.0, AABB(), null, null, 200.0)
 	_ok(both.filter(func(a: Flights.Appearance) -> bool: return a.flights.has(1)).size() > 1,
 		"control: with no moment set, it is planned as any is")
+
+
+func _swims() -> void:
+	var most := func(u: float) -> float:
+		var out := 0.0
+		for i in 40:
+			out = maxf(out, absf(PropBody.sways(u, i * TAU / 40.0)))
+		return out
+	_ok(most.call(1.0) > 4.0 * most.call(0.3) and most.call(0.3) < most.call(0.0),
+		"its tail goes the most, behind its head the least")
+	_ok(absf(PropBody.sways(0.7, 1.0) / most.call(0.7) - PropBody.sways(0.8, 1.0 + PropBody.WAVES * TAU * 0.1) / most.call(0.8))
+		< 0.02,
+		"the wave runs from its head to its tail")
+	_ok(absf(PropBody.sways(0.7, 1.0) / most.call(0.7) - PropBody.sways(0.8, 1.0 - PropBody.WAVES * TAU * 0.1) / most.call(0.8))
+		> 0.2,
+		"CONTROL: not the other way")
+	_ok(PropBody.works_at(0.0) > 0.0 and PropBody.works_at(0.0) < 0.5 * PropBody.works_at(1.0),
+		"gliding, it still sways a little")
+	_ok(PropBody.bent(1.0, 0.4) > 0.0 and PropBody.bent(1.0, -0.4) < 0.0 and PropBody.bent(PropBody.BENDS_ABOUT, 0.4) == 0.0,
+		"it bends toward the way it turns")
+
+
+func _dangles() -> void:
+	var root := Vector3(0.0, 1.0, 0.0)
+	var tip := Vector3(0.0, 1.5, 2.0)
+	var lag := Vector3(0.6, 0.0, -0.3)
+	var at := PropBody.dangled(tip, root, tip, lag)
+	_ok(PropBody.dangled(root, root, tip, lag).distance_to(root) < 1e-6, "its root stays where it grows")
+	_ok(absf(at.distance_to(root) - tip.distance_to(root)) < 1e-5 and (at - tip).dot(lag) > 0.1,
+		"its end is left behind, the stalk no longer (%s)" % at)
+	_ok(PropBody.dangled(tip, root, tip, Vector3.ZERO).distance_to(tip) < 1e-6,
+		"CONTROL: with nothing behind it hangs as designed")

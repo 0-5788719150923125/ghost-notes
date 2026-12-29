@@ -407,7 +407,7 @@ static func _world(said: Dictionary, adds: Array, makes: Dictionary, role: Strin
 static func _member(_v: Dictionary, w: World, vk: String) -> Dictionary:
 	var of: Dictionary = w.members[vk]["play"]
 	var v: Dictionary = w.members[vk]["variant"]
-	var thing: Dictionary = (of["thing"] as Dictionary).duplicate(true)
+	var thing := Distribution.left_out((of["thing"] as Dictionary).duplicate(true), v.get("without", PackedStringArray()))
 	if v.has("massing"):
 		var whole: Dictionary = Props.sanitize({"things": [thing], "materials": of["materials"]}, ["#ffffff"])
 		if (whole["things"] as Array).is_empty():
@@ -417,7 +417,8 @@ static func _member(_v: Dictionary, w: World, vk: String) -> Dictionary:
 		thing = Massing.of(thing, of["materials"], (as_made["size"] as AABB).size * 100.0, v["massing"], float(v["f"]),
 			hash([w.seed, vk, "massing"]))
 	thing["warps"] = ((thing.get("warps", []) as Array) if thing.get("warps") is Array else []) + (v["warps"] as Array)
-	var safe := Props.sanitize({"things": [thing], "materials": InstancedProps.drawable(of["materials"])}, ["#ffffff"])
+	var safe := Props.sanitize({"things": [thing], "materials": InstancedProps.drawable(of["materials"], v.has("clear"))},
+		["#ffffff"])
 	if (safe["things"] as Array).is_empty():
 		return {}
 	var b := Props.build((safe["things"] as Array)[0], safe["materials"], hash([w.seed, vk]), false, true)
@@ -598,6 +599,8 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 				mat.set_shader_parameter("copy_wakes", wakes)
 		Routines.grow(CityLights.mats_of(node), row, copies)
 		Routines.once(CityLights.mats_of(node), row, m["size"] if m.get("size") is AABB else AABB())
+		Routines.surge(CityLights.mats_of(node), row, (m["size"] as AABB).size.y if m.get("size") is AABB else 1.0)
+		Insides.tell(CityLights.mats_of(node), row)
 		nodes.append(node)
 	if p.lines != null and p.lines.count() > 0:
 		nodes.append(HungLines.node_of(p, ribbon))
@@ -689,7 +692,7 @@ static func _seen(v: Dictionary, w: World) -> Dictionary:
 	var out := {"counts": counts, "stands": DistributedPart.stands_of(placed), "problems": problems, "box": box, "framed": framed,
 		"lanes": streets, "streets": streets,
 		"lifts": DistributedPart.lifts_of(w.file, placed, land),
-		"glow": DistributedPart.glow_of(placed, framed) if ribbon == null else {},
+		"glow": DistributedPart.glow_of(DistributedPart.awake(placed, w.rows), framed) if ribbon == null else {},
 		"skyline": Skyline.of(lows, highs, framed, framed.position.y) if ribbon == null else Skyline.along(ribbon, framed.size.y)}
 	if ribbon == null and land == null:
 		out["slab"] = SlabGround.of(placed)
@@ -775,6 +778,7 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 			out["reach"] = land.rect.size.x * 0.005
 	var state := ShowState.of(w.sky, w.seed, float((land.spec["water"] as Dictionary)["level"]) * 0.01 if land != null
 		and land.spec.has("water") else 0.0)
+	state.deepen(DataPath.at(w.file, ["seen", "dark"]))
 	var climes := Climes.stood((w.file as Dictionary).get("world") if w.file is Dictionary else null, ribbon)
 	out["climes"] = climes
 	state.stands = FarShade.picture(got.get(w.at + "shade", {}))

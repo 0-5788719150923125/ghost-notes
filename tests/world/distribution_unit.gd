@@ -56,6 +56,7 @@ func _init() -> void:
 	_city()
 	_said()
 	_variants()
+	_left_out()
 	_same()
 	_clear()
 	_off_the_track()
@@ -205,6 +206,24 @@ func _variants() -> void:
 		"each variant draws its warps, stratified (%s)" % str(tapers))
 
 
+# Parts left out by name are gone with what is in them, wherever they are (CONTROL: none named, the thing is whole).
+func _left_out() -> void:
+	var hall := {"parts": [{"name": "wall"}, {"name": "crowd", "parts": [{"name": "body"}]}, {"name": "bay", "parts": [
+		{"name": "crowd"}, {"name": "pane"}]}]}
+	_ok(str(Distribution.left_out(hall.duplicate(true), PackedStringArray())) == str(hall), "CONTROL: nothing named, it is whole")
+	var out := Distribution.left_out(hall.duplicate(true), PackedStringArray(["crowd"]))
+	_ok(str(out) == str({"parts": [{"name": "wall"}, {"name": "bay", "parts": [{"name": "pane"}]}]}),
+		"a hall without its crowd (%s)" % out)
+	var member := {"thing": "hall", "without": ["crowd"], "clear": true}
+	var v := Distribution.variants_of([{"key": "row", "layout": {"use": "one"}, "members": [member]}])
+	var one: Dictionary = v[Distribution.variant_key("hall", 0, "row")]
+	_ok(one["without"] == PackedStringArray(["crowd"]) and one["clear"] == true, "its row says so of every variant")
+	var glass := {"pane": {"kind": "glass", "color": "#ffffff"}}
+	_ok(InstancedProps.drawable(glass, true)["pane"]["kind"] == "glass" and InstancedProps.drawable(glass)["pane"]["kind"]
+		!= "glass",
+		"glass is seen through where its row says so (CONTROL: elsewhere it is solid)")
+
+
 func _same() -> void:
 	var a := _worked(CITY, 11)
 	var b := _worked(CITY, 11)
@@ -318,6 +337,10 @@ func _off_the_track() -> void:
 		% [int(on_it.call(built[1])), built[1].count()])
 	_ok(grows[1].count() - built[1].count() <= int(on_it.call(grows[1])) + 4, "...and only those on it are left out (%d)"
 		% (grows[1].count() - built[1].count()))
+	var heaps: Array = rows.duplicate(true)
+	(heaps[1] as Dictionary)["wild"] = true
+	_ok(Distribution.work(heaps, boxes, 7, null, 0, [], {}, courses)[1].count() == grows[1].count(),
+		"what its row says is `wild` stands where it comes to, whatever it is made of")
 	_ok(built[0].count() == grows[0].count() and built[0].count() > 5, "what is laid along the railway stays on it")
 	var mills := {"key": "mills", "layout": {"use": "scatter"}}
 	_ok(Distribution.reads_of(mills, PackedStringArray(["city", "wood"]), [{"key": "city", "layout": {"use": "grown"}},

@@ -11,12 +11,14 @@ func _init() -> void:
 	_ok(PaperTex.line("50% & *so*") == "50\\% \\& \\emph{so}", "TeX's own marks as themselves: %s" % PaperTex.line("50% & *so*"))
 	_ok(PaperTex.line("https://a.b/c").contains("/\\allowbreak{}") and not PaperTex.line("either/or").contains("allowbreak"),
 		"an address may break (control: a word may not)")
-	_ok(PaperTex.line("[a](https://b.c/d%20e)") == "\\href{https://b.c/d\\%20e}{a}", "a link: %s" % PaperTex.line("[a](https://b.c/d%20e)"))
+	_ok(PaperTex.line("[a](https://b.c/d%20e)") == "\\href{https://b.c/d\\%20e}{a}", "a link: %s"
+		% PaperTex.line("[a](https://b.c/d%20e)"))
 	var p := Paper.new()
 	p.title = "Salt"
 	p.words = "One.\n\n## References\n\nReed.\n"
 	var src := PaperTex.source(p)
-	_ok(src.contains("paperwidth=8.5in") and src.contains("\\def\\@oddhead{}\\def\\@oddfoot{\\numbered}") and src.contains("\\clearpage"),
+	_ok(src.contains("paperwidth=8.5in") and src.contains("\\def\\@oddhead{}\\def\\@oddfoot{\\numbered}")
+		and src.contains("\\clearpage"),
 		"an essay's page, its number at the foot and its references on a page of their own")
 	p.block = {"style": "story"}
 	src = PaperTex.source(p)

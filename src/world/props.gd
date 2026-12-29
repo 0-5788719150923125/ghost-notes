@@ -379,6 +379,8 @@ const TEXTURES := {
 		"about": "round timbers laid one on another, the chinks between in `color2`; `texture_size` a log's thickness - a cabin, a stockade on its side"},
 	"boards": {"code": 23, "size": 7.0, "deep": 0.05,
 		"about": "upright boards side by side, the gaps between in `color2`; `texture_size` a board's width - a barn, a palisade, a gate, a shed"},
+	"coins": {"code": 24, "size": 2.4, "deep": 0.12,
+		"about": "loose coins lying over one another at every tilt, each with a raised rim and its own tone, dark (`color2`) between them; `texture_size` a coin's width - a heap of treasure, a full chest, a pot of money"},
 }
 ## A texture of its own's shader code ([Ornaments] `texture`): written by an agent, or kept in the library by name; the size its
 ## features are drawn at (centimeters a unit of its `p`) and how deep its relief is, as a texture's `size` and `deep` are.
@@ -726,7 +728,7 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			out["rounds"] = _rounds(p.get("profile"), 2)
 			out["smooth"] = _flag(p.get("smooth"))
 			var sides := int(_num(p.get("sides"), 0.0, 0.0, 72.0))
-			if sides >= 3 and String(DataPath.at(mats, [String(p.get("material", "")), "kind"], "")) in SOFT:
+			if sides >= 3 and String(DataPath.at(mats, [names[0], "kind"], "")) in SOFT:
 				sides = maxi(sides, FLAT_SIDES + 1)
 			out["sides"] = sides if sides >= 3 else 0
 			out["lobes"] = int(_num(p.get("lobes"), 0.0, 0.0, 32.0))

@@ -12,7 +12,10 @@ class_name Earshot
 ##
 ## The ground is taken level under each way: 0 of its heights, which are over the land where the way says so.
 ##
-## Pure; may be asked on a worker, by one asker at a time. Test: tests/world/earshot_unit.gd.
+## A way a creature leads ([LedWay]) is heard from its camera, as it is seen. What stands at a place of its own is heard by
+## [HeardSpots], from these same ways.
+##
+## Pure; may be asked on a worker, by one asker at a time: another asks a copy ([method own]). Test: tests/world/earshot_unit.gd.
 
 ## How far each sort is heard: at its own loudness within the first (m), gone by the second; and how high it sits, from and to.
 const CARRIES := {
@@ -42,11 +45,16 @@ class Way:
 	var line := PackedVector3Array()
 	var from := 0.0
 	var lasts := 1.0
+	var glide := 0.0
 	var over := CUT
+	## The creature's way it goes with, once asked for ([method led_of]).
+	var led: LedWay.Led = null
 
 var ways: Array[Way] = []
 ## What it was made from, for a bed to know it by.
 var key := ""
+## How long the show is (s).
+var length := 0.0
 var _seed := 0
 
 
@@ -65,6 +73,7 @@ static func of(file: Variant, seed: int, length: float) -> Earshot:
 		return null
 	var out := Earshot.new()
 	out._seed = seed
+	out.length = length
 	out.key = JSON.stringify([said, length]).sha256_text().left(12)
 	var starts := Cameras.turn_starts(list, length, seed)
 	for i in starts.size():
@@ -73,20 +82,60 @@ static func of(file: Variant, seed: int, length: float) -> Earshot:
 		w.line = w.entry["line"]
 		w.from = float((starts[i] as Array)[0])
 		var glide := float(w.entry["glide"])
+		w.glide = glide
 		w.over = maxf(glide, CUT)
 		w.lasts = maxf((float((starts[i + 1] as Array)[0]) + glide if i + 1 < starts.size() else length) - w.from, 0.1)
 		out.ways.append(w)
 	return out
 
 
-## What is heard at show time [param t] of body [param body] of the sounds [param of] (their name), of sort [param sort]
-## ([constant CARRIES]).
-func heard(t: float, sort: String, of: String, body: int) -> Heard:
-	var out := Heard.new()
+## It again, for another to ask at the same time.
+func own() -> Earshot:
+	var out := Earshot.new()
+	out._seed = _seed
+	out.length = length
+	out.key = key
+	for w in ways:
+		var one := Way.new()
+		for k: String in ["entry", "line", "from", "lasts", "glide", "over"]:
+			one.set(k, w.get(k))
+		out.ways.append(one)
+	return out
+
+
+## Which way is seen at show time [param t]: the last begun.
+func way_at(t: float) -> int:
 	var at := 0
 	for i in ways.size():
 		if ways[i].from <= t:
 			at = i
+	return at
+
+
+## The creature that leads [param way], "" for none.
+static func led_by(way: Way) -> String:
+	return String((way.entry["led"] as Dictionary)["by"]) if way.entry.has("led") else ""
+
+
+## The creature's way [param way] goes with, null where none leads it.
+func led_of(way: Way) -> LedWay.Led:
+	if way.led == null and way.entry.has("led"):
+		way.led = LedWay.of(way.entry["led"], way.line, way.lasts, float(way.entry["lens"]), float(way.entry["miniature"]),
+			int(way.entry["salt"]))
+	return way.led
+
+
+## The camera's shot along [param way] at show time [param t].
+func shot_of(way: Way, t: float) -> EyeShot:
+	var led := led_of(way)
+	return led.shot(t - way.from) if led != null else Passes.shot((t - way.from) / way.lasts, way.entry)
+
+
+## What is heard at show time [param t] of body [param body] of the sounds [param of] (their name), of sort [param sort]
+## ([constant CARRIES]).
+func heard(t: float, sort: String, of: String, body: int) -> Heard:
+	var out := Heard.new()
+	var at := way_at(t)
 	var u := 1.0
 	if at > 0:
 		u = clampf((t - ways[at].from) / ways[at - 1].over, 0.0, 1.0)
@@ -101,7 +150,7 @@ func _add(out: Heard, at: int, t: float, sort: String, of: String, body: int, sh
 	var w := ways[at]
 	var c: Dictionary = CARRIES[sort]
 	var x := Passes.eased((t - w.from) / w.lasts, float(w.entry.get("sets_off", 0.0)))
-	var shot := Passes.shot((t - w.from) / w.lasts, w.entry)
+	var shot := shot_of(w, t)
 	var to := spot(at, x, sort, of, body) - shot.eye
 	var off := to.length() / METER
 	var full := float(c["full"])

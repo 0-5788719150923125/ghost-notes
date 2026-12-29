@@ -8,7 +8,10 @@ class_name Knocked
 ## [constant SNAP]; a run of such samples is one snap), skipping what is hidden under a fade or black. [method over] lays them on
 ## a shot at a moment: until the snap the shot is its own, through it the aim is held and let go along the spring, after it the
 ## spring's lag is all that is left. Each snap two Vector4s: (from, to, its turn about the vertical, its pitch) and (the aim's
-## turn and pitch as it began, 0, 0); radians.
+## turn and pitch as it began, when its shot is cut from, 0); radians.
+##
+## A CUT IS NO SNAP: the camera did not turn, another shot began. [method found] is told the cuts and looks between them, and what
+## is still felt of a snap ends with its shot.
 ##
 ## Pure: a render, a scrub and the live show see one shot at one moment. Test: tests/motion/knocked_unit.gd.
 
@@ -24,12 +27,28 @@ const FELT := 3.0
 ## How far the aim dips at the knock (radians, at the most) and how soon after the knock that most is (s).
 const DIP := 0.07
 const DIP_AT := 0.1
+## How far from a cut the shots on either side of it are looked at (s).
+const AT_CUT := 1e-3
 
 
 ## The snaps in [param shots] (time -> [EyeShot], or null where none shows or it is hidden) from [param t0] to [param t1]: looked
-## through [constant COARSE] apart, and closely only round a step that turns quicker than a snap.
-static func found(shots: Callable, t0: float, t1: float) -> PackedVector4Array:
+## through [constant COARSE] apart, and closely only round a step that turns quicker than a snap; each shot between two of
+## [param cuts] (when another begins at once, in order) by itself.
+static func found(shots: Callable, t0: float, t1: float, cuts := PackedFloat32Array()) -> PackedVector4Array:
 	var out := PackedVector4Array()
+	var from := t0
+	for c in cuts:
+		if c > from and c < t1:
+			out.append_array(_in_shot(shots, from, c - AT_CUT))
+			from = c + AT_CUT
+	out.append_array(_in_shot(shots, from, t1))
+	return out
+
+
+static func _in_shot(shots: Callable, t0: float, t1: float) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	if t1 <= t0:
+		return out
 	var was: EyeShot = shots.call(t0)
 	var t := t0
 	var looked := t0
@@ -38,14 +57,14 @@ static func found(shots: Callable, t0: float, t1: float) -> PackedVector4Array:
 		if was != null and now != null and _turn(was, now) / COARSE > SNAP and t + COARSE > looked:
 			var from := maxf(t - COARSE, looked)
 			looked = minf(t + 2.0 * COARSE, t1)
-			out.append_array(_closely(shots, from, looked))
+			out.append_array(_closely(shots, from, looked, t1))
 		was = now
 		t += COARSE
 	return out
 
 
-# The snaps in `shots` from `t0` to `t1`, looked through STEP apart.
-static func _closely(shots: Callable, t0: float, t1: float) -> PackedVector4Array:
+# The snaps in `shots` from `t0` to `t1`, looked through STEP apart, in a shot that lasts until `ends`.
+static func _closely(shots: Callable, t0: float, t1: float, ends: float) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	var t := t0
 	var was: EyeShot = shots.call(t)
@@ -53,7 +72,7 @@ static func _closely(shots: Callable, t0: float, t1: float) -> PackedVector4Arra
 	var turned := Vector2.ZERO
 	var began := Vector2.ZERO
 	while t < t1:
-		var next := t + STEP
+		var next := minf(t + STEP, t1)
 		var now: EyeShot = shots.call(next)
 		var step := Vector2.ZERO
 		var snapped := false
@@ -68,12 +87,12 @@ static func _closely(shots: Callable, t0: float, t1: float) -> PackedVector4Arra
 				began = _aim(was)
 			turned += step
 		elif from >= 0.0:
-			out.append_array([Vector4(from, t, turned.x, turned.y), Vector4(began.x, began.y, 0.0, 0.0)])
+			out.append_array([Vector4(from, t, turned.x, turned.y), Vector4(began.x, began.y, ends, 0.0)])
 			from = -1.0
 		was = now
 		t = next
 	if from >= 0.0:
-		out.append_array([Vector4(from, t, turned.x, turned.y), Vector4(began.x, began.y, 0.0, 0.0)])
+		out.append_array([Vector4(from, t, turned.x, turned.y), Vector4(began.x, began.y, ends, 0.0)])
 	return out
 
 
@@ -84,7 +103,7 @@ static func over(s: EyeShot, t: float, snaps: PackedVector4Array, hard := 1.0) -
 	var own := _aim(s)
 	for i in range(0, snaps.size() - 1, 2):
 		var k := snaps[i]
-		if t < k.x or t > k.y + FELT:
+		if t < k.x or t > minf(k.y + FELT, snaps[i + 1].z):
 			continue
 		var turn := Vector2(k.z, k.w)
 		if t <= k.y:

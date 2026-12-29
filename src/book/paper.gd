@@ -2,8 +2,8 @@ extends RefCounted
 class_name Paper
 
 ## Paper - a note read as one document handed in ([NoteCopies]): an essay, a paper with its references, a report in chapters, a
-## story sent somewhere. The note's own words are the paper; a copy beside it read as a chapter follows them under a heading of its
-## own, and one read as an appendix is attached at the end. Read here once, as the blocks both of its forms are made from
+## story sent somewhere. The note's own words are the paper; a copy beside it read as a chapter follows them under a heading of
+## its own, and one read as an appendix is attached at the end. Read here once, as the blocks both of its forms are made from
 ## ([method blocks]: [PaperWord], [PaperTex]), so a Word file and its PDF say the same.
 ##
 ## HOW IT LOOKS IS A STYLE, a row of `data/papers/` ([constant SCHEMA]): what stands in the title block, how headings are set and
@@ -22,14 +22,16 @@ const PAGES := {"letter": {"label": "Letter", "size": Vector2(8.5, 11.0)}, "a4":
 	"6x9": {"label": "6 × 9 in", "size": Vector2(6.0, 9.0)}}
 ## The faces a paper is set in: what Word is asked for, the files its PDF is set from, and a line's height of its size.
 const FACES := {
-	"times": {"label": "Times", "word": "Times New Roman", "line": 1.15, "roman": "res://data/fonts/cards/LiberationSerif-Regular.ttf",
+	"times": {"label": "Times", "word": "Times New Roman", "line": 1.15,
+		"roman": "res://data/fonts/cards/LiberationSerif-Regular.ttf",
 		"italic": "res://data/fonts/cards/LiberationSerif-Italic.ttf", "bold": "res://data/fonts/cards/LiberationSerif-Bold.ttf",
 		"both": "res://data/fonts/cards/LiberationSerif-BoldItalic.ttf"},
 	"arial": {"label": "Arial", "word": "Arial", "line": 1.15, "roman": "res://data/fonts/cards/LiberationSans-Regular.ttf",
 		"bold": "res://data/fonts/cards/LiberationSans-Bold.ttf"},
 	"garamond": {"label": "Garamond", "word": "Garamond", "line": 1.2, "roman": "res://data/fonts/cards/EBGaramond-Variable.ttf",
 		"italic": "res://data/fonts/cards/EBGaramond-Italic-Variable.ttf"},
-	"typed": {"label": "Typewriter", "word": "Courier New", "line": 1.13, "roman": "res://data/fonts/cards/CourierPrime-Regular.ttf",
+	"typed": {"label": "Typewriter", "word": "Courier New", "line": 1.13,
+		"roman": "res://data/fonts/cards/CourierPrime-Regular.ttf",
 		"bold": "res://data/fonts/cards/CourierPrime-Bold.ttf"},
 }
 ## How a page is set: a style says what is not this, and a note what is not its style.
@@ -37,7 +39,8 @@ const LOOK := {
 	"page": {"label": "Page", "type": "choice", "default": "letter", "options": ["letter", "a4", "6x9"],
 		"labels": {"letter": "Letter", "a4": "A4", "6x9": "6 × 9 in"}, "blurb": "The size of a page."},
 	"face": {"label": "Type", "type": "choice", "default": "times", "options": ["times", "arial", "garamond", "typed"],
-		"labels": {"times": "Times", "arial": "Arial", "garamond": "Garamond", "typed": "Typewriter"}, "blurb": "What it is set in."},
+		"labels": {"times": "Times", "arial": "Arial", "garamond": "Garamond", "typed": "Typewriter"},
+			"blurb": "What it is set in."},
 	"size": {"label": "Size", "type": "number", "min": 8.0, "max": 16.0, "step": 0.5, "default": 12.0, "suffix": " pt",
 		"blurb": "How large its words are."},
 	"margin": {"label": "Margins", "type": "number", "min": 0.5, "max": 2.0, "step": 0.05, "default": 1.0, "suffix": " in",
@@ -57,11 +60,13 @@ const LOOK := {
 		"blurb": "Where a page's number stands."},
 	"title_page": {"label": "Title page", "type": "toggle", "default": false,
 		"blurb": "The title and what stands under it on a page of their own, else over the first words."},
-	"title_size": {"label": "Title's size", "type": "number", "min": 8.0, "max": 40.0, "step": 0.5, "default": 16.0, "suffix": " pt",
+	"title_size": {"label": "Title's size", "type": "number", "min": 8.0, "max": 40.0, "step": 0.5, "default": 16.0,
+		"suffix": " pt",
 		"blurb": "How large the title is over the first words; on a page of its own it is the words' size."},
 	"drop": {"label": "Over the title", "type": "number", "min": 0.0, "max": 360.0, "step": 6.0, "default": 0.0, "suffix": " pt",
 		"blurb": "The room over the title on a page of its own."},
-	"head_gap": {"label": "Over a heading", "type": "number", "min": 0.0, "max": 36.0, "step": 1.0, "default": 12.0, "suffix": " pt",
+	"head_gap": {"label": "Over a heading", "type": "number", "min": 0.0, "max": 36.0, "step": 1.0, "default": 12.0,
+		"suffix": " pt",
 		"blurb": "The room over a heading."},
 	"appendix_size": {"label": "Appendix's size", "type": "number", "min": 8.0, "max": 16.0, "step": 0.5, "default": 11.0,
 		"suffix": " pt", "blurb": "How large an appendix's words are."},
@@ -69,7 +74,8 @@ const LOOK := {
 ## What a title block may say: the note's own, and what is typed on the Paper card ([constant LINES]).
 const OWN_LINES := ["title", "subtitle", "author"]
 const LINES := {
-	"date": {"label": "Date", "tip": "When it is handed in, printed as it is typed here: a class and a day may stand on it together."},
+	"date": {"label": "Date",
+		"tip": "When it is handed in, printed as it is typed here: a class and a day may stand on it together."},
 	"course": {"label": "Course", "tip": "The course it is for, its number and its name."},
 	"instructor": {"label": "Instructor", "tip": "Who it is handed in to."},
 	"affiliation": {"label": "Affiliation", "tip": "The school or the department it is written at."},
@@ -79,10 +85,12 @@ const SCHEMA := {"type": "record", "fields": {
 	"blurb": {"type": "text", "required": true, "blurb": "What it is for and how it looks."},
 	"lines": {"type": "list", "of": {"type": "choice",
 		"options": ["title", "subtitle", "author", "date", "course", "instructor", "affiliation"]},
-		"default": ["title", "subtitle", "author", "date"], "blurb": "What stands in the title block, in order; one the note has nothing for is left out."},
+		"default": ["title", "subtitle", "author", "date"],
+			"blurb": "What stands in the title block, in order; one the note has nothing for is left out."},
 	"heads": {"type": "list", "of": {"type": "text"}, "default": ["left bold", "left bold", "left bold"],
 		"blurb": "How a heading of each rank is set: `left` or `center`, `bold`, `italic`."},
-	"headed": {"type": "list", "of": {"type": "text"}, "default": [], "blurb": "Paragraphs that are a heading where they say only this."},
+	"headed": {"type": "list", "of": {"type": "text"}, "default": [],
+		"blurb": "Paragraphs that are a heading where they say only this."},
 	"labeled": {"type": "text", "default": "", "blurb": "A pattern: what of a paragraph's beginning is in bold."},
 	"look": {"type": "record", "blurb": "Its page.", "fields": LOOK}}}
 ## A heading that begins the list of what the paper cites.
@@ -110,9 +118,9 @@ class Part:
 		words = says
 
 
-## A piece of the paper as it is printed: `what` one of `para`, `heading` (of [member rank], 1 the highest), `item` (its
-## [member mark] before it, [member rank] how deep), `quote` and `rule`; in the `body`, the `references` or an `appendix`; begun on
-## a page of its own where `fresh`. Its text keeps its italics, bold and links ([method Paper.spans]) and its line breaks.
+## A piece of the paper as it is printed: `what` one of `para`, `heading` (of [member rank], 1 the highest), `item` (its [member
+## mark] before it, [member rank] how deep), `quote` and `rule`; in the `body`, the `references` or an `appendix`; begun on a page
+## of its own where `fresh`. Its text keeps its italics, bold and links ([method Paper.spans]) and its line breaks.
 class Block:
 	extends RefCounted
 	var what := "para"
@@ -199,7 +207,8 @@ func title_lines() -> Array:
 ## How a heading of [param rank] is set: `[centered, bold, italic]`.
 func head(rank: int) -> Array:
 	var heads: Array = style()["heads"]
-	var says := String(heads[clampi(rank - 1, 0, heads.size() - 1)]).split(" ") if not heads.is_empty() else PackedStringArray(["bold"])
+	var says := String(heads[clampi(rank - 1, 0, heads.size() - 1)]).split(" ") if not heads.is_empty() \
+		else PackedStringArray(["bold"])
 	return [says.has("center"), says.has("bold"), says.has("italic")]
 
 
@@ -264,8 +273,8 @@ static func _sectioned(all: Array[Block]) -> void:
 		b.section = now
 
 
-## [param text] as blocks, in order, quotes turned: paragraphs, headings, list items, quotations and rules. A line that ends in two
-## spaces or a backslash keeps its break.
+## [param text] as blocks, in order, quotes turned: paragraphs, headings, list items, quotations and rules. A line that ends in
+## two spaces or a backslash keeps its break.
 static func parsed(text: String) -> Array[Block]:
 	var out: Array[Block] = []
 	var open: Block = null           # what the next line goes on with
@@ -393,7 +402,8 @@ static func citations(text: String) -> Array[RegExMatch]:
 
 ## What it is made from, for telling what was made from something else.
 func stamp() -> String:
-	var parts := PackedStringArray([style_key(), JSON.stringify(style()), JSON.stringify(title_lines()), title, author, subtitle, words])
+	var parts := PackedStringArray([style_key(), JSON.stringify(style()), JSON.stringify(title_lines()), title, author, subtitle,
+		words])
 	for f: String in LOOK:
 		parts.append(str(look(f)))
 	for p in chapters:

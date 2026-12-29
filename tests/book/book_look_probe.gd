@@ -1,8 +1,8 @@
 extends "res://tests/probe_case.gd"
 
-## book_look_probe - a book's note, or a paper's, as a person sees it: a copy of it opened on its panel in a folder of the probe's own, its card
-## and its chapter's editor photographed, and with `--make` every file of it made and left to look at. For looking; nothing is
-## held.
+## book_look_probe - a book's note, or a paper's, as a person sees it: a copy of it opened on its panel in a folder of the probe's
+## own, its card and its chapter's editor photographed, and with `--make` every file of it made and left to look at. For looking;
+## nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/book/book_look_probe.gd 60 --note=<file.md> --out=<folder> [--make]
 

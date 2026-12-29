@@ -22,7 +22,8 @@ class_name FaceWords
 ## the edge its own ink draws round it, unasked (a marker's broad line).
 const HANDS := {
 	"print": {"label": "Print", "blurb": "plain sans capitals and lowercase, as a label is printed", "font": ""},
-	"marker": {"label": "Marker", "blurb": "a felt pen's round hand, broad", "font": "res://data/fonts/hands/PatrickHand-Regular.ttf",
+	"marker": {"label": "Marker", "blurb": "a felt pen's round hand, broad",
+		"font": "res://data/fonts/hands/PatrickHand-Regular.ttf",
 		"stroke": 10.0},
 	"type": {"label": "Typewriter", "blurb": "a typewriter's bold slab letters, every one as wide as the next",
 		"font": "res://data/fonts/cards/CourierPrime-Bold.ttf"},

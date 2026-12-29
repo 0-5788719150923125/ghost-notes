@@ -44,7 +44,8 @@ static func tuned(sound: Dictionary, how: Variant) -> Dictionary:
 
 ## What an episode whose `distributions.json` is [param file] sounds by itself, beside the Environment card's elements ([param
 ## own] its own rows), so that nothing is heard that is listed nowhere: `{part, name, line, on, level}` for each part of its field
-## - but one an element stands in place of - and `{run, name, line, on, level}` for each routine that rings.
+## - but one an element stands in place of - and for each sound that stands somewhere in it ([HeardSpots]), and `{run, name, line,
+##   on, level}` for each routine that rings.
 static func listed(file: Variant, seed: int, own: Dictionary = {}) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var how := DataPath.record(own.get(TUNED))
@@ -58,6 +59,13 @@ static func listed(file: Variant, seed: int, own: Dictionary = {}) -> Array[Dict
 		out.append({"part": part, "name": part.capitalize(), "line": String(Soundscape.LAYERS[part]), "on": said.get("on", true)
 			!= false,
 			"level": said.get("level")})
+	var heard := DataPath.record((file as Dictionary).get("heard")) if file is Dictionary else {}
+	for spot: Variant in heard.get("places", []) if heard.get("places") is Array else []:
+		var name := String(DataPath.record(spot).get("name", ""))
+		var said := DataPath.record(how.get(HeardSpots.KEY + name))
+		out.append({"part": HeardSpots.KEY + name, "name": name.left(1).to_upper() + name.substr(1),
+			"line": HeardSpots.line_of(DataPath.record(spot)),
+			"on": said.get("on", true) != false, "level": said.get("level")})
 	var hands: Variant = own.get(Routines.TUNED)
 	for run in Routines.runs_of(file, hands if hands is Dictionary else {}):
 		if run.does == "ring":
@@ -160,9 +168,11 @@ static func heard_of(file: Variant, seed: int, notes := PackedStringArray()) -> 
 ##
 ## The bells its routines ring are part of it ([method Routines.bells_of]), as a hand has them in [param own], the episode's own
 ## rows ([EpisodeOwn]), and so is what a hand has put round the scene to be heard ([method with_placed]). In a show [param length]
-## seconds long (0: not known) its insects and its creatures are heard from where the camera is ([Earshot]).
+## seconds long (0: not known) its insects and its creatures are heard from where the camera is ([Earshot]),
+## and so is what stands somewhere in it ([HeardSpots]). The file as it is written: its lengths meters.
 static func place_of(file: Variant, seed: int, own: Dictionary = {}, length := 0.0) -> ReadingBed.Place:
-	return Soundscape.place_of({"sound": sounds_of(file, seed, own)}, seed, {}, length, Earshot.of(file, seed, length))
+	return Soundscape.place_of({"sound": sounds_of(file, seed, own)}, seed, {}, length, Earshot.of(file, seed, length),
+		HeardSpots.said_of(file, own.get(TUNED)))
 
 
 ## [param sound] with what is heard of the Environment card's [param elements] (an episode's own) laid in it: a layer after the

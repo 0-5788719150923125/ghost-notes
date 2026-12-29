@@ -2431,6 +2431,10 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `stays` (does `once`) | fraction |  | How long it stays up before it sinks, a share of the show. |
 | `depth` (does `once`) | number |  | How far below where it stands it starts and ends, times its own height. |
 | `drift` (does `once`) | number |  | How far it goes sideways from rising to gone, times its own height. |
+| `far` (does `surge`) | fraction |  | How far its top goes either way, times its own height: weed 0.3, a sea fan 0.12, hard coral hardly 0.02. |
+| `seconds` (does `surge`) | seconds |  | How long one swell takes to come and go. |
+| `long` (does `surge`) | centimeters |  | How far it is over the ground from one wave of it to the next (m). |
+| `roils` (does `surge`) | fraction |  | How much each swells and draws in as it passes, as if it breathed. |
 | `bells` (does `ring`) | whole |  | How many bells, each in a place of its own, ringing in its own time. |
 | `size` (does `ring`) | vec2 |  | How big each is, the least and the most: 0 a handbell, 0.5 a chapel's, 1 the great bell of a cathedral. |
 | `distance` (does `ring`) | vec2 |  | How far off, the least and the most: 0 overhead, 1 over the hills - quieter, and only its low hum left. |

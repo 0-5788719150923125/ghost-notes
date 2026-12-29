@@ -35,11 +35,11 @@ const MOST := 24
 ## The most of each that fly ([method flock]).
 const MANY_MOST := 8
 ## The largest an agent is drawn (its model's centimeters): one that flies, and one of the ground.
-const STAGE_MOST := {"flies": {"length": 150.0, "speed": 300.0, "height": 300.0},
+const STAGE_MOST := {"flies": {"length": 150.0, "speed": 300.0, "height": 300.0, "reach": 4000.0},
 	"ground": {"length": 40.0, "speed": 60.0, "shy": 1000.0,
 	"seen_to": 1000.0, "flies": 600.0}}
 ## What an agent keeps of its own beside its values.
-const OWN_KEYS := ["name", "seed", "locked", "off", "only", "kept", "from"]
+const OWN_KEYS := ["name", "seed", "locked", "off", "only", "kept", "from", "thing"]
 ## What an agent's `kept` says of one an episode keeps in its own folder ([Creatures]), never in the note.
 const KEPT_EPISODE := "episode"
 ## The longest name.
@@ -205,6 +205,9 @@ static func clean(raw: Variant) -> Dictionary:
 		out["only"] = int(d["only"])
 	if d.get("kept") == KEPT_EPISODE:
 		out["kept"] = KEPT_EPISODE
+	# (the key of the plan's creature it is, whatever it wears by now)
+	if d.get("thing") is String and not String(d["thing"]).is_empty():
+		out["thing"] = String(d["thing"]).left(NAME_MOST)
 	if d.get("from") is String and not String(d["from"]).strip_edges().is_empty():
 		out["from"] = String(d["from"]).strip_edges().left(NAME_MOST)
 	return out

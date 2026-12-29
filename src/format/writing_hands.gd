@@ -1,8 +1,8 @@
 extends RefCounted
 class_name WritingHands
 
-## WritingHands - the hands words are written in, all OFL, bundled under data/fonts/hands/ (licenses beside them); one is chosen per
-## session. [HandLayout] sets a chapter in one, [Handwriting] traces it, and the Director and the Format card check a name
+## WritingHands - the hands words are written in, all OFL, bundled under data/fonts/hands/ (licenses beside them); one is chosen
+## per session. [HandLayout] sets a chapter in one, [Handwriting] traces it, and the Director and the Format card check a name
 ## against them. Its own script, so what checks a hand's name compiles this alone, never the layout engine.
 
 ## Each hand by name: `regular` its font, `bold` a file or empty to thicken the regular one, and `size` the body size that

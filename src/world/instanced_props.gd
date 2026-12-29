@@ -118,12 +118,13 @@ static func packed(c: Color) -> int:
 
 ## Materials [param materials] (`{name: material}`) as a copy draws them: each see-through one ([method Props.see_through])
 ## solid in its own color - a copy is seen small, and only the opaque prop shader draws a copy's own numbers - any other as it is.
-## One that says `stays_clear` is left clear, in its own color under every copy: for the few seen large.
-static func drawable(materials: Dictionary) -> Dictionary:
+## One that says `stays_clear`, or every one where [param clear], is left clear, in its own color under every copy: for the few
+## seen large.
+static func drawable(materials: Dictionary, clear := false) -> Dictionary:
 	var out := {}
 	for k: Variant in materials:
 		var m: Variant = materials[k]
-		if m is Dictionary and Props.see_through(m) and not bool((m as Dictionary).get("stays_clear", false)):
+		if not clear and m is Dictionary and Props.see_through(m) and not bool((m as Dictionary).get("stays_clear", false)):
 			var solid := (m as Dictionary).duplicate()
 			solid["kind"] = "plastic"
 			solid["clarity"] = 0.0

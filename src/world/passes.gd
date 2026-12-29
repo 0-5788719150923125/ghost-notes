@@ -8,7 +8,8 @@ class_name Passes
 ## while, or from one place to the next as it goes (`looks`). A `spiral` goes round one place, drawing out from it or in: each
 ## second as many times farther off as the one before, so what is in the frame grows as evenly at the first inch as at the last,
 ## or from each distance of a list to the next (`out`): quickly here, lazily there. It is steeper where anything would be in its
-## way ([ClearWay], [method lifts_of]).
+## way ([ClearWay], [method lifts_of]). A way may be `led`: one of the show's creatures goes along it, and the camera with it
+## ([LedWay]).
 ##
 ## Each takes a turn among the Camera card's own ([Cameras]' sort `pass`), or with `only` the world is seen by its passes alone: a
 ## place with no outside. Flown by [CirclingPart].
@@ -95,7 +96,8 @@ const WAY := {"type": "record", "fields": {
 		"blurb": "How much it takes in, across the frame's short side."},
 	"miniature": {"type": "fraction", "default": 0.0,
 		"blurb": "How much it looks like a photograph of a model: 0 sharp throughout."},
-	"flown": FLOWN}}
+	"flown": FLOWN,
+	"led": LedWay.SCHEMA}}
 const SCHEMA := {"type": "record", "blurb": "The ways the cameras go through this world, for what is not seen from over it.",
 	"fields": {
 	"only": {"type": "toggle", "default": false, "blurb": "Whether the world is seen by these alone, the Camera card's own cameras left out: for a place with no outside."},
@@ -142,6 +144,7 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 		var looks: Array = w.get("looks", [])
 		if looks.size() == 1 or looks.any(func(p: Variant) -> bool: return not p is Array or (p as Array).size() != 3):
 			out.append("%s.looks: two places or more, each [x, y, z]" % name)
+		out.append_array(LedWay.problems(w.get("led"), path, "%s.led" % name))
 		if w.has("flown") and (DataPath.at(w, ["flown", "to"], []) as Array).size() != 3:
 			out.append("%s.flown.to: one place, [x, y, z]" % name)
 	return out
@@ -189,6 +192,9 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 			var f: Dictionary = w["flown"]
 			e["flown"] = {"side": -1.0 if String(f["from"]) == "left" else 1.0, "to": _place(f["to"], ground),
 				"size": float(f["size"])}
+		if (said["ways"] as Array).any(func(r: Dictionary) -> bool: return r.get("key") == w["key"] and r.has("led")):
+			e["led"] = LedWay.read(w["led"], _place.bind(ground))
+			e["salt"] = hash([w["key"], "led"])
 		list.append(e)
 	return {"only": bool(d["only"]), "list": list} if not list.is_empty() else {}
 
@@ -276,9 +282,9 @@ static func _street(w: Dictionary, streets: Array) -> PackedVector3Array:
 	return out
 
 
-# Numbers `list` gone through in order, evenly, as `x` goes from 0 to 1: a natural spline, so neither how fast it goes nor how
-# fast that changes has a corner anywhere (an eye drawing out feels one as a jolt).
-static func _through(list: PackedFloat32Array, x: float) -> float:
+## Numbers [param list] gone through in order, evenly, as [param x] goes from 0 to 1: a natural spline, so neither how fast it
+## goes nor how fast that changes has a corner anywhere (an eye drawing out feels one as a jolt).
+static func through(list: PackedFloat32Array, x: float) -> float:
 	var last := list.size() - 1
 	if last < 1:
 		return list[0]
@@ -334,8 +340,8 @@ static func _wound_at(s: Dictionary, x: float) -> Array:
 		var logs := PackedFloat32Array()
 		for o: Variant in out:
 			logs.append(log(maxf(float(o) * 0.01, 1e-8)))
-		off = exp(_through(logs, x))
-	return [off, deg_to_rad(float(s["begins"]) + 360.0 * float(s["turns"]) * x), _through(PackedFloat32Array(s["up"]), x)]
+		off = exp(through(logs, x))
+	return [off, deg_to_rad(float(s["begins"]) + 360.0 * float(s["turns"]) * x), through(PackedFloat32Array(s["up"]), x)]
 
 
 # ...as a place, round `mid` (m), `lifts` steeper ([method lifts_of]; none: as it says).
@@ -343,7 +349,7 @@ static func _wound(s: Dictionary, mid: Vector3, x: float, lifts := PackedFloat32
 	var here := _wound_at(s, x)
 	var off: float = here[0]
 	var round: float = here[1]
-	var a := deg_to_rad(float(here[2]) + (_through(lifts, x) if not lifts.is_empty() else 0.0))
+	var a := deg_to_rad(float(here[2]) + (through(lifts, x) if not lifts.is_empty() else 0.0))
 	return mid + Vector3(sin(round) * cos(a), sin(a), cos(round) * cos(a)) * off
 
 
@@ -462,7 +468,7 @@ static func on_past(gone: float, lasts: float, entry: Dictionary) -> EyeShot:
 		var off := float(last[0]) * exp((log(maxf(float(last[0]), 1e-8)) - log(maxf(float(before[0]), 1e-8))) / h * (x - 1.0))
 		var round := deg_to_rad(float(s["begins"]) + 360.0 * float(s["turns"]) * x)
 		var lifts: PackedFloat32Array = entry["lifts"]
-		var a := deg_to_rad(float(last[2]) + (_through(lifts, 1.0) if not lifts.is_empty() else 0.0))
+		var a := deg_to_rad(float(last[2]) + (through(lifts, 1.0) if not lifts.is_empty() else 0.0))
 		end.eye = end.at + Vector3(sin(round) * cos(a), sin(a), cos(round) * cos(a)) * off
 		return end
 	var before := shot(1.0 - minf(ON_PAST_S / lasts, 0.5), entry)
@@ -487,7 +493,7 @@ static func shot(gone: float, entry: Dictionary) -> EyeShot:
 	var eye := _wound(entry["spiral"], entry["look"], x, entry["lifts"]) if entry.has("spiral") else _on(line, x)
 	var at: Vector3
 	if entry.has("looks"):
-		at = _turned(entry["looks"], clampf(gone, 0.0, 1.0))
+		at = turned_through(entry["looks"], clampf(gone, 0.0, 1.0))
 	elif entry.has("look"):
 		at = entry["look"]
 	else:
@@ -539,8 +545,8 @@ static func _revealing(eye: Vector3, at: Vector3, place: Vector3, lens: float, g
 	return Vector3(eye.x + flat.x, at.y, eye.z + flat.y)
 
 
-# What is looked at `x` (0 to 1) of the way from the first of `places` to the last, curving through those between.
-static func _turned(places: PackedVector3Array, x: float) -> Vector3:
+## What is looked at [param x] (0 to 1) of the way from the first of [param places] to the last, curving through those between.
+static func turned_through(places: PackedVector3Array, x: float) -> Vector3:
 	var last := places.size() - 1
 	var i := mini(int(x * last), last - 1)
 	return places[i].cubic_interpolate(places[i + 1], places[maxi(i - 1, 0)], places[mini(i + 2, last)], x * last - i)

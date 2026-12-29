@@ -194,6 +194,8 @@ func _say() -> void:
 			var values: Dictionary = a[1]
 			var ripple: Dictionary = SmallAgent.kind_of(values)["ripple"]
 			_fliers.append(SmallAgent.flier(values))
+			(_fliers.back() as Flights.Flier).names = PackedStringArray([String((a[0] as Dictionary).get("name", "")),
+				String((a[0] as Dictionary).get("thing", ""))])
 			_ripples.append(Vector4(float(ripple["rate"]), float(ripple["height"]) * float(values["wave"]),
 				float(ripple["waves"]), float(ripple["side"])))
 			_specs.append(a[0])
@@ -344,6 +346,9 @@ func after_advance(_delta: float) -> void:
 		var bounds := Flights.bounds(spine, size)
 		_told(body.material_override as ShaderMaterial, spine, size, wave, t, effort)
 		if _follows[at] != null:
+			if _follows[at].has_method(&"led"):
+				var lead := shots.led_by(_fliers[k].names, t) if shots != null else null
+				_follows[at].call(&"led", lead.track if lead != null else null, t - lead.span.x if lead != null else 0.0)
 			_follows[at].call(&"follow", spine, size, t)
 		body.custom_aabb = bounds
 		var over: Array[GeometryInstance3D] = _coats[at]
@@ -359,11 +364,17 @@ func after_advance(_delta: float) -> void:
 ## while a show plays, seconds of a wide world's being too long for a frame.
 static func flights_of(seed: int, fliers: Array[Flights.Flier], box: AABB, until: float, deck: AABB, sky: Skyline,
 		shots: ShownShots, length: float) -> Array[Flights.Appearance]:
-	# (one that comes once is planned apart, as the show's length is known: the rest by their routines)
+	# (one that comes once is planned apart, as the show's length is known, and one the camera goes with is seen there alone: the
+	# rest by their routines)
+	var leads := {}
+	for k in fliers.size():
+		var ways := Flights.led(shots, fliers[k], k, length)
+		if not ways.is_empty():
+			leads[k] = ways
 	var rest: Array[Flights.Flier] = []
 	var index: Array[int] = []
 	for k in fliers.size():
-		if fliers[k].once <= 0.0:
+		if fliers[k].once <= 0.0 and not leads.has(k):
 			rest.append(fliers[k])
 			index.append(k)
 	var out := Flights.plan(seed, rest, box, until, deck)
@@ -378,7 +389,9 @@ static func flights_of(seed: int, fliers: Array[Flights.Flier], box: AABB, until
 			by[index[k]] = a.flights[k]
 		a.flights = by
 	for k in fliers.size():
-		if fliers[k].once > 0.0 and length > 0.0:
+		if leads.has(k):
+			out.append_array(leads[k])
+		elif fliers[k].once > 0.0 and length > 0.0:
 			out.append(Flights.once(fliers[k], k, box, length, seed))
 	out.sort_custom(func(a: Flights.Appearance, b: Flights.Appearance) -> bool: return a.start < b.start)
 	return out

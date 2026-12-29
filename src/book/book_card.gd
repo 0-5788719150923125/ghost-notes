@@ -5,7 +5,8 @@ class_name BookCard
 ## its cover is drawn, and every binding it comes in ([Binding]) - how many pages, how thick a spine, what a printer would refuse.
 ## Over them the cover of the binding selected as the book stands, drawn again as anything on it changes; a click shows it whole.
 ##
-## What it shares with every card whose note is printed is [PrintCard]'s. Its block is the note's `book:` ([constant KEY], [constant Book.FIELDS]). The words are the Chapters card's ([CopiesList]).
+## What it shares with every card whose note is printed is [PrintCard]'s. Its block is the note's `book:` ([constant KEY],
+## [constant Book.FIELDS]). The words are the Chapters card's ([CopiesList]).
 ##
 ## Test: tests/book/book_card_check.gd.
 

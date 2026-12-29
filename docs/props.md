@@ -294,7 +294,7 @@ Source: [src/world/props.gd](../src/world/props.gd)
 
 ## Textures
 
-`Props.TEXTURES` in [src/world/props.gd](../src/world/props.gd), 22 rows.
+`Props.TEXTURES` in [src/world/props.gd](../src/world/props.gd), 23 rows.
 
 | Texture | What it is | Features (cm) |
 | --- | --- | --- |
@@ -320,3 +320,4 @@ Source: [src/world/props.gd](../src/world/props.gd)
 | `pantiles` | round clay tiles in ribs running down a slope, their hollows in `color2`; `texture_size` a rib's width - a southern roof | 6 |
 | `logs` | round timbers laid one on another, the chinks between in `color2`; `texture_size` a log's thickness - a cabin, a stockade on its side | 10 |
 | `boards` | upright boards side by side, the gaps between in `color2`; `texture_size` a board's width - a barn, a palisade, a gate, a shed | 7 |
+| `coins` | loose coins lying over one another at every tilt, each with a raised rim and its own tone, dark (`color2`) between them; `texture_size` a coin's width - a heap of treasure, a full chest, a pot of money | 2.4 |

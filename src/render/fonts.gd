@@ -31,7 +31,8 @@ const BOOK_ITALIC := "res://data/fonts/cards/EBGaramond-Italic-Variable.ttf"
 ## a hand's, a poster's grotesque.
 const TEXT := {"book": BOOK_FACE, "book_italic": BOOK_ITALIC, "typed_plain": "res://data/fonts/cards/CourierPrime-Regular.ttf",
 	"handwritten": "res://data/fonts/hands/Caveat-Variable.ttf",
-	"grotesque": "res://data/fonts/cards/LiberationSans-Regular.ttf", "grotesque_bold": "res://data/fonts/cards/LiberationSans-Bold.ttf"}
+	"grotesque": "res://data/fonts/cards/LiberationSans-Regular.ttf",
+		"grotesque_bold": "res://data/fonts/cards/LiberationSans-Bold.ttf"}
 
 static var _fonts := {}
 ## ...guarded: the set dresser's table is built on a worker thread while the show may build its own

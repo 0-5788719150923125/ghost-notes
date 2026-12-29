@@ -10,6 +10,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   same however deep the hole (control: a layer hung over the land, and a falling one, sink nowhere).
 ## - Built, it is one node drawing every layer, its heights spanning the land it rides; its wind carries it as the show goes
 ##   (control: still air carries it nowhere); the Environment's Low fog, Clouds and Showers become layers.
+## - Under a sky that changes its layers are lit as the sky is now (control: under one that does not, nothing asks again).
 
 
 func _init() -> void:
@@ -90,6 +91,16 @@ func _built() -> void:
 	var carry: PackedVector4Array = mat.get_shader_parameter("carry")
 	_ok(carry[0].x > 0.1 and absf(carry[0].y) < 1e-4, "its wind carries it as the show goes (%.2f m in 20 s)" % carry[0].x)
 	_ok(carry[1].length() < 1e-6 or Vector2(carry[1].x, carry[1].y).length() < 1e-6, "THE CONTROL: still air carries it nowhere")
+	var lit := [Color(0.4, 0.3, 0.2), Color(0.1, 0.1, 0.1, 0.5)]
+	var under := FogLayers.build(fxs, stage.merged({"lit_by": func() -> Array: return lit}), root, 1)
+	FogLayers.tick(under, 20.0)
+	var first := (under["mat"] as ShaderMaterial).get_shader_parameter("light_now") as Vector3
+	lit[0] = Color.BLACK
+	FogLayers.tick(under, 20.0 + FogLayers.LIT_EVERY * 2.0)
+	_ok(first.is_equal_approx(Vector3(0.4, 0.3, 0.2))
+		and ((under["mat"] as ShaderMaterial).get_shader_parameter("light_now") as Vector3) == Vector3.ZERO,
+		"under a sky that changes its layers are lit as it is now")
+	_ok(mat.get_shader_parameter("light_now") == null, "THE CONTROL: under one that does not, nothing asks again")
 	root.free()
 	var spec := Surroundings.sanitize({"elements": [{"kind": "low_fog", "seed": 3}, {"kind": "clouds", "seed": 4},
 		{"kind": "showers", "seed": 5}]})

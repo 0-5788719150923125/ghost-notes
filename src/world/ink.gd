@@ -5,9 +5,9 @@ class_name Ink
 ##
 ## TeX lays out, a hand writes. `hosts/math/typeset.py` sets each formula with TeX and answers where every glyph and rule landed,
 ## in TeX's own order, with each glyph's PostScript name ("alpha", "summationdisplay", "radicalbig"). This draws each glyph as pen
-## strokes from the Hershey fonts (centerline fonts made for plotters - data/fonts/hands/hershey/, free with credit), fitted into the
-## box TeX gave it, so the structure is TeX's and the writing is a hand's: a fraction's bar lands between its numerator and its
-## denominator because that is where TeX set it.
+## strokes from the Hershey fonts (centerline fonts made for plotters - data/fonts/hands/hershey/, free with credit), fitted into
+## the box TeX gave it, so the structure is TeX's and the writing is a hand's: a fraction's bar lands between its numerator and
+## its denominator because that is where TeX set it.
 ##
 ## Three pure steps, so a desk can draw any moment without having drawn the ones before:
 ##   [method strokes_of] - one typeset item and a seed -> its strokes, in writing order;

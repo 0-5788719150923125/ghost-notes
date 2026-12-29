@@ -16,14 +16,16 @@ class_name FogLayers
 ## into falling streaks by `fall` (rain seen from far off), carried by its own gusting wind ([method Effects.fog_run]) and fades
 ## past its `reach` (none: as far as the land or its region goes). It is seen in its color under the light the host says falls on
 ## it (`stage` `layer_light`, white where none), its own glow and the light beneath it (`stage` `glow`: `{image, rect}`, what
-## glows below seen from above), strongest near its floor; the world's own fog (`stage` `air_fog`) lies between it and the eye. An
-## eye inside a layer (a camera down a street) sees it clear near by, thickening over a few of the layer's own depths (the
-## shader's `CLEAR`): what it hides is said looked straight down through, and looked along it would close a few centimeters off.
-## However many layers a line of sight crosses and however far, they hide no more of what is behind them than the most any of them
-## may (`most`), so a camera come down near them is never washed white. Its swirls roll as `rolls` says: turned over and warped on
-## a slow clock of their own, so a bank churns as it drifts. Under a world's weather ([method follow], [Weather]) every layer goes
-## its way, its own wind turned to it and carried on it, and a shower leans downwind as it falls and thickens as one passes (the
-## shader's `lean`).
+## glows below seen from above), strongest near its floor; the world's own fog (`stage` `air_fog`) lies between it and the eye.
+## Under a sky that changes over its show both are asked again as it goes (`stage` `lit_by`: a callable giving `[light,
+## air_fog]`), and where the sky's light fails going down into a deep (`stage` `state`, [member ShowState.texture]) so does the
+## fog's. An eye inside a layer (a camera down a street) sees it clear near by, thickening over a few of the layer's own depths
+## (the shader's `CLEAR`): what it hides is said looked straight down through, and looked along it would close a few centimeters
+## off. However many layers a line of sight crosses and however far, they hide no more of what is behind them than the most any of
+## them may (`most`), so a camera come down near them is never washed white. Its swirls roll as `rolls` says: turned over and
+## warped on a slow clock of their own, so a bank churns as it drifts. Under a world's weather ([method follow], [Weather]) every
+## layer goes its way, its own wind turned to it and carried on it, and a shower leans downwind as it falls and thickens as one
+## passes (the shader's `lean`).
 ##
 ## Use: [method sanitize] an effect of kind `layer` ([Effects]); [method build] an air's layers into one node, [method tick] it at
 ## show time. [method thick] is the shader's thickness, for a test.
@@ -37,6 +39,8 @@ const STEPS := 20
 ## Drawn after what is transparent, a miniature's sheet among them ([MiniatureSheet]): the picture a sheet redraws is the one
 ## taken before anything transparent, which would lose the fog.
 const PRIORITY := 60
+## How often the light on them is asked again under a sky that changes (s).
+const LIT_EVERY := 0.1
 ## The lattice of random numbers its noise is read from: points to a side (four numbers each, repeating).
 const LATTICE := 32
 static var _lattice: ImageTexture3D = null
@@ -113,6 +117,9 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 	var low := float(land.get("low", 0.0))
 	var high := float(land.get("high", 0.0))
 	var light: Color = stage.get("layer_light", Color.WHITE) if stage.get("layer_light") is Color else Color.WHITE
+	var lit_by: Callable = stage.get("lit_by", Callable())
+	if lit_by.is_valid():
+		light = Color.WHITE
 	var n := mini(layers.size(), MOST)
 	var band := PackedVector4Array()
 	var cover := PackedVector4Array()
@@ -210,11 +217,13 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 		mat.set_shader_parameter("glow_map", ImageTexture.create_from_image(glow["image"]))
 		mat.set_shader_parameter("glow_rect", Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
 		mat.set_shader_parameter("has_glow", 1.0)
+	if stage.get("state") is Texture2D:
+		mat.set_shader_parameter("show_state", stage["state"])
 	if stage.get("air_fog") is Color:
 		var f: Color = stage["air_fog"]
 		mat.set_shader_parameter("air_fog", Vector4(f.r, f.g, f.b, f.a))
 	return {"node": node, "mat": mat, "runs": runs, "carry": carry, "band": band.duplicate(), "way": way.duplicate(),
-		"more": more.duplicate()}
+		"more": more.duplicate(), "lit_by": lit_by, "lit_at": -1}
 
 
 ## The layers built by [method build] ([param built]) as they are at show time [param t], carried by their own winds and by
@@ -233,7 +242,23 @@ static func tick(built: Dictionary, t: float, run := Vector3.ZERO) -> void:
 			var went := Effects.fog_run(runs[i], t) + run
 			carry[i] = Vector4(went.x, went.z, carry[i].z, carry[i].w)
 	mat.set_shader_parameter("show_time", t)
+	_lit(built, t)
 	mat.set_shader_parameter("carry", carry)
+
+
+# The light on them as their stage's `lit_by` has it now, asked as often as the sky is moved on.
+static func _lit(built: Dictionary, t: float) -> void:
+	var by := built.get("lit_by", Callable()) as Callable
+	var at := int(t / LIT_EVERY)
+	if not by.is_valid() or int(built["lit_at"]) == at:
+		return
+	built["lit_at"] = at
+	var now: Array = by.call()
+	var mat := built["mat"] as ShaderMaterial
+	var light: Color = now[0]
+	var fog: Color = now[1]
+	mat.set_shader_parameter("light_now", Vector3(light.r, light.g, light.b))
+	mat.set_shader_parameter("air_fog", Vector4(fog.r, fog.g, fog.b, fog.a))
 
 
 ## The layers built by [method build] ([param built]) lying on a world that stands at [param pose] now (as built: the identity),

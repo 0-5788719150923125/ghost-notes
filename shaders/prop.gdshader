@@ -37,6 +37,9 @@ const vec2 SKIN_TAPS[4] = vec2[4](vec2(0.375, 0.125), vec2(-0.375, -0.125), vec2
 // Whether it is a copy in a scene told of the moment (ShowState): its sun comes and goes with the clouds
 uniform bool told = false;
 #define CLOTH
+// (what is seen through a building's windows, read in the vertex the include below has)
+#define ROOMS
+#include "res://shaders/rooms_inside.gdshaderinc"
 #include "res://shaders/prop_common.gdshaderinc"
 #include "res://shaders/rooms_lit.gdshaderinc"
 #include "res://shaders/foliage.gdshaderinc"
@@ -323,7 +326,14 @@ void fragment() {
 		own = mix(1.0, (0.6 + 0.8 * fract(tag * 7.31)) * (0.55 + 0.9 * wander), apart);
 	}
 	float on_now = told ? woken(copy_wakes, inst_own) : 1.0;
-	if (window && instanced && glow > 0.0 && copy_rooms.x > 0.0) {
+	if (window && instanced && glow > 0.0 && copy_insides.x > 0.0) {
+		// who lives behind it, seen into (divided by the copy's tint, which EMISSION is multiplied by)
+		emit += inside_light(inst_own, inst_wpos, INV_VIEW_MATRIX[3].xyz, inst_wnrm, show_clock()) * copy_glow * on_now / max(inst_tint, vec3(0.05));
+		albedo = vec3(0.012, 0.016, 0.02);
+		rough = 0.12;
+		spec = 0.35;
+		metal = 0.0;
+	} else if (window && instanced && glow > 0.0 && copy_rooms.x > 0.0) {
 		// a room behind its glass: what is lit in it falls off toward its edges, and one with nobody in it is dark glass
 		vec3 room = room_light(inst_own, tag + part_own.x) * on_now;
 		emit += color * room * (0.7 + 0.6 * n2) * glow * inst_lit * 1.6;

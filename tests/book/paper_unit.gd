@@ -19,13 +19,15 @@ func _init() -> void:
 	_ok(b.map(func(x: Paper.Block) -> String: return x.what) == ["para", "heading", "item", "item", "item", "item", "quote", "rule"],
 		"its words as blocks %s" % str(b.map(func(x: Paper.Block) -> String: return x.what)))
 	_ok(b[0].text == "One line.\nBroken.", "a break kept (control: a line that keeps none is joined): %s" % b[0].text.c_escape())
-	_ok(b[1].rank == 2 and b[3].rank == 1 and b[5].mark == "3." and b[6].text == "said on", "ranks, marks and a quotation's lines")
+	_ok(b[1].rank == 2 and b[3].rank == 1 and b[5].mark == "3." and b[6].text == "said on",
+		"ranks, marks and a quotation's lines")
 	_ok(Paper.spans("**bold and *both***") == [["bold and ", false, true, ""], ["both", true, true, ""]],
 		"one inside the other %s" % str(Paper.spans("**bold and *both***")))
 	_ok(Paper.spans("a \\*b\\* [c](https://d.e/f_g_h) _i_ j_k_l") == [["a *b* ", false, false, ""],
 		["c", false, false, "https://d.e/f_g_h"], [" ", false, false, ""], ["i", true, false, ""], [" j_k_l", false, false, ""]],
 		"a link, and what a backslash keeps %s" % str(Paper.spans("a \\*b\\* [c](https://d.e/f_g_h) _i_ j_k_l")))
-	_ok(Book.runs("5 * 3 * 2") == [["5 * 3 * 2", false, false]] and Book.runs("*a* b**") == [["a", true, false], [" b**", false, false]],
+	_ok(Book.runs("5 * 3 * 2") == [["5 * 3 * 2", false, false]] and Book.runs("*a* b**")
+		== [["a", true, false], [" b**", false, false]],
 		"control: an asterisk that marks nothing is itself")
 	_sections()
 	_counts()

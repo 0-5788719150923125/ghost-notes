@@ -25,6 +25,10 @@ only once in the whole episode, at a moment the plan names, rises once from belo
 a share of the episode. How its fins, wings, flippers, tail and arms beat is `beats` and `beat`: a ray's wings slow and wide, a
 small fish's fins quick and slight.
 
+One the direction has the camera follow goes where the place's own ways lead it: it is alone (`many` 1), and what matters is its
+true length, and fins and a tail that beat at an easy pace. One that shines by itself throws that light on what it passes: how
+bright (`bright`), its color (`light`) and how far it goes (`reach`), about fifteen of its lengths. Everything else throws none.
+
 Reply with JSON only, nothing before or after it: {"agents": [{"thing": "<a creature's key>", "name": "<what it is>", ...its
 values}]}.
 

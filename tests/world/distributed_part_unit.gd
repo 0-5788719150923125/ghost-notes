@@ -196,7 +196,8 @@ func _told() -> void:
 		if not lang.contains("`%s`" % k):
 			missing.append(String(k))
 	_ok(missing.is_empty(), "the distributor is told every layout, name handed and name read (missing %s)" % str(missing))
-	_ok(lang.contains("(one of `top`, `ridge`, `side`, `foot`, `middle`, `round`, `rim`)"), "...and the words a choice takes")
+	_ok(lang.contains("(one of `top`, `over`, `ridge`, `side`, `foot`, `middle`, `round`, `rim`)"),
+		"...and the words a choice takes")
 	for what: Array in [[Array(Data.keys("palettes")), "palette"], [SkyField.files().keys(), "sky"],
 		[Landform.PAINT.keys(), "paint"],
 			[Landform.MOUND.keys(), "mound"], [SkyField.NUMBERS.keys(), "sky number"], [Landform.BEYOND.keys(), "land beyond"]]:

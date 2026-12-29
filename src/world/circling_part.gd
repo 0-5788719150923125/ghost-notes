@@ -180,6 +180,8 @@ class Taken:
 	var unbroken := false
 	## How it flies to the next, where it does ([method flown]).
 	var flight: EyeFlight = null
+	## The creature's way it goes with ([LedWay]), null for a way of the camera's own.
+	var led: LedWay.Led = null
 
 
 ## What the eye sees at a moment ([method seen]): the shot it is flown by, the shot before still showing over it as a dissolve
@@ -558,6 +560,15 @@ static func timed(takes: Array[Taken], starts: Array, length: float) -> void:
 			k.glide = minf(k.glide, float((starts[i + 2] as Array)[0]) - float((starts[i + 1] as Array)[0]))
 		k.lasts = maxf((float((starts[i + 1] as Array)[0]) + k.glide if i + 1 < starts.size() else length) - float(at[0]), 1.0)
 		k.length = length
+		_led(k)
+
+
+# A way a creature leads, worked out for as long as it is seen.
+static func _led(k: Taken) -> void:
+	if k.way != Way.PASS or not k.entry.has("led") or k.led != null and k.led.lasts == k.lasts:
+		return
+	k.led = LedWay.of(k.entry["led"], k.entry["line"], k.lasts, float(k.entry["lens"]), float(k.entry["miniature"]),
+		int(k.entry["salt"]))
 
 
 ## Each of [param takes] that flies to the next told how ([EyeFlight]) and given the time it needs to be gentle, as far as the
@@ -693,6 +704,8 @@ static func of_taken(t: float, since: float, k: Taken, box: AABB, width := 2.6, 
 		Way.RIDE:
 			return ride(t - since, k.entry, k.ribbon)
 		Way.PASS:
+			if k.led != null:
+				return k.led.shot(t - since)
 			var p := Passes.on_past((t - since) / maxf(k.lasts, 0.1), maxf(k.lasts, 0.1), k.entry)
 			if k.moved != null:
 				var by := k.moved.middle_at(t, k.length)
@@ -811,7 +824,18 @@ static func knocks_of(list: Array, length: float, seed: int, box: AABB, takes: A
 	var shots := func(at: float) -> EyeShot:
 		var v := _seen(at, list, length, seed, box, takes, width, starts, far, land)
 		return v.shot if v.away_alpha < 0.5 and v.black < 0.5 else null
-	return Knocked.found(shots, 0.0, length) if length > 0.0 else PackedVector4Array()
+	return Knocked.found(shots, 0.0, length, cuts_of(takes, starts)) if length > 0.0 else PackedVector4Array()
+
+
+## When the shot flown is another at once in the turns [param starts] of [param takes] (s, in order): wherever one is not flown
+## to from the one before it - a cut, a dissolve's beginning, the middle of a change through black.
+static func cuts_of(takes: Array[Taken], starts: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in range(1, starts.size()):
+		var going := takes[int((starts[i - 1] as Array)[1])]
+		if going.change != Change.FLY or going.glide <= 0.0:
+			out.append(float((starts[i] as Array)[0]) + (going.glide * 0.5 if going.change == Change.BLACK else 0.0))
+	return out
 
 
 static func _seen(t: float, list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width := 2.6,
@@ -1047,6 +1071,8 @@ static func plan_of(a: Asked) -> Planned:
 	timed(out.takes, out.starts, out.length)
 	fitted(out.takes, a.ribbon, a.box, out.starts, out.length, a.width, a.reach > 0.0)
 	flown(out.takes, out.starts, a.box, a.width, a.reach > 0.0, a.flown_land, a.sky, a.ribbon != null)
+	for k in out.takes:
+		_led(k)
 	out.knocks = knocks_of(out.list, out.length, a.seed, a.box, out.takes, a.width, out.starts, a.reach > 0.0, a.land)
 	if a.length <= 0.0 or a.box.size.length() <= 0.0 or out.starts.is_empty():
 		return out
@@ -1070,12 +1096,12 @@ static func plan_of(a: Asked) -> Planned:
 	for i in out.starts.size():
 		out.shown.overs.append(out.takes[int((out.starts[i - 1] as Array)[1])].glide if i > 0 else 0.0)
 		var entry := out.takes[int((out.starts[i] as Array)[1])].entry
+		var led := out.takes[int((out.starts[i] as Array)[1])].led
+		if led != null:
+			out.shown.led.append(ShownShots.Lead.of(led.by, spans[i], led))
 		if entry.has("flown"):
 			out.shown.beside.append((entry["flown"] as Dictionary).merged({"span": spans[i], "settled": out.shown.settled(i)}))
-	for i in range(1, out.starts.size()):
-		var going := out.takes[int((out.starts[i - 1] as Array)[1])]
-		if going.change != Change.FLY or going.glide <= 0.0:
-			out.shown.cuts.append(spans[i].x + (going.glide * 0.5 if going.change == Change.BLACK else 0.0))
+	out.shown.cuts = cuts_of(out.takes, out.starts)
 	return out
 
 

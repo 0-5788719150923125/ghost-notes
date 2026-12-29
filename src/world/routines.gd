@@ -42,6 +42,8 @@ const DOES := {
 		"blurb": "The row's copies grow from nothing where they stand, each at a moment of its own, and stay: vines creeping up a wall, flowers opening, frost."},
 	"once": {"label": "Comes once", "on": "row",
 		"blurb": "The row's copies are nowhere until a moment of the show, then rise from below where they stand, drifting as they go, stay a while, and sink away again, gone for the rest of it: a great creature passing once, late."},
+	"surge": {"label": "Surges", "on": "row",
+		"blurb": "The row's copies lean with a slow swell where they stand and back again, their feet still, wave after wave of it going over the field, swelling and drawing in as it passes: weed, sea fans, soft coral, a wheat field."},
 	"ring": {"label": "Rings", "on": "place",
 		"blurb": "Bells heard from somewhere in the place, a few strokes at a time, then quiet a while."},
 	"fly": {"label": "Flies", "on": "agent", "blurb": "The way a small agent flies over what stands."},
@@ -71,6 +73,16 @@ const ONCE := {"type": "record", "fields": {
 		"blurb": "How far below where it stands it starts and ends, times its own height."},
 	"drift": {"type": "number", "label": "Drifts", "min": -20.0, "max": 20.0, "default": 1.5,
 		"blurb": "How far it goes sideways from rising to gone, times its own height."}}}
+## What a swell moves: how far, how slowly, how long from one wave to the next.
+const SURGE := {"type": "record", "fields": {
+	"far": {"type": "fraction", "label": "Leans", "default": 0.16,
+		"blurb": "How far its top goes either way, times its own height: weed 0.3, a sea fan 0.12, hard coral hardly 0.02."},
+	"seconds": {"type": "seconds", "label": "Every", "min": 1.0, "default": 8.0,
+		"blurb": "How long one swell takes to come and go."},
+	"long": {"type": "centimeters", "label": "From wave to wave", "min": 0.1, "max": 4000.0, "default": 90.0,
+		"blurb": "How far it is over the ground from one wave of it to the next (m)."},
+	"roils": {"type": "fraction", "label": "Roils", "default": 0.04,
+		"blurb": "How much each swells and draws in as it passes, as if it breathed."}}}
 ## Bells heard: how many, and what each is drawn between ([method Soundscape.sanitize]'s `bells`).
 const RING := {"type": "record", "fields": {
 	"bells": {"type": "whole", "label": "Bells", "min": 1, "max": Soundscape.LAYERS_MOST, "default": 1,
@@ -101,7 +113,7 @@ const SCHEMA := {"type": "one_of", "by": "does", "fields": {
 	"blurb": {"type": "text", "required": true, "blurb": "What it is, in a sentence a person and an agent read."}},
 	"shapes": {"fly": Flights.SHAPE, "travel": Movers.SHAPES["travel"], "rise": Movers.SHAPES["rise"],
 		"turn": Movers.SHAPES["turn"], "roost": Movers.SHAPES["roost"], "steer": Traffic.STEER, "wake": WAKE, "grow": GROW,
-			"once": ONCE, "ring": RING}}
+			"once": ONCE, "surge": SURGE, "ring": RING}}
 ## One run of a routine, as an episode writes it.
 const RUN := {"type": "record", "fields": {
 	"use": {"type": "key", "required": true, "blurb": "The routine's name (data/routines/)."},
@@ -164,7 +176,7 @@ static func key_of(run: Dictionary) -> String:
 ## What kind of thing one that [param does] is to a row, which has one of each: how it goes, how that is steered, its lights'
 ## waking, its growing.
 static func kind(does: String) -> String:
-	return does if does in ["wake", "grow", "steer", "once"] else "move"
+	return does if does in ["wake", "grow", "steer", "once", "surge"] else "move"
 
 
 ## The rows of [param file] that have label [param label], by their keys.
@@ -320,6 +332,7 @@ static func on_rows(rows: Array, runs: Array[Run]) -> Array:
 	var wakes := {}
 	var grows := {}
 	var onces := {}
+	var surges := {}
 	var steers := {}
 	# (a label's first, so a row's own takes its place)
 	for own: bool in [false, true]:
@@ -335,12 +348,17 @@ static func on_rows(rows: Array, runs: Array[Run]) -> Array:
 					grows[k] = run
 				elif run.does == "once" and run.on:
 					onces[k] = run
+				elif run.does == "surge" and run.on:
+					surges[k] = run
 				elif run.does == "steer":
 					steers[k] = run
 	var out: Array = []
 	for r: Dictionary in rows:
 		var key := String(r["key"])
-		var now := r.duplicate() if moves.has(key) or wakes.has(key) or grows.has(key) or onces.has(key) else r
+		var now := r.duplicate() if moves.has(key) or wakes.has(key) or grows.has(key) or onces.has(key) \
+			or surges.has(key) else r
+		if surges.has(key):
+			now["surges"] = (surges[key] as Run).numbers
 		if onces.has(key):
 			now["once"] = (onces[key] as Run).numbers
 		if wakes.has(key):
@@ -383,6 +401,18 @@ static func once(mats: Array, row: Dictionary, mesh: AABB) -> void:
 		mat.set_shader_parameter("copy_once", Vector4(float(n["at"]), maxf(float(n["rises"]), 0.0001), float(n["stays"]),
 			float(n["depth"])))
 		mat.set_shader_parameter("copy_once_goes", Vector2(float(n["drift"]), maxf(mesh.size.y, 0.0001)))
+
+
+## Materials [param mats], which draw the copies of row [param row], [param tall] (m) as made, told of the swell that moves them
+## ([method on_rows]'s `surges`; nothing where none does).
+static func surge(mats: Array, row: Dictionary, tall: float) -> void:
+	if not row.get("surges") is Dictionary:
+		return
+	var n: Dictionary = row["surges"]
+	for mat: ShaderMaterial in mats:
+		mat.set_shader_parameter("copy_surge", Vector4(float(n["far"]), TAU / maxf(float(n["seconds"]), 0.1),
+			TAU / maxf(float(n["long"]) * 0.01, 1e-5), float(n["roils"])))
+		mat.set_shader_parameter("copy_surge_tall", maxf(tall, 1e-4))
 
 
 ## The bells [param runs] ring in the episode numbered [param seed], each as a [Soundscape]'s `bells` has one: its size, place and

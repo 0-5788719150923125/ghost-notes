@@ -75,7 +75,7 @@ func corpora() -> Array:
 		return out
 	var names := reading.cast_names()
 	var crowds := Crowd.files()
-	var joined: Array = []           # the lines of each corpus said by the episode's own crowd
+	var joined: Array = []           # the lines of each corpus said by the episode's own crowd (one where nobody speaks has none)
 	var ep := _open()
 	for c in NoteCopies.read_as(NoteCopies.read(reading.note_path, reading.copies_block()), "corpus"):
 		if not NoteCopies.heard_in(c, ep.seed if ep != null else 0):
@@ -92,7 +92,7 @@ func corpora() -> Array:
 		var crowd := String(c.setting("crowd"))
 		out.append({"key": c.key, "voice": voice, "crowd": crowd if crowds.has(crowd) else "", "every": float(c.setting("every")),
 			"level": float(c.setting("level")), "crowd_level": float(c.setting("crowd_level")), "lines": lines})
-	var own := with_joined(own_crowd(ep.read_json(STEP) if ep != null else null), joined)
+	var own := with_joined(own_crowd(ep.read_json(STEP) if ep != null and ep.steps().has(STEP) else null), joined)
 	# the Distributions card's pick of crowd, where it makes one: the crowd the joined lines are said by where the episode wrote
 	# none
 	var use := String(reading.crowd_mix().get("use", ""))

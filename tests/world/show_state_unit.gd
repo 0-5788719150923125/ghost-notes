@@ -2,7 +2,8 @@ extends "res://tests/unit_ok_case.gd"
 
 ## What a scene's materials are told of the moment ([ShowState]): the show's time and how much of it has gone, its sky's clouds as
 ## they shade the land, drifting by the clock alone - the same moment always told the same - and no shade under no sky; the wind
-## its cloth moves in, and none in still air.
+## its cloth moves in, and none in still air; how far down its light reaches where the place goes deep, until the share it says
+## (control: told of no depth, nothing is dark).
 
 
 static func _told(s: ShowState) -> PackedFloat32Array:
@@ -40,4 +41,14 @@ func _init() -> void:
 	s.under(null)
 	s.tick(12.0)
 	_ok(is_zero_approx(_told(s)[1]), "THE CONTROL: under no sky there is no shade")
+	_ok(is_zero_approx(_told(s)[34]), "THE CONTROL: told of no depth, no light fails")
+	s.deepen({"from": -10.0, "gone": -80.0, "until": 0.7})
+	s.tick(12.0, 0.5)
+	var deep := _told(s)
+	_ok(is_equal_approx(deep[32], -0.1) and is_equal_approx(deep[33], -0.8) and deep[34] == 1.0, "where the light fails is told")
+	s.tick(12.0, 0.75)
+	_ok(is_zero_approx(_told(s)[34]), "...and no more once the eye is down in it")
+	s.deepen(null)
+	s.tick(12.0, 0.5)
+	_ok(is_zero_approx(_told(s)[34]), "a place with no depth takes it back")
 	quit(0 if _fails == 0 else 1)

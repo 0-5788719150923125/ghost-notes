@@ -1,4 +1,4 @@
-// What a whole scene of copies is told of the moment, once a frame for all of it ([ShowState]): a picture five pixels wide that
+// What a whole scene of copies is told of the moment, once a frame for all of it ([ShowState]): a picture nine pixels wide that
 // every material of the scene reads - the show's clock, the clouds whose shadows drift over the land, and the wind. One picture written a
 // frame, however many materials there are. Black (none handed): no clock, no clouds. Include it after whole_hash.gdshaderinc.
 //   0: the clock (s), how dark a cloud's shadow is, how much of the sky they cover, how soft their edges are
@@ -9,9 +9,10 @@
 //   5: how far the sun's own slant carries a shadow for each meter of height (x, z), how far off its shadow maps reach (m)
 //   6: how much light the sun gives beside what the sky does (rgb)
 //   7: where what stands gives way (x, z in the world, m), how far round (m), how far it has given way (0 to 1; 0 nowhere)
+//   8: the height the sky's light begins to fail at going down (m), the height it is gone by, how much of it fails now (0 to 1)
 #include "res://shaders/climes.gdshaderinc"
 
-uniform sampler2D show_state : filter_nearest, repeat_disable, hint_default_black;
+#include "res://shaders/sky_reaches.gdshaderinc"
 
 // The place `v` and normal `n` of a hung thing (its own space) swung about the line along x through `hung.xyz`, as far as that of the
 // four bells its copy's own number `own` picks has.
@@ -159,7 +160,7 @@ float far_shade(vec3 w, float off) {
 // A color in what light the clouds and what stands far off leave it: the sky still lights the shade, cooler than the sun does. `off`
 // is how far before the camera it is (m), `faces` the way it faces in the world.
 vec3 clouded_from(vec3 c, vec3 w, float off, vec3 faces) {
-	c *= mix(vec3(1.0), vec3(0.3, 0.35, 0.46), cloud_over(w));
+	c *= mix(vec3(1.0), vec3(0.3, 0.35, 0.46), cloud_over(w)) * sky_reaches(w.y);
 	float shade = far_shade(w, off);
 	if (shade > 0.0) {
 		vec2 s = texelFetch(show_state, ivec2(5, 0), 0).xy;

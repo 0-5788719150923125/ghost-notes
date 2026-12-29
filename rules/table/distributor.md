@@ -102,6 +102,8 @@ buildings, then fences and hedges, then trees.
 - `members` the things it copies, each `{"thing": "<a key above, or an everyday thing's>", "share": 1, "variants": 1, "warps": [...]}`: how
   much of the row it takes beside the others, and how many variants of it are built - each the thing reshaped by
   `warps` (below), every number written `{"roll": [lo, hi]}` drawn for each variant, the first least and the last most.
+  `"without": ["<a part's name>"]` leaves parts of it out here, with all that is in them: a hall `without` its crowd. `"clear": true`
+  has its glass seen through, for the few a camera comes near with a room modeled behind the pane (elsewhere glass is solid).
   A building takes `"massing": {"storeys": [1, 5]}` instead: each variant is put together anew out of blocks in the thing's
   own walls, roof, trim, windows and door - so a street of one house is not one house many times. Give it 8 to 12
   `variants`; they go from the fewest storeys to the most, so let the law's `variant` follow `h`. How common each way of
@@ -116,6 +118,8 @@ buildings, then fences and hedges, then trees.
   step of your own.
 - `colors` its parts colored apart, each from a set of colors: `{"wall": "walls", "roof": "thatch"}` (COLORS, below).
 - `palette` colors each whole copy may be tinted, multiplied into its own: for a thing of one part, or a light.
+- `wild` true for what grew or lies loose, whatever it is made of - coral, boulders, heaps: it stands where it comes to, on a
+  slope and across a lane. Without it all but plants is taken for built, and looks for level ground off the roads.
 - `footing` for what is built where the land is uneven, with a door that must open on the ground: each copy stands level with the
   land at its front, and the gap under its other sides is walled down to the land below, in stones of one size however deep it
   goes. `{"texture": "rubble", "size": 0.5, "color": "<a set>"}`:
@@ -295,6 +299,10 @@ WHAT A ROW'S COPIES DO BESIDE, each a record on the row itself, left out by ever
 {{#each flicker_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
+`insides`, for a building a camera comes near enough to look into: rooms behind its own windows, homes or great halls, nobody in them unless `people` says:
+{{#each inside_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
 `wanders`, for a few specks that drift about one thing of the place - embers over a fire, dust at a mill's door. What hangs in the air
 everywhere - spores, dust, motes - is the air's own (`dust` in `seen`'s `air`, below), never a row: only there can a person turn it down.
 NOTHING ALIVE: what crawls, flies or swims is a
@@ -340,6 +348,18 @@ for is held back, seen first about a third of the way in, and nothing before it 
 over the country round the place, and let the ways before it look across the place or low along the ground with it out of frame.
 With `only` true its crickets and birds are heard from the camera too, so a few of its ways go low among them:
 {{#each pass_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+A CREATURE FOLLOWED. Where the direction has the camera follow one of the plan's creatures, the way is `led` by it: it swims, walks or
+flies the `path` and the camera keeps with it. Its path goes about as a living thing does, round this and over that, close by what is
+worth seeing, never straight from end to end, at its own pace for its size (a fish a body length or two a second), and is as clear of
+what stands as the camera's own places beside it are. THE CAMERA IS STEADY: two
+places for it in a way, one slow move between them (a push, a pull, a drift alongside), three or four only where it ends in a long
+pull back, and one or two `toward`. The nearness and the side change from way to way, not within one. A path is as long as the
+creature covers at its pace in that way's seconds. A pull back over dunes or roofs climbs steeper than what stands between, or loses
+it. Followed the whole
+episode, every way is led by it, `only` is true, and each way's `glide` is 0: a cut to the same creature somewhere else. Its `led`:
+{{#each led_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
 
@@ -409,6 +429,22 @@ the episode, its parts placed round the listener, near and far:
 - `{{key}}`: {{label}} - {{blurb}}
 {{/each}}
 
+SOUNDS THAT STAND SOMEWHERE: with `world.passes` flown `only` (every way a `path` of its own), the place is also heard from where the
+camera is, `heard.places`, a list. Each is one thing that sounds, at its own place, louder and to its own side as the camera comes
+by, and a cut of the picture is a cut of what is heard. Give every way two to four it passes within a few times their `full`, each
+standing at a thing that is really there and would sound so: a pump inside its tower, a hull that groans over the street, drums round
+a hearth, with one or two that carry for hundreds of meters heard from several ways. Leave quiet where the direction wants it. With
+places, the field under them is thin: one low part or two, never the same machines and creaks over again. Each:
+{{#each spot_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+`sound` is written as a field's tier is, its parts among these; `size` is how much of it there is, its `from`, `distance` and `width`
+are left out, for its place says them, and any part may have a `tone`, -1 darker to 1 brighter, and a `volume` beside its others (dB):
+{{#each spot_parts}}
+- `{{name}}`: {{what}}
+{{/each}}
+A place under water says `heard.water`, 0 to 1: all of it muffled, far things more.
+
 WHAT IS SEEN: `seen` is `{"air", "clouds", "sky", "land", "why"}`. Leave out `sky` for the dark, `land` for level ground. Each is one
 of the fields below, drawn anew for the episode, or written for this place, whole, in the numbers told.
 
@@ -470,6 +506,11 @@ Its numbers:
 {{#each sky_numbers}}
 - `{{name}}` ({{least}} to {{most}}, else {{default}}): {{what}}
 {{/each}}
+A PLACE THAT GOES DEEP, a chasm, a shaft, a trench, has in `seen` how far down the sky's light reaches, `dark`:
+{{#each dark_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+
 A sky may become another over the show: `later`, `{"over": [0.1, 0.9], ...}`, the colors and numbers that are different by its
 end and the shares of the show it changes between - a dawn, a nightfall, a storm coming.
 

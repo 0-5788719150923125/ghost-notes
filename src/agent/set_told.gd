@@ -471,6 +471,9 @@ static func soundscape_language() -> String:
 	for k: String in ["drips", "creaks"]:
 		lines.append("- %s: {\"size\" 0-1 (%s), \"often\" 0-1, \"from\", \"distance\" 0-1, \"width\" 0-1} - %s."
 			% [k, "one place to many" if k == "drips" else "a small squeak to a long low groan", String(Soundscape.LAYERS[k])])
+	for kind: Array in [["drips", Soundscape.DRIPS], ["works", Soundscape.WORKINGS]]:
+		lines.append("  - %s of another `kind`: %s" % [kind[0], "; ".join(PackedStringArray((kind[1] as Dictionary).keys().map(
+			func(k: String) -> String: return "`%s`, %s" % [k, kind[1][k]])))])
 	lines.append("- throng: {\"kind\", \"many\" 2-1000, \"size\" 0-1, \"from\", \"distance\" 0-1, \"width\" 0-1} - %s. kind:"
 		% String(Soundscape.LAYERS["throng"]))
 	for k: Variant in Soundscape.THRONGS:

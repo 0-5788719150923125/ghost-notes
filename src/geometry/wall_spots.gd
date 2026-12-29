@@ -9,7 +9,8 @@ class_name WallSpots
 ## hangs on the air under an eave or over a gable. A thing with nothing told of it is its box.
 ##
 ## Its roofs are told beside them ([method tops]): how high the thing reaches over each square of its ground, so what is set on
-## top stands on the roof there, a terrace or within a parapet, and never half over an edge ([method roof_at]).
+## top stands on the roof there, a terrace or within a parapet, and never half over an edge ([method roof_at]), and what lies on a
+## heap lies on its slope ([method over]).
 ##
 ## What stands ahead of a wall is found among the same row's things ([method ahead]): a wall with a street before it is told from
 ## one against its neighbor (`open`), and a line across reaches what it meets.
@@ -171,6 +172,30 @@ static func roof_at(of: Stood, j: int, local: Vector2, room: float) -> float:
 			least = minf(least, h * of.size[j].y)
 			most = maxf(most, h * of.size[j].y)
 	return most if most - least <= LEVEL else NAN
+
+
+## How high the things of [param of] ([method Stood.lay] said of them) reach at [param p] (cm), the highest there, the slope
+## between the squares they are told by followed: NAN where none does.
+static func over(of: Stood, p: Vector2) -> float:
+	var out := NAN
+	for j in of.near(p):
+		var told := of.fronts[of.front[j]] if j < of.front.size() else PackedFloat32Array()
+		var at := (p - of.at[j]).rotated(deg_to_rad(of.yaw[j])) / Vector2(of.size[j].x, of.size[j].z) + Vector2.ONE * 0.5
+		if at.x < 0.0 or at.y < 0.0 or at.x > 1.0 or at.y > 1.0:
+			continue
+		var h := 1.0
+		if told.size() >= (SIDES * UP) * ALONG + TOPS * TOPS:
+			var q := at * TOPS - Vector2.ONE * 0.5
+			var u := clampi(floori(q.x), 0, TOPS - 2)
+			var v := clampi(floori(q.y), 0, TOPS - 2)
+			var from := (SIDES * UP) * ALONG + v * TOPS + u
+			var four := [told[from], told[from + 1], told[from + TOPS], told[from + TOPS + 1]]
+			if four.has(NONE):
+				continue
+			h = lerpf(lerpf(four[0], four[1], q.x - u), lerpf(four[2], four[3], q.x - u), q.y - v)
+		h = of.bottom[j] + h * of.size[j].y
+		out = h if is_nan(out) else maxf(out, h)
+	return out
 
 
 ## Places along the highest line of the roof of a thing whose fronts are [param told]: `(across, high, deep)` each, shares of its

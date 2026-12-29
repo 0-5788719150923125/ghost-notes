@@ -31,7 +31,8 @@ each cost taken away in turn.
 (`heard.sounds`, the distributor choosing from data/draws/ `sounds_rain`, `sounds_river`, `sounds_night`, `sounds_harbor`,
 `sounds_static`, or tiers of its own), else one drawn by its number; each field's tiers drawn by their own generators, a part some
 episodes have and others not, every number a roll in a sane range, played by `Soundscape` (static and a city's hum among its
-parts). What a hand puts on the Environment card is heard there too, beside the field's own or in its place; every sound there
+parts). What stands somewhere is heard from the camera (`heard.places`, `HeardSpots`), under water muffled (`heard.water`): The
+Fold is the first place with them, twenty-one; unjudged by ear. What a hand puts on the Environment card is heard there too, beside the field's own or in its place; every sound there
 may begin at a moment and last so long, and insects rest as much as they are told. A busy field (wind, rain, a gutter, a hum) costs about a third of a worker core, rendered ahead.
 
 **Seen through and stood on.** What a city is seen through and stands on is its distributions' `seen`, chosen by the
@@ -206,6 +207,10 @@ of streets is graded too, and stops being cut where the land is steeper than a s
   comes to them.
 - A flight from one shot to the next (the Camera card's "Fly there", `EyeFlight`): how quick, how far it bends past what stands between.
 - Episodes of one, two or three small stories (data/draws/vignettes.json): how often each is drawn, whether they cross.
+- The Fold, led by its lantern fish (`LedWay`; cuts between ten ways): how lazily it swims (`PropBody.sways`, how its
+  lamp swings: `LedWay.SWINGS`, `DIES`), how still the camera is beside it (`LedWay.EASES`, `TURNS`), the avenue of glass towers and
+  its empty halls (`Insides` `halls`), its silence, how thick the coral is and how it surges, how black the descent is, how fast its light opens on the hoard
+  and how far that is seen; the winding road pressed through the gold. It draws about three times what is drawn easily.
 - "Learning Fields Hypothesis": the other world's street through the grate (how bright, how thick the bars, how fast it goes by), the rides along the ribbon, the stars.
 - Arcadia Bay at dawn: how dark it begins, the lamps and windows waking, the traffic, the bells' loudness.
 - The routines as they come: how fast carts and boats go, how thick the smoke, how far a driver drifts (`drives_by_hand`).

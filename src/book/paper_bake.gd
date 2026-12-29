@@ -1,8 +1,8 @@
 extends PrintBake
 class_name PaperBake
 
-## PaperBake - a paper made ([PrintBake]): the Word file it is handed in as ([PaperWord]) and its pages as a PDF ([PaperTex]), each
-## from the same words and the same style.
+## PaperBake - a paper made ([PrintBake]): the Word file it is handed in as ([PaperWord]) and its pages as a PDF ([PaperTex]),
+## each from the same words and the same style.
 ##
 ## Test: tests/book/paper_card_check.gd.
 

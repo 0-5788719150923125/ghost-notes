@@ -18,6 +18,7 @@ render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_dis
 // How many of a layer's own depths an eye inside it sees it thicken over.
 const float CLEAR = 4.0;
 
+#include "res://shaders/sky_reaches.gdshaderinc"
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler3D lattice : filter_linear, repeat_enable;
 uniform float lattice_size = 32.0;
@@ -30,6 +31,7 @@ uniform vec4 cover[MOST];   // patches, a patch's size (m), its swirls' size (m)
 uniform vec4 way[MOST];     // the wind's way (x, z: a unit), stretch, chaos
 uniform vec4 carry[MOST];   // how far its wind has carried it (x, z m), follows, reach (m)
 uniform vec4 lean[MOST];    // how far it leans downwind (x, z m across a meter of fall from its top): a shower in a wind
+uniform vec3 light_now = vec3(1.0);   // the light falling on them now, where it changes over the show (FogLayers.lit)
 uniform vec4 tint[MOST];    // its color in its light (linear), its own glow
 uniform vec4 span[MOST];    // the lowest and highest it can be (m), its middle (x, z m)
 uniform vec4 more[MOST];    // how much the light below lights it, fall, its region's floor (m), how much its swirls roll
@@ -325,12 +327,14 @@ void fragment() {
 				continue;
 			}
 			float a = 1.0 - exp(-d * dt);
-			vec3 c = tint[at].rgb * (1.0 + tint[at].a);
+			// (what the sky lights fails in a deep the sky does not reach)
+			float sky = sky_reaches(p.y);
+			vec3 c = tint[at].rgb * light_now * (sky + tint[at].a);
 			if (has_glow > 0.5) {
 				vec3 g = texture(glow_map, clamp((p.xz - glow_rect.xy) / glow_rect.zw, vec2(0.0), vec2(1.0))).rgb;
 				c += g * more[at].x * glow_share * exp(-1.6 * max(up, 0.0));
 			}
-			c = mix(air_fog.rgb, c, exp(-air_fog.a * t));
+			c = mix(air_fog.rgb * sky, c, exp(-air_fog.a * t));
 			col += trans * a * c;
 			trans *= 1.0 - a;
 			if (trans < 0.01) {

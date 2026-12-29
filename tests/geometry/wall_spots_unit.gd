@@ -6,6 +6,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - a thing hung on a wall touches it, faces out of it and keeps to the wall's even stretches (control: told as its box, what
 ##   hangs high on a house set back hangs on the air).
 ## - a wall with a neighbor before it takes nothing where the street is asked for (control: not asked, it does).
+## - what lies `over` a heap lies on its slope, the higher where two run together (control: told of none, on its box).
 ## - a line across runs from wall to wall, as long as the street is wide (control: a street wider than its span has none).
 ## - the rows of a distribution say both: a sign hung by its back, bunting stretched from wall to wall.
 
@@ -74,6 +75,18 @@ func _init() -> void:
 			Vector3(-2, 6, 0)])
 	var gabled := told.duplicate()
 	gabled.append_array(WallSpots.tops(gable, AABB(Vector3(-2, 0, -2), Vector3(4, 6, 4))))
+	var heaps := _street(3.0, gabled)
+	heaps.lay()
+	_ok(absf(WallSpots.over(heaps, Vector2(-4.0, -2.5)) - 4.5) < 0.01 and absf(WallSpots.over(heaps, Vector2(-4.0, 3.0)) - 5.25)
+		< 0.01, "what lies on a slope lies on it, halfway up halfway down")
+	_ok(is_nan(WallSpots.over(heaps, Vector2(-4.0, 0.0))), "...and on nothing between two")
+	heaps.at[1] = Vector2(-4.0, -1.5)
+	heaps.set("_in", {})
+	heaps.lay()
+	_ok(absf(WallSpots.over(heaps, Vector2(-4.0, -1.8)) - 5.55) < 0.02, "where two run together, on the higher")
+	var plain := _street(3.0, PackedFloat32Array())
+	plain.lay()
+	_ok(is_equal_approx(WallSpots.over(plain, Vector2(-4.0, -2.5)), 6.0), "THE CONTROL: told of no roofs, it is its box")
 	var crest := WallSpots.ridge(gabled)
 	var along := 0.0
 	var aside := 0.0

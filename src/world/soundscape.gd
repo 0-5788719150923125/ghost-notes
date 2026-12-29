@@ -139,6 +139,15 @@ const THRONGS := {
 	"leaves": "a whole forest's leaves - stand after stand of them stirred in turn",
 }
 const THRONG := 200.0
+## What drips, and what keeps time, where it is not water and not machines (their `kind`).
+const DRIPS := {
+	"water": "water dripping",
+	"coins": "coins and small gold settling - a few bright chinks trickling down, then nothing for a while",
+}
+const WORKINGS := {
+	"machines": "machines - ticks, clacks, thuds, a breath of steam",
+	"drums": "drums played together by hand, for a round, then rested",
+}
 ## How a bell is rung when it says nothing: when first (s), how long from one ringing to the next and how many strokes each has
 ## (the least and the most), how long between strokes (s), how unevenly, and how much of its strike is heard.
 const RUNG := {"first": 8.0, "every": [35.0, 60.0], "strokes": [3.0, 6.0], "gap": 2.6, "uneven": 0.25, "clang": 0.5}
@@ -240,6 +249,8 @@ const CALLS := {
 	"coo": {"about": "a low round note that swells and falls", "awake": 0.4},
 	"croak": {"about": "a rough low buzz, a rattle in the throat", "awake": 0.55},
 	"roar": {"about": "a long deep open-throated call that swells and falls, a great beast's", "awake": 0.95},
+	"song": {"about": "a long slow note that slides and wavers, a whale's", "awake": 0.45},
+	"clicks": {"about": "a run of hollow clicks, slowing or quickening, a dolphin's or a great fish's", "awake": 0.6},
 }
 ## The most creatures one place has, the most bodies one creature is (`count`), and the most calls sounding
 ## at once (a new one waits for room, as a crowded voice would).
@@ -434,6 +445,11 @@ static func _placed(key: String, x: Dictionary, notes: PackedStringArray) -> Dic
 	if key == "throng":
 		out["kind"] = _kind(x.get("kind"), THRONGS, "winds", "the throng's `kind`", notes)
 		out["many"] = Props._num(x.get("many"), THRONG, 2.0, 1000.0)
+	for sort: Array in [["drips", DRIPS, "water"], ["works", WORKINGS, "machines"]]:
+		if key == String(sort[0]) and x.has("kind"):
+			var kind := _kind(x["kind"], sort[1], sort[2], "the %s's `kind`" % key, notes)
+			if kind != String(sort[2]):
+				out["kind"] = kind
 	if key == "works":
 		out["beat"] = Props._num(x.get("beat"), BEAT, 0.25, 16.0)
 	if key == "water":
@@ -557,9 +573,10 @@ static func of_table(table: Dictionary, seed: int) -> Dictionary:
 
 ## Where a set described as [param table] is heard from [param seed] ([method of_table]), as a reading lays it under its voice.
 ## ([param _own], the episode's own rows, say nothing of a set's.) Keyed by what is heard, never by the file: a prop set aside or
-## a cloth changed is the same place. [param earshot]: what lives there heard from the camera ([Earshot]), null for none.
-static func place_of(table: Variant, seed: int, _own: Dictionary = {}, _length := 0.0, earshot: Earshot = null) \
-		-> ReadingBed.Place:
+## a cloth changed is the same place. [param earshot]: what lives there heard from the camera ([Earshot]), null for none;
+## [param spots]: what stands there heard from it ([HeardSpots]).
+static func place_of(table: Variant, seed: int, _own: Dictionary = {}, _length := 0.0, earshot: Earshot = null,
+		spots: HeardSpots.Said = null) -> ReadingBed.Place:
 	var made := of_table(table as Dictionary, seed) if table is Dictionary else {}
 	# (the wind's eddies are a noise made from the seed: as an object they would be told by an id, another at every launch)
 	var told := made.duplicate()
@@ -567,10 +584,11 @@ static func place_of(table: Variant, seed: int, _own: Dictionary = {}, _length :
 		told["wind"] = (told["wind"] as Dictionary).duplicate()
 		(told["wind"] as Dictionary).erase("eddies")
 	var place := ReadingBed.Place.new("table|%s" % JSON.stringify([told, seed]).sha256_text().left(16)
-		+ ("|from " + earshot.key if earshot != null else ""))
-	if not made.is_empty() and not (made["sound"] as Dictionary).is_empty():
+		+ ("|from " + earshot.key if earshot != null else "")
+			+ ("|at " + spots.key if spots != null and not spots.none() else ""))
+	if not made.is_empty() and (not (made["sound"] as Dictionary).is_empty() or spots != null and not spots.spots.is_empty()):
 		place.make = func(rate: int, t0: float) -> SoundBed:
-			return Soundscape.new(made["sound"], made["wind"], seed, rate, t0, made["ride"], earshot)
+			return Soundscape.new(made["sound"], made["wind"], seed, rate, t0, made["ride"], earshot, spots)
 	return place
 
 
@@ -737,6 +755,10 @@ static func _drawn_in(c: Dictionary, ci: int, k: int, seed: int) -> Array:
 					dur = r.randf_range(0.2, 0.5) * df
 				"roar":
 					dur = r.randf_range(1.4, 2.6) * df
+				"song":
+					dur = r.randf_range(2.2, 5.0) * df
+				"clicks":
+					dur = r.randf_range(0.5, 1.6) * df
 				_:
 					dur = r.randf_range(0.25, 0.6) * df
 			for x in parts:
@@ -786,8 +808,9 @@ var _duck := 0.0
 ## [param sample_rate], its first sample at show time [param t0]. [param seed] makes the same place sound
 ## the same every time it is played.
 func _init(sound: Dictionary, wind: Dictionary, seed: int, sample_rate: int, t0 := 0.0, ride := {},
-		earshot: Earshot = null) -> void:
-	_synth = SynthPlace.new(sound, wind, seed, sample_rate, t0, ride, earshot)
+		earshot: Earshot = null, spots: HeardSpots.Said = null) -> void:
+	_synth = SynthPlace.new(sound, wind, seed, sample_rate, t0, ride, earshot) if spots == null or spots.none() \
+		else HeardSpots.new(sound, wind, seed, sample_rate, t0, ride, earshot, spots)
 
 
 ## Whether there is anything to hear.

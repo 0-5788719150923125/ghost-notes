@@ -10,7 +10,8 @@ class_name PrintBake
 ## TeX makes it.
 ##
 ## An heir says what is looked up ([method _reader], [method _took], [method ready]), the steps and what each is made from
-## ([method steps], [method needs], [method _stamp]), makes one ([method _begin]) and names the pages TeX set ([method _named_pages]).
+## ([method steps], [method needs], [method _stamp]), makes one ([method _begin]) and names the pages TeX set ([method
+## _named_pages]).
 ##
 ## Test: tests/book/book_card_check.gd, tests/book/paper_card_check.gd.
 

@@ -32,15 +32,18 @@ func _init() -> void:
 		if not String(f["word/styles.xml"]).contains("w:styleId=\"%s\"" % m.get_string(1)):
 			_ok(false, "the style %s is one it has" % m.get_string(1))
 	_ok(doc.contains("<w:rPr><w:i/></w:rPr><w:t xml:space=\"preserve\">b<") and doc.contains("<w:rPr><w:b/></w:rPr>")
-		and doc.contains("<w:br/>") and doc.contains("HYPERLINK &quot;https://f.g/?h&amp;i&quot;"), "italics, bold, a break and a link")
+		and doc.contains("<w:br/>") and doc.contains("HYPERLINK &quot;https://f.g/?h&amp;i&quot;"),
+			"italics, bold, a break and a link")
 	_ok(doc.contains("Salt &amp; &lt;Sea&gt;"), "XML's own marks as themselves")
 	var ids := PackedStringArray()
 	for m in RegEx.create_from_string("w:ilvl w:val=\"(\\d)\"/><w:numId w:val=\"(\\d)\"").search_all(doc):
 		ids.append(m.get_string(1) + ":" + m.get_string(2))
-	_ok(ids == PackedStringArray(["0:1", "1:2", "0:1", "0:3"]), "a list goes on round the one inside it, and one begun anew is another %s"
+	_ok(ids == PackedStringArray(["0:1", "1:2", "0:1", "0:3"]),
+		"a list goes on round the one inside it, and one begun anew is another %s"
 		% str(ids))
 	var kinds := String(f["word/numbering.xml"])
-	_ok(kinds.contains("<w:startOverride w:val=\"4\"/>") and kinds.contains("w:numId=\"2\"><w:abstractNumId w:val=\"0\"/></w:num>"),
+	_ok(kinds.contains("<w:startOverride w:val=\"4\"/>")
+		and kinds.contains("w:numId=\"2\"><w:abstractNumId w:val=\"0\"/></w:num>"),
 		"it counts from its own first number, and bullets do not")
 	_ok(doc.contains("w:footerReference") and not doc.contains("<w:pStyle w:val=\"BodyText\"/><w:pageBreakBefore/>"),
 		"its number at the foot (control: the words follow their title)")

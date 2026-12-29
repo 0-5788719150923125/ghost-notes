@@ -12,8 +12,8 @@ class_name NoteCopies
 ##
 ## A BOOK'S CHAPTERS ARE COPIES: each copy read as a `chapter` is one, headed by its own name ([method heading_of]) or a title set
 ## for it, in the order they are printed in ([method in_order]: the places a person gave them, then their paths), its `page`s
-## before or after them. One may be printed in one binding alone (`bound`). A PAPER is the note's own words, any chapters after them,
-## then each copy read as an `appendix`.
+## before or after them. One may be printed in one binding alone (`bound`). A PAPER is the note's own words, any chapters after
+## them, then each copy read as an `appendix`.
 ##
 ## A corpus's lines are its paragraphs and list items, marks and headings taken out ([method lines_of]): each a thing its voice
 ## may say, drawn by [Chorus].
@@ -29,8 +29,8 @@ const EXTS := ["md", "markdown"]
 ## How deep in the folder copies are found.
 const DEPTH := 4
 
-## How a copy is read: its label, what it does, the marks its editor offers ([ScriptMarks]' panel mode, "" none), whether
-## only the note's own words may be read so (`own`), and the components a note must have one of for it to be offered (`with`) or must not
+## How a copy is read: its label, what it does, the marks its editor offers ([ScriptMarks]' panel mode, "" none), whether only the
+## note's own words may be read so (`own`), and the components a note must have one of for it to be offered (`with`) or must not
 ## (`without`): a copy already read so stays as it is.
 const READS := {
 	"script": {"label": "Script", "marks": "generative", "own": true,
@@ -54,7 +54,8 @@ const READS := {
 ## A copy's settings in the note's block. `voice`, `every` and `level` are a corpus's; `title`, `bound` and `place` a chapter's
 ## and a page's, `stands` a page's.
 const FIELDS := {
-	"read": {"label": "Read as", "type": "choice", "options": ["chapter", "appendix", "page", "blurb", "brief", "corpus", "notes"],
+	"read": {"label": "Read as", "type": "choice",
+		"options": ["chapter", "appendix", "page", "blurb", "brief", "corpus", "notes"],
 		"default": "notes",
 		"blurb": "How these words are read: a Chapter of a book or a paper, a Page or the Back cover of a book, an Appendix of a paper; Brief, handed to every agent; Corpus, its lines drawn at random over time in its voice; Notes, kept and read by nothing."},
 	"title": {"label": "Heading", "type": "text", "default": "",
@@ -189,7 +190,8 @@ static func in_order(copies: Array[Copy]) -> Array[Copy]:
 
 
 static func _group(c: Copy) -> int:
-	return 0 if c.own() else 2 if c.read == "chapter" else 3 if c.read == "appendix" else 4 if c.read != "page" else 1 if c.setting("stands") == "before" else 3
+	return 0 if c.own() else 2 if c.read == "chapter" else 3 if c.read == "appendix" else 4 if c.read != "page" else 1 \
+		if c.setting("stands") == "before" else 3
 
 
 static func _place(c: Copy) -> int:

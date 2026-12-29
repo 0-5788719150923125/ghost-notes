@@ -107,8 +107,8 @@ static func read(note: String, over := {}) -> Book:
 	return out
 
 
-## What the note at [param note], whose file holds [param raw], is called and by whom: `{title, subtitle, author}`, its file's name
-## where it has no title.
+## What the note at [param note], whose file holds [param raw], is called and by whom: `{title, subtitle, author}`, its file's
+## name where it has no title.
 static func named(note: String, raw: String) -> Dictionary:
 	var out := {}
 	for f: String in ["title", "subtitle", "author"]:

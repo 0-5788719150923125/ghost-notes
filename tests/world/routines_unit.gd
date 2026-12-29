@@ -2,7 +2,8 @@ extends "res://tests/unit_ok_case.gd"
 
 ## THE CONTRACT OF A ROUTINE ([Routines]): every file of data/routines/ is one - held to what it does, told in words, run on a row
 ## with nothing but its key and where - and a run that names none, or runs on a row that is not there, is said. A row that comes
-## once is told when, its material too, with its mesh's height (control: a row that does not is left as it is).
+## once is told when, its material too, with its mesh's height, and one that leans with the swell how far (controls: a row that
+## does neither is left as it is).
 
 
 func _init() -> void:
@@ -29,6 +30,7 @@ func _init() -> void:
 	_ok(not bells.is_empty() and bells == Routines.bells_of(Routines.runs_of(file), 5), "its bells are the number's")
 	_grown(rows)
 	_once(rows)
+	_surges(rows)
 	_labeled()
 	quit(0 if _fails == 0 else 1)
 
@@ -78,6 +80,20 @@ func _grown(rows: Dictionary) -> void:
 	var how: Vector4 = mat.get_shader_parameter("copy_grows")
 	_ok(mat.get_shader_parameter("copy_rise") == Vector2(0.5, 2.0) and how.z > 0.0,
 		"its material knows the lowest and the highest")
+
+
+func _surges(rows: Dictionary) -> void:
+	var runs := Routines.runs_of(rows.merged({"routines": [{"use": "surges", "of": "carts", "with": {"far": 0.3}}]}))
+	var told := Routines.on_rows(rows["distributions"], runs)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/prop.gdshader")
+	Routines.surge([mat], told[0], 2.0)
+	_ok(mat.get_shader_parameter("copy_surge") == null, "CONTROL: what the swell does not move is left as it is")
+	Routines.surge([mat], told[1], 2.0)
+	var how: Vector4 = mat.get_shader_parameter("copy_surge")
+	_ok(is_equal_approx(how.x, 0.3) and how.y > 0.0 and how.z > 0.0
+		and is_equal_approx(float(mat.get_shader_parameter("copy_surge_tall")), 2.0),
+			"how far it leans, how often, and its height")
 
 
 func _once(rows: Dictionary) -> void:

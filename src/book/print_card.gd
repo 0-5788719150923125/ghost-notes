@@ -3,10 +3,11 @@ class_name PrintCard
 
 ## PrintCard - the half the Book card ([BookCard]) and the Paper card ([PaperCard]) share: a card whose note is printed. Its block
 ## is held here and handed to the panel's autosave, an entry each ([EntryCard]) says how a part of it is set, and what is made, a
-## file at a time, is the Pipeline card's ([PrintBake], [method pipeline]): nothing is written until Generate, and a file made from
-## words or settings since changed says so.
+## file at a time, is the Pipeline card's ([PrintBake], [method pipeline]): nothing is written until Generate, and a file made
+## from words or settings since changed says so.
 ##
-## An heir gives its maker and its block's key ([method _setup]), its entries ([method _build]) and what each says ([method line_of]).
+## An heir gives its maker and its block's key ([method _setup]), its entries ([method _build]) and what each says ([method
+## line_of]).
 ##
 ## Test: tests/book/book_card_check.gd, tests/book/paper_card_check.gd.
 

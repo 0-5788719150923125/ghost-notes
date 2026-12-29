@@ -106,7 +106,8 @@ func _printed() -> void:
 	files = PackedStringArray(["a.md", "b.md", "end.md", "notes.md"])
 	keys = func(b: Dictionary) -> Array:
 		return NoteCopies.of(note, b, files).map(func(c: NoteCopies.Copy) -> String: return c.key)
-	_ok(keys.call(block) == ["", "end.md", "a.md", "b.md", "notes.md"], "appendices follow the chapters %s" % str(keys.call(block)))
+	_ok(keys.call(block) == ["", "end.md", "a.md", "b.md", "notes.md"], "appendices follow the chapters %s"
+		% str(keys.call(block)))
 	up = NoteCopies.moved(block, NoteCopies.of(note, block, files), "b.md", -1)
 	_ok(keys.call(up) == ["", "end.md", "b.md", "a.md", "notes.md"],
 		"...and one moved is where it was put %s" % str(up))

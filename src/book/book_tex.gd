@@ -14,9 +14,12 @@ class_name BookTex
 
 ## The faces a page is set in ([constant Book.FIELDS]' `face`), and the italic of each; one with none is slanted.
 const FACES := {
-	"book": {"roman": "res://data/fonts/cards/EBGaramond-Variable.ttf", "italic": "res://data/fonts/cards/EBGaramond-Italic-Variable.ttf"},
-	"fell": {"roman": "res://data/fonts/cards/IMFellEnglish-Regular.ttf", "italic": "res://data/fonts/cards/IMFellEnglish-Italic.ttf"},
-	"typed_plain": {"roman": "res://data/fonts/cards/CourierPrime-Regular.ttf", "bold": "res://data/fonts/cards/CourierPrime-Bold.ttf"},
+	"book": {"roman": "res://data/fonts/cards/EBGaramond-Variable.ttf",
+		"italic": "res://data/fonts/cards/EBGaramond-Italic-Variable.ttf"},
+	"fell": {"roman": "res://data/fonts/cards/IMFellEnglish-Regular.ttf",
+		"italic": "res://data/fonts/cards/IMFellEnglish-Italic.ttf"},
+	"typed_plain": {"roman": "res://data/fonts/cards/CourierPrime-Regular.ttf",
+		"bold": "res://data/fonts/cards/CourierPrime-Bold.ttf"},
 }
 ## The page's margins (inches): at the spine, at the outer edge, over and under the words.
 const INNER := 0.875

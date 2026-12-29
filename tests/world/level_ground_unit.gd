@@ -5,6 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - On level ground a thing stays where it was put; on a slope beside level ground it goes onto the level.
 ## - On a slope with nothing level near, one whose row says how level is left out (control: one that does not, stands).
+## - On the floor of a deep course it keeps to that (control: from a shallow one's bed it goes up onto the bank).
 ## - What grows is not built, and a row laid along a street asks nothing.
 
 
@@ -42,4 +43,10 @@ func _init() -> void:
 	_ok(LevelGround.built({"wall": {"kind": "stone"}, "door": {"kind": "wood"}, "roof": {"kind": "plant"}}),
 		"a cottage under thatch is built")
 	_ok(not LevelGround.built({"trunk": {"kind": "wood"}, "leaves": {"kind": "plant"}}), "CONTROL: a tree with its trunk is not")
+	var deep := Courses.of([{"key": "rift", "through": [[20, -180], [20, 180]], "wide": 40, "rise": -200, "bend": 60}], 1)
+	var kept := LevelGround.of({"layout": {"use": "scatter"}}, land, deep).spot(Vector2(6, 40), 8, 8, 0, true)
+	_ok(kept.x >= 0.0 and kept.x <= 40.0, "on the floor of a deep course it is not moved out of it: %s" % kept)
+	var shallow := Courses.of([{"key": "brook", "through": [[20, -180], [20, 180]], "wide": 40, "rise": -1, "bend": 60}], 1)
+	_ok(LevelGround.of({"layout": {"use": "scatter"}}, land, shallow).spot(Vector2(6, 40), 8, 8, 0, true).x < 0.0,
+		"CONTROL: off a shallow one's bed it is")
 	quit(1 if _fails > 0 else 0)

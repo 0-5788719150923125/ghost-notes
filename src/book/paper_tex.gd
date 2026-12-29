@@ -1,8 +1,9 @@
 extends RefCounted
 class_name PaperTex
 
-## PaperTex - a paper's pages ([Paper]) written for TeX, which [PaperBake] runs: the page its Word file asks for, set in type of the
-## same widths beside the source, its lines broken where words end and never inside one, so the two come to about as many pages.
+## PaperTex - a paper's pages ([Paper]) written for TeX, which [PaperBake] runs: the page its Word file asks for, set in type of
+## the same widths beside the source, its lines broken where words end and never inside one, so the two come to about as many
+## pages.
 ##
 ## Pure: a worker's.
 ##
@@ -63,7 +64,8 @@ static func source(paper: Paper) -> String:
 	var out := HEAD % [_n(page.x), _n(page.y), _n(margin), _n(foot), _n(maxf(margin - 0.72, 0.05)), _n(maxf(foot - 0.55, 0.2)),
 		",".join(PackedStringArray(["Path=./", bold, both, "ItalicFont=italic.ttf" if face.has("italic")
 			else "ItalicFont=roman.ttf,ItalicFeatures={FakeSlant=0.18}"])),
-		BookTex.tex(paper.title), BookTex.tex(paper.author), _n(size * tall * spacing - hangs), number, "\\numbered" if numbers.begins_with("header") else "",
+		BookTex.tex(paper.title), BookTex.tex(paper.author), _n(size * tall * spacing - hangs), number, "\\numbered"
+			if numbers.begins_with("header") else "",
 		"\\numbered" if numbers.begins_with("footer") else ""]
 	var gap := float(paper.look("gap"))
 	var indent := float(paper.look("indent")) * 72.0
@@ -104,12 +106,14 @@ static func source(paper: Paper) -> String:
 			"quote":
 				out += _par(words, size, lead, ragged + "\\leftskip=%spt" % _n(maxf(indent, 18.0)), gap)
 			"item":
-				out += _par("\\llap{%s\\hskip 0.6em}%s" % ["•" if not b.mark.left(1).is_valid_int() else BookTex.tex(b.mark), words],
+				out += _par("\\llap{%s\\hskip 0.6em}%s"
+					% ["•" if not b.mark.left(1).is_valid_int() else BookTex.tex(b.mark), words],
 					size, lead, ragged + "\\leftskip=%spt" % _n(36.0 + 18.0 * b.rank), gap / 2.0)
 			_:
 				match b.section:
 					"references":
-						out += _par(words, size, lead, ragged + "\\leftskip=%spt\\parindent=-%spt" % [_n(hang), _n(hang)], gap / 2.0)
+						out += _par(words, size, lead, ragged + "\\leftskip=%spt\\parindent=-%spt" % [_n(hang), _n(hang)], gap
+							/ 2.0)
 					"appendix":
 						out += _par(words, small, small * tall * spacing, ragged, gap / 2.0)
 					_:

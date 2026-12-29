@@ -137,6 +137,8 @@ class Flier:
 	## Where in the show it comes, once and no other time, a share of its length ([method once]); 0: as its routines say.
 	var once := 0.0
 	var weights := {}
+	## What it is known as: its name, and its key in the episode's plan ([method led]).
+	var names := PackedStringArray()
 
 
 ## One agent's flight: its own waypoints in time ([member times], [member points], [member vels]), or a place kept by another's
@@ -167,6 +169,10 @@ class Flight:
 	var drift := 0.0
 	var drift_phase := PackedFloat32Array()
 	var drift_rate := PackedFloat32Array()
+	## The way it faces and how it banks (radians) at each of [member times], where that is its own affair ([LedWay]); none, the
+	## way it goes.
+	var faces := PackedVector3Array()
+	var banks := PackedFloat32Array()
 	## When it is gone (s): past its last waypoint and its body out after it.
 	var gone := INF
 	## What stands under it, and how far over it it keeps (m): its way bent over and round what stands ([method Skyline.steer]).
@@ -595,6 +601,26 @@ static func beside(shots: ShownShots, row: Dictionary, f: Flier, k: int, sky: Sk
 static func _aside(x: float) -> float:
 	var left := clampf(1.0 - x, 0.0, 1.0)
 	return left * left * (1.5 - 0.5 * left)
+
+
+## The ways flier [param f] (the [param k]th) leads the eye of [param shots] ([member ShownShots.led]) in a show [param length]
+## seconds long, an appearance each from its shot's start to its end; none where it leads none.
+static func led(shots: ShownShots, f: Flier, k: int, length: float) -> Array[Appearance]:
+	var out: Array[Appearance] = []
+	if shots == null:
+		return out
+	for lead in shots.led:
+		var track := lead.track as LedWay.Led
+		if not f.names.has(lead.by):
+			continue
+		var span := lead.span
+		var a := Appearance.new()
+		a.routine = "led"
+		a.start = span.x
+		a.end = minf(span.y, length) if length > 0.0 else span.y
+		a.flights[k] = track.flight(span.x)
+		out.append(a)
+	return out
 
 
 ## Whether any of [param fliers] comes into the frame of [param shots] in [param a] while a shot is still new ([method
@@ -1331,6 +1357,8 @@ static func _held(f: Flight, t: float, length: float, stiff: float) -> PackedVec
 	const EASED := 0.7
 	const EACH := 4
 	var way := Vector3.ZERO
+	if not f.faces.is_empty():
+		return _facing(f, t, length)
 	var before := Vector2.ZERO
 	var after := Vector2.ZERO
 	for k in range(-EACH, EACH + 1):
@@ -1355,6 +1383,22 @@ static func _held(f: Flight, t: float, length: float, stiff: float) -> PackedVec
 		var back := length * float(i) / float(POINTS - 1)
 		var p := (f.at(t - back / speed) if stiff < 1.0 and i > 0 else head).lerp(head - way * back, stiff)
 		out[i] = Vector4(p.x, p.y, p.z, bank)
+	return out
+
+
+# ...of one that says itself which way it faces and how it banks ([member Flight.faces]).
+static func _facing(f: Flight, t: float, length: float) -> PackedVector4Array:
+	var last := f.times.size() - 1
+	var i := clampi(f.times.bsearch(t, false) - 1, 0, last - 1)
+	var u := clampf((t - f.times[i]) / maxf(f.times[i + 1] - f.times[i], 1e-6), 0.0, 1.0)
+	var way := f.faces[i].cubic_interpolate(f.faces[i + 1], f.faces[maxi(i - 1, 0)], f.faces[mini(i + 2, last)], u).normalized()
+	var bank := cubic_interpolate(f.banks[i], f.banks[i + 1], f.banks[maxi(i - 1, 0)], f.banks[mini(i + 2, last)], u)
+	var head := f.at(t)
+	var out := PackedVector4Array()
+	out.resize(POINTS)
+	for k in POINTS:
+		var p := head - way * length * float(k) / float(POINTS - 1)
+		out[k] = Vector4(p.x, p.y, p.z, bank)
 	return out
 
 
