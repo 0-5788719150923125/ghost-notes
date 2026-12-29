@@ -154,7 +154,7 @@ func _moves(led: LedWay.Led) -> void:
 	_ok(least > 0.1 and most < 2.5 and most > least * 1.2, "it beats on, quicker as it kicks: %.2f to %.2f" % [least, most])
 	_ok(bent > 0.01 and bent <= LedWay.BENDS_MOST, "it bends into its turns: %.2f" % bent)
 	var long := 0.02
-	var h := led.hung(long, 1.0, 1.0)
+	var h := led.hung(long, 1.0, PropBody.head_sways.bind(1.0))
 	var swung := 0.0
 	var jolt := 0.0
 	for i in range(1, int(LASTS * 30.0)):
@@ -163,7 +163,7 @@ func _moves(led: LedWay.Led) -> void:
 	_ok(swung > 0.03 and swung < 1.0 and jolt < 0.06, "its lure swings: %.3f of its length, %.3f in a frame" % [swung, jolt])
 	var even := _made(WAY.merged({"path": [[0, 0, 0], [0, 0, 100], [0, 0, 200]],
 		"led": {"by": "creature_1", "camera": [[2, 1, -5]],
-		"wander": 0.0, "kicks": 0.0}}, true)).hung(long, 0.0, 0.0)
+		"wander": 0.0, "kicks": 0.0}}, true)).hung(long, 0.0, PropBody.head_sways.bind(0.0))
 	var still := even.at(10.0).distance_to(even.at(20.0)) / long
 	_ok(still < swung * 0.2, "CONTROL: going evenly with its body still, it hangs still: %.4f" % still)
 

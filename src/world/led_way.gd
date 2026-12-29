@@ -11,7 +11,7 @@ class_name LedWay
 ## turn to the last, so a cut into it or out of it begins and stops nothing.
 ##
 ## [Led] is all of it, worked out once its turn's length is known ([method of]) and read by all of them: the camera's shot
-## ([method Led.shot]), the creature's flight ([method Led.flight], [method Flights.led]), and how its body goes about it - the
+## ([method Led.shot]), the creature's flight ([method Flights.led]), and how its body goes about it - the
 ## way it faces, how it bends into a turn, how hard its tail works and how what hangs from it swings ([method Led.gait], [method
 ## Led.hung], [PropBody]) - so none ever part. A pure function of the turn's time and the way's name: a render, a scrub and the
 ## live show agree.
@@ -132,20 +132,20 @@ class Led:
 
 	## How far what hangs from the front of one [param long] (m) that beats [param beats] times a second lags behind it, all
 	## through its turn: a weight on a springy stalk, thrown back by a kick, swung out by a turn and by its own head's going from
-	## side to side ([method PropBody.sways], [param sway] of it), and settling. Begun before the turn, so it is already swinging
-	## at a cut.
-	func hung(long: float, beats: float, sway: float) -> Hung:
+	## side to side, and settling. [param sways] (the phase of its beat, how hard its tail works) -> how far aside its head is, a
+	## share of its length ([method PropBody.head_sways]). Begun before the turn, so it is already swinging at a cut.
+	func hung(long: float, beats: float, sways: Callable) -> Hung:
 		var h := Hung.new()
 		var w := TAU * SWINGS
 		var n := int(ceilf((lasts + ROUND * 2.0) / HUNG_STEP)) + 1
 		h.lag.resize(n)
-		var before := _hangs_at(-ROUND, long, beats, sway)
-		var here := _hangs_at(-ROUND + HUNG_STEP, long, beats, sway)
+		var before := _hangs_at(-ROUND, long, beats, sways)
+		var here := _hangs_at(-ROUND + HUNG_STEP, long, beats, sways)
 		var off := Vector3.ZERO
 		var goes := Vector3.ZERO
 		for i in n:
 			h.lag[i] = off
-			var next := _hangs_at(-ROUND + HUNG_STEP * (i + 2), long, beats, sway)
+			var next := _hangs_at(-ROUND + HUNG_STEP * (i + 2), long, beats, sways)
 			var pull := (next - here * 2.0 + before) / (HUNG_STEP * HUNG_STEP)
 			goes += (-off * w * w - goes * 2.0 * DIES * w - pull) * HUNG_STEP
 			off += goes * HUNG_STEP
@@ -154,12 +154,11 @@ class Led:
 		return h
 
 	# Where the front of one `long` that it hangs from is `t` seconds into its turn.
-	func _hangs_at(t: float, long: float, beats: float, sway: float) -> Vector3:
+	func _hangs_at(t: float, long: float, beats: float, sways: Callable) -> Vector3:
 		var on := clampf(t, STEP - ROUND, lasts + ROUND - STEP)
 		var face := _in(faces, on).normalized()
 		var across := Vector3.UP.cross(face).normalized()
-		return _in(at, on) + across * long * PropBody.sways(0.1, _of(beaten, on) * beats * TAU) * sway \
-			* PropBody.works_at(_of(works, on))
+		return _in(at, on) + across * long * float(sways.call(_of(beaten, on) * beats * TAU, _of(works, on)))
 
 	## How far its light reaches then (m), below 0 where the way does not say.
 	func shine(t: float) -> float:
@@ -183,23 +182,6 @@ class Led:
 		var s := EyeShot.of(eye, eye + look, lens, mini)
 		s.cleared = true
 		return s
-
-	## It as the small agents fly it, its turn begun at show time [param since].
-	func flight(since: float) -> Flights.Flight:
-		var f := Flights.Flight.new()
-		f.points = at
-		f.times.resize(at.size())
-		f.vels.resize(at.size())
-		for i in at.size():
-			f.times[i] = since - ROUND + STEP * i
-			f.vels[i] = (at[mini(i + 1, at.size() - 1)] - at[maxi(i - 1, 0)]) \
-				/ (STEP * (2.0 if i > 0 and i < at.size() - 1 else 1.0))
-		f.tracks = PackedStringArray(["led"])
-		f.track_times = PackedFloat32Array([since])
-		f.faces = faces
-		f.banks = banks
-		f.gone = since + lasts + ROUND
-		return f
 
 
 ## How a creature's body goes at a moment of its way: how far it bends into its turn (radians over the whole of it), how hard its

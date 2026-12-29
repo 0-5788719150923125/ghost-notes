@@ -86,6 +86,12 @@ static func works_at(works: float) -> float:
 	return lerpf(GLIDES, 1.0, works)
 
 
+## How far aside its head is at [param phase], its tail working [param works], for one that sways [param deep] of the wave (a
+## share of its length): what its lure hangs from.
+static func head_sways(phase: float, works: float, deep: float) -> float:
+	return sways(0.1, phase) * deep * works_at(works)
+
+
 ## How far aside one bent [param bend] radians over its length is at [param u] (a share of its length), toward the way it turns.
 static func bent(u: float, bend: float) -> float:
 	return bend * (u - BENDS_ABOUT) * (u - BENDS_ABOUT) * 0.5
@@ -494,7 +500,7 @@ class Follower:
 		if _way != null:
 			g = _way.gait(_into)
 			if _root.is_finite() and _hung == null:
-				_hung = _way.hung(one, beats, deep)
+				_hung = _way.hung(one, beats, PropBody.head_sways.bind(deep))
 		var phase := g.beaten * beats * TAU
 		var told := Vector4(phase, deep * PropBody.works_at(g.works), g.bend, box.size.z)
 		var lure := _lure
