@@ -1,0 +1,3 @@
+{"label": "Open in the middle", "blurb": "Built all round a wide green with nothing in it.",
+	"draws": {"hollow_w": {"roll": [0.3, 0.5]}},
+	"gives": {"distributions": [{"key": "houses", "law": {"there": "step({reach} * {hollow_w}, away)"}}]}}

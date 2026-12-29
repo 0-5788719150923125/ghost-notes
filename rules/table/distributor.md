@@ -65,6 +65,12 @@ member, `on` the things of another or `along` its streets, in saturated colors, 
 on the thing by its designer. Lamps along a street that people hung by hand are few and uneven - `gaps` and `stray` of `along` - so
 each is seen by itself; a row without a gap is a runway.
 
+WHERE NOBODY CAN WALK OUTSIDE - under the sea, in space, in air no one can breathe - THERE ARE NO STREETS: no paving, no street lamps,
+no signposts, no doors onto the ground. Its people go from room to room indoors, so what they build is joined up: tubes, bridges and
+halls wall to wall, their windows lit, and the ground between them bare. A DEEP PLACE IS DARK: with no sky's light (`light` 0,
+`fill_light` 0.1 or less, a sky of black) all there is to see shines by itself, and a chasm there is a black void (`dark`, no mist
+lying in it) until something with a light goes down into it.
+
 WHAT GROWS GATHERS: trees, scrub and reeds stand thick together with open ground between, so let their `keep` read `gather` and
 their kind `stand`, the same for every row that grows. Ground nobody uses belongs to the country round about: its woods, its rock
 standing out of the ground, the gullies between.
@@ -94,7 +100,7 @@ Reply with JSON only, nothing before or after it: {"world": {"scale": 100, "tile
 # language
 
 A DISTRIBUTION is one row: `{"key", "label", "members", "layout", "law", "colors", "palette", "footing",
-"tiles", "shadows", "outside", "far", "most"}`, with `light`, `wanders`, `cycle` or `acts` where its copies do something (below), worked in the order written, so a row may stand `on` or go `along` one written before it, and
+"tiles", "shadows", "outside", "far", "most"}`, with `light`, `wanders`, `cycle` or `acts` where its copies do something and `poured` where they lie in heaps (below), worked in the order written, so a row may stand `on` or go `along` one written before it, and
 keep `clear` of everything before it: write what there is one of first (a castle, a church, a gate), then walls, then
 buildings, then fences and hedges, then trees.
 
@@ -299,7 +305,7 @@ WHAT A ROW'S COPIES DO BESIDE, each a record on the row itself, left out by ever
 {{#each flicker_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
-`insides`, for a building a camera comes near enough to look into: rooms behind its own windows, homes or great halls, nobody in them unless `people` says:
+`insides`, for a building a camera comes near enough to look into: rooms behind its own windows, homes or great halls, each with doors to the rooms beside and behind it, nobody in them unless `people` says:
 {{#each inside_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
@@ -308,6 +314,13 @@ everywhere - spores, dust, motes - is the air's own (`dust` in `seen`'s `air`, b
 NOTHING ALIVE: what crawls, flies or swims is a
 creature of the plan's, flown by itself, and has no row here:
 {{#each wander_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+`poured`, for what lies loose in heaps - treasure, coal, scree, shells, bricks: the row's layout and law place the MOUNDS (wide,
+overlapping, some low and a few great, `h` a tenth to a third of `w`), its members are what they are heaped of, each with how
+`long` one is, [least, most] m, and they lie as real things that fell. Two to seven makes of the common thing by the hundred, ten
+or more of the rare ones each by the one or two: never one thing modeled as a heap. Other rows stand `on` it with `where` `over`:
+{{#each poured_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
 `cycle`, for machines, and whatever goes through the same moves on one beat. Give every row of a works the same `every`, or a half or a
@@ -351,15 +364,26 @@ With `only` true its crickets and birds are heard from the camera too, so a few 
 - `{{name}}`: {{what}}
 {{/each}}
 A CREATURE FOLLOWED. Where the direction has the camera follow one of the plan's creatures, the way is `led` by it: it swims, walks or
-flies the `path` and the camera keeps with it. Its path goes about as a living thing does, round this and over that, close by what is
+flies the `path`, and the camera watches it from where it `stands` or keeps beside it (`camera`). THE CAMERA IS AN ONLOOKER, never a
+passenger: most ways stand apart and hold a whole scene still, the creature small in it, coming in at one side and leaving at
+another. The first is far off and high over the whole place, the next ones nearer, a few beside it for what is seen only from
+close by. The frame is made for the scene, not for the creature; its path crosses that frame. Its path goes about as a living thing does, round this and over that, close by what is
 worth seeing, never straight from end to end, at its own pace for its size (a fish a body length or two a second), and is as clear of
-what stands as the camera's own places beside it are. THE CAMERA IS STEADY: two
+what stands as the camera's own places beside it are. Beside it THE CAMERA IS STEADY: two
 places for it in a way, one slow move between them (a push, a pull, a drift alongside), three or four only where it ends in a long
 pull back, and one or two `toward`. The nearness and the side change from way to way, not within one. A path is as long as the
 creature covers at its pace in that way's seconds. A pull back over dunes or roofs climbs steeper than what stands between, or loses
 it. Followed the whole
-episode, every way is led by it, `only` is true, and each way's `glide` is 0: a cut to the same creature somewhere else. Its `led`:
+episode, every way is led by it, `only` is true, and each way's `glide` is 0: a cut to the same creature somewhere else. Once or twice the
+camera comes right up to it and it does nothing at all (`floats`), what it is on its way to small behind it: there it is somebody.
+THE VIEWER KEEPS A MAP: the first way shows the whole place and where its parts are from one another, each after it has something in
+its frame the one before had, or the next place in the back of it, and none is of darkness alone - an edge, a floor and a far side
+are each marked by something lit. Others who live there pass through a shot by `with`. Its `led`:
 {{#each led_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+Each of a way's `with`:
+{{#each cast_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
 

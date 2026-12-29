@@ -60,6 +60,10 @@ func groups() -> Array:
 		"tip": "What %s works: each designed by an agent, refined and kept like any prop." % where}]
 
 
+func busy() -> bool:
+	return not Designing.running.is_empty()
+
+
 func rows() -> Array:
 	var out: Array = []
 	for role: String in things():
@@ -238,12 +242,16 @@ func set_field(key: String, field: String, value: Variant) -> String:
 
 ## The set a thing stands in, for a refine that may place it ([method PropSection.scene_of]): where it is, how to place it and
 ## the set's other things with it (by their roles), and how it looks now - measured and pictured from the note's makes and
-## places ([method SetSeen.look]: `cameras` where it is the set's, told through its cameras).
+## places ([method SetSeen.look]: `cameras` where it is the set's, told through its cameras). A thing the set never stands
+## ([method SetPart.stands_it]) has only what the scene works on it: there is nowhere to look at it or to place it.
 func scene_of(key: String) -> Dictionary:
 	var role := thing_of(key)
 	if role.is_empty():
 		return {}
 	var plays := PropMakes.role_of_key(role)
+	if not SetPart.stands_it(makes.key, role):
+		return {"role": role, "needs": Designing.needs_text(plays),
+			"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(plays, thing, true)}
 	return {"role": role, "fields": SetPlaces.fields(),
 		"now": func() -> Dictionary: return moves.place_of(role),
 		"roles": func() -> Array: return (makes.names() as Array).map(func(r: Variant) -> Dictionary:
@@ -337,19 +345,24 @@ func _designed(role: String, name: String, pick: Dictionary) -> void:
 
 # It looked at where the set stands it, by [param pick]: shown the prop and the set round it ([SceneLook]), it puts right what is
 # wrong - a point, a size, how it rests - as a refine does: a corrected version used, a place kept - but for one [param placed]
-# where it was asked for.
+# where it was asked for. One the set never stands ([method SetPart.stands_it]) is looked at by itself.
 func _check(role: String, name: String, pick: Dictionary, placed := false) -> void:
 	var versions := library.versions_of()
 	var e := ThingLibrary.read(name)
 	if e.is_empty() or versions == null or not is_instance_valid(makes.kept):
 		return
 	var key := makes.design_key(role)
-	Designing.running[key] = {"line": "looking at it in %s" % makes.place()}
+	var stood := SetPart.stands_it(makes.key, role)
+	var looking := "looking at it in %s" % makes.place() if stood else "looking at it as built"
+	Designing.running[key] = {"line": looking}
 	var ask := Rules.say("table/prop_refiner.check", {"place": makes.place(), "asked": makes.asked_words(role),
-		"has_asked": not makes.asked_words(role).is_empty() and not placed, "placed": placed})
+		"has_asked": not makes.asked_words(role).is_empty() and not placed, "placed": placed}) if stood \
+		else Rules.say("table/prop_refiner.check_alone", {"place": makes.place(), "asked": makes.asked_words(role),
+			"has_asked": not makes.asked_words(role).is_empty()})
 	var got: Dictionary = await versions.refine(name, ThingLibrary.used_of(e), ask, pick,
-		func(line: String) -> void: Designing.running[key] = {"line": "looking at it in %s: %s" % [makes.place(), line]},
-		scene_of("role:" + role), "Look at it where it stands in %s and put right whatever is wrong." % makes.place())
+		func(line: String) -> void: Designing.running[key] = {"line": "%s: %s" % [looking, line]},
+		scene_of("role:" + role), "Look at it where it stands in %s and put right whatever is wrong." % makes.place() if stood
+			else "Look at it as built and put right whatever is wrong.")
 	Designing.running.erase(key)
 	if is_instance_valid(makes.kept) and int(got.get("index", -1)) >= 0:
 		ThingLibrary.use_version(name, int(got["index"]))

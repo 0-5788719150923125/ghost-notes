@@ -35,7 +35,7 @@ const MAKERS := ["DistributedPart", "Distribution", "InstancedProps", "TieredPro
 			"MadeFigure", "WaysDrawn",
 			"Squares", "Approaches",
 		"Rides", "FormsDrawn", "RowLights", "Wanders", "Passes", "LivingFigures", "Cycled",
-	"RoadStrips", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights", "SkyField", "SkyLook", "AirField", "Routines"]
+	"RoadStrips", "Heaps", "Poured", "PouredBake", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights", "SkyField", "SkyLook", "AirField", "Routines"]
 const BESIDE := ["Rules", "Library", "ThingLibrary", "OrnamentLibrary", "Files", "FileWatch", "Workers", "Settings", "KeptStages",
 	"CodeStamp", "SunAir", "Cloudscape", "PlacedRows", "LivingRows", "DistributionsCard", "RoutinesCard", "CrowdCard", "Format",
 		"FormatPart", "ShowFeed", "Episode", "EpisodePlan"]
@@ -262,6 +262,7 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 			_by_code(["drawn", w.tiers, w.tiles, w.seed, row,
 			LivingFigures.digest_of(DataPath.record(row.get("acts")))]),
 			[w.at + "row:" + key, w.at + "land"] + ([w.at + "traffic"] if row.get("moves") is Dictionary else [])
+			+ ([w.at + "pour:" + key] if Poured.is_one(row) else [])
 			+ _members_of(w, row) + _crossings(w, row).map(func(r: Dictionary) -> String: return w.at + "row:" + String(r["key"])),
 				_drawn.bind(w, row))
 	g.add(w.at + "ground", _by_code(["ground", w.sky, paved, w.seed, courses]), all + [w.at + "crags"], _ground.bind(w, paved))
@@ -283,7 +284,11 @@ static func _rows(g: KeptStages, w: World, as_named: String, rows: Array, on_lan
 		needs.append_array(_members_of(w, row))
 		for k in reads:
 			needs.append(w.at + as_named + k)
-		g.add(w.at + as_named + key, _by_code(["row", row, w.seed, on_land, w.rows_read]), needs,
+		if Poured.is_one(row) and on_land:
+			g.add(w.at + "pour:" + key, _by_code(["pour", w.seed, Poured.pour_from(row)]), _members_of(w, row), _pour.bind(w, row))
+			needs.append(w.at + "pour:" + key)
+		g.add(w.at + as_named + key, _by_code(["row", row, w.seed, on_land, w.rows_read,
+			Poured.views_from(w.file) if Poured.is_one(row) else null]), needs,
 			_place.bind(w, as_named, row, reads,
 			on_land))
 		before.append(key)
@@ -487,8 +492,19 @@ static func _place(v: Dictionary, w: World, as_named: String, row: Dictionary, r
 				boxes[LineNet.HOLDS + vk] = m["holds"]
 	if not on_land:
 		return Distribution.placed_of(row, before, boxes, w.seed)
-	return Distribution.placed_of(row, before, boxes, w.seed, v[w.at + "land"]["land"], w.tiles, w.thin, w.sets, w.courses,
-		w.strip())
+	var land: Landform = v[w.at + "land"]["land"]
+	var out := Distribution.placed_of(row, before, boxes, w.seed, land, w.tiles, w.thin, w.sets, w.courses, w.strip())
+	if Poured.is_one(row):
+		Poured.laid(row, out, v[w.at + "pour:" + String(row["key"])], boxes, w.sets, w.seed, Poured.seen_of(w.file, w.seed), land)
+	return out
+
+
+# How the pieces of poured row [param row] lie ([method Poured.settled]).
+static func _pour(v: Dictionary, w: World, row: Dictionary) -> Array:
+	var things: Array = []
+	for m: Dictionary in row["members"]:
+		things.append(v.get("%smember:%s" % [w.at, Distribution.variant_key(String(m["thing"]), 0, String(row["key"]))], {}))
+	return Poured.settled(row, things, w.seed)
 
 
 # The ways of each row of [param moving] that goes about, laid, and how its copies go among all the others ([method
@@ -542,6 +558,10 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 	var far := float(row.get("far", 0.0))
 	var ways := {}
 	var others := {}
+	if Poured.is_one(row):
+		var under := Poured.ground(row, p, v[w.at + "pour:" + String(row["key"])], w.sets, w.seed, Poured.seen_of(w.file, w.seed), land)
+		if under != null:
+			nodes.append(under)
 	# (what acts is stood as the place is: it keeps bones, which no stage does)
 	if row.get("acts") is Dictionary and not p.moving:
 		return {"nodes": nodes, "problems": problems, "bare": PackedStringArray()}
@@ -551,6 +571,10 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 			problems.append("%s: nothing goes about on a ribbon's ground: left out" % p.key)
 			continue
 		var copies: InstancedProps.Copies = p.copies[vk]
+		if Poured.is_one(row):
+			for m_of: Dictionary in row["members"]:
+				if vk == Distribution.variant_key(String(m_of["thing"]), 0, String(row["key"])):
+					far = Poured.far_of(row, float(m_of["long"][1]))
 		if ribbon != null:
 			copies = _hung(copies, m["size"], ribbon, bool(row.get("outside", false)))
 		var asked := copies.parts.keys().slice(0, TieredProps.PARTS_MOST)
@@ -574,7 +598,8 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 		elif w.tiers.is_empty():
 			node = InstancedProps.drawn(m, copies, shadows, far)
 		else:
-			node = TieredProps.drawn(m, TieredProps.faces_of(m, asked), copies, w.tiers, shadows, far)
+			node = TieredProps.drawn(m, TieredProps.faces_of(m, asked), copies,
+				Poured.tiers_for(w.tiers) if Poured.is_one(row) else w.tiers, shadows, far)
 		HungCloth.tell_far(node, m["copied"], ribbon != null)
 		Wanders.tell(node, row.get("wanders"))
 		var lights := RowLights.of(row.get("light"), copies, m["size"]) if not p.moving else null
@@ -672,6 +697,8 @@ static func _seen(v: Dictionary, w: World) -> Dictionary:
 	var problems: Array[PackedStringArray] = []
 	var lows := PackedVector3Array()
 	var highs := PackedVector3Array()
+	var round_lows := PackedVector3Array()      # what is laid over every tile, out past the city
+	var round_highs := PackedVector3Array()
 	for p in placed:
 		problems.append(p.problems)
 		for j in p.count() if not p.moving else 0:
@@ -683,6 +710,9 @@ static func _seen(v: Dictionary, w: World) -> Dictionary:
 			if not p.afield if not look.has_area() else look.has_point(p.at[j] * 0.01):
 				lows.append(b.position)
 				highs.append(b.end)
+			elif not look.has_area():
+				round_lows.append(b.position)
+				round_highs.append(b.end)
 		counts.append(p.count())
 	var framed := DistributedPart.most_stand_in(lows, highs, 0.02 if w.tiles <= 0 else 0.05)
 	if look.has_area():
@@ -693,7 +723,8 @@ static func _seen(v: Dictionary, w: World) -> Dictionary:
 		"lanes": streets, "streets": streets,
 		"lifts": DistributedPart.lifts_of(w.file, placed, land),
 		"glow": DistributedPart.glow_of(DistributedPart.awake(placed, w.rows), framed) if ribbon == null else {},
-		"skyline": Skyline.of(lows, highs, framed, framed.position.y) if ribbon == null else Skyline.along(ribbon, framed.size.y)}
+		"skyline": Skyline.of(lows, highs, framed, framed.position.y, round_lows, round_highs) if ribbon == null
+			else Skyline.along(ribbon, framed.size.y)}
 	if ribbon == null and land == null:
 		out["slab"] = SlabGround.of(placed)
 	if ribbon != null:

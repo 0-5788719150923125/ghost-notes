@@ -12,6 +12,8 @@ extends "res://tests/unit_case.gd"
 ## - a picture is told by whether it is there, never by which picture it is;
 ## - a section gone is let go of;
 ## - given only so long, it builds some of its entries and the rest after; the control: given no such bound, all of them at once.
+## - a section whose rows are slow waits while nobody is at the card, and is read at once by a touch, by something being made, or
+##   after a rest; the control: one whose rows are quick never waits.
 ##
 ##   a unit of tests/ui/ui_units_check.gd (`-- --only=props_card_unit`)
 
@@ -38,6 +40,11 @@ class Stub extends PropSection:
 
 
 func _init() -> void:
+	var slow := PropsCard.ROWS_MS * 3
+	_ok(not PropsCard.is_due(slow, 1000, false, false), "slow rows are read again with nobody at the card")
+	_ok(PropsCard.is_due(slow, 1000, true, false) and PropsCard.is_due(slow, 1000, false, true)
+		and PropsCard.is_due(slow, PropsCard.REST_MS, false, false), "slow rows stay unread when touched, being made or rested")
+	_ok(PropsCard.is_due(PropsCard.ROWS_MS - 1, 1000, false, false), "control: quick rows wait")
 	var a := Stub.new()
 	a.names = ["cup", "pen"]
 	var b := Stub.new()

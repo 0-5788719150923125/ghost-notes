@@ -19,6 +19,8 @@ uniform mat4 handed_in;
 // a copy hands over at once.
 uniform sampler2D eye_trail : filter_nearest, repeat_disable, hint_default_black;
 const int TRAIL = 9;
+// How many of those steps back a copy takes to hand over: all of them, or fewer where it is one small thing in a heap of them.
+uniform int handed_steps = 8;
 // How near the camera is to the eye of its trail (m).
 const float ITS_TRAIL = 0.1;
 
@@ -57,12 +59,13 @@ vec2 handed_over(mat4 model, vec3 eye, float own) {
 	}
 	vec2 share = vec2(0.0);
 	float a = distance(last.xyz, at);
-	for (int i = 1; i < TRAIL; i++) {
+	int steps = clamp(handed_steps, 1, TRAIL - 1);
+	for (int i = 1; i <= steps; i++) {
 		float b = distance(texelFetch(eye_trail, ivec2(i, row), 0).xyz, at);
 		share += vec2(nearer(ends.x, a, b), nearer(ends.y, a, b));
 		a = b;
 	}
-	return smoothstep(vec2(0.0), vec2(1.0), share / float(TRAIL - 1));
+	return smoothstep(vec2(0.0), vec2(1.0), share / float(steps));
 }
 
 bool shown_at_all(vec2 share) {

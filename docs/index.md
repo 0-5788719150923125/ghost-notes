@@ -324,6 +324,7 @@ Geometry a live part builds from: a seeded noise field (`Field`), the helpers sh
 - [`glyphs.gd`](../src/geometry/glyphs.gd) **GlyphSet** - a seeded alphabet of invented characters, baked as strokes ready to be written
 - [`grades.gd`](../src/geometry/grades.gd) **Grades** - the level each great road runs at, and the land cut back or banked up to it
 - [`hand_drift.gd`](../src/geometry/hand_drift.gd) **HandDrift** - how a hand's writing wanders off its lines, as a smooth field over the sheet rather than a jitter a word
+- [`heaps.gd`](../src/geometry/heaps.gd) **Heaps** - ground made of loose stuff in heaps
 - [`heaved.gd`](../src/geometry/heaved.gd) **Heaved** - a rough thing's own surface stood up in its form, for one seen close
 - [`in_space.gd`](../src/geometry/in_space.gd) **InSpace** - where a node stands, and what it draws reaches, in the space of one above it
 - [`landform.gd`](../src/geometry/landform.gd) **Landform** - the ground a distribution stands on
@@ -925,6 +926,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`episode_sounds.gd`](../src/world/episode_sounds.gd) **EpisodeSounds** - the sounds an episode's acts call, as classes (`SoundClasses`)
 - [`episode_top_rows.gd`](../src/world/episode_top_rows.gd) **EpisodeTopRows** - the rows on the Format card of a table show whose episodes are worked at a dressed top (`TopPart`)
 - [`episode_used.gd`](../src/world/episode_used.gd) **EpisodeUsed** - how an episode was made, read off what its steps kept, as a person is shown it on its entry (`Used`, `UsedList`)
+- [`eye_room.gd`](../src/world/eye_room.gd) **EyeRoom** - how far a camera is led aside from its way, all along a show, for nothing that stands to be in it
 - [`eye_trail.gd`](../src/world/eye_trail.gd) **EyeTrail** - where a show's eye was over the last `SECONDS`, handed to everything drawn one way near and another far (`TieredProps`), so that each copy fades from one drawing to the next over that long ...
 - [`face_form.gd`](../src/world/face_form.gd) **FaceForm** - a mask
 - [`face_laid.gd`](../src/world/face_laid.gd) **FaceLaid** - a thing's face where it lies in the world (`of`, a `PropRig`'s)
@@ -1092,6 +1094,8 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`point_way.gd`](../src/world/point_way.gd) **PointWay** - the way a point goes under a law (`Motions` `_point_law`)
 - [`pose_maker.gd`](../src/world/pose_maker.gd) **PoseMaker** - a character's key poses painted as they are wanted and kept in its bank (`PoseBank`) for every later show, as a TV cartoon holds a drawing until the next
 - [`pose_tool.gd`](../src/world/pose_tool.gd) **pose_tool** - a character's key poses made from the command line (`PoseMaker`)
+- [`poured.gd`](../src/world/poured.gd) **Poured** - a row whose copies lie loose in heaps (`Distribution.ROW` `poured`)
+- [`poured_bake.gd`](../src/world/poured_bake.gd) **PouredBake** - loose things poured into a heap, as real bodies
 - [`printed_face.gd`](../src/world/printed_face.gd) **PrintedFace** - a small flat thing as it is printed
 - [`printed_lines.gd`](../src/world/printed_lines.gd) **PrintedLines** - words printed a line at a time by a head going across paper
 - [`prop_body.gd`](../src/world/prop_body.gd) **PropBody** - a small agent whose body is a designed prop (`SmallAgent.MAKERS` `prop`, data/small_agents/creature.json)

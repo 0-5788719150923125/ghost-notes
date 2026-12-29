@@ -113,6 +113,9 @@ class Placed:
 	var net: LineNet.Net = null
 	var lines: InstancedProps.Copies = null
 
+	## The ground it is, where it is loose things in heaps ([Poured]): what is on it stands on that.
+	var heaps: Heaps = null
+
 	## What it stood as [WallSpots] reads it.
 	func walls() -> WallSpots.Stood:
 		var out := WallSpots.Stood.new()
@@ -192,6 +195,7 @@ const MEMBER := {"type": "record", "fields": {
 		"blurb": "How fast it goes beside its row's routine, where that minds the others (`passes`): 0.4 a walker the rest have to pass."},
 	"without": {"type": "list", "default": [], "of": {"type": "text"},
 		"blurb": "Parts of it left out here, by their names, with all that is in them: a hall `without` its crowd."},
+	"long": Poured.LONG,
 	"clear": {"type": "toggle", "default": false,
 		"blurb": "Its glass is seen through here, as it is up close: for the few with something in them a camera comes near (elsewhere glass is drawn solid, in its own color)."},
 	"warps": {"type": "list", "default": [], "of": {"type": "data"},
@@ -242,6 +246,9 @@ const ROW := {"type": "record", "fields": {
 	"wanders": Wanders.SCHEMA,
 	"acts": LivingFigures.SCHEMA,
 	"cycle": Cycled.SCHEMA,
+	"poured": Poured.SCHEMA,
+	"lived": {"type": "toggle", "default": false,
+		"blurb": "Whether a stretch of the streets its layout cuts is there only where something of it stands along it: with a law that keeps part of a town, its streets end where its houses do."},
 	"windows": {"type": "toggle",
 		"blurb": "Whether the Environment's City lights light windows up its walls: towers with none of their own (left out: in a world of one tile, where it is made many times over)."},
 	"outside": {"type": "toggle", "default": false,
@@ -358,6 +365,7 @@ static func problems(file: Variant, members: PackedStringArray = PackedStringArr
 			out.append_array(LivingFigures.problems(row["acts"], at + ".acts"))
 		if row.has("cycle"):
 			out.append_array(Cycled.problems(row["cycle"], at + ".cycle"))
+		out.append_array(Poured.problems(row, at))
 		var lay: Dictionary = row["layout"] if row["layout"] is Dictionary else {}
 		var of := String(lay.get("of", ""))
 		var use := String(lay.get("use", ""))
@@ -1008,6 +1016,8 @@ static func placed_of(row: Dictionary, before: Before, boxes: Dictionary, seed: 
 				holds_at[vk] = placed.holds.size()
 				placed.holds.append(boxes[LineNet.HOLDS + vk])
 			placed.hold.append(int(holds_at[vk]))
+	if bool(row.get("lived", false)) and not placed.streets.is_empty():
+		_lived_along(placed)
 	return placed
 
 
@@ -1061,6 +1071,58 @@ static func _ends_of(land: Landform, at: Vector2, size: Vector2, yaw: float, way
 # Whether the streets of row [param row] are a grid's, laid with no thought of what stands: they are led round it ([Detours]).
 static func _leads_round(row: Dictionary) -> bool:
 	return row["layout"] is Dictionary and String((row["layout"] as Dictionary).get("use", "")) == "blocks"
+
+
+## How long the pieces are that a street is looked at in for what stands along it, how far past a thing's own side and the
+## street's edge it is still along it, how long a gap in a row of them is still a street, and how short a stretch is none (cm).
+const LIVED_STEP := 5.0
+const LIVED_BY := 10.0
+const LIVED_GAP := 60.0
+const LIVED_LEAST := 28.0
+
+
+# The streets of [param p] cut back to where something of it stands along them, each stretch as wide as it was.
+static func _lived_along(p: Placed) -> void:
+	var cell := 40.0
+	var by_cell := {}
+	for j in p.count():
+		(by_cell.get_or_add(Vector2i((p.at[j] / cell).floor()), []) as Array).append(j)
+	var streets := PackedVector2Array()
+	var wide := PackedFloat32Array()
+	for k in p.streets.size() / 2:
+		var a := p.streets[k * 2]
+		var b := p.streets[k * 2 + 1]
+		var each := p.street_wide[k] if k < p.street_wide.size() else p.street_width
+		var n := maxi(ceili(a.distance_to(b) / LIVED_STEP), 1)
+		var from := -1
+		var to := -1
+		var kept: Array[Vector2i] = []
+		for i in n:
+			var at := a.lerp(b, (i + 0.5) / n)
+			var c := Vector2i((at / cell).floor())
+			var lived := false
+			for x in range(c.x - 1, c.x + 2):
+				for z in range(c.y - 1, c.y + 2):
+					for j: int in by_cell.get(Vector2i(x, z), []):
+						lived = lived or p.at[j].distance_to(at) < (maxf(p.size[j].x, p.size[j].z) + each) * 0.5 + LIVED_BY
+			if not lived:
+				continue
+			if from >= 0 and (i - to) * a.distance_to(b) / n > LIVED_GAP:
+				kept.append(Vector2i(from, to))
+				from = -1
+			from = i if from < 0 else from
+			to = i
+		if from >= 0:
+			kept.append(Vector2i(from, to))
+		for part in kept:
+			if part.y - part.x + 1 < n and (part.y - part.x + 1) * a.distance_to(b) / n < LIVED_LEAST:
+				continue
+			streets.append(a.lerp(b, float(part.x) / n))
+			streets.append(a.lerp(b, float(part.y + 1) / n))
+			if not p.street_wide.is_empty():
+				wide.append(each)
+	p.streets = streets
+	p.street_wide = wide
 
 
 ## The layouts that set things down with no thought of the streets cut before them: what is built there stands off every one
@@ -1658,7 +1720,9 @@ static func _points(row: Dictionary, by_key: Dictionary, seed: int, rings := Lay
 			# a grid's streets, cut at every junction: each stretch between two is laid, kept and dropped whole
 			pts.tying = true
 			Layouts.along_winding(Layouts.cut_at_crossings(of.streets), lay, pts, of.street_wide, of.street_width)
-		elif of.winding or of.bent or String(lay.get("at", "steps")) != "steps":
+		elif of.winding or of.bent or not of.street_wide.is_empty() or String(lay.get("at", "steps")) != "steps":
+			# (streets each of a width of its own are several plans' in one place: a ring among them is many short pairs, one
+			# street)
 			Layouts.along_winding(of.streets, lay, pts, of.street_wide, of.street_width)
 		else:
 			Layouts.along(of.streets, float(lay.get("spacing", 1.0)), float(lay.get("side", 0.0)), pts)
@@ -1846,8 +1910,8 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 	var count := Layouts._v2(lay, "count", Vector2.ONE)
 	var dice := Roll.rng(seed, "on")
 	var room := float(lay.get("room", 0.0)) if where == "top" else 0.0
-	var stood := of.walls() if room > 0.0 or where == "over" else null
-	if where == "over":
+	var stood := of.walls() if (room > 0.0 or where == "over") and of.heaps == null else null
+	if where == "over" and stood != null:
 		stood.lay()
 	var ridges: Array[PackedVector3Array] = []
 	if where == "ridge":
@@ -1891,7 +1955,8 @@ static func _on(lay: Dictionary, of: Placed, seed: int) -> Layouts.Points:
 					base += spot.y * sz.y
 				"over":
 					local = Vector2((dice.randf() - 0.5) * sz.x, (dice.randf() - 0.5) * sz.z)
-					var lies := WallSpots.over(stood, c + local.rotated(-yaw))
+					var there := c + local.rotated(-yaw)
+					var lies := of.heaps.height_at(there.x, there.y) if of.heaps != null else WallSpots.over(stood, there)
 					if is_nan(lies):
 						continue
 					base = lies

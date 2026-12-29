@@ -1,0 +1,9 @@
+{"label": "A high street", "blurb": "Tallest along one line through it, lower to either side.",
+	"draws": {"spine_s": {"formula": "sin(rad(ha))"},
+		"spine_c": {"formula": "cos(rad(ha))"},
+		"spine_n": {"roll": [-0.3, 0.3]},
+		"spine_o": {"formula": "reach * spine_n"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses",
+				"law": {"near": "clamp(1 - abs(x * {spine_s} - z * {spine_c} - {spine_o}) / ({reach} * 0.6), 0, 1)"}}]}}

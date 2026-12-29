@@ -1,22 +1,27 @@
 {"label": "Among them", "blurb": "Down between what grows, close to the ground.",
-	"draws": {"way_s": {"one_of": [[1, 1], [-1, 1]]}, "eye_r": {"formula": "max(reach, top * 1.5)"}, "m_low": {"roll": [4.5, 9]}},
+	"draws": {"way_s": {"one_of": [[1, 1], [-1, 1]]},
+		"eye_r": {"formula": "max(reach, top * 1.5)"},
+		"m_low": {"roll": [4.5, 9]},
+		"m_on": {"roll": [60, 100]},
+		"m0": {"formula": "a1 + way_s * m_on"},
+		"a2": {"formula": "a1 + way_s * (m_on + 10)"}},
 	"gives": {
 		"world": {
 			"passes": {"only": true,
 				"ways": [
 					{"key": "among", "over": "ground",
 						"path": [
-							[{"formula": "cos(rad(a0 + 200)) * reach * 1.02"},
+							[{"formula": "cos(rad(m0)) * reach * 1.02"},
 								{"formula": "m_low"},
-								{"formula": "sin(rad(a0 + 200)) * reach * 1.02"}],
-							[{"formula": "cos(rad(a0 + 200 + way_s * 34)) * reach * 0.72"},
+								{"formula": "sin(rad(m0)) * reach * 1.02"}],
+							[{"formula": "cos(rad(m0 + way_s * 34)) * reach * 0.72"},
 								{"formula": "m_low * 0.85"},
-								{"formula": "sin(rad(a0 + 200 + way_s * 34)) * reach * 0.72"}],
-							[{"formula": "cos(rad(a0 + 200 + way_s * 80)) * reach * 0.6"},
+								{"formula": "sin(rad(m0 + way_s * 34)) * reach * 0.72"}],
+							[{"formula": "cos(rad(m0 + way_s * 80)) * reach * 0.6"},
 								{"formula": "m_low * 1.1"},
-								{"formula": "sin(rad(a0 + 200 + way_s * 80)) * reach * 0.6"}]],
+								{"formula": "sin(rad(m0 + way_s * 80)) * reach * 0.6"}]],
 						"ahead": {"roll": [26, 44]},
 						"lens": {"safe": "cameras.street_lens"},
 						"transition": {"one_of": [["fly", 4], ["dissolve", 1]]},
 						"from": {"drawn": "cut1"},
-						"glide": {"roll": [2.4, 4.2]}}]}}}}
+						"glide": {"safe": "cameras.glide"}}]}}}}

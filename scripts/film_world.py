@@ -35,6 +35,9 @@ FPS = 24
 # for the fog's every cell and the shade's every sample. Pixels are cheap: a frame at 1080p takes 1.4 times one at 540p. So it is
 # drawn larger and scaled down, as any export is, and thin things stand still.
 DRAWN = "live,supersample=1.5,anisotropy=3,shadows=5,fog=64,occlusion=2,subsurface=1,detail=3"
+# How many frames a share is begun before its own, drawn and left out: the engine's first few frames are not evenly apart, and
+# what reads the frame before it (a buffer, a light's map) has none to read yet.
+LEAD = 4
 # The moving picture on the release's page: how wide, how many frames a second.
 STILL_WIDE, STILL_FPS = 640, 12
 # ...and the most it weighs, for whoever opens the page. The first quality that fits.
@@ -172,13 +175,14 @@ def film(folder: Path, part: int, parts: int, soft: bool, drawn: str = DRAWN) ->
     wide, high = SIZES[world["frame"]]
     frames = round(world["seconds"] * FPS)
     first, last = frames * (part - 1) // parts, frames * part // parts
+    lead = min(LEAD, first)
     avi = folder / f"part-{part}.avi"
     avi.unlink(missing_ok=True)
     app = ["--export", "--audio", str(folder / "take.wav"), "--show-settings", str(folder / "show.cfg"), "--seed",
         str(world["seed"]),
            "--format", "city", "--frame", world["frame"], "--graphics", drawn]
     if first > 0:
-        app += ["--from", f"{first / FPS:.6f}"]
+        app += ["--from", f"{(first - lead) / FPS:.6f}"]
     if last < frames:
         app += ["--until", f"{(last + 2) / FPS:.6f}"]
     godot(["--write-movie", str(avi), "--fixed-fps", str(FPS), "--disable-vsync"], app,
@@ -187,7 +191,7 @@ def film(folder: Path, part: int, parts: int, soft: bool, drawn: str = DRAWN) ->
         show(folder / f"film-{part}.log")
         fail(f"no film was written ({folder / f'film-{part}.log'})")
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(avi), "-an", "-frames:v", str(last - first), "-vf",
-        f"scale={wide}:{high}:out_range=tv,format=yuv420p",
+        f"trim=start_frame={lead},setpts=PTS-STARTPTS,scale={wide}:{high}:out_range=tv,format=yuv420p",
          "-c:v", "libx264", "-crf", "19", "-preset", "slow", "-g", str(FPS * 2), str(folder / f"part-{part}.mp4")],
              folder / f"cut-{part}.log", 900)
     avi.unlink()

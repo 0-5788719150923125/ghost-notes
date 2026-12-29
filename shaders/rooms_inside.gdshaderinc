@@ -2,7 +2,8 @@
 // deep as it is told, worked out from the way it is looked into, so a pan past it slides the far wall behind the frame: papered walls, a
 // floor, a lamp hung from the ceiling, and what stands there - a table, a chair by a lamp, shelves, a bed, a stove, plants, somebody at
 // them where people are asked for - each drawn flat at its own depth; or a great hall, its walls pilasters and gilding, a sunburst on the
-// far one, palms and sofas under a chandelier. Every room its own by its house's number and where it is in it. Seen from too far to tell
+// far one, palms and sofas under a chandelier. EVERY ROOM HAS ITS WAYS OUT, into the house and never through the glass: a door in the
+// far wall, and in the walls between one room and the next. Every room its own by its house's number and where it is in it. Seen from too far to tell
 // them apart they are the light they give on the whole. Include it after whole_hash.gdshaderinc.
 
 // How many rooms are lit (0: a row with no insides), how bright a lit one is, how many have somebody in, and whether they are halls; how wide, high and deep a room is (m, the world's).
@@ -27,6 +28,28 @@ float r_box(vec2 p, vec2 c, vec2 half_size, float round_by) {
 vec3 r_hue(float h, float s, float v) {
 	vec3 k = clamp(abs(fract(vec3(h) + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
 	return v * mix(vec3(1.0), k, s);
+}
+
+// A door in a wall at `p` (m of life: 0 its middle and its foot), `wide` and `high`, of one leaf or two (`pair`), of `wood` in a frame of
+// `rim`, a round light in each leaf with the lamp of what is behind it: its color and how much of it.
+vec4 r_door(vec2 p, float wide, float high, bool pair, vec3 wood, vec3 rim, float px) {
+	float e = max(px, 0.006);
+	float leaf = r_box(p, vec2(0.0, high * 0.5), vec2(wide * 0.5, high * 0.5), 0.02);
+	vec4 o = vec4(rim, 1.0 - smoothstep(-e, e, leaf - 0.11));
+	o.rgb = mix(o.rgb, wood, 1.0 - smoothstep(-e, e, leaf));
+	float half_leaf = pair ? wide * 0.25 : 0.0;
+	vec2 q = vec2(pair ? abs(p.x) - half_leaf : p.x, p.y);
+	float across = pair ? wide * 0.25 : wide * 0.5;
+	// a panel below and a light above
+	float panel = abs(r_box(q, vec2(0.0, high * 0.28), vec2(across * 0.66, high * 0.17), 0.02)) - 0.018;
+	o.rgb = mix(o.rgb, wood * 0.45, 1.0 - smoothstep(-e, e, panel));
+	float round_light = length(q - vec2(0.0, high * 0.71)) - across * 0.5;
+	o.rgb = mix(o.rgb, rim * 1.1, 1.0 - smoothstep(-e, e, round_light - 0.04));
+	o.rgb = mix(o.rgb, vec3(1.7, 1.15, 0.6), 1.0 - smoothstep(-e, e, round_light));
+	o.rgb = pair && abs(p.x) < 0.02 ? wood * 0.3 : o.rgb;
+	float knob = length(vec2(abs(q.x) - across * 0.78, p.y - high * 0.47)) - 0.045;
+	o.rgb = mix(o.rgb, rim * 1.5, 1.0 - smoothstep(-e, e, knob));
+	return o;
 }
 
 // Someone from the front at `p` (m, their feet at 0, life size), standing or sitting (`sits`), in color `c`: its color and how much of it.
@@ -283,7 +306,13 @@ vec3 inside_light(float own, vec3 wpos, vec3 eye, vec3 faces, float t) {
 			c = d.y > 0.0 ? mix(stone * 0.6, vec3(0.95, 0.66, 0.27), step(0.43, max(rim.x, rim.y)))
 				: mix(vec3(0.05), vec3(0.78, 0.74, 0.66), mod(tile.x + tile.y, 2.0));
 		} else {
-			c = hall_wall(vec2(hit == back ? m.x : m.z, m.y), (hit == back ? copy_room.x : copy_room.z) * life, hit == back, stone, salt);
+			vec2 wall = vec2(hit == back ? m.x : m.z, m.y);
+			float long = (hit == back ? copy_room.x : copy_room.z) * life;
+			c = hall_wall(wall, long, hit == back, stone, salt);
+			// double doors: to either side of the sunburst, and through to the hall next door
+			float off = wall.x - long * 0.5;
+			vec4 door = r_door(vec2(hit == back ? abs(off) - BAY : off, wall.y), 1.5, 2.6, true, vec3(0.34, 0.15, 0.07), vec3(0.95, 0.66, 0.27), px * life);
+			c = mix(c, door.rgb, door.a);
 		}
 	} else if (hit == level_t) {
 		c = d.y > 0.0 ? mix(paper, vec3(0.9, 0.86, 0.78), 0.8) : wood * (0.7 + 0.3 * step(0.12, fract(q.x * life * 4.0)));
@@ -298,6 +327,10 @@ vec3 inside_light(float own, vec3 wpos, vec3 eye, vec3 faces, float t) {
 		c = paper * stripe;
 		// boards below, a rail over them
 		c = q.y * life < 0.9 ? wood * (0.8 + 0.3 * step(0.08, fract(along * life * 5.0))) : c;
+		// a door in the far wall, and one through to the next room
+		float off = hit == back ? (q.x / copy_room.x - 0.2) * copy_room.x : q.z - copy_room.z * 0.62;
+		vec4 door = r_door(vec2(off, q.y) * life, 0.86, 2.05, false, wood * 1.35, vec3(0.78, 0.56, 0.24), px * life);
+		c = mix(c, door.rgb, door.a);
 		if (hit == back) {
 			// a picture
 			vec2 f = abs(vec2(q.x / copy_room.x - 0.72, q.y / copy_room.y - 0.62)) * vec2(copy_room.x, copy_room.y) * life;

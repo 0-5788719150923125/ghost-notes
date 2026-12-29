@@ -10,8 +10,8 @@
 					{"thing": "leaning_house", "variants": 10,
 						"massing": {"storeys": [1, 4], "back": {"roll": [1, 4]}, "wings": {"roll": [0.5, 2]}}}],
 				"law": {
-					"keep": "room * step(min(wide, deep) * 0.5, clear) * step(wet, -0.7) * step(slope, 0.6) * step(r1, {full})",
-					"h": "{house_h} * lerp(1, {spread}, r2 * r2) * (1 + {peak} * (0.5 - mid))", "w": "wide * {fill}",
+					"keep": "room * there * square * step(min(wide, deep) * 0.5, clear) * step(wet, -0.7) * step(slope, 0.6) * step(r1, {full})",
+					"h": "{house_h} * lerp(1, {spread}, r2 * r2) * (1 + {peak} * (near - 0.5))", "w": "wide * {fill}",
 					"d": "deep * {fill}", "variant": "clamp((h / {house_h} - 0.8) / max({spread} - 0.6, 0.2), 0, 1)"},
 				"colors": {"wall": "walls_now", "roof": "roofs_now", "trim": "trim_now"}, "most": 2600}],
 		"colors": {
@@ -65,4 +65,4 @@
 					"shares": [{"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}, {"roll": [0.15, 1]}]}}},
 		"seen": {
 			"land": {"paint": {"path": {"hex": {"hsv": [{"roll": [0.06, 0.11]}, {"roll": [0.25, 0.42]}, {"roll": [0.5, 0.7]}]}}}}}},
-	"stands": {"houses": 24}}
+	"stands": {"houses": 6}}

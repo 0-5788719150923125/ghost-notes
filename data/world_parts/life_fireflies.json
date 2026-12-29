@@ -5,7 +5,8 @@
 			{"key": "sparks", "label": "Fireflies",
 				"members": [{"thing": "spark_fly"}],
 				"layout": {"use": "rounds", "at": [0, 0], "count": [14, 22],
-					"radius": [{"formula": "reach * 0.15"}, {"formula": "reach * 1.25"}], "up": [1.5, 14], "spacing": 9},
+					"radius": [{"formula": "reach * 0.15"}, {"formula": "reach * 1.25"}], "up": [1.5, 14],
+					"spacing": {"formula": "max(9, reach * 0.1)"}},
 				"law": {"keep": "step(r1, 0.6)", "size": "lerp(10, 24, r2)", "glow": "lerp(2, 5, r3)"},
 				"colors": {"light": "spark"}, "most": 900, "shadows": false}],
 		"routines": [

@@ -6,6 +6,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   (control: with no kicks and no lingers it goes at one speed), all but stopping where it lingers;
 ## - it is in the frame all along, wherever the camera is told to be and to look, and the camera is as far from it as it was told
 ##   (control: a frame turned to a place behind it with nothing holding it back loses it);
+## - one that stands apart holds its eye and its frame while the creature goes by, turns after it a little where told to, and
+##   moves slowly from the one place to the other where it has two (control: a camera beside it does neither);
 ## - neither the camera nor the creature ever jolts from one frame to the next, a pull from near to far among them;
 ## - the camera is steady while the creature kicks and glides: what it does in a second changes far less than what the creature
 ##   does (control: the creature's own changes);
@@ -30,12 +32,15 @@ func _init() -> void:
 	_ok(not _wrong(WAY.merged({"path": []}, true)).is_empty(), "one with no path is")
 	_ok(not _wrong(_with({"camera": []})).is_empty(), "one with no place for the camera is")
 	_ok(not _wrong(_with({"camera": [[1, 2]]})).is_empty(), "a place of two numbers is")
+	_ok(not _wrong(_with({"stands": [[1, 2, 3]]})).is_empty(), "one whose camera both goes beside it and stands is")
 	var led := _made(WAY)
 	_goes(led)
 	_framed(led)
 	_smooth(led)
 	_steady(led)
+	_stands()
 	_moves(led)
+	_floats()
 	_flown(led)
 	_ok(absf(led.shine(0.0) - 0.1) < 0.001 and absf(led.shine(LASTS) - 9.0) < 0.01 and led.shine(LASTS * 0.75) > 0.3,
 		"its light swells from the one reach to the other: %.2f, %.2f, %.2f"
@@ -141,6 +146,31 @@ func _steady(led: LedWay.Led) -> void:
 	_ok(eye < own * 0.4, "the camera is steady where the creature is not: %.4f m, CONTROL, its own %.4f" % [eye, own])
 
 
+# How far the eye goes (m) and the look turns (radians) over the whole of `led`'s turn, at the most.
+func _strays(led: LedWay.Led) -> Vector2:
+	var a := led.shot(0.0)
+	var most := Vector2.ZERO
+	for i in range(1, 60):
+		var b := led.shot(i * LASTS / 59.0)
+		most = most.max(Vector2(a.eye.distance_to(b.eye), (a.at - a.eye).angle_to(b.at - b.eye)))
+	return most
+
+
+func _stands() -> void:
+	var apart := {"camera": [], "stands": [[150, 40, -60]], "toward": [[20, 0, 100]]}
+	_ok(_wrong(_with(apart)).is_empty(), "one that stands apart is not refused: %s" % [_wrong(_with(apart))])
+	var still := _strays(_made(_with(apart)))
+	_ok(still.x < 1e-6 and still.y < 1e-3, "it holds its place and its frame: %s" % still)
+	var glances := _strays(_made(_with(apart.merged({"follows": 0.3}))))
+	var follows := _strays(_made(_with(apart.merged({"follows": 1.0}))))
+	_ok(glances.x < 1e-6 and glances.y > 0.05 and glances.y < follows.y * 0.6,
+		"told to, it glances after the creature: %.2f of %.2f" % [glances.y, follows.y])
+	var slow := _made(_with(apart.merged({"stands": [[150, 40, -60], [150, 60, -20]]}, true)))
+	_ok(absf(_strays(slow).x - 0.447) < 0.01 and slow.shot(LASTS * 0.5).eye.y > 0.45, "two places are one slow move: %.3f m"
+		% _strays(slow).x)
+	_ok(_strays(_made(WAY)).x > 0.5, "CONTROL: one beside the creature goes with it")
+
+
 func _moves(led: LedWay.Led) -> void:
 	var least := INF
 	var most := 0.0
@@ -185,3 +215,31 @@ func _flown(led: LedWay.Led) -> void:
 	_ok(shots.led_by(f.names, 12.0) != null and shots.led_by(f.names, 5.0) == null, "...and leads the eye then alone")
 	f.names = PackedStringArray(["Shark"])
 	_ok(Flights.led(shots, f, 0, 40.0).is_empty(), "CONTROL: another creature leads none")
+
+
+func _floats() -> void:
+	var way := WAY.merged({"path": [[0, 0, 0], [0, 10, 60], [0, 0, 120]],
+		"led": {"by": "creature_1", "camera": [[2, 1, -5]], "wander": 0.0, "floats": true}}, true)
+	var led := _made(way)
+	var swims := _made(way.merged({"led": {"by": "creature_1", "camera": [[2, 1, -5]], "wander": 0.0}}, true))
+	var idle := 0
+	var idle_swims := 0
+	var paddles := 0
+	var was := false
+	var n := int(LASTS * 30.0)
+	for i in n:
+		var g := led.gait(i / 30.0)
+		idle += int(PropBody.works_at(g.works) < 0.15)
+		idle_swims += int(PropBody.works_at(swims.gait(i / 30.0).works) < 0.15)
+		paddles += int(g.works > 0.3 and not was)
+		was = g.works > 0.3
+	_ok(idle > n * 0.5, "one that floats is still most of the time: %d of %d frames" % [idle, n])
+	_ok(paddles >= 2 and paddles <= 9, "...with a paddle now and then: %d" % paddles)
+	_ok(idle_swims == 0, "CONTROL: one that swims never is")
+	_ok(led.twitches.size() >= 4, "...and it twitches: %d times" % led.twitches.size())
+	var step := 0.0
+	for i in n:
+		step = maxf(step, absf(led.gait((i + 1) / 30.0).bend - led.gait(i / 30.0).bend))
+	_ok(step > 0.02 and step < 0.25, "...quickly, never in one frame: %.2f radians at most" % step)
+	_ok(led.place(0.0).distance_to(led.place(LASTS)) > 0.0 and led.place(LASTS).is_finite(),
+		"...and has got on a little by its end")

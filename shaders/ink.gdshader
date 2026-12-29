@@ -14,6 +14,7 @@ void vertex() {
 void fragment() {
 	float c = ink_near(SCREEN_UV, INV_PROJECTION_MATRIX);
 	float px_angle = 2.0 * abs(INV_PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y;
-	ALBEDO = ink;
+	// (never lighter than what it is drawn on: a line round something in the dark would shine)
+	ALBEDO = min(ink, textureLod(screen_tex, SCREEN_UV, 0.0).rgb);
 	ALPHA = ink_lines(SCREEN_UV, VIEWPORT_SIZE, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, c, px_angle);
 }

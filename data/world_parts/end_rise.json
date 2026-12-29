@@ -2,19 +2,21 @@
 	"draws": {"way_s": {"one_of": [[1, 1], [-1, 1]]},
 		"eye_r": {"formula": "max(reach, top * 1.5)"},
 		"e_far": {"safe": "cameras.far"},
-		"e_turns": {"safe": "cameras.turns"}},
+		"e_turns": {"safe": "cameras.turns"},
+		"e_on": {"roll": [-30, 10]},
+		"e0": {"formula": "a2 + way_s * e_on"}},
 	"gives": {
 		"world": {
 			"passes": {"only": true,
 				"ways": [
 					{"key": "rise",
-						"spiral": {"at": [0, {"formula": "floor + top * 0.5"}, 0],
+						"spiral": {"at": [{"formula": "fx * 0.4"}, {"formula": "floor + top * 0.5"}, {"formula": "fz * 0.4"}],
 							"near": {"formula": "max(eye_r * 0.75, top * 1.5)"},
 							"far": {"formula": "eye_r * e_far"},
-							"turns": {"formula": "e_turns * way_s"},
-							"begins": {"formula": "a0 + 60"},
+							"turns": {"formula": "0 - e_turns * way_s"},
+							"begins": {"formula": "90 - e0"},
 							"up": [{"safe": "cameras.low_up"}, {"safe": "cameras.high_up", "part": [0, 0.4]}]},
 						"lens": {"safe": "cameras.lens"},
 						"transition": {"one_of": [["fly", 4], ["dissolve", 1]]},
 						"from": {"drawn": "cut2"},
-						"glide": {"roll": [2.4, 4.2]}}]}}}}
+						"glide": {"safe": "cameras.glide"}}]}}}}

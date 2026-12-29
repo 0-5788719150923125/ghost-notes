@@ -50,8 +50,8 @@
 							"width": {"roll": [0.35, 0.6]},
 							"spacing": {"drawn": "undergrowth_sp"}}}},
 				"law": {
-					"thick": "lerp(clamp(noise2(x * {undergrowth_clump} + seed + 104, z * {undergrowth_clump}) * 0.95 + 0.5, 0, 1), 0.5 + 0.5 * sin(sqrt((x - {bx}) ^ 2 + (z - {bz}) ^ 2) * {band}), {waves})",
-					"keep": "step({open}, away) * step(wet, -0.5) * step(slope, 0.95) * step(2.5, lane) * step(1.5, clear) * step(1 - {undergrowth_share} * {dense}, thick)",
+					"thick": "lerp(clamp((patch(x * {undergrowth_clump} + seed + 104, z * {undergrowth_clump}) - 0.5) * 1.3 + 0.42, 0, 1), 0.5 + 0.5 * sin(sqrt((x - {bx}) ^ 2 + (z - {bz}) ^ 2) * {band}), {waves})",
+					"keep": "step({grow_from}, away) * step(wet, -0.5) * step(slope, 0.95) * step(2.5, lane) * step(1.5, clear) * step(1 - {undergrowth_share} * {dense}, thick)",
 					"turn": "r4 * 360", "paint": "clamp(thick + (r1 - 0.5) * 0.4, 0, 0.999)",
 					"h": "{undergrowth_h} * 0.45 * lerp(0.6, {undergrowth_s}, r2)",
 					"w": "h * {undergrowth_w} * lerp(0.84, 1.14, r3)", "d": "w"},

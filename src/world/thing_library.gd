@@ -35,8 +35,8 @@ const SHELF := "things"
 const OWN := ["name", "parts", "scale", "holds", "bridge", "legs"]
 ## The most props a search answers with ([method search]).
 const FOUND := 6
-## The longest line saying what a prop is.
-const LINE_MOST := 200
+## The longest line saying what a prop is ([method line_of]).
+const LINE_MOST := 600
 ## The longest direction a version keeps as what made it.
 const NOTE_MOST := 2000
 ## The ending of a prop handed on as a file ([method export_to]).
@@ -82,7 +82,17 @@ static func entry_of(thing: Dictionary, materials: Dictionary, line := "") -> Di
 		if materials.has(m):
 			mats[m] = (materials[m] as Variant) if not (materials[m] is Dictionary) \
 				else (materials[m] as Dictionary).duplicate(true)
-	return {"name": name, "line": line.strip_edges().left(LINE_MOST), "thing": own, "materials": mats, "hash": hash_of(own, mats)}
+	return {"name": name, "line": line_of(line), "thing": own, "materials": mats, "hash": hash_of(own, mats)}
+
+
+## [param said] as the line saying what a prop is: one too long ends at the last whole word that fits, and "..." says there was
+## more.
+static func line_of(said: String) -> String:
+	var line := said.strip_edges()
+	if line.length() <= LINE_MOST:
+		return line
+	var cut := line.left(LINE_MOST - 3)
+	return (cut.left(cut.rfind(" ")) if cut.contains(" ") else cut).strip_edges() + "..."
 
 
 ## What [param thing] built of [param materials] is, as a short hash: the same prop on any table, by any name and with its
@@ -455,7 +465,7 @@ static func add_version(name: String, thing: Dictionary, materials: Dictionary, 
 	if to_name.is_empty() or Manuscript.slug(to_name) == Manuscript.slug(String(e["name"])) \
 		and String(was.get("name", "")).is_empty():
 		to_name = String(was.get("name", ""))
-	var to_line := said.strip_edges().left(LINE_MOST)
+	var to_line := line_of(said)
 	if to_line.is_empty():
 		to_line = String(was.get("line", ""))
 	if not to_name.is_empty() or not to_line.is_empty():
@@ -554,11 +564,11 @@ static func rename(name: String, new_name: String, line: String) -> String:
 	var at := used_of(e)
 	if e.get("versions") is Array and at >= 0:
 		(vs[at] as Dictionary)["name"] = to
-		(vs[at] as Dictionary)["line"] = line.strip_edges().left(LINE_MOST)
+		(vs[at] as Dictionary)["line"] = line_of(line)
 		e["versions"] = vs
 	if to != was:
 		_called(e, to)
-	e["line"] = line.strip_edges().left(LINE_MOST)
+	e["line"] = line_of(line)
 	return shelf.rename(was, to, _kept(e))
 
 
@@ -770,7 +780,7 @@ static func sanitized(d: Dictionary) -> Dictionary:
 	var mats: Dictionary = _bounded(d["materials"], 0) if d.get("materials") is Dictionary else {}
 	if (Props.sanitize({"things": [thing], "materials": mats}, [])["things"] as Array).is_empty():
 		return {}
-	var out := entry_of(thing, mats, String(d.get("line", "")).left(LINE_MOST) if d.get("line") is String else "")
+	var out := entry_of(thing, mats, line_of(String(d["line"])) if d.get("line") is String else "")
 	if not out.is_empty() and _unit(d) > 0.0:
 		out["unit"] = _unit(d)
 	return out

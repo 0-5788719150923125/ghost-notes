@@ -1,0 +1,16 @@
+{"label": "Snow falling", "blurb": "Snow coming down on it, the ground gone white.",
+	"draws": {"snow_a": {"hex": {"hsv": [{"roll": [0.56, 0.64]}, {"roll": [0.02, 0.08]}, {"roll": [0.84, 0.94]}]}},
+		"snow_b": {"hex": {"hsv": [{"roll": [0.56, 0.64]}, {"roll": [0.07, 0.15]}, {"roll": [0.74, 0.86]}]}}},
+	"gives": {
+		"seen": {
+			"air": {
+				"snow": {
+					"falling": {"what": "snow",
+						"amount": {"safe": "light.snowing"},
+						"near": {"roll": [0.45, 0.75]},
+						"middle": {"roll": [0.5, 0.8]},
+						"far": {"roll": [0.3, 0.55]},
+						"patches": {"roll": [0.25, 0.6]},
+						"scale": {"roll": [1, 2.2]}}}},
+			"land": {"color": {"drawn": "snow_a"},
+				"paint": {"ground": {"drawn": "snow_a"}, "ground2": {"drawn": "snow_b"}, "path": "#b9b6b2", "field_size": 0}}}}}

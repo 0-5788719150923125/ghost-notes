@@ -62,6 +62,11 @@ func rows() -> Array:
 	return []
 
 
+## Whether something it lists is being made now, its rows saying how that goes: they are read again every second then.
+func busy() -> bool:
+	return false
+
+
 ## Row [param key] used ([param on] true) or set aside. "" done, else why not.
 func set_on(_key: String, _on: bool) -> String:
 	return "nothing here sets props down"

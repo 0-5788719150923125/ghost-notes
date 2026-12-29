@@ -6,4 +6,14 @@
 		"rough": {"value": {"roll": [0.1, 0.42]}, "why": "Rougher, what grows stands on edges."},
 		"far_high": {"value": {"roll": [120, 420]}, "why": "Lower, nothing closes the view; higher, the sky is gone."},
 		"far_size": {"value": {"roll": [1100, 2600]}, "why": "Narrower, far mountains are teeth."},
-		"sea": {"value": {"roll": [0.12, 0.45]}, "why": "Rougher, a sea is a storm a town would not stand by."}}}
+		"sea": {"value": {"roll": [0.12, 0.45]}, "why": "Rougher, a sea is a storm a town would not stand by."},
+		"giant_high": {"value": {"roll": [700, 1900]},
+			"why": "Lower, great mountains are hills; higher, their tops leave the picture."},
+		"wall_high": {"value": {"roll": [280, 620]},
+			"why": "Mountains close behind a place: lower, they are its hills; higher, they are over it."},
+		"open_high": {"value": {"roll": [12, 50]}, "why": "What is left on an open horizon: higher, it is no longer open."},
+		"river": {"value": {"roll": [14, 34]}, "why": "Narrower is a stream; wider, no bridge goes over it."},
+		"stream": {"value": {"roll": [3, 7]}, "why": "Narrower, it is lost from above; wider, it is a river."},
+		"lake": {"value": {"roll": [150, 420]}, "why": "Smaller is a pond; larger, its far shore is lost."},
+		"crags": {"value": 0.2,
+			"why": "How finely cliffs are cut: coarser shows from the air, finer takes minutes to stand on a small machine."}}}

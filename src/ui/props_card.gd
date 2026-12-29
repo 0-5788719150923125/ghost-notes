@@ -54,7 +54,10 @@ var _rest: Array = []         # what is laid out still, its entries built a few 
 var _laid := 0                # how many entries the last layout built
 var _refining := {}           # "<section id>:<row key>" -> [its line, what its refining says]: said again in place each look
 var _refines := {}            # a section's whole-scene conversation's folder -> its window ([method _refine_all])
-var _looks := {}              # a section's instance id -> {drawn: [it, groups, rows, adds], sign, said}: as last looked at
+var _touched := 0             # when somebody last did something that may have changed a row (ms)
+var _paces := not Files.is_probe_launch(OS.get_cmdline_args())    # whether slow sections wait: a test sees each change at once
+# a section's instance id -> {ms, at, drawn: [it, groups, rows, adds], sign, said}: as last looked at
+var _looks := {}
 
 
 func _init(sections: Callable, store: Things = null) -> void:
@@ -78,8 +81,12 @@ func _ready() -> void:
 
 
 ## A section looked at each frame, every section once in [constant POLL] frames: a card's look is never all of its sections'
-## work in one frame.
+## work in one frame. None is looked at in a panel that is put away whole (the stage's, which nobody sees), and one whose rows are
+## slow waits while nobody is at the card ([method is_due]).
 func _process(_delta: float) -> void:
+	var panel := get_canvas_layer_node()
+	if panel != null and not panel.visible:
+		return
 	if not _rest.is_empty():
 		_lay_out(_rest, false, BUILD_MS)
 		return
@@ -88,10 +95,32 @@ func _process(_delta: float) -> void:
 		return
 	var secs := sections()
 	if at < secs.size():
-		_look(secs[at])
-		_show(secs, false)
+		var sec: PropSection = secs[at]
+		var last: Dictionary = _looks.get(sec.get_instance_id(), {})
+		var now := Time.get_ticks_msec()
+		if last.is_empty() or is_due(int(last["ms"]), now - int(last["at"]), _touched + SETTLE_MS >= int(last["at"]),
+				sec.busy() or PropRefining.any() or not _paces):
+			_look(sec)
+			_show(secs, false)
 	elif at == 0:
 		_show(secs, false)
+
+
+## Whether a section is looked at again, whose rows took [param ms] when it was, [param since] ms ago: always where they are
+## quick; where they are slow, once somebody has [param touched] the card since, while something of it is being made ([param
+## busy]), or after [constant REST_MS]. Rows are read on the thread that shows the picture, and one watching a show feels each
+## look.
+static func is_due(ms: int, since: int, touched: bool, busy: bool) -> bool:
+	return ms < ROWS_MS or touched or busy or since >= REST_MS
+
+
+# (a key or a press anywhere may have changed a row; a pointer that only moves, one over the card)
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		if get_global_rect().has_point((event as InputEventMouseMotion).position):
+			_touched = Time.get_ticks_msec()
+	elif event is InputEventKey or event is InputEventMouseButton:
+		_touched = Time.get_ticks_msec()
 
 
 ## The sections handed now.
@@ -154,7 +183,8 @@ func _look(sec: PropSection) -> void:
 	glance.open()
 	var rows: Array = sec.rows()
 	glance.close()
-	_timed(sec, (Time.get_ticks_usec() - t0) / 1000)
+	var ms := (Time.get_ticks_usec() - t0) / 1000
+	_timed(sec, ms)
 	if things != null:
 		rows = _with_facets(sec, rows)
 	if PropRefining.any():
@@ -162,13 +192,17 @@ func _look(sec: PropSection) -> void:
 	var groups := sec.groups()
 	var adds := sec.adds()
 	var all := sec.refines_all()
-	_looks[sec.get_instance_id()] = {"drawn": [sec, groups, rows, adds, all],
+	_looks[sec.get_instance_id()] = {"ms": ms, "at": Time.get_ticks_msec(), "drawn": [sec, groups, rows, adds, all],
 		"sign": hash([_signature(groups, rows, adds), String(all.get("what", "")), String(all.get("tip", ""))]), "said": said}
 
 
 ## The most a section's rows may take (ms): they are asked again about once a second, on the app's thread, for as long as the
 ## card stands. What they are read from is held ([method Files.held]), never read again.
 const ROWS_MS := 30
+## How long slow rows go unread while nobody is at the card (ms).
+const REST_MS := 60000
+## How long what somebody did may take to show in a row (ms).
+const SETTLE_MS := 10000
 static var _slow := {}            # a section's script -> how many looks running its rows took longer
 
 

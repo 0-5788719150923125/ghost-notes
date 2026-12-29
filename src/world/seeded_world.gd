@@ -89,6 +89,10 @@ const LAW_KEY := "law"
 const AS_WRITTEN := ["warps"]
 
 
+static var _versions := {}           # a kind -> its version: its files are read once, so it is worked out once
+static var _lock := Mutex.new()
+
+
 ## A world drawn: its number, the draw that held (0 the first), what was drawn by name, its file and what is the show's; and
 ## what was refused before it, a line each. [member file] is empty where every draw was refused.
 class World:
@@ -188,6 +192,11 @@ static func kind_of(seed: int) -> String:
 
 ## How kind [param key] is written, as a number under 1024: another once anything it draws by is changed, its words aside.
 static func version(key: String) -> int:
+	_lock.lock()
+	var held: Variant = _versions.get(key)
+	_lock.unlock()
+	if held != null:
+		return held
 	var kind := Data.read("worlds", key, SCHEMA).duplicate()
 	kind.erase("label")
 	kind.erase("blurb")
@@ -206,7 +215,11 @@ static func version(key: String) -> int:
 	ranges.sort()
 	for name in ranges:
 		said += name + JSON.stringify(SafeRanges.row(name).get("value"))
-	return _sum(said, PART)
+	var out := _sum(said, PART)
+	_lock.lock()
+	_versions[key] = out
+	_lock.unlock()
+	return out
 
 
 # What the code in [param text] holds: `{whole, kind, seed, same}`, its kind "" for one this build has not; {} for no code at all.

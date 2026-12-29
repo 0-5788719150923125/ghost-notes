@@ -1,0 +1,32 @@
+{"label": "Fog banks", "blurb": "Great banks of fog going over, clear air between them.",
+	"gives": {
+		"seen": {
+			"air": {
+				"banks": {
+					"low_fog": {"many": [2, 3],
+						"of": {"density": {"roll": [0.5, 0.8]},
+							"height": {"roll": [9, 30]},
+							"settle": {"roll": [0.55, 0.85]},
+							"follows": {"roll": [0.2, 0.6]},
+							"patches": {"roll": [0.55, 0.8]},
+							"patch": {"roll": [0.6, 1.8]},
+							"grain": {"roll": [6, 18]},
+							"activation": {"one_of": [["smooth", 3], ["billows", 1]]},
+							"wind": {"roll": [0.05, 0.25]},
+							"turn": {"roll": [-60, 60]},
+							"stretch": {"roll": [0.3, 0.6]},
+							"lit": {"roll": [0.6, 1.3]},
+							"most": {"roll": [0.5, 0.8]}}}},
+				"ground": {
+					"low_fog": {"density": {"roll": [0.12, 0.25]},
+						"height": {"roll": [2, 5]},
+						"settle": {"roll": [0.55, 0.85]},
+						"follows": {"roll": [0.2, 0.6]},
+						"patches": {"roll": [0.2, 0.5]},
+						"patch": {"roll": [0.6, 1.8]},
+						"grain": {"roll": [6, 18]},
+						"activation": {"one_of": [["smooth", 3], ["billows", 1]]},
+						"wind": {"roll": [0.05, 0.25]},
+						"turn": {"roll": [-60, 60]},
+						"stretch": {"roll": [0.3, 0.6]},
+						"lit": {"roll": [0.6, 1.3]}}}}}}}

@@ -1,0 +1,8 @@
+{"label": "A crescent", "blurb": "Built round open ground on one side of it, as round a bay or a common.",
+	"draws": {"bite": {"roll": [0.42, 0.66]},
+		"edge_a": {"roll": [0, 360]},
+		"edge_x": {"formula": "cos(rad(edge_a)) * reach * 0.7"},
+		"edge_z": {"formula": "sin(rad(edge_a)) * reach * 0.7"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses", "law": {"there": "step({reach} * {bite}, sqrt((x - {edge_x}) ^ 2 + (z - {edge_z}) ^ 2))"}}]}}

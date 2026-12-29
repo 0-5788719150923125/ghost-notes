@@ -1,0 +1,32 @@
+{"label": "Dust in the air", "blurb": "Sand carried on the wind in low sheets, the far land gone pale behind it.",
+	"gives": {
+		"seen": {
+			"air": {
+				"sheets": {
+					"low_fog": {"density": {"roll": [0.35, 0.6]},
+						"height": {"roll": [4, 16]},
+						"settle": {"roll": [0.55, 0.85]},
+						"follows": {"roll": [0.2, 0.6]},
+						"patches": {"roll": [0.4, 0.7]},
+						"patch": {"roll": [0.6, 1.8]},
+						"grain": {"roll": [6, 18]},
+						"activation": {"one_of": [["smooth", 3], ["billows", 1]]},
+						"wind": {"roll": [0.05, 0.25]},
+						"turn": {"roll": [-60, 60]},
+						"stretch": {"roll": [0.3, 0.6]},
+						"lit": {"roll": [0.6, 1.3]}, "color": "#d9b98a",
+						"most": {"roll": [0.35, 0.6]}}},
+				"high": {
+					"low_fog": {"density": {"roll": [0.1, 0.2]},
+						"height": {"roll": [30, 70]},
+						"settle": {"roll": [0.55, 0.85]},
+						"follows": {"roll": [0.2, 0.6]},
+						"patches": {"roll": [0.2, 0.5]},
+						"patch": {"roll": [0.6, 1.8]},
+						"grain": {"roll": [6, 18]},
+						"activation": {"one_of": [["smooth", 3], ["billows", 1]]},
+						"wind": {"roll": [0.05, 0.25]},
+						"turn": {"roll": [-60, 60]},
+						"stretch": {"roll": [0.3, 0.6]},
+						"lit": {"roll": [0.6, 1.3]}, "color": "#e0c7a0",
+						"most": {"roll": [0.2, 0.4]}}}}}}}

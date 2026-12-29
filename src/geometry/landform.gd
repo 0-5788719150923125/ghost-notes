@@ -57,6 +57,8 @@ const FIELDS := {
 	"turn": [-180.0, 180.0, 0.0, "which way a valley runs (degrees round from left to right)"],
 	"steps": [2.0, 12.0, 5.0, "how many shelves terraces have"],
 	"holes": [0.0, 1.0, 0.0, "how full of round hollows it is, from a tenth of `size` across to half of it: 0 none, 0.5 a cratered land, 1 a hole wherever there is room for one (cheese)"],
+	"crags": [0.05, 1.0, 1.0,
+		"how finely its cliffs and great mountains are cut, a share of the finest there is: less stands sooner and costs less to draw"],
 	"reach": [200.0, 24000.0, 2000.0,
 		"how far the land goes from the middle (cm); a world of tiles carries it past them to the horizon"],
 }

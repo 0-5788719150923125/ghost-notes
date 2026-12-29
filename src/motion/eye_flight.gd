@@ -155,14 +155,15 @@ func _pace(a: Callable, b: Callable) -> void:
 	var ways := PackedFloat32Array()
 	var moved := PackedFloat32Array()
 	var all := 0.0
-	var was := shot(a.call(0.0), b.call(0.0), 0.0)
+	# (what the flight itself moves the picture by, both shots held as they then are: their own going on is there however far
+	# along its way it is, and counted would have it dawdle at either end and rush between)
 	for i in range(1, many + 1):
 		var u := i / float(many)
-		var now := shot(a.call(u), b.call(u), u)
-		ways.append(Hands.smooth(u))
-		moved.append(_moved(was, now))
+		var from: EyeShot = a.call(u)
+		var to: EyeShot = b.call(u)
+		ways.append(_along(u))
+		moved.append(_moved(shot(from, to, (i - 1) / float(many)), shot(from, to, u)))
 		all += moved[-1]
-		was = now
 	if all <= 0.0001:
 		return
 	var gone := PackedFloat32Array([0.0])

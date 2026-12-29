@@ -20,7 +20,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   on all the way round, never back (control: two that go opposite ways, or look at two things, are no such pair).
 ## - between shots whose up is not the world's it turns from the one's to the other's.
 ## - its picture gathers speed once and loses it once, from a thing close by to one far off and back (control: with no pace of its
-##   own it moves faster at its fastest).
+##   own it moves faster at its fastest);
+## - two shots that go on by themselves all the while are flown between as evenly: that is no part of its pace;
+## - one that arrives at rest, the next shot going off against it, slows down to it: never fastest just before it (control: one
+##   that hurries its last stretch is seen to).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=eye_flight_unit`)
 
@@ -37,6 +40,8 @@ func _init() -> void:
 	_needs()
 	_all_round()
 	_paced()
+	_arrives()
+	_drifting()
 	print("eye_flight_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -262,3 +267,50 @@ func _paced() -> void:
 		_ok(wrong < speeds[top] * 0.1 and own < plain * 0.9,
 			"%s a thing close by it speeds up once and slows once (%.2f at most, %.3f against it; control: %.2f)"
 				% [way[2], own, wrong / speeds[top], plain])
+
+
+# From far off to near a thing, the shot there drawing back against it: when it is fastest, as a share of the time it flies.
+func _arrives() -> void:
+	var a := func(_u: float) -> EyeShot: return EyeShot.of(Vector3(60, 20, 0), Vector3(40, 0, 0), 40.0)
+	var b := func(u: float) -> EyeShot: return EyeShot.of(Vector3(6.0 + u * 5.0, 3, 0), Vector3.ZERO, 40.0)
+	var f := EyeFlight.planned(a, b)
+	_ok(f.starts, "the shot it comes to goes off against it")
+	var quickest := func(of: EyeFlight) -> float:
+		var most := 0.0
+		var when := 0.0
+		var was: EyeShot = of.shot(a.call(of.left(0.0)), b.call(of.came(0.0)), 0.0)
+		for i in range(1, 201):
+			var u := i / 200.0
+			var now: EyeShot = of.shot(a.call(of.left(u)), b.call(of.came(u)), u)
+			var moved := EyeFlight._moved(was, now)
+			if moved > most:
+				most = moved
+				when = u
+			was = now
+		return when / (1.0 - of.settle)
+	var at: float = quickest.call(f)
+	_ok(at > 0.3 and at < 0.7, "it is fastest midway, slowing to where it rests (%.2f of the way through)" % at)
+	var hurried := EyeFlight.planned(a, b)
+	for i in hurried.pace.size():
+		var x := i / float(hurried.pace.size() - 1)
+		hurried.pace[i] = x ** 6.0
+	_ok(float(quickest.call(hurried)) > at + 0.1, "control: one that hurries its last stretch is seen to (%.2f)"
+		% quickest.call(hurried))
+
+
+# Two shots going round far apart, each on its own way as it is flown between: how suddenly it slows, against how fast it goes.
+func _drifting() -> void:
+	var going := func(at: Vector3, far: float, from: float, by: float) -> Callable:
+		return func(u: float) -> EyeShot:
+			var way := deg_to_rad(from + by * u)
+			return EyeShot.of(at + Vector3(sin(way) * far, far * 0.4, cos(way) * far), at, 40.0)
+	var a: Callable = going.call(Vector3(0, 0, 60), 50.0, 0.0, 40.0)
+	var b: Callable = going.call(Vector3.ZERO, 70.0, 190.0, 40.0)
+	var f := EyeFlight.planned(a, b)
+	var steps := PackedFloat32Array()
+	for i in range(1, 121):
+		steps.append(f._along(i / 120.0) - f._along((i - 1) / 120.0))
+	var top := 0
+	for i in steps.size():
+		top = i if steps[i] > steps[top] else top
+	_ok(top > 50 and top < 70, "between two shots that go on by themselves it is fastest midway (%.2f)" % (top / 120.0))

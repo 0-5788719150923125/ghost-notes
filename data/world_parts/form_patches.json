@@ -1,0 +1,5 @@
+{"label": "Here and there", "blurb": "Tall quarters and low ones in patches, by no plan.",
+	"draws": {"patch_n": {"roll": [0.008, 0.024]}},
+	"gives": {
+		"distributions": [
+			{"key": "houses", "law": {"near": "clamp((patch(x * {patch_n} + seed, z * {patch_n}) - 0.5) * 1.6 + 0.5, 0, 1)"}}]}}

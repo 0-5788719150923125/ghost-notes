@@ -23,6 +23,13 @@ func _init() -> void:
 	var after := shots.trail(22.0, 8.0, 9)
 	_ok(is_equal_approx(after[0].x, 144.0) and is_equal_approx(after[2].x, 140.0) and is_equal_approx(after[8].x, 140.0),
 		"after a cut it was where the shot began (%s)" % [after])
+	# (a cut that no float half as fine holds: 148.995 is kept as a hair less)
+	var fine := 148.995
+	var odd := ShownShots.new(PackedVector2Array([Vector2(0.0, 200.0)]), func(t: float) -> EyeShot:
+		return _at(0.0 if t < fine else 500.0), 1.0)
+	odd.cuts = PackedFloat32Array([fine])
+	_ok(odd.cuts[0] < fine, "control: the cut is kept a hair before itself")
+	_ok(is_equal_approx(odd.trail(151.0, 8.0, 9)[8].x, 500.0), "...and its shot's trail never reaches back over it")
 	var going := shots.trail(21.0, 8.0, 9, true)
 	_ok(going.size() == 9 and is_equal_approx(going[0].x, 21.0) and is_equal_approx(going[8].x, 13.0),
 		"the shot fading away keeps its own (%s)" % [going])
@@ -49,8 +56,19 @@ func _ranges(shots: ShownShots) -> void:
 	far.visibility_range_begin = 20.0
 	holder.add_child(near)
 	holder.add_child(far)
+	# (one of a heap, that hands over in two seconds: the eye goes a meter a second)
+	var heap := Node3D.new()
+	heap.set_meta("mats", [])
+	heap.set_meta(TieredProps.HANDS, true)
+	heap.set_meta(TieredProps.STEPS, 2)
+	root.add_child(heap)
+	var quick := MeshInstance3D.new()
+	quick.visibility_range_end = 30.0
+	heap.add_child(quick)
 	var trail := EyeTrail.of(root)
 	trail.tick(10.0, shots)
+	_ok(quick.visibility_range_end >= 32.0 and quick.visibility_range_end < 34.0,
+		"what hands over in two seconds is there for no longer (%.1f)" % quick.visibility_range_end)
 	_ok(near.visibility_range_end >= 38.0 and far.visibility_range_begin <= 12.0 and far.visibility_range_end == 0.0
 		and mat.get_shader_parameter("eye_trail") == trail.texture, "both drawings are there for as long as a copy may be fading")
 	trail.tick(20.0, shots)

@@ -189,9 +189,52 @@ static func _walk(node: Node3D, at: Transform3D, out: Array[Dictionary]) -> void
 			var mi := c as MeshInstance3D
 			var mat := mi.material_override as ShaderMaterial
 			if mi.mesh != null and mat != null and draws_copies(mat.shader):
-				out.append({"mesh": mi.mesh, "material": mat, "xform": here,
-					"name": String(mi.get_meta("material", ""))})
+				var m := {"mesh": mi.mesh, "material": mat, "xform": here, "name": String(mi.get_meta("material", ""))}
+				if String(mi.get_meta("shape", "")) == "face" and not Wanders.is_wing(m["name"]):
+					m["mesh"] = laid(mi.mesh as ArrayMesh, here)
+					m["xform"] = Transform3D.IDENTITY
+				out.append(m)
 		_walk(c, here, out)
+
+
+## Mesh [param mesh] with its points where [param at] stands them. A flat face hangs in its prop by a transform of its own, and a
+## MultiMesh draws a mirrored one inside out, seen from behind alone; laid, both of a pair show, and all a prop has of one
+## material stand one way and are one draw ([method TieredProps.merged]).
+static func laid(mesh: ArrayMesh, at: Transform3D) -> ArrayMesh:
+	if mesh == null or mesh.get_surface_count() != 1:
+		return mesh
+	var arrays := MadeOf.arrays(mesh, 0).duplicate()
+	var points: PackedVector3Array = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var normals: PackedVector3Array = (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+	var turned := at.basis.inverse().transposed()
+	for i in points.size():
+		points[i] = at * points[i]
+		normals[i] = (turned * normals[i]).normalized()
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mirrored := at.basis.determinant() < 0.0
+	if arrays[Mesh.ARRAY_TANGENT] is PackedFloat32Array:
+		var along: PackedFloat32Array = (arrays[Mesh.ARRAY_TANGENT] as PackedFloat32Array).duplicate()
+		for i in range(0, along.size(), 4):
+			var t := (at.basis * Vector3(along[i], along[i + 1], along[i + 2])).normalized()
+			along[i] = t.x
+			along[i + 1] = t.y
+			along[i + 2] = t.z
+			along[i + 3] *= -1.0 if mirrored else 1.0
+		arrays[Mesh.ARRAY_TANGENT] = along
+	var index: PackedInt32Array = (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate() \
+		if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array(range(points.size()))
+	if mirrored:
+		for i in range(0, index.size(), 3):
+			var second := index[i + 1]
+			index[i + 1] = index[i + 2]
+			index[i + 2] = second
+	arrays[Mesh.ARRAY_INDEX] = index
+	var flags := mesh.surface_get_format(0) >> Mesh.ARRAY_FORMAT_CUSTOM_BASE << Mesh.ARRAY_FORMAT_CUSTOM_BASE
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+	MadeOf.tell(out, [Mesh.PRIMITIVE_TRIANGLES, arrays, flags])
+	return out
 
 
 ## Built prop [param built] drawn at every copy of [param copies]: a node holding a MultiMeshInstance3D for each of its meshes,

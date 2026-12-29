@@ -2,24 +2,27 @@
 	"draws": {"way_s": {"one_of": [[1, 1], [-1, 1]]},
 		"eye_r": {"formula": "max(reach, top * 1.5)"},
 		"m_over": {"safe": "cameras.over"},
-		"m_h": {"formula": "max(top * 0.55, 6) + m_over * 0.6"}},
+		"m_h": {"formula": "max(top * 0.55, 6) + m_over * 0.6"},
+		"m_on": {"roll": [10, 50]},
+		"m0": {"formula": "a1 + way_s * m_on"},
+		"a2": {"formula": "a1 + way_s * (m_on + 56)"}},
 	"gives": {
 		"world": {
 			"passes": {"only": true,
 				"ways": [
 					{"key": "side", "over": "ground",
 						"path": [
-							[{"formula": "cos(rad(a0 + 90)) * eye_r * 1.2"},
+							[{"formula": "cos(rad(m0)) * eye_r * 1.2"},
 								{"formula": "m_h"},
-								{"formula": "sin(rad(a0 + 90)) * eye_r * 1.2"}],
-							[{"formula": "cos(rad(a0 + 90 + way_s * 28)) * eye_r * 1.12"},
+								{"formula": "sin(rad(m0)) * eye_r * 1.2"}],
+							[{"formula": "cos(rad(m0 + way_s * 28)) * eye_r * 1.12"},
 								{"formula": "m_h * 0.9"},
-								{"formula": "sin(rad(a0 + 90 + way_s * 28)) * eye_r * 1.12"}],
-							[{"formula": "cos(rad(a0 + 90 + way_s * 56)) * eye_r * 1.18"},
+								{"formula": "sin(rad(m0 + way_s * 28)) * eye_r * 1.12"}],
+							[{"formula": "cos(rad(m0 + way_s * 56)) * eye_r * 1.18"},
 								{"formula": "m_h * 0.95"},
-								{"formula": "sin(rad(a0 + 90 + way_s * 56)) * eye_r * 1.18"}]],
-						"look": [0, {"formula": "top * 0.45"}, 0],
+								{"formula": "sin(rad(m0 + way_s * 56)) * eye_r * 1.18"}]],
+						"look": [{"drawn": "fx"}, {"formula": "top * 0.45"}, {"drawn": "fz"}],
 						"lens": {"safe": "cameras.lens"},
 						"transition": {"one_of": [["fly", 4], ["dissolve", 1]]},
 						"from": {"drawn": "cut1"},
-						"glide": {"roll": [2.4, 4.2]}}]}}}}
+						"glide": {"safe": "cameras.glide"}}]}}}}

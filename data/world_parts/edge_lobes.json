@@ -1,0 +1,16 @@
+{"label": "Apart", "blurb": "Two or three separate places with fields between, one of them larger.",
+	"draws": {"edge_a": {"roll": [0, 360]},
+		"lobe_w1": {"roll": [0.5, 0.6]},
+		"lobe_w2": {"roll": [0.32, 0.42]},
+		"lobe_w3": {"one_of": [[0, 1], [{"roll": [0.24, 0.34]}, 2]]},
+		"lobe_x1": {"formula": "cos(rad(edge_a)) * reach * 0.42"},
+		"lobe_z1": {"formula": "sin(rad(edge_a)) * reach * 0.42"},
+		"lobe_x2": {"formula": "cos(rad(edge_a + 160)) * reach * 0.62"},
+		"lobe_z2": {"formula": "sin(rad(edge_a + 160)) * reach * 0.62"},
+		"lobe_x3": {"formula": "cos(rad(edge_a + 250)) * reach * 0.68"},
+		"lobe_z3": {"formula": "sin(rad(edge_a + 250)) * reach * 0.68"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses",
+				"law": {
+					"there": "max(step(sqrt((x - {lobe_x1}) ^ 2 + (z - {lobe_z1}) ^ 2), {reach} * {lobe_w1}), max(step(sqrt((x - {lobe_x2}) ^ 2 + (z - {lobe_z2}) ^ 2), {reach} * {lobe_w2}), step(sqrt((x - {lobe_x3}) ^ 2 + (z - {lobe_z3}) ^ 2), {reach} * {lobe_w3})))"}}]}}

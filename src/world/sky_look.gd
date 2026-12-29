@@ -186,6 +186,8 @@ func shine_on(key: DirectionalLight3D, bent := false) -> void:
 		key.global_position)
 	key.light_color = sun
 	key.light_energy = light * SUN
+	# (one with no light at all is put out: it would still draw everything over again for its shadows)
+	key.visible = light > 0.0
 	soften(key, bent)
 
 

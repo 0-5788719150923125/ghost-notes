@@ -8,7 +8,7 @@
 		"snags_gap": {"safe": "plants.apart"},
 		"snags_share": {"safe": "plants.share"},
 		"snags_full": {"formula": "min(snags_share * dense, 1)"},
-		"snags_held": {"formula": "sqrt(2.3 * near_w ^ 2 * snags_full / 60)"},
+		"snags_held": {"formula": "sqrt(2.3 * near_w ^ 2 * snags_full / 44)"},
 		"snags_sp": {"formula": "max(snags_gap * tight, snags_held)"},
 		"snags_clump": {"safe": "plants.clump"},
 		"snags_w": {"roll": [0.76, 1.1875]}},
@@ -49,8 +49,8 @@
 							"width": {"roll": [0.35, 0.6]},
 							"spacing": {"drawn": "snags_sp"}}}},
 				"law": {
-					"thick": "lerp(clamp(noise2(x * {snags_clump} + seed + 65, z * {snags_clump}) * 0.95 + 0.5, 0, 1), 0.5 + 0.5 * sin(sqrt((x - {bx}) ^ 2 + (z - {bz}) ^ 2) * {band}), {waves})",
-					"keep": "step({open}, away) * step(wet, -0.5) * step(slope, 0.95) * step(2.5, lane) * step(1.5, clear) * step(1 - {snags_share} * {dense}, thick)",
+					"thick": "lerp(clamp((patch(x * {snags_clump} + seed + 65, z * {snags_clump}) - 0.5) * 1.3 + 0.42, 0, 1), 0.5 + 0.5 * sin(sqrt((x - {bx}) ^ 2 + (z - {bz}) ^ 2) * {band}), {waves})",
+					"keep": "step({grow_from}, away) * step(wet, -0.5) * step(slope, 0.95) * step(2.5, lane) * step(1.5, clear) * step(1 - {snags_share} * {dense}, thick)",
 					"h": "{snags_h} * lerp(0.75, {snags_s}, r2 * r2)", "w": "h * {snags_w} * lerp(0.84, 1.14, r3)", "d": "w",
 					"turn": "r4 * 360", "paint": "clamp(thick + (r1 - 0.5) * 0.4, 0, 0.999)"},
 				"colors": {"bark": "snag_bark"}, "most": 96, "shadows": true}],
@@ -58,5 +58,4 @@
 			"sets": {
 				"snag_bark": {"blurb": "dead wood",
 					"colors": {"shifted": [{"drawn": "bark"}, "#8d8378", "#4a4340"],
-						"by": [{"roll": [-0.05, 0.05]}, {"roll": [0.7, 1.3]}, {"roll": [0.9, 1.2]}]}, "vary": 0.06}}}},
-	"stands": {"snags": 3}}
+						"by": [{"roll": [-0.05, 0.05]}, {"roll": [0.7, 1.3]}, {"roll": [0.9, 1.2]}]}, "vary": 0.06}}}}}

@@ -17,6 +17,9 @@ class_name PropBody
 ## with its kicks and never start over, and its lure hangs back on its stalk and swings as it goes ([method LedWay.Led.hung],
 ## [method dangled]).
 ##
+## ITS EYES DART where its prop has an eye and a pupil on it ([constant EYES], [constant PUPILS]) and it is alone: each pupil
+## goes over its eye from one thing to the next and holds there ([method gazes]).
+##
 ## A school keeps each one at a place of its own in a long ball round the spine, drawn from the agent's number, so a turn runs
 ## back through them as a flock's does ([FlockBody]); each darts a little about its place as `restless` says.
 ##
@@ -47,6 +50,20 @@ const LENS_CLEAR := 2.5
 const LED_CLEAR := 0.7
 ## The part its light is in, by its name.
 const LURES := {"lure": true, "lantern": true, "lamp": true, "light": true, "bulb": true}
+
+
+## Which of the parts named [param names] its light is in: the one named the likest a lure, the first word of [constant LURES]
+## there is, a part named just so before one whose name holds it (a lantern, and not the lights along its flank); "" none.
+static func lure_among(names: PackedStringArray) -> String:
+	for word: String in LURES:
+		for whole: bool in [true, false]:
+			for n in names:
+				var is_it := ColorSets.part_for(n, {word: true}) == word
+				if is_it and (not whole or n.to_lower() == word):
+					return n
+	return ""
+
+
 ## The visual layer of one that carries a light, beside the world's: its great light leaves that out.
 const LIT_LAYER := 1 << 10
 ## How many times as bright its light may be five of its lengths off as a third of the way out.
@@ -74,6 +91,31 @@ const SPARK_AT := 60.0
 ## The part its lure hangs from, and the most that swings (radians).
 const STALKS := {"stalk": true, "stem": true, "rod": true}
 const DANGLES_MOST := 0.8
+## The eye and what looks out of it, how far that turns either way (radians, across and up), how often it goes to something else
+## (s), how much of the time it stays where it is, and how long it takes over it (s).
+const EYES := {"eye": true, "eyes": true, "eyeball": true}
+const PUPILS := {"pupil": true, "pupils": true}
+const GAZES := Vector2(0.34, 0.24)
+const GAZES_EVERY := 0.85
+const GAZES_STAY := 0.35
+const GAZES_IN := 0.07
+
+
+## Which way its eyes are turned at show time [param t] (radians, toward its own left and up), drawn by [param salt]: held, then
+## in a moment somewhere else.
+static func gazes(t: float, salt: int) -> Vector2:
+	var k := int(floorf(t / GAZES_EVERY))
+	var h := hash([salt, "goes", k])
+	var goes := (k + float(h % 1000) / 1000.0 * 0.7) * GAZES_EVERY
+	return _gaze(k - 1, salt).lerp(_gaze(k, salt), smoothstep(0.0, GAZES_IN, t - goes))
+
+
+static func _gaze(k: int, salt: int) -> Vector2:
+	for back in 6:
+		var h := hash([salt, "looks", k - back])
+		if float(h % 1000) / 1000.0 >= GAZES_STAY:
+			return Vector2(float((h >> 10) % 1000) / 500.0 - 1.0, float((h >> 20) % 1000) / 500.0 - 1.0) * GAZES
+	return Vector2.ZERO
 
 
 ## How far aside the wave down one that swims is at [param u] (0 its nose, 1 its tail) at [param phase] (a share of its length).
@@ -295,6 +337,7 @@ class Follower:
 	var _way: LedWay.Led = null      # the way it leads the camera on now, how far into it (s), and how its lure swings there
 	var _into := 0.0
 	var _hung: LedWay.Hung = null
+	var _pupils := {}                # each of its pupils -> the middle of the eye it is in (its place among the meshes -> m)
 	var _across := Vector3.BACK      # the way it last went across, for one upright going straight up or down
 
 	func _init(v: Dictionary, long: float, of: Dictionary) -> void:
@@ -317,6 +360,8 @@ class Follower:
 		_reach = float(values.get("reach", 0.0)) * 0.01
 		if float(values.get("bright", 0.0)) > 0.0:
 			_light = _lit("Light")
+			# (a hand's breadth from its own face, it would burn it: that is lit by its other)
+			_light.light_cull_mask &= ~PropBody.LIT_LAYER
 			_own_light = _lit("Own light")
 			_own_light.light_cull_mask = PropBody.LIT_LAYER
 			_sparks()
@@ -376,6 +421,7 @@ class Follower:
 		var beats := Vector2(float(values.get("beats", 0.0)), deg_to_rad(float(values.get("beat", 0.0))))
 		var k := 0
 		var meshes := InstancedProps.meshes_of(b)
+		var lure := PropBody.lure_among(PackedStringArray(meshes.map(func(m: Dictionary) -> String: return String(m["name"]))))
 		for m: Dictionary in meshes:
 			_inner.append(m["xform"])
 			_parts.append(ColorSets.part_for(m["name"], _copies.parts))
@@ -390,7 +436,7 @@ class Follower:
 				if _light != null:
 					(c as MultiMeshInstance3D).layers = PropBody.LIT_LAYER
 					(c as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				if not ColorSets.part_for(String(meshes[k]["name"]), PropBody.LURES).is_empty():
+				if not lure.is_empty() and String(meshes[k]["name"]) == lure:
 					_lure = (meshes[k]["xform"] as Transform3D) * (meshes[k]["mesh"] as Mesh).get_aabb().get_center()
 				if mat != null and _swims:
 					_mats.append(mat)
@@ -402,13 +448,30 @@ class Follower:
 					mat.set_shader_parameter("beat_inner", Projection(meshes[k]["xform"] as Transform3D))
 					mat.set_shader_parameter("beat_hinge", box.get_center())
 				k += 1
+		if _places.size() == 1:
+			_eyed(meshes)
 		if _light != null and not _lure.is_finite():
 			_lure = box.position + box.size * Vector3(0.5, 1.15, 0.95)
 		elif _swims:
-			_stalked(meshes, box)
+			_stalked(meshes, box, lure)
+
+	# Its pupils, each with the eye nearest it.
+	func _eyed(meshes: Array[Dictionary]) -> void:
+		var eyes := PackedVector3Array()
+		for m in meshes:
+			if not ColorSets.part_for(String(m["name"]), PropBody.EYES).is_empty():
+				eyes.append((m["xform"] as Transform3D) * (m["mesh"] as Mesh).get_aabb().get_center())
+		for i in meshes.size():
+			if eyes.is_empty() or ColorSets.part_for(String(meshes[i]["name"]), PropBody.PUPILS).is_empty():
+				continue
+			var at := (meshes[i]["xform"] as Transform3D) * (meshes[i]["mesh"] as Mesh).get_aabb().get_center()
+			var near := eyes[0]
+			for e in eyes:
+				near = e if e.distance_to(at) < near.distance_to(at) else near
+			_pupils[i] = near
 
 	# Its stalk, from the corner of it farthest behind and below its lure, and the parts that swing with it.
-	func _stalked(meshes: Array[Dictionary], box: AABB) -> void:
+	func _stalked(meshes: Array[Dictionary], box: AABB, lure: String) -> void:
 		var stalk := AABB()
 		for m in meshes:
 			if not ColorSets.part_for(String(m["name"]), PropBody.STALKS).is_empty():
@@ -419,7 +482,7 @@ class Follower:
 		_root = Vector3(stalk.get_center().x, stalk.position.y, stalk.position.z if _lure.z > box.get_center().z else stalk.end.z)
 		for i in meshes.size():
 			var named := String(meshes[i]["name"])
-			if ColorSets.part_for(named, PropBody.STALKS).is_empty() and ColorSets.part_for(named, PropBody.LURES).is_empty():
+			if ColorSets.part_for(named, PropBody.STALKS).is_empty() and named != lure:
 				continue
 			if i < _mats.size():
 				_mats[i].set_shader_parameter("dangles_from", Vector4(_root.x, _root.y, _root.z, 1.0))
@@ -480,12 +543,23 @@ class Follower:
 				if k_near < 1.0:
 					_copies.xforms[i] = Transform3D(xf.basis.scaled(Vector3.ONE * k_near), mid - xf.basis * box.get_center()
 						* k_near)
+		var looks := Basis.IDENTITY
+		if not _pupils.is_empty():
+			var g := PropBody.gazes(t, int(values.get("seed", 0)))
+			looks = Basis(Vector3.UP, g.x) * Basis(Vector3.RIGHT, -g.y)
 		var k := 0
 		for c in _drawn.get_children():
 			if c is MultiMeshInstance3D and k < _inner.size():
-				(c as MultiMeshInstance3D).multimesh.buffer = InstancedProps.buffer(_copies, _inner[k], _parts[k])
+				var inner := _inner[k]
+				if _pupils.has(k):
+					var eye: Vector3 = _pupils[k]
+					inner = Transform3D(looks, eye - looks * eye) * inner
+				(c as MultiMeshInstance3D).multimesh.buffer = InstancedProps.buffer(_copies, inner, _parts[k])
 				k += 1
 
+	## Where its body's own small light is from its lure (its lengths: aside, up, ahead): far enough off that no part of it
+	## burns out seen close.
+	const OWN_LIGHT := Vector3(0.0, 0.55, 0.6)
 	const POINT_MID := Flights.POINTS / 2
 
 	# Its body told how it swims this moment, [param one] (m) long and drawn [param by] its prop's size, banked [param bank]:
@@ -538,6 +612,7 @@ class Follower:
 		var bright := float(values["bright"])
 		var fall := PropBody.falls(one, _reach)
 		_light.visible = _reach > 0.0
+		_light.shadow_enabled = _way != null and _way.shadows
 		_light.position = on
 		_light.omni_range = maxf(_reach, 1e-4)
 		_light.omni_attenuation = fall
@@ -546,9 +621,11 @@ class Follower:
 		_spark.visible = _light.visible and _led
 		_spark.position = on
 		_spark_mat.set_shader_parameter("own", one * PropBody.SPARK_WIDE)
-		_spark_mat.set_shader_parameter("strength", clampf(sqrt(_reach / maxf(one * PropBody.SPARK_AT, 1e-6)), 0.0, 1.6))
+		# (a faint glow has none to speak of: it is seen by what it lights, and is not hidden behind a star)
+		_spark_mat.set_shader_parameter("strength", clampf(sqrt(_reach / maxf(one * PropBody.SPARK_AT, 1e-6)), 0.0, 1.6)
+			* smoothstep(0.1, 0.6, bright))
 		_own_light.visible = _light.visible
-		_own_light.position = on + _copies.xforms[0].basis.orthonormalized() * Vector3(0.0, 0.5, 0.55) * box.size.y * by
-		_own_light.omni_range = one * 4.0
+		_own_light.position = on + _copies.xforms[0].basis.orthonormalized() * OWN_LIGHT * one
+		_own_light.omni_range = one * 5.0
 		_own_light.omni_attenuation = 1.0
-		_own_light.light_energy = maxf(bright, 1.0) * one * 0.7
+		_own_light.light_energy = maxf(bright, 1.0) * one * 0.3

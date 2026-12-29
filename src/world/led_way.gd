@@ -10,6 +10,9 @@ class_name LedWay
 ## a kick, a glide or a drift, so the creature moves in a frame that is steady; and it is under way from the first frame of its
 ## turn to the last, so a cut into it or out of it begins and stops nothing.
 ##
+## OR IT STANDS APART (`stands`): an onlooker at a place of its own, its frame on the scene (`toward`), the creature crossing it
+## and leaving it; it turns after the creature only as far as `follows` says, and then only after where that goes on the whole.
+##
 ## [Led] is all of it, worked out once its turn's length is known ([method of]) and read by all of them: the camera's shot
 ## ([method Led.shot]), the creature's flight ([method Flights.led]), and how its body goes about it - the
 ## way it faces, how it bends into a turn, how hard its tail works and how what hangs from it swings ([method Led.gait], [method
@@ -22,25 +25,42 @@ class_name LedWay
 ## Test: tests/world/led_way_unit.gd.
 
 const POINT := {"type": "list", "of": {"type": "number"}}
-const SCHEMA := {"type": "record", "blurb": "The way is a creature's own: it goes along `path` over the whole of the turn, and the camera goes with it, keeping it in the frame, in place of flying the path itself. Several ways led by one creature, each handing over with a `glide` of 0, are one creature followed from place to place in cuts. A creature that leads any way is seen in those alone.", "fields": {
+const SCHEMA := {"type": "record", "blurb": "The way is a creature's own: it goes along `path` over the whole of the turn, and the camera goes with it, keeping it in the frame or standing apart to watch it go by (`stands`), in place of flying the path itself. Several ways led by one creature, each handing over with a `glide` of 0, are one creature followed from place to place in cuts. A creature that leads any way is seen in those alone.", "fields": {
 	"by": {"type": "text", "required": true,
 		"blurb": "The creature: its key in the plan (`creature_1`), or its name."},
-	"camera": {"type": "list", "required": true, "length": true, "of": POINT,
-		"blurb": "Where the camera is from the creature, [[right, up, ahead], ...] (m; `ahead` below 0 is behind it), one kept throughout or several gone through in order, evenly over the turn, as smoothly in near as far. One move a shot is steadiest: [[2, 1, -6], [3, 0.5, -3.5]] a slow push in, [[3, 0.5, -4], [4, 6, -40]] a pull far back. Never nearer than three of its lengths."},
+	"stands": {"type": "list", "length": true, "of": POINT, "default": [],
+		"blurb": "In place of `camera`: where the camera stands in the world, [[x, y, z], ...] (m), a neutral onlooker that holds its frame on the scene (`toward`) while the creature comes into it, goes about and leaves. One place is a still shot; two are one slow move from the first to the second over the turn. Most shots of a journey are these, the first of them far off and high with the creature small in it."},
+	"follows": {"type": "fraction", "default": 0.0,
+		"blurb": "How far a camera that `stands` turns after the creature: 0 it holds still, 0.2 to 0.4 it glances after it, late and lazily, 1 it keeps it in the middle."},
+	"camera": {"type": "list", "default": [], "length": true, "of": POINT,
+		"blurb": "Where the camera is from the creature, [[right, up, ahead], ...] (m; `ahead` below 0 is behind it), one kept throughout or several gone through in order, evenly over the turn, as smoothly in near as far. One move a shot is steadiest: [[2, 1, -6], [3, 0.5, -3.5]] a slow push in, [[3, 0.5, -4], [4, 6, -40]] a pull far back. Never nearer than three of its lengths, or one and a half where it `floats`."},
 	"turns_with": {"type": "toggle", "default": true,
-		"blurb": "Whether those places turn as it turns. Off, they are by the compass: x, y and z from it, for a wide shot that holds still as it goes about."},
+		"blurb": "Whether those places turn as it turns. Off, they are by the compass: x, y and z from it."},
 	"toward": {"type": "list", "length": true, "of": POINT, "default": [],
-		"blurb": "Places worth seeing, [[x, y, z], ...] (m), gone through in order: the frame is turned toward each as far as `turned` says while the creature stays in it. None: it looks at the creature."},
+		"blurb": "Places worth seeing, [[x, y, z], ...] (m), gone through in order: the frame is turned toward each as far as `turned` says while the creature stays in it. None: it looks at the creature, or from where it `stands` at the middle of its path."},
 	"turned": {"type": "list", "of": {"type": "number"}, "default": [1.0],
 		"blurb": "How far the frame is turned toward them, 0 the creature in the middle to 1 the creature near its edge: one throughout, or several gone through in order."},
 	"lingers": {"type": "list", "of": POINT, "default": [],
 		"blurb": "Where it all but stops to nose at something, [[at, seconds], ...]: `at` how far into its turn, 0 to 1."},
+	"floats": {"type": "toggle", "default": false,
+		"blurb": "It floats where it is, doing nothing, as such a creature mostly does: its body still, its fins barely sculling, its light hanging, a twitch now and then, and every few seconds a paddle or two that carries it a little on along its `path`, which is then a meter or two long. For a close look at it, the camera one and a half of its lengths off or two."},
 	"kicks": {"type": "fraction", "default": 0.45,
 		"blurb": "How unevenly it goes: 0 at one speed, 1 in kicks with long glides between."},
 	"wander": {"type": "centimeters", "max": 400.0, "default": 0.25,
 		"blurb": "How far off its path it drifts (m)."},
+	"shadows": {"type": "toggle", "default": false,
+		"blurb": "Whether the light it carries throws shadows on this way: for low light over heaps and among pillars, where shadows are what shape there is. It costs, so only there."},
 	"shines": {"type": "list", "length": true, "of": {"type": "number"}, "default": [],
 		"blurb": "How far the light it carries reaches (m), several gone through in order over the turn: a glow that swells until it lights a whole hall. None: as far as its own `reach`."}}}
+
+## Another creature seen in a shot ([Passes]' `with`): it goes along a way of its own over the turn, and the camera pays it no
+## mind.
+const CAST := {"type": "record", "fields": {
+	"by": SCHEMA["fields"]["by"],
+	"path": {"type": "list", "length": true, "of": POINT, "required": true,
+		"blurb": "Where it goes over the turn, [[x, y, z], ...] (m), by the same heights as the way's: through the frame, or across the back of it."},
+	"floats": SCHEMA["fields"]["floats"], "lingers": SCHEMA["fields"]["lingers"], "kicks": SCHEMA["fields"]["kicks"],
+	"wander": SCHEMA["fields"]["wander"], "shines": SCHEMA["fields"]["shines"]}}
 
 ## How often its places are kept (s), and how long before and after its turn it is followed: its body comes after its head, and
 ## the camera eases over what it is about to do.
@@ -64,6 +84,17 @@ const BANKS := 0.3
 const BANKS_MOST := 0.3
 ## How slowly it goes while it lingers, a share of its speed.
 const LINGERS_AT := 0.14
+## One that floats: how fast it drifts between its paddles (a share of its fastest), how long after one the next comes and how
+## soon what it gave is gone (s), how hard its tail works in between (below 0: stiller than a glide), how far it casts about, and
+## how often it twitches (s), how deep (radians bent) and how soon that is over (a second).
+const FLOATS_AT := 0.05
+const PADDLES := Vector2(3.6, 7.0)
+const PADDLED := 1.3
+const FLOATS_WORKS := -0.36
+const FLOATS_CASTS := 0.13
+const TWITCHES := Vector2(2.0, 5.0)
+const TWITCH := Vector2(0.16, 0.42)
+const TWITCH_ENDS := 5.5
 ## A kick and the glide after it (s), the least and the most.
 const KICK := Vector2(2.2, 4.4)
 ## How far off the middle the creature may be put, a share of the half-frame across.
@@ -90,17 +121,22 @@ class Led:
 	var lens := 60.0
 	var mini := 0.0
 	var turns_with := true
+	var stands := PackedVector3Array()
+	var follows := 0.0
 	var toward := PackedVector3Array()
 	var turned := PackedFloat32Array()
 	var shines := PackedFloat32Array()         # logs of meters
+	var shadows := false
 	var _ways: Array[PackedFloat32Array] = []   # the camera's places: which way each is (x, y, z) and the log of how far
 	## At each step the way it faces, how far it bends into its turn and banks (radians, left above 0), how hard its tail works (0
-	## gliding to 1), and how many beats it has made, for one that beats once a second.
+	## gliding to 1, below 0 floating), and how many beats it has made, for one that beats once a second.
 	var faces := PackedVector3Array()
 	var bends := PackedFloat32Array()
 	var banks := PackedFloat32Array()
 	var works := PackedFloat32Array()
 	var beaten := PackedFloat32Array()
+	## When it twitches as it floats, and how far it bends then (s, radians).
+	var twitches := PackedVector2Array()
 
 	## Where it is [param t] seconds into its turn.
 	func place(t: float) -> Vector3:
@@ -126,8 +162,11 @@ class Led:
 	func gait(t: float) -> Gait:
 		var g := Gait.new()
 		g.bend = _of(bends, t)
-		g.works = clampf(_of(works, t), 0.0, 1.0)
+		g.works = clampf(_of(works, t), FLOATS_WORKS, 1.0)
 		g.beaten = _of(beaten, t)
+		for w in twitches:
+			if t > w.x and t < w.x + 1.5:
+				g.bend += w.y * exp(-TWITCH_ENDS * (t - w.x)) * sin(17.0 * (t - w.x))
 		return g
 
 	## How far what hangs from the front of one [param long] (m) that beats [param beats] times a second lags behind it, all
@@ -167,6 +206,8 @@ class Led:
 	## The camera's shot then.
 	func shot(t: float) -> EyeShot:
 		var x := clampf(t / lasts, 0.0, 1.0)
+		if not stands.is_empty():
+			return _stood(t, x)
 		var way := Vector3(Passes.through(_ways[0], x), Passes.through(_ways[1], x), Passes.through(_ways[2], x))
 		way = way.normalized() * exp(Passes.through(_ways[3], x))
 		var near := _in(eased, t)
@@ -179,6 +220,21 @@ class Led:
 			var place_there := Passes.turned_through(toward, x) if toward.size() > 1 else toward[0]
 			look = LedWay.turned_to(look, place_there - eye, clampf(Passes.through(turned, x), 0.0, 1.0), lens)
 		look = LedWay.kept_in(look, place(t) - eye, lens)
+		var s := EyeShot.of(eye, eye + look, lens, mini)
+		s.cleared = true
+		return s
+
+	# ...from where it stands: its frame on the scene, turned toward where the creature is on the whole as far as it follows.
+	func _stood(t: float, x: float) -> EyeShot:
+		var eye := Passes.turned_through(stands, x) if stands.size() > 1 else stands[0]
+		var on := _in(eased, lasts * 0.5)
+		if not toward.is_empty():
+			on = Passes.turned_through(toward, x) if toward.size() > 1 else toward[0]
+		var look := on - eye
+		var after := _in(eased, t) - eye
+		var axis := look.cross(after)
+		if follows > 0.0 and axis.length() > 1e-9:
+			look = look.rotated(axis.normalized(), look.angle_to(after) * follows)
 		var s := EyeShot.of(eye, eye + look, lens, mini)
 		s.cleared = true
 		return s
@@ -237,6 +293,9 @@ static func of(led: Dictionary, line: PackedVector3Array, lasts: float, lens: fl
 	t.lens = lens
 	t.mini = mini
 	t.turns_with = bool(led["turns_with"])
+	t.stands = led["stands"]
+	t.follows = float(led["follows"])
+	t.shadows = bool(led.get("shadows", false))
 	t.toward = led["toward"]
 	t.turned = PackedFloat32Array(led["turned"])
 	if t.turned.is_empty():
@@ -252,7 +311,8 @@ static func of(led: Dictionary, line: PackedVector3Array, lasts: float, lens: fl
 		t._ways[3].append(log(far))
 	var n := int(ceilf((t.lasts + ROUND * 2.0) / STEP)) + 1
 	var works := PackedFloat32Array()
-	var gone := _gone(n, t.lasts, led, salt, works)
+	var floats := bool(led.get("floats", false))
+	var gone := _floated(n, t, salt, works) if floats else _gone(n, t.lasts, led, salt, works)
 	var drift := float(led["wander"])
 	var r := RandomNumberGenerator.new()
 	r.seed = salt
@@ -292,6 +352,10 @@ static func _faced(t: Led, line: PackedVector3Array, gone: PackedFloat32Array, o
 		for l: Array in led["lingers"]:
 			still = maxf(still, 1.0 - smoothstep(float(l[1]) * 0.4, float(l[1]) * 0.5 + 1.2,
 				absf(STEP * i - ROUND - float(l[0]) * t.lasts)))
+		if bool(led.get("floats", false)):
+			ways[i] = way.rotated(Vector3.UP, (sin(STEP * i * 0.37 + phase) + 0.5 * sin(STEP * i * 0.83 + phase * 2.0))
+				* FLOATS_CASTS)
+			continue
 		ways[i] = way.rotated(Vector3.UP, sin(STEP * i * 1.05 + phase) * CASTS * still)
 	ways = _smooth(ways, COMES_ROUND)
 	var yaws := PackedFloat32Array()
@@ -314,7 +378,7 @@ static func _faced(t: Led, line: PackedVector3Array, gone: PackedFloat32Array, o
 # How hard its tail works at each step, and how many beats that makes: quick and deep as it kicks, slow and shallow as it glides,
 # never still, and never starting over.
 static func _worked(t: Led, works: PackedFloat32Array) -> void:
-	t.works = _evened(works, 0.6)
+	t.works = _evened(works, 0.6 if t.twitches.is_empty() else 0.3)
 	var sum := 0.0
 	for w in t.works:
 		t.beaten.append(sum)
@@ -374,6 +438,37 @@ static func _gone(n: int, lasts: float, led: Dictionary, salt: int, works: Packe
 		var was := speed.duplicate()
 		for k in range(1, n - 1):
 			speed[k] = was[k] * 0.5 + (was[k - 1] + was[k + 1]) * 0.25
+	return _summed(speed, lasts)
+
+
+# ...and of one that floats: all but still, and a paddle or two now and then whose way dies in the water.
+static func _floated(n: int, t: Led, salt: int, works: PackedFloat32Array) -> PackedFloat32Array:
+	var speed := PackedFloat32Array()
+	speed.resize(n)
+	speed.fill(FLOATS_AT)
+	works.resize(n)
+	works.fill(FLOATS_WORKS)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([salt, "floats"])
+	var at := r.randf_range(0.5, PADDLES.y)
+	while at < n * STEP:
+		var hard := r.randf_range(0.5, 1.0)
+		var long := r.randf_range(0.7, 1.5)
+		for k in range(int(at / STEP), n):
+			var past := STEP * k - at
+			works[k] = maxf(works[k], lerpf(FLOATS_WORKS, hard, sin(PI * clampf(past / long, 0.0, 1.0))))
+			speed[k] += hard * (1.0 - exp(-past * 2.5)) * exp(-past / PADDLED)
+		at += r.randf_range(PADDLES.x, PADDLES.y)
+	at = r.randf_range(0.8, TWITCHES.y) - ROUND
+	while at < t.lasts + ROUND:
+		t.twitches.append(Vector2(at, r.randf_range(TWITCH.x, TWITCH.y) * (1.0 if r.randf() < 0.5 else -1.0)))
+		at += r.randf_range(TWITCHES.x, TWITCHES.y)
+	return _summed(speed, t.lasts)
+
+
+# How far along its line one going at `speed` is at each step: 0 as its turn begins, 1 as it ends.
+static func _summed(speed: PackedFloat32Array, lasts: float) -> PackedFloat32Array:
+	var n := speed.size()
 	var out := PackedFloat32Array()
 	out.resize(n)
 	var sum := 0.0
@@ -455,13 +550,13 @@ static func problems(led: Variant, path: Array, at: String) -> PackedStringArray
 	var d: Dictionary = led
 	if path.size() < 2:
 		out.append("%s: what a creature leads has a `path` of two places or more" % at)
-	for k: String in ["camera", "toward"]:
+	for k: String in ["camera", "stands", "toward"]:
 		for p: Variant in d.get(k, []) if d.get(k) is Array else []:
 			if not p is Array or (p as Array).size() != 3 or (p as Array).any(func(v: Variant) -> bool: return not Schema.is_number(v)):
 				out.append("%s.%s: each is three numbers" % [at, k])
 				break
-	if (d.get("camera", []) as Array).is_empty():
-		out.append("%s.camera: one place or more, each [right, up, ahead]" % at)
+	if (d.get("camera", []) as Array).is_empty() == (d.get("stands", []) as Array).is_empty():
+		out.append("%s: either `camera`, one place or more, each [right, up, ahead], or `stands`, each [x, y, z]" % at)
 	for l: Variant in d.get("lingers", []):
 		if not l is Array or (l as Array).size() != 2 or not Schema.is_number(l[0]) or float(l[0]) < 0.0 or float(l[0]) > 1.0:
 			out.append("%s.lingers: each is [how far into its turn from 0 to 1, seconds]" % at)
@@ -469,19 +564,28 @@ static func problems(led: Variant, path: Array, at: String) -> PackedStringArray
 	return out
 
 
+## Creature [param cast] ([constant CAST], filled) as [method of] takes it: a way with no camera.
+static func read_cast(cast: Dictionary) -> Dictionary:
+	return read(cast.merged({"camera": [], "stands": [], "toward": [], "turned": [], "follows": 0.0, "turns_with": true}),
+		Callable())
+
+
 ## Way [param led] as written and filled, its lengths in m and its lists typed: what [method of] takes. [param place] (a written
-## place -> m) says where `toward` is.
+## place -> m) says where `toward` and `stands` are.
 static func read(led: Dictionary, place: Callable) -> Dictionary:
-	var out := {"by": String(led["by"]), "turns_with": bool(led["turns_with"]), "turned": led["turned"],
+	var out := {"by": String(led["by"]), "follows": float(led["follows"]), "turns_with": bool(led["turns_with"]),
+		"turned": led["turned"],
 		"lingers": led["lingers"],
-		"kicks": float(led["kicks"]), "wander": float(led["wander"]) * 0.01}
+		"floats": bool(led["floats"]), "shadows": bool(led.get("shadows", false)), "kicks": float(led["kicks"]),
+			"wander": float(led["wander"]) * 0.01}
 	var camera := PackedVector3Array()
 	for p: Array in led["camera"]:
 		camera.append(Vector3(float(p[0]), float(p[1]), float(p[2])) * 0.01)
 	out["camera"] = camera
-	var toward := PackedVector3Array()
-	for p: Array in led["toward"]:
-		toward.append(place.call(p))
-	out["toward"] = toward
+	for k: String in ["toward", "stands"]:
+		var places := PackedVector3Array()
+		for p: Array in led[k]:
+			places.append(place.call(p))
+		out[k] = places
 	out["shines"] = (led["shines"] as Array).map(func(m: Variant) -> float: return float(m) * 0.01)
 	return out

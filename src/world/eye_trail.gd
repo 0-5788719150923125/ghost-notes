@@ -10,6 +10,9 @@ class_name EyeTrail
 ## A square of copies is there for as long as any of them may still be fading: its visibility range is wider by how far the eye
 ## went meanwhile, in steps ([constant STEP]), so that a frame seldom changes one.
 ##
+## A thing whose copies hand over quicker ([constant TieredProps.STEPS]) is widened by how far the eye went in that time alone:
+## over a heap of thousands, what the eye passed eight seconds ago is most of what is drawn.
+##
 ## A LIGHTER LEVEL ([member WorldTiers.eased]) IS THE SAME RANGES DRAWN IN: each drawing's end, and the next one's beginning,
 ## brought nearer by the share its tiers say, on the nodes and in the shader alike. Nothing is built again.
 ##
@@ -38,7 +41,8 @@ var _which := PackedInt32Array()      # ...the drawing it is of, and whose ease 
 var _eases: Array = []                # each thing's [method WorldTiers.eases]
 var _mats: Array[Array] = []          # [material, its `handed` at the full, the drawing it is of, whose ease it takes]
 var _level := 0
-var _wide := -1                       # which step the ranges are widened by (-1: not at all)
+var _steps := PackedInt32Array()      # ...how many places back each hands over in
+var _wide := {}                       # how many places back -> which step those ranges are widened by (-1: not at all)
 
 
 ## The trail all that is drawn in tiers under [param root] is told.
@@ -64,6 +68,9 @@ static func of(root: Node) -> EyeTrail:
 				e._ends.append(g.visibility_range_end)
 				e._own.append_array([g.visibility_range_begin, g.visibility_range_end, g.custom_aabb.size.length() * 0.5, 0.0])
 				e._which.append_array([d, whose])
+				var steps := clampi(int(holder.get_meta(TieredProps.STEPS, PLACES - 1)), 1, PLACES - 1)
+				e._steps.append(steps)
+				e._wide[steps] = -1
 				var mat := g.material_override as ShaderMaterial
 				if mat != null and not seen.has(mat) and mat.get_shader_parameter("handed") is Vector4:
 					seen[mat] = true
@@ -88,7 +95,8 @@ func _ease(level: int) -> void:
 		var own: Vector4 = row[1]
 		(row[0] as ShaderMaterial).set_shader_parameter("handed", own if by.is_empty() else Vector4(
 			own.x * (by[d - 1] if d > 0 else 1.0), own.y * by[d], own.z, own.w))
-	_wide = -2
+	for k: int in _wide:
+		_wide[k] = -2
 
 
 func _by(whose: int, level: int) -> PackedFloat32Array:
@@ -114,7 +122,8 @@ func tick(t: float, shots: ShownShots) -> void:
 	WorldTiers.levels = levels()
 	if WorldTiers.eased != _level:
 		_ease(WorldTiers.eased)
-	_widen(maxf(_told[3], _told[PLACES * 4 + 3]))
+	for k: int in _wide:
+		_widen(k, maxf(_gone(0, k), _gone(1, k)))
 
 
 func _tell(row: int, at: PackedVector3Array) -> void:
@@ -134,14 +143,27 @@ static func step_for(far: float) -> int:
 	return -1 if far < 1e-7 else maxi(ceili(log(far / LEAST) / log(STEP)), 0)
 
 
-func _widen(far: float) -> void:
+# The farthest the eye was, over the last [param steps] places of row [param row], from where it is (m).
+func _gone(row: int, steps: int) -> float:
+	var o := row * PLACES * 4
+	if _told[o + 7] < 0.5:
+		return 0.0
+	var at := Vector3(_told[o], _told[o + 1], _told[o + 2])
+	var far := 0.0
+	for i in range(1, steps + 1):
+		far = maxf(far, at.distance_to(Vector3(_told[o + i * 4], _told[o + i * 4 + 1], _told[o + i * 4 + 2])))
+	return far
+
+
+func _widen(steps: int, far: float) -> void:
 	var to := step_for(far)
-	if to == _wide or (to < _wide and to > _wide - SLACK and _wide >= -1):
+	var was: int = _wide[steps]
+	if to == was or (to < was and to > was - SLACK and was >= -1):
 		return
-	_wide = to
+	_wide[steps] = to
 	var by := LEAST * pow(STEP, float(to)) if to >= 0 else 0.0
 	for i in _drawn.size():
-		if not is_instance_valid(_drawn[i]):
+		if _steps[i] != steps or not is_instance_valid(_drawn[i]):
 			continue
 		_drawn[i].visibility_range_begin = maxf(_begins[i] - by, 0.0)
 		if _ends[i] > 0.0:

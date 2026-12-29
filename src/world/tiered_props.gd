@@ -34,6 +34,8 @@ const HANDS := &"hands_over"
 ## node in it which of those it draws or casts the shadow of.
 const EASES := &"eases"
 const DRAWING := &"drawing"
+## ...and, of one whose copies hand over quicker than that, how many of the trail's places they take ([method EyeTrail.of]).
+const STEPS := &"steps"
 const FAR_SHADER := preload("res://shaders/far_prop.gdshader")
 ## The most heights a far shape's outline is kept at, and how many it is chosen from.
 const RINGS := 7
@@ -1069,6 +1071,11 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 			mats.append(row["shade"])
 	holder.set_meta("mats", mats)
 	holder.set_meta(HANDS, true)
+	var steps := int(tiers.get("steps", 0))
+	if steps > 0:
+		holder.set_meta(STEPS, steps)
+		for mat in mats:
+			mat.set_shader_parameter("handed_steps", steps)
 	# (cut in blocks, a camera goes anywhere among them)
 	if blocks > 0.0:
 		tiers = tiers.duplicate()

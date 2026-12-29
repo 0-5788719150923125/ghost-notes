@@ -1,0 +1,3 @@
+{"label": "It thins out", "blurb": "Close in one part and farther apart the farther from it.",
+	"draws": {"thins": {"roll": [0.9, 1.5]}},
+	"gives": {"distributions": [{"key": "houses", "law": {"there": "step(r3, 0.34 + near * {thins})"}}]}}

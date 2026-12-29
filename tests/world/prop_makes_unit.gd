@@ -12,6 +12,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - a role no row has plays nothing;
 ## - a role's needs name a part by its whole name, spaces and all (control: the legal pad without its `sheet 10` misses it).
 ##
+## A thing's line too long to keep ends at a whole word and says so (control: one that fits is kept as it is); a city's set stands
+## none of its things, another part drawing them, and a studio's stands its camera ([method SetPart.stands_it]).
+##
 ## The library is a scratch one ([member Library.root]); the author's is never read or written.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=prop_makes_unit`)
@@ -26,6 +29,14 @@ func _init() -> void:
 	Files.remove_tree(ROOT)
 	Library.root = ROOT
 	Library.discard = Files.remove_tree
+	var long := "a tower of glass and brass ".repeat(60)
+	var cut := ThingLibrary.line_of(long)
+	_ok(cut.length() <= ThingLibrary.LINE_MOST and cut.ends_with("...") and long.begins_with(cut.trim_suffix("...") + " "),
+		"a line too long ends at a whole word (%s)" % cut.right(20))
+	_ok(ThingLibrary.line_of(" a round tower ") == "a round tower", "CONTROL: one that fits is kept whole")
+	_ok(not SetPart.stands_it("city", "member_7") and not SetPart.stands_it("city", "creature"),
+		"a city's set stands none of its things")
+	_ok(SetPart.stands_it("studio", "camera"), "CONTROL: a studio's stands its camera")
 	var own: Dictionary = PropMakes.own_of("mug")
 	var played := PropMakes.spec("mug", {}, 1)
 	_ok(not own.is_empty() and played.get("thing") == own["thing"], "a role with no make chosen plays its own, the shipped mug")

@@ -27,7 +27,7 @@ class_name Assistant
 ## ([PipelineCard]). It is the
 ## Agents card's other end ([AgentsAtWork]): an entry a role, saying what that agent does now and did last, larger than the note's
 ## cards and on the other edge of the window. The Assistant's own entry, open as the panel first opens, holds the notes left in
-## the feedback console, each expandable to the full exchange, with a delete button.
+## the feedback console, each opened by a click to the whole note and the exchange about it, with a delete button.
 
 ## The line a finished run's answer ends with when it waits on the person ([method asked_of]): `NEEDS YOU:`, or
 ## `NEEDS YOU (check):` for something only they can try or watch, then the answers it offers, `A) ...` and `B) ...`.
@@ -1246,7 +1246,7 @@ func _build_row(entry: Dictionary) -> Control:
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.custom_minimum_size.x = 28
 		mark.tooltip_text = ("%s: %s" % [kind["label"], waits]) if not waits.is_empty() \
-			else "Finished" if done else "Stopped before it finished"
+			else "Finished" if done else "Not sent" if String(entry.status) == "orphaned" else "Stopped before it finished"
 		mark.mouse_filter = Control.MOUSE_FILTER_PASS
 		head.add_child(mark)
 		head.move_child(mark, 0)
@@ -1293,11 +1293,11 @@ func _title(entry: Dictionary) -> String:
 	return "%s%s" % ["agent: " if String(entry.get("from", "")) == "agent" else "", preview]
 
 
-## The whole note, and how long it has been at work.
+## The whole note where its row is closed (open, it stands there to be read), and how long it has been at work.
 static func _title_tip(entry: Dictionary) -> String:
-	var out := PackedStringArray([String(entry.query)])
-	if String(entry.get("from", "")) == "agent":
-		out.append("Reported by an agent about what its tools could not do. Send hands it to the Assistant.")
+	var out := PackedStringArray()
+	if not bool(entry.get("expanded", false)):
+		out.append(String(entry.query))
 	if String(entry.status) == "running":
 		out.append(_time_of(entry))
 	return "\n\n".join(out)
@@ -1318,8 +1318,16 @@ func _add_log(body: Control, entry: Dictionary, most := AgentLogView.SHOWN) -> v
 	body.add_child(view)
 
 
+## The note itself, whole, over everything said about it: the person's own, or what an agent reported.
+func _note(entry: Dictionary) -> Control:
+	var by_agent := String(entry.get("from", "")) == "agent"
+	return _bubble(String(entry.query), not by_agent, "Reported by an agent: something its tools could not do" if by_agent
+		else "")
+
+
 func _build_body(entry: Dictionary) -> Control:
 	var body := Controls.column(4)
+	body.add_child(_note(entry))
 
 	match String(entry.status):
 		"orphaned":
@@ -1494,7 +1502,8 @@ func _build_send_row(entry: Dictionary) -> Control:
 
 
 ## A finished conversation as a thread read upward from its newest: what the person said on the right, what the agent
-## said on the left, what it did between in a dim line, and its answer, a bubble a paragraph. Only the last
+## said on the left, what it did between in a dim line, and its answer, a bubble a paragraph. The note it is about is over it
+## ([method _note]). Only the last
 ## [constant THREAD_SHOWN] show at first; "earlier" fans the rest out above them. The last bubble is returned.
 func _thread(body: Control, entry: Dictionary, answer: String) -> Control:
 	var items: Array = []   # each [who, words]: "you", "agent" or "did"
@@ -1513,8 +1522,6 @@ func _thread(body: Control, entry: Dictionary, answer: String) -> Control:
 		items.append(["you" if st.who == AgentLog.YOU else "agent", w])
 	if not did.is_empty():
 		items.append(["did", ", ".join(did.slice(0, 3)) + (" and %d more" % (did.size() - 3) if did.size() > 3 else "")])
-	if items.is_empty() or String(items[0][0]) != "you":
-		items.push_front(["you", String(entry.query)])
 	for part: String in said.split("\n\n", false):
 		items.append(["agent", part.strip_edges()])
 	var hidden := maxi(items.size() - THREAD_SHOWN, 0)
@@ -1541,9 +1548,13 @@ func _thread(body: Control, entry: Dictionary, answer: String) -> Control:
 
 
 ## Words as a bubble, theirs ([param theirs]) on the right and the agent's on the left ([method _bubble_of]): a part that
-## opens with its own name in bold ("**What I checked:**") is titled by it.
-func _bubble(words: String, theirs: bool) -> Control:
+## opens with its own name in bold ("**What I checked:**") is titled by it, or by [param title].
+func _bubble(words: String, theirs: bool, title := "") -> Control:
 	var col := Controls.column(4)
+	if not title.is_empty():
+		var t := _bubble_title(title, theirs)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(t)
 	var w := words.strip_edges()
 	if w.begins_with("**"):
 		var e := w.find("**", 2)

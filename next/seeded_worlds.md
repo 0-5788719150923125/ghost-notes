@@ -27,10 +27,18 @@ What an agent still gives is the choosing: which things belong together, how man
 
 What makes two worlds differ is which pieces came together, more than any number in them.
 
-- A PART (`data/world_parts/`, 78 of them) is one side of a place, drawn by itself: the plan of its streets (one grid, two or three or five
+- A PART (`data/world_parts/`, 110 of them) is one side of a place, drawn by itself: the plan of its streets (one grid, two or three or five
   grids meeting at a slant, rings among grids, old lanes with grids grown on, flowing rows, a grown town, no streets), what is built (cottages, flat roofs, town rows, towers, round huts,
-  arcades), its country (meadow, fields, sand, mesas, snow, heath, terraces, valley, island, coast, river, marsh, and one in colors no country has), what stands over it (a tower, or one great
-  tree, mushroom, rock or crystal), what grows, its light, what lives there, and its three looks: an opening, a middle, a close. A kind names which may stand in each place and how often; any goes with any other.
+  arcades), its country (meadow, fields, sand, mesas, snow, heath, terraces, valley, island, coast, river, marsh, and one in colors no country has), what stands over it (towers, or great
+  trees, mushrooms, rocks or crystals), what grows, its light, what lives there, and its three looks: an opening, a middle, a close. A kind names which may stand in each place and how often; any goes with any other.
+- A PLACE'S SHAPE IS DRAWN IN PIECES THAT GO WITH ANY OTHER. How far it goes: a hamlet of ten houses to a city three hundred meters out (`size`). Where it is tallest (`form_*`: one heart, a heart to
+  one side, several, a high street, none, by patches, its rim) and how much of its plan is built (`edge_*`: all, a crescent, a strip, two or three places apart, ragged, round a green, thinning out): each says one
+  term of the houses' law, `near` and `there`, which every stock reads. Its streets end where its houses do (`lived`).
+- MONUMENTS: none, one or as many as five, in the middle, to one side, at the edge or out on the land (`monuments`, the layout `places`), open ground round each. The cameras look at what there is to see, a monument or the tallest quarter (`fx`, `fz`), never at the middle for its own sake.
+- THE LAND TAKES THREE MORE: water (`water_*`: a lake, many, a river with bridges and roads, brooks, the open sea), what stands on its horizon (`far_*`: great mountains, a range at its back, downs, table mountains, nothing) and its
+  weather (`weather_*`: rain, showers, snow, fog, fog banks, dust), each chosen by the country, its climate and its light, and heard. Weather is written in the part, never a file of `data/draws/`: a new `air_*` there would be drawn by episodes already made.
+- THE THREE LOOKS ARE ONE WAY ROUND: an opening says the bearing it ends on (`a1`), a middle begins a drawn step past it and says its own (`a2`), a close begins from that, so no flight between them swings half round the place.
+- HOW FINELY CLIFFS ARE CUT is the land's `crags`: a fifth of the finest stands in seconds where the finest takes minutes.
 - TWO PARTS WRITING A ROW OF ONE KEY WRITE ONE ROW (`SeededWorld.joined`): the plan says where houses go, the stock says what they are, and neither knows the other. They agree
   on a few names only: `reach` how far a place goes, `open` how far out what grows keeps clear, `top` how high what stands is, `lot`, `floor`, `night`.
 - SEVERAL PLANS IN ONE PLACE is a layout like any other, `quarters` (`Quarters`), which an agent's city may use too.
@@ -40,7 +48,7 @@ What makes two worlds differ is which pieces came together, more than any number
 - A CODE GIVEN OUT GOES ON BEING READ while its kind draws as it did: a kind's version is of its text, its parts' and the ranges they name; one that draws the same places with other words says so (`same_as`).
   So a range changed makes the town's and the garden's older codes another build's.
 
-Left: the village as parts of the town, once its codes may lapse; other plans (a harbor, a hill town over a ramp, a crater's shelves, a town along one road); small agents and living figures as parts; music.
+Left: the village as parts of the town, once its codes may lapse; other plans (a harbor, a hill town over a ramp, a crater's shelves); small agents and living figures as parts; music.
 
 ## The pieces
 
@@ -53,7 +61,7 @@ Left: the village as parts of the town, once its codes may lapse; other plans (a
    What the whole may cost (the budget). A draw outside the first is a bug, outside the third is thinned.
 4. **Laws between values** (`holds`), checked after the draw, and how many of a row must have found room (`stands`): a draw that
    breaks one is drawn again from the seed's next number, eight at the most, and what was refused is said. Where one value follows
-   from another it is drawn from it, so a law is a guard and seldom refuses. Left: the camera is never inside a thing.
+   from another it is drawn from it, so a law is a guard and seldom refuses. The camera is never inside a thing: its way aside is planned ahead (`EyeRoom`).
    WHAT IS DRAWN: where everything stands; how large the houses, trees, hedges, tower and mills are, each village's own scale and each
    copy's within it; the colors, a set by the style and season, shifted in hue, strength and lightness (`shifted`, [Draws]) and mixed
    in other shares; the soil and crops; the sky, its hour and air; which looks the camera takes, in what order, how long each and
@@ -70,7 +78,8 @@ Left: the village as parts of the town, once its codes may lapse; other plans (a
 - FILMED ON THE PROCESSOR (Mesa's lavapipe), 1920 x 1080: triangles are the cost there and pixels are cheap (four times as many take
   1.4 times as long), so a kind says the most it may have (`triangles`), far things are drawn at their lightest
   (`--graphics detail=3`), and the picture is drawn larger and scaled down. Twelve runners share the 792 frames, after a minute or so
-  of shaders compiled, which the runner's cache keeps.
+  of shaders compiled, which the runner's cache keeps. Each begins a few frames before its share and leaves them out (`LEAD`), and
+  a place's first picture is drawn as its later ones are (tests/world/first_picture_check.gd): no join shows.
 - A NEW WORLD NEVER BLOCKS A RELEASE. A red one says a kind is wrong, not that the commit is: its jobs are `continue-on-error`, and
   the release carries the last one's film. Left: a list of red seeds every run builds again until green.
 - WHERE IT IS SEEN: the run's artifact `world`, and the release: `ghost-notes-world.mp4`, and a moving picture of it on the

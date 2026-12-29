@@ -11,6 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a prop as a designer writes it: a named part (one that works, under a node of its own) is drawn where it was built, and a
 ##   glass one solid in its color ([method InstancedProps.drawable]). Controls: the named part does hang under `works`, and
 ##   glass left as glass is not taken.
+## - a pair of panes either side of a wall, the second the first mirrored: each turned outward as it is drawn, and the pair one
+##   mesh once merged. Control: the panes as they hang in the prop, one of them inside out.
 
 const STUFF := {"grey": {"kind": "painted", "color": "#ffffff"}, "red": {"kind": "painted", "color": "#ff0000"},
 	"glass": {"kind": "glass", "color": "#ffffff", "clarity": 0.25}}
@@ -20,6 +22,7 @@ func _init() -> void:
 	_layout()
 	_drawn()
 	_as_designed()
+	_faces()
 	print("instanced_props_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -94,3 +97,32 @@ func _as_designed() -> void:
 	(glassy["node"] as Node).free()
 	_ok(String((InstancedProps.drawable(STUFF)["glass"] as Dictionary)["kind"]) != "glass"
 		and InstancedProps.drawable(STUFF)["grey"] == STUFF["grey"], "drawable: glass made solid, the rest as it is")
+
+
+func _faces() -> void:
+	var safe := Props.sanitize({"things": [{"name": "tube", "parts": [
+		{"shape": "box", "size": [10, 10, 40], "material": "grey"},
+		{"name": "sides", "mirror": true, "parts": [{"name": "pane", "shape": "face", "size": [4, 4], "at": [5.2, 5, 0],
+			"turn": [0, 90, 0], "material": "red", "lit": 1.0}]}]}], "materials": STUFF}, [])
+	var built := Props.build(safe["things"][0], safe["materials"], 3, false, true)
+	var hung := 0
+	for mi: MeshInstance3D in (built["node"] as Node3D).find_children("*", "MeshInstance3D", true, false):
+		hung += int(mi.get_meta("shape", "") == "face" and mi.transform.basis.determinant() < 0.0)
+	_ok(hung == 1, "control: one pane of the two hangs mirrored")
+	var out := 0
+	var panes := 0
+	for m: Dictionary in InstancedProps.meshes_of(built):
+		if m["name"] != "red":
+			continue
+		panes += 1
+		var a := MadeOf.arrays(m["mesh"] as ArrayMesh, 0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var i: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		# (the side a triangle is seen from: its points go round clockwise from there)
+		var seen := (v[i[2]] - v[i[0]]).cross(v[i[1]] - v[i[0]])
+		out += int((m["xform"] as Transform3D).basis.determinant() > 0.0 and seen.x * v[i[0]].x > 0.0
+			and (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)[i[0]].x * v[i[0]].x > 0.0)
+	_ok(panes == 2 and out == 2, "each pane of a mirrored pair is turned outward (%d of %d)" % [out, panes])
+	var reds := TieredProps.merged(InstancedProps.meshes_of(built)).filter(func(m: Dictionary) -> bool: return m["name"] == "red")
+	_ok(reds.size() == 1, "...and the pair is one draw (%d)" % reds.size())
+	(built["node"] as Node).free()

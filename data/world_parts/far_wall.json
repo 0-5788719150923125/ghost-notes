@@ -1,0 +1,12 @@
+{"label": "Mountains at its back", "blurb": "A range close behind the last houses, steep and near.",
+	"draws": {"far_h2": {"safe": "ground.wall_high"}},
+	"gives": {
+		"seen": {
+			"land": {
+				"beyond": {"shape": "ridges",
+					"height": {"drawn": "far_h2"},
+					"size": {"roll": [1300, 2300]},
+					"rough": {"roll": [0.4, 0.75]},
+					"from": {"formula": "open * 1.6 + reach + 120"},
+					"full": {"roll": [1500, 2600]}},
+				"paint": {"high_from": {"formula": "far_h2 * 0.6"}}}}}}

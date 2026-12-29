@@ -1,0 +1,25 @@
+{"label": "The open sea", "blurb": "The land ends at an ocean: cliffs, coves, and nothing past them.",
+	"draws": {"shore_a": {"roll": [0, 360]},
+		"shore_n": {"one_of": [[1, 2], [{"roll": [0.35, 0.7]}, 2]]},
+		"shore_o": {"roll": [16, 60]}},
+	"gives": {
+		"seen": {
+			"land": {"paint": {"shore": {"hex": {"hsv": [{"roll": [0.08, 0.14]}, {"roll": [0.2, 0.4]}, {"roll": [0.55, 0.8]}]}}},
+				"water": {"level": -3,
+					"waves": {"safe": "ground.sea"},
+					"color": {"hex": {"hsv": [{"roll": [0.44, 0.56]}, {"roll": [0.35, 0.6]}, {"roll": [0.5, 0.68]}]}},
+					"deep": {"hex": {"hsv": [{"roll": [0.52, 0.62]}, {"roll": [0.5, 0.75]}, {"roll": [0.2, 0.34]}]}},
+					"murk": {"roll": [6, 22]}}}},
+		"heard": {"sounds": "sounds_harbor"},
+		"courses": [
+			{"key": "shore", "label": "The shore",
+				"at": [{"formula": "cos(rad(shore_a)) * (reach * shore_n + shore_o)"},
+					{"formula": "sin(rad(shore_a)) * (reach * shore_n + shore_o)"}],
+				"turn": {"formula": "mod(shore_a + 270, 360) - 180"},
+				"wander": {"roll": [10, 46]},
+				"bend": {"roll": [160, 460]}, "sea": "left",
+				"cliff": {"roll": [4, 60]},
+				"face": {"roll": [8, 30]},
+				"beach": {"roll": [0.05, 0.8]},
+				"cut": {"roll": [14, 34]},
+				"ease": {"roll": [50, 130]}}]}}

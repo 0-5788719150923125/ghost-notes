@@ -41,6 +41,11 @@ const AUTOSAVE_MS := QuietSave.QUIET_MS
 const FIELD_SETTLED := 2
 ## How often the snapshot is taken (comparing it is cheap, but not per-frame cheap).
 const POLL_MS := 250
+## ...and how often once nothing has changed for [constant CALM_MS], where a look takes [constant LONG_LOOK_MS] or more: a note of
+## many things is written out whole at each, on the thread that shows the picture.
+const CALM_POLL_MS := 1000
+const CALM_MS := 3000
+const LONG_LOOK_MS := 3
 ## Clear's tooltip; the button is on the [ScriptWriter] card.
 const CLEAR_TIP := ("Start an empty body that is saved nowhere, and forget the file it was "
 	+ "saved in. The file itself is left exactly as it is. Text that was saved nowhere "
@@ -130,6 +135,7 @@ var _saved := ""
 # [method merge3] keeps.
 var _filed := ""
 var _settled_ms := 0
+var _look_ms := 0      # how long the last look at the settings took (ms)
 var _polled_ms := 0
 var _autosave_note := "":        # last failure said, so a retry does not repeat it
 	set(v):
@@ -527,7 +533,8 @@ func _process(_delta: float) -> void:
 	if not is_sync():
 		return
 	var now := Time.get_ticks_msec()
-	if now - _polled_ms < POLL_MS:
+	var calm := _look_ms >= LONG_LOOK_MS and now - _settled_ms >= CALM_MS
+	if now - _polled_ms < (CALM_POLL_MS if calm else POLL_MS):
 		return
 	_polled_ms = now
 	# An export render, the offline analyzer and a test probe boot the whole app against the author's settings and
@@ -536,7 +543,9 @@ func _process(_delta: float) -> void:
 		_take_stock(_snapshot())
 		return
 	_poll_body(now)
+	var from := Time.get_ticks_usec()
 	var snap := _snapshot()
+	_look_ms = (Time.get_ticks_usec() - from) / 1000
 	_take_stock(snap)
 	if not capture.is_valid() or not _took:
 		return

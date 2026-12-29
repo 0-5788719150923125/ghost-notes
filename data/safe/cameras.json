@@ -8,4 +8,6 @@
 		"turns": {"value": {"roll": [0.28, 0.6]}, "why": "Of a full turn: more in the seconds it has makes one dizzy."},
 		"over": {"value": {"roll": [9, 26]}, "why": "Meters over what stands: less clips a roof."},
 		"cut": {"value": {"roll": [0.3, 0.38]},
-			"why": "Each look has a third of the show, more or less: under five seconds is no look."}}}
+			"why": "Each look has a third of the show, more or less: under five seconds is no look."},
+		"glide": {"value": {"roll": [4.2, 5.6]},
+			"why": "How long it flies from one look to the next: quicker is a lurch, longer leaves the look no time."}}}

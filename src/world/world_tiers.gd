@@ -71,6 +71,8 @@ const SCHEMA := {"type": "record", "fields": {
 ## How far apart the places an eye passes are told (m), and how far aside of its path's corners it may go.
 const EYES_APART := 1.0
 const EYES_STRAY := 1.0
+## How high over a place a camera stands that is near nothing of it (m).
+const LOOKS_DOWN := 2.0
 ## How much nearer than over level ground a spiral may come to what stands on it: a share.
 const NEARER := 0.8
 
@@ -120,12 +122,28 @@ static func for_place(key: String, world: Dictionary) -> Dictionary:
 			continue
 		if path.is_empty():
 			out["roam"] = INF          # (it flies along something of the place's: anywhere)
+		# (a creature's own way: the eye is where its camera stands, or beside it)
+		var beside := 0.0
+		if w.get("led") is Dictionary:
+			var led: Dictionary = w["led"]
+			var stands: Variant = led.get("stands")
+			if stands is Array and not (stands as Array).is_empty():
+				path = stands
+				if (stands as Array).all(func(p: Variant) -> bool: return float(p[1]) * 0.01 > LOOKS_DOWN):
+					continue
+			else:
+				for p: Variant in led.get("camera", []):
+					beside = maxf(beside, Vector2(float(p[0]), float(p[2])).length() * 0.01)
 		for i in path.size():
 			var to := Vector2(float(path[i][0]), float(path[i][2])) * 0.01
 			var from := Vector2(float(path[maxi(i - 1, 0)][0]), float(path[maxi(i - 1, 0)][2])) * 0.01
 			var n := maxi(ceili(from.distance_to(to) / EYES_APART), 1)
 			for k in n:
-				eyes.append(from.lerp(to, float(k + 1) / float(n)))
+				var on := from.lerp(to, float(k + 1) / float(n))
+				eyes.append(on)
+				if beside > EYES_STRAY:
+					for a in 6:
+						eyes.append(on + Vector2.from_angle(a * TAU / 6.0) * beside)
 	out["eyes"] = eyes
 	out["round"] = round
 	return out

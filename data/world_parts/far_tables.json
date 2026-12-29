@@ -1,0 +1,12 @@
+{"label": "Table mountains", "blurb": "Flat-topped mountains standing apart, sheer on every side.",
+	"draws": {"far_h2": {"roll": [240, 560]}},
+	"gives": {
+		"seen": {
+			"land": {
+				"beyond": {"shape": "mesas",
+					"height": {"drawn": "far_h2"},
+					"size": {"roll": [1100, 2300]},
+					"rough": {"roll": [0.3, 0.6]},
+					"from": {"roll": [1000, 1700]},
+					"full": {"roll": [2800, 4200]}},
+				"paint": {"high_from": 3000}}}}}

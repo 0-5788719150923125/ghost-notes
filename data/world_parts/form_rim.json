@@ -1,0 +1,2 @@
+{"label": "Tallest at its edges", "blurb": "Low in the middle and taller outward, as if round a hollow.",
+	"gives": {"distributions": [{"key": "houses", "law": {"near": "clamp(away / {reach}, 0, 1)"}}]}}

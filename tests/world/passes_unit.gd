@@ -57,6 +57,7 @@ func _init() -> void:
 	_unbroken()
 	_sets_off()
 	_spirals()
+	_with_others()
 	quit(0 if _fails == 0 else 1)
 
 
@@ -121,14 +122,7 @@ func _spirals() -> void:
 	_ok(_jolt(func(x: float) -> float: return log(float(Passes._wound_at(winds["spiral"], x)[0]))) < 2e-6,
 		"no jolt in how it draws out (%s)" % _jolt(func(x: float) -> float: return log(float(Passes._wound_at(winds["spiral"], x)[0]))))
 	_ok(_jolt(func(x: float) -> float: return absf(x - 0.5) * 9.5) > 1e-4, "CONTROL: a corner is one")
-	# (a box its eye goes through: a way led round what stands is never put aside, any other is)
-	var eye := Passes.shot(0.5, e).eye
-	var stands := Skyline.of(PackedVector3Array([eye - Vector3.ONE]), PackedVector3Array([eye + Vector3.ONE]),
-		AABB(eye - Vector3.ONE * 4.0, Vector3.ONE * 8.0), eye.y - 1.0)
-	_ok(CirclingPart.kept_out(Passes.shot(0.5, e), stands).eye == eye, "nothing puts a spiral aside")
-	var loose := Passes.shot(0.5, e)
-	loose.cleared = false
-	_ok(CirclingPart.kept_out(loose, stands).eye != eye, "CONTROL: a shot that was not led round it is")
+	_ok(Passes.shot(0.5, e).cleared, "nothing leads a spiral aside: it was led round what stands ([EyeRoom])")
 	# (a wall all round the place, a tenth of a centimeter off: over it)
 	var low := PackedVector3Array()
 	var high := PackedVector3Array()
@@ -241,3 +235,20 @@ func _faced() -> void:
 
 func _wrong(ways: Array, forms := PackedStringArray()) -> PackedStringArray:
 	return Passes.problems({"ways": ways}, forms, "world.passes")
+
+
+# Others seen in a shot a creature leads: each on its own way, read as the leader's is.
+func _with_others() -> void:
+	var way := {"key": "lip", "path": [[0, 0, 0], [0, 0, 100]], "led": {"by": "creature", "camera": [[2, 1, -5]]},
+		"with": [{"by": "creature_2", "path": [[0, 10, 0], [50, 10, 0]], "floats": true}]}
+	_ok(_wrong([way]).is_empty(), "a shot may have others in it: %s" % [_wrong([way])])
+	var bad := way.duplicate(true)
+	bad["with"][0]["path"] = [[0, 10, 0]]
+	_ok(_wrong([bad]).size() == 1, "...each with a way of two places or more (control)")
+	var e: Dictionary = Passes.of({"ways": [way]}, [])["list"][0]
+	var cast: Dictionary = (e["with"] as Array)[0]
+	var goes := LedWay.of(cast["led"], cast["line"], 10.0, 60.0, 0.0, int(cast["salt"]))
+	_ok(goes.by == "creature_2" and goes.place(10.0).x > goes.place(0.0).x and goes.place(0.0).y > 0.05,
+		"...and it goes along it")
+	_ok(not (Passes.of({"ways": [way.merged({"with": []}, true)]}, [])["list"][0] as Dictionary).has("with"),
+		"...none where none is named")

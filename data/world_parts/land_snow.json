@@ -13,7 +13,7 @@
 				"size": {"safe": "ground.hill_size"},
 				"rough": {"safe": "ground.rough"},
 				"rise": {"roll": [0.4, 0.8]},
-				"flat": {"formula": "open * 1.06"}, "reach": 3200,
+				"flat": {"drawn": "level_r"}, "reach": 3200,
 				"color": {"drawn": "grass"},
 				"beyond": {"shape": {"one_of": [["hills", 2], ["ridges", 3], ["mesas", 1], ["terraces", 1]]},
 					"height": {"drawn": "far_h"},

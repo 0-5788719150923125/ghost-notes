@@ -16,7 +16,7 @@ class_name Passes
 ##
 ## Pure. Test: tests/world/passes_unit.gd.
 
-const MOST := 12
+const MOST := 18
 const PLACES := 240
 ## The share of a way's turn left as its `reveals` turn begins, the share left once it is all the way round (held there to the
 ## end, so what it turned to is seen a while), how sharply that turn slows (a log's), and how far off the frame's middle what it
@@ -97,7 +97,9 @@ const WAY := {"type": "record", "fields": {
 	"miniature": {"type": "fraction", "default": 0.0,
 		"blurb": "How much it looks like a photograph of a model: 0 sharp throughout."},
 	"flown": FLOWN,
-	"led": LedWay.SCHEMA}}
+	"led": LedWay.SCHEMA,
+	"with": {"type": "list", "of": LedWay.CAST, "default": [],
+		"blurb": "Other creatures of the show seen in this shot, each on a way of its own: what lives there, going about its business. One named in any shot is seen in those alone."}}}
 const SCHEMA := {"type": "record", "blurb": "The ways the cameras go through this world, for what is not seen from over it.",
 	"fields": {
 	"only": {"type": "toggle", "default": false, "blurb": "Whether the world is seen by these alone, the Camera card's own cameras left out: for a place with no outside."},
@@ -145,6 +147,10 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 		if looks.size() == 1 or looks.any(func(p: Variant) -> bool: return not p is Array or (p as Array).size() != 3):
 			out.append("%s.looks: two places or more, each [x, y, z]" % name)
 		out.append_array(LedWay.problems(w.get("led"), path, "%s.led" % name))
+		for c: Dictionary in w.get("with", []):
+			var goes: Array = c.get("path", [])
+			if goes.size() < 2 or goes.any(func(p: Variant) -> bool: return not p is Array or (p as Array).size() != 3):
+				out.append("%s.with.%s.path: two places or more, each [x, y, z]" % [name, c.get("by", "")])
 		if w.has("flown") and (DataPath.at(w, ["flown", "to"], []) as Array).size() != 3:
 			out.append("%s.flown.to: one place, [x, y, z]" % name)
 	return out
@@ -195,6 +201,12 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 		if (said["ways"] as Array).any(func(r: Dictionary) -> bool: return r.get("key") == w["key"] and r.has("led")):
 			e["led"] = LedWay.read(w["led"], _place.bind(ground))
 			e["salt"] = hash([w["key"], "led"])
+		var cast: Array = []
+		for c: Dictionary in w["with"]:
+			cast.append({"led": LedWay.read_cast(c), "line": _line({"path": c["path"], "street": []}, [], ground, []),
+				"salt": hash([w["key"], "with", c["by"]])})
+		if not cast.is_empty():
+			e["with"] = cast
 		list.append(e)
 	return {"only": bool(d["only"]), "list": list} if not list.is_empty() else {}
 

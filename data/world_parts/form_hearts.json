@@ -1,0 +1,12 @@
+{"label": "Several hearts", "blurb": "Two or three tall quarters with low ones between.",
+	"draws": {"hb": {"roll": [100, 150]},
+		"hx2": {"formula": "cos(rad(ha + hb)) * reach * 0.6"},
+		"hz2": {"formula": "sin(rad(ha + hb)) * reach * 0.6"},
+		"h_third": {"one_of": [[1, 1], [0, 1]]},
+		"hx3": {"formula": "cos(rad(ha - hb)) * reach * 0.66 * h_third + hx * (1 - h_third)"},
+		"hz3": {"formula": "sin(rad(ha - hb)) * reach * 0.66 * h_third + hz * (1 - h_third)"}},
+	"gives": {
+		"distributions": [
+			{"key": "houses",
+				"law": {
+					"near": "clamp(1 - min(sqrt((x - {hx}) ^ 2 + (z - {hz}) ^ 2), min(sqrt((x - {hx2}) ^ 2 + (z - {hz2}) ^ 2), sqrt((x - {hx3}) ^ 2 + (z - {hz3}) ^ 2))) / ({reach} * 0.55), 0, 1)"}}]}}

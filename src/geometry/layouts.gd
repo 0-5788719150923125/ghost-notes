@@ -177,6 +177,11 @@ const REGISTRY := {
 			"lot": {"type": "vec2", "length": true, "default": [0.0, 0.0],
 				"blurb": "How wide and deep it stands (m), handed to the law as `lot_w` and `lot_d` (0: its own size)."}},
 		"names": {}},
+	"places": {"label": "Places",
+		"blurb": "One thing at each place written: a few landmarks wherever they belong, the gates of a town, wells.",
+		"fields": {"at": {"type": "list", "length": true, "of": {"type": "vec2"}, "required": true,
+			"blurb": "Where each stands, [[x, z], ...] (m)."}},
+		"names": {}},
 	"grid": {"label": "Grid",
 		"blurb": "Rows and columns at an even step, over the region: a board's chips, a field's plants, a parade.",
 		"fields": {"size": {"type": "vec2", "length": true, "required": true, "blurb": "How wide and deep the grid is (m)."},
@@ -528,6 +533,11 @@ static func points(spec: Dictionary, seed: int, rings := NOT_TILED, thin: Array 
 			var lot := _v2(spec, "lot", Vector2.ZERO)
 			out.add(_v2(spec, "at", Vector2.ZERO), lot, 0.0, {})
 			out.extent = Rect2(_v2(spec, "at", Vector2.ZERO) - lot * 0.5, lot)
+		"places":
+			for p: Variant in spec.get("at", []):
+				var at := _v2({"p": p}, "p", Vector2.ZERO)
+				out.extent = out.extent.expand(at) if out.count() > 0 else Rect2(at, Vector2.ZERO)
+				out.add(at, Vector2.ZERO, 0.0, {})
 		"grid":
 			_grid(spec, seed, out)
 		"blocks":

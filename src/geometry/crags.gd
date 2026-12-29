@@ -15,6 +15,8 @@ extends RefCounted
 ## FAR OFF, GREAT MOUNTAINS (a land whose `beyond` is `massifs`) are meshed finer too, for the line they draw on the sky: every
 ## cell of theirs that climbs, its points as far apart as [constant FAR_CELL] of how far off they are, the land's shape alone.
 ##
+## How many points they have in all is the land's `crags` too: a share of the most there may be.
+##
 ## Test: tests/geometry/crags_unit.gd.
 
 ## How steep a cell is to be one (its rise over its run), and how steep its corner where it has left the grid altogether.
@@ -107,7 +109,7 @@ static func of(land: Landform, courses: Array[Courses.Line]) -> Crags:
 			var k := j * n + i
 			if c._steep[k] + c._steep[k - 1] + c._steep[k - n] + c._steep[k - n - 1] < 4:
 				c._leaves[k] = 0.0
-	c._spaced(lines)
+	c._spaced(lines, float(land.spec.get("crags", 1.0)))
 	var seed := int(land.drawn_by.x)
 	c._big = Ranges._noise(seed + 311, 3, FastNoiseLite.FRACTAL_FBM)
 	c._split = Ranges._noise(seed + 313, 3, FastNoiseLite.FRACTAL_RIDGED)
@@ -120,8 +122,8 @@ func has(i: int, j: int, grid: int) -> bool:
 	return _steep[j * grid + i] != 0
 
 
-# How many points go across each of the land's cells, so that all of them are no more than the most.
-func _spaced(lines: PackedFloat32Array) -> void:
+# How many points go across each of the land's cells, so that all of them are no more than share [param fine] of the most.
+func _spaced(lines: PackedFloat32Array, fine := 1.0) -> void:
 	var n := lines.size()
 	var wide := 1.0
 	var far := 1.0
@@ -142,10 +144,10 @@ func _spaced(lines: PackedFloat32Array) -> void:
 					else:
 						many += _across[i] * _along[j]
 		_wide = wide
-		if many <= MOST and off <= FAR_MOST:
+		if many <= MOST * fine and off <= FAR_MOST * fine:
 			return
-		wide *= maxf(sqrt(float(many) / MOST) * 1.05, 1.0)
-		far *= maxf(sqrt(float(off) / FAR_MOST) * 1.05, 1.0)
+		wide *= maxf(sqrt(float(many) / (MOST * fine)) * 1.05, 1.0)
+		far *= maxf(sqrt(float(off) / (FAR_MOST * fine)) * 1.05, 1.0)
 
 
 ## Their meshes on [param land] (meters), a stretch each, worked side by side on threads of its own.
@@ -161,7 +163,9 @@ func meshes(land: Landform) -> Array[Mesh]:
 			if some:
 				todo.append(Vector2i(i, j))
 	var threads: Array[Thread] = []
-	var many := clampi(OS.get_processor_count() - 3, 1, 5)
+	# (a show being played beside it keeps two more of the processor's cores)
+	var alone := OS.has_feature("movie") or DisplayServer.get_name() == "headless"
+	var many := clampi(OS.get_processor_count() - (1 if alone else 3), 1, 5)
 	for t in many:
 		var thread := Thread.new()
 		thread.start(_every.bind(land, todo, t, many))

@@ -3,10 +3,11 @@
 		"distributions": [
 			{"key": "lamps", "label": "Lamps down the streets", "when": "paved * step(0.25, night)",
 				"members": [{"thing": "signal_lamp"}],
-				"layout": {"use": "along", "of": "houses", "spacing": {"roll": [18, 30]}, "side": 0.3, "edge": true},
+				"layout": {"use": "along", "of": "houses", "spacing": {"drawn": "lamp_sp"}, "side": 0.3, "edge": true},
 				"law": {"keep": "step(0.2, clear) * step(wet, -0.7) * step(r1, 0.85)", "h": "2.6", "lit": "1 + {night} * 1.5"},
 				"most": 1500, "shadows": false,
 				"light": {"color": {"one_of": [["#ffcf94", 3], ["#cfe0ff", 1], ["#ffb36b", 1]]},
 					"reach": {"roll": [12, 20]},
 					"bright": {"formula": "0.12 + night * 0.38"}, "up": 0.95}}],
-		"routines": [{"when": "paved * step(0.25, night)", "use": "lamps_come_on", "of": "lamps"}]}}
+		"routines": [{"when": "paved * step(0.25, night)", "use": "lamps_come_on", "of": "lamps"}]},
+	"draws": {"lamp_gap": {"roll": [18, 30]}, "lamp_sp": {"formula": "max(lamp_gap, reach * 0.13)"}}}

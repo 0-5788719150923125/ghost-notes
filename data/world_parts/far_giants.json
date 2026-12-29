@@ -1,0 +1,13 @@
+{"label": "Great mountains", "blurb": "A few great peaks standing far apart, snow on the highest.",
+	"draws": {"far_h2": {"safe": "ground.giant_high"}},
+	"gives": {
+		"seen": {
+			"land": {
+				"beyond": {"shape": "massifs",
+					"height": {"drawn": "far_h2"},
+					"size": {"formula": "far_h2 * 3.6"},
+					"rough": {"roll": [0.45, 0.8]},
+					"from": {"roll": [1100, 1900]},
+					"full": {"roll": [4600, 7000]},
+					"share": {"roll": [0.3, 0.65]}},
+				"paint": {"high_from": {"formula": "far_h2 * 0.42"}}}}}}

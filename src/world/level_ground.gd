@@ -9,6 +9,10 @@ class_name LevelGround
 ## A spot is as good a place as the one it left: dry, no nearer a course than it was unless clear of it, on the same side of a
 ## crater's rim, on the floor of a deep course where it was on that, and no other of its row there.
 ##
+## A THING AT A PLACE WRITTEN DOWN (the layout `places`) IS WANTED: it looks farther ([constant FAR_RINGS]) for a spot that is
+## also clear of every course, of a crater's rim and, where its row is `only_on` land, of the water, and stands at the levelest of
+## those however steep.
+##
 ## WHAT MUST: every copy whose thing is built ([method built]: it does not grow, nor is its row `wild`), of a row laid over open
 ## ground with no thought of it ([constant OPEN]), and any row that writes `level` ([constant Distribution.ROW]). What is laid
 ## along a street or a wall, on a plot, or goes about stands where that put it.
@@ -25,10 +29,14 @@ const OPEN := ["grid", "scatter", "spiral", "rings"]
 const RINGS := 5
 const STEP := 0.6
 const WAYS := 10
+## How many rings one at a place written down looks through.
+const FAR_RINGS := 14
 
 var land: Landform = null
 var most := MOST
 var strict := false
+var wanted := false
+var dry := false
 var courses: Array[Courses.Line] = []
 var _cell := 0.0
 var _taken := {}
@@ -41,12 +49,15 @@ static func of(row: Dictionary, on_land: Landform, lines: Array[Courses.Line]) -
 		return null
 	var lay: Dictionary = row["layout"] if row.get("layout") is Dictionary else {}
 	var said := float(row.get("level", 0.0))
-	if said <= 0.0 and not OPEN.has(String(lay.get("use", ""))):
+	var at_places := String(lay.get("use", "")) == "places"
+	if said <= 0.0 and not at_places and not OPEN.has(String(lay.get("use", ""))):
 		return null
 	var out := LevelGround.new()
 	out.land = on_land
 	out.courses = lines
-	out.strict = said > 0.0
+	out.strict = said > 0.0 and not at_places
+	out.wanted = at_places
+	out.dry = at_places and String(row.get("only_on", "any")) == "land"
 	out.most = said if said > 0.0 else MOST
 	return out
 
@@ -81,6 +92,8 @@ func spot(at: Vector2, w: float, d: float, yaw: float, must: bool) -> Vector2:
 	var across := maxf(w, d)
 	if _cell <= 0.0:
 		_cell = maxf(across, 0.01)
+	if wanted:
+		return _wanted(at, w, d, yaw, across)
 	var wet := land.wet_at(at.x, at.y)
 	if not must and not strict or wet > 0.0:
 		return at
@@ -102,6 +115,41 @@ func spot(at: Vector2, w: float, d: float, yaw: float, must: bool) -> Vector2:
 		if least <= most:
 			return _take(best)
 	return Vector2.INF if strict else _take(best)
+
+
+# The nearest spot to [param at] that is good and level, else the levelest good one, else [param at] itself.
+func _wanted(at: Vector2, w: float, d: float, yaw: float, across: float) -> Vector2:
+	var best := at
+	var least := INF
+	for ring in range(0, FAR_RINGS + 1):
+		for k in (WAYS if ring > 0 else 1):
+			var a := TAU * (float(k) + 0.5 * float(ring % 2)) / float(WAYS)
+			var c := at + Vector2(cos(a), sin(a)) * across * STEP * float(ring)
+			if _taken.has(_square(c)) or not _good(c, w, d, yaw, across):
+				continue
+			var f := falls(c, w, d, yaw)
+			if f < least:
+				least = f
+				best = c
+		if least <= most:
+			break
+	return _take(best)
+
+
+# Whether what is wanted may stand at [param at]: off every course, on one side of a rim, and dry at each corner where it must be.
+func _good(at: Vector2, w: float, d: float, yaw: float, across: float) -> bool:
+	for c in courses:
+		var wide := maxf(float(c.spec.get("wide", 0.0)), float(c.spec.get("road", 0.0)))
+		if absf(c.aside(at)) < (wide + minf(w, d)) * 0.5:
+			return false
+	if not land.torn.is_empty() and land.misplaced(at, w, d, yaw):
+		return false
+	if dry:
+		for corner: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+			var p := at + (corner * Vector2(w, d) * 0.5).rotated(-deg_to_rad(yaw))
+			if land.wet_at(p.x, p.y) > 0.0:
+				return false
+	return true
 
 
 # Whether spot [param to] is nearer a course than [param from] was, and not clear of it - or, for what stands on the floor of one

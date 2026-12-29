@@ -1,0 +1,12 @@
+{"label": "Long downs", "blurb": "Low rounded hills, one behind another, a long way out.",
+	"draws": {"far_h2": {"roll": [70, 190]}},
+	"gives": {
+		"seen": {
+			"land": {
+				"beyond": {"shape": "hills",
+					"height": {"drawn": "far_h2"},
+					"size": {"roll": [650, 1300]},
+					"rough": {"roll": [0.1, 0.3]},
+					"from": {"roll": [500, 1100]},
+					"full": {"roll": [2400, 3800]}},
+				"paint": {"high_from": 3000}}}}}

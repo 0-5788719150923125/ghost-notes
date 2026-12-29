@@ -458,6 +458,16 @@ seen in the viewer's frame; a thing on a wall, round a window or from the ceilin
 holds it where it is placed.{{/has_asked}}{{#placed}} It stands where whoever arranges the scene
 placed it: leave its place as it is.{{/placed}}
 
+{{! THE SAME, of a thing its scene never stands by itself (`drawn_by`: a city's houses, laid out by the thousand once all are
+made): there is no scene to look at it in and no place to give it, so it is judged by its own pictures. }}
+# check_alone
+
+You designed this for {{place}}, which lays it out by itself, many times over, once everything in it is made: there is no
+scene to look at yet and no place to give it. Render it and look at it by itself: is every part drawn where you meant it, does
+it read as what it is from each side, does it rest flat on its own base with nothing adrift? Put right whatever is wrong as a
+new version, and change nothing that is right.{{#has_asked}} It was asked for as: "{{asked}}" - hold it against those
+words.{{/has_asked}}
+
 {{! WHAT EACH PICTURE A LOOK AS BUILT IS SHOWN IS (LibraryVersions): the prop's own and the scene's, each by its view's flag
 (`prop_front` ...), and `picture` for one of no view. }}
 # pictured

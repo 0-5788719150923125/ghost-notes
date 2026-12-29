@@ -12,7 +12,8 @@ class_name Cycled
 ## show's clock alone: a scrub, a render and the live show see one moment. For machines by the dozen, not crowds ([constant
 ## MOST]); what only travels, rises or turns in its thousands is a [Movers]'. A row of one, or one whose copies all go the same
 ## way together, is moved as one thing ([member _whole]) and costs next to nothing; only copies that each go their own way are
-## told one by one.
+## told one by one, and only those drawings of them the eye has before it ([method _before]): the rest stand where they last were,
+## and are where they belong again in the frame they come into view.
 ##
 ## Test: tests/world/cycled_unit.gd.
 
@@ -52,10 +53,12 @@ var _even := PackedByteArray()
 var _frames: Array[Transform3D] = []       # each copy's, its size left out
 var _homes: Array[Transform3D] = []        # ...and the way back out of it
 var _whole: Node3D = null                  # the copies' node, where they all move as one
+var _fills := AABB()                       # all they ever fill
+var _drawn: Array[MultiMeshInstance3D] = []
 var _meshes: Array[MultiMesh] = []
 var _which: Array[PackedInt32Array] = []   # ...and which of the copies each draws, none where it is all of them in order
-# each mesh's copies as they stand ([method InstancedProps.buffer]), read as it is first moved
-var _stand: Array[PackedFloat32Array] = []
+# each mesh's copies as they stand, read as it is first moved
+var _stand: Array[Array] = []
 
 
 ## Node [param drawn] ([method InstancedProps.drawn]'s) of copies [param copies] going round as [param said] says; null where
@@ -94,50 +97,81 @@ static func over(drawn: Node3D, copies: InstancedProps.Copies, box: AABB, said: 
 		out._homes.resize(1)
 	reach *= maxf(1.0, copies.xforms[0].basis.y.length())
 	fills = fills.grow(reach)
+	out._fills = fills
 	for c in drawn.get_children():
 		var mmi := c as MultiMeshInstance3D
 		if mmi == null or mmi.multimesh == null:
 			continue
 		# (a square keeps its own middle: how far off it is drawn is measured from there)
 		mmi.custom_aabb = mmi.custom_aabb.grow(reach) if mmi.custom_aabb.has_volume() else fills
+		out._drawn.append(mmi)
 		out._meshes.append(mmi.multimesh)
 		out._which.append(mmi.get_meta(InstancedProps.WHICH) if mmi.has_meta(InstancedProps.WHICH) else PackedInt32Array())
 	return out
 
 
-## Every copy where it is [param t] seconds into the show.
-func tick(t: float) -> void:
+## Every copy where it is [param t] seconds into the show, as far as [param eye] has them before it (null: all of them).
+func tick(t: float, eye: Camera3D = null) -> void:
 	if _whole != null:
 		_whole.transform = _frames[0] * moved(t, 0) * _homes[0]
 		return
 	if _stand.is_empty():
 		for mm in _meshes:
-			_stand.append(mm.buffer)
+			_stand.append(stands(mm))
+	if eye != null and not _before(eye, _fills):
+		return
 	var now: Array[Transform3D] = []
 	for i in _frames.size():
 		now.append(_frames[i] * moved(t, i) * _homes[i])
 	for k in _meshes.size():
-		_meshes[k].buffer = told(_stand[k], _meshes[k].instance_count, _which[k], now)
-
-
-## Buffer [param was] of [param count] copies with each moved by its own of [param now] (a move a copy of the row): [param which]
-## says which of the row's each is, none where they are all of them in order.
-static func told(was: PackedFloat32Array, count: int, which: PackedInt32Array, now: Array[Transform3D]) -> PackedFloat32Array:
-	var out := was.duplicate()
-	# (a far drawing holds a color a copy too: [method TieredProps.buffer])
-	var stride := was.size() / maxi(count, 1)
-	for i in count:
-		var at := which[i] if i < which.size() else i
-		if at >= now.size():
+		if eye != null and not _shown(_drawn[k], eye):
 			continue
-		var o := i * stride
-		var m := now[at]
-		for r in 3:
-			var of := r * 4
-			for c in 4:
-				out[o + of + c] = m.basis.x[r] * was[o + c] + m.basis.y[r] * was[o + 4 + c] + m.basis.z[r] * was[o + 8 + c]
-			out[o + of + 3] += m.origin[r]
+		var mm := _meshes[k]
+		var stand: Array[Transform3D] = _stand[k]
+		for i in stand.size():
+			mm.set_instance_transform(i, gone(stand, i, _which[k], now))
+
+
+## Copy [param i] of those standing at [param stand], moved by its own of [param now] (a move a copy of the row): [param which]
+## says which of the row's each is, none where they are all of them in order.
+static func gone(stand: Array[Transform3D], i: int, which: PackedInt32Array, now: Array[Transform3D]) -> Transform3D:
+	var at := which[i] if i < which.size() else i
+	return now[at] * stand[i] if at < now.size() else stand[i]
+
+
+## Where each copy of [param mm] stands.
+static func stands(mm: MultiMesh) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for i in mm.instance_count:
+		out.append(mm.get_instance_transform(i))
 	return out
+
+
+## How much nearer or farther than its range a drawing is still told (a share of how far off it is): it is measured from a middle
+## of the engine's own, and widened as the eye goes ([EyeTrail]).
+const NEARLY := 0.1
+
+
+# Whether any of `box` (as this lies) may be in what `eye` sees.
+func _before(eye: Camera3D, box: AABB) -> bool:
+	var there := (global_transform if is_inside_tree() else transform) * box
+	for side in eye.get_frustum():
+		if side.is_point_over(there.get_support(-side.normal)):
+			return false
+	return true
+
+
+# Whether drawing `mmi` is one `eye` is given at how far off it is, and before it.
+func _shown(mmi: MultiMeshInstance3D, eye: Camera3D) -> bool:
+	if not mmi.is_visible_in_tree():
+		return false
+	var box := mmi.global_transform * mmi.custom_aabb
+	var off := eye.global_position.distance_to(box.get_center())
+	var slack := off * NEARLY
+	if mmi.visibility_range_end > 0.0 and off - slack > mmi.visibility_range_end + mmi.visibility_range_end_margin \
+			or off + slack < mmi.visibility_range_begin - mmi.visibility_range_begin_margin:
+		return false
+	return _before(eye, mmi.custom_aabb)
 
 
 # Whether its copies, all facing one way, are only ever carried, and all at once: then one of them says where every one is.

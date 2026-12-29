@@ -311,7 +311,8 @@ static func language(card: Variant = {}) -> String:
 		"road_fields": each.call(RoadStrips.SCHEMA),
 			"footing_fields": each.call((Distribution.ROW["fields"] as Dictionary)["footing"]),
 		"light_fields": each.call(RowLights.SCHEMA), "flicker_fields": each.call(CityLights.FAILING),
-			"inside_fields": each.call(Insides.SCHEMA), "led_fields": each.call(LedWay.SCHEMA), "dark_fields": each.call(ShowState.DARK), "wander_fields": drifts,
+			"inside_fields": each.call(Insides.SCHEMA), "led_fields": each.call(LedWay.SCHEMA),
+			"cast_fields": each.call(LedWay.CAST), "poured_fields": each.call(Poured.SCHEMA), "dark_fields": each.call(ShowState.DARK), "wander_fields": drifts,
 			"cycle_fields": each.call(Cycled.SCHEMA), "cycle_moves": each.call(Cycled.MOVE),
 			"act_fields": each.call(LivingFigures.SCHEMA), "figures": LivingFigures.told(),
 			"form_fields": each.call(RoundForm.ROW), "pass_fields": each.call(Passes.WAY),
@@ -562,6 +563,11 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	var t := format.feed.whole_time() if format.feed != null else 0.0
 	_move(t, format.feed.whole_length() if format.feed != null else 0.0)
 	_lights.tick(t)
+
+
+## What stands told of the moment as this frame draws it: the eye and the sun are where parts after this one put them.
+func once_placed(_delta: float) -> void:
+	var t := format.feed.whole_time() if format.feed != null else 0.0
 	if _trail != null:
 		var shots := _shots.call() as ShownShots if _shots.is_valid() else null
 		_trail.tick(t, shots)
@@ -583,7 +589,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		for a in _acting:
 			a.tick(t, t / length if length > 0.0 else 0.0, eye, length)
 		for c in _cycling:
-			c.tick(t)
+			c.tick(t, format.world_camera)
 		var blowing := _weather.call() as Weather.Plan if _weather.is_valid() else null
 		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0, blowing)
 		ShowState.tell_lens(blowing, t, format.world_camera)
@@ -914,6 +920,8 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 	var count := 0
 	var lows := PackedVector3Array()
 	var highs := PackedVector3Array()
+	var round_lows := PackedVector3Array()      # what is laid over every tile, out past the city
+	var round_highs := PackedVector3Array()
 	var faces := {}
 	var ways := {}
 	var minding := {}
@@ -1040,6 +1048,9 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 			if not p.afield if not look.has_area() else look.has_point(p.at[j] * 0.01):
 				lows.append(b.position)
 				highs.append(b.end)
+			elif not look.has_area():
+				round_lows.append(b.position)
+				round_highs.append(b.end)
 		count += p.count()
 	for vk: String in builds:
 		((builds[vk] as Dictionary)["node"] as Node).free()
@@ -1055,7 +1066,8 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 		"city_lights": said_of(file, "city_lights"), "air": AirField.elements_of(file, seed),
 			"glow": glow_of(awake(placed, rows), framed)
 			if ribbon == null else {},
-		"skyline": Skyline.of(lows, highs, framed, framed.position.y) if ribbon == null else Skyline.along(ribbon, framed.size.y),
+		"skyline": Skyline.of(lows, highs, framed, framed.position.y, round_lows, round_highs) if ribbon == null
+			else Skyline.along(ribbon, framed.size.y),
 			"streets": streets_of(placed, framed.position.y, land), "lifts": lifts_of(file, placed, land)}
 	out["lanes"] = out["streets"]      # (as they are worked, on level ground)
 	if ribbon != null:
@@ -1914,25 +1926,45 @@ func _air_fog() -> Color:
 
 # The light on its fog's layers now, and the world's own fog ([FogLayers] `lit_by`).
 func _layers_lit() -> Array:
-	return [layer_light(format.world_env, format.world_root, Color.BLACK), _air_fog()]
+	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	if nodes != _suns_of or _suns.any(func(s: Variant) -> bool: return not is_instance_valid(s)):
+		_suns_of = nodes
+		_suns = suns_under(format.world_root)
+	return [light_of(format.world_env, _suns, Color.BLACK), _air_fog()]
+
+
+# The suns of its world, looked for again only where a node was made or freed since: the whole tree is walked for them.
+var _suns: Array[DirectionalLight3D] = []
+var _suns_of := -1
+
+
+## Every sun under [param root].
+static func suns_under(root: Node) -> Array[DirectionalLight3D]:
+	var out: Array[DirectionalLight3D] = []
+	if root != null:
+		out.assign(root.find_children("*", "DirectionalLight3D", true, false))
+	return out
 
 
 ## The light falling on what lies in the air of a world seen through [param env] with its lights under [param root]: its ambient,
 ## and each sun's color at its strength by how high it stands (linear), no more than [constant LAYER_LIGHT_MOST]; [param none]
 ## where there is no light at all.
 static func layer_light(env: Environment, root: Node, none := Color.WHITE) -> Color:
+	return light_of(env, suns_under(root), none)
+
+
+## ...with its suns [param suns] in hand.
+static func light_of(env: Environment, suns: Array[DirectionalLight3D], none := Color.WHITE) -> Color:
 	var out := Color(0.0, 0.0, 0.0)
 	if env != null:
 		var a := env.ambient_light_color.srgb_to_linear()
 		out += Color(a.r, a.g, a.b) * env.ambient_light_energy
-	if root != null:
-		for n in root.find_children("*", "DirectionalLight3D", true, false):
-			var sun := n as DirectionalLight3D
-			if not sun.visible:
-				continue
-			var up := maxf(sun.global_transform.basis.z.y, 0.0)
-			var c := sun.light_color.srgb_to_linear()
-			out += Color(c.r, c.g, c.b) * sun.light_energy * up
+	for sun in suns:
+		if not sun.visible:
+			continue
+		var up := maxf(sun.global_transform.basis.z.y, 0.0)
+		var c := sun.light_color.srgb_to_linear()
+		out += Color(c.r, c.g, c.b) * sun.light_energy * up
 	var lum := out.get_luminance()
 	if lum <= 0.0:
 		return none

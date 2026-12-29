@@ -1,8 +1,10 @@
 {"label": "Streets and lots",
 	"blurb": "They keep a town's streets walkable, its blocks buildable and its whole inside one picture.",
-	"ranges": {
-		"reach": {"value": {"roll": [85, 170]},
-			"why": "Smaller, a town is a yard; larger, it costs more to draw than a show has."},
+	"ranges": {"hamlet": {"value": {"roll": [40, 64]}, "why": "How far a handful of houses goes: smaller, they are one yard."},
+		"small": {"value": {"roll": [64, 104]}, "why": "A village: between the two beside it."},
+		"middle": {"value": {"roll": [104, 170]}, "why": "A town: every street of it is still seen in one picture."},
+		"large": {"value": {"roll": [170, 240]}, "why": "A large town: its edges are seen from high up alone."},
+		"vast": {"value": {"roll": [240, 330]}, "why": "A city: larger, it costs more to draw than a show has."},
 		"lot": {"value": {"roll": [9, 13]},
 			"why": "Smaller, houses stand inside each other; larger, a street of them comes apart."},
 		"tower_lot": {"value": {"roll": [17, 28]}, "why": "Smaller, towers are needles; larger, too few stand to be a city."},
@@ -13,4 +15,6 @@
 			"why": "In lots along a side: fewer, a block is one house; more, its middle is never reached."},
 		"avenues": {"value": {"roll": [0, 3], "whole": true}, "why": "More, and little is left between them to build on."},
 		"full": {"value": {"roll": [0.74, 0.98]}, "why": "The share of lots built on: fewer, it is a ruin."},
-		"wander": {"value": {"roll": [0.15, 0.75]}, "why": "Straighter, lanes are spokes; more, they cross."}}}
+		"wander": {"value": {"roll": [0.15, 0.75]}, "why": "Straighter, lanes are spokes; more, they cross."},
+		"square": {"value": {"roll": [4, 16]},
+			"why": "How much open ground a monument has about it: less, houses lean on it; more, it stands in a field."}}}

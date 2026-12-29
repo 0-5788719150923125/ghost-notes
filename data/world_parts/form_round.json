@@ -1,0 +1,2 @@
+{"label": "One heart in the middle", "blurb": "Tallest at its middle and lower all the way out.",
+	"gives": {"distributions": [{"key": "houses", "law": {"near": "clamp(1 - away / {reach}, 0, 1)"}}]}}

@@ -1,0 +1,25 @@
+{"label": "Rain", "blurb": "Rain over all of it, curtains of it far off, wet mist in the low places.",
+	"gives": {
+		"seen": {
+			"air": {
+				"rain": {
+					"falling": {"what": "rain",
+						"amount": {"safe": "light.wet"},
+						"near": {"roll": [0.4, 0.7]},
+						"middle": {"roll": [0.5, 0.8]},
+						"far": {"roll": [0.35, 0.6]},
+						"patches": {"roll": [0.25, 0.6]}}},
+				"mist": {
+					"low_fog": {"density": {"roll": [0.15, 0.3]},
+						"height": {"roll": [2, 6]},
+						"settle": {"roll": [0.55, 0.85]},
+						"follows": {"roll": [0.2, 0.6]},
+						"patches": {"roll": [0.2, 0.5]},
+						"patch": {"roll": [0.6, 1.8]},
+						"grain": {"roll": [6, 18]},
+						"activation": {"one_of": [["smooth", 3], ["billows", 1]]},
+						"wind": {"roll": [0.05, 0.25]},
+						"turn": {"roll": [-60, 60]},
+						"stretch": {"roll": [0.3, 0.6]},
+						"lit": {"roll": [0.6, 1.3]}}}}},
+		"heard": {"sounds": "sounds_rain"}}}

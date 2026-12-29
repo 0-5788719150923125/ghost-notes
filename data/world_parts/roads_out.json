@@ -1,0 +1,20 @@
+{"label": "Roads out", "blurb": "Two roads that go out over the land from it to the horizon.",
+	"draws": {"road_t": {"roll": [0, 360]},
+		"road_n": {"roll": [1, 2], "whole": true},
+		"road_o": {"roll": [0, 0.7]},
+		"road_p": {"roll": [0, 0.7]},
+		"road_s": {"roll": [-30, 30]}},
+	"gives": {
+		"courses": [
+			{"key": "cross_a", "label": "A road",
+				"at": [{"formula": "cos(rad(road_t)) * reach * road_o"}, {"formula": "sin(rad(road_t)) * reach * road_o"}],
+				"turn": {"formula": "mod(road_t + 270 + road_s, 360) - 180"},
+				"wander": {"roll": [8, 26]},
+				"bend": {"roll": [220, 480]},
+				"road": {"roll": [4, 6.4]}},
+			{"key": "cross_b", "label": "Another road",
+				"at": [{"formula": "0 - cos(rad(road_t)) * reach * road_p"}, {"formula": "0 - sin(rad(road_t)) * reach * road_p"}],
+				"turn": {"formula": "mod(road_t + 180 - road_s, 360) - 180"},
+				"wander": {"roll": [8, 26]},
+				"bend": {"roll": [220, 480]},
+				"road": {"roll": [4, 6.4]}, "when": "road_n - 1"}]}}

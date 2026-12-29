@@ -107,9 +107,12 @@ static func _read_only_why() -> String:
 	# ...and the stage process ([StageMain]): the front is the one that writes
 	elif args.has("--stage") or args.has("--still"):
 		why = "the stage"
-	# ...and the bricks' record ([AssemblyBake]), a second ghost with nothing to say to anyone's settings
+	# ...and the bricks' record ([AssemblyBake]) and a heap's pour ([PouredBake]), a second ghost with nothing to say to anyone's
+	# settings
 	elif OS.get_cmdline_args().has("res://src/world/assembly_bake.gd"):
 		why = "the bricks' record"
+	elif OS.get_cmdline_args().has("res://src/world/poured_bake.gd"):
+		why = "a heap's pour"
 	return why
 
 

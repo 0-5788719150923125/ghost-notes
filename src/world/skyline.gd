@@ -7,8 +7,8 @@ class_name Skyline
 ## between what stands, it is the ground. Built once with what stands, on its worker ([method DistributedPart.built]); read by
 ## [method steer], a pure function of a place.
 ##
-## It keeps every box too, unblurred, in its cells: an eye is kept out of them as they are, a sign or a wall's edge the blur would
-## lose, looking only in the cells round it ([method kept_out]).
+## It keeps every box too, unblurred, and those standing out past the city: an eye is led round them as they are, a sign or a
+## wall's edge the blur would lose ([EyeRoom]).
 ##
 ## A world bent onto a ribbon has no one height over a place: there it is the band itself, its walls and its suns ([method
 ## along]), which a way through the air meets or does not ([method meets]).
@@ -43,12 +43,9 @@ var ceiling := PackedFloat32Array()
 ## The band what stands is on, as boards (its frame, and the box over each that is filled, in it), and its suns ([center,
 ## radius]).
 var _boards: Array = []
-## Every box standing, unblurred (m), and those over each cell: what an eye is kept out of near where it is ([method kept_out]).
-var _lows := PackedVector3Array()
-var _highs := PackedVector3Array()
-var _in_cell: Array[PackedInt32Array] = []
-## The highest box over each cell, unblurred (m): an eye over every one round it is let be at once.
-var _raw_tops := PackedFloat32Array()
+## Every box standing, unblurred (m), the city's and what is round it.
+var lows := PackedVector3Array()
+var highs := PackedVector3Array()
 var _suns: Array = []
 
 
@@ -86,9 +83,12 @@ func meets(a: Vector3, b: Vector3, clear: float) -> bool:
 
 
 ## The skyline of boxes from [param lows] to [param highs] (m) on ground at [param ground_y], over [param framed] grown by a
-## margin.
-static func of(lows: PackedVector3Array, highs: PackedVector3Array, framed: AABB, ground_y: float) -> Skyline:
+## margin; [param round_lows] to [param round_highs] stand out past it, kept as boxes alone.
+static func of(lows: PackedVector3Array, highs: PackedVector3Array, framed: AABB, ground_y: float,
+		round_lows := PackedVector3Array(), round_highs := PackedVector3Array()) -> Skyline:
 	var s := Skyline.new()
+	s.lows = lows + round_lows
+	s.highs = highs + round_highs
 	s.ground = ground_y
 	var grow := maxf(framed.size.x, framed.size.z) * 0.1 + PAD * 2.0
 	s.rect = Rect2(framed.position.x - grow, framed.position.z - grow, framed.size.x + grow * 2.0, framed.size.z + grow * 2.0)
@@ -104,9 +104,6 @@ static func of(lows: PackedVector3Array, highs: PackedVector3Array, framed: AABB
 		s.slope_z.resize(n * n)
 		return s
 	var cell := s.rect.size / float(n)
-	s._lows = lows
-	s._highs = highs
-	s._in_cell.resize(n * n)
 	for i in mini(lows.size(), highs.size()):
 		var a := Vector2(lows[i].x - PAD, lows[i].z - PAD) - s.rect.position
 		var b := Vector2(highs[i].x + PAD, highs[i].z + PAD) - s.rect.position
@@ -117,8 +114,6 @@ static func of(lows: PackedVector3Array, highs: PackedVector3Array, framed: AABB
 		for z in range(z0, z1 + 1):
 			for x in range(x0, x1 + 1):
 				raw[z * n + x] = maxf(raw[z * n + x], highs[i].y)
-				s._in_cell[z * n + x].append(i)
-	s._raw_tops = raw
 	s.tops = _box(_box(_spread(raw, n, SPREAD), n, BLUR), n, BLUR)
 	s.wide = _box(_box(_spread(raw, n, WIDE), n, WIDE_BLUR), n, WIDE_BLUR)
 	s.slope_x.resize(n * n)
@@ -133,43 +128,6 @@ static func of(lows: PackedVector3Array, highs: PackedVector3Array, framed: AABB
 		both[k] = maxf(s.tops[k], s.wide[k])
 	s.ceiling = _spread(both, n, 3)
 	return s
-
-
-## [param p] (m) moved out of every box standing that it is within [param room] of, by the least way out of each: what an eye is
-## kept out of, the boxes as they are, never blurred. Only the cells round it are looked in, so it is cheap where nothing stands.
-func kept_out(p: Vector3, room: float) -> Vector3:
-	if _in_cell.is_empty() or not rect.grow(room).has_point(Vector2(p.x, p.z)):
-		return p
-	var n := CELLS
-	var cell := rect.size / float(n)
-	var out := p
-	for _pass in 2:
-		var x0 := clampi(floori((out.x - room - rect.position.x) / cell.x), 0, n - 1)
-		var x1 := clampi(floori((out.x + room - rect.position.x) / cell.x), 0, n - 1)
-		var z0 := clampi(floori((out.z - room - rect.position.y) / cell.y), 0, n - 1)
-		var z1 := clampi(floori((out.z + room - rect.position.y) / cell.y), 0, n - 1)
-		var moved := false
-		for z in range(z0, z1 + 1):
-			for x in range(x0, x1 + 1):
-				if out.y >= _raw_tops[z * n + x] + room:
-					continue
-				for i in _in_cell[z * n + x]:
-					var lo := _lows[i] - Vector3.ONE * room
-					var hi := _highs[i] + Vector3.ONE * room
-					if out.x <= lo.x or out.x >= hi.x or out.y <= lo.y or out.y >= hi.y or out.z <= lo.z or out.z >= hi.z:
-						continue
-					# (the least way out; never down, under what it stands on)
-					var ways := [Vector3(lo.x - out.x, 0, 0), Vector3(hi.x - out.x, 0, 0), Vector3(0, hi.y - out.y, 0),
-						Vector3(0, 0, lo.z - out.z), Vector3(0, 0, hi.z - out.z)]
-					var least: Vector3 = ways[0]
-					for w: Vector3 in ways:
-						if w.length() < least.length():
-							least = w
-					out += least
-					moved = true
-		if not moved:
-			break
-	return out
 
 
 ## How high the skyline is over ([param x], [param z]) (m), between its cells.

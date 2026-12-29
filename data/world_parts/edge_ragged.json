@@ -1,0 +1,7 @@
+{"label": "A ragged edge", "blurb": "It runs out into the land in fingers, and the land into it.",
+	"draws": {"ragged_out": {"roll": [0.78, 0.96]}, "ragged_n": {"roll": [0.01, 0.022]}},
+	"gives": {
+		"distributions": [
+			{"key": "houses",
+				"law": {
+					"there": "step(0, {ragged_out} - away / {reach} + (patch(x * {ragged_n} + seed + 40, z * {ragged_n}) - 0.5) * 1.3)"}}]}}

@@ -70,6 +70,9 @@ func settled(i: int) -> float:
 
 ## How often in show time the older places of a trail are worked out again (s): the latest is where the eye is now, every frame.
 const TAIL_STEP := 0.1
+## How much later than a cut its shot's first eye is asked for, a share of its time: a cut is kept as a float half as fine as the
+## time it is told by, and may lie a hair before it, in the shot before.
+const JUST_AFTER := 1.0 + 1.2e-7
 
 var _tails := {}          # whether away -> [what they were worked out for, the places]
 
@@ -89,10 +92,10 @@ func trail(t: float, seconds: float, many: int, away := false) -> PackedVector3A
 		if c > t:
 			break
 		if away:
-			from = turned if turned < INF else spans[0].x
+			from = turned * JUST_AFTER if turned < INF else spans[0].x
 			turned = c
 		else:
-			from = c
+			from = c * JUST_AFTER
 	out.append(_eye_at(maxf(t, from), away, turned))
 	var held := floorf(t / TAIL_STEP) * TAIL_STEP
 	var key := [held, from, turned, seconds, many]

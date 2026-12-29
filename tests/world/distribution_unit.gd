@@ -3,6 +3,8 @@ extends "res://tests/unit_ok_case.gd"
 ## Many of a few props, placed by a layout and made their own by a law (src/world/distribution.gd): a unit of
 ## tests/world/world_units_check.gd (`-- --only=distribution_unit`)
 ##
+## - What stands along the streets of rings among grids is its spacing apart. Control: a ring's street is cut far shorter.
+## - Streets that are `lived` end where what stands along them does. Control: not asked, they run on.
 ## - a city of towers on blocks: every copy on a lot, its height the law's (taller toward the middle), its width within its lot,
 ##   its tint one of the palette's; the members by their shares.
 ## - lights `on` the towers stand on their roofs; street lights `along` the towers' streets stand on the floor.
@@ -62,8 +64,56 @@ func _init() -> void:
 	_off_the_track()
 	_end_to_end()
 	_as_written()
+	_lived()
+	_ring_among_grids()
 	print("distribution_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
+
+
+# Half a town is built, the rest of its plan left open: its streets end near its houses. Control: not asked, they run on past
+# them.
+func _lived() -> void:
+	var row := {"key": "houses", "label": "", "members": [{"thing": "member", "variants": 1}],
+		"layout": {"use": "blocks", "size": [300.0, 300.0], "block": [24.0, 30.0], "street": 5.0, "lots": [2.0, 3.0]},
+		"law": [{"name": "keep", "formula": "step(x, 0)"}, {"name": "w", "formula": "8"}, {"name": "d", "formula": "8"},
+			{"name": "h", "formula": "8"}]}
+	var far := func(lived: bool) -> float:
+		var said := row.duplicate(true)
+		said["lived"] = lived
+		var rows := Distribution.rows_of({"distributions": [said]})
+		var most := -INF
+		for p in Distribution.work(rows, _boxes(rows), 5)[0].streets:
+			most = maxf(most, p.x)
+		return most
+	var built: float = far.call(true)
+	_ok(built > 0.0 and built < 40.0, "a street ends where the houses along it do (%.0f cm past the last of them)" % built)
+	var all: float = far.call(false)
+	_ok(all > 100.0, "CONTROL: not asked, it runs to the edge of the plan (%.0f)" % all)
+
+
+# Lamps down the streets of rings set among grids stand their spacing apart. Control: a ring's street is cut far shorter than
+# that.
+func _ring_among_grids() -> void:
+	var rows := Distribution.rows_of({"distributions": [
+		{"key": "houses", "label": "", "members": [{"thing": "member", "variants": 1}], "layout": {"use": "quarters",
+			"size": [360.0, 240.0], "quarters": [
+			{"at": [0, 0], "lay": {"use": "rings", "inner": 20.0, "radius": 90.0, "rings": 3, "road": 6.0, "spacing": 14.0}},
+			{"at": [160, 0], "lay": {"use": "blocks", "size": [200.0, 200.0], "block": [30.0, 40.0], "street": 6.0,
+				"lots": [2.0, 3.0]}}]}},
+		{"key": "lamps", "label": "", "members": [{"thing": "member", "variants": 1}],
+			"layout": {"use": "along", "of": "houses", "spacing": 25.0, "edge": true}}]})
+	var all := Distribution.work(rows, _boxes(rows), 5)
+	var houses: Distribution.Placed = all[0]
+	var lamps: Distribution.Placed = all[1]
+	var long := 0.0
+	var short := 0
+	for k in houses.streets.size() / 2:
+		var each := houses.streets[k * 2].distance_to(houses.streets[k * 2 + 1])
+		long += each
+		short += int(each < 12.0)
+	_ok(short > 20, "CONTROL: a ring's street is many short pieces (%d)" % short)
+	_ok(lamps.count() > 10 and lamps.count() < long / 25.0 * 3.0, "lamps stand their spacing apart along it (%d down %.0f)"
+		% [lamps.count(), long])
 
 
 static func _boxes(rows: Array) -> Dictionary:

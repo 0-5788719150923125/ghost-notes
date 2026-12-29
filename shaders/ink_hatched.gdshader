@@ -46,7 +46,8 @@ void fragment() {
 	float c = ink_near(SCREEN_UV, INV_PROJECTION_MATRIX);
 	float px_angle = 2.0 * abs(INV_PROJECTION_MATRIX[1][1]) / size.y;
 	ALBEDO = vec3(0.0);
-	EMISSION = ink;
+	// (never lighter than what it is drawn on: a line round something in the dark would shine)
+	EMISSION = min(ink, textureLod(screen_tex, SCREEN_UV, 0.0).rgb);
 	float line = contours > 0.0 ? ink_lines(SCREEN_UV, size, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, c, px_angle) : 0.0;
 	ALPHA = line;
 	stroke = vec3(line, 0.0, 0.0);

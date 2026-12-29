@@ -790,6 +790,10 @@ func advance(features: Variant, delta: float, bookend: float) -> void:
 		var t0 := Time.get_ticks_usec()
 		p.after_advance(delta)
 		_slow("after_advance", p, t0)
+	for p in parts:
+		var t0 := Time.get_ticks_usec()
+		p.once_placed(delta)
+		_slow("once_placed", p, t0)
 	if poses_parts:
 		part_pose(now())
 	_eye_looked(delta)

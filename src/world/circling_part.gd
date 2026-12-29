@@ -11,8 +11,9 @@ class_name CirclingPart
 ##
 ## WHERE THE WORLD GOES ON PAST WHAT STANDS ([method DistributedPart.world_reach], a land of many tiles) a camera over it looks
 ## out as well as down, as far as its Looks out says ([method outward]): the roofs under it, the land beyond, the sky; and it
-## never flies into a hill ([method clear_of]), nor its eye into anything standing, whatever shot or flight it is in ([method
-## kept_out]). A lane that winds is gone down looking at the lane ahead, round each bend.
+## never flies into a hill ([method clear_of]). NOR DOES IT GO INTO ANYTHING STANDING, whatever shot or flight it is in: with the
+## show's plan the eye's whole way is led round and over what is near it ([EyeRoom], [method room_of]), never put aside by a
+## frame. A lane that winds is gone down looking at the lane ahead, round each bend.
 ##
 ## WHERE THE STORY MOVES to other people ([member ShowFeed.story]) the eye takes a turn over their part of the place ([method
 ## Cameras.story_turns], [method at_place]); a story that stays put is seen by the cameras' own turns alone.
@@ -54,11 +55,7 @@ const ENDS := 0.06
 ## (m).
 const LEVEL := -0.07
 const OVER_LAND := 0.18
-## How far the eye keeps from the face of anything standing (m), so the near plane never cuts into it.
-const EYE_ROOM := 0.04
-## ...but no more than this share of how far off what it looks at is: a beetle filling the frame is seen from nearer than that.
-const EYE_NEAR := 0.2
-## ...and off a ribbon's band, flying from one shot to another (m).
+## How far off a ribbon's band the eye keeps, flying from one shot to another (m).
 const OVER_FLOWN := 0.08
 ## ...what stands taken as so much taller than its skyline, whose smoothing rounds a spire's top off.
 const SPIRES := 1.11
@@ -135,6 +132,7 @@ var _asks_passes := Callable()
 var _asks_moved := Callable()
 var _list: Array = []            # the cameras that see the ground as it lies ([method Cameras.over])
 var _shown: ShownShots = null
+var _room: EyeRoom = null        # how far aside the eye is led for nothing that stands to be in its way
 var _looks := WindowEye.Looks.new()      # how far it has turned, for an eye in another world ([method eye_looks])
 var _takes: Array[Taken] = []   # the list's entries as a frame takes them ([method taken])
 var _knocks := PackedVector4Array()   # where its shots snap ([method knocks_of])
@@ -792,29 +790,46 @@ static func turned(t: float, list: Array, length: float, seed: int, box: AABB, t
 ## [method of_taken] takes them.
 static func seen(t: float, list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width := 2.6,
 		starts: Array = [], far := false, land: Landform = null, knocks := PackedVector4Array(), hard := 1.0,
-		sky: Skyline = null) -> Seen:
+		room: EyeRoom = null) -> Seen:
 	var out := _seen(t, list, length, seed, box, takes, width, starts, far, land)
 	if not knocks.is_empty() and hard > 0.0:
 		out.shot = Knocked.over(out.shot, t, knocks, hard)
-	out.shot = kept_out(out.shot, sky)
-	if out.away != null:
-		out.away = kept_out(out.away, sky)
+	if room != null:
+		_led_aside(out.shot, room.at(t))
+		if out.away != null:
+			_led_aside(out.away, room.at(t, true))
 	return out
 
 
-## Shot [param s] with its eye out of whatever stands in [param sky] ([method Skyline.kept_out]), its look moved with it: never
-## through a wall or a sign, whatever way it was going. One whose whole way was led round what stands is left alone ([member
-## EyeShot.cleared]): put aside from one frame to the next, a slow flight jumps.
-static func kept_out(s: EyeShot, sky: Skyline) -> EyeShot:
-	if sky == null or s == null or s.cleared:
-		return s
-	var to := sky.kept_out(s.eye, minf(EYE_ROOM, s.eye.distance_to(s.at) * EYE_NEAR))
-	if to == s.eye:
-		return s
-	var by := to - s.eye
-	s.eye = to
+static func _led_aside(s: EyeShot, by: Vector3) -> void:
+	s.eye += by
 	s.at += by
-	return s
+
+
+## How far aside the eye of the turns [param starts] of [param takes] is led for nothing in [param stands] to be in its way
+## ([EyeRoom]), up to show time [param until]; the rest as [method seen] takes them. Null for a show with no length yet.
+static func room_of(list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width: float, starts: Array,
+		far: bool, land: Landform, stands: Skyline, until: float) -> EyeRoom:
+	if length <= 0.0 or stands == null or starts.is_empty():
+		return null
+	var ends := PackedFloat32Array([float((starts[0] as Array)[0])])
+	ends.append_array(cuts_of(takes, starts))
+	ends.append(until)
+	var spans := PackedVector2Array()
+	for i in ends.size() - 1:
+		spans.append(Vector2(ends[i], ends[i + 1]))
+	# (a shot goes on under the one it dissolves into)
+	for i in range(1, starts.size()):
+		var going := takes[int((starts[i - 1] as Array)[1])]
+		var at := float((starts[i] as Array)[0])
+		if going.change == Change.DISSOLVE and going.glide > 0.0:
+			for k in spans.size() - 1:
+				if is_equal_approx(spans[k].y, at):
+					spans[k].y = minf(at + going.glide, ends[k + 2])
+	var shots := func(t: float, i: int) -> EyeShot:
+		var v := _seen(t, list, length, seed, box, takes, width, starts, far, land)
+		return v.shot if t < ends[i + 1] else v.away
+	return EyeRoom.planned(spans, shots, EyeRoom.Boxes.of(stands.lows, stands.highs), land)
 
 
 ## Where the shots of [param takes] snap ([method Knocked.found]) over the whole show, what a fade or black hides left out; the
@@ -885,8 +900,8 @@ static func sheet_for(s: EyeShot, floor_y: float) -> float:
 	return minf(clampf((s.eye.y - floor_y) * SHEET_SHARE, SHEET_LEAST, SHEET), s.eye.distance_to(s.at) * SHEET_NEAR)
 
 
-# What stands now, as the eye is kept out of it: none on a ribbon, whose band is flown round as it is.
-func _sky_now() -> Skyline:
+# What stands now, as the eye is led round it: none on a ribbon, whose band is flown round as it is.
+func _stands_now() -> Skyline:
 	if not _asks_sky.is_valid() or _asks_ribbon.is_valid() and _asks_ribbon.call() != null:
 		return null
 	return _asks_sky.call() as Skyline
@@ -1036,7 +1051,7 @@ class Asked:
 	var land: Landform = null
 	var flown_land: Landform = null
 	var sky: Skyline = null
-	var kept_out: Skyline = null
+	var stands: Skyline = null    # what its eye is led round ([EyeRoom])
 	var moved: WorldMoves.Moved = null
 
 
@@ -1050,6 +1065,7 @@ class Planned:
 	var takes: Array[Taken] = []
 	var knocks := PackedVector4Array()
 	var shown: ShownShots = null
+	var room: EyeRoom = null
 
 
 ## The plan for [param a]: pure but for [member EyeFlight.calm], set as it begins.
@@ -1076,6 +1092,8 @@ static func plan_of(a: Asked) -> Planned:
 	out.knocks = knocks_of(out.list, out.length, a.seed, a.box, out.takes, a.width, out.starts, a.reach > 0.0, a.land)
 	if a.length <= 0.0 or a.box.size.length() <= 0.0 or out.starts.is_empty():
 		return out
+	out.room = room_of(out.list, out.length, a.seed, a.box, out.takes, a.width, out.starts, a.reach > 0.0, a.flown_land, a.stands,
+		maxf(a.length, a.whole))
 	var spans := PackedVector2Array()
 	for i in out.starts.size():
 		spans.append(Vector2(float((out.starts[i] as Array)[0]),
@@ -1087,18 +1105,22 @@ static func plan_of(a: Asked) -> Planned:
 	var far := a.reach > 0.0
 	var land := out.land
 	var knocks := out.knocks
+	var room := out.room
 	out.shown = ShownShots.new(spans, func(at: float) -> EyeShot:
-		return CirclingPart.seen(at, by, long, a.seed, a.box, takes, a.width, starts, far, land, knocks, a.hard, a.kept_out).shot,
+		return CirclingPart.seen(at, by, long, a.seed, a.box, takes, a.width, starts, far, land, knocks, a.hard, room).shot,
 		a.aspect)
 	out.shown.fading = func(at: float) -> EyeShot:
 		return CirclingPart.seen(at, by, long, a.seed, a.box, takes, a.width, starts, far, land, PackedVector4Array(), 1.0,
-			a.kept_out).away
+			room).away
 	for i in out.starts.size():
 		out.shown.overs.append(out.takes[int((out.starts[i - 1] as Array)[1])].glide if i > 0 else 0.0)
 		var entry := out.takes[int((out.starts[i] as Array)[1])].entry
 		var led := out.takes[int((out.starts[i] as Array)[1])].led
 		if led != null:
 			out.shown.led.append(ShownShots.Lead.of(led.by, spans[i], led))
+		for c: Dictionary in entry.get("with", []):
+			var goes := LedWay.of(c["led"], c["line"], spans[i].y - spans[i].x, 60.0, 0.0, int(c["salt"]))
+			out.shown.led.append(ShownShots.Lead.of(goes.by, spans[i], goes))
 		if entry.has("flown"):
 			out.shown.beside.append((entry["flown"] as Dictionary).merged({"span": spans[i], "settled": out.shown.settled(i)}))
 	out.shown.cuts = cuts_of(out.takes, out.starts)
@@ -1126,6 +1148,7 @@ func _took(p: Planned) -> void:
 	_takes = p.takes
 	_knocks = p.knocks
 	_shown = p.shown
+	_room = p.room
 
 
 func after_advance(_delta: float) -> void:
@@ -1175,7 +1198,7 @@ func after_advance(_delta: float) -> void:
 		asked.land = _asks_land.call() as Landform if _asks_land.is_valid() and asked.reach > 0.0 else null
 		asked.flown_land = asked.land if asked.land != null or not _asks_land.is_valid() else _asks_land.call() as Landform
 		asked.sky = _asks_sky.call() as Skyline if _asks_sky.is_valid() else null
-		asked.kept_out = _sky_now()
+		asked.stands = _stands_now()
 		if ShowFeed.render_waits() or not is_inside_tree():
 			_took(plan_of(asked))
 		elif _plan_task >= 0:
@@ -1196,7 +1219,7 @@ func after_advance(_delta: float) -> void:
 	var v: Seen = null
 	if not _starts.is_empty():
 		v = seen(format.whole_now(), _list, _length, _seed, box, _takes, _width, _starts, _reach > 0.0, _land, _knocks, hard,
-			_sky_now())
+			_room)
 	else:
 		v = Seen.new()
 		v.shot = shot(format.whole_now(), _force.entry(format.feed.cameras if format.feed != null else [], format.key, _sort),

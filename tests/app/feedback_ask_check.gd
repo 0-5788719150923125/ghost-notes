@@ -11,6 +11,9 @@ extends "res://tests/probe_case.gd"
 ## are heard in every window, one open before they are watched and one opened after ([WindowKeys]: F11 taken, another key not).
 ## A watcher freed while its windows stay hears nothing more, and the one that takes its mark after it hears them.
 ##
+## AN ISSUE OPENED SHOWS ALL IT SAYS, whatever its state and however long the talk about it, with nothing read off a tooltip
+## (control: closed, its row shows its first words).
+##
 ## A boot probe: the box is remembered through [Settings] and the backend read through [AssistantBackends].
 ## The console writes into a scratch folder, the backend is chosen in memory only, and the Assistant is held
 ## (`hold`) throughout, so even an entry that wrongly queues cannot start a run (the control case queues
@@ -213,6 +216,28 @@ func _run() -> void:
 		done.status = "done"
 		frow.free()
 		rrow.free()
+	print("an issue opened")
+	var whole := "The dome " + "has a groove that winds and never closes, ".repeat(12) + "at its very end."
+	var issue := done.duplicate(true)
+	issue.query = whole
+	issue.response = "\n\n".join(range(12).map(func(i: int) -> String: return "Part %d of what it did." % i))
+	issue.log = AgentLog.new()
+	(issue.log as AgentLog).ask("and the small ones too")
+	for status: String in ["orphaned", "queued", "running", "interrupted", "error", "done"]:
+		for from: String in ["", "agent"]:
+			issue.status = status
+			issue.from = from
+			issue.expanded = true
+			var opened := a._build_row(issue)
+			var said := _said(opened)
+			_ok(said.count(whole) == 1 and said.contains("Reported by an agent") == (from == "agent"),
+				"%s%s: the whole of it is there, once" % [status, ", an agent's" if from == "agent" else ""])
+			opened.free()
+	issue.expanded = false
+	var closed := a._build_row(issue)
+	_ok(not _said(closed).contains("at its very end"), "the control: closed, its row shows its first words")
+	closed.free()
+	issue.expanded = true
 	var asks := Assistant.asked_of("Done the half I could.\n\nNEEDS YOU: say which ending to keep.")
 	_ok(asks.words == "Done the half I could." and asks.ask == "say which ending to keep." and asks.kind == "decide",
 		"an answer ending NEEDS YOU waits on the person's answer, the line taken off its words")
@@ -361,3 +386,17 @@ func _first(n: Node, cls: String) -> Node:
 		if r != null:
 			return r
 	return null
+
+
+# Every word [param at] and what is in it shows, no tooltip's.
+func _said(at: Node) -> String:
+	var out := ""
+	if at is RichTextLabel:
+		out = (at as RichTextLabel).get_parsed_text() + "\n"
+	elif at is Label:
+		out = (at as Label).text + "\n"
+	elif at is Button:
+		out = (at as Button).text + "\n"
+	for c in at.get_children():
+		out += _said(c)
+	return out

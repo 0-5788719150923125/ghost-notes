@@ -1,0 +1,21 @@
+{"label": "A lake", "blurb": "One broad lake beside it, or the place built round it.",
+	"draws": {"lake_in": {"one_of": [[0, 3], [1, 1]]},
+		"lake_n": {"safe": "ground.lake"},
+		"lake_w": {"formula": "lake_n * (1 - lake_in) + lake_in * min(lake_n, reach * 0.95)"},
+		"lake_a": {"roll": [0, 360]},
+		"lake_o": {"formula": "(1 - lake_in) * (reach * 0.95 + lake_w * 0.42) + lake_in * reach * 0.18"},
+		"lake_x": {"formula": "cos(rad(lake_a)) * lake_o"},
+		"lake_z": {"formula": "sin(rad(lake_a)) * lake_o"}},
+	"gives": {
+		"seen": {
+			"land": {"paint": {"shore": {"hex": {"hsv": [{"roll": [0.08, 0.14]}, {"roll": [0.2, 0.4]}, {"roll": [0.55, 0.8]}]}}},
+				"water": {"level": -2.5,
+					"waves": {"roll": [0.04, 0.2]},
+					"color": {"hex": {"hsv": [{"roll": [0.44, 0.56]}, {"roll": [0.35, 0.6]}, {"roll": [0.5, 0.68]}]}},
+					"deep": {"hex": {"hsv": [{"roll": [0.52, 0.62]}, {"roll": [0.5, 0.75]}, {"roll": [0.2, 0.34]}]}},
+					"murk": {"roll": [6, 22]}},
+				"mounds": [
+					{"at": [{"drawn": "lake_x"}, {"drawn": "lake_z"}],
+						"size": {"drawn": "lake_w"},
+						"height": {"formula": "0 - 14 - land_h * 0.35"},
+						"top": {"roll": [0.4, 0.68]}}]}}}}

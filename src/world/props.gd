@@ -1732,7 +1732,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 				if mine.size() == 1:
 					mi.set_meta("xform", mine[0])
 				# a face is one panel whose node stands where it is - its frame a scene shows a picture in ([PropRig]): its first
-				# copy alone
+				# copy alone, the others that hang in the same node drawn beside it ([method _other_panes])
 				if String(part.shape) == "face":
 					# (pushed out past every other part, so it is never covered by what it is set on)
 					mi.mesh = g.placed([Transform3D.IDENTITY], [0], NUDGE * float(MAX_PARTS * Tris.NUDGE_COPIES + 2)).mesh()
@@ -1792,6 +1792,11 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 					mi.set_meta("plain", merged)
 				((takers[tk] as Dictionary)["holder"] as Node3D).add_child(mi)
 				meshes.append(mi)
+				if String(part.shape) == "face" and mine.size() > 1:
+					var others := _other_panes(mi, g, mine, ids)
+					((takers[tk] as Dictionary)["holder"] as Node3D).add_child(others)
+					meshes.append(others)
+					(held_meshes[hid] as Array).append(others)
 				all.append_array(merged.v)
 				if gi == 0 and part.wick:
 					for xf: Variant in mine:
@@ -2028,6 +2033,19 @@ static func _light_node(l: Dictionary, xf: Transform3D) -> Light3D:
 			light.shadow_blur = ShadowFilter.blur(float(l["soft"]))
 	light.visible = false
 	return light
+
+
+## The copies [param mine] ([param ids]) of face [param g] after the first, whose panel is [param first]: one mesh, as the first
+## is but in a material of its own, so what a scene shows on the first is on that alone. A thing has so many nodes of its own
+## ([constant Motions.MAX_WORKS]); the copies past them hang in one, and are drawn all the same.
+static func _other_panes(first: MeshInstance3D, g: Tris, mine: Array, ids: Array) -> MeshInstance3D:
+	var out := MeshInstance3D.new()
+	out.mesh = g.placed(mine.slice(1), ids.slice(1), NUDGE * float(MAX_PARTS * Tris.NUDGE_COPIES + 2), NUDGE).mesh()
+	for k: String in ["shape", "material"]:
+		out.set_meta(k, first.get_meta(k))
+	out.material_override = first.material_override.duplicate() as Material
+	out.cast_shadow = first.cast_shadow
+	return out
 
 
 ## The node a copy hangs in, for its [param chain] of movers ([method _assemble], outermost first): each a node of its own under

@@ -284,6 +284,13 @@ func after_advance(_delta: float) -> void:
 	pass
 
 
+## Last in the frame, everything where it will be drawn, the eye and the lights with it: what is told of the moment to what draws
+## it ([ShowState], [EyeTrail]). A part that read the eye or the sun any sooner would draw the first frame of a show, and of
+## every stretch of a render, by none.
+func once_placed(_delta: float) -> void:
+	pass
+
+
 ## The words heard so far ([method Format._hand_words]: as they grow; [param again] where the show was sought back).
 func take_words(_words: Array, _again: bool) -> void:
 	pass

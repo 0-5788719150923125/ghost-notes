@@ -1,0 +1,10 @@
+{"label": "An open horizon", "blurb": "Nothing behind it: level land to where the sky begins.",
+	"draws": {"far_h2": {"safe": "ground.open_high"}},
+	"gives": {
+		"seen": {
+			"land": {
+				"beyond": {"shape": "plain",
+					"height": {"drawn": "far_h2"},
+					"size": {"roll": [1400, 3200]},
+					"rough": {"roll": [0.1, 0.3]}, "from": 1200, "full": 4200},
+				"paint": {"high_from": 3000}}}}}

@@ -9,6 +9,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - it turns and grows about the point it is told, which stays where it is;
 ## - copies only carried, and all at once, are moved as one (control: those a share of the round apart are not);
 ## - a row cut up by distance still moves each copy as itself (control: the row has copies whose moves are not alike);
+## - only the drawings the eye is given and has before it are told (control: one in range is);
 ## - moves out of their order are refused.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=cycled_unit`)
@@ -42,6 +43,7 @@ func _init() -> void:
 	_ok(belt._whole != null and up._whole == null and lid._whole == null,
 		"copies carried all at once move as one; those apart, or that turn, each by itself")
 	_cut()
+	_seen()
 	for c: Cycled in [up, belt, soft, lid]:
 		c.free()
 	for n in _held:
@@ -60,16 +62,34 @@ func _cut() -> void:
 	some.take(copies, 2)
 	some.take(copies, 3)
 	_ok(some.which == PackedInt32Array([2, 3]), "some of them say which they are")
-	var was := TieredProps.buffer(some, ["leaves"])
-	var told := Cycled.told(was, 2, some.which, now)
-	_ok(was.size() > 2 * InstancedProps.STRIDE, "a far drawing holds more of each")
-	var at := func(b: PackedFloat32Array, i: int) -> Vector3:
-		var o := i * b.size() / 2
-		return Vector3(b[o + 3], b[o + 7], b[o + 11])
 	for i in 2:
-		_ok((at.call(told, i) as Vector3).is_equal_approx(now[2 + i] * some.xforms[i].origin), "copy %d goes as itself" % (2 + i))
-	_ok(not (at.call(Cycled.told(was, 2, PackedInt32Array(), now), 0) as Vector3).is_equal_approx(now[2] * some.xforms[0].origin),
+		_ok(Cycled.gone(some.xforms, i, some.which, now).origin.is_equal_approx(now[2 + i] * some.xforms[i].origin),
+			"copy %d goes as itself" % (2 + i))
+	_ok(not Cycled.gone(some.xforms, 0, PackedInt32Array(), now).origin.is_equal_approx(now[2] * some.xforms[0].origin),
 		"CONTROL: not said which, it goes as another")
+
+
+# What the eye has before it is told, and nothing else.
+func _seen() -> void:
+	var c := _going({"every": 10.0, "apart": 0.25, "moves": [{"at": 0.0}, {"at": 0.5, "by": [0, 20, 0]}]})
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	root.add_child(c)
+	eye.look_at_from_position(Vector3(0.0, 0.5, 6.0), Vector3.ZERO)
+	_ok(c._before(eye, c._fills), "copies in front of the eye are told")
+	eye.look_at_from_position(Vector3(0.0, 0.5, 6.0), Vector3(0.0, 0.0, 20.0))
+	_ok(not c._before(eye, c._fills), "...and none with its back to them")
+	var far := MultiMeshInstance3D.new()
+	far.custom_aabb = c._fills
+	far.visibility_range_end = 3.0
+	root.add_child(far)
+	eye.look_at_from_position(Vector3(0.0, 0.5, 6.0), Vector3.ZERO)
+	_ok(not c._shown(far, eye), "a drawing for nearer than the eye is is not told")
+	far.visibility_range_end = 9.0
+	_ok(c._shown(far, eye), "CONTROL: one for as far as that is")
+	for n: Node in [eye, far, c]:
+		n.free()
 
 
 func _going(said: Dictionary) -> Cycled:

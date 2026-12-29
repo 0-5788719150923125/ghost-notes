@@ -176,11 +176,19 @@ static func say(path: String, weight: float, need: float) -> void:
 	Files.write_text(path, "[%f, %f]" % [weight, need])
 
 
-# Every viewport there is, timed: one made since as well.
+var _views: Array[SubViewport] = []
+var _views_of := -1
+
+
+# Every viewport there is, timed: one made since as well. The tree is walked for them only where a node was made or freed since.
 func _watch_all() -> void:
+	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	if nodes != _views_of or _views.any(func(v: Variant) -> bool: return not is_instance_valid(v)):
+		_views_of = nodes
+		_views.assign(get_tree().root.find_children("*", "SubViewport", true, false))
 	var now: Array[RID] = [get_tree().root.get_viewport_rid()]
-	for v in get_tree().root.find_children("*", "SubViewport", true, false):
-		now.append((v as SubViewport).get_viewport_rid())
+	for v in _views:
+		now.append(v.get_viewport_rid())
 	# (said again each time: whoever measures one for itself leaves it untimed)
 	for r in now:
 		RenderingServer.viewport_set_measure_render_time(r, true)

@@ -29,6 +29,7 @@ const SIDES := "res://src/show/ghost_sides.gd"
 ## A launch with this is the stage process.
 const FLAG := "--stage"
 const LOG := "user://logs/stage.log"
+const ENGINE_LOG := "user://logs/stage_engine.log"
 ## How often the show's settings are looked at for a change to send (seconds).
 const LOOK_EVERY := 0.05
 ## The most a picture's side is asked for (pixels).
@@ -101,7 +102,7 @@ func _ready() -> void:
 	Settings.changed.connect(_setting)
 	_process_of = LinkedProcess.new()
 	_process_of.called = "the stage"
-	_process_of.log_path = LOG
+	_process_of.log_path = log_of(LOG)
 	_process_of.started.connect(_started)
 	_process_of.said.connect(_heard)
 	_process_of.quiet.connect(func(on: bool) -> void:
@@ -116,13 +117,18 @@ func _ready() -> void:
 	add_child(_process_of)
 
 
+## Where a stage writes its log [param path]: a test's in a file of its own, for the open app's stage is writing to that one.
+static func log_of(path: String) -> String:
+	return path.replace(".log", "_probe.log") if Settings.is_probe_launch(OS.get_cmdline_args()) else path
+
+
 ## The stage is started, ahead of a note. "" on its way, else why not.
 func warm() -> String:
 	if _process_of.running():
 		return ""
 	var argv := Boot.project_args()
 	argv.append_array(PackedStringArray(["--position", "-20000,-20000", "--resolution", "64x64", "--log-file",
-		ProjectSettings.globalize_path("user://logs/stage_engine.log")]))
+		ProjectSettings.globalize_path(log_of(ENGINE_LOG))]))
 	# (nothing is heard of a session nobody hears)
 	if AudioServer.get_driver_name() == "Dummy" or (AudioServer.is_bus_mute(0) and Settings.successor.is_empty()):
 		argv.append_array(PackedStringArray(["--audio-driver", "Dummy"]))

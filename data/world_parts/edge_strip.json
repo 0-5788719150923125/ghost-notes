@@ -1,0 +1,7 @@
+{"label": "A strip", "blurb": "A long band of it built, open country to both sides.",
+	"draws": {"edge_a": {"roll": [0, 360]},
+		"strip_s": {"formula": "sin(rad(edge_a))"},
+		"strip_c": {"formula": "cos(rad(edge_a))"},
+		"strip_w": {"roll": [0.3, 0.5]}},
+	"gives": {
+		"distributions": [{"key": "houses", "law": {"there": "step(abs(x * {strip_s} - z * {strip_c}), {reach} * {strip_w})"}}]}}

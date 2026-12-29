@@ -135,6 +135,26 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_shine()
 	if not _settings_taken:
 		_take_settings()
+	_again = false
+	_dress_due()
+	_tick()
+
+
+## What was asked to be dressed again as this frame was made (a place just stood, its sky just come), dressed in it: a frame later
+## its fog would come in at once over what is already seen.
+func once_placed(_delta: float) -> void:
+	if not _again or _rig == null:
+		return
+	_again = false
+	_dress_due()
+	_tick()
+
+
+var _again := false     # asked to be dressed again since it last was ([method redress])
+
+
+# The environment dressed where the document is another, or it is to be dressed again.
+func _dress_due() -> void:
 	if _reads_document and _subs != null and is_instance_valid(_subs):
 		var v := LiveDocument.version(_subs)
 		if v < 0 or v != _seen:
@@ -146,6 +166,10 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	elif not _reads_document and _seen == -2 and _handed != null:
 		apply({"environment": _handed})
 		_seen = 0
+
+
+# It as at this moment of the show.
+func _tick() -> void:
 	var now := heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 	var levels := levels_at(now)
 	_come_near()
@@ -307,9 +331,10 @@ func weather_plan() -> Weather.Plan:
 	return _rig.weather if _rig != null else null
 
 
-## Dressed again at the next frame: what a format whose look changed says.
+## Dressed again before the frame is drawn ([method once_placed]), or at the next: what a format whose look changed says.
 func redress() -> void:
 	_seen = -2
+	_again = true
 
 
 ## What the format's look hands in for document [param doc] ({} for a format with none), and what each other part answering

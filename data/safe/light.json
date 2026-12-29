@@ -6,4 +6,8 @@
 		"sight": {"value": {"roll": [3000, 9000]}, "why": "Nearer, the land ends in a wall of haze."},
 		"strange_s": {"value": {"roll": [0.35, 0.72]},
 			"why": "How strong an unearthly sky's color is: past it every thing is the one color."},
-		"fill": {"value": {"roll": [0.45, 0.8]}, "why": "Weaker, shade is black; stronger, there is none."}}}
+		"fill": {"value": {"roll": [0.45, 0.8]}, "why": "Weaker, shade is black; stronger, there is none."},
+		"wet": {"value": {"roll": [0.28, 0.62]}, "why": "How hard rain comes down: less is not seen, more hides the place."},
+		"snowing": {"value": {"roll": [0.35, 0.75]}, "why": "How hard snow comes down, likewise."},
+		"thick": {"value": {"roll": [0.45, 0.8]},
+			"why": "How thick fog lies in the streets: less is a haze, more leaves nothing to see."}}}

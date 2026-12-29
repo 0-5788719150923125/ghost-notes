@@ -6,6 +6,8 @@ extends Node
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
 ##       [--nodes (lists what large things stand in the stage)] [--near=M (lists what copies reach within M m of the eye)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--profile=<a CameraProfile, as JSON>] [--profiles=<several, each on the same moment>] [--environment=<the Environment's block, as JSON>]
+##       [--eased=N (drawn N levels lighter, as a machine that cannot draw it all live would)]
+##       [--over=ROW:X:Z,... (how high the heaps of a `poured` row stand there, true m)]
 ##       [--path=<a file under the project the eye's way is written to, 30 places a second>]
 ##       [--agents=<the small agents, a list as the Agents card keeps it, as JSON>]
 ##       [--kept=<a folder under the project its stages are kept in, each as it is made, so the next look builds only what is left or changed>]
@@ -285,6 +287,7 @@ func _run() -> void:
 	stage.transparent_bg = false
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
+	WorldTiers.eased = int(_arg("eased", "0"))
 	if not _arg("graphics", "").is_empty():
 		Graphics.bind_stage(stage)
 	Director.detach()
@@ -361,6 +364,8 @@ func _run() -> void:
 	print("city_look_probe: seen through %s; its air %s" % [str((stood.get("air", []) as Array).map(
 		func(e: Dictionary) -> String: return String(e["kind"]))), "built with %d layers" % (rig.air.layers.get("runs", []) as Array).size()
 		if rig != null and rig.air != null else "not built"])
+	for o in _arg("over", "").split(",", false):
+		_over(stood["root"] as Node3D, o.split(":"))
 	if not _arg("path", "").is_empty():
 		_path(format, _arg("path", ""))
 	var shot := 0
@@ -553,3 +558,22 @@ func _tried(stage: SubViewport, format: Format, path: String) -> void:
 		stage.get_texture().get_image().save_png(path.replace(".png", ".try%d.png" % n))
 		for was: Array in were:
 			(was[0] as Light3D).set(String(was[1]), was[2])
+
+
+## How high the ground of row [param said][0]'s heaps is under a place ([1] and [2], x and z in true m): its point nearest that.
+func _over(root: Node3D, said: PackedStringArray) -> void:
+	var scale := float(DataPath.at(JSON.parse_string(FileAccess.get_file_as_string(_dir.path_join("distributions.json"))),
+		["world", "scale"], 1.0))
+	var at := Vector2(float(said[1]), float(said[2])) / scale
+	var best := INF
+	var up := NAN
+	for n in root.find_children("%s ground" % said[0], "Node3D", true, false):
+		for m in n.find_children("*", "MeshInstance3D", true, false):
+			var mesh := (m as MeshInstance3D).mesh
+			if not mesh.get_aabb().grow(0.02).has_point(Vector3(at.x, mesh.get_aabb().get_center().y, at.y)):
+				continue
+			for v: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				if Vector2(v.x, v.z).distance_to(at) < best:
+					best = Vector2(v.x, v.z).distance_to(at)
+					up = v.y
+	print("city_look_probe: over %s: %.1f" % [":".join(said), up * scale])

@@ -1,5 +1,9 @@
 {"label": "Reeds and lilies", "blurb": "Reeds at the water's edge and lilies on it.",
-	"draws": {"near_w": {"formula": "max(open * 1.5, reach * 1.7)"}, "reed_h": {"roll": [2.4, 5]}, "lily_n": {"roll": [6, 14]}},
+	"draws": {"near_w": {"formula": "max(open * 1.5, reach * 1.7)"},
+		"reed_h": {"roll": [2.4, 5]},
+		"lily_n": {"roll": [6, 14]},
+		"reed_gap": {"roll": [2.6, 3.6]},
+		"reed_sp": {"formula": "max(reed_gap, near_w * 0.019)"}},
 	"gives": {
 		"distributions": [
 			{"key": "reeds", "label": "Reeds at the edge",
@@ -9,7 +13,7 @@
 							{"use": "scale", "by": [{"roll": [0.88, 1.18]}, {"roll": [0.86, 1.18]}, {"roll": [0.88, 1.18]}]}]}],
 				"layout": {"use": "scatter",
 					"size": [{"formula": "near_w * 2.2"}, {"formula": "near_w * 2.2"}],
-					"spacing": {"roll": [2.6, 3.6]}},
+					"spacing": {"drawn": "reed_sp"}},
 				"law": {"keep": "step(-0.8, wet) * step(wet, 0.6) * step(r1, 0.75)", "h": "{reed_h} * lerp(0.7, 1.4, r2)",
 					"w": "h * 0.9", "d": "w", "turn": "r4 * 360"},
 				"colors": {"leaves": "reed_leaf"}, "most": 1600, "shadows": false},

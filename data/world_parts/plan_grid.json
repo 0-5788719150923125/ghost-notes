@@ -1,5 +1,8 @@
 {"label": "One grid", "blurb": "A surveyed town: straight streets, blocks between, an avenue or two cut across.",
-	"draws": {"paved": 1, "street": {"safe": "streets.street"}, "block_n": {"safe": "streets.block"}},
+	"draws": {"paved": 1,
+		"street": {"safe": "streets.street"},
+		"block_n": {"safe": "streets.block"},
+		"avenues_n": {"safe": "streets.avenues"}},
 	"gives": {
 		"distributions": [
 			{"key": "houses",
@@ -12,7 +15,7 @@
 					"squares": {"one_of": [[0, 3], [0.35, 1]]},
 					"turn": {"drawn": "tilt"},
 					"shape": {"one_of": [["disc", 2], ["rect", 1]]},
-					"avenues": {"safe": "streets.avenues"},
+					"avenues": {"drawn": "avenues_n"},
 					"avenue": {"safe": "streets.avenue"}},
 				"law": {"wide": "lot_w", "deep": "lot_d", "room": "1"}}],
 		"seen": {"land": {"paint": {"streets": 1.0, "worn": {"roll": [0.05, 0.35]}}}}}}

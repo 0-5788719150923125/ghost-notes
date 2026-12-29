@@ -2,7 +2,8 @@
 	"draws": {"way_s": {"one_of": [[1, 1], [-1, 1]]},
 		"eye_r": {"formula": "max(reach, top * 1.5)"},
 		"o_over": {"safe": "cameras.over"},
-		"o_h": {"formula": "top * 0.8 + o_over"}},
+		"o_h": {"formula": "top * 0.8 + o_over"},
+		"a1": {"formula": "a0 + way_s * 18"}},
 	"gives": {
 		"world": {
 			"passes": {"only": true,
@@ -18,7 +19,8 @@
 							[{"formula": "cos(rad(a0 + way_s * 18)) * eye_r * 1.35"},
 								{"formula": "o_h * 0.9"},
 								{"formula": "sin(rad(a0 + way_s * 18)) * eye_r * 1.35"}]],
-						"looks": [[0, {"formula": "top * 0.3"}, 0], [0, {"formula": "top * 0.4"}, 0]],
+						"looks": [[{"drawn": "fx"}, {"formula": "top * 0.3"}, {"drawn": "fz"}],
+							[{"drawn": "fx"}, {"formula": "top * 0.4"}, {"drawn": "fz"}]],
 						"lens": {"safe": "cameras.lens"},
 						"transition": {"one_of": [["fly", 4], ["dissolve", 1]]}, "from": 0,
-						"glide": {"roll": [2.4, 4.2]}}]}}}}
+						"glide": {"safe": "cameras.glide"}}]}}}}

@@ -203,6 +203,16 @@ func audits() -> bool:
 	return not String(setting("generator")).is_empty()
 
 
+## Whether format [param key]'s set stands thing [param name] itself: not one another part draws (`drawn_by`), which is designed
+## and kept here and stands nowhere in the set.
+static func stands_it(key: String, name: String) -> bool:
+	var role := PropMakes.role_of_key(name)
+	for th: Variant in Format.part_settings(key, "set").get("things", []):
+		if String((th as Dictionary).get("role", (th as Dictionary).get("key", ""))) in [name, role]:
+			return String((th as Dictionary).get("drawn_by", "")).is_empty()
+	return true
+
+
 ## The things the show audit samples ([RigSamples], [ShowAudit]): every thing of the set by its name - its node, its role (copies
 ## of one role are one kind), whether a hand holds it now (its rig held, or a part that holds it says so: its `holds(key)`) and
 ## whether it is the ground itself (never sunk in it); {} until the set stands.

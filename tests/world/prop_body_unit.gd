@@ -29,6 +29,8 @@ func _init() -> void:
 	_beats()
 	_once()
 	_shines()
+	_gazes()
+	_lures()
 	quit(0 if _fails == 0 else 1)
 
 
@@ -194,3 +196,28 @@ func _dangles() -> void:
 		"its end is left behind, the stalk no longer (%s)" % at)
 	_ok(PropBody.dangled(tip, root, tip, Vector3.ZERO).distance_to(tip) < 1e-6,
 		"CONTROL: with nothing behind it hangs as designed")
+
+
+func _gazes() -> void:
+	var held := 0
+	var went := 0
+	var most := 0.0
+	var step := 0.0
+	for i in 1800:
+		var a := PropBody.gazes(i / 60.0, 7)
+		var by := a.distance_to(PropBody.gazes((i + 1) / 60.0, 7))
+		held += int(by < 1e-6)
+		went += int(by > 0.02)
+		most = maxf(most, maxf(absf(a.x) / PropBody.GAZES.x, absf(a.y) / PropBody.GAZES.y))
+		step = maxf(step, by)
+	_ok(held > 1500 and went > 10, "its eyes hold still and then dart: %d frames held, %d going" % [held, went])
+	_ok(most <= 1.0 and step < 0.4, "...never out of their sockets: %.2f of the way, %.2f radians a frame" % [most, step])
+	_ok(PropBody.gazes(3.0, 7) != PropBody.gazes(3.0, 8), "...each fish its own way")
+
+
+func _lures() -> void:
+	_ok(PropBody.lure_among(PackedStringArray(["skin", "flank_light", "lantern", "flank_light"])) == "lantern",
+		"its light is in its lantern, whatever lights are along its flank")
+	_ok(PropBody.lure_among(PackedStringArray(["skin", "flank_light"])) == "flank_light",
+		"...in one of those where it has no other")
+	_ok(PropBody.lure_among(PackedStringArray(["skin", "fin"])) == "", "CONTROL: ...and in none where nothing of it shines")

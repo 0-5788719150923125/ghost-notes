@@ -5,6 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - blocks: lots fill the city between its streets, no lot on an avenue, every lot's edge as far as its nearest street, the
 ##   streets handed for `along`. Control: a lot moved onto an avenue is seen there.
+## - places: a thing at each place written, in order, and none where none is.
 ## - scatter: no two points nearer than the spacing, and the region filled.
 ## - a hole has no point in it. Control: the same layout without the hole has points there.
 ## - spiral: no point in the open ground between arms; rings: every point in a ring, clear of the roads.
@@ -17,6 +18,7 @@ extends "res://tests/unit_ok_case.gd"
 
 func _init() -> void:
 	_blocks()
+	_places()
 	_scatter()
 	_holes()
 	_spiral_rings()
@@ -113,6 +115,12 @@ func _blocks() -> void:
 	for c in p.named("corner"):
 		corners += 1 if c > 0.5 else 0
 	_ok(corners > 10 and corners < p.count(), "some lots are at corners (%d)" % corners)
+
+
+func _places() -> void:
+	var p := Layouts.points({"use": "places", "at": [[12.0, -4.0], [0.0, 30.0]]}, 3)
+	_ok(p.count() == 2 and p.at[0] == Vector2(12.0, -4.0) and p.at[1] == Vector2(0.0, 30.0), "a thing at each place written")
+	_ok(Layouts.points({"use": "places", "at": []}, 3).count() == 0, "CONTROL: none where none is")
 
 
 func _scatter() -> void:

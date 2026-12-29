@@ -5,6 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - A land with a mountain has crags where it is steep, and nowhere it is not; a plain has none (the control).
 ## - Its meshes hold numbers only, and stand within the land's own heights but for how far rock stands out.
+## - Told to be cut to a share of the finest, it has fewer points, and as many cells (the control: told nothing, it has the most).
 ## - The same land is the same crags however its stretches are shared out among threads.
 
 const STEEP := {"shape": "ridges", "height": 320.0, "size": 1300.0}
@@ -44,4 +45,11 @@ func _init() -> void:
 		_ok(points > 100 and points < Crags.MOST * 2, "%d points in %d stretches" % [points, meshes.size()])
 		_ok(sound, "every one a place")
 		_ok(same, "made twice, the same")
+		var few := 0
+		var spec := STEEP.duplicate()
+		spec["crags"] = 0.2
+		var coarse := _land(spec)
+		for m in Crags.of(coarse, none).meshes(coarse):
+			few += (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		_ok(few > 100 and few < points * 0.8, "cut to a fifth of the finest it has fewer points (%d)" % few)
 	quit(1 if _fails > 0 else 0)
