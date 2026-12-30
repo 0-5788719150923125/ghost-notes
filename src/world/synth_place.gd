@@ -291,6 +291,8 @@ func _setup() -> void:
 					_make_creaks(st, x)
 				"works":
 					_make_works(st, r, x)
+				"keyed":
+					_make_keyed(st, x)
 				"ride":
 					_make_ride(st, r, x)
 				"chirps", "chorus":
@@ -350,6 +352,8 @@ func _block() -> void:
 				_creaks(st, r, t, dt)
 			"works":
 				_works(st, r, t, dt)
+			"keyed":
+				_keyed(st, r, t, String(key))
 			"chirps":
 				_chirps(st, r, t)
 			"chorus":
@@ -1317,6 +1321,30 @@ func _creaks(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		for m: Array in r["modes"]:
 			_bubble(float(m[0]) * float(st["body"]) * bend, float(m[2]), 0.0, g * float(m[1]), st["at"], 0.0006)
 	st["slip"] = slip
+
+
+func _make_keyed(st: Dictionary, x: Dictionary) -> void:
+	_place(st, x, [])
+	_bubbled = true
+	var says := MorseCode.keyed(String(x["says"]))
+	var one := MorseCode.dot(float(x["speed"]))
+	st.merge({"says": says, "dot": one, "every": says.length * one + float(x["rest"]) + MorseCode.WORD * one,
+		"pitch": float(x["pitch"]), "size": float(x["size"]), "far": float(x["distance"])})
+
+
+## A message in Morse, over and over: where it has got to is the show's time and nothing kept, so it goes on unbroken wherever it
+## is begun from or heard from.
+func _keyed(st: Dictionary, r: Dictionary, t: float, key: String) -> void:
+	var tone := MorseCode.tone(st["says"], float(st["dot"]), float(st["pitch"]) * float(_tones.get(key, 1.0)),
+		fposmod(t, float(st["every"])), Soundscape.CR, _sr)
+	if tone.is_empty():
+		return
+	var g := float(r["level"]) * lerpf(float(r["near"][0]), float(r["near"][1]), float(st["far"])) * float(st["size"]) \
+		* float(_gains.get(key, 1.0))
+	var ears: Vector2 = (st["ears"] as Vector2) * g
+	for i in Soundscape.CR:
+		_bl[i] += tone[i] * ears.x
+		_br[i] += tone[i] * ears.y
 
 
 func _make_works(st: Dictionary, r: Dictionary, x: Dictionary) -> void:

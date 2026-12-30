@@ -29,7 +29,7 @@ const MOTE_KINDS := {"dust": "dust", "pixie": "pixies", "firefly": "fireflies", 
 const SOUND_KINDS := {"wind": "wind", "water": "sea", "rain": "rain", "fire": "fire", "stream": "stream", "static": "static",
 	"hum": "hum", "drone": "drone", "drips": "drips", "creaks": "creaks", "works": "works", "throng": "throng",
 		"insects": "insects",
-	"ride": "ride", "bells": "bells", "creatures": "creature"}
+	"ride": "ride", "bells": "bells", "morse": "morse", "creatures": "creature"}
 ## The table's key for what is set aside from its environment.
 const ASIDE := "environment_aside"
 

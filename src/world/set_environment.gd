@@ -77,6 +77,7 @@ func rows() -> Array:
 	_read()
 	var out: Array = []
 	var plain := Surroundings.sanitize({})
+	var under := Surroundings.preset_of(plain)
 	var it := of_set.called
 	for i in _els.size():
 		var el: Dictionary = _els[i]
@@ -88,7 +89,7 @@ func rows() -> Array:
 			verbs.append_array(refine_verbs(_els, i))
 		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(_els, i, Surroundings.line_of(el)),
 			"group": "aside" if el.get("off") == true else "here",
-			"tip": Registry.blurb(Surroundings.KINDS, String(el["kind"])), "picture": picture_under(el, plain),
+			"tip": Registry.blurb(Surroundings.KINDS, String(el["kind"])), "picture": picture_under(el, plain, under),
 				"on": el.get("off") != true,
 			"on_tip": "Ticked, this episode's %s has it; unticked, it is set aside and kept here." % it,
 			"remove_tip": "Take it off this episode's %s for good: the %s is then yours." % [it, it],

@@ -89,16 +89,16 @@
 				"Copies placed": "about 30,000",
 				"Rows written": "156 KB"
 			},
-			"file": "006_the_fold.webp",
+			"file": "006_second_six.webp",
 			"from": {
-				"at": 82.2,
+				"at": 47.12,
 				"hook": "Follow the little light down",
 				"note": "rising-high",
-				"seed": 764609,
+				"seed": 764609.0,
 				"show": "rising-high"
 			},
-			"line": "Follow the little light down. 1:22, seed 764609",
-			"title": "The Fold",
+			"line": "Follow the little light down. 0:47, seed 764609",
+			"title": "Second Six",
 			"when": "2026-12-30T03:30:21"
 		}
 	]

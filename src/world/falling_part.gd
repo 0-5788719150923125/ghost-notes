@@ -30,6 +30,8 @@ var _nodes: Array = []           # ...and their nodes
 var _over: Climes.Stood = null
 var _seed := 0
 var _stood := {}                 # what stands, as last read ([method _take])
+## The water it stands in ([Ebb]); null for none.
+var _ebb: Ebb = null
 var _per := 100.0                # true meters to a meter of its model
 var _read := false
 var _hung := false
@@ -90,6 +92,7 @@ func _hang() -> void:
 ## What stands [param stood], another than the last: what its own air sheds, and its scale.
 func _take(stood: Dictionary) -> void:
 	_stood = stood
+	_ebb = stood.get("ebb") as Ebb
 	_told = (stood.get("air", []) as Array).filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "falling")
 	var scale := float(stood.get("scale", 0.0))
 	_per = scale if scale > 0.0 else 100.0
@@ -119,9 +122,10 @@ func after_advance(_delta: float) -> void:
 	at.z += along * 0.01
 	var plan: Weather.Plan = _weather.call() if _weather.is_valid() else null
 	var blown := Weather.carried(plan, t) if plan != null else Vector2.ZERO
-	var ebb := _stood.get("ebb") as Ebb
-	if ebb != null:
-		var off := ebb.at(t)
+	var afloat := 1.0
+	if _ebb != null:
+		afloat = _ebb.afloat(t)
+		var off := _ebb.at(t)
 		blown += Vector2(off.x, off.z)
 	var wind := Weather.velocity_at(plan, t) if plan != null else Vector2.ZERO
 	var wet := Weather.showers_at(plan, t) if plan != null else 1.0
@@ -151,7 +155,7 @@ func after_advance(_delta: float) -> void:
 			if far:
 				m.set_shader_parameter("lean", wind * _per / maxf(absf(Falling.pace(f)), 0.1))
 			else:
-				m.set_shader_parameter("share", f.share(k))
+				m.set_shader_parameter("share", f.share(k) * afloat)
 				m.set_shader_parameter("wind", wind)
 
 

@@ -33,6 +33,7 @@ func _init() -> void:
 	_claude_stream()
 	_codex_stream()
 	_grok_stream()
+	_muse_stream()
 	_tail()
 	_crossed()
 	if _fails.is_empty():
@@ -101,6 +102,17 @@ func _commands() -> void:
 		% u)
 	_check(B.label("nope") == B.label(B.LEGACY) and B.dep("codex_cli") == "codex" and B.writer("grok_cli") == "grok",
 		"unknown key falls back to Claude; codex resolves through the codex Deps row; Grok offers the grok writer's models")
+	var m := B.argv("muse_cli", "/bin/muse", "", "/repo", {"prompt_path": "/f/0002.prompt.txt"})
+	_check(m == PackedStringArray(["/bin/muse", "exec", "--json", "--prompt-file", "/f/0002.prompt.txt",
+		"--yolo", "--disable-request-user-input"]),
+		"muse fresh run: exec --json, its prompt file (it reads no stdin), unattended, no model or level")
+	m = B.argv("muse_cli", "/bin/muse", "ms-1", "/repo",
+		{"prompt_path": "/f/p.txt", "model": "muse-ember-1.1", "effort": "low"})
+	_check(m.has("--session-id") and m[m.find("--session-id") + 1] == "ms-1" and m[m.find("-m") + 1] == "muse-ember-1.1"
+		and m[m.find("--reasoning-effort") + 1] == "low",
+		"muse resume: the same session id, a chosen model and level")
+	_check(B.writer("muse_cli") == "muse" and B.dep("muse_cli") == "muse",
+		"muse resolves through the muse Deps row and offers the muse writer's models")
 
 
 func _launcher() -> void:
@@ -190,6 +202,26 @@ func _grok_stream() -> void:
 		"a result with no text of its own is the last thing said")
 
 
+func _muse_stream() -> void:
+	print("-- muse stream (recorded)")
+	var ev := _events("muse_run.jsonl")
+	var sid := "7c9e6679-1111-4222-8333-944455556666"
+	_check(B.session_of("muse_cli", ev[0]) == sid, "session id from the session stream")
+	_check(B.session_of("muse_cli", ev[6]).is_empty(), "no id from the usage stream (its own stream kind)")
+	_check(_step("muse_cli", ev[4]).is_empty(), "a delta on the way there is activity, not a step")
+	_check(_step("muse_cli", ev[7]) == "said: Fixed the fade in comic.gd.", "the last event holds its words whole")
+	var r: Dictionary = B.result("muse_cli", ev)
+	_check(bool(r.ok) and String(r.response) == "Fixed the fade in comic.gd." and String(r.session) == sid,
+		"final text read, on the run's session")
+	_check(String(r.usage) == "1.2k in (800 cached) · 320 out", "usage in tokens: " + String(r.usage))
+	var bad: Dictionary = B.result("muse_cli", _events("muse_failed.jsonl"))
+	_check(not bool(bad.ok) and String(bad.error).contains("Required MCP server")
+		and String(bad.session) == "8d1f7788-2222-4333-9444-055566667777",
+		"a failed run is no result, says why, and keeps its session so it can be resumed")
+	_check(B.recover_session("muse_cli", FileAccess.get_file_as_string(FIX + "muse_run.jsonl")) == sid,
+		"an id is recoverable from raw text")
+
+
 func _tail() -> void:
 	print("-- the tail (a stream read while it grows)")
 	var lines := FileAccess.get_file_as_string(FIX + "claude_run.jsonl").split("\n", false)
@@ -261,3 +293,11 @@ func _crossed() -> void:
 		"a codex stream is not a clean claude result")
 	_check(not bool(B.result("codex_cli", _events("claude_run.jsonl")).ok),
 		"a claude stream is not a clean codex result")
+	_check(not bool(B.result("muse_cli", _events("claude_run.jsonl")).ok),
+		"a claude stream is not a clean muse result")
+	_check(not bool(B.result("claude_cli", _events("muse_run.jsonl")).ok),
+		"a muse stream is not a clean claude result")
+	_check(not bool(B.result("codex_cli", _events("muse_run.jsonl")).ok),
+		"a muse stream is not a clean codex result")
+	_check(not bool(B.result("muse_cli", _events("codex_run.jsonl")).ok),
+		"a codex stream is not a clean muse result")

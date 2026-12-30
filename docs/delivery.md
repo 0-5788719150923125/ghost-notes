@@ -91,7 +91,7 @@ Source: [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd)
 
 ## Acts on a word
 
-The `acts` of [data/delivery/acts.json](../data/delivery/acts.json), 19 rows.
+The `acts` of [data/delivery/acts.json](../data/delivery/acts.json), 21 rows.
 
 | Act | What it does | Every word | Also |
 | --- | --- | --- | --- |
@@ -108,6 +108,8 @@ The `acts` of [data/delivery/acts.json](../data/delivery/acts.json), 19 rows.
 | `drawn` | The word's last vowel held a little longer, falling and fading to the word's end: searching, suspense, savoring. Longer by a degree or in seconds (drawn 0.4 s). |  | `drawn out`, `elongated`, `stretched`, `lengthened`, `prolonged` |
 | `lingered` | The word's last vowel held a little longer at the pitch it has, up and unfinished, then straight on into the next word with no rest: feeling for what comes next, or weighing it. Longer by a degree or in seconds (lingered 0.3 s). |  | `lingering`, `lingered on` |
 | `savored` | The word's stressed vowel held a little longer on a small hill of pitch, the rest of the word at its own pace: meant, relished. Longer by a degree or in seconds (savored 0.3 s). |  | `savoured`, `relished` |
+| `step down` | Auto-tune: the word sung down three exact notes, one to a syllable, and its sentence said on the last of them to its end. The voice stays its own. |  | `steps down`, `auto-tune`, `autotune` |
+| `talkbox` | A talkbox: a synthesizer's note shaped by the voice's own mouth, going up a fourth over the words. | yes | `talk box` |
 | `clipped` | The word's last sound cut short, no trail: curt. |  | `curt` |
 | `cut off` | The word stops at its first vowel's end, as if interrupted. |  | `broken off`, `interrupted` |
 | `spaced` | Every word hit and slowed, crisp: ab-so-lute-ly. | yes | `marcato`, `each syllable` |

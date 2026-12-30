@@ -31,7 +31,7 @@ Every light preset is a row of numbers each host reads as it can: a desk its lam
 
 Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 
-### Kinds (42)
+### Kinds (43)
 
 Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and whether a scene has at most one.
 
@@ -76,6 +76,7 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `works` Machines | `sound` |  | Machines keeping time: ticks, clacks, thuds and steam on one beat. |
 | `sea` Sea | `sound` |  | Waves on a shore some way off, against a hull, round a dock. |
 | `bells` A bell | `sound` |  | A bell in a tower somewhere off: a few strokes and their long hum, then quiet a while. |
+| `morse` Morse | `sound` |  | A message in Morse, sent over and over from somewhere off. |
 | `creature` A creature | `sound` |  | An animal heard and never seen, made of numbers rather than a kind: how big, how breathy, the calls it makes, how many and how lively. |
 | `ride` The ride | `sound` | yes | What the scene is aboard, heard - a train's rumble and its wheels knocking, a cart jolting: heard only where the scene moves. |
 | `flies` Flies | `air` |  | Dark specks that zip about in zig-zags, hover a moment and fly off - flies, gnats. |
@@ -341,6 +342,18 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | `distance` Distance | How far off they are. | `fraction` | 0 to 1 | 0.2 to 0.7, on a grid of 0.05 |
 | `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
 | `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.4 to 1, on a grid of 0.05 |
+
+### Heard: `morse` (`SOUND_FIELDS`)
+
+| Property | What it is | Type | Bounds | Rolled in |
+| --- | --- | --- | --- | --- |
+| `says` Says | The words it sends, translated as they are typed. | `text` |  | never: its default until set |
+| `speed` Speed | How fast it is sent (words a minute): 5 a beginner, 20 a good hand. | `number` | 3 to 40 | 9 to 18, on a grid of 1 |
+| `pitch` Pitch | How high it beeps (Hz). | `number` | 150 to 1500 | 420 to 760, on a grid of 10 |
+| `rest` Rest | How long it is quiet before it is sent again (seconds). | `number` | 0 to 300 | 2 to 12, on a grid of 0.5 |
+| `size` Strength | How strong the signal is. | `fraction` | 0 to 1 | never: its default until set |
+| `distance` Distance | How far off it is. | `fraction` | 0 to 1 | 0.5 to 0.95, on a grid of 0.05 |
+| `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
 
 ### Heard: `bells` (`SOUND_FIELDS`)
 

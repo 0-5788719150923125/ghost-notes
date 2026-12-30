@@ -6,11 +6,11 @@ Generated from the source of record (doc comments, registries, the scene roster)
 ## Feature registries
 
 - [Actor](actor.md) (28 steps) - a person made from video of them, their face and their voice learned on this machine, who then reads a note in their own room.
-- [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
+- [Agents](agents.md) (5 writers, 3 painters, 4 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Cartoon](cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
 - [Components](components.md) (26 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
-- [Delivery](delivery.md) (129 deliveries, 19 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
-- [Environment](surroundings.md) (42 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
+- [Delivery](delivery.md) (129 deliveries, 21 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
+- [Environment](surroundings.md) (43 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](filters.md) (13 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
@@ -28,7 +28,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Storyboards](storyboard.md) (6 settings an entry, 11 eases) - a show as data: its entries, how each is timed, the camera over it and what is on its stage - written by a person, drawn from the seed or made by agents, and edited from beside Play.
 - [Table](table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
 - [Tools](tools.md) (89 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
-- [Voices](voices.md) (21 settings a speaker, 5 ways to blend, 7 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
+- [Voices](voices.md) (21 settings a speaker, 5 ways to blend, 9 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
 - [Writing a script](script.md) (100 marks) - every mark a script may carry - the script editor's palette.
 
 ## Subsystems
@@ -175,6 +175,7 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 - [`heard_wave.gd`](../src/audio/heard_wave.gd) **HeardWave** - the heard audio's waveform (`AudioFeatures.wave`), for what draws a sound as it is (a scope)
 - [`media_feed.gd`](../src/audio/media_feed.gd) **MediaFeed** - what an address plays, opened the way a media player opens one, and kept
 - [`mixer.gd`](../src/audio/mixer.gd) **Mixer** - every heard thing a track on one mixer
+- [`morse_code.gd`](../src/audio/morse_code.gd) **MorseCode** - words as International Morse
 - [`signal_scope.gd`](../src/audio/signal_scope.gd) **SignalScope** - what an oscilloscope draws of a signal, as data (data/scopes/, `SCHEMA`)
 - [`song_bed.gd`](../src/audio/song_bed.gd) **SongBed** - a song laid under a voice
 - [`sound_bed.gd`](../src/audio/sound_bed.gd) **SoundBed** - a sound laid under a voice
@@ -590,9 +591,11 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`delivery_curves.gd`](../src/voice/delivery_curves.gd) **DeliveryCurves** - the pitch, or a quality of the voice, a delivery draws on PLACES of the words it covers
 - [`delivery_library.gd`](../src/voice/delivery_library.gd) **DeliveryLibrary** - deliveries kept to say any note's words with
 - [`delivery_shelf.gd`](../src/voice/delivery_shelf.gd) **DeliveryShelf** - the deliveries on the Dex's shelves (`DexWindow`)
+- [`doubled.gd`](../src/voice/doubled.gd) **Doubled** - a take there is only one performance of, an actor's recording or a line said in their voice, heard as two
 - [`formant_singing.gd`](../src/voice/formant_singing.gd) **FormantSinging** - a phrase sung by the formant voice (`FormantVoice`)
 - [`formant_voice.gd`](../src/voice/formant_voice.gd) **FormantVoice** - Ghost Notes' own voice as one the Voice card lists
 - [`library_voices.gd`](../src/voice/library_voices.gd) **LibraryVoices** - the voices kept for every note on the Dex's shelves (`KeptShelf`, `VoiceLibrary`)
+- [`morse_voice.gd`](../src/voice/morse_voice.gd) **MorseVoice** - a script read out in Morse
 - [`phonemes.gd`](../src/voice/phonemes.gd) **Phonemes** - the phoneme inventory and the text-to-phoneme expansion
 - [`phrasing.gd`](../src/voice/phrasing.gd) **Phrasing** - sentence-level prominence, derived from the text
 - [`placed_sound.gd`](../src/voice/placed_sound.gd) **PlacedSound** - a sound heard from where a voice would be
@@ -604,6 +607,7 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`splice.gd`](../src/voice/splice.gd) **Splice** - the cuts a reading makes in a voice's take once the model has rendered it
 - [`stretched.gd`](../src/voice/stretched.gd) **Stretched** - a word spelled with a letter held ("sooo", "Heeeey", "guuuys")
 - [`text_norm.gd`](../src/voice/text_norm.gd) **TextNorm** - turn written English into speakable words, before anything else
+- [`tuned.gd`](../src/voice/tuned.gd) **Tuned** - words sung by whoever says them
 - [`visemes.gd`](../src/voice/visemes.gd) **Visemes** - the mouth shapes a voice's sounds are seen as
 - [`voice.gd`](../src/voice/voice.gd) **Voice** - the source-filter speech synthesizer
 - [`voice_blend.gd`](../src/voice/voice_blend.gd) **VoiceBlend** - a new voice made of a multi-speaker voice's own readers, and shaped, written as one line
@@ -777,6 +781,7 @@ A note's chapters as a book: what is printed in each binding and in what order (
 The panels a voice runs in: the reading (script, cast, voice, stream, export), the Voice card and its Lab (who reads, a blend of readers, and the fishing game that breeds the formant voice).
 
 - [`act_marks.gd`](../src/reading/act_marks.gd) **ActMarks** - a note whose words carry acts
+- [`actor_sampling.gd`](../src/reading/actor_sampling.gd) **ActorSampling** - the Voice card's Add recordings, under a voice's Actor
 - [`cartoon_marks.gd`](../src/reading/cartoon_marks.gd) **CartoonMarks** - what a voiced cartoon's script marks beside its words, each timed at the word after it as the take says it - the script's spoken words matched to the take's own as head marks are ([method ...
 - [`chorus_bank.gd`](../src/reading/chorus_bank.gd) **ChorusBank** - the note's corpus copies said and kept with the episode open as its chorus, and THE EPISODE'S OWN CROWD where it was written one (its step `STEP`
 - [`crowd_card.gd`](../src/reading/crowd_card.gd) **CrowdCard** - the note's Crowd, on its Distributions card (`DistributionsCard`)
@@ -870,6 +875,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`browsed.gd`](../src/world/browsed.gd) **Browsed** - a screen browsed by a hand while a voice talks about what is on it, as a row (`SCHEMA`, data/plays/)
 - [`browser_chrome.gd`](../src/world/browser_chrome.gd) **BrowserChrome** - the furniture any device screen that shows the web wears, in logical pixels, what is read drawn under it from `TOP` down
 - [`browsing_part.gd`](../src/world/browsing_part.gd) **BrowsingPart** - a reading as somebody browsing the web on a device's screen
+- [`bubbled.gd`](../src/world/bubbled.gd) **Bubbled** - a row whose copies let go of bubbles now and then (`SCHEMA`, a row's `bubbles`)
 - [`built_top.gd`](../src/world/built_top.gd) **BuiltTop** - a top and what holds it up, built from a description
 - [`called.gd`](../src/world/called.gd) **Called** - things somebody is reached on over show time (`CalledOn` its row), each by its label
 - [`called_on.gd`](../src/world/called_on.gd) **CalledOn** - how a thing somebody is reached on is worked, as a row (`SCHEMA`, data/plays/)
@@ -1133,7 +1139,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`routines.gd`](../src/world/routines.gd) **Routines** - every small thing a place does over and over
 - [`routines_card.gd`](../src/world/routines_card.gd) **RoutinesCard** - what the open episode does over and over, one list
 - [`row_lights.gd`](../src/world/row_lights.gd) **RowLights** - the light that a row's copies throw on what is round them (`SCHEMA`, a row's `light`)
-- [`row_mirrors.gd`](../src/world/row_mirrors.gd) **RowMirrors** - a row's copies polished enough to see somebody in (`SCHEMA`, a row's `mirrors`), each with a `MirrorGlass` on its face (+z)
+- [`row_mirrors.gd`](../src/world/row_mirrors.gd) **RowMirrors** - a row's copies polished enough to see somebody in (`SCHEMA`, a row's `mirrors`), each with a `MirrorGlass` on its face (+z, or its top)
 - [`ruled_fill.gd`](../src/world/ruled_fill.gd) **RuledFill** - what is written down ruled lines (`Pad.Page`), each thing where the one before it leaves room
 - [`sat_round.gd`](../src/world/sat_round.gd) **SatRound** - people sat round something in the middle of a top, as a row of `data/rounds/` (`SCHEMA`) says
 - [`scene_look.gd`](../src/world/scene_look.gd) **SceneLook** - a set as an agent placing its things sees it (`PropTools`, `SceneTools`)

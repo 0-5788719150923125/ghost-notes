@@ -118,13 +118,14 @@ static func _rx(pattern: String) -> RegEx:
 	return r
 
 
-## [param text] with every comment taken out but the ones the voice acts on: a delivery, a hesitation, a voice over another, a
-## change of speaker - put on a line of its own, since a cue anywhere else is read past as a note and the line goes to whoever
-## spoke before it - and a silence ([constant QUIET]), made the rest it writes (`<!-- action-hold: S -->`).
+## [param text] with every comment taken out but the ones the voice acts on: a delivery, a hesitation, a voice over another, what
+## a turn is heard through, a change of speaker - put on a line of its own, since a cue anywhere else is read past as a note and
+## the line goes to whoever spoke before it - and a silence ([constant QUIET]), made the rest it writes (`<!-- action-hold: S
+## -->`).
 static func voice_marks(text: String) -> String:
 	var quiet := _rx(QUIET)
 	var cue := _rx(SPEAKER)
-	var kept: Array[RegEx] = [_rx(DELIVERY), _rx(DELIVERY_END), _rx(HESITATION), _rx(OVER), _rx(TOGETHER)]
+	var kept: Array[RegEx] = [_rx(DELIVERY), _rx(DELIVERY_END), _rx(HESITATION), _rx(OVER), _rx(TOGETHER), _rx(HEARD)]
 	var out := ""
 	var at := 0
 	for m in _rx(COMMENT).search_all(text):

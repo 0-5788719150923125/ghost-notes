@@ -66,6 +66,9 @@ func _init() -> void:
 	_ok(is_equal_approx(SkyLook.of(dimmed).at(1.0).light, 0.5), "...dimmed by the card to its end")
 	var same := SkyLook.of(named)
 	_ok(same.at(0.9) == same, "the control: one that becomes no other is the same all through")
+	var cut := SkyLook.of(SkyField.sanitize({"horizon": "#000000", "later": {"over": [0.5, 0.5], "horizon": "#ffffff"}}))
+	_ok(cut.at(0.49999).horizon == Color.BLACK and cut.at(0.50001).horizon == Color.WHITE,
+		"one that begins and ends at a cut is there with its first picture")
 	_ok(SkyField.problems({"later": {"horizon": "#ff0000"}}).is_empty() and not SkyField.problems({"later": {"cloud_size": 2}})
 		.is_empty() and not SkyField.problems({"later": {"over": [0.9, 0.1]}}).is_empty(), "...and what cannot change is said")
 	var key := DirectionalLight3D.new()

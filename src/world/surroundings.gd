@@ -141,6 +141,8 @@ const KINDS := {
 	"bells": {"label": "A bell",
 		"blurb": "A bell in a tower somewhere off: a few strokes and their long hum, then quiet a while.",
 		"group": "sound", "one": false, "part": "bells", "spec": {"size": 0.8, "distance": 0.7}},
+	"morse": {"label": "Morse", "blurb": "A message in Morse, sent over and over from somewhere off.", "group": "sound",
+		"one": false, "part": "morse", "spec": {"size": 0.5, "distance": 0.8}},
 	"creature": {"label": "A creature", "blurb": "An animal heard and never seen, made of numbers rather than a kind: how big, how breathy, the calls it makes, how many and how lively.",
 		"group": "sound", "one": false, "part": "creatures", "spec": {"calls": ["chirp"], "awake": [0.5, 0.5]}},
 	"ride": {"label": "The ride", "blurb": "What the scene is aboard, heard - a train's rumble and its wheels knocking, a cart jolting: heard only where the scene moves.",
@@ -833,6 +835,21 @@ const SOUND_FIELDS := {
 		"distance": {"label": "Distance", "blurb": "How far off they are.", "type": "fraction", "roll": [0.2, 0.7, 0.05]},
 		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 0.0},
 		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 0.8, "roll": [0.4, 1.0, 0.05]}},
+	"morse": {"says": {"label": "Says", "blurb": "The words it sends, translated as they are typed.", "type": "text",
+		"line": true,
+			"default": "CQ CQ"},
+		"speed": {"label": "Speed", "blurb": "How fast it is sent (words a minute): 5 a beginner, 20 a good hand.",
+			"type": "number",
+			"min": 3.0, "max": 40.0, "step": 1.0, "suffix": " wpm", "default": 12.0, "roll": [9.0, 18.0, 1.0]},
+		"pitch": {"label": "Pitch", "blurb": "How high it beeps (Hz).", "type": "number", "min": 150.0, "max": 1500.0,
+			"step": 10.0,
+			"suffix": " Hz", "default": 560.0, "roll": [420.0, 760.0, 10.0]},
+		"rest": {"label": "Rest", "blurb": "How long it is quiet before it is sent again (seconds).", "type": "number",
+			"min": 0.0,
+			"max": 300.0, "step": 0.5, "suffix": " s", "default": 5.0, "roll": [2.0, 12.0, 0.5]},
+		"size": {"label": "Strength", "blurb": "How strong the signal is.", "type": "fraction", "default": 0.5},
+		"distance": {"label": "Distance", "blurb": "How far off it is.", "type": "fraction", "roll": [0.5, 0.95, 0.05]},
+		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 300.0}},
 	"bells": {"size": {"label": "Size",
 		"blurb": "From a handbell to the great bell of a cathedral: lower, and longer dying away.",
 		"type": "fraction", "roll": [0.4, 0.95, 0.05]},
@@ -1777,6 +1794,10 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 		"works":
 			parts.append(how.call(float(v.get("size", 0.5)), ["a few of them", "a row of them", "a hall of them"]))
 			parts.append(off.call(float(v.get("distance", 0.5))))
+		"morse":
+			parts.append("\"%s\"" % String(v.get("says", "")))
+			parts.append("%d words a minute" % roundi(float(v.get("speed", 12.0))))
+			parts.append(off.call(float(v.get("distance", 0.5))))
 		"sea":
 			parts.append(String(v.get("sort", "")))
 			parts.append(how.call(float(v.get("size", 0.5)), ["calm", "moderate", "rough"]))
@@ -1786,7 +1807,7 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 			parts.append(how.call(float(v.get("amount", 0.25)), ["a lone one", "a few", "many", "a field of them"]))
 	# where a placed sound leans, and whether it spreads wide
 	if typeof(v.get("from")) in [TYPE_INT, TYPE_FLOAT] \
-		and kind in ["fire", "stream", "sea", "static", "hum", "drips", "creaks", "works", "throng"]:
+		and kind in ["fire", "stream", "sea", "static", "hum", "drips", "creaks", "works", "throng", "morse"]:
 		var side := sin(deg_to_rad(float(v["from"])))
 		if absf(side) >= 0.3:
 			parts.append("on the left" if side < 0.0 else "on the right")
@@ -2167,6 +2188,7 @@ static func _band(light: PackedFloat32Array, mid: float, rad: float, bright: flo
 static func _sound_shape(img: Image, kind: String, v: Dictionary, r: RandomNumberGenerator) -> void:
 	var colors := {"rain": "#8fa8c8", "wind": "#c8d0d8", "fire": "#ff9a4a", "insects": "#a8d878", "stream": "#78c8c0",
 		"static": "#d0d0e0", "hum": "#8890a0", "drone": "#6a5a9a", "drips": "#8ac0e0", "creaks": "#b09068", "works": "#c0a878",
+			"morse": "#e8d070",
 			"throng": "#b8c8d0",
 		"sea": "#6898d8",
 		"creature": "#d8b888", "ride": "#a89888"}

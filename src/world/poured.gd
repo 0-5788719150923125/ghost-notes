@@ -161,8 +161,8 @@ static func piece(row: Dictionary) -> float:
 	return maxf(out, 1e-6)
 
 
-## Whether member [param m] of [param row] throws a shadow: a large one, which stands up out of the rest. What is small lies in the
-## lee of its own kind, and there is far too much of it.
+## Whether member [param m] of [param row] throws a shadow: a large one, which stands up out of the rest. What is small lies in
+## the lee of its own kind, and there is far too much of it.
 static func casts(row: Dictionary, m: Dictionary) -> bool:
 	return (float(m["long"][0]) + float(m["long"][1])) * 0.5 > LARGE * piece(row)
 

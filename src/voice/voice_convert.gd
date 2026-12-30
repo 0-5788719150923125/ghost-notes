@@ -11,8 +11,8 @@ extends Node
 ##
 ## The environment is its own (`voice_convert_venv`), installed the first time a take asks; the host starts with the first take
 ## and goes after [constant IDLE] seconds with none, as its model is large. It runs on the processor, and on the graphics card
-## while [method VoiceHost.gpu] says the voices do. A take that cannot be converted is answered as its reader said it, `unconverted`
-## saying why, and is never kept ([method TakeCache.put]).
+## while [method VoiceHost.gpu] says the voices do. A take that cannot be converted is answered as its reader said it,
+## `unconverted` saying why, and is never kept ([method TakeCache.put]).
 ##
 ## Test: tests/voice/voice_convert_unit.gd; heard by tests/reading/actor_voice_probe.gd.
 
@@ -23,7 +23,7 @@ signal progress(message: String)
 const ENV := "voice_convert_venv"
 const HOST := "res://hosts/voice/convert.py"
 ## How a take is converted, as a take's key counts it: a change to the model, the reference's picking or the host raises it.
-const MADE := 1
+const MADE := 2
 ## How long the host stands with nothing to convert before it is let go (seconds).
 const IDLE := 240.0
 
@@ -146,7 +146,8 @@ func _bring_up() -> void:
 		if not Provision.running(ENV):
 			why = Provision.failed(ENV)
 			if not why.is_empty() or not Provision.can_install():
-				_give_up("the voice conversion environment is not installed: " + (why if not why.is_empty() else Provision.hint(ENV)))
+				_give_up("the voice conversion environment is not installed: "
+					+ (why if not why.is_empty() else Provision.hint(ENV)))
 				return
 		_say("Preparing the actor's voice - " + Provision.describe(ENV))
 		return

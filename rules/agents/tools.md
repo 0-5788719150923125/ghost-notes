@@ -74,7 +74,9 @@ change that would make it longer is refused, so keep it within that.{{/most}}
 
 The actors - people whose own recordings can say a voice's lines: {{actors}}. A voice cued by an actor's name
 (`<!-- speaker: {{actor}} -->`) is said in that actor's recording: each of its lines is found among
-the lines they said, so write every one of them as one of their lines, word for word, read with actor_lines.
+the lines they said, so write every one of them as one of their lines, word for word, read with actor_lines -
+or as a few words of one, two at the least, in a row and just as they said them: they are cut out of it, and
+come out best where the actor paused either side. End each with a full stop, so that it is said on its own.
 A line they never said is silent, unless the author has set that voice's Other lines (the Voice card) to be said: then it is
 made for them, so keep to their own lines all the same and make one only where the story has a gap. When the author names one of them, they mean the actor.
 {{/has_actors}}

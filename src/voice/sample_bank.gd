@@ -3,9 +3,10 @@ class_name SampleBank
 
 ## SampleBank - an actor's samples: what one person says in recordings, cut into lines, kept in the library for every note (its
 ## shelf [constant SHELF], an actor a file `{name, sources: {address: {title, lines: [{t0, t1, text}]}}}`, shown on the Dex by
-## [SampledActors]). A bank grows from any number of streams: each a Sound card's stream that names the actor ([member
-## SoundCard] `actor`), its words heard by Whisper ([method MediaFeed.hear]) and cut where a sentence ends, the voice rests or
-## a line grows long ([method cut]) - the lines in the stream's own seconds, its sound the stream's as it is kept
+## [SampledActors]). A bank grows from any number of streams, each named on the Voice card beside its Actor ([ActorSampling]) or
+## by a Sound card's stream ([member SoundCard] `actor`) and brought along by [method sampled]: its words from the site's
+## captions, each heard by Whisper where those are timed in lines ([method MediaFeed.hear]), and cut where a sentence ends, the
+## voice rests or a line grows long ([method cut]) - the lines in the stream's own seconds, its sound the stream's as it is kept
 ## ([method MediaFeed.kept]). A line is heard from a piece of that sound cut once beside the bank ([method line_sound]).
 ##
 ## Test: tests/voice/sample_bank_unit.gd.
@@ -91,6 +92,39 @@ static func take(actor: String, address: String) -> String:
 	return shelf.write(actor, {"name": actor, "sources": sources})
 
 
+## The stream at [param address] brought along into [param actor]'s bank, a step at each asking: fetched, its words heard, cut
+## into lines - at once from its captions, and again when each word has been heard. `{said, done}`: where it is, in a line, and
+## whether nothing more is coming (it may have failed). [param again] cuts it anew and tries again what failed.
+static func sampled(actor: String, address: String, again := false) -> Dictionary:
+	if MediaFeed.kept(address).is_empty():
+		var at := MediaFeed.look(address)
+		var step := String(at["step"])
+		if step.is_empty() or (step == "failed" and again):
+			var why := MediaFeed.fetch(address)
+			return {"said": "Fetching it…" if why.is_empty() else "Not fetched: %s." % why.trim_suffix("."),
+				"done": not why.is_empty()}
+		if step == "failed":
+			return {"said": "Not fetched: %s." % String(at["said"]).trim_suffix("."), "done": true}
+		return {"said": String(at["said"]), "done": false}
+	var hearing := MediaFeed.hear(address, true, again)
+	var words := MediaFeed.words_of(address)
+	if words.is_empty():
+		return {"said": "Its words: %s." % hearing.trim_suffix("."), "done": hearing.begins_with("failed")}
+	var made := FileAccess.get_modified_time(words)
+	if again or not holds(actor, address) or int(_cut_from.get([actor, address], made)) != made:
+		var why := take(actor, address)
+		if not why.is_empty():
+			return {"said": why, "done": true}
+	_cut_from[[actor, address]] = made
+	var e := shelf.find(actor, false)
+	var lines := ((e.get("sources", {}) as Dictionary).get(address, {}) as Dictionary).get("lines", []) as Array
+	return {"said": "%d lines sampled into %s's bank (%s in all)%s." % [lines.size(), actor, said(e),
+		"" if hearing.is_empty() else "; each word's time: " + hearing.trim_suffix(".")],
+		"done": hearing.is_empty() or hearing.begins_with("failed")}
+
+static var _cut_from := {}           # [actor, address] -> when the words its lines were cut from were written
+
+
 ## Whether [param actor]'s bank holds the stream at [param address].
 static func holds(actor: String, address: String) -> bool:
 	var e := shelf.find(actor.strip_edges(), false)
@@ -166,7 +200,7 @@ static func cut_of(line: Dictionary) -> Vector2:
 
 
 ## A playable file of [param line] (one of [method lines_of]), its piece of its stream's kept sound cut once beside the shelf
-## ([method cut_of]): "" where the stream's sound is not kept here or nothing may be written.
+## ([method cut_of]), or in a process that may write nothing there, a file of its own: "" where the stream's sound is not kept.
 static func line_sound(line: Dictionary) -> String:
 	var from := MediaFeed.kept(String(line.get("source", "")))
 	if from.is_empty():
@@ -180,11 +214,85 @@ static func line_sound(line: Dictionary) -> String:
 		return to
 	# (a piece is made from the recording, so the show's process, which keeps what it makes, cuts one as the author's does)
 	if not Library.writable() and not Files.made_writable():
-		return ""
+		to = OS.get_temp_dir().path_join("ghost-line-" + to.get_file())
+		if FileAccess.file_exists(to):
+			return to
 	var piece := wav_piece(from, t0, t1)
 	if piece.is_empty():
 		return ""
 	return to if Files.write_bytes(to, piece).is_empty() else ""
+
+
+## How many of a recording's lines its level is heard from, how much of each (seconds), and how sparsely (a sample in this many).
+const LEVEL_LINES := 24
+const LEVEL_OF := 1.2
+const LEVEL_EVERY := 6
+## A stretch of a line this far under its loudest (dB) is a rest, and no part of how loud it is said.
+const LEVEL_REST := 25.0
+
+
+## How loud a recording is usually spoken in (dBFS), by the [param lines] of one stream's: the middle one of a spread of them, so
+## its own loud and quiet lines stay so when it is brought to another level. 0 where its sound is not kept. Heard once; for a
+## worker.
+static func level_of(lines: Array) -> float:
+	var from := MediaFeed.kept(String((lines[0] as Dictionary).get("source", ""))) if not lines.is_empty() else ""
+	if from.is_empty():
+		return 0.0
+	var known := "%s %d %d" % [from, FileAccess.get_modified_time(from), lines.size()]
+	_levels_lock.lock()
+	var has: Variant = _levels.get(known)
+	_levels_lock.unlock()
+	if has != null:
+		return float(has)
+	var heard := PackedFloat32Array()
+	for i in range(0, lines.size(), maxi(1, lines.size() / LEVEL_LINES)):
+		var l: Dictionary = lines[i]
+		var piece := wav_piece(from, float(l["t0"]), minf(float(l["t1"]), float(l["t0"]) + LEVEL_OF))
+		var level := _loudness(piece)
+		if level > -90.0:
+			heard.append(level)
+	heard.sort()
+	var out := heard[heard.size() / 2] if not heard.is_empty() else 0.0
+	_levels_lock.lock()
+	_levels[known] = out
+	_levels_lock.unlock()
+	return out
+
+static var _levels_lock := Mutex.new()
+static var _levels := {}             # a recording's file, when it was written and how many lines -> its level
+
+
+# How loud 16-bit WAV [param piece] is where it is spoken in (dBFS).
+static func _loudness(piece: PackedByteArray) -> float:
+	if piece.size() < 64:
+		return -120.0
+	var channels := maxi(piece.decode_u16(22), 1)
+	var at := 20 + piece.decode_u32(16) + 8
+	var frame := maxi(piece.decode_u32(24) / 50, 1)
+	var means := PackedFloat32Array()
+	for f in (piece.size() - at) / (2 * channels * frame):
+		var sum := 0.0
+		var n := 0
+		for i in range(0, frame, LEVEL_EVERY):
+			var v := 0.0
+			for c in channels:
+				v += piece.decode_s16(at + ((f * frame + i) * channels + c) * 2)
+			v /= 32768.0 * channels
+			sum += v * v
+			n += 1
+		means.append(sum / n)
+	if means.is_empty():
+		return -120.0
+	var most := means.duplicate()
+	most.sort()
+	var least := most[most.size() - 1] * db_to_linear(-LEVEL_REST) * db_to_linear(-LEVEL_REST)
+	var all := 0.0
+	var spoken := 0
+	for m in means:
+		if m >= least:
+			all += m
+			spoken += 1
+	return linear_to_db(sqrt(all / maxi(spoken, 1)) + 1e-6)
 
 
 ## The sound of the WAV at [param path] from [param t0] to [param t1] seconds, as a WAV of its own; empty where it is no PCM WAV.

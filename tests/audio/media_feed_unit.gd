@@ -103,5 +103,12 @@ func _captioned() -> void:
 			"a word ends where the next begins")
 		_ok(is_equal_approx(float(w[1]["t1"]), 3.0) and String(w[1]["text"]) == "there", "the last ends with its event")
 		_ok(is_equal_approx(float(w[2]["t0"]), 5.0), "another event's word at its start")
+	var file := "user://media_feed_unit_words.json"
+	Files.write_json(file, {"words": w})
+	_ok(not MediaFeed.timed_in_lines(file), "a word a time is timed a word at a time")
+	Files.write_json("user://media_feed_unit_lines.json", {"words": [{"text": "A whole line of it", "t0": 0.0, "t1": 2.0}]})
+	_ok(MediaFeed.timed_in_lines("user://media_feed_unit_lines.json"), "CONTROL: a line a time is not")
+	DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute("user://media_feed_unit_lines.json")
 	_ok(MediaFeed.caption_words_of("not captions").is_empty(), "control: words that are no captions give none")
 	_ok(" ".join(MediaFeed.page_args("https://youtu.be/x", "/s/k")).contains("--write-auto-subs"), "captions asked beside it")

@@ -67,7 +67,8 @@ func _noses() -> void:
 		var p := led.place(t)
 		off = maxf(off, Vector2(p.x, p.z).length())
 		low = minf(low, p.y)
-		turned += absf(wrapf(atan2(led.faces[i + 61].x, led.faces[i + 61].z) - atan2(led.faces[i + 60].x, led.faces[i + 60].z), -PI, PI))
+		turned += absf(wrapf(atan2(led.faces[i + 61].x, led.faces[i + 61].z) - atan2(led.faces[i + 60].x, led.faces[i + 60].z),
+			-PI, PI))
 		still += int(led.place(t + 0.1).distance_to(p) * 10.0 < 0.005)
 		jolts = maxf(jolts, (led.place(t + 0.0333) - p * 2.0 + led.place(t - 0.0333)).length())
 	_ok(off < 0.05 * 1.6 and off > 0.05 * 0.3, "one that noses goes about its ground and no farther: %.4f m" % off)
@@ -77,7 +78,8 @@ func _noses() -> void:
 	_ok(jolts < 0.0006, "...and never by a jump: %.5f m" % jolts)
 	_ok(_made(way).place(12.0).is_equal_approx(led.place(12.0)), "the same number is the same evening")
 	var e: Dictionary = Passes.of({"ways": [way]}, [])["list"][0]
-	_ok(not LedWay.of(e["led"], e["line"], LASTS, 60.0, 0.0, 6).place(12.0).is_equal_approx(led.place(12.0)), "CONTROL: another is another")
+	_ok(not LedWay.of(e["led"], e["line"], LASTS, 60.0, 0.0, 6).place(12.0).is_equal_approx(led.place(12.0)),
+		"CONTROL: another is another")
 
 
 # The water carries it as well, by the show's clock and not its turn's (control: still water does not).

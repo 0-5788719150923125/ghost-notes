@@ -311,7 +311,7 @@ static func language(card: Variant = {}) -> String:
 				else Measure.number(Measure.rounded(PropMakes.life_of(k), 3))}), "course_fields": each.call(Courses.ROW),
 		"road_fields": each.call(RoadStrips.SCHEMA),
 			"footing_fields": each.call((Distribution.ROW["fields"] as Dictionary)["footing"]),
-		"light_fields": each.call(RowLights.SCHEMA), "mirror_fields": each.call(RowMirrors.SCHEMA),
+		"light_fields": each.call(RowLights.SCHEMA), "mirror_fields": each.call(RowMirrors.SCHEMA), "bubble_fields": each.call(Bubbled.SCHEMA),
 			"ebb_fields": each.call(Ebb.SCHEMA), "flicker_fields": each.call(CityLights.FAILING),
 			"inside_fields": each.call(Insides.SCHEMA), "led_fields": each.call(LedWay.SCHEMA),
 			"cast_fields": each.call(LedWay.CAST), "poured_fields": each.call(Poured.SCHEMA), "dark_fields": each.call(ShowState.DARK), "wander_fields": drifts,
@@ -1004,6 +1004,9 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 			var mirrors := RowMirrors.of(p.key, row.get("mirrors"), p.copies[vk], boxes[vk]) if not p.moving else null
 			if mirrors != null:
 				root.add_child(mirrors)
+			var bubbles := Bubbled.of(p.key, row.get("bubbles"), p.copies[vk], boxes[vk]) if not p.moving else null
+			if bubbles != null:
+				root.add_child(bubbles)
 			node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]
 			# what its lights are told by: the member it plays, its make's name, its brightest copy, how many ([CityLights])
 			var copies: InstancedProps.Copies = p.copies[vk]
@@ -1131,6 +1134,7 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 	var state := ShowState.of(sky, seed, float((land.spec["water"] as Dictionary)["level"]) * 0.01 if land != null
 		and land.spec.has("water") else 0.0)
 	state.deepen(DataPath.at(file, ["seen", "dark"]))
+	state.ebb = Ebb.of(file)
 	var climes := Climes.stood(world, ribbon)
 	out["climes"] = climes
 	if ribbon == null:
@@ -1911,6 +1915,8 @@ func environment_inputs(doc: Dictionary = {}) -> Dictionary:
 		stage["air_fog"] = _air_fog()
 	if _state != null:
 		stage["state"] = _state.texture
+	if stood.get("ebb") is Ebb:
+		stage["ebb"] = stood["ebb"]
 	if not SkyField.changes_in(DataPath.record(stood.get("sky")).get("later")).is_empty():
 		stage["lit_by"] = _layers_lit
 	if stood.get("land") is Dictionary:

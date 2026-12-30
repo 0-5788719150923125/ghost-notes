@@ -2,7 +2,8 @@ extends "res://tests/unit_ok_case.gd"
 
 ## row_mirrors_unit - the polished faces somebody is seen in ([RowMirrors], [MirrorGlass]):
 ##
-## - a row that says `mirrors` has one on each copy's front, as wide as it says, three at the most (control: one that does not, none);
+## - a row that says `mirrors` has one on each copy's front, as wide as it says, three at the most (control: one that does not,
+##   none);
 ## - an eye before a face is seen from as far behind it, looking back out, its picture the right way up;
 ## - a face behind the eye, or far off, shows nothing (control: one before it does).
 ##
@@ -21,17 +22,24 @@ func _init() -> void:
 	var face: Transform3D = faces[1]
 	_ok(face.origin.is_equal_approx(Vector3(1.0, 0.1, 0.01)), "on its front: %s" % face.origin)
 	_ok(is_equal_approx(face.basis.x.length(), 0.08), "as wide as it says: %.3f" % face.basis.x.length())
+	var lies := (RowMirrors.of("a", {"across": 1.0, "up": true}, copies, AABB(Vector3(-0.1, 0, -0.1), Vector3(0.2, 0.02, 0.2)))
+		.get_meta("faces") as Array)[0] as Transform3D
+	_ok(lies.basis.z.normalized().is_equal_approx(Vector3.UP) and is_equal_approx(lies.origin.y, 0.02),
+		"one lying on its back has it on its top, looking up: %s" % lies)
 	var root := Node3D.new()
 	root.add_child(at)
-	_ok(RowMirrors.opened(root).size() == 3 and RowMirrors.opened(root).size() == 3 and at.get_child_count() == 3, "opened again, there are no more of them")
+	_ok(RowMirrors.opened(root).size() == 3 and RowMirrors.opened(root).size() == 3 and at.get_child_count() == 3,
+		"opened again, there are no more of them")
 	root.free()
 	var cam := Transform3D(Basis(), Vector3(0.3, 0.2, 0.5)).looking_at(Vector3(0.0, 0.1, 0.0))
 	var wall := Transform3D()
 	var back := MirrorGlass.reflected(cam.origin, wall)
 	_ok(back.origin.is_equal_approx(Vector3(0.3, 0.2, -0.5)), "the eye behind it is as far behind it: %s" % back.origin)
 	_ok(is_equal_approx(back.basis.determinant(), 1.0), "...and an eye, no eye turned inside out")
-	_ok((-back.basis.z).is_equal_approx(Vector3(0, 0, 1)) and back.basis.y.y > 0.0, "...looking straight out of it, the right way up")
-	_ok(MirrorGlass.aside(back, wall).is_equal_approx(Vector2(0.3, -0.2)), "...its window where the face is: %s" % MirrorGlass.aside(back, wall))
+	_ok((-back.basis.z).is_equal_approx(Vector3(0, 0, 1)) and back.basis.y.y > 0.0,
+		"...looking straight out of it, the right way up")
+	_ok(MirrorGlass.aside(back, wall).is_equal_approx(Vector2(0.3, -0.2)), "...its window where the face is: %s"
+		% MirrorGlass.aside(back, wall))
 	_ok(MirrorGlass.before(cam, wall) > 0.0, "it shows what is before it")
 	_ok(MirrorGlass.before(cam, Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)) == 0.0, "CONTROL: nothing from behind it")
 	_ok(MirrorGlass.before(cam.translated(Vector3(0, 0, 90)), wall) == 0.0, "...nor from far off")

@@ -2,11 +2,11 @@ extends "res://tests/unit_ok_case.gd"
 
 ## voice_convert_unit - a take given an actor's voice ([VoiceConvert]), up to the host that converts it. It holds:
 ##
-## - what a request carries names the actor's bank by a digest: the same bank the same, a line more another; control: an actor with
-##   no bank, or none in it, asks for nothing;
+## - what a request carries names the actor's bank by a digest: the same bank the same, a line more another; control: an actor
+##   with no bank, or none in it, asks for nothing;
 ## - who is heard is a file named for that digest, so a bank grown is heard again;
-## - a take left in its reader's voice says why and keeps the rest of its reply, and is never kept under its key; control: the same
-##   take converted is.
+## - a take left in its reader's voice says why and keeps the rest of its reply, and is never kept under its key; control: the
+##   same take converted is.
 ##
 ##   a unit of tests/voice/voice_units_check.gd (`-- --only=voice_convert_unit`)
 

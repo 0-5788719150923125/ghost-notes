@@ -1,0 +1,66 @@
+// Bubbles let go of now and then by things that stand ([Bubbled]): each copy a bubble of one string, at the place it leaves from.
+// Its string's own number (custom x) says when that one lets go, by the show's clock; its place in the string (y) how long after the
+// first it does. It rises, wobbling out from under the others, and is gone at its height. One smaller than a pixel is a pixel, as
+// much fainter.
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+
+uniform sampler2D show_state : filter_nearest, repeat_disable;
+#include "res://shaders/whole_hash.gdshaderinc"
+
+uniform float size = 0.04;
+uniform float rise = 9.0;
+uniform float speed = 0.4;
+uniform float every = 14.0;
+uniform float leaves = 2.2;
+uniform vec3 lit : source_color = vec3(0.7);
+
+varying vec2 q;
+varying float a;
+
+float part(uint h, uint k) {
+	return float((h >> k) & 1023u) / 1023.0;
+}
+
+void vertex() {
+	float own = INSTANCE_CUSTOM.x;
+	float k = INSTANCE_CUSTOM.y;
+	float round_long = every * mix(0.8, 1.2, fract(own * 7.31));
+	float t = texelFetch(show_state, ivec2(0, 0), 0).x / round_long + own * 31.7;
+	uint h = lhash(lhash(uint(own * 65535.0)) ^ uint(floor(t)));
+	uint m = lhash(h ^ uint(k * 4096.0));
+	float big = part(m, 0u);
+	// (a string is a few or many, and each leaves a little after the one before it)
+	float there = step(k, mix(0.3, 1.0, part(h, 0u)));
+	float since = fract(t) * round_long - part(h, 10u) * round_long * 0.05 - leaves * k * mix(0.5, 1.0, part(h, 20u));
+	float pace = speed * mix(0.75, 1.25, sqrt(big));
+	float up = since * pace;
+	float gone = up / rise;
+	float wide = size * mix(0.35, 1.0, big) * mix(0.8, 1.25, clamp(gone, 0.0, 1.0)) * smoothstep(0.0, 0.12, since);
+	float turn = part(m, 10u) * 6.2832;
+	float out_by = size * 1.2 + 0.05 * sqrt(max(up, 0.0) * rise);
+	vec3 w = MODEL_MATRIX[3].xyz + vec3(0.0, up, 0.0);
+	w.xz += vec2(cos(turn), sin(turn)) * out_by * part(m, 20u) + vec2(sin(since * 2.3 + turn), cos(since * 1.9 + turn)) * size * 0.8;
+	float far = length(w - CAMERA_POSITION_WORLD);
+	float px = far * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float r = wide * 0.5;
+	float seen = max(r, px * 0.8);
+	a = there * step(0.0, since) * step(gone, 1.0) * (1.0 - smoothstep(0.9, 1.0, gone)) * clamp(r / seen * 1.8, 0.0, 1.0);
+	// (one at the lens is no blot over the picture)
+	a *= smoothstep(size * 4.0, size * 12.0, far);
+	q = UV * 2.0 - 1.0;
+	w += (INV_VIEW_MATRIX[0].xyz * q.x + INV_VIEW_MATRIX[1].xyz * q.y) * seen * step(0.004, a);
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
+}
+
+void fragment() {
+	float l = length(q);
+	float o = smoothstep(0.5, 0.85, l) * (1.0 - smoothstep(0.85, 1.0, l)) + 0.12 * (1.0 - smoothstep(0.8, 0.9, l))
+		+ 0.7 * (1.0 - smoothstep(0.0, 0.25, length(q - vec2(-0.3, 0.35))));
+	o *= a;
+	if (o < 0.004) {
+		discard;
+	}
+	ALBEDO = lit;
+	ALPHA = o;
+}

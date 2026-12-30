@@ -65,6 +65,9 @@ const NUMBERS := {
 ## would jump).
 const LATER := ["sun_height", "sun_turn", "light", "fill_light", "glow_reach", "haze", "sight", "clouds", "cloud_soft",
 	"cloud_shadow", "stars", "aurora", "banks", "bloom"]
+## The least share of a show a change takes: none to the eye, so one that begins and ends where a shot does is there with its
+## first picture.
+const AT_ONCE := 1e-6
 
 
 ## A sky as written ([param raw]) made sure of: every color a color, every number in its range.
@@ -89,11 +92,11 @@ static func sanitize(raw: Variant) -> Dictionary:
 		if later.is_empty():
 			continue
 		var over := Layouts._v2(l, "over", Vector2(0.0, 1.0)).clamp(Vector2.ZERO, Vector2.ONE)
-		later["over"] = [over.x, maxf(over.y, over.x + 0.01)]
+		later["over"] = [over.x, maxf(over.y, over.x + AT_ONCE)]
 		if (l as Dictionary).has("back"):
 			var back := Layouts._v2(l, "back", Vector2(1.0, 1.0)).clamp(Vector2.ZERO, Vector2.ONE)
 			back.x = maxf(back.x, float(later["over"][1]))
-			later["back"] = [back.x, maxf(back.y, back.x + 0.01)]
+			later["back"] = [back.x, maxf(back.y, back.x + AT_ONCE)]
 		changes.append(later)
 	if not changes.is_empty():
 		out["later"] = changes
@@ -142,7 +145,7 @@ static func problems(sky: Variant) -> PackedStringArray:
 				for k: String in ["over", "back"]:
 					var span: Variant = c.get(k, [0.0, 1.0])
 					c.erase(k)
-					if not (span is Array and (span as Array).size() == 2 and float(span[0]) < float(span[1])):
+					if not (span is Array and (span as Array).size() == 2 and float(span[0]) <= float(span[1])):
 						out.append("seen.sky.later.%s: [from, to], shares of the show, 0 to 1" % k)
 				_wrong(c, LATER, "seen.sky.later", out)
 		elif later != null:

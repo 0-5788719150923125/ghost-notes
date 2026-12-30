@@ -68,7 +68,8 @@ const CAST := {"type": "record", "fields": {
 	"by": SCHEMA["fields"]["by"],
 	"path": {"type": "list", "length": true, "of": POINT, "required": true,
 		"blurb": "Where it goes over the turn, [[x, y, z], ...] (m), by the same heights as the way's: through the frame, or across the back of it."},
-	"floats": SCHEMA["fields"]["floats"], "noses": SCHEMA["fields"]["noses"], "lingers": SCHEMA["fields"]["lingers"], "kicks": SCHEMA["fields"]["kicks"],
+	"floats": SCHEMA["fields"]["floats"], "noses": SCHEMA["fields"]["noses"], "lingers": SCHEMA["fields"]["lingers"],
+		"kicks": SCHEMA["fields"]["kicks"],
 	"wander": SCHEMA["fields"]["wander"], "shines": SCHEMA["fields"]["shines"]}}
 
 ## How often its places are kept (s), and how long before and after its turn it is followed: its body comes after its head, and
@@ -783,7 +784,8 @@ static func read(led: Dictionary, place: Callable) -> Dictionary:
 	var out := {"by": String(led["by"]), "follows": float(led["follows"]), "turns_with": bool(led["turns_with"]),
 		"turned": led["turned"],
 		"lingers": led["lingers"],
-		"floats": bool(led["floats"]), "noses": float(led.get("noses", 0.0)) * 0.01, "shadows": bool(led.get("shadows", false)), "kicks": float(led["kicks"]),
+		"floats": bool(led["floats"]), "noses": float(led.get("noses", 0.0)) * 0.01, "shadows": bool(led.get("shadows", false)),
+			"kicks": float(led["kicks"]),
 			"wander": float(led["wander"]) * 0.01}
 	var camera := PackedVector3Array()
 	for p: Array in led["camera"]:

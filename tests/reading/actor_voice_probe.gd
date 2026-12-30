@@ -4,11 +4,12 @@ extends Node
 ## line outside the actor's bank is: through the real [VoiceHost], with the request a reading makes.
 ##
 ##   tests/run_boot_probe.sh tests/reading/actor_voice_probe.gd 900 --text "What is said." --actor Carol --out <dir>
-##       [--reader bf_emma] [--name take] [--plain]
+##       [--reader bf_emma] [--name take] [--plain] [--set '{"tone": 4, "pace": 0.9}']
 ##
-## In --out: `<name>_reader.wav`, `<name>_actor.wav` and `<name>.json` (each word's times, which are the same for both). --text may
-## be a file, each of its lines a take of its own (`<name>_1`, `<name>_2`...). --plain says the reader's alone. The reference the
-## actor is heard by is made where it is missing and its path printed. The author's take cache is never read or written.
+## In --out: `<name>_reader.wav`, `<name>_actor.wav` and `<name>.json` (each word's times, which are the same for both). --text
+## may be a file, each of its lines a take of its own (`<name>_1`, `<name>_2`...). --plain says the reader's alone; --set lays its
+## fields over the voice's settings. The reference the actor is heard by is made where it is missing and its path printed. The
+## author's take cache is never read or written.
 
 var host: VoiceHost
 
@@ -19,7 +20,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	var told := {"--text": "", "--actor": "", "--out": "", "--reader": "bf_emma", "--name": "take"}
+	var told := {"--text": "", "--actor": "", "--out": "", "--reader": "bf_emma", "--name": "take", "--set": "{}"}
 	for i in args.size() - 1:
 		if told.has(args[i]):
 			told[args[i]] = args[i + 1]
@@ -37,6 +38,7 @@ func _run() -> void:
 	while not host.is_up():
 		await get_tree().process_frame
 	var s: Dictionary = ReadingPanel.SLOT_DEFAULTS.duplicate(true)
+	s.merge(JSON.parse_string(String(told["--set"])), true)
 	var reader := await _reader(String(told["--reader"]))
 	if reader < 0:
 		printerr("actor_voice_probe: no Kokoro reader named %s" % told["--reader"])
@@ -69,7 +71,8 @@ func _run() -> void:
 			var said := await _asked(a, stem + "_actor.wav")
 			failed += 1 if said.is_empty() or said.has("unconverted") else 0
 			print("   as %s: %.2f s, made in %.1f s%s" % [told["--actor"], float(said.get("duration", 0.0)),
-				float(Time.get_ticks_msec() - began) / 1000.0, "" if not said.has("unconverted") else "  LEFT: " + String(said["unconverted"])])
+				float(Time.get_ticks_msec() - began) / 1000.0, "" if not said.has("unconverted") else "  LEFT: "
+					+ String(said["unconverted"])])
 	host.stop()
 	get_tree().quit(1 if failed > 0 else 0)
 

@@ -24,7 +24,9 @@ class_name VoiceFX
 # and a voice in a room at the far end of a line is heard through that line and its room both. A radio
 # is narrower and driven harder, under static of its own (below); any script may mark a turn
 # `<!-- heard: radio -->`. A shortwave receiver has no squelch: its voice is inside the signal, and the
-# signal fades (`fade`, below).
+# signal fades (`fade`, below). A row with a `place` is a larger room the turn is in, its voice as it is: the voice's own
+# Echo, Room and Resonance are at least those while it lasts ([method Delivery.apply_fx]), so one voice can go down into a cavern
+# and come back.
 const HEARD := {
 	"phone": {"label": "Through a phone",
 		"blurb": "Held to the ear: the telephone's band, close, with a little grit and the line's faint hiss.",
@@ -43,6 +45,10 @@ const HEARD := {
 		"low": 220.0, "high": 5200.0, "drive": 1.4, "gain": 0.5, "hiss": 0.003, "crackle": 0.0, "squelch": false, "fade": 0.0},
 	"receiver": {"label": "Over a shortwave receiver", "blurb": "A voice from very far off, inside the signal: a shortwave receiver's narrow band, sinking into its hiss and crackle and coming back out as the signal fades, never keyed up or off.",
 		"low": 300.0, "high": 2600.0, "drive": 2.4, "gain": 0.9, "hiss": 0.008, "crackle": 2.5, "squelch": false, "fade": 0.55},
+	"hall": {"label": "In a great hall", "blurb": "The same voice in a large empty room: a clear tail behind every phrase.",
+		"place": {"echo": 0.16, "room": 0.65, "resonance": 0.25}},
+	"cavern": {"label": "In a cavern", "blurb": "The same voice somewhere enormous and dark: it rings on for seconds, and what is round it answers at its own pitch. Leave silence after it.",
+		"place": {"echo": 0.3, "room": 0.85, "resonance": 0.4}},
 }
 # A shortwave signal fades in and out as the sky it bounced off moves (selective fading): a row's `fade` is
 # how deep a dip goes at most (0 none, 1 to nothing). The voice walks smoothly to a new dip, anywhere
@@ -1088,7 +1094,7 @@ static func meter_at(m: PackedByteArray, t: float) -> Vector2:
 ## heard through a phone does not begin with the last one's ringing), and whether there is a phone to
 ## hear it through at all.
 func _resolve_heard() -> bool:
-	var key := heard if HEARD.has(heard) else ""
+	var key := heard if HEARD.has(heard) and (HEARD[heard] as Dictionary).has("low") else ""
 	if key == _hd_for:
 		return not key.is_empty()
 	_hd_for = key

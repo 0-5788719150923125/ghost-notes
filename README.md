@@ -38,11 +38,11 @@ On a phone, it is a notes app and nothing more.
 Ghost Notes is built from registries. Each page below is generated from one, listing every entry and where it lives; [docs/index.md](docs/index.md) is the whole map.
 
 - [Actor](docs/actor.md) (28 steps) - a person made from video of them, their face and their voice learned on this machine, who then reads a note in their own room.
-- [Agents](docs/agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
+- [Agents](docs/agents.md) (5 writers, 3 painters, 4 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Cartoon](docs/cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
 - [Components](docs/components.md) (26 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
-- [Delivery](docs/delivery.md) (129 deliveries, 19 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
-- [Environment](docs/surroundings.md) (42 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
+- [Delivery](docs/delivery.md) (129 deliveries, 21 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
+- [Environment](docs/surroundings.md) (43 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](docs/export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](docs/filters.md) (13 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.
@@ -60,7 +60,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Storyboards](docs/storyboard.md) (6 settings an entry, 11 eases) - a show as data: its entries, how each is timed, the camera over it and what is on its stage - written by a person, drawn from the seed or made by agents, and edited from beside Play.
 - [Table](docs/table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
 - [Tools](docs/tools.md) (89 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
-- [Voices](docs/voices.md) (21 settings a speaker, 5 ways to blend, 7 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
+- [Voices](docs/voices.md) (21 settings a speaker, 5 ways to blend, 9 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
 - [Writing a script](docs/script.md) (100 marks) - every mark a script may carry - the script editor's palette.
 
 <!-- AUTODOC:FEATURES:END -->

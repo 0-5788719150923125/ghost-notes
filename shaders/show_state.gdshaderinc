@@ -9,7 +9,8 @@
 //   5: how far the sun's own slant carries a shadow for each meter of height (x, z), how far off its shadow maps reach (m)
 //   6: how much light the sun gives beside what the sky does (rgb)
 //   7: where what stands gives way (x, z in the world, m), how far round (m), how far it has given way (0 to 1; 0 nowhere)
-//   8: the height the sky's light begins to fail at going down (m), the height it is gone by, how much of it fails now (0 to 1)
+//   8: the height the sky's light begins to fail at going down (m), the height it is gone by, how much of it fails now (0 to 1), and how
+//      much of what is afloat is not there now (0 to 1, [Ebb])
 #include "res://shaders/climes.gdshaderinc"
 
 #include "res://shaders/sky_reaches.gdshaderinc"

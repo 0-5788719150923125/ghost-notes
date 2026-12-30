@@ -10,6 +10,8 @@ Run it directly with the voice venv's python - no pytest needed:
   crossing, it runs longer); no piece is over the longest, and a cut falls in the rest near it (CONTROL: with no rest, elsewhere).
   THE QUIET - where the take rests, what comes out is let down to nothing, a hiss laid over it gone (CONTROL: under the words the
   hiss is left), and the level is the take's (CONTROL: as it came it was 12 dB over).
+  THE PITCH - a deep voice's pitch is heard, one in pulses too; a take made off its reference's comes back at it, as long as it
+  was (CONTROL: the model alone leaves it where it was); one near enough, unheard or an octave off is left.
   THE REFERENCE - lines near the bank's usual pitch before one put on, clean before noisy, whispered where most are (CONTROL: each is taken where it is
   all there is), in the bank's order, never over the most.
 """
@@ -112,6 +114,39 @@ def the_reference():
     took = C.picked(hushed[:3] + [line(8.0)] + hushed[3:])
     assert 3 not in took, "one who whispers is heard whispering: %s" % took
     assert 0 not in C.picked(hushed[:1] + [line(8.0)] * 6), "CONTROL: among lines said aloud, none whispered is"
+
+
+def pulses(hz: float, secs: float = 2.0):
+    y = np.zeros(int(secs * C.RATE), dtype=np.float32)
+    y[(np.arange(0, y.size, C.RATE / hz)).astype(int)] = 1.0
+    ring = np.exp(-np.arange(240) / 60.0) * np.sin(2 * np.pi * 500 * np.arange(240) / C.RATE)
+    return (np.convolve(y, ring)[:y.size] * 0.4).astype(np.float32)
+
+
+class Leaned(C.Kanade):
+    """A model that says everything a third higher than it was asked, whoever is heard."""
+
+    def __init__(self, pitch: float):
+        self._heard = {"is": None, "pitch": pitch}
+
+    def heard(self, reference: str):
+        return None
+
+    def _said(self, y, who):
+        return pulses(75.0, y.size / C.RATE)[:y.size]
+
+
+@check
+def the_pitch():
+    for hz in (52.0, 75.0, 140.0):
+        assert abs(C.pitch_of(pulses(hz), C.RATE) - hz) < hz * 0.05, (hz, C.pitch_of(pulses(hz), C.RATE))
+    assert C.pitch_of(quiet(1.0), C.RATE) == 0.0
+    took = pulses(100.0)
+    low = Leaned(62.0).convert(took, "")
+    assert low.size == took.size and abs(C.pitch_of(low, C.RATE) - 62.0) < 3.0, C.pitch_of(low, C.RATE)
+    assert abs(C.pitch_of(Leaned(0.0).convert(took, ""), C.RATE) - 75.0) < 3.0
+    assert C.apart(75.0, 74.0) == 1.0 and C.apart(75.0, 0.0) == 1.0 and C.apart(75.0, 37.0) == 1.0
+    assert C.apart(100.0, 70.0) == 1.0 / C.MOVED_MOST
 
 
 if __name__ == "__main__":

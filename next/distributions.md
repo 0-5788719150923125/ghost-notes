@@ -194,7 +194,7 @@ of streets is graded too, and stops being cut where the land is steeper than a s
   Panopticon, Innerstanding, Vitamin R, Tre of Life, and U-TOE-PIA with nobody speaking.
 - U-TOE-PIA's one spiral out: its pace, how soon it leaves the microscopic, whether where it ends is far enough, how rich a thing
   is at each size it is passed at, OPEN on the shop's door and its O that all but never lights, whether the beetles, mites and
-  flies move as such things do and are few enough, the fine motes near the ground, the night against the cheese's yellow. Substrate's small parts and The Fold's kelp, jellies and walkers, each drawn in its thing's proportions.
+  flies move as such things do and are few enough, the fine motes near the ground, the night against the cheese's yellow. Substrate's small parts and Second Six's kelp, jellies and walkers, each drawn in its thing's proportions.
 - The ways: how large the squares are (a `grown` city's `squares`), how deep a road is cut before it has a tunnel (`Grades.CUT`), the
   portals' look, how low a bridge over shallow water sits.
 - The suns down a ribbon's coil (`world.ribbon.suns`, [AxisSuns]): their size, their color, how far apart, how brightly they light the ground.
@@ -207,7 +207,7 @@ of streets is graded too, and stops being cut where the land is steeper than a s
   comes to them.
 - A flight from one shot to the next (the Camera card's "Fly there", `EyeFlight`): how quick, how far it bends past what stands between.
 - Episodes of one, two or three small stories (data/draws/vignettes.json): how often each is drawn, whether they cross.
-- The Fold, led by its lantern fish (`LedWay`; cuts between ten ways): how lazily it swims (`PropBody.sways`, how its
+- Second Six, led by its lantern fish (`LedWay`; cuts between ten ways): how lazily it swims (`PropBody.sways`, how its
   lamp swings: `LedWay.SWINGS`, `DIES`), how still the camera is beside it (`LedWay.EASES`, `TURNS`), the avenue of glass towers and
   its empty halls (`Insides` `halls`), its silence, how thick the coral is and how it surges, how black the descent is, how fast its light opens on the hoard
   and how far that is seen; the winding road pressed through the gold. It draws about three times what is drawn easily.

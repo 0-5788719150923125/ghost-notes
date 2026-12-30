@@ -56,6 +56,8 @@ const REGISTRY := {
 		"blurb": "OpenAI's models through the Codex CLI, run read-only in the job's own folder and told to work only from the message it is given - and Ghost Notes' tools where a job serves them, as the card table's set dresser does. Uses the Codex login."},
 	"grok": {"label": "xAI (Grok Build CLI)", "backend": Grok,
 		"blurb": "xAI's Grok models through the Grok Build CLI, with ghost's own system prompt, none of its own tools but reading the pictures it is sent - and Ghost Notes' tools where a job serves them, as the card table's set dresser does - no memory, and none of the setup it would borrow from Claude, Cursor or Codex. Uses the Grok login."},
+	"muse": {"label": "Meta (Muse CLI)", "backend": Muse,
+		"blurb": "Meta's Muse models through the Muse CLI, run from the message alone with none of its own setup, and Ghost Notes' tools where a job serves them, as the card table's set dresser does. Uses the Muse login."},
 	"bedrock": {"label": "Amazon Bedrock (AWS CLI)", "backend": Bedrock,
 		"blurb": "Models on Amazon Bedrock - Amazon's own Nova by default, and the open models Bedrock hosts - through the AWS CLI with your AWS credentials and region (aws configure), and Ghost Notes' tools where a job serves them, answered inside the app. Billed per token to your AWS account; a model from another provider may subscribe the account to it through AWS Marketplace on first use."},
 }
@@ -1104,6 +1106,231 @@ class Grok:
 		if g.is_empty() or not DirAccess.dir_exists_absolute(g) or not DirAccess.get_directories_at(g).is_empty():
 			return
 		Files.remove_tree(g)
+
+
+## Meta's Muse through the Muse CLI (`muse exec`), as a bare writer.
+##
+## The prompt reaches the CLI from a file it reads itself (`--prompt-file`), never argv or stdin, and
+## the reply is the run's last event off its JSON-lines stream (`--json`, the MSP wire schema). A job
+## keeping a `session` starts under its id (`--session-id`) and is continued under the same id, since a
+## session created in another workspace is refused there - so a conversation's runs share one `cwd`,
+## while each keeps its own `dir`. A stateless run logs no session (`--no-session-log`).
+##
+## The system prompt leads the message, after [constant ONLY_THIS]. Pictures go as `--image` files,
+## prepared as Codex is sent them ([method TextGen.picture]) and named in order ahead of the prompt.
+## Ghost's tools ([AgentTools]) are one server named in a per-run override (`-c mcpServers.ghost.url=...`),
+## the token in an environment variable set for this run alone ([constant TOOLS_ENV]), so no argv holds
+## it. A run nobody can answer asks nothing and waits on nobody (`--yolo`, `--disable-request-user-input`),
+## and brings none of the author's setup (`--no-foreign-personal-context`, `--disable-reminders`).
+class Muse:
+	extends Backend
+
+	## What an agent with tools is told before anything else.
+	const ONLY_THIS := ("You are writing, not working: everything you need is in this message and the "
+		+ "pictures attached to it. Do not run commands, and do not open, list or read any file - "
+		+ "in this folder or anywhere else. Reply with the text asked for and nothing else.")
+	## The environment variable a run with ghost's tools reads their URL from.
+	const TOOLS_ENV := "GHOST_TOOLS_URL"
+	## The model a tier runs on: Spark for what is heard, Ember for the bookkeeping.
+	const MODELS := {"best": "muse-spark-1.3", "fast": "muse-ember-1.1"}
+	## The tier when nothing is chosen: the CLI's own default (high), the lightest for designs.
+	const EFFORT := {"best": "", "fast": "low"}
+	## The effort levels the CLI takes, lightest first: the order a picker lists them in.
+	const EFFORTS := ["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
+
+	func binary() -> String:
+		var p := Deps.resolve("muse")
+		return p if not p.is_empty() else "muse"
+
+	func available() -> bool:
+		return Deps.has("muse")
+
+	func takes_tools(_model := "") -> bool:
+		return true
+
+	func searches() -> bool:
+		return true
+
+	func sessions() -> bool:
+		return true
+
+	## The models Muse offers, as a picker shows them: `[{key, label}]`, the default first (key "",
+	## labelled with the tier it runs - Spark for what is heard, Ember for the bookkeeping).
+	static func models() -> Array:
+		return [{"key": "", "label": "Default (Spark)"},
+			{"key": "muse-spark-1.3", "label": "Muse Spark 1.3"},
+			{"key": "muse-spark-1.2", "label": "Muse Spark 1.2"},
+			{"key": "muse-ember-1.1", "label": "Muse Ember 1.1"},
+			{"key": "muse-ember-1.0", "label": "Muse Ember 1.0"},
+			{"key": "muse-wonder-1.0", "label": "Muse Wonder 1.0"}]
+
+	static func efforts(_model := "") -> Array:
+		return TextGen.effort_list(EFFORTS, "Default (high, low for designs)")
+
+	## The model a job runs on: the one chosen for it, else its tier's.
+	static func model_of(job: Dictionary) -> String:
+		var chosen := String(job.get("model", ""))
+		return chosen if not chosen.is_empty() else String(MODELS.get(String(job.get("tier", "best")), MODELS["best"]))
+
+	## The effort a job runs at: the one chosen for it, else its tier's - the CLI's own where that is
+	## empty too, so "Default" is never named twice.
+	static func effort_of(job: Dictionary) -> String:
+		var chosen := String(job.get("effort", ""))
+		return chosen if not chosen.is_empty() else String(EFFORT.get(String(job.get("tier", "best")), ""))
+
+	func start(job: Dictionary) -> int:
+		var p := Backend.paths(job)
+		var m := Muse.compose(job)
+		if not String(m["error"]).is_empty():
+			job["error"] = m["error"]
+			return -1
+		for d: Dictionary in m["pictures"]:
+			var img := TextGen.picture(String(d["from"]), bool(d["flip"]), int(d.get("edge", PICTURE_EDGE)))
+			if img == null or not Files.save_image(img, String(d["to"])).is_empty():
+				job["error"] = "could not prepare the picture %s" % String(d["from"]).get_file()
+				return -1
+		for pair: Variant in [[p["prompt"], m["prompt"]], [p["system"], String(job.get("system", ""))]]:
+			var err := Files.write_text(String(pair[0]), String(pair[1]))
+			if not err.is_empty():
+				job["error"] = err
+				return -1
+		var url := String(job.get("tools_url", ""))
+		#No stdin: the CLI reads the prompt from its file, and an unread stdin left open would sit
+		#there for a run that never asks for it.
+		var pid := Subprocess.start_redirected(binary(), Muse.argv(job, m["pictures"]),
+			{"cwd": TextGen.cwd_of(job), "out": String(p["reply"]), "err": String(p["log"]),
+			"env": {TOOLS_ENV: url} if not url.is_empty() else {}},
+			"muse writer")
+		if pid <= 0:
+			job["error"] = "could not start muse (is the Muse CLI installed and logged in?)"
+		return pid
+
+	## The message: what an agent with tools is told first, the system prompt, which picture is which,
+	## then the prompt - and the pictures to attach, `{from, flip, to}`, in that order. `error` names a
+	## picture that could not be read: a writer told to talk about a card it was never sent would make it up.
+	static func compose(job: Dictionary) -> Dictionary:
+		var head := PackedStringArray([ONLY_THIS])
+		var sys := String(job.get("system", "")).strip_edges()
+		if not sys.is_empty():
+			head.append(sys)
+		if bool(TextGen.session_in(job).get("resume", false)):
+			head.clear()                   # the session holds them from its first message
+		var pictures: Array = []
+		var lines := PackedStringArray()
+		for d: Dictionary in job.get("images", []):
+			var from := String(d.get("path", ""))
+			if not FileAccess.file_exists(from):
+				return {"error": "could not read the picture %s" % from.get_file(), "prompt": "", "pictures": []}
+			pictures.append({"from": from, "flip": bool(d.get("flip", false)), "edge": int(d.get("edge", PICTURE_EDGE)),
+				"to": String(job["dir"]).path_join("picture_%d.jpg" % (pictures.size() + 1))})
+			lines.append("Attached picture %d - %s" % [pictures.size(), String(d.get("label", "")).trim_suffix(":")])
+		var body := ("\n\n".join(head) + "\n\n---\n\n") if not head.is_empty() else ""
+		if not lines.is_empty():
+			body += "\n".join(lines) + "\n\n"
+		return {"error": "", "prompt": body + String(job.get("prompt", "")), "pictures": pictures}
+
+	## Flags and paths only: the prompt is in its file, the tools' token in the environment, never argv.
+	static func argv(job: Dictionary, pictures: Array) -> PackedStringArray:
+		var args := PackedStringArray(["exec", "--json", "--prompt-file", String(Backend.paths(job)["prompt"]),
+			"--yolo", "--disable-request-user-input",
+			"--no-foreign-personal-context", "--disable-reminders"])
+		var session := TextGen.session_in(job)
+		if session.is_empty():
+			args.append("--no-session-log")
+		else:
+			args.append_array(["--session-id", String(session.get("id", ""))])
+		args.append_array(["-m", Muse.model_of(job)])
+		var effort := Muse.effort_of(job)
+		if not effort.is_empty():
+			args.append_array(["--reasoning-effort", effort])
+		if not bool(job.get("web", false)):
+			args.append("--disable-web-tools")
+		if not String(job.get("tools_url", "")).is_empty():
+			args.append_array(["-c", "mcpServers.ghost.url=${%s}" % TOOLS_ENV])
+		for pic: Variant in pictures:
+			args.append("--image=" + String((pic as Dictionary)["to"]))
+		return args
+
+	func session_of(job: Dictionary) -> String:
+		for e: Variant in Muse.events(String(Backend.paths(job)["reply"])):
+			var stream: Dictionary = (e as Dictionary).get("stream", {}) \
+				if (e as Dictionary).get("stream") is Dictionary else {}
+			if String(stream.get("kind", "")) == "session" and not String(stream.get("id", "")).is_empty():
+				return str(stream["id"])
+		return String(TextGen.session_in(job).get("id", ""))
+
+	func usage_of(job: Dictionary) -> Dictionary:
+		var out := {}
+		for e: Variant in Muse.events(String(Backend.paths(job)["reply"])):
+			if String((e as Dictionary).get("payload_type", "")) == "run.usage":
+				var body: Dictionary = (e as Dictionary).get("payload", {}) \
+					if (e as Dictionary).get("payload") is Dictionary else {}
+				for m: Variant in body.get("models", []):
+					if m is Dictionary:
+						var cached := int((m as Dictionary).get("cached_tokens", 0))
+						out = {"fresh": int(out.get("fresh", 0)) + int((m as Dictionary).get("input_tokens", 0)) - cached,
+							"cached": int(out.get("cached", 0)) + cached, "made": 0,
+							"out": int(out.get("out", 0)) + int((m as Dictionary).get("output_tokens", 0)),
+							"usd": 0.0}
+		return out
+
+	func resolve(job: Dictionary) -> String:
+		return Muse.reply_text(String(Backend.paths(job)["reply"]))
+
+	## The words of the run's last event, when it ended done; "" for anything else.
+	static func reply_text(path: String) -> String:
+		var said := ""
+		for e: Variant in Muse.events(path):
+			if String((e as Dictionary).get("payload_type", "")) in ["run.terminal.completed", "run.terminal.failed"]:
+				var body: Dictionary = (e as Dictionary).get("payload", {}) \
+					if (e as Dictionary).get("payload") is Dictionary else {}
+				said = String(body.get("text", "")).strip_edges() \
+					if String((e as Dictionary).get("payload_type", "")) == "run.terminal.completed" else ""
+		return said
+
+	func failure(job: Dictionary) -> String:
+		if job.has("error"):
+			return String(job["error"])
+		for e: Variant in Muse.events(String(Backend.paths(job)["reply"])):
+			if String((e as Dictionary).get("payload_type", "")) == "run.terminal.failed":
+				var body: Dictionary = (e as Dictionary).get("payload", {}) \
+					if (e as Dictionary).get("payload") is Dictionary else {}
+				var why := String(body.get("reason", "")).strip_edges()
+				if not why.is_empty():
+					return why.substr(0, 240)
+		var err := FileAccess.get_file_as_string(String(Backend.paths(job)["log"])).strip_edges()
+		if not err.is_empty():
+			var lines := err.split("\n")
+			return String(lines[lines.size() - 1]).substr(0, 240)
+		return "muse finished without a reply"
+
+	## What Muse is doing, off its stream as it grows. Its words arrive in deltas; what it calls
+	## beside them arrives as lifecycle events.
+	func activity(job: Dictionary) -> Dictionary:
+		return TextGen.follow(job, String(Backend.paths(job)["reply"]), Muse.read)
+
+	## One MSP wire event into [param now] (see [method TextGen.follow]).
+	static func read(now: Dictionary, e: Dictionary) -> void:
+		var body: Dictionary = e.get("payload", {}) if e.get("payload") is Dictionary else {}
+		match String(e.get("payload_type", "")):
+			"turn.input.user", "run.lifecycle.started":
+				now["doing"] = "working"
+			"run.output.delta":
+				now["doing"] = "writing"
+				now["chars"] = int(now["chars"]) + String(body.get("text", "")).length()
+				TextGen.note_said(now, String(body.get("text", "")))
+			"task.lifecycle.side_effect_intent":
+				var op := String(body.get("operation", ""))
+				if op.begins_with("model.") or op.begins_with("reminder."):
+					now["doing"] = "thinking"
+				else:
+					now["doing"] = "calling " + TextGen.tool_name(op)
+			"run.terminal.completed", "run.terminal.failed":
+				now["doing"] = "finishing"
+
+	## A JSON-lines file's objects, quietly ([method Grok.events]).
+	static func events(path: String) -> Array:
+		return TextGen.Grok.events(path)
 
 
 ## Models on Amazon Bedrock, through the AWS CLI: Amazon's own Nova (the default) and the open models

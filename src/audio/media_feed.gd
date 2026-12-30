@@ -15,7 +15,9 @@ class_name MediaFeed
 ##
 ## ITS WORDS ARE HEARD ONCE IT IS KEPT ([method hear]): the site's own captions where it has them (fetched with its sound, read on
 ## a worker), else Whisper (hosts/speech/transcribe.py, in [constant HEAR_ENV]), each word and its time, in the stream's own
-## seconds, beside its sound (`<key>.words.json`, [method words_of]), for subtitles and an actor's bank ([SampleBank]).
+## seconds, beside its sound (`<key>.words.json`, [method words_of]), for subtitles and an actor's bank ([SampleBank]). Captions
+## timed a line at a time do for subtitles and not for cutting ([method timed_in_lines]): asked for each word, Whisper hears them
+## too.
 ##
 ## ITS PICTURE IS KEPT THE SAME WAY, ASKED FOR AS A FILM ([param film] in [method fetch] and [method look]): the whole video as
 ## one file ([method film_of]), no larger than [constant FILM_LINES] on its short side, as the site has it - nothing is encoded
@@ -51,7 +53,10 @@ static var root := DIR
 # key -> {address, step ("env", "page", "decode"), pid, log, error, src}; touched on the app's thread alone
 static var _jobs := {}
 static var _films := {}           # address -> the file its film is kept in, once found
-static var _hearing := {}         # address -> {pid, log, spec}: its words being heard
+static var _hearing := {}         # address -> {pid, log, spec}: its words being heard, or {failed}: why they were not
+static var _in_lines := {}        # a file of words -> [when it was written, whether it is timed in lines]
+## The share of a file's words that are several under one time, over which it is timed a line at a time.
+const LINES_SHARE := 0.2
 ## The environment Whisper runs in, and its folder (as [Deps] keeps it).
 const HEAR_ENV := "speech_venv"
 const HEAR_DIR := "user://speech_venv"
@@ -344,22 +349,32 @@ static func words_of(address: String) -> String:
 
 ## [param address]'s words heard, moved along: "" once they are kept ([method words_of]), else what is happening ("hearing",
 ## "waiting" while its sound is not kept or the environment is being built) or why it cannot ("failed: ..."). Nothing in a
-## read-only process. The words are written by a process of their own, nobody waiting for it.
-static func hear(address: String) -> String:
-	if not words_of(address).is_empty():
+## read-only process. The words are written by a process of their own, nobody waiting for it. [param each] asks for every word's
+## own time: words timed in lines are heard by Whisper too, and stand until it is done. One that failed is not tried again until
+## [param again].
+static func hear(address: String, each := false, again := false) -> String:
+	var have := words_of(address)
+	if not have.is_empty() and not (each and timed_in_lines(have)):
 		return ""
 	var sound := kept(address)
 	if sound.is_empty() or Settings.is_read_only():
 		return "waiting"
 	var job: Dictionary = _hearing.get(address, {})
+	if job.has("failed"):
+		if not again:
+			return String(job["failed"])
+		_hearing.erase(address)
+		job = {}
 	# a site's own captions are its words: read on a worker, Whisper never started
 	if job.has("task"):
 		if not WorkerThreadPool.is_task_completed(int(job["task"])):
 			return "hearing"
 		WorkerThreadPool.wait_for_task_completion(int(job["task"]))
 		_hearing.erase(address)
-		return "" if not words_of(address).is_empty() else "failed: its captions hold no words"
-	var captions := captions_of(address)
+		if words_of(address).is_empty():
+			return _unheard(address, "failed: its captions hold no words")
+		return hear(address, each)
+	var captions := captions_of(address) if have.is_empty() and not job.has("pid") else ""
 	if not captions.is_empty():
 		var out := folder().path_join(key_of(address) + ".words.json")
 		_hearing[address] = {"task": WorkerThreadPool.add_task(func() -> void: _caption_words(captions, out),
@@ -370,7 +385,10 @@ static func hear(address: String) -> String:
 			return "hearing"
 		Provision.release(HEAR_ENV, "a stream's words")
 		_hearing.erase(address)
-		return "" if not words_of(address).is_empty() else "failed: " + _last_line(String(job["log"]), SAID)
+		have = words_of(address)
+		if have.is_empty() or (each and timed_in_lines(have)):
+			return _unheard(address, "failed: " + _last_line(String(job["log"]), SAID))
+		return ""
 	if not Provision.ensure(HEAR_ENV):
 		return "waiting"
 	var model := Provision.file_path("whisper_model")
@@ -395,6 +413,26 @@ static func hear(address: String) -> String:
 		return "failed: Whisper could not be started"
 	_hearing[address] = {"pid": pid, "log": log}
 	return "hearing"
+
+
+static func _unheard(address: String, why: String) -> String:
+	_hearing[address] = {"failed": why}
+	return why
+
+
+## Whether the words kept in [param file] ([method words_of]) are timed a line at a time, as captions a person wrote are: several
+## words under one time.
+static func timed_in_lines(file: String) -> bool:
+	var made := FileAccess.get_modified_time(file)
+	var known: Array = _in_lines.get(file, [])
+	if known.is_empty() or int(known[0]) != made:
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+		var words: Array = (d as Dictionary).get("words", []) if d is Dictionary else []
+		var several := words.filter(func(w: Variant) -> bool:
+			return w is Dictionary and String((w as Dictionary).get("text", "")).strip_edges().contains(" ")).size()
+		known = [made, several > LINES_SHARE * words.size()]
+		_in_lines[file] = known
+	return bool(known[1])
 
 
 ## The captions kept beside [param address]'s sound (its own before a site's made ones), "" for none.

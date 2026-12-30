@@ -103,6 +103,8 @@ const PLAYS := {
 		"blurb": "A few places dripping, each at its own beat: a tick and a rising bubble ([method SynthPlace._drips])."},
 	"creaks": {"label": "Creaks", "when": "place",
 		"blurb": "Something giving under a weight, sticking and slipping ([method SynthPlace._creaks])."},
+	"keyed": {"label": "Morse", "when": "place",
+		"blurb": "A message in Morse sent over and over, a tone while the key is down ([method SynthPlace._keyed])."},
 	"works": {"label": "Works", "when": "place",
 		"blurb": "Machines keeping time, each struck on its own part of one beat ([method SynthPlace._works])."},
 	"ride": {"label": "The ride", "when": "place",

@@ -9,7 +9,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - One that ended is remembered with its error, picture and words, read again from the file; one withdrawn before it ran is not
 ##   (control: one that ran is). No more are kept than said.
 ## - Data answered is not shown as words (control: words are).
-## - A role's line: what runs, how many more run and wait; what failed and why; when the last was done; nothing yet.
+## - A role's line: what runs, how many more run and wait; what failed and why; when the last was done; none for one that did nothing.
 
 const DIR := "user://agents_at_work_unit"
 
@@ -54,7 +54,7 @@ func _kept() -> void:
 
 func _lines() -> void:
 	var none: Array[AgentJobs.Job] = []
-	_ok(AgentsAtWork.line_of(none, 100) == "Nothing yet" and AgentsAtWork.standing(none) == "", "nothing yet")
+	_ok(AgentsAtWork.line_of(none, 100).is_empty() and AgentsAtWork.standing(none) == "", "with nothing done, nothing is said")
 	var jobs: Array[AgentJobs.Job] = [_job("running", "city script"), _job("running", "b"), _job("queued", "c")]
 	_ok(AgentsAtWork.line_of(jobs, 100) == "City script · 1 more at work, 1 waiting", "what runs, and how much more")
 	var failed: Array[AgentJobs.Job] = [_job("failed", "prop_design", 40, "the limit was reached")]

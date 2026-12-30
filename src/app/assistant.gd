@@ -26,8 +26,8 @@ class_name Assistant
 ## are at work), closed by default. What the note makes is listed there under who makes it, and its Generate is at the foot
 ## ([PipelineCard]). It is the
 ## Agents card's other end ([AgentsAtWork]): an entry a role, saying what that agent does now and did last, larger than the note's
-## cards and on the other edge of the window. The Assistant's own entry, open as the panel first opens, holds the notes left in
-## the feedback console, each opened by a click to the whole note and the exchange about it, with a delete button.
+## cards and on the other edge of the window. The Assistant's own entry, open while it has notes and only its name with none,
+## holds those left in the feedback console, each opened by a click to the whole note and the exchange about it, with a delete button.
 
 ## The line a finished run's answer ends with when it waits on the person ([method asked_of]): `NEEDS YOU:`, or
 ## `NEEDS YOU (check):` for something only they can try or watch, then the answers it offers, `A) ...` and `B) ...`.
@@ -102,6 +102,7 @@ var _toggle_btn: Button
 var _mark: Spinner
 var _lights: StatusLights
 var _scroll: ScrollContainer
+var _has_notes := false            # whether the Assistant's entry was last told with any note on it
 var _pinned: PinnedHead
 var _from_end := 0.0                 # how far over its end the list is scrolled
 var _staying := false
@@ -672,7 +673,7 @@ func take_on(told: Dictionary) -> void:
 	var roles: Dictionary = told.get("roles", {})
 	for role: String in roles:
 		if NoteAgents.ROLES.has(role):
-			_work.open(role, bool(roles[role]))
+			_work.open(role, bool(roles[role]) and (role != "assistant" or not _entries.is_empty()))
 	if bool(told.get("shown", false)):
 		_set_expanded(true)
 	else:
@@ -968,8 +969,6 @@ func _build_ui() -> void:
 	_list_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	#the notes end at the card's name, with nothing between: who runs them is said over the oldest
 	own.options.add_child(_list_col)
-	own.open = true
-	_work.held["assistant"] = true
 	_work.toggled.connect(func(role: String, on: bool) -> void:
 		if role == "assistant":
 			_refresh_list()
@@ -987,6 +986,8 @@ func _refresh_list() -> void:
 	#was most of what the panel cost.
 	if not _expanded or not _work.card("assistant").open:
 		return
+	if _entries.is_empty():
+		_list_col.add_child(AgentsAtWork.quiet(Registry.blurb(NoteAgents.ROLES, "assistant")))
 	# (the newest at the foot, nearest its name)
 	for e: Variant in _entries:
 		var row := _build_row(e)
@@ -1014,7 +1015,12 @@ func _refresh_head() -> void:
 ## The Assistant's own entry: what it is at, or what was left for it last.
 func _tell_own(running: int, queued: int) -> void:
 	var own := _work.card("assistant")
-	var line := "Nothing yet: a note left with ` comes here"
+	# (it opens as its first note comes, unless another is being read, and closes as its last one goes)
+	if _has_notes == _entries.is_empty():
+		_has_notes = not _entries.is_empty()
+		own.open = _has_notes and not _work.held.values().has(true)
+		_work.held["assistant"] = own.open
+	var line := ""
 	var how := ""
 	if running + queued > 0:
 		how = "running" if running > 0 else "queued"

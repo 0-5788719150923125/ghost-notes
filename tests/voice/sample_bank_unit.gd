@@ -5,6 +5,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - words are cut into lines where a sentence ends, before a long rest and once a line runs long, each line from its first word's
 ##   start to its last's end; control: words said on with no rest and no sentence's end stay one line;
 ## - a line shorter than the shortest kept is left out;
+## - a recording's level is its usual line's, its rests no part of it (CONTROL: a recording half as loud is 6 dB under), and none
+##   where its sound is not kept;
 ## - a piece of a WAV is that stretch of its sound, as a WAV of its own of the same rate and channels; control: a file that is
 ##   no WAV gives none.
 ##
@@ -52,9 +54,35 @@ func _init() -> void:
 	f.store_string("no sound here")
 	f.close()
 	_ok(SampleBank.wav_piece(not_wav, 0.0, 1.0).is_empty(), "CONTROL: a file that is no WAV gives none")
+	_leveled()
 	print("sample_bank_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(0 if _fails == 0 else 1)
 
 
 func _w(text: String, t0: float, t1: float) -> Dictionary:
 	return {"text": text, "t0": t0, "t1": t1}
+
+
+func _leveled() -> void:
+	var was := MediaFeed.root
+	MediaFeed.root = "user://sample_bank_unit_streams"
+	DirAccess.make_dir_recursive_absolute(MediaFeed.folder())
+	var found := PackedFloat32Array()
+	for loud: float in [0.4, 0.2]:
+		var address := "https://a.example/%.1f" % loud
+		var frames := PackedVector2Array()
+		for i in 8000 * 6:
+			var said := fmod(i / 8000.0, 1.0) < 0.5
+			frames.append(Vector2.ONE * (loud * (2.0 if i > 8000 * 5 else 1.0) * sin(TAU * 200.0 * i / 8000.0) if said else 0.0))
+		Splice.write_wav(ProjectSettings.globalize_path(MediaFeed.folder().path_join(MediaFeed.key_of(address) + ".wav")), frames,
+			1,
+			8000)
+		var lines: Array = []
+		for k in 6:
+			lines.append({"source": address, "t0": float(k), "t1": k + 1.0, "text": "a line"})
+		found.append(SampleBank.level_of(lines))
+	_ok(absf(found[0] - linear_to_db(0.4 / sqrt(2.0))) < 0.5, "its usual line's level, one shouted aside: %.1f dB" % found[0])
+	_ok(absf(found[0] - found[1] - 6.02) < 0.3, "CONTROL: half as loud is 6 dB under: %.1f" % found[1])
+	_ok(SampleBank.level_of([{"source": "https://a.example/none", "t0": 0.0, "t1": 1.0}]) == 0.0, "none where no sound is kept")
+	Files.remove_tree(MediaFeed.root)
+	MediaFeed.root = was

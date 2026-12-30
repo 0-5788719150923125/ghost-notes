@@ -204,7 +204,8 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 			e["salt"] = hash([w["key"], "led"])
 		var cast: Array = []
 		for c: Dictionary in w["with"]:
-			cast.append({"led": LedWay.read_cast(c).merged({"ebb": ebb}), "line": _line({"path": c["path"], "street": []}, [], ground, []),
+			cast.append({"led": LedWay.read_cast(c).merged({"ebb": ebb}),
+				"line": _line({"path": c["path"], "street": []}, [], ground, []),
 				"salt": hash([w["key"], "with", c["by"]])})
 		if not cast.is_empty():
 			e["with"] = cast

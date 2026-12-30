@@ -6,21 +6,34 @@ extends RefCounted
 ## word, as a voice's take lands ([ReadingStream]). A speaker is sampled where the Voice card's Actor names a bank.
 ##
 ## A script line is written from the bank, so it finds itself; a line that differs plays the bank's nearest by the words they
-## share, never a voice made up - unless the voice's Other lines are said ([constant GAPS]): then only a line in its own words is the
-## recording's ([method exactly]), and every other is said by the voice's reader, its own or the actor's ([VoiceConvert]). The bank cuts where the actor rests, so a sentence may run over two or three of its lines: a
-## run of them one after another in one recording ([constant RUN], [constant RUN_GAP]) is one line, cut as one piece. What the
-## recording notes in brackets (`[sighs]`) is no word. Pure: called on a worker.
+## share, never a voice made up - unless the voice's Other lines are said ([constant GAPS]): then only a line in its own words is
+## the recording's ([method exactly]), and every other is said by the voice's reader, its own or the actor's ([VoiceConvert]). The
+## bank cuts where the actor rests, so a sentence may run over two or three of its lines: a run of them one after another in one
+## recording ([constant RUN], [constant RUN_GAP]) is one line, cut as one piece. A few words out of a longer sentence are a line
+## of their own too ([method phrase]), cut between the words either side of them. What the recording notes in brackets (`[sighs]`)
+## is no word. A voice's Double is heard on it as on a reader ([method said_twice], [Doubled]). Pure: called on a worker.
 ##
 ## Test: tests/reading/sampled_take_unit.gd.
 
 ## How a line is found and cut, as a take's signature counts it ([method ReadingPanel.take_sig]): a change to either says every
 ## take an actor is heard in again.
-const MADE := 6
+const MADE := 7
 ## The least share of a line's words a bank's line must hold to be said for it.
 const LEAST := 0.5
 ## The most of the bank's lines one script line may run over, and the longest rest between two of them (seconds).
 const RUN := 3
 const RUN_GAP := 3.0
+## The fewest words of a longer line that are looked for inside it, how far past its first and last word's times a phrase is cut
+## (a recognizer's times are near, never exact), and how much of the rest either side of one counts as clean (seconds).
+const PHRASE := 2
+const SLACK := 0.08
+const CLEAN := 0.5
+## How loud a recording is brought to (dBFS, by [method SampleBank.level_of]): what the readers speak at, so a line made for an
+## actor and a voice beside them are as loud as what they recorded.
+const LEVEL := -22.7
+## How a phrase comes in and goes out where the actor was talking on (seconds).
+const COMES := 0.012
+const GOES := 0.04
 
 ## What is done with a line the bank does not have, a voice's `gaps`: nothing more than its nearest or silence (""), said in the
 ## reader's own voice, or said by the reader and given the actor's.
@@ -66,10 +79,87 @@ static func line_for(bank: Dictionary, text: String) -> Dictionary:
 	return best if most >= LEAST else {}
 
 
-## The line of bank [param bank] that says [param text] in just its words, case and marks aside: {} for none.
+## What of bank [param bank] says [param text] in just its words, case and marks aside: a line, a run of them, else those words
+## inside a longer one ([method phrase]); {} for none.
 static func exactly(bank: Dictionary, text: String) -> Dictionary:
 	var all := SampleBank.lines_of(bank)
-	return _exactly(all, _said_in(all), text)
+	var line := _exactly(all, _said_in(all), text)
+	return line if not line.is_empty() else phrase(bank, text)
+
+
+## [param text]'s words where bank [param bank]'s actor said them one after another inside something longer, a line of their own:
+## of several places the one with the most rest round it. {} where they never did, or it is under [constant PHRASE] words.
+static func phrase(bank: Dictionary, text: String) -> Dictionary:
+	var want := _words(text)
+	if want.size() < PHRASE:
+		return {}
+	var out := {}
+	var most := -1.0
+	var sources: Dictionary = bank.get("sources", {}) if bank.get("sources") is Dictionary else {}
+	for address: Variant in sources:
+		var h := heard_in(String(address))
+		var at := h.said.find(want[0])
+		while at >= 0 and at + want.size() <= h.said.size():
+			var last := at + want.size() - 1
+			if h.said.slice(at, last + 1) == want and h.t1[last] > h.t0[at]:
+				var after := h.t1[at - 1] if at > 0 else 0.0
+				var before := h.t0[last + 1] if last + 1 < h.said.size() else INF
+				var rest := clampf(h.t0[at] - after, 0.0, CLEAN) + clampf(before - h.t1[last], 0.0, CLEAN)
+				if rest > most:
+					most = rest
+					out = {"source": String(address), "title": String((sources[address] as Dictionary).get("title", "")),
+						"t0": h.t0[at], "t1": h.t1[last], "text": text, "after": minf(after, h.t0[at]) - SLACK,
+						"before": maxf(before, h.t1[last]) + SLACK, "phrase": true}
+			at = h.said.find(want[0], at + 1)
+	return out
+
+
+## Every word of a recording as [method _words] compares them, and when each is said.
+class Heard:
+	var said := PackedStringArray()
+	var t0 := PackedFloat32Array()
+	var t1 := PackedFloat32Array()
+	var made := 0                          # the file they are from, by its time
+
+
+static var _heard := {}                  # an address -> its Heard
+static var _heard_lock := Mutex.new()
+
+
+## The words of the recording at [param address] ([method MediaFeed.words_of]), read once; none where it was never heard.
+static func heard_in(address: String) -> Heard:
+	var file := MediaFeed.words_of(address)
+	var made := FileAccess.get_modified_time(file) if not file.is_empty() else 0
+	_heard_lock.lock()
+	var h: Heard = _heard.get(address)
+	if h == null or h.made != made:
+		h = Heard.new()
+		h.made = made
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(file)) if made > 0 else null
+		for w: Variant in ((d as Dictionary).get("words", []) as Array if d is Dictionary else []):
+			# (several under one time share it by their letters)
+			var several := _words(String((w as Dictionary).get("text", "")))
+			var at := float((w as Dictionary).get("t0", 0.0))
+			var each := (float((w as Dictionary).get("t1", 0.0)) - at) / maxf("".join(several).length(), 1.0)
+			for bare in several:
+				h.said.append(bare)
+				h.t0.append(at)
+				at += each * bare.length()
+				h.t1.append(at)
+		_heard[address] = h
+	_heard_lock.unlock()
+	return h
+
+
+## How much voice settings [param s] double a take that is one performance, for [method Doubled.onto]: its Double where an actor
+## says its lines, 0 where a reader does (who is asked for a second reading).
+static func said_twice(s: Dictionary) -> float:
+	return float(s.get("double", 0.0)) if not String(s.get("actor", "")).is_empty() else 0.0
+
+
+## ...and of a take the host made for them: only one said as the actor, a reader's being doubled as it is made.
+static func made_twice(s: Dictionary) -> float:
+	return said_twice(s) if String(s.get("gaps", LEFT)) == ACTOR else 0.0
 
 
 ## The words of each of a bank's lines [param all].
@@ -105,7 +195,7 @@ static func told(s: Dictionary, texts: PackedStringArray) -> Dictionary:
 	var said := _said_in(all)
 	var other := PackedStringArray()
 	for t in texts:
-		if _exactly(all, said, t).is_empty():
+		if _exactly(all, said, t).is_empty() and phrase(bank, t).is_empty():
 			other.append(t)
 	return {"recorded": texts.size() - other.size(), "other": other}
 
@@ -113,7 +203,14 @@ static func told(s: Dictionary, texts: PackedStringArray) -> Dictionary:
 ## The line [param text] plays in voice settings [param s] (its `actor` and `gaps`): {} for none.
 static func said_for(s: Dictionary, text: String) -> Dictionary:
 	var bank := SampleBank.shelf.find(String(s.get("actor", "")), false)
-	return line_for(bank, text) if String(s.get("gaps", LEFT)) == LEFT else exactly(bank, text)
+	var line := exactly(bank, text)
+	if line.is_empty() and String(s.get("gaps", LEFT)) == LEFT:
+		line = line_for(bank, text)
+	if not line.is_empty():
+		var from := String(line.get("source", ""))
+		line["level"] = SampleBank.level_of(SampleBank.lines_of(bank).filter(func(l: Dictionary) -> bool:
+			return String(l["source"]) == from))
+	return line
 
 
 ## [param line] (lines [param i] to [param i] + [param n] of [param all]) with where the lines said either side of it in its
@@ -170,7 +267,27 @@ static func made(line: Dictionary, words: PackedStringArray, rate: int) -> Array
 	var side := resampled((got[1] as PackedFloat32Array).slice(a, b), from, rate) \
 		if not (got[1] as PackedFloat32Array).is_empty() \
 		else PackedFloat32Array()
+	var usual := float(line.get("level", 0.0))
+	if usual < 0.0:
+		var by := db_to_linear(LEVEL - usual)
+		for i in mid.size():
+			mid[i] *= by
+		for i in side.size():
+			side[i] *= by
+	if bool(line.get("phrase", false)):
+		_eased(mid, rate)
+		_eased(side, rate)
 	return [mid, side, timed(rms, cut, words)]
+
+
+## [param pcm] brought in and let go in place ([constant COMES], [constant GOES]), so a cut through a voice is no click.
+static func _eased(pcm: PackedFloat32Array, rate: int) -> void:
+	var up := mini(int(COMES * rate), pcm.size() / 2)
+	for i in up:
+		pcm[i] *= float(i) / float(up)
+	var down := mini(int(GOES * rate), pcm.size() / 2)
+	for i in down:
+		pcm[pcm.size() - 1 - i] *= float(i) / float(down)
 
 
 ## How long a frame of [method framed] is (seconds), and how far a cut is moved toward its words once at a quiet place
@@ -292,7 +409,23 @@ static func timed(rms: PackedFloat32Array, cut: Vector2i, words: PackedStringArr
 	return out
 
 
-## [param pcm] at [param from] samples a second, at [param to]: linear between neighbors.
+## Take [param got] (`[middle, spread, ...]`) at [param from] samples a second brought to [param to], in place: a reading is one
+## sound at one rate, whatever each voice in it is made at.
+static func at_rate(got: Array, from: int, to: int) -> void:
+	if from <= 0 or to <= 0 or from == to:
+		return
+	got[0] = resampled(got[0] as PackedFloat32Array, from, to)
+	got[1] = resampled(got[1] as PackedFloat32Array, from, to)
+
+
+## Half the width of the filter a sound is brought to a lower rate through, in samples of the lower rate, and what is kept of its
+## range.
+const FILTER := 8
+const KEPT := 0.92
+
+
+## [param pcm] at [param from] samples a second, at [param to]: linear between neighbors, and to a lower rate through a filter
+## first, so what the lower rate cannot hold is gone and not folded down into the voice.
 static func resampled(pcm: PackedFloat32Array, from: int, to: int) -> PackedFloat32Array:
 	if pcm.is_empty() or from == to or from <= 0 or to <= 0:
 		return pcm
@@ -301,6 +434,21 @@ static func resampled(pcm: PackedFloat32Array, from: int, to: int) -> PackedFloa
 	out.resize(n)
 	var step := float(from) / float(to)
 	var last := pcm.size() - 1
+	if from > to:
+		var half := ceili(FILTER * step)
+		var by := PackedFloat32Array()
+		var sum := 0.0
+		for j in half + 1:
+			var x := KEPT * j / step
+			by.append((sin(PI * x) / (PI * x) if j > 0 else 1.0) * (0.5 + 0.5 * cos(PI * j / (half + 1.0))))
+			sum += by[j] * (1.0 if j == 0 else 2.0)
+		for i in n:
+			var k := mini(roundi(i * step), last)
+			var v := pcm[k] * by[0]
+			for j in range(1, half + 1):
+				v += (pcm[maxi(k - j, 0)] + pcm[mini(k + j, last)]) * by[j]
+			out[i] = v / sum
+		return out
 	for i in n:
 		var at := i * step
 		var k := mini(int(at), last)
@@ -353,6 +501,8 @@ static func text_of(ch: Dictionary) -> String:
 static func reply(s: Dictionary, ch: Dictionary, rate: int, to: String) -> Dictionary:
 	var line := said_for(s, text_of(ch))
 	var got := made(line, words_of(ch), rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
+	AutoTune.onto(got, rate, ch, got[2], [])
+	Doubled.onto(got, rate, said_twice(s))
 	var mid := got[0] as PackedFloat32Array
 	var side := got[1] as PackedFloat32Array
 	var out := {"wav": "", "tokens": got[2], "phones": [], "sample_rate": rate, "ok": true}

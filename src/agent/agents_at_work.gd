@@ -4,14 +4,15 @@ class_name AgentsAtWork
 ## AgentsAtWork - the Agents card seen from its other end: on the note's card each role is who does it, here each is what it is
 ## doing. An entry a role ([constant NoteAgents.ROLES]), framed by how it stands, its line what it does now or did last; a click
 ## opens it to what it is at, what waits behind that, and what it did lately - the words it said, the picture it made, why one
-## failed. What the role is for and who does it are on hover over its name, the first said in it while it has done nothing.
+## failed. What the role is for and who does it are on hover over its name. One with nothing to say is its name alone.
 ## Nothing is set here.
 ##
 ## IT RUNS UPWARD, as a feed does that pushes what is past away from you: an entry's name is at its foot, what it does now stands
 ## over that, and each older thing over the one after it.
 ##
 ## THE ENTRIES ARE THE BACK OF THE NOTE'S CARDS: each stands against the window's edge (the right one where its layout is
-## mirrored, [Accessibility]), what is on it lying from there inward, in the note's order turned round. One at work, waiting, open
+## mirrored, [Accessibility]), what is on it lying from there inward, those with the most to say highest ([constant ORDER]) and
+## those at rest lowest, alike ones in the note's order turned round. One at work, waiting, open
 ## or done in the last [constant FRESH_S] is out, whole; every other is tucked under those in the [member fan], only its name at
 ## its foot showing, deeper ones further back; a role with no job to show is not shown at all. A click brings one out. Whoever
 ## scrolls the rest takes the fan and stands it beneath.
@@ -41,6 +42,8 @@ const STATES := {
 	"failed": {"glyph": "✕", "color": FAILED},
 	"": {"glyph": "○", "color": REST},
 }
+## The states from the highest on the panel to the lowest.
+const ORDER: Array[String] = ["running", "queued", "failed", "done", ""]
 ## Letters, larger than the note's own cards': this end is the nearer one.
 const NAME_SIZE := 19
 const LINE_SIZE := 13
@@ -222,7 +225,7 @@ static func standing(jobs: Array[AgentJobs.Job]) -> String:
 ## What a role with [param jobs] is doing at [param now], or did last, in a line.
 static func line_of(jobs: Array[AgentJobs.Job], now: int) -> String:
 	if jobs.is_empty():
-		return "Nothing yet"
+		return ""
 	var first := jobs[0]
 	var running := jobs.filter(func(j: AgentJobs.Job) -> bool: return j.state == "running").size()
 	var waiting := jobs.filter(func(j: AgentJobs.Job) -> bool: return j.state == "queued").size()
@@ -311,7 +314,7 @@ func _build(role: String) -> void:
 		look()
 		toggled.emit(role, on))
 	rib.set_meta(ROLE, role)
-	tell(role, "", "Nothing yet")
+	tell(role, "", "")
 
 
 ## Role [param role]'s entry opened or closed, as a click does.
@@ -327,6 +330,13 @@ func _out(role: String) -> bool:
 	return (_cards[role] as EntryCard).open or state(role) in ["running", "queued"] or bool(_fresh.get(role, false))
 
 
+# Whether [param a] stands higher than [param b]: by its state, then the later in the note's order.
+func _higher(a: String, b: String) -> bool:
+	var by := ORDER.find(state(a)) - ORDER.find(state(b))
+	var order: Array = roles().keys()
+	return by < 0 or (by == 0 and order.find(a) > order.find(b))
+
+
 # Rib [param role] where it belongs: whole among those that are out, else tucked in the fan under them.
 func _stand(role: String) -> void:
 	var rib: MarginContainer = _ribs[role]
@@ -337,13 +347,13 @@ func _stand(role: String) -> void:
 		if rib.get_parent() != null:
 			rib.get_parent().remove_child(rib)
 		home.add_child(rib)
-		# (those out run down from the last role; a fan's first child is its deepest)
-		var roles: Array = roles().keys()
-		var after := home.get_children().filter(func(n: Node) -> bool:
-			return n != rib and n.has_meta(ROLE) and (roles.find(n.get_meta(ROLE)) > roles.find(role)) == out)
-		home.move_child(rib, after.size())
 		if out and is_inside_tree():
 			Comings.fade(rib)
+	# (those out run down from the highest; a fan's first child is its deepest)
+	var before := home.get_children().filter(func(n: Node) -> bool:
+		return n != rib and n.has_meta(ROLE) and _higher(n.get_meta(ROLE), role) == out)
+	if rib.get_index() != before.size():
+		home.move_child(rib, before.size())
 	c.bare = not out
 	c.line_label.visible = out and not c.line_label.text.is_empty()
 	c.tooltip_text = "" if out else c.line_label.text

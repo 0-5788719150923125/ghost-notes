@@ -11,7 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   none of is said (control: one there is, nothing said).
 ## - What a hand puts round the scene is heard in the place: a sea beside the field's sounds, its insects in place of the field's
 ##   (control: an element set aside changes nothing), and the field keeps its own wind.
-## - Static, a hum, drips and creaks are heard: a place of each alone makes sound (control: a place of nothing makes no bed).
+## - Static, a hum, drips, creaks and Morse are heard: a place of each alone makes sound (control: a place of nothing makes no
+##   bed).
 ## - NOTHING IS HEARD THAT IS NOT LISTED: every part a place sounds is an element's, a part of the field listed, or a listed
 ##   routine's; one set aside is not heard, and one set louder is (control: the rest as they were).
 ##
@@ -102,7 +103,7 @@ func _placed() -> void:
 
 
 func _sounding() -> void:
-	for part: String in ["static", "hum", "drips", "creaks", "works", "throng"]:
+	for part: String in ["static", "hum", "drips", "creaks", "works", "throng", "morse"]:
 		var place := Soundscape.place_of({"sound": {part: {"size": 0.6, "distance": 0.3}}}, 2)
 		var bed: SoundBed = place.bed(22050, 0.0)
 		var loud := 0.0

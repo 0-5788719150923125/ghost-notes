@@ -4,8 +4,10 @@ extends "res://tests/probe_case.gd"
 ##
 ##   tests/run_boot_probe.sh tests/agent/agents_fan_check.gd 60
 ##
-## - A role at work or open is out, whole, the roles running backward; every other is in the fan, the last role on top, each lower
-##   and drawn under the one before it (control: one opened comes out, and goes back as it is closed).
+## - A role at work or open is out, whole, one running over one waiting; every other is in the fan, the last role on top, each
+##   lower and drawn under the one before it (control: one opened comes out, and goes back as it is closed).
+## - One that made something stands over every one at rest, and one that failed over that (control: at rest again, it goes back).
+## - The Assistant with no note is its name in the fan, with no line; its first note brings it out (control: with one, it is out).
 ## - One opened in a panel with no room left for it is scrolled to, whole (control: it is out of view as it opens).
 ## - Turned round, every rib stands on the other edge, those that never did anything too.
 
@@ -16,6 +18,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	await _fanned()
+	await _noteless()
 	await _in_view()
 	print("agents_fan_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILURE(S)" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -29,10 +32,16 @@ func _fanned() -> void:
 	await _frames(2)
 	w.tell(roles[0], "running", "x")
 	w.tell(roles[2], "queued", "y")
-	_ok(_in(w) == [roles[2], roles[0]], "those at work are out, the roles running backward (%s)" % str(_in(w)))
+	_ok(_in(w) == [roles[0], roles[2]], "those at work are out, one running over one waiting (%s)" % str(_in(w)))
 	# (the builder's, first of all, lies deepest)
 	var rest := [PipelineRow.BUILDER] + roles.filter(func(r: String) -> bool: return not r in [roles[0], roles[2]])
 	_ok(_in(w.fan) == rest, "every other is in the fan, the last role on top (%s)" % str(_in(w.fan)))
+	w.tell(rest[0], "done", "made")
+	w.tell(rest[1], "failed", "why")
+	_ok(_in(w.fan) == rest.slice(2) + [rest[0], rest[1]], "those with something to say stand over those at rest (%s)" % str(_in(w.fan)))
+	w.tell(rest[1], "", "")
+	w.tell(rest[0], "", "")
+	_ok(_in(w.fan) == rest, "THE CONTROL: at rest again, each goes back to its place")
 	await _frames(60)
 	var ribs := w.fan.get_children().filter(func(n: Node) -> bool: return (n as Control).visible)
 	var top: Control = ribs[-1]
@@ -65,6 +74,36 @@ func _fanned() -> void:
 	await _frames(3)
 	_ok((edge.call() as Array).all(func(b: int) -> bool: return b == AgentsAtWork.SPINE), "turned round, every one does")
 	w.queue_free()
+
+
+# The Assistant with no note, then one.
+func _noteless() -> void:
+	var dir := "user://agents_fan_check_none"
+	Files.remove_tree(ProjectSettings.globalize_path(dir))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	Assistant.root = dir
+	var a: Assistant = preload("res://src/app/assistant.gd").new()
+	a.hold = true
+	add_child(a)
+	await _frames(2)
+	a._set_expanded(true)
+	await _frames(5)
+	var own := a._work.card("assistant")
+	_ok(_in(a._work.fan).has("assistant") and not own.line_label.visible and not own.open, "with no note, its name alone is in the fan")
+	a._work.open("assistant")
+	await _frames(2)
+	_ok(_in(a._work).has("assistant") and a._list_col.get_child_count() == 1, "opened, it says what it is for")
+	a._work.open("assistant", false)
+	var f := FileAccess.open(dir.path_join("0001.assistant.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"index": 1, "query": "a note", "status": "done", "response": "done", "backend": "claude_cli"}))
+	f.close()
+	a._load_existing()
+	_ok(own.open and _in(a._work).has("assistant"), "THE CONTROL: its first note brings it out")
+	a._entries.clear()
+	a._refresh_list()
+	_ok(not own.open and _in(a._work.fan).has("assistant"), "and with its last one gone it is a name again")
+	a.queue_free()
+	Files.remove_tree(ProjectSettings.globalize_path(dir))
 
 
 # The Assistant's panel, more in it than it can show.

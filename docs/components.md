@@ -76,7 +76,7 @@ By family - the color a component's card, chip and marks are drawn in.
 
 ### Voice
 
-- **Voice** (`voice`) - A voice reads the note: a cast of speakers, each with their own delivery and room, in a local neural voice or Ghost Notes' own formant synthesizer (its voices bred in the Lab's fishing game).
+- **Voice** (`voice`) - A voice reads the note: a cast of speakers, each with their own delivery and room, in a local neural voice or Ghost Notes' own formant synthesizer (its voices bred in the Lab's fishing game), or in Morse.
   - needs text; gives audio, reading, moments; takes the clock and the main; asks for `stage`, `subprocess`, `python:voice`; kept in `voice:`
 - **Voice training** (`voice_training`) - Teaches a voice to speak like someone, from their recordings - files, a folder, or links to videos. The note reads in it, and any Voice card can pick it.
   - needs reading; brings Voice; asks for `subprocess`, `ffmpeg`, `python:voice`, `python:speech`, `python:download`, `python:voice_train`; kept in `voice_training:`

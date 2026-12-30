@@ -34,7 +34,7 @@ const MAKERS := ["DistributedPart", "Distribution", "InstancedProps", "TieredPro
 			"Traffic",
 			"MadeFigure", "WaysDrawn",
 			"Squares", "Approaches",
-		"Rides", "FormsDrawn", "RowLights", "RowMirrors", "Ebb", "Wanders", "Passes", "LivingFigures", "Cycled",
+		"Rides", "FormsDrawn", "RowLights", "RowMirrors", "Bubbled", "Ebb", "Wanders", "Passes", "LivingFigures", "Cycled",
 	"RoadStrips", "Heaps", "Poured", "PouredBake", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights", "SkyField",
 		"SkyLook", "AirField", "Routines"]
 const BESIDE := ["Rules", "Library", "ThingLibrary", "OrnamentLibrary", "Files", "FileWatch", "Workers", "Settings", "KeptStages",
@@ -42,7 +42,9 @@ const BESIDE := ["Rules", "Library", "ThingLibrary", "OrnamentLibrary", "Files",
 		"FormatPart", "ShowFeed", "Episode", "EpisodePlan"]
 
 ## What draws copies that stand, and nothing else: no stage but `drawn` calls one of these.
-const DRAW := ["TieredProps", "WorldTiers", "Movers", "Traffic", "LeggedWalk", "RowLights", "RowMirrors", "Wanders", "Cycled", "CityLights",
+const DRAW := ["TieredProps", "WorldTiers", "Movers", "Traffic", "LeggedWalk", "RowLights", "RowMirrors", "Bubbled", "Wanders",
+	"Cycled",
+	"CityLights",
 	"LivingFigures", "MadeFigure"]
 ## What lies under everything, or is worked from where it all stands.
 const UNDER := ["Undergrowth", "GroundEyes", "AxisSuns", "FormsDrawn", "FarShade", "Skyline", "SlabGround"]
@@ -615,6 +617,9 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 		var mirrors := RowMirrors.of(p.key, row.get("mirrors"), copies, m["size"]) if not p.moving else null
 		if mirrors != null:
 			nodes.append(mirrors)
+		var bubbles := Bubbled.of(p.key, row.get("bubbles"), copies, m["size"]) if not p.moving else null
+		if bubbles != null:
+			nodes.append(bubbles)
 		node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]
 		# what its lights are told by: the member it plays, its make's name, its brightest copy, how many ([CityLights])
 		var brightest := 0.0
@@ -818,6 +823,7 @@ static func _stood(w: World, got: Dictionary) -> Dictionary:
 	var state := ShowState.of(w.sky, w.seed, float((land.spec["water"] as Dictionary)["level"]) * 0.01 if land != null
 		and land.spec.has("water") else 0.0)
 	state.deepen(DataPath.at(w.file, ["seen", "dark"]))
+	state.ebb = Ebb.of(w.file)
 	var climes := Climes.stood((w.file as Dictionary).get("world") if w.file is Dictionary else null, ribbon)
 	out["climes"] = climes
 	state.stands = FarShade.picture(got.get(w.at + "shade", {}))

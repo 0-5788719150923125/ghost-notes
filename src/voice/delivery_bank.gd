@@ -123,6 +123,9 @@ const SCHEMA := {"type": "record", "fields": {
 		"carries": {"type": "toggle", "blurb": "The host's: what it holds stays level, going on into the next word."},
 		"on": {"type": "choice", "options": ["last", "stress"],
 			"blurb": "The host's: which of the word's vowels it holds, its last or its stressed one."},
+		"notes": {"type": "list", "of": {"type": "number"},
+			"blurb": "The app's: the notes it is sung on, in semitones over the last one, a syllable each ([AutoTune])."},
+		"machine": {"type": "toggle", "blurb": "The app's: a synthesizer sings those notes through the voice's mouth, over all the words."},
 		"clip": {"type": "toggle", "blurb": "The host's: its sounds are clipped."},
 		"cut": {"type": "toggle", "blurb": "The host's: it is cut short."}}}}}}
 ## The act that says a word as it stands.

@@ -29,7 +29,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a story that moves ([method Cameras.story_turns]) takes a turn there over another part of the place, and over the same part
 ##   when it comes back; it is come to about as its people speak, however long the camera before takes over a drawn turn, and
 ##   never slower than that camera (control: one that stays put is seen by the very turns and shots it was without, to the frame).
-## - what stands nearer than a tilt-shift sheet would hang is drawn where there is no sheet (control: with one it is clipped there).
+## - what stands nearer than a tilt-shift sheet would hang is drawn where there is no sheet (control: with one it is clipped
+##   there).
 
 const BOX := AABB(Vector3(-1.0, 0.0, -0.8), Vector3(2.0, 0.3, 1.6))
 

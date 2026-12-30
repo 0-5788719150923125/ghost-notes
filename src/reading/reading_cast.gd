@@ -131,7 +131,7 @@ const INK_ROWS := {
 ## The actor, on the card: whose own recordings say this voice's lines ([SampledTake]), an actor of the Dex's banks.
 const ACTOR_ROWS := {
 	"actor": {"type": "choice", "label": "Actor", "default": "", "heard": "tone",
-		"blurb": "Someone whose own recordings say this voice's lines: each line of the script is found among what they said, so write their lines from their bank (the Dex, Voices). None for the voice itself. Saved on the voice as `actor:`."},
+		"blurb": "Someone whose own recordings say this voice's lines: each line of the script is found among what they said, a few words out of a longer sentence too, so write their lines from their bank (the Dex, Voices). Echo, Room, Resonance and Double are heard on them as on any voice. None for the voice itself. Saved on the voice as `actor:`."},
 	"gaps": {"type": "choice", "label": "Other lines", "default": "", "heard": "tone", "options": [SampledTake.LEFT,
 		SampledTake.READER, SampledTake.ACTOR], "labels": SampledTake.GAPS,
 		"blurb": "A line the Actor never recorded: the nearest they did, or silence; said by this voice's own reader; or said by that reader and given the Actor's voice, from a few clean seconds of their recordings. Said either way, only a line in their very words plays a recording. Saved on the voice as `gaps:`."},
@@ -170,6 +170,7 @@ var _doubling := {}              # backend -> the make it reads a take for both 
 ## fishing game, read where the tab's voice is the formant one.
 var _formant := {}
 var _lines_told := {}         # voice -> which of the reading's lines its actor recorded ([method tell_lines])
+var _sampling: ActorSampling  # a recording added to an actor's bank from the card
 var _telling := 0             # which asking of them is the latest
 var _tabs: VBoxContainer      # an entry ([EntryCard]) per speaker the script names
 var _shown: EntryList
@@ -276,7 +277,7 @@ func build_voice(box: VBoxContainer) -> void:
 		# panel out (see HeldWidth)
 	voice_pick.fit_to_longest_item = false
 	voice_pick.clip_text = true
-	voice_pick.tooltip_text = "Which voice model reads: a Piper model, kokoro, or formant - Ghost Notes' own synthesizer, no model at all, its voice bred in Lab…'s fishing game. A model that holds more than one reader (libritts, kokoro) picks who reads in Lab…. Under Your voices, every voice a note has, by name: the one picked is read by name, so a change to it is heard in every note that reads it, and a different voice is a different name (Rename… the speaker). Each model has its own license - it appears under the panel when you pick one. Changing this regenerates whatever has not been played yet."
+	voice_pick.tooltip_text = "Which voice model reads: a Piper model, kokoro, or formant - Ghost Notes' own synthesizer, no model at all, its voice bred in Lab…'s fishing game; Morse keys the words instead of saying them. A model that holds more than one reader (libritts, kokoro) picks who reads in Lab…. Under Your voices, every voice a note has, by name: the one picked is read by name, so a change to it is heard in every note that reads it, and a different voice is a different name (Rename… the speaker). Each model has its own license - it appears under the panel when you pick one. Changing this regenerates whatever has not been played yet."
 	voice_pick.item_selected.connect(func(i: int) -> void:
 		if _syncing:
 			return
@@ -514,6 +515,35 @@ func _build_actor_row(box: VBoxContainer) -> void:
 		labels[String(n)] = String(n)
 	_slot_form(box, {"actor": (ACTOR_ROWS["actor"] as Dictionary).merged({"options": names, "labels": labels}),
 		"gaps": ACTOR_ROWS["gaps"]})
+	_sampling = ActorSampling.new()
+	_sampling.whose = func() -> String:
+		var has := String(slot_cfg(slot)["actor"])
+		return has if not has.is_empty() else tab_name()
+	_sampling.sampled.connect(_on_sampled)
+	box.add_child(_sampling)
+
+
+## A recording is in [param actor]'s bank: the Actor lists them, and voice [param of] of the script, whose recording it was added
+## for, is said by them.
+func _on_sampled(actor: String, of: String) -> void:
+	for f: SchemaForm in _slot_forms:
+		if f.rows.has("actor"):
+			var row := f.rows["actor"] as Dictionary
+			if not (row["options"] as Array).has(actor):
+				(row["options"] as Array).append(actor)
+				(row["labels"] as Dictionary)[actor] = actor
+			f.refresh()
+	var i := _names.find(of)
+	if i < 0 or String(slot_cfg(i)["actor"]) == actor:
+		panel._stream.mark_stale()
+		return
+	if i == slot:
+		_slot_write("actor", actor)
+		_apply_slot(slot)
+	else:
+		_slots[i]["actor"] = actor
+		panel._stream.mark_stale()
+		panel.touch()
 
 
 ## The script is being typed: the tabs follow it once the typing pauses.
@@ -1051,7 +1081,7 @@ func pan_of(who: String) -> float:
 
 
 ## Seconds a word each engine says at pace 1, its rests counted in ([method said_word]).
-const SAID_AT_PACE_ONE := {"piper": 0.52, "kokoro": 0.463}
+const SAID_AT_PACE_ONE := {"piper": 0.52, "kokoro": 0.463, "morse": 3.0}
 
 
 ## How long a word takes voice [param cfg] (a cast entry: its `voice`, the engine, and its `pace`) to say, in
@@ -1670,9 +1700,9 @@ func _show_voice_license() -> void:
 	if v.is_empty():
 		return
 	var n := int(v.get("speakers", 1))
-		# the formant voice keeps its own prosody: the host's paragraph dials are not its
+		# a voice made here keeps its own prosody: the host's paragraph dials are not its
 	for k: Variant in ["dynamics", "effort", "arc"]:
-		_show_slot_row(k, String(v.get("id", "")) != FormantVoice.ID)
+		_show_slot_row(k, not VoiceHost.MADE_HERE.has(String(v.get("id", ""))))
 	_show_double()
 	_many = n > 1
 	_speaker_top = n - 1 if n > 1 else 100000      # a voice of one keeps the number as it is

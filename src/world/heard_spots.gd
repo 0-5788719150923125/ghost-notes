@@ -71,12 +71,13 @@ const GLIDING := 0.12
 ## parts as far apart as they are in life. A part of another `kind` by that kind's.
 const EVEN := {"hum": 13.0, "works": 30.0, "works drums": 14.0, "creaks": 25.0, "drips": 26.0, "drips coins": 14.0,
 	"stream": 14.0, "fire": 8.0, "static": 20.0, "wind": 4.0, "water": 7.0, "rain": 10.0, "throng": 14.0, "bells": 4.0,
-	"drone": -6.0, "insects": 10.0, "creatures": 12.0}
+	"morse": 18.0, "drone": -6.0, "insects": 10.0, "creatures": 12.0}
 ## What a spot's sound is written in, part by part.
 const PARTS := {
 	"hum": "`size`", "works": "`size`, `beat` (s, the one they keep), `kind`", "creaks": "`size`, `often` 0-1",
 	"drips": "`size`, `often` 0-1, `kind`", "stream": "`size`", "fire": "`size`", "static": "`size`",
 	"wind": "`through`, `level` 0-1", "water": "`size`, `kind`", "throng": "`kind`, `size`", "drone": "`size`, `pitch` (Hz)",
+	"morse": "`says` (the words), `speed` (words a minute), `pitch` (Hz), `rest` (s before it is sent again)",
 	"creatures": "a list of {`name`, `size`, `calls`, `rate` (a minute)}"}
 ## How the rows an episode keeps of its field's sounds name a spot ([constant SoundField.TUNED]).
 const KEY := "at "

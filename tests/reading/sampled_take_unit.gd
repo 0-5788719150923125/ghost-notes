@@ -19,6 +19,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   the room as loud as the words is spoken).
 ## - where a voice's Other lines are said, only a line in its very words is the recording's, over two of the bank's lines too
 ##   (control: left, the nearest is), and a reading's lines are told apart so.
+## - a few words out of a longer sentence are found inside it by the recording's own word times, across two of the bank's lines
+##   too, cut between the words either side, and of two places the one with more rest round it (CONTROLS: the same words not one
+##   after another, and one word alone, are no phrase; words that are a whole line are that line).
+## - a voice's Double is laid on what an actor says, and never on what a reader does, who is asked for a second reading.
 ## - a chunk's words are its text, else its tokens' words.
 
 func _init() -> void:
@@ -27,6 +31,7 @@ func _init() -> void:
 	_cut()
 	_worded()
 	_gaps()
+	_phrased()
 	print("sampled_take_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -147,9 +152,47 @@ func _gaps() -> void:
 	SampleBank.shelf.write("A", bank)
 	var s := {"actor": "A", "gaps": SampledTake.ACTOR}
 	var told := SampledTake.told(s, PackedStringArray(["Take care.", "You are everything."]))
-	_ok(int(told["recorded"]) == 1 and Array(told["other"] as PackedStringArray) == ["You are everything."], "told apart: %s" % [told])
+	_ok(int(told["recorded"]) == 1 and Array(told["other"] as PackedStringArray) == ["You are everything."], "told apart: %s"
+		% [told])
 	_ok(SampledTake.said_for(s, "You are everything.").is_empty()
 		and not SampledTake.said_for({"actor": "A", "gaps": ""}, "You are everything.").is_empty(),
 		"a voice whose other lines are said plays none for it (CONTROL: left, the nearest)")
 	Files.remove_tree(Library.root)
 	Library.root = library
+
+
+func _phrased() -> void:
+	var streams := MediaFeed.root
+	MediaFeed.root = "user://sampled_take_unit_streams"
+	var address := "https://a.example/v"
+	var words: Array = []
+	var at := 0.0
+	for w: String in "Now it is buried beneath the surface of everything. Not smaller, far more extensive. | buried beneath the surface | and gone.".split(
+			" "):
+		if w == "|":
+			at += 1.0
+			continue
+		words.append({"text": w, "t0": at, "t1": at + 0.3})
+		at += 0.35
+	DirAccess.make_dir_recursive_absolute(MediaFeed.folder())
+	Files.write_text(MediaFeed.folder().path_join(MediaFeed.key_of(address) + ".words.json"), JSON.stringify({"words": words}))
+	var bank := _bank([{"t0": 0.0, "t1": 3.1, "text": "Now it is buried beneath the surface of everything."},
+		{"t0": 3.15, "t1": 3.8, "text": "Not smaller,"}, {"t0": 3.85, "t1": 4.85, "text": "far more extensive."}])
+	var found := SampledTake.exactly(bank, "Buried beneath the surface.")
+	var second := float((words[14] as Dictionary)["t0"])
+	_ok(is_equal_approx(float(found.get("t0", -1.0)), second), "a phrase where it has rest round it: %s" % [found])
+	var inside := SampledTake.exactly(bank, "beneath the surface of")
+	var cut := SampleBank.cut_of(inside)
+	_ok(is_equal_approx(float(inside.get("t0", -1.0)), 1.4) and cut.x > 1.35 - 0.1 and cut.x <= 1.4 and cut.y >= 2.7
+		and cut.y < 2.8 + 0.1, "cut between the words either side: %s %s" % [inside, cut])
+	_ok(float(SampledTake.exactly(bank, "smaller, far more").get("t1", 0.0)) > 3.85, "across two lines")
+	_ok(not SampledTake.exactly(bank, "Far more extensive.").has("phrase"), "CONTROL: a whole line is that line")
+	_ok(SampledTake.exactly(bank, "buried the surface").is_empty(), "CONTROL: never words that do not follow one another")
+	_ok(SampledTake.exactly(bank, "everything").is_empty(), "CONTROL: one word is no phrase")
+	_ok(SampledTake.said_twice({"actor": "A", "double": 0.4}) == 0.4 and SampledTake.said_twice({"actor": "", "double": 0.4})
+		== 0.0
+		and SampledTake.made_twice({"actor": "A", "double": 0.4, "gaps": SampledTake.READER}) == 0.0
+		and SampledTake.made_twice({"actor": "A", "double": 0.4, "gaps": SampledTake.ACTOR}) == 0.4,
+		"doubled where an actor says it, and not where a reader does")
+	Files.remove_tree(MediaFeed.root)
+	MediaFeed.root = streams

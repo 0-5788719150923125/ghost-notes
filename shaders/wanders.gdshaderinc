@@ -41,6 +41,10 @@ void wandered(mat4 model, float own, bool wing, inout vec3 v, inout vec3 n) {
 		n = transpose(mat3(model)) * (faces * n);
 		n = normalize(n / max(by * by, vec3(1e-9)));
 	} else {
+		// (one of those that are not there in a thin spell is drawn down to nothing)
+		if (textureSize(show_state, 0).x > 8) {
+			v *= smoothstep(0.0, 0.12, 1.0 - texelFetch(show_state, ivec2(8, 0), 0).w - own * 0.88);
+		}
 		v += (inverse(mat3(model)) * off);
 	}
 }

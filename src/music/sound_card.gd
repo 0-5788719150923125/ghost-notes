@@ -352,6 +352,12 @@ func _keep_songs(own: Dictionary = {}) -> void:
 		return
 	if not handed:
 		own = EpisodeOwn.read(_episode)
+	# (what is on the card is this episode's own, put there by a hand or kept by one: never taken for a song carried from another)
+	for song: Dictionary in songs():
+		var k := lock_key(song)
+		if EpisodeOwn.to_replace(own, k, false):
+			own = EpisodeOwn.made_anew(own, k)
+			handed = true
 	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
 	if handed or rows.get(OWN_ROW) != songs():
 		rows[OWN_ROW] = songs().duplicate(true)
@@ -1029,7 +1035,9 @@ func _address_row(i: int, row: Dictionary) -> VBoxContainer:
 	line.tooltip_text = "Where the sound comes from: a video's page (YouTube and the many sites like it), a radio station's or a stream's address, or a file on this computer. It is fetched once and kept: the show always hears the same sound, even with the page gone."
 	line.text_submitted.connect(func(t: String) -> void:
 		_take_address(i, t)
-		line.release_focus())
+		# (an address taken lays the list out again, this field with it)
+		if line.is_inside_tree():
+			line.release_focus())
 	line.focus_exited.connect(func() -> void: _take_address(i, line.text))
 	r.add_child(line)
 	row["address"] = line
@@ -1038,10 +1046,11 @@ func _address_row(i: int, row: Dictionary) -> VBoxContainer:
 	actor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actor.placeholder_text = "Whose voice, to sample it"
 	actor.text = String((songs()[i] as Dictionary).get("actor", ""))
-	actor.tooltip_text = "Who speaks in it. Named, its words are heard by Whisper and cut into lines, the samples kept in that actor's bank in the library: every stream that names the same actor adds to one bank, on the Dex's Actors shelf."
+	actor.tooltip_text = "Who speaks in it. Named, its words are taken from its captions, or heard by Whisper, and cut into lines, the samples kept in that actor's bank in the library: every stream that names the same actor adds to one bank, on the Dex's Actors shelf."
 	actor.text_submitted.connect(func(t: String) -> void:
 		_take_actor(i, t)
-		actor.release_focus())
+		if actor.is_inside_tree():
+			actor.release_focus())
 	actor.focus_exited.connect(func() -> void: _take_actor(i, actor.text))
 	a.add_child(actor)
 	var again := _button("Sample again", "Cut its words into lines again, in place of the lines its actor's bank keeps from it.",
@@ -1077,16 +1086,7 @@ func _sample(i: int, again := false) -> String:
 	var address := String(song.get("address", "")).strip_edges()
 	if actor.is_empty() or address.is_empty():
 		return ""
-	var hearing := MediaFeed.hear(address)
-	var why := ""
-	if not hearing.is_empty():
-		why = "Its words: %s." % hearing
-	elif again or not SampleBank.holds(actor, address):
-		why = SampleBank.take(actor, address)
-	if why.is_empty():
-		var lines := (SampleBank.shelf.find(actor, false).get("sources", {}) as Dictionary).get(address, {}) as Dictionary
-		why = "%d lines sampled into %s's bank (%s in all)." % [(lines.get("lines", []) as Array).size(), actor,
-			SampleBank.said(SampleBank.shelf.find(actor, false))]
+	var why := String(SampleBank.sampled(actor, address, again)["said"])
 	if i < _song_rows.size() and (_song_rows[i] as Dictionary).get("sampled") is Label:
 		((_song_rows[i] as Dictionary)["sampled"] as Label).text = why
 	return why

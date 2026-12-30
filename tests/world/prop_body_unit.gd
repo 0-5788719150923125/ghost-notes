@@ -30,8 +30,25 @@ func _init() -> void:
 	_once()
 	_shines()
 	_gazes()
+	_gapes()
 	_lures()
 	quit(0 if _fails == 0 else 1)
+
+
+# Its jaw breathes a little all the time and gapes now and then, never past what it is told (control: most of the time it does not
+# gape).
+func _gapes() -> void:
+	var most := 0.0
+	var wide := 0
+	var jolts := 0.0
+	for i in 6000:
+		var a := PropBody.gapes(i * 0.05, 12)
+		most = maxf(most, a)
+		wide += int(a > float(PropBody.GAPES["breath"]) + 1.0)
+		jolts = maxf(jolts, absf(PropBody.gapes(i * 0.05 + 0.016, 12) - a))
+	_ok(most > 9.0 and most <= float(PropBody.GAPES["breath"]) + float(PropBody.GAPES["gape"]), "it gapes: %.1f degrees" % most)
+	_ok(wide > 300 and wide < 3000, "...now and then: %d of 6000 moments" % wide)
+	_ok(jolts < 1.6, "...and never jumps: %.2f degrees in a picture" % jolts)
 
 
 # A light that reaches far falls off the more slowly, so what is beside it is not burned out (control: a near one falls by the

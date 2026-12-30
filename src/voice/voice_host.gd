@@ -20,10 +20,10 @@ class_name VoiceHost
 ##
 ## Ghost Notes' own voice ([FormantVoice]) is made here rather than in the host: a request for it - said, or sung
 ## ([FormantSinging]) - runs on a worker, one at a time as the host makes them, and is answered on `synthesized` as the
-## host's are; every listing of the voices carries its row.
+## host's are; every listing of the voices carries its row. Morse ([MorseVoice]) is too, said only.
 ##
-## A request whose params say `as` (an actor, [method VoiceConvert.asked_as]) is said by its voice as any is, then converted to that
-## actor's ([VoiceConvert]) before it is answered; one that could not be is answered as it was said, with `unconverted`.
+## A request whose params say `as` (an actor, [method VoiceConvert.asked_as]) is said by its voice as any is, then converted to
+## that actor's ([VoiceConvert]) before it is answered; one that could not be is answered as it was said, with `unconverted`.
 
 signal host_ready(backends: PackedStringArray)  # not `ready`: Node already has one
 signal failed(stage: String, message: String)
@@ -54,7 +54,7 @@ var _said := ""                      # the last progress line, so each is emitte
 var _rx := ""                        # partial line buffer
 var _stderr: FileAccess              # the host's diagnostics
 var _erx := ""
-# requests for [FormantVoice] waiting their turn: [{id, out, params}], a sung one with op, words, style
+# requests for a voice made here waiting their turn: [{id, voice, out, params}], a sung one with op, words, style
 var _here: Array = []
 var _making: Making = null          # the one being made, null for none
 var _env := ENV                      # the environment the host runs from, picked at each start
@@ -167,8 +167,9 @@ func request(text: String, voice: String, out_path: String,
 		_as[id] = params["as"]
 		params = params.duplicate()
 		params.erase("as")
-	if voice == FormantVoice.ID or params.has("still"):
-		_here.append({"id": id, "out": ProjectSettings.globalize_path(out_path), "params": params.duplicate(true)})
+	if MADE_HERE.has(voice) or params.has("still"):
+		_here.append({"id": id, "voice": voice, "out": ProjectSettings.globalize_path(out_path),
+			"params": params.duplicate(true)})
 		_make_next_here()
 		return id
 	var req := {"id": id, "op": "synthesize", "text": text, "voice": voice,
@@ -390,7 +391,7 @@ func _process(delta: float) -> void:
 					+ "ghost/voice lines above in the console")
 
 
-# --- the voice made here ([FormantVoice]) ---------------------------------------
+# --- the voices made here ([constant MADE_HERE]) ---------------------------------------
 
 
 ## The next request for the voice made here onto a worker, when none is being made.
@@ -410,6 +411,9 @@ func _make_next_here() -> void:
 		var style: Dictionary = r["style"]
 		task = WorkerThreadPool.add_task(func() -> void:
 			box["result"] = FormantSinging.sing(words, params, style, out))
+	elif String(r.get("voice", "")) == MorseVoice.ID:
+		task = WorkerThreadPool.add_task(func() -> void:
+			box["result"] = MorseVoice.say(params.get("tokens", []) as Array, params, out))
 	else:
 		task = WorkerThreadPool.add_task(func() -> void:
 			box["result"] = FormantVoice.say(params.get("tokens", []) as Array, params.get("formant", {}) as Dictionary,
@@ -422,8 +426,10 @@ func _make_next_here() -> void:
 	set_process(true)
 
 
-## The rate a stretch nobody speaks in is written at, the neural voices' own.
-const STILL_RATE := 24000
+## The voices made in the app, with no host: Ghost Notes' own, and Morse.
+const MADE_HERE := [FormantVoice.ID, MorseVoice.ID]
+## The rate a stretch nobody speaks in is written at: what the voices are handed on at (kokoro.py, OUT_RATE).
+const STILL_RATE := 22050
 
 
 ## [param seconds] of nothing heard, written to [param out] and answered as a take is. A worker's.
@@ -445,7 +451,7 @@ func _pump_here() -> void:
 	var result: Dictionary = _finish_here()
 	_make_next_here()
 	if not bool(result.get("ok", false)):
-		var err := String(result.get("error", "the formant voice made nothing"))
+		var err := String(result.get("error", "the voice made nothing"))
 		print("ghost/voice: request %d failed: %s" % [id, err])
 		_as.erase(id)
 		failed.emit(op, err)
@@ -524,7 +530,7 @@ func _handle(line: String) -> void:
 	if bool(msg.get("cancelled", false)) or String(meta.get("op", "")) == "cancel":
 		return
 	if msg.get("voices") is Array:
-		msg["voices"] = (msg["voices"] as Array) + [FormantVoice.ROW.duplicate()]
+		msg["voices"] = (msg["voices"] as Array) + [FormantVoice.ROW.duplicate(), MorseVoice.ROW.duplicate()]
 	if not bool(msg.get("ok", false)):
 		var err := String(msg.get("error", "unknown error"))
 		print("ghost/voice: request %d failed: %s" % [id, err])

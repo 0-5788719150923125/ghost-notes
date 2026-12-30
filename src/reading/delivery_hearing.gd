@@ -41,6 +41,8 @@ const ACT_WORDS := {
 	"drawn": "A bird, a mouse, a frog, [and]{%s} five arrows.",
 	"lingered": "I will be [praying]{%s} for you.",
 	"savored": "I will be [praying]{%s} for you.",
+	"step down": "All of it will [harmonize]{%s} in the end.",
+	"talkbox": "It gets [infinitely brighter]{%s} from here.",
 	"clipped": "Fine. [Whatever]{%s}. Do what you like.",
 	"cut off": "I was just about to tell you about the [letter]{%s} when the door opened.",
 	"spaced": "That is [absolutely not]{%s} what I said.",

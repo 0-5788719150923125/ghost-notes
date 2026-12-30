@@ -220,13 +220,13 @@ func bar() -> HBoxContainer:
 
 ## The list of role [param role]'s rows, made where there is none ([member by_role]).
 func list_of(role: String) -> VBoxContainer:
-	var l: VBoxContainer = _lists.get(role)
-	if l == null or not is_instance_valid(l):
-		l = VBoxContainer.new()
+	# (one freed with the panel that showed it can't be read into a typed name)
+	if not is_instance_valid(_lists.get(role)):
+		var l := VBoxContainer.new()
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_theme_constant_override("separation", 3)
 		_lists[role] = l
-	return l
+	return _lists[role]
 
 
 ## The roles with rows now, in the order they were first listed.

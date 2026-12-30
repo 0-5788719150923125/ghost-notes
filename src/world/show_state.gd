@@ -42,6 +42,9 @@ var tolls: Tolls = null
 var _image: Image = null
 var _told := PackedFloat32Array()
 var _drift := 0.0
+## The water that carries what is afloat, whose thick and thin spells the copies that wander keep ([method Ebb.afloat]); null for
+## none.
+var ebb: Ebb = null
 var _dark := 0.0                     # how much of the sky's light fails in the deep, and until what share of the show
 var _dark_until := 1.0
 var _reach := 0.0                    # how far the sun's own shadows reach (m)
@@ -163,6 +166,7 @@ func tick(t: float, share := 0.0, weather: Weather.Plan = null) -> void:
 	_told[12] = wind.x
 	_told[13] = wind.y
 	_told[11] = share
+	_told[35] = 1.0 - ebb.afloat(t) if ebb != null else 0.0
 	_told[34] = _dark if share < _dark_until or _dark_until >= 1.0 else 0.0
 	var swung := tolls.at(t) if tolls != null else Vector4.ZERO
 	for i in 4:

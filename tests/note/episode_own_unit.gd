@@ -14,7 +14,8 @@ extends "res://tests/unit_ok_case.gd"
 ## A session that may not write the author's things (this one) keeps an episode's own in memory, read back as written, and a lock
 ## set by folder is read there; nothing reaches the folder. An episode is unmade while its folder is missing or holds its own
 ## alone (tests/fixtures/episode_own/7), and made once anything else is there (shows/1, the control); taken away, an unmade one's
-## own is gone.
+## own is gone. What it keeps in memory stands over the file as it was, and only until another program writes that file: the
+## stage plays what the window kept since (the control: the file unchanged, its own is read).
 
 
 func _init() -> void:
@@ -69,5 +70,16 @@ func _run() -> void:
 	EpisodeOwn.drop("res://tests/fixtures/episode_own/shows/1")
 	_ok(EpisodeOwn.read(at).is_empty() and FileAccess.file_exists("res://tests/fixtures/episode_own/shows/1/plan.json"),
 		"an unmade episode taken away has no own; control: a made one is never taken away")
+	var ours := "user://episode_own_unit"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ours))
+	var file := ours.path_join(EpisodeOwn.FILE)
+	Files.write_json(file, {"from": "1", "rows": {"a": 1.0}})
+	EpisodeOwn.write(ours, {"from": "1", "rows": {"a": 2.0}})
+	_ok(float(EpisodeOwn.read(ours)["rows"]["a"]) == 2.0 and float(EpisodeOwn.held(ours)["rows"]["a"]) == 2.0,
+		"control: the file as it was, what the session keeps in memory is read")
+	Files.write_json(file, {"from": "1", "rows": {"a": 3.0, "b": "written by another program"}})
+	_ok(float(EpisodeOwn.read(ours)["rows"]["a"]) == 3.0 and float(EpisodeOwn.held(ours)["rows"]["a"]) == 3.0,
+		"the file written by another program is read over what the session kept in memory")
+	Files.remove_tree(ours)
 	print("episode_own_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)

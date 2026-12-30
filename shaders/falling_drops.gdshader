@@ -48,7 +48,8 @@ void vertex() {
 	vec3 w = CAMERA_POSITION_WORLD + frame * p;
 	float off = length(p) / wide;
 	a = shows * smoothstep(0.5, 0.36, off) * smoothstep(inner * 0.35, inner * 0.8 + 0.02, off);
-	a *= step(float((n >> 10u) & 1023u) / 1023.0, share);
+	// (as the share changes one comes and goes slowly)
+	a *= clamp((share * 1.05 - float((n >> 10u) & 1023u) / 1023.0) * 20.0, 0.0, 1.0);
 	float far = length(p);
 	float px = far * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
 	float r = size * mix(0.6, 1.4, big) * 0.5;

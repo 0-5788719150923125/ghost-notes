@@ -9,6 +9,8 @@ extends "res://tests/unit_case.gd"
 ##   key nobody knows is a note and nothing more; the mark is never said; one voice's own turn heard through a television
 ##   between two of its turns in the room is the only one heard through it (THE CONTROL: a cue for the voice already
 ##   speaking, with no mark, changes nothing);
+## - A PLACE: a turn in a cavern rings on after its last word more than the voice's own dials do and its voice is as it was, the
+##   dials kept where they are the deeper (THE CONTROL: the next turn, in the room, is the voice's own again);
 ## - THE JOIN: a voice heard through one thing, then another, is a change of room each time - a mark where it changes;
 ## - the static rides the voice: over a radio, static is heard in the gap between two words and not before the voice
 ##   begins, the squelch's tail is heard as the channel closes, and the rest after it is clean (THE CONTROL: heard through
@@ -202,6 +204,30 @@ func _plan_and_join() -> void:
 			heard.append("%s:%s" % [m.speaker, m.heard])
 	_ok(heard == ["Control:", "Aisle:phone", "Van:desk", "Cough:"],
 		"the join marks each change of voice with what it is heard through (%s)" % str(heard))
+	_placed()
+
+
+func _placed() -> void:
+	var moved := Manuscript.voice_marks("<!-- table: begin -->\n\n<!-- speaker: Control -->\n<!-- heard: cavern -->\n\nIt is deep.")
+	var first := (ReadingPlan.make(moved, "",
+		{"reader": "Control", "bare": 0.0, "outro": 0.0})["chunks"] as Array)[0] as Dictionary
+	_ok(String(first.get("heard", "")) == "cavern", "a script of moves keeps what a turn is heard through")
+	var s := {"echo": 0.05, "resonance": 0.0, "room": 0.1, "presence": 1.0, "ambience": 0.0, "lean": 0.0}
+	var fx := VoiceFX.new()
+	fx.setup(SR)
+	var buf := _tone(220.0, 0.3, 0.8)
+	var said := buf.size()
+	buf.resize(said + SR)
+	var rings := {}
+	for key: String in ["", "cavern", ""]:
+		fx.heard = key
+		Delivery.apply_fx(fx, s)
+		rings[key] = _rms_in(fx.process(buf.duplicate()), said + SR / 5, said + SR / 2)
+	_ok(float(rings["cavern"]) > 3.0 * float(rings[""]), "a cavern rings on (%.4f; THE CONTROL: the room after it, %.4f)" % [
+		rings["cavern"], rings[""]])
+	fx.heard = "hall"
+	Delivery.apply_fx(fx, s.merged({"echo": 0.9}, true))
+	_ok(is_equal_approx(fx.echo_wet, 0.9), "a voice deeper than its place keeps its own dial")
 
 
 func _through(key: String, buf: PackedFloat32Array) -> PackedFloat32Array:

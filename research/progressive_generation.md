@@ -33,9 +33,9 @@ From Falling High, whose first two episodes went up as Rising High and whose cit
 <!-- portfolio: latest -->
 
 <table>
-<tr><th></th><th>The Fold</th><th>U-TOE-PIA</th><th>Substrate</th></tr>
-<tr><td valign="top"></td><td valign="top"><a href="progressive_generation/006_the_fold.webp"><img src="progressive_generation/006_the_fold.webp" width="260" alt="The Fold"></a></td><td valign="top"><a href="progressive_generation/005_u_toe_pia.webp"><img src="progressive_generation/005_u_toe_pia.webp" width="260" alt="U-TOE-PIA"></a></td><td valign="top"><a href="progressive_generation/004_substrate.webp"><img src="progressive_generation/004_substrate.webp" width="260" alt="Substrate"></a></td></tr>
-<tr><td valign="top"></td><td valign="top">Follow the little light down. 1:22, seed 764609</td><td valign="top">A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446</td><td valign="top">A city on a microchip, under the northern lights. 0:39, seed 521772</td></tr>
+<tr><th></th><th>Second Six</th><th>U-TOE-PIA</th><th>Substrate</th></tr>
+<tr><td valign="top"></td><td valign="top"><a href="progressive_generation/006_second_six.webp"><img src="progressive_generation/006_second_six.webp" width="260" alt="Second Six"></a></td><td valign="top"><a href="progressive_generation/005_u_toe_pia.webp"><img src="progressive_generation/005_u_toe_pia.webp" width="260" alt="U-TOE-PIA"></a></td><td valign="top"><a href="progressive_generation/004_substrate.webp"><img src="progressive_generation/004_substrate.webp" width="260" alt="Substrate"></a></td></tr>
+<tr><td valign="top"></td><td valign="top">Follow the little light down. 0:47, seed 764609</td><td valign="top">A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446</td><td valign="top">A city on a microchip, under the northern lights. 0:39, seed 521772</td></tr>
 <tr><td valign="top">Copies placed</td><td valign="top">about 30,000</td><td valign="top"></td><td valign="top"></td></tr>
 <tr><td valign="top">Rows written</td><td valign="top">156 KB</td><td valign="top">74 KB</td><td valign="top">97 KB</td></tr>
 </table>

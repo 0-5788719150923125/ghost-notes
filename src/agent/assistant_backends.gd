@@ -28,6 +28,8 @@ const REGISTRY := {
 		"blurb": "Codex in this repository with full access, no sandbox and no approvals. Uses the Codex login."},
 	"grok_cli": {"label": "Grok Build CLI (xAI)", "name": "Grok", "dep": "grok", "writer": "grok",
 		"blurb": "Grok Build in this repository with its own tools, every one approved. Uses the Grok login (grok login)."},
+	"muse_cli": {"label": "Muse CLI (Meta)", "name": "Muse", "dep": "muse", "writer": "muse",
+		"blurb": "Muse in this repository with full access and no approvals, reading its prompt from a file. Uses the Muse login."},
 }
 ## The model when none is chosen, where the CLI's own would not be what the picker says: a writer's Claude
 ## "Default" is Opus (TextGen.Claude), while `claude -p` alone takes the author's own default.
@@ -65,8 +67,8 @@ static func new_session_id() -> String:
 	return "%s-%s-%s-%s-%s" % [h.substr(0, 8), h.substr(8, 4), h.substr(12, 4), h.substr(16, 4), h.substr(20, 12)]
 
 
-## The CLI's own argument vector for one run, the prompt excluded (it goes on stdin, or, for Grok, which
-## reads no stdin, from the file it is in). [param session] is empty for a fresh run and the saved
+## The CLI's own argument vector for one run, the prompt excluded (it goes on stdin, or, for Grok and
+## Muse, which read no stdin, from the file it is in). [param session] is empty for a fresh run and the saved
 ## session/thread id for a resume or follow-up. [param run]: `model` and `effort` as the picker holds them
 ## ("" each: its "Default"), `prompt_path` (Grok) and `fresh` (Grok: the id a fresh run takes, so it is
 ## known before the run says it).
@@ -101,6 +103,19 @@ static func argv(key: String, bin: String, session: String, repo_root: String, r
 				a.append_array(["--resume", session])
 			elif not String(run.get("fresh", "")).is_empty():
 				a.append_array(["-s", String(run["fresh"])])
+		"muse_cli":
+			#The prompt reaches the CLI from its file (--prompt-file), never argv or stdin (see the
+			#class note); a run nobody can answer asks nothing (--yolo) and waits on nobody
+			#(--disable-request-user-input). Model and effort are the writer's; a session is named,
+			#never resumed by another CLI's flag.
+			a.append_array(["exec", "--json", "--prompt-file", String(run.get("prompt_path", "")),
+				"--yolo", "--disable-request-user-input"])
+			if not model.is_empty():
+				a.append_array(["-m", model])
+			if not effort.is_empty():
+				a.append_array(["--reasoning-effort", effort])
+			if not session.is_empty():
+				a.append_array(["--session-id", session])
 		_:
 			#The level is left out when none is chosen: --effort has no "auto", and unset it takes the author's
 			#own. stream-json needs --verbose alongside -p.
@@ -120,6 +135,11 @@ static func session_of(key: String, evt: Dictionary) -> String:
 			if String(evt.get("type", "")) == "thread.started":
 				return str(evt.get("thread_id", ""))
 			return ""
+		"muse_cli":
+			var stream: Dictionary = evt.get("stream", {}) if evt.get("stream") is Dictionary else {}
+			if String(stream.get("kind", "")) == "session":
+				return str(stream.get("id", ""))
+			return ""
 		_:
 			return str(evt.get("session_id", "")) if evt.has("session_id") else ""
 
@@ -127,7 +147,11 @@ static func session_of(key: String, evt: Dictionary) -> String:
 ## Dig an id out of raw captured text, for a run whose id was never saved: the first that is not empty
 ## (Grok's opening event carries an empty one).
 static func recover_session(key: String, text: String) -> String:
-	var k := "\"thread_id\":\"" if key == "codex_cli" else "\"session_id\":\""
+	var k := "\"session_id\":\""
+	if key == "codex_cli":
+		k = "\"thread_id\":\""
+	elif key == "muse_cli":
+		k = "\"kind\":\"session\",\"id\":\""
 	var i := text.find(k)
 	while i >= 0:
 		i += k.length()
@@ -160,6 +184,12 @@ static func steps(key: String, evt: Dictionary) -> Array[Dictionary]:
 			"item.completed error":
 				_said(out, "⚠ " + String(item.get("message", "")))
 		return out
+	if key == "muse_cli":
+		#The reply arrives whole on the run's last event; the deltas on the way there are activity, not steps.
+		if String(evt.get("payload_type", "")) == "run.terminal.completed":
+			var done: Dictionary = evt.get("payload", {}) if evt.get("payload") is Dictionary else {}
+			_said(out, String(done.get("text", "")))
+		return out
 	if type == "user":
 		out.append({"kind": "answered", "text": ""})
 	if type != "assistant" or not evt.get("message") is Dictionary:
@@ -186,7 +216,7 @@ static func _said(out: Array[Dictionary], text: String) -> void:
 
 
 ## The outcome of a finished run, from every event it wrote: `{ok, response, session, cost_usd, usage}`;
-## `usage` is the line shown under a done entry (dollars for Claude, tokens for Codex, which reports no price).
+## `usage` is the line shown under a done entry (dollars for Claude, tokens for Codex and Muse, which report no price).
 static func result(key: String, events: Array) -> Dictionary:
 	var out := {"ok": false, "response": "", "session": "", "cost_usd": 0.0, "usage": "", "error": ""}
 	match key:
@@ -222,6 +252,35 @@ static func result(key: String, events: Array) -> Dictionary:
 			if not tokens.is_empty():
 				out.usage = "%s in (%s cached) · %s out" % [_k(int(tokens.get("input_tokens", 0))),
 					_k(int(tokens.get("cached_input_tokens", 0))), _k(int(tokens.get("output_tokens", 0)))]
+		"muse_cli":
+			#The MSP wire schema: the session id rides every session event, the reply whole on the
+			#last one, a failed run's reason beside it, and token counts on the usage event.
+			var said := ""
+			var counts := {}
+			for evt: Dictionary in events:
+				var stream: Dictionary = evt.get("stream", {}) if evt.get("stream") is Dictionary else {}
+				if out.session == "" and String(stream.get("kind", "")) == "session":
+					out.session = str(stream.get("id", ""))
+				var body: Dictionary = evt.get("payload", {}) if evt.get("payload") is Dictionary else {}
+				match String(evt.get("payload_type", "")):
+					"run.terminal.completed":
+						said = String(body.get("text", "")).strip_edges()
+					"run.terminal.failed":
+						var why := String(body.get("reason", "the run failed")).strip_edges()
+						out.error = why if not why.is_empty() else "the run failed"
+					"run.usage":
+						for m: Variant in body.get("models", []):
+							if m is Dictionary:
+								counts["in"] = int(counts.get("in", 0)) + int((m as Dictionary).get("input_tokens", 0))
+								counts["cached"] = int(counts.get("cached", 0)) + int((m as Dictionary).get("cached_tokens", 0))
+								counts["out"] = int(counts.get("out", 0)) + int((m as Dictionary).get("output_tokens", 0))
+			out.response = said
+			out.ok = not said.is_empty()
+			if out.ok:
+				out.error = ""
+			if not counts.is_empty():
+				out.usage = "%s in (%s cached) · %s out" % [_k(int(counts.get("in", 0))),
+					_k(int(counts.get("cached", 0))), _k(int(counts.get("out", 0)))]
 		_:
 			#Claude Code's stream, and Grok's in the same format: its result may carry no `result` text (the last
 			#thing it said is the reply then), and says what went wrong in `errors`

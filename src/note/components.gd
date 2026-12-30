@@ -120,7 +120,7 @@ const REGISTRY := {
 		"needs": ["audio"], "provides": ["picture", "moments"], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "", "card": ""},
 	"voice": {"label": "Voice", "family": &"voice",
-		"blurb": "A voice reads the note: a cast of speakers, each with their own delivery and room, in a local neural voice or Ghost Notes' own formant synthesizer (its voices bred in the Lab's fishing game).",
+		"blurb": "A voice reads the note: a cast of speakers, each with their own delivery and room, in a local neural voice or Ghost Notes' own formant synthesizer (its voices bred in the Lab's fishing game), or in Morse.",
 		"needs": ["text"], "provides": ["audio", "reading", "moments"], "requires": [], "slots": ["clock", "main"],
 			"workspace": "reading",
 		"capabilities": ["stage", "subprocess", "python:voice"], "marks": ["voices", "timing", "pronunciation"],

@@ -112,7 +112,7 @@ var _asked := {}
 var _status: Label
 
 ## The voice's sample rate, as the host last reported it: the stream's, the audition's and the export's.
-var _sr := 22050
+var _sr := VoiceHost.STILL_RATE
 var subtitles: Node            # set by main; its clock is re-based by the stream
 
 # What the last plan noticed about the script (a speaker cue with no tab, a macro with no default). Not written
@@ -1613,7 +1613,7 @@ func _request_args(s: Dictionary, ch: Dictionary) -> Dictionary:
 		a["inflect"] = true
 	# read for both ears (hosts/voice/twin.py), asked only above 0 so every take kept in one ear keeps its key, with the
 	# make it is read in, so a take kept under another is made again
-	# (said as an actor, a take is one voice at one microphone: never doubled)
+	# (said as an actor, a take is made once, and doubled as it is read: [method SampledTake.made_twice])
 	var who := VoiceConvert.asked_as(String(s.get("actor", ""))) if String(s.get("gaps", "")) == SampledTake.ACTOR else {}
 	if not who.is_empty():
 		a["as"] = who
@@ -2166,7 +2166,6 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		# padding the PCM afterwards would leave both ends digital silence.
 	var intro := maxf(0.0, Director.intro_hold)
 	var outro := maxf(0.0, Director.outro_hold)
-	var head := int(intro * float(_sr))
 	_plan_near(chunks, 0)
 		# Each chunk's voice: from the cache where it was said before ([TakeCache]: the same request is the same performance),
 		# else asked of the host and awaited. Only this half is on this thread, and it lets a frame through every few
@@ -2200,14 +2199,15 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 			if said or String(s.get("gaps", "")).is_empty():
 				if not said:
 					unsampled.append("%s (%s): \"%s\"" % [who, String(s["actor"]), SampledTake.text_of(ch)])
-				parts.append({"wav": String(box.get("wav", "")), "out": box, "temp": true, "s": s})
+				parts.append({"wav": String(box.get("wav", "")), "out": box, "temp": true, "s": s, "sampled": true})
 				continue
 		var hit := TakeCache.find(key)
 		while hit.is_empty() and yields and _voice_heard() and not bool(stop.get("stop", false)):
 			await frames.process_frame
 			hit = TakeCache.find(key)
 		if not hit.is_empty():
-			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s})
+			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s,
+				"twice": SampledTake.made_twice(s)})
 		elif bool(stop.get("stop", false)):
 			return _take_stopped(parts, stop)
 		else:
@@ -2223,7 +2223,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 			unconverted = String(out.get("unconverted", unconverted))
 			if not wav.is_empty() and Settings.keeps_made():
 				TakeCache.put(key, wav, out)
-			parts.append({"wav": wav, "out": out, "temp": true, "s": s})
+			parts.append({"wav": wav, "out": out, "temp": true, "s": s, "twice": SampledTake.made_twice(s)})
 		if bool(stop.get("stop", false)):
 			return _take_stopped(parts, stop)
 		if Time.get_ticks_msec() - t0 > 8:
@@ -2235,6 +2235,13 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 			cfgs[who] = _cast.cfg_of(who)
 	if bool(stop.get("stop", false)):
 		return _take_stopped(parts, stop)
+	# (the take is at the rate its readers speak at, and what is at another is brought to it as they are joined)
+	for i in chunks.size():
+		var made: Dictionary = parts[i]
+		if not made.has("sampled") and not (chunks[i] as Dictionary).has("still") and not String(made["wav"]).is_empty():
+			_sr = int((made["out"] as Dictionary).get("sample_rate", _sr))
+			break
+	var head := int(intro * float(_sr))
 	var box := {"at": 0}
 	var job := {"chunks": chunks, "parts": parts, "cfgs": cfgs, "turn": turn, "head": head, "intro": intro, "outro": outro,
 		"length": Director.video_length, "played": Director.played_length(),
@@ -2377,6 +2384,10 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 			continue
 		var out: Dictionary = got["out"]
 		var take := Splice.decode_take(String(got["wav"]))
+		SampledTake.at_rate(take, int(out.get("sample_rate", sr)), sr)
+		if not got.has("sampled"):
+			AutoTune.onto(take, sr, chunks[i], out.get("tokens", []), out.get("phones", []))
+		Doubled.onto(take, sr, float(got.get("twice", 0.0)))
 		var part: PackedFloat32Array = take[0]
 		if part.is_empty():
 			continue
@@ -2488,8 +2499,8 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 					# every mark is applied, even one with no audio before the next: a distance and a voice can change at the
 					# same frame
 					if m.dials:
-						Delivery.apply_fx(fx, cfg)
 						fx.heard = m.heard
+						Delivery.apply_fx(fx, cfg)
 					m.move(fx)
 				if d > c:
 					fx.side = side

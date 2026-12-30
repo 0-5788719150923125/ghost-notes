@@ -18,7 +18,8 @@ class_name PropBody
 ## [method dangled]).
 ##
 ## ITS EYES DART where its prop has an eye and a pupil on it ([constant EYES], [constant PUPILS]) and it is alone: each pupil
-## goes over its eye from one thing to the next and holds there ([method gazes]).
+## goes over its eye from one thing to the next and holds there ([method gazes]). ITS JAW HANGS AND SHUTS where parts of it are
+## named for one ([constant JAWS]): it breathes with it, and now and then gapes and snaps ([method gapes]).
 ##
 ## A school keeps each one at a place of its own in a long ball round the spine, drawn from the agent's number, so a turn runs
 ## back through them as a flock's does ([FlockBody]); each darts a little about its place as `restless` says.
@@ -96,6 +97,11 @@ const SPARK_WIDE := 0.22
 const SPARK_AT := 60.0
 ## The part its lure hangs from, and the most that swings (radians).
 const STALKS := {"stalk": true, "stem": true, "rod": true}
+## The parts that open with its mouth, `jaw` in their names (its lower jaw, `jaw_tooth`), turning about the top of the back of it.
+const JAWS := {"jaw": true, "jaws": true}
+## How it moves its jaw: how far each breath opens it (degrees) and how long one takes (s), how far a gape does, how often one
+## comes about, and how long it takes to open, stays and shuts.
+const GAPES := {"breath": 2.2, "breathes": 3.4, "gape": 15.0, "every": 9.0, "opens": 1.5, "stays": 0.7, "shuts": 0.28}
 const DANGLES_MOST := 0.8
 ## The eye and what looks out of it, how far that turns either way (radians, across and up), how often it goes to something else
 ## (s), how much of the time it stays where it is, and how long it takes over it (s).
@@ -105,6 +111,21 @@ const GAZES := Vector2(0.34, 0.24)
 const GAZES_EVERY := 0.85
 const GAZES_STAY := 0.35
 const GAZES_IN := 0.07
+
+
+## How far its jaw hangs open at show time [param t] (degrees), drawn by [param salt]: a little with each breath, and now and then
+## a slow gape that snaps shut.
+static func gapes(t: float, salt: int) -> float:
+	var out := float(GAPES["breath"]) * (0.5 - 0.5 * cos(TAU * (t / float(GAPES["breathes"]) + 0.12 * sin(t * 0.41 + salt))))
+	var every := float(GAPES["every"])
+	var turn := floorf(t / every)
+	var r := func(k: int) -> float: return float(absi(hash([salt, "gape", int(turn), k])) % 1024) / 1023.0
+	var opens := float(GAPES["opens"])
+	var stays := float(GAPES["stays"]) * (0.4 + 1.6 * float(r.call(0)))
+	var shuts := float(GAPES["shuts"])
+	var into := t - turn * every - float(r.call(1)) * (every - opens - stays - shuts)
+	var wide := smoothstep(0.0, opens, into) * (1.0 - smoothstep(opens + stays, opens + stays + shuts, into))
+	return out + float(GAPES["gape"]) * (0.3 + 0.7 * float(r.call(2))) * wide
 
 
 ## Which way its eyes are turned at show time [param t] (radians, toward its own left and up), drawn by [param salt]: held, then
@@ -348,6 +369,8 @@ class Follower:
 	var _into := 0.0
 	var _hung: LedWay.Hung = null
 	var _pupils := {}                # each of its pupils -> the middle of the eye it is in (its place among the meshes -> m)
+	var _jaws := {}                  # each of the parts its jaw is of, and where that turns (m)
+	var _hinge := Vector3.ZERO
 	var _across := Vector3.BACK      # the way it last went across, for one upright going straight up or down
 
 	func _init(v: Dictionary, long: float, of: Dictionary) -> void:
@@ -462,6 +485,7 @@ class Follower:
 				k += 1
 		if _places.size() == 1:
 			_eyed(meshes)
+			_jawed(meshes)
 		if _light != null and not _lure.is_finite():
 			_lure = box.position + box.size * Vector3(0.5, 1.15, 0.95)
 		elif _swims:
@@ -494,6 +518,16 @@ class Follower:
 			for e in eyes:
 				near = e if e.distance_to(at) < near.distance_to(at) else near
 			_pupils[i] = near
+
+	# The parts of its jaw, and the top of the back of them, where it turns.
+	func _jawed(meshes: Array[Dictionary]) -> void:
+		var jaw := AABB()
+		for i in meshes.size():
+			if not ColorSets.part_for(String(meshes[i]["name"]), PropBody.JAWS).is_empty():
+				var fills := (meshes[i]["xform"] as Transform3D) * (meshes[i]["mesh"] as Mesh).get_aabb()
+				jaw = fills if _jaws.is_empty() else jaw.merge(fills)
+				_jaws[i] = true
+		_hinge = Vector3(jaw.get_center().x, jaw.position.y + jaw.size.y * 0.5, jaw.position.z + jaw.size.z * 0.08)
 
 	# Its stalk, from the corner of it farthest behind and below its lure, and the parts that swing with it.
 	func _stalked(meshes: Array[Dictionary], box: AABB, lure: String) -> void:
@@ -576,6 +610,10 @@ class Follower:
 		if not _pupils.is_empty():
 			var g := PropBody.gazes(t, int(values.get("seed", 0)))
 			looks = Basis(Vector3.UP, g.x) * Basis(Vector3.RIGHT, -g.y)
+		var gape := Transform3D.IDENTITY
+		if not _jaws.is_empty():
+			var turned := Basis(Vector3.RIGHT, deg_to_rad(PropBody.gapes(t, int(values.get("seed", 0)))))
+			gape = Transform3D(turned, _hinge - turned * _hinge)
 		var k := 0
 		for c in _drawn.get_children():
 			if c is MultiMeshInstance3D and k < _inner.size():
@@ -583,6 +621,8 @@ class Follower:
 				if _pupils.has(k):
 					var eye: Vector3 = _pupils[k]
 					inner = Transform3D(looks, eye - looks * eye) * inner
+				elif _jaws.has(k):
+					inner = gape * inner
 				(c as MultiMeshInstance3D).multimesh.buffer = InstancedProps.buffer(_copies, inner, _parts[k])
 				k += 1
 

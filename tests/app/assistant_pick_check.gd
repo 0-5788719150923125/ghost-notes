@@ -13,7 +13,7 @@ extends Node
 ## runs a note or why none can, its tooltip paragraphs intact through Boot's re-flow; and for every possible
 ## choice the choice kept, the assistant that would actually run, and the reason it would not. With none
 ## installed the line says so, its tooltip lists every supported assistant and suggests installing one, and it
-## shows on hover. The choice is set in memory only.
+## shows on hover, the Assistant's entry open. The choice is set in memory only.
 ##
 ## The row: for each installed assistant the model and level pickers list exactly its writer's models and
 ## levels; a choice is stored in `[assistant] backend`, `model` and `effort`, and the panel's line follows it;
@@ -45,6 +45,8 @@ func _run() -> void:
 	_assistant = chrome.assistant
 	_line = (chrome.assistant as Assistant)._backend_row
 	(chrome.assistant as Assistant)._set_expanded(true)
+	# (with no note it is only its name, and the line is what it opens to)
+	(chrome.assistant as Assistant)._work.open("assistant")
 	_card = AgentsCard.for_note({"attached": [], "blocks": {}})
 	add_child(_card)
 	_pick = _card.row("assistant")

@@ -498,6 +498,7 @@ static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 		air.draft_share = 1.0
 	else:
 		air.take_draft(stage.get("draft", {}) if stage.get("draft") is Dictionary else {})
+		air.ebb = stage.get("ebb") as Ebb
 	var lights := 0
 	var shafts: Array = []
 	var beams: Array = []
@@ -1374,6 +1375,8 @@ class Air:
 	var drift_states: Array[Drifts.State] = []    # ...as a frame poses them, one a drift
 	var wind := {}                      # the light's wind ([method Winds.plan]) when it wrote one, else {}: still air
 	var draft_wind := {}                # the wind that carries what has a draft ([method Effects.build]), and how much gets in
+	## The water its motes round the camera go with ([method Ebb.afloat]); null for none.
+	var ebb: Ebb = null
 	var draft_share := 0.0
 	var draft_steady := 1.0             # ...and how much of its breeze blows between gusts
 
@@ -1501,9 +1504,11 @@ class Air:
 			var went := Winds.carried_by_breeze(draft_wind, t) * Effects.DRAFT_STEADY * draft_steady \
 				+ Winds.stirred(draft_wind, t) * Effects.DRAFT_GUST
 			drafted = Vector3(went.x, 0.0, went.y) * draft_share
+		var gone := 1.0 - ebb.afloat(t) if ebb != null else 0.0
 		for pop: AirMotes in _mote_views:
 			if pop.drifting:
 				pop.mat.set_shader_parameter("show_time", t)
+				pop.mat.set_shader_parameter("thinned", gone if pop.around else 0.0)
 				if pop.draft > 0.0 and _drafts:
 					pop.mat.set_shader_parameter("air_carried", drafted * pop.draft)
 				for fine in pop.closer:

@@ -117,7 +117,8 @@ func _series(papers: String, work: String) -> void:
 	Files.write_json(Portfolio.folder_of(paper).path_join(Portfolio.KEPT), {"follows": [{"note": "series", "show": "series"}]})
 	var due: Array = none.call()
 	var titles := due.map(func(d: Dictionary) -> String: return String((d["piece"] as Dictionary)["title"]))
-	_ok(titles == ["First", "Left behind", "Second", "Newest"], "each episode of its series with no picture is due, the longest at rest first (%s)"
+	_ok(titles == ["First", "Left behind", "Second", "Newest"],
+		"each episode of its series with no picture is due, the longest at rest first (%s)"
 		% [titles])
 	# (taken last to first: the paper has them as they came out all the same)
 	due.reverse()
@@ -136,14 +137,16 @@ func _series(papers: String, work: String) -> void:
 	_ok(Portfolio.follows(paper).size() == 1 and (none.call() as Array).is_empty(),
 		"it follows its series still, and nothing is due")
 	_made(2, "Second", "2026-12-20T00:00:00", 21)
-	Files.write_json(Episode.folder("series", 1).path_join("youtube.json"), {"uploads": [{"at": "2026-12-01T00:00:00", "views": 4}]})
+	Files.write_json(Episode.folder("series", 1).path_join("youtube.json"),
+		{"uploads": [{"at": "2026-12-01T00:00:00", "views": 4}]})
 	var was := FileAccess.get_sha256(paper)
 	PortfolioKeeper.follow(papers)
 	_ok(FileAccess.get_sha256(paper) == was, "CONTROL: its uploads asked after again, the paper is as it was")
 	_made(1, "First of all", "2026-12-01T00:00:00", 0)
 	PortfolioKeeper.follow(papers)
 	pieces = Portfolio.pieces_of(paper)
-	_ok(String(pieces[3]["title"]) == "First of all" and String(pieces[3]["line"]).begins_with("The hook of First of all. 0:03"), "one renamed is renamed, and worked on again it is the most active")
+	_ok(String(pieces[3]["title"]) == "First of all" and String(pieces[3]["line"]).begins_with("The hook of First of all. 0:03"),
+		"one renamed is renamed, and worked on again it is the most active")
 	var shown := FileAccess.get_file_as_string(paper)
 	_ok(shown.find("First of all") < shown.find("Newest") and shown.find("Newest") < shown.find("Second")
 		and shown.find("Second") < shown.find("Left behind"), "the most active stands first in the paper")
@@ -153,7 +156,8 @@ func _series(papers: String, work: String) -> void:
 	var seen := PortfolioKeeper.Looks.new(due[0] as Dictionary)
 	seen.look(_busy(0.4), 41.0, 900)
 	seen.look(Image.create_empty(90, 160, false, Image.FORMAT_RGB8), 44.0, 900)
-	_ok(seen.at == 41.0 and not seen.enough(false) and seen.enough(true), "the most to see is chosen; CONTROL: two looks are not enough")
+	_ok(seen.at == 41.0 and not seen.enough(false) and seen.enough(true),
+		"the most to see is chosen; CONTROL: two looks are not enough")
 	var own := (due[0] as Dictionary).merged({"free": false}, true)
 	var told := PortfolioKeeper.Looks.new(own)
 	told.look(_busy(0.4), 41.0, 900)
@@ -162,7 +166,8 @@ func _series(papers: String, work: String) -> void:
 	_ok(told.enough(false), "its own does")
 	said = PortfolioKeeper.kept_of(seen)
 	pieces = Portfolio.pieces_of(paper)
-	_ok(String(pieces[3]["line"]).contains("0:41, seed 1") and (none.call() as Array).is_empty(), "its picture, and the moment it is of (%s)" % said)
+	_ok(String(pieces[3]["line"]).contains("0:41, seed 1") and (none.call() as Array).is_empty(),
+		"its picture, and the moment it is of (%s)" % said)
 
 
 # Episode [param seed] of the series: planned [param days] ago, and heard; gone up at [param up], "" for not.

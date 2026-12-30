@@ -14,13 +14,13 @@ class_name PortfolioKeeper
 ## is its picture once it ends, or is left after [constant ENOUGH] looks. Nothing more is drawn for it. ONE WHOSE LINE ITS AUTHOR
 ## WROTE is taken at its own moment alone, for what the line says is of that; one still under its episode's hook may move.
 ##
-## AND OUT OF SIGHT, along with the docs: looked at [constant FIRST_S] seconds into a launch and every [constant EVERY_S] after, one picture at a
-## time, giving way to everything else ([Background], [CardShare]), and only with memory for a second Ghost Notes. NEVER WHILE
-## SOMEBODY IS AT THE APP: a whole second show is built and drawn for one, on the same processor and card, so none is begun until
-## the app has gone untouched for [constant QUIET_S], and one under way is stopped as it is touched ([method _input]). One whose
-## episode changed is taken at that look, once nobody has written in it for [constant EVERY_S]; one whose app or note alone did,
-## which is most launches while the app is worked on, once [constant APP_S] have passed since it was. One cut short by the app
-## closing goes on at the next look from what it had built ([member KeptStages.at_once]).
+## AND OUT OF SIGHT, along with the docs: looked at [constant FIRST_S] seconds into a launch and every [constant EVERY_S] after,
+## one picture at a time, giving way to everything else ([Background], [CardShare]), and only with memory for a second Ghost
+## Notes. NEVER WHILE SOMEBODY IS AT THE APP: a whole second show is built and drawn for one, on the same processor and card, so
+## none is begun until the app has gone untouched for [constant QUIET_S], and one under way is stopped as it is touched ([method
+## _input]). One whose episode changed is taken at that look, once nobody has written in it for [constant EVERY_S]; one whose app
+## or note alone did, which is most launches while the app is worked on, once [constant APP_S] have passed since it was. One cut
+## short by the app closing goes on at the next look from what it had built ([member KeptStages.at_once]).
 ##
 ## The picture takes the place of the one there, under its name: what was is in the repository's history. It is kept only where it
 ## is another to the eye ([constant SAME]) and has as much to see as before ([constant POORER]: a black frame off a tree being
@@ -60,7 +60,8 @@ const LOOK_S := 3.0
 const ENOUGH := 20
 const SEEN_TALL := 900
 ## Files of an episode's folder that show nothing.
-const UNSEEN := ["audit.json", "audit_of.json", "steps.json", "youtube_tags.json", "youtube_description.json", "youtube_wide.json",
+const UNSEEN := ["audit.json", "audit_of.json", "steps.json", "youtube_tags.json", "youtube_description.json",
+	"youtube_wide.json",
 	"youtube.json", "tiktok.json", "upload.md"]
 
 var _now := false
@@ -236,9 +237,9 @@ func _has_room() -> bool:
 	return false
 
 
-## The episodes of show [param show] that a paper following it shows, the longest at rest first: `[{seed, title, hook, when}]`. One
-## is of the series once it is made and can be heard, or has gone up; one only begun is not. It is dated by when it was last worked
-## on: the newest of what its folder holds that shows and of when it first went up.
+## The episodes of show [param show] that a paper following it shows, the longest at rest first: `[{seed, title, hook, when}]`.
+## One is of the series once it is made and can be heard, or has gone up; one only begun is not. It is dated by when it was last
+## worked on: the newest of what its folder holds that shows and of when it first went up.
 static func episodes_of(show: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for e: Dictionary in Episode.history(show):
@@ -257,8 +258,8 @@ static func maxs(a: String, b: String) -> String:
 	return a if a > b else b
 
 
-## When what the episode in [param folder] is made of last changed (UTC): what is kept of its uploads is asked for again and again,
-## and says nothing of that.
+## When what the episode in [param folder] is made of last changed (UTC): what is kept of its uploads is asked for again and
+## again, and says nothing of that.
 static func worked_on(folder: String) -> String:
 	var last := 0
 	for f in _own_files(folder):
@@ -279,8 +280,8 @@ static func went_up(folder: String) -> String:
 	return out
 
 
-## The pieces of the papers in [param papers] made to say what the series they follow say of them now: what each is called, and when
-## it was last worked on. A paper is written only where that changes a name or the order they stand in. A worker's.
+## The pieces of the papers in [param papers] made to say what the series they follow say of them now: what each is called, and
+## when it was last worked on. A paper is written only where that changes a name or the order they stand in. A worker's.
 static func follow(papers: String) -> void:
 	for paper in _papers_in(papers):
 		var pieces := Portfolio.pieces_of(paper)
@@ -355,7 +356,8 @@ static func due_in(papers: String, work: String, all := false) -> Array:
 			var folder := work.path_join(paper.get_file().get_basename()).path_join(Portfolio.slug(String(p["title"])))
 			var moved := _moved(folder, note, episode)
 			if all or moved != Moved.NOT:
-				(out if i < had else fresh).append({"paper": paper, "piece": p, "note": note, "episode": episode, "folder": folder,
+				(out if i < had
+					else fresh).append({"paper": paper, "piece": p, "note": note, "episode": episode, "folder": folder,
 					"own": i >= had or moved == Moved.EPISODE, "free": _under_hook(p)})
 	return fresh + out
 
@@ -495,6 +497,7 @@ static func keep(d: Dictionary) -> String:
 	var far := Portfolio.apart(was, now)
 	if far < SAME and facts == piece.get("facts", {}):
 		return "the same as it was (%.3f apart)" % far
-	var why := Portfolio.again(paper, String(piece["title"]), now if far >= SAME else null, facts, float(said["at"]) if far >= SAME else -1.0)
+	var why := Portfolio.again(paper, String(piece["title"]), now if far >= SAME else null, facts, float(said["at"]) if far
+		>= SAME else -1.0)
 	return why if not why.is_empty() else "another, kept (%.3f apart)" % far if far >= SAME \
 		else "its numbers kept, the picture the same"

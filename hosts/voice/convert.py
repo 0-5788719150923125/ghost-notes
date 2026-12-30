@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """ghost voice conversion - a take said by one voice, given another's: Kanade (a speech tokenizer whose content tokens are said
-again under another speaker's embedding) and the Vocos vocoder, run in the voice_convert_venv environment (requirements_convert.txt).
+again under another speaker's embedding) and the Vocos vocoder, run in the voice_convert_venv environment
+(requirements_convert.txt).
 
 A HOST, as host.py is: newline-delimited JSON on stdin and stdout, `id` echoed, stdout the protocol alone, one request at a time.
 
@@ -21,6 +22,9 @@ FROM THE COMMAND LINE, one take:
 THE LENGTH IS THE TAKE'S, TO THE SAMPLE, and every word stays where it was: the take is made whole frames long before and cut
 after (`whole_frames`). The level is the take's too, and where the take is silent so is what comes out (`held_quiet`): a vocoder
 breathes in a rest.
+
+THE PITCH IS THE ACTOR'S. The model leans a deep voice back to a common one, whatever pitch it is given, so a take that comes out
+off its reference (`apart`) is made again from the take played that much quicker or slower, and played back at its own length.
 """
 
 from __future__ import annotations
@@ -54,6 +58,13 @@ WEIGHED = 90           # how many of a bank's cleaner half have their pitch weig
 VOICED_LEAST = 0.2     # a line voiced for this share of it has a pitch to weigh
 CLEAN_ENOUGH = 45.0    # a rest this far under the voice is clean (dB): a cut to nothing is no cleaner than a quiet room
 STEP = 0.01
+# A voice's pitch (`pitch_of`): looked for between these (Hz), in frames this long (seconds) at least this alike a period on.
+PITCH_LEAST, PITCH_MOST = 42.0, 400.0
+PITCH_FRAME = 0.06
+PITCH_ALIKE = 0.4
+NEAR_ENOUGH = 0.04     # a take this near its reference's pitch is left as it came
+MOVED_MOST = 1.28      # the furthest one is moved; past APART_MOST of it the two were measured an octave apart, and it is left
+APART_MOST = 1.6
 REST_UNDER, REST_OVER = 34.0, 8.0  # a rest in the take: this far under its loudest (dB), wholly one this much further
 REST_NEAR = 5                      # ...with nothing louder this many steps either side
 
@@ -107,6 +118,45 @@ def loudness(y, sr: int):
     n = max(1, y.size // hop)
     f = np.pad(y, (0, max(0, n * hop - y.size)))[:n * hop].reshape(n, hop)
     return 10.0 * np.log10(np.mean(f * f, axis=1) + 1e-12)
+
+
+def pitch_of(y, sr: int) -> float:
+    """The middle pitch of a voice (Hz), a deep one in fry too; 0 where none is heard."""
+    import numpy as np
+
+    y = at_rate(np.asarray(y, dtype=np.float32), sr, 8000).astype(np.float64)
+    win, lo, hi = int(PITCH_FRAME * 8000), int(8000 / PITCH_MOST), int(8000 / PITCH_LEAST)
+    count = (y.size - win) // (win // 2)
+    if count < 1:
+        return 0.0
+    f = y[np.arange(win)[None, :] + (win // 2) * np.arange(count)[:, None]]
+    level = np.sqrt(np.mean(f * f, axis=1))
+    f = (f - f.mean(axis=1, keepdims=True))[level > max(0.2 * float(level.max()), 1e-5)]
+    spec = np.abs(np.fft.rfft(f, 2 * win)) ** 2
+    spec[:, np.fft.rfftfreq(2 * win, 1.0 / 8000) > 600.0] = 0.0
+    r = np.fft.irfft(spec)[:, :hi + 2]
+    # (each lag weighed by how much of the frame it is heard over, so a long period is not the quieter for being long)
+    r = r / np.maximum(r[:, :1], 1e-12) / (1.0 - np.arange(hi + 2) / win)
+    out = []
+    for x in r:
+        best = float(x[lo:hi + 1].max())
+        if best < PITCH_ALIKE:
+            continue
+        for k in range(lo, hi + 1):
+            if x[k] >= 0.88 * best and x[k] >= x[k - 1] and x[k] >= x[k + 1]:
+                out.append(8000.0 / k)
+                break
+    return float(np.median(out)) if len(out) >= 3 else 0.0
+
+
+def apart(made: float, real: float) -> float:
+    """What a take of pitch `made` is moved by to be at `real`: 1 where it is near enough, or one of them was not heard."""
+    if made <= 0.0 or real <= 0.0:
+        return 1.0
+    by = real / made
+    if abs(by - 1.0) < NEAR_ENOUGH or not 1.0 / APART_MOST < by < APART_MOST:
+        return 1.0
+    return min(max(by, 1.0 / MOVED_MOST), MOVED_MOST)
 
 
 # --- the reference ------------------------------------------------------------------------------
@@ -309,14 +359,28 @@ class Kanade:
             y, sr = read(reference)
             y = at_rate(y, sr)[:int(REF_MOST * RATE)]
             got = self.model.encode(self._tensor(y), return_content=False).global_embedding
-            self._heard = {"key": key, "is": got}
+            self._heard = {"key": key, "is": got, "pitch": pitch_of(y, RATE)}
         return self._heard["is"]
 
     def convert(self, y, reference: str):
-        """The sound y (mono, at RATE) said by who speaks in `reference`: as many samples as it came with."""
+        """The sound y (mono, at RATE) said by who speaks in `reference`, at their pitch: as many samples as it came with."""
         import numpy as np
 
         who = self.heard(reference)
+        made = self._said(y, who)
+        by = apart(pitch_of(made, RATE), self._heard["pitch"])
+        if by != 1.0:
+            # (the take at `to` samples a second is that much quicker or slower at RATE, and what is made of it is played back so;
+            # to a hundredth, which two rates resample between in short steps)
+            to = round(by * 100) * RATE // 100
+            made = at_rate(self._said(at_rate(y, RATE, to), who), to, RATE)
+            made = np.pad(made, (0, max(0, y.size - made.size)))[:y.size]
+        return held_quiet(made, y)
+
+    def _said(self, y, who):
+        """y made again in the voice `who` embeds."""
+        import numpy as np
+
         n = y.size
         spans = pieces(y)
         made = []
@@ -328,7 +392,7 @@ class Kanade:
             with self.torch.inference_mode():
                 wav = self.vocoder["head"](self.vocoder["backbone"](mel.float().unsqueeze(0)))
             made.append(np.pad(wav.squeeze().float().cpu().numpy(), (0, FRAME))[:y1.size])
-        return held_quiet(joined(made, spans, n), y)
+        return joined(made, spans, n)
 
 
 def do(model: Kanade, req: dict) -> dict:

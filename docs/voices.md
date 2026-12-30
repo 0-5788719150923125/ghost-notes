@@ -129,7 +129,7 @@ Source: [src/voice/voice_fx.gd](../src/voice/voice_fx.gd)
 
 ## What it is heard through
 
-`VoiceFX.HEARD` in [src/voice/voice_fx.gd](../src/voice/voice_fx.gd), 7 rows.
+`VoiceFX.HEARD` in [src/voice/voice_fx.gd](../src/voice/voice_fx.gd), 9 rows.
 
 | Key | Name | What it is |
 | --- | --- | --- |
@@ -140,6 +140,8 @@ Source: [src/voice/voice_fx.gd](../src/voice/voice_fx.gd)
 | `tablet` | From a tablet's speaker | A tablet lying on the desk playing a stream or a video: a small speaker, brighter than a phone on the desk and with no line's hiss. |
 | `tv` | From a small old television | A small old set across the desk playing a recording: a boxy little speaker, duller than a tablet's, with the faint whine and hiss of the tube. |
 | `receiver` | Over a shortwave receiver | A voice from very far off, inside the signal: a shortwave receiver's narrow band, sinking into its hiss and crackle and coming back out as the signal fades, never keyed up or off. |
+| `hall` | In a great hall | The same voice in a large empty room: a clear tail behind every phrase. |
+| `cavern` | In a cavern | The same voice somewhere enormous and dark: it rings on for seconds, and what is round it answers at its own pitch. Leave silence after it. |
 
 ## Its subtitles
 

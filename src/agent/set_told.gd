@@ -480,6 +480,9 @@ static func soundscape_language() -> String:
 		lines.append("  - %s: %s" % [k, String(Soundscape.THRONGS[k])])
 	lines.append("- works: {\"size\" 0-1 (a few machines to a hall of them), \"beat\" (seconds, the one they all keep), \"from\", \"distance\" 0-1, \"width\" 0-1} - %s."
 		% String(Soundscape.LAYERS["works"]))
+	lines.append("- morse: {\"says\" (the words), \"speed\" %d-%d (words a minute), \"pitch\" %d-%d (Hz), \"rest\" (seconds before it is sent again), \"size\" 0-1, \"from\", \"distance\" 0-1} - %s."
+		% [int(Soundscape.SENT_SPEED.x), int(Soundscape.SENT_SPEED.y), int(Soundscape.SENT_PITCH.x), int(Soundscape.SENT_PITCH.y),
+			String(Soundscape.LAYERS["morse"])])
 	lines.append("  WHERE THE WATER AND THE FIRE ARE HEARD: `from` puts each on the side of the picture it is on (the sea on the left of the painting is \"left\", or \"front left\"); \"front\" and \"back\" are the middle. `width` is how wide it spreads across the ears, each ear hearing its own: 0 a point (a small fire, a fountain), 1 the whole view (a shore from end to end) - %s for the sea, %s a fire and %s a stream when left out. `lag` is how many milliseconds later one ear hears it, -%d to %d: above 0 the right ear later, below 0 the left (0 when left out) - the ear that hears first is the side it seems to come from, so a sea on the left lags a little on the right (0.3 to 1 the width of a head; 5 to 15 a fuller, roomier sound). Each of water, fire, stream, static, hum and bells may be a LIST of up to %d, each a layer heard where it is - near surf on the left and a far sea across the back, two fires at either end of a hall - most places need one."
 		% [str(Soundscape.PLACED["water"]["width"]), str(Soundscape.PLACED["fire"]["width"]),
 			str(Soundscape.PLACED["stream"]["width"]), int(Soundscape.LAG_MOST),

@@ -2,11 +2,12 @@ extends Node3D
 class_name MirrorGlass
 
 ## MirrorGlass - a round polished face, a little domed, that shows what is before it: a second eye stands behind it where the
-## camera's own reflection is and looks straight out through the face as through a window, so its picture is the face's own square and
-## begins at the face - nothing on the far side of it is in the way. One round at its own size: radius 1, facing +z, scaled as it stands.
+## camera's own reflection is and looks straight out through the face as through a window, so its picture is the face's own square
+## and begins at the face - nothing on the far side of it is in the way. One round at its own size: radius 1, facing +z, scaled as
+## it stands.
 ##
-## It is drawn again only while the camera is before it and near ([constant NEAR] radii) with it in the frame ([method tick], after
-## the camera is where it goes that frame).
+## It is drawn again only while the camera is before it and near ([constant NEAR] radii) with it in the frame ([method tick],
+## after the camera is where it goes that frame).
 ##
 ## Test: tests/world/row_mirrors_unit.gd.
 
@@ -37,8 +38,8 @@ func made(tint: Color, layers: int) -> void:
 	add_child(face)
 
 
-## The eye behind the face [param face] (its +z outward) that sees what an eye at [param at] sees in it: as far behind as that is before,
-## looking straight out.
+## The eye behind the face [param face] (its +z outward) that sees what an eye at [param at] sees in it: as far behind as that is
+## before, looking straight out.
 static func reflected(at: Vector3, face: Transform3D) -> Transform3D:
 	var n := face.basis.z.normalized()
 	var y := face.basis.y.normalized()

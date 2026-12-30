@@ -246,6 +246,7 @@ const ROW := {"type": "record", "fields": {
 	"wanders": Wanders.SCHEMA,
 	"acts": LivingFigures.SCHEMA,
 	"mirrors": RowMirrors.SCHEMA,
+	"bubbles": Bubbled.SCHEMA,
 	"cycle": Cycled.SCHEMA,
 	"poured": Poured.SCHEMA,
 	"lived": {"type": "toggle", "default": false,

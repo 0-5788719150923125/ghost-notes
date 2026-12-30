@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-39 scripts, 8,553 lines; the aim is under 5,000, 3,553 over it.
+39 scripts, 8,554 lines; the aim is under 5,000, 3,554 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -30,7 +30,7 @@
 | [`JsonLayout`](#jsonlayout) | 91 | JSON written in data/'s layout (scripts/autodoc/data_layout.py): a value on one line where the line fits `WIDTH` columns (a tab counted as four); else its members packed onto lines of WIDTH, the first on its opening line and the rest a tab deeper, an object or a list of lists starting a ... |
 | [`KeptVersions`](#keptversions) | 233 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
 | [`macros`](#macros) | 283 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that ... |
-| [`Manuscript`](#manuscript) | 601 | what a chapter file says about itself, beyond the words to be read. |
+| [`Manuscript`](#manuscript) | 602 | what a chapter file says about itself, beyond the words to be read. |
 | [`Measure`](#measure) | 177 | a true length in words and back (next/true_size.md). A length is stored in meters, whatever it is of - a cell, an apple, a galaxy - and shown in the unit that suits it (`UNITS`): `said(0.08)` is "8 cm", `said(2300.0)` "2.3 km", `said(1.2e22)` "1.27 million ly". `read` takes words back: "12 ... |
 | [`Registry`](#registry) | 63 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Resized`](#resized) | 231 | a formula (`Formula`) written again for lengths in another unit: the same arithmetic, its numbers changed and its names left as they are. Each name it reads is so many times what it was (`by`: name -> times, 1 where it is not told), and its own result is to be `to` times what it was: |
@@ -333,7 +333,7 @@ Offers `line`, `fill`, `dated`, `pattern`, `named_in`, `unfilled`, `said`, `fiel
 
 ## Manuscript
 
-[`src/core/manuscript.gd`](../src/core/manuscript.gd), 601 lines.
+[`src/core/manuscript.gd`](../src/core/manuscript.gd), 602 lines.
 
 Manuscript - what a chapter file says about itself, beyond the words to be read.
 

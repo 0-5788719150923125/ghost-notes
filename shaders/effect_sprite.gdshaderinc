@@ -42,6 +42,8 @@ uniform float around_near = 0.12;
 // ...and a finer air for an eye come down close to a thing: how many times smaller all of it is, and how much of it shows
 uniform float around_scale = 1.0;
 uniform float around_shown = 1.0;
+// ...and how much of it is not there now, in a thin spell of what the air or the water carries ([Ebb])
+uniform float thinned = 0.0;
 const float AROUND_MOST = 0.016;
 
 varying vec4 tint;
@@ -117,7 +119,8 @@ void vertex() {
 		float deep = -view.z;
 		size *= around_scale;
 		fade *= (1.0 - smoothstep(0.9, 1.0, max(abs(view.x) / box.x, abs(view.y) / box.y)))
-			* smoothstep(nearest, nearest * 2.5, deep) * (1.0 - smoothstep(0.8 * box.z, box.z, deep)) * around_shown;
+			* smoothstep(nearest, nearest * 2.5, deep) * (1.0 - smoothstep(0.8 * box.z, box.z, deep)) * around_shown
+			* smoothstep(0.0, 0.12, 1.0 - thinned - lpick(12, INSTANCE_CUSTOM.x) * 0.88);
 		// (the projection's own up is turned over on some renderers: its size, never its sign)
 		size = min(size, AROUND_MOST * 2.0 * deep / abs(PROJECTION_MATRIX[1][1]));
 	} else {

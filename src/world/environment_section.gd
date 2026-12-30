@@ -45,6 +45,7 @@ class Kept extends KeptShelf:
 	var section: EnvironmentSection
 	## The light the offers are drawn under, set by the section as it lists them.
 	var spec := {}
+	var under := ""
 
 	func _init(s: EnvironmentSection) -> void:
 		super(EnvironmentLibrary.shelf)
@@ -54,7 +55,7 @@ class Kept extends KeptShelf:
 		var el: Dictionary = e["element"]
 		var k := String(el["kind"])
 		return {"line": "%s - %s" % [Registry.label(Surroundings.KINDS, k), Surroundings.line_of(el)],
-			"tip": Registry.blurb(Surroundings.KINDS, k), "picture": section.picture_under(el, spec)}
+			"tip": Registry.blurb(Surroundings.KINDS, k), "picture": section.picture_under(el, spec, under)}
 
 	func renames() -> bool:
 		return true
@@ -109,7 +110,10 @@ func rows() -> Array:
 	if card == null:
 		return []
 	var spec := card.shown()
-	var key_color := "#" + Color.html(String(Surroundings.light_of(spec)["key_color"])).to_html(false)
+	var under := Surroundings.preset_of(spec)
+	var key_color := "#" \
+		+ Color.html(String((Surroundings.LIGHTS.get(under, Surroundings.LIGHTS["lamplight"]) as Dictionary)["key_color"])) \
+		.to_html(false)
 	var out: Array = []
 	var els: Array = spec["elements"]
 	for i in els.size():
@@ -119,7 +123,8 @@ func rows() -> Array:
 		var heard := String((Surroundings.KINDS.get(kind, {}) as Dictionary).get("group", "")) == "sound"
 		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(els, i, Surroundings.line_of(el)),
 			"group": "here",
-			"tip": Registry.blurb(Surroundings.KINDS, kind), "picture": picture_under(el, spec), "on": el.get("off") != true,
+			"tip": Registry.blurb(Surroundings.KINDS, kind), "picture": picture_under(el, spec, under), "on": el.get("off")
+				!= true,
 			"on_tip": "Ticked, it is round the scene; unticked, it is set aside, with everything set on it.",
 			"remove_tip": "Take it away from round the scene, with everything set on it.",
 			"verbs": ([{"key": "test", "label": "Test ■" if card.testing(i) else "Test",
@@ -404,14 +409,16 @@ static func name_of(el: Dictionary) -> String:
 
 func offers() -> Array:
 	var spec := card.shown() if card != null else Surroundings.sanitize({})
+	var under := Surroundings.preset_of(spec)
 	var out: Array = []
 	var built := Surroundings.offers()
 	for k: Variant in built:
 		var o: Dictionary = built[k]
 		var el := Surroundings.element(o["element"])
 		out.append({"key": k, "name": String(o["label"]), "line": Surroundings.line_of(el), "shelf": String(o["group"]),
-			"tip": String(o["blurb"]), "picture": picture_under(el, spec)})
+			"tip": String(o["blurb"]), "picture": picture_under(el, spec, under)})
 	_kept.spec = spec
+	_kept.under = under
 	out.append_array(_kept.offers())
 	return out
 
@@ -459,12 +466,13 @@ func rename(key: String, name: String) -> String:
 	return _kept.rename(key, name)
 
 
-## Element [param el]'s picture under the light [param spec] chooses, drawn once ([method Surroundings.picture]).
-func picture_under(el: Dictionary, spec: Dictionary) -> Image:
+## Element [param el]'s picture under the light [param spec] chooses, [param under] ([method Surroundings.preset_of], worked out
+## once for a list of them: it reads the whole block), drawn once ([method Surroundings.picture]).
+func picture_under(el: Dictionary, spec: Dictionary, under: String) -> Image:
 	var safe := el.duplicate()
 	safe.erase("off")
 	safe.erase("name")
-	var key := JSON.stringify([safe, Surroundings.preset_of(spec)], "", true)
+	var key := JSON.stringify([safe, under], "", true)
 	if not _pictures.has(key):
 		if _pictures.size() >= PICTURES_HELD:
 			_pictures.clear()

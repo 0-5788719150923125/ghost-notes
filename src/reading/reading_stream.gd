@@ -87,6 +87,7 @@ const FX_PIECE := 0.25
 var chunks: Array = []        # [{tokens, words, ...}] planned up front, cheap
 ## The take kept, playing whole as the session's audio ([method _play_take]): its wav, "" while the reading is said live.
 var take_path := ""
+var _rate := 0                  # the rate this reading is at, its first take's: every other is brought to it
 var _voice_gain := 1.0          # the voices' gain the last slice ended at ([method ReadingCast.voice_gain])
 ## What is laid under it, heard beside it.
 var under: UnderTake
@@ -496,6 +497,7 @@ func _reset_playback() -> void:
 	Director.live_fade = 1.0
 	_sub_words.clear()          # cleared in place: Subtitles holds this by reference
 	_sub_phones.clear()
+	_rate = 0
 	_join = ReadingJoin.new(panel._sr, _sub_words)
 	_join.phones = _sub_phones
 
@@ -997,11 +999,13 @@ func arrived(id: int, result: Dictionary) -> void:
 		_pass_over(idx)
 		_pump()
 		return
-	panel._sr = int(result.get("sample_rate", panel._sr))
+	var from := int(result.get("sample_rate", panel._sr))
+	_rate = from if _rate <= 0 else _rate
+	panel._sr = _rate
 	# ...kept, so it is never asked for again ([TakeCache]): the worker's own copy of the reply, written as it reads the take
 	var key := meta.key if Settings.keeps_made() else ""
 	_land(wav, idx, result.get("tokens", []), result.get("phones", []), key,
-		result.duplicate(true) if not key.is_empty() else {})
+		result.duplicate(true) if not key.is_empty() else {}, from)
 	_pump()
 
 
@@ -1035,17 +1039,23 @@ func _pass_over(idx: int) -> void:
 ## Chunk [param idx]'s take at [param wav], read on a worker: decoded ([method Splice.decode_wav], a loop over every
 ## sample) and, under a [param key], kept with the host's [param reply] ([method TakeCache.put], which lists the cache).
 ## [method _landed] takes it from there.
-func _land(wav: String, idx: int, spans: Array, phones: Array, key := "", reply := {}) -> void:
+func _land(wav: String, idx: int, spans: Array, phones: Array, key := "", reply := {}, from := 0) -> void:
 	var take := Take.new()
 	take.index = idx
 	take.spans = spans
 	take.phones = phones
 	take.epoch = _epoch
 	var box := take.box
+	var twice := SampledTake.made_twice(panel._cast.cfg_of(_speaker(idx)))
+	var rate := panel._sr
+	var ch: Dictionary = chunks[idx]
 	var read := func() -> void:
 		if not key.is_empty():
 			TakeCache.put(key, wav, reply)
 		var got := Splice.decode_take(wav)
+		SampledTake.at_rate(got, from, rate)
+		AutoTune.onto(got, rate, ch, spans, phones)
+		Doubled.onto(got, rate, twice)
 		box[0] = got[0]
 		box[1] = got[1]
 	take.task = WorkerThreadPool.add_task(read, true, "a reading's take")
@@ -1059,6 +1069,9 @@ func _land_kept(key: String, idx: int) -> void:
 	take.index = idx
 	take.epoch = _epoch
 	var box := take.box
+	var twice := SampledTake.made_twice(panel._cast.cfg_of(_speaker(idx)))
+	var to := _rate
+	var ch: Dictionary = chunks[idx]
 	var read := func() -> void:
 		var found := TakeCache.find(key)
 		var out: Dictionary = found.get("out", {})
@@ -1066,6 +1079,11 @@ func _land_kept(key: String, idx: int) -> void:
 		box[3] = out.get("phones", [])
 		box[4] = int(out.get("sample_rate", 0))
 		var got := Splice.decode_take(String(found.get("wav", "")))
+		if to > 0 and int(box[4]) > 0:
+			SampledTake.at_rate(got, box[4], to)
+			box[4] = to
+		AutoTune.onto(got, box[4], ch, box[2], box[3])
+		Doubled.onto(got, box[4], twice)
 		box[0] = got[0]
 		box[1] = got[1]
 	take.task = WorkerThreadPool.add_task(read, true, "a reading's kept take")
@@ -1074,7 +1092,8 @@ func _land_kept(key: String, idx: int) -> void:
 
 ## Chunk [param idx] said by the actor speaker [param s] samples, in their own recording, read on a worker as a kept take is:
 ## false where it samples none. A line the bank has no words for is said by the voice's reader once that is known ([method
-## _landed]) where its Other lines are said ([constant SampledTake.GAPS]), else silence as long as the words would take, and says so.
+## _landed]) where its Other lines are said ([constant SampledTake.GAPS]), else silence as long as the words would take, and says
+## so.
 func _land_sampled(s: Dictionary, idx: int) -> bool:
 	var actor := String(s.get("actor", ""))
 	var ch: Dictionary = chunks[idx]
@@ -1084,7 +1103,7 @@ func _land_sampled(s: Dictionary, idx: int) -> bool:
 	take.index = idx
 	take.epoch = _epoch
 	var box := take.box
-	var rate := panel._sr
+	var rate := _rate if _rate > 0 else panel._sr
 	var n := (ch.get("tokens", []) as Array).size()
 	var text := SampledTake.text_of(ch)
 	var said := SampledTake.words_of(ch)
@@ -1095,6 +1114,8 @@ func _land_sampled(s: Dictionary, idx: int) -> bool:
 		if (got[0] as PackedFloat32Array).is_empty() and said_else:
 			take.unsaid = true
 			return
+		AutoTune.onto(got, rate, ch, got[2], [])
+		Doubled.onto(got, rate, SampledTake.said_twice(s))
 		if (got[0] as PackedFloat32Array).is_empty():
 			take.missed = ("%s has no recording of \"%s\": silent here. Write the line from %s's own (the Dex, Voices)."
 				% [actor, text, actor]) if line.is_empty() else \
@@ -1141,7 +1162,12 @@ func _landed() -> void:
 			panel.status(l.missed)
 		var rate: int = l.box[4]
 		if rate > 0:
-			panel._sr = rate
+			_rate = rate if _rate <= 0 else _rate
+			if rate != _rate:
+				# (read before the reading's rate was known)
+				SampledTake.at_rate(l.box, rate, _rate)
+				l.pcm = l.box[0]
+			panel._sr = _rate
 			l.spans = l.box[2]
 			l.phones = l.box[3]
 		var wide: PackedFloat32Array = l.box[1]
@@ -1418,8 +1444,8 @@ func _fx_admit(avail: int) -> int:
 		var m: RoomMark = marks.pop_front()
 		if m.dials:
 			_fx_live_name = m.speaker
-			Delivery.apply_fx(fx, panel._cast.cfg_of(_fx_live_name))
 			fx.heard = m.heard
+			Delivery.apply_fx(fx, panel._cast.cfg_of(_fx_live_name))
 		m.move(fx)
 	if marks.is_empty():
 		return avail

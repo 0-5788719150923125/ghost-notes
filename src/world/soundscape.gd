@@ -103,7 +103,8 @@ const PLACED_APART := 10.0
 ## shore across the whole view.
 const SPREAD := 0.7
 ## The parts there may be more than one of, each a layer where it is and as wide as it is (written as a list), and how many.
-const LAYERED := ["water", "fire", "stream", "static", "hum", "drips", "creaks", "works", "bells", "throng"]
+const LAYERED := ["water", "fire", "stream", "static", "hum", "drips", "creaks", "works", "bells", "throng",
+	"morse"]
 const LAYERS_MOST := 3
 ## A drone when it says nothing: its root (Hz), how far apart the ears' tones are (Hz, the beat heard inside the head), how long
 ## one swell takes (seconds) and how far it ebbs between them (0 steady, 1 to near silence). Its root stays in [constant
@@ -131,7 +132,14 @@ const PLACED := {"water": {"size": 0.4, "from": 180.0, "distance": 0.3, "width":
 	"creaks": {"size": 0.5, "from": 250.0, "distance": 0.4, "width": 0.5},
 	"works": {"size": 0.5, "from": 0.0, "distance": 0.4, "width": 0.8},
 	"bells": {"size": 0.8, "from": 300.0, "distance": 0.7, "width": 0.0},
-	"throng": {"size": 0.5, "from": 0.0, "distance": 0.5, "width": 1.0}}
+	"throng": {"size": 0.5, "from": 0.0, "distance": 0.5, "width": 1.0},
+	"morse": {"size": 0.5, "from": 300.0, "distance": 0.8, "width": 0.0}}
+## A message in Morse when it says nothing: a station calling whoever hears it, how fast (words a minute), how high (Hz) and how
+## long it rests before it sends again (s); and the least and most of each.
+const SENT := {"says": "CQ CQ", "speed": 12.0, "pitch": 560.0, "rest": 5.0}
+const SENT_SPEED := Vector2(3.0, 40.0)
+const SENT_PITCH := Vector2(150.0, 1500.0)
+const SENT_REST := Vector2(0.0, 300.0)
 ## What a throng is of, and how many when it says none.
 const THRONGS := {
 	"winds": "winds over a whole country - each over its own hill or street, rising and easing on its own, a thin moan among them",
@@ -203,6 +211,7 @@ const LAYERS := {
 	"ride": "the ride, heard - the table's own `ride`: a rumble through the floor and the roll of the wheels, every knock and jolt heard as it shakes the table",
 	"drone": "a deep drone under everything - a sub-bass tone a little lower in one ear than the other, so the two beat slowly inside the head, swelling and ebbing",
 	"bells": "a bell in a tower somewhere off - a few strokes and their long hum, then quiet a while",
+	"morse": "a message in Morse, sent over and over from somewhere off - a thin beeping, the same sequence again and again with nobody answering",
 	"creatures": "animals heard and never seen, each made of numbers rather than a kind - a hatchling dragon dozing by the hearth, a cat asleep on a chair, frogs at the pond's edge, pigeons roosting under the eaves, an owl out in the yard, a puppy in its basket",
 }
 ## What the wind blows through, which is most of what it sounds like.
@@ -317,6 +326,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	_layers(d, out, "creaks", notes)
 	_layers(d, out, "works", notes)
 	_layers(d, out, "bells", notes)
+	_layers(d, out, "morse", notes)
 	var dr: Variant = d.get("drone")
 	if dr is Dictionary:
 		var dd: Dictionary = dr
@@ -440,6 +450,14 @@ static func _placed(key: String, x: Dictionary, notes: PackedStringArray) -> Dic
 		out["gap"] = Props._num(x.get("gap"), float(RUNG["gap"]), 0.4, 12.0)
 		out["uneven"] = Props._num(x.get("uneven"), float(RUNG["uneven"]), 0.0, 1.0)
 		out["clang"] = Props._num(x.get("clang"), float(RUNG["clang"]), 0.0, 1.0)
+	if key == "morse":
+		var says := String(x["says"]).strip_edges() if x.get("says") is String else ""
+		if not says.is_empty() and MorseCode.written(says).is_empty():
+			notes.append("the morse says \"%s\", none of which has a sign - \"%s\"" % [says, SENT["says"]])
+		out["says"] = says if not MorseCode.written(says).is_empty() else String(SENT["says"])
+		out["speed"] = Props._num(x.get("speed"), float(SENT["speed"]), SENT_SPEED.x, SENT_SPEED.y)
+		out["pitch"] = Props._num(x.get("pitch"), float(SENT["pitch"]), SENT_PITCH.x, SENT_PITCH.y)
+		out["rest"] = Props._num(x.get("rest"), float(SENT["rest"]), SENT_REST.x, SENT_REST.y)
 	if key in ["drips", "creaks"]:
 		out["often"] = Props._num(x.get("often"), OFTEN, 0.0, 1.0)
 	if key == "throng":
@@ -532,6 +550,8 @@ static func summary(sound: Dictionary) -> String:
 		parts.append("creaking from the " + Lights.from_name(float(x["from"])))
 	for x: Dictionary in layers_of(sound, "works"):
 		parts.append("machines from the " + Lights.from_name(float(x["from"])))
+	for x: Dictionary in layers_of(sound, "morse"):
+		parts.append("\"%s\" in Morse from the %s" % [String(x["says"]), Lights.from_name(float(x["from"]))])
 	for x: Dictionary in layers_of(sound, "throng"):
 		parts.append("%d %s at once" % [int(x["many"]), String(x["kind"])])
 	if sound.get("insects") is Dictionary:

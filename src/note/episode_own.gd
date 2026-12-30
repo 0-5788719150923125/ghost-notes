@@ -50,8 +50,11 @@ const HISTORY := "own_history"
 const SETTLE_MS := 1200
 
 
-## What a session that may not write the author's things keeps instead ([method Files.authors_writable]): folder -> its own.
+## What a session that may not write the author's things keeps instead ([method Files.authors_writable]): folder -> its own, held
+## over the file as it was then ([member _over]). THE FILE WINS ONCE ANOTHER PROGRAM WRITES IT ([method _in_memory]): the stage
+## plays what the window's cards keep.
 static var _unwritten := {}
+static var _over := {}            # folder -> the file's stamp ([method _stamp]) as its own was kept in memory
 ## The state a hand's write left, by folder, kept in the history once the hand stops ([method settle]).
 static var _pending := {}
 ## When a hand last wrote each folder's own (ticks, ms).
@@ -65,7 +68,7 @@ static var _test_root := ""
 static func read(folder: String) -> Dictionary:
 	if folder.is_empty():
 		return {}
-	if _unwritten.has(folder):
+	if _in_memory(folder):
 		return (_unwritten[folder] as Dictionary).duplicate(true)
 	var got: Variant = Files.held(folder.path_join(FILE), _parsed)
 	return (got as Dictionary).duplicate(true) if got is Dictionary else {}
@@ -76,10 +79,27 @@ static func read(folder: String) -> Dictionary:
 static func held(folder: String) -> Dictionary:
 	if folder.is_empty():
 		return {}
-	if _unwritten.has(folder):
+	if _in_memory(folder):
 		return _unwritten[folder]
 	var got: Variant = Files.held(folder.path_join(FILE), _parsed)
 	return got if got is Dictionary else {}
+
+
+# Whether what `folder`'s episode keeps is this session's, in memory: let go of once the file is another than it was kept over.
+static func _in_memory(folder: String) -> bool:
+	if not _unwritten.has(folder):
+		return false
+	if _over.get(folder) == _stamp(folder):
+		return true
+	_unwritten.erase(folder)
+	_over.erase(folder)
+	return false
+
+
+# The file of `folder`'s episode as it stands: when it was written and how long it is, "" with none.
+static func _stamp(folder: String) -> String:
+	var path := folder.path_join(FILE)
+	return "%d|%d" % [FileAccess.get_modified_time(path), FileAccess.get_size(path)] if FileAccess.file_exists(path) else ""
 
 
 static func _parsed(path: String) -> Variant:
@@ -125,6 +145,7 @@ static func write(folder: String, own: Dictionary, put_back := false) -> String:
 		return "there is no episode to keep it in"
 	if not _writes(folder):
 		_unwritten[folder] = own.duplicate(true)
+		_over[folder] = _stamp(folder)
 		return ""
 	_unwritten.erase(folder)
 	var now := Time.get_ticks_msec()

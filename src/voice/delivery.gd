@@ -467,15 +467,17 @@ static func request_args(s: Dictionary, ch: Dictionary, speaker := 0, blend := "
 static func apply_fx(fx: VoiceFX, s: Dictionary) -> void:
 	if fx == null:
 		return
-	fx.echo_wet = float(s["echo"])
-	fx.resonance = float(s["resonance"])
+	var place: Dictionary = (VoiceFX.HEARD.get(fx.heard, {}) as Dictionary).get("place", {})
+	var resonance := maxf(float(s["resonance"]), float(place.get("resonance", 0.0)))
+	fx.echo_wet = maxf(float(s["echo"]), float(place.get("echo", 0.0)))
+	fx.resonance = resonance
 	fx.presence = presence_of(s)
 	fx.pad = pad_level_of(s)
 	fx.lean = clampf(float(s["lean"]), 0.0, 1.0)
 	fx.seat = pan_of_seat(float(s.get("seat", 0.0)))
 	# one dial, so [RoomFX] collapses it: size and wet open together, and Resonance colors the tail as
 	# on Masking's bus
-	fx.room.from_dial(float(s["room"]), float(s["resonance"]))
+	fx.room.from_dial(maxf(float(s["room"]), float(place.get("room", 0.0))), resonance)
 
 
 ## Which ear a voice is heard in, from where it sits (degrees round a table: 0 the far side, 90 its right, -90 its left, 180 at

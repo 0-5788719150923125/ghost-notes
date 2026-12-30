@@ -14,13 +14,14 @@ Every agent is a command-line tool you install yourself, and each keeps its own 
 | [Claude Code CLI](https://code.claude.com/docs/en/setup) | Claude (Claude Code CLI) | - | Claude Code CLI | - |
 | [OpenAI Codex CLI](https://developers.openai.com/codex/cli) | OpenAI (Codex CLI) | OpenAI (Codex CLI) | Codex CLI (OpenAI) | - |
 | [Grok Build CLI (xAI)](https://docs.x.ai/build/overview) | xAI (Grok Build CLI) | xAI (Grok Build CLI) | Grok Build CLI (xAI) | - |
+| [Muse CLI (Meta)](https://dev.meta.ai) | Meta (Muse CLI) | - | Muse CLI (Meta) | - |
 | [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) | Amazon Bedrock (AWS CLI) | Amazon Bedrock (AWS CLI) | - | - |
 
 A writer that takes **Ghost Notes' own tools** works in a loop: it calls a tool Ghost Notes serves while the app runs (build a thing, stand it on the table, photograph it), looks at what comes back and goes on (`AgentTools`). The card table's set dresser works that way when its writer can; any other writer is asked once and answers once.
 
 Where each is chosen: a note's **Agents** card, a row a role with its agent, model and reasoning effort, kept in the note's `agents:` block. It stands beside every component that hands a role work, or is added with **+**; a role a note never sets is its default. The assistant's row is every note's, kept for the app. What every agent is told is in [rules/](../rules), one Markdown file per job.
 
-## Writers (4)
+## Writers (5)
 
 `TextGen.REGISTRY` in [src/agent/text_gen.gd](../src/agent/text_gen.gd). Who writes the words. The text counterpart of `ImageGen`.
 
@@ -32,7 +33,7 @@ Claude through the Claude Code CLI, as a bare writer.
 
 `--safe-mode` leaves out the author's CLAUDE.md, memory, skills, hooks, MCP servers, plugins and output styles, and `--system-prompt-file` replaces Claude Code's own agent prompt, so the model sees the two files and nothing else. `--tools ""` removes every tool, and a job that asks for the web has its search alone. `--no-session-persistence`: nothing is resumed - unless the job keeps a `session`, started under its id (`--session-id`) and resumed by it (`--resume`); the CLI then holds the system prompt as first sent for every later turn. The message goes in as stream-json (one user message on stdin), the only input that carries pictures; the reply is the stream's `result` event (`--verbose` is required with stream-json output). `--bare` is not used: it reads only ANTHROPIC_API_KEY, never the subscription login.
 
-Runs the Claude Code CLI. Source: [src/agent/text_gen.gd:266](../src/agent/text_gen.gd#L266)
+Runs the Claude Code CLI. Source: [src/agent/text_gen.gd:268](../src/agent/text_gen.gd#L268)
 
 ### `codex` - OpenAI (Codex CLI)
 
@@ -44,7 +45,7 @@ OpenAI through the Codex CLI.
 
 Ghost's tools (`AgentTools`) are its server `ghost`, named in `-c mcp_servers.ghost.*` overrides: the bare endpoint in argv and the job's token in an environment variable set for this run alone (`bearer_token_env_var`), so no argv holds it; calls approved (`default_tools_approval_mode = "approve"`, since `codex exec` never asks); and room for a slow one (`tool_timeout_sec`).
 
-Runs the OpenAI Codex CLI. Source: [src/agent/text_gen.gd:500](../src/agent/text_gen.gd#L500)
+Runs the OpenAI Codex CLI. Source: [src/agent/text_gen.gd:502](../src/agent/text_gen.gd#L502)
 
 ### `grok` - xAI (Grok Build CLI)
 
@@ -64,7 +65,19 @@ An agent file's body is a template (`${{ ... }}` is filled in), so a system prom
 
 No session is kept: Grok keeps every run and has no switch against it, so a finished run's sessions are deleted with `sessions delete` as the job's last steps (`forget`) - unless the job keeps a `session`, started under its id (`-s`) and resumed by it (`--resume`), and left for the next turn. The painter (`ImageGen.Grok`) shares all of this.
 
-Runs the Grok Build CLI (xAI). Source: [src/agent/text_gen.gd:709](../src/agent/text_gen.gd#L709)
+Runs the Grok Build CLI (xAI). Source: [src/agent/text_gen.gd:711](../src/agent/text_gen.gd#L711)
+
+### `muse` - Meta (Muse CLI)
+
+_Meta's Muse models through the Muse CLI, run from the message alone with none of its own setup, and Ghost Notes' tools where a job serves them, as the card table's set dresser does. Uses the Muse login._
+
+Meta's Muse through the Muse CLI (`muse exec`), as a bare writer.
+
+The prompt reaches the CLI from a file it reads itself (`--prompt-file`), never argv or stdin, and the reply is the run's last event off its JSON-lines stream (`--json`, the MSP wire schema). A job keeping a `session` starts under its id (`--session-id`) and is continued under the same id, since a session created in another workspace is refused there - so a conversation's runs share one `cwd`, while each keeps its own `dir`. A stateless run logs no session (`--no-session-log`).
+
+The system prompt leads the message, after `ONLY_THIS`. Pictures go as `--image` files, prepared as Codex is sent them (`TextGen.picture`) and named in order ahead of the prompt. Ghost's tools (`AgentTools`) are one server named in a per-run override (`-c mcpServers.ghost.url=...`), the token in an environment variable set for this run alone (`TOOLS_ENV`), so no argv holds it. A run nobody can answer asks nothing and waits on nobody (`--yolo`, `--disable-request-user-input`), and brings none of the author's setup (`--no-foreign-personal-context`, `--disable-reminders`).
+
+Runs the Muse CLI (Meta). Source: [src/agent/text_gen.gd:1125](../src/agent/text_gen.gd#L1125)
 
 ### `bedrock` - Amazon Bedrock (AWS CLI)
 
@@ -78,7 +91,7 @@ Which models, and where to call them, is the account's own answer: `BedrockCatal
 
 Converse evens out most differences between providers; the two that remain are retried as steps: a model that takes no system prompt is sent it at the head of the message, and one whose output limit is under `MAX_TOKENS` is asked again inside it.
 
-Runs the AWS CLI. Source: [src/agent/text_gen.gd:1125](../src/agent/text_gen.gd#L1125)
+Runs the AWS CLI. Source: [src/agent/text_gen.gd:1352](../src/agent/text_gen.gd#L1352)
 
 ## Painters (3)
 
@@ -120,13 +133,14 @@ What an image model is asked is per family (`SCHEMAS`): the catalog lists every 
 
 Runs the AWS CLI. Source: [src/agent/image_gen.gd:468](../src/agent/image_gen.gd#L468)
 
-## The assistant (3)
+## The assistant (4)
 
 `AssistantBackends.REGISTRY` in [src/agent/assistant_backends.gd](../src/agent/assistant_backends.gd). The CLIs `Assistant` can dispatch a feedback note to, and everything that differs between them: how a run is launched, how it is resumed, and how its event stream reads. It runs in the folder Ghost Notes runs from and edits it, so it is for working on Ghost Notes itself.
 
 - **Claude Code CLI** (`claude_cli`)
 - **Codex CLI (OpenAI)** (`codex_cli`)
 - **Grok Build CLI (xAI)** (`grok_cli`)
+- **Muse CLI (Meta)** (`muse_cli`)
 
 ## Installing one
 
@@ -142,6 +156,7 @@ Runs the AWS CLI. Source: [src/agent/image_gen.gd:468](../src/agent/image_gen.gd
   - Linux: `curl -fsSL https://x.ai/cli/install.sh | bash`
   - macOS: `curl -fsSL https://x.ai/cli/install.sh | bash`
   - Windows: `irm https://x.ai/cli/install.ps1 | iex   (PowerShell)`
+- **Muse CLI (Meta)** - https://dev.meta.ai
 - **AWS CLI** - https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
   - Linux: `curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip && unzip awscliv2.zip && sudo ./aws/install   ·   Arch: sudo pacman -S aws-cli-v2`
   - macOS: `brew install awscli   ·   or the installer: https://awscli.amazonaws.com/AWSCLIV2.pkg`

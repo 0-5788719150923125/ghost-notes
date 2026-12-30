@@ -48,6 +48,7 @@ blocks:
         echo: 0.0
         effort: 0.35
         formant: {}
+        gaps: ""
         hesitate: 0.4
         ink: ""
         lean: 0.0

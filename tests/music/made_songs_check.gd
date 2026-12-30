@@ -10,6 +10,8 @@ extends "res://tests/probe_case.gd"
 ## - It is laid under the reading only once its mix is made from the version used (the control: with no mix, nothing).
 ## - CARRIED UNLOCKED into a new episode, it is the same song, its words and id, to be made again in the new episode's folder;
 ##   locked, it is the same song where it was made (the control).
+## - A stream a hand adds to an episode begun from another is that episode's own: the episode opened again still has it, as it was
+##   set, and so has one unlocked by a hand (the control: a stream carried unlocked is let go of).
 ## - A sound written into the note while an episode keeps its own list (by an agent, say) is listed on the card at once; the
 ##   note read again with nothing added changes nothing (the control). An episode that keeps its own list shows only its own: a
 ##   note's muted stream an actor is sampled from is not put in it (the control: the note's own list shows it).
@@ -31,6 +33,7 @@ func _ready() -> void:
 	_added(c)
 	_laid(c)
 	_carried(c, root)
+	_by_hand(c, root)
 	_hot(c, root)
 	c.queue_free()
 	Files.remove_tree(root)
@@ -89,6 +92,32 @@ func _carried(c: SoundCard, root: String) -> void:
 			_ok(String(now.get("id", "")) == String(song["id"]) and String(now.get("words", "")) == String(song["words"])
 				and String(now.get("dir", "")).begins_with(ep),
 					"carried unlocked, it is the same song, made again in the new episode")
+	c.keep_episode("")
+
+
+func _by_hand(c: SoundCard, root: String) -> void:
+	var ep := root.path_join("episode_by_hand")
+	DirAccess.make_dir_recursive_absolute(ep)
+	var carried := {"kind": "stream", "address": "https://example.invalid/carried"}
+	var locked := {"kind": "stream", "address": "https://example.invalid/locked"}
+	EpisodeOwn.write(ep, EpisodeOwn.with_lock({"rows": {SoundCard.OWN_ROW: [carried, locked]}, "from": "1", "anew": []},
+		SoundCard.lock_key(locked), true))
+	c.keep_episode(ep)
+	var has := func(address: String) -> bool:
+		return c.songs().any(func(sg: Dictionary) -> bool: return String((sg as Dictionary).get("address", "")) == address)
+	_ok(not has.call(carried["address"]) and has.call(locked["address"]),
+		"THE CONTROL: a stream carried unlocked is let go of, a locked one kept")
+	c._add_kind("stream")
+	var added := "https://example.invalid/by_hand"
+	c.songs()[-1]["address"] = added
+	c.songs()[-1]["start"] = 33.0
+	c._changed()
+	c.set_locked(0, false)
+	c.keep_episode("")
+	c.keep_episode(ep)
+	_ok(has.call(added) and float((c.songs()[-1] as Dictionary).get("start", 0.0)) == 33.0,
+		"a stream added by a hand is there, as it was set, when the episode is opened again")
+	_ok(has.call(locked["address"]), "...and so is one unlocked by a hand: only the next episode starts without it")
 	c.keep_episode("")
 
 

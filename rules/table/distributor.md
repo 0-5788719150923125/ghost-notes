@@ -305,6 +305,10 @@ WHAT A ROW'S COPIES DO BESIDE, each a record on the row itself, left out by ever
 {{#each mirror_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
+`bubbles`, for what lets go of its air under water, plants most of all:
+{{#each bubble_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
 `flickers`, for a light going bad:
 {{#each flicker_fields}}
 - `{{name}}`: {{what}}
@@ -551,7 +555,8 @@ A PLACE THAT GOES DEEP, a chasm, a shaft, a trench, has in `seen` how far down t
 {{/each}}
 
 A sky may become another over the show: `later`, `{"over": [0.1, 0.9], ...}`, the colors and numbers that are different by its
-end and the shares of the show it changes between - a dawn, a nightfall, a storm coming.
+end and the shares of the show it changes between - a dawn, a nightfall, a storm coming. One that belongs to a cut begins and
+ends at the very share the next shot is `from`, both numbers alike, so nothing is seen to change.
 
 LAND, `"<a land>"`:
 {{#each lands}}
