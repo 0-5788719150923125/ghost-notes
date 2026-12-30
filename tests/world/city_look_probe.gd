@@ -8,6 +8,9 @@ extends Node
 ##       [--nodes (lists what large things stand in the stage)] [--near=M (lists what copies reach within M m of the eye)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--profile=<a CameraProfile, as JSON>] [--profiles=<several, each on the same moment>] [--environment=<the Environment's block, as JSON>]
 ##       [--eased=N (drawn N levels lighter, as a machine that cannot draw it all live would)]
 ##       [--over=ROW:X:Z,... (how high the heaps of a `poured` row stand there, true m)]
+##       [--moving (each moment as it is drawn while playing, not once it has settled)] [--glass (what each mirror shows, beside it)]
+##       [--drawn=ROW,... (how many copies of a row stand, by member)]
+##       [--lens=3 (how finely a blur is drawn, 0 to 3: an export's is 3)]
 ##       [--path=<a file under the project the eye's way is written to, 30 places a second>]
 ##       [--agents=<the small agents, a list as the Agents card keeps it, as JSON>]
 ##       [--kept=<a folder under the project its stages are kept in, each as it is made, so the next look builds only what is left or changed>]
@@ -30,7 +33,7 @@ extends Node
 ## miniature sheet, and with neither - what each costs - and the show's own work on the app's thread each frame (its advance).
 ## With `--weigh=A,B` too, what each of the stage's nodes of those names costs by itself over a stage with none of them, the
 ## moment held. `--heaviest` says what has the most triangles in view ([method _heaviest]). `--burnt=N` says which shader makes
-## pixels that are no number ([method _burnt]). Timing needs a graphics card to itself (`nvidia-smi` first). `--graphics` draws
+## pixels that are no number ([method _burnt]; `--burnt-of=A.gdshader,...` asks of those alone; the first four frames without each are kept beside the others). Timing needs a graphics card to itself (`nvidia-smi` first). `--graphics` draws
 ## the stage as the live viewer does ([method Graphics.bind_stage]: the author's settings, read).
 
 const DT := 1.0 / 30.0
@@ -212,6 +215,7 @@ func _weighed(stage: SubViewport, format: Format, names: PackedStringArray, n: i
 ## frames from moment [param at], as the stage stands and with each shader's things taken off it in turn.
 func _burnt(stage: SubViewport, format: Format, n: int, at: float) -> void:
 	var by := {}
+	var only := _arg("burnt-of", "").split(",", false)
 	for node in stage.find_children("*", "GeometryInstance3D", true, false):
 		var g := node as GeometryInstance3D
 		var mats: Array[Material] = [g.material_override, g.material_overlay]
@@ -222,7 +226,12 @@ func _burnt(stage: SubViewport, format: Format, n: int, at: float) -> void:
 				mats.append(mesh.surface_get_material(i))
 		for m in mats:
 			if m != null and g.is_visible_in_tree():
-				var of := (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial else m.get_class()
+				var sh := (m as ShaderMaterial).shader if m is ShaderMaterial else null
+				var of := sh.resource_path.get_file() if sh != null else m.get_class()
+				if of.is_empty():
+					of = "one written as it runs"
+				if not only.is_empty() and not only.has(of):
+					continue
 				(by.get_or_add(of, {}) as Dictionary)[g] = g.layers
 	for off: String in PackedStringArray(["nothing"]) + PackedStringArray(by.keys()):
 		for g: GeometryInstance3D in by.get(off, {}):
@@ -236,6 +245,9 @@ func _burnt(stage: SubViewport, format: Format, n: int, at: float) -> void:
 				await get_tree().process_frame
 			var img := stage.get_texture().get_image()
 			img.convert(Image.FORMAT_RGB8)
+			if i < 4:
+				img.save_png(ProjectSettings.globalize_path("res://%s.without_%s_%d.png" % [_arg("out", "dist/city_look/c"),
+					off.get_basename(), i]))
 			var b := img.get_data()
 			var wide := img.get_width() * 3
 			for k in range(wide * 3 + 9, b.size() - wide * 3 - 12, 3):
@@ -288,6 +300,8 @@ func _run() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
 	WorldTiers.eased = int(_arg("eased", "0"))
+	if not _arg("lens", "").is_empty():
+		CameraProfile.fineness = int(_arg("lens", "0")) as RenderingServer.DOFBlurQuality
 	if not _arg("graphics", "").is_empty():
 		Graphics.bind_stage(stage)
 	Director.detach()
@@ -364,6 +378,14 @@ func _run() -> void:
 	print("city_look_probe: seen through %s; its air %s" % [str((stood.get("air", []) as Array).map(
 		func(e: Dictionary) -> String: return String(e["kind"]))), "built with %d layers" % (rig.air.layers.get("runs", []) as Array).size()
 		if rig != null and rig.air != null else "not built"])
+	for row in _arg("drawn", "").split(",", false):
+		for n in (stood["root"] as Node3D).find_children("%s *" % row, "Node3D", true, false):
+			var many := 0
+			for g in n.find_children("*", "MultiMeshInstance3D", true, false):
+				many += (g as MultiMeshInstance3D).multimesh.instance_count
+			if n.has_meta("copies"):
+				print("city_look_probe: %s stands %d copies in %d nodes, %d drawn all told" % [n.name, n.get_meta("copies"),
+					n.get_child_count(), many])
 	for o in _arg("over", "").split(",", false):
 		_over(stood["root"] as Node3D, o.split(":"))
 	if not _arg("path", "").is_empty():
@@ -380,15 +402,25 @@ func _run() -> void:
 			format.advance(Spectrum.current, DT, 1.0)
 			if float(want) - t < 0.5:
 				await get_tree().process_frame
-		for _i in 3:
-			format.advance(Spectrum.current, 0.0, 1.0)
-			await get_tree().process_frame
+		if OS.get_cmdline_user_args().has("--moving"):
+			await RenderingServer.frame_post_draw
+		else:
+			for _i in 3:
+				format.advance(Spectrum.current, 0.0, 1.0)
+				await get_tree().process_frame
 		var img := stage.get_texture().get_image()
 		var path := ProjectSettings.globalize_path("%s_t%05.1f.png" % [_out, float(want)])
 		if FileAccess.file_exists(path):
 			path = ProjectSettings.globalize_path("%s_t%05.1f_%d.png" % [_out, float(want), shot])
 		shot += 1
 		img.save_png(path)
+		if OS.get_cmdline_user_args().has("--glass"):
+			for n in stage.find_children("*", "SubViewport", true, false):
+				if n.get_parent() is MirrorGlass:
+					var seen := (n as SubViewport).get_texture().get_image()
+					seen.convert(Image.FORMAT_RGB8)
+					seen.linear_to_srgb()
+					seen.save_png(path.replace(".png", ".glass.png"))
 		# (the world seen through a ribbon's back, as it is handed to it)
 		var through := stage.get_node_or_null("Through") as SubViewport
 		if through != null:

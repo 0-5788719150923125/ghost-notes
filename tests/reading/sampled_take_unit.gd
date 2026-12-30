@@ -32,6 +32,7 @@ func _init() -> void:
 	_worded()
 	_gaps()
 	_phrased()
+	_seamed()
 	print("sampled_take_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -133,6 +134,34 @@ func _cut() -> void:
 		% float((all_said[2] as Dictionary)["t1"]))
 
 
+## A phrase in running speech: a hum, then a hiss, the stop inside the word and its vowel, a recognizer having it begin late.
+func _seamed() -> void:
+	var rate := 24000
+	var hop := rate / 100
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var pcm := PackedFloat32Array()
+	for f in 120:
+		for i in hop:
+			var t := float(f * hop + i) / rate
+			var hum := 0.3 * sin(TAU * 180.0 * t)
+			var hiss := rng.randf_range(-0.4, 0.4) if (i % 2) == 0 else -pcm[-1] if not pcm.is_empty() else 0.0
+			pcm.append(hum if f < 40 else hiss if f < 57 else 0.004 * hum if f < 61 else hum if f < 90 else hiss)
+	var rms := SampledTake.framed(pcm, hop)
+	var cut := SampledTake.edges(rms, SampledTake.turned(pcm, hop, rate), Vector2(48.0, 88.0), Vector2(47.0, 89.0))
+	_ok(absi(cut.x - 40) <= 2, "cut where its first sound begins, eight frames before it is said to: %d" % cut.x)
+	_ok(absi(cut.y - 90) <= 2, "and where the next word's does: %d" % cut.y)
+	_ok(SampledTake._quietest(rms, 40, 58) >= 57, "CONTROL: the quietest near it is the stop inside the word: %d"
+		% SampledTake._quietest(rms, 40, 58))
+	var rested := pcm.duplicate()
+	for i in range(20 * hop, 34 * hop):
+		rested[i] = 0.0
+	rms = SampledTake.framed(rested, hop)
+	cut = SampledTake.edges(rms, SampledTake.turned(rested, hop, rate), Vector2(48.0, 88.0), Vector2(18.0, 89.0))
+	_ok(absi(cut.x - (34 - SampledTake.LEAD)) <= 1, "after a rest, from where the rest ends, however late it is said to: %d"
+		% cut.x)
+
+
 func _worded() -> void:
 	_ok(SampledTake.text_of({"text": "Hi there."}) == "Hi there.", "a chunk's text")
 	_ok(SampledTake.text_of({"tokens": [{"text": "Hi"}, {"text": "there"}]}) == "Hi there", "else its tokens' words")
@@ -183,8 +212,9 @@ func _phrased() -> void:
 	_ok(is_equal_approx(float(found.get("t0", -1.0)), second), "a phrase where it has rest round it: %s" % [found])
 	var inside := SampledTake.exactly(bank, "beneath the surface of")
 	var cut := SampleBank.cut_of(inside)
-	_ok(is_equal_approx(float(inside.get("t0", -1.0)), 1.4) and cut.x > 1.35 - 0.1 and cut.x <= 1.4 and cut.y >= 2.7
-		and cut.y < 2.8 + 0.1, "cut between the words either side: %s %s" % [inside, cut])
+	_ok(is_equal_approx(float(inside.get("t0", -1.0)), 1.4) and cut.x > 1.35 - SampledTake.SLACK - 0.01
+		and cut.x <= 1.4 and cut.y >= 2.7 and cut.y < 2.8 + SampledTake.SLACK + 0.01, "with room to find its ends in: %s %s"
+		% [inside, cut])
 	_ok(float(SampledTake.exactly(bank, "smaller, far more").get("t1", 0.0)) > 3.85, "across two lines")
 	_ok(not SampledTake.exactly(bank, "Far more extensive.").has("phrase"), "CONTROL: a whole line is that line")
 	_ok(SampledTake.exactly(bank, "buried the surface").is_empty(), "CONTROL: never words that do not follow one another")

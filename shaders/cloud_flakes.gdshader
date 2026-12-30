@@ -93,7 +93,7 @@ void vertex() {
 	shows *= smoothstep(-0.15, 0.15, thick_at(at) - kept);
 	// (one smaller than a pixel is a pixel, as much fainter)
 	float r = mix(0.0028, 0.0055, big);
-	float px = off * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float px = off * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float seen = max(r, px * 0.75);
 	shows *= r / seen;
 	q = UV * 2.0 - 1.0;

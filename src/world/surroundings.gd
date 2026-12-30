@@ -374,8 +374,9 @@ const CUMULUS_FIELDS := {
 }
 ## What rain or snow at every distance can be told ([FallingPart], [Falling]), its lengths true meters.
 const FALLING_FIELDS := {
-	"what": {"label": "What falls", "blurb": "Rain or snow, or bubbles rising under water.", "type": "choice",
-		"options": ["rain", "snow", "bubbles"], "labels": {"rain": "Rain", "snow": "Snow", "bubbles": "Bubbles"},
+	"what": {"label": "What falls", "blurb": "Rain or snow, or under water bubbles rising, or threads: curled strings of slime hanging in dirty water.",
+		"type": "choice", "options": ["rain", "snow", "bubbles", "threads"],
+		"labels": {"rain": "Rain", "snow": "Snow", "bubbles": "Bubbles", "threads": "Threads"},
 		"default": "rain"},
 	"amount": {"label": "How hard", "blurb": "How hard it comes down: 0.1 a few drops, 1 a downpour.", "type": "fraction",
 		"default": 0.5,

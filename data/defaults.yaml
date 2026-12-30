@@ -49,6 +49,7 @@ blocks:
         effort: 0.35
         formant: {}
         gaps: ""
+        gaps_right: 70.0
         hesitate: 0.4
         ink: ""
         lean: 0.0
@@ -58,6 +59,7 @@ blocks:
         pause_paragraph: 1.0
         pause_sentence: 1.0
         presence: 1.0
+        recorded_right: 30.0
         resonance: 0.0
         room: 0.0
         seat: 0.0
@@ -95,6 +97,8 @@ facets:
     agx_exposure: 0.0
     agx_saturation: 1.0
     bloom: 0.0
+    bokeh: 0.0
+    bokeh_from: 0.35
     contours: 0.0
     dust: 0.0
     filmic_contrast: 1.0

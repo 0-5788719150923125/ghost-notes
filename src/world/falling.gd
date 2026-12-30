@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Falling
 
-## Falling - rain or snow, or bubbles rising under water, at every distance from an eye at once, as an Environment card's Rain and
+## Falling - rain or snow, or under water bubbles rising or threads of slime hanging, at every distance from an eye at once, as an Environment card's Rain and
 ## snow says ([constant Surroundings.FALLING_FIELDS]): single drops close by, the air full of them over the streets, and past
 ## those whole curtains, thick in some places and thin in others, closing in the farther the eye looks.
 ##
@@ -27,6 +27,8 @@ const RAIN := {"falls": 8.5, "wide": 0.006, "shutter": 0.035}
 const SNOW := {"falls": 1.3, "wide": 0.035, "shutter": 0.0}
 ## Bubbles rise (a fall below 0), drawn as snow is but each a ring.
 const BUBBLES := {"falls": -0.9, "wide": 0.014, "shutter": 0.0}
+## Threads hang, hardly sinking, each a curled string that slowly bends, as wide as this from end to end at the most.
+const THREADS := {"falls": 0.035, "wide": 0.17, "shutter": 0.0}
 ## The most over one place.
 const MOST := 4
 
@@ -37,6 +39,7 @@ static var _meshes := {}
 class Fall:
 	var snow := false
 	var bubbles := false
+	var threads := false
 	var amount := 0.5
 	var near := 0.5
 	var middle := 0.5
@@ -67,7 +70,8 @@ static func of(spec: Dictionary) -> Array[Fall]:
 static func stands(v: Dictionary, seed: int) -> Fall:
 	var f := Fall.new()
 	f.bubbles = String(v.get("what", "rain")) == "bubbles"
-	f.snow = String(v.get("what", "rain")) == "snow" or f.bubbles
+	f.threads = String(v.get("what", "rain")) == "threads"
+	f.snow = String(v.get("what", "rain")) == "snow" or f.bubbles or f.threads
 	f.seed = seed
 	for k: String in ["amount", "near", "middle", "far", "scale", "speed", "patches", "patch", "reach", "strays"]:
 		f.set(k, float(v.get(k, f.get(k))))
@@ -96,6 +100,7 @@ static func drops(f: Fall, k: int, per: float) -> MultiMeshInstance3D:
 	mat.set_shader_parameter("falls", pace(f) / per)
 	mat.set_shader_parameter("snow", f.snow)
 	mat.set_shader_parameter("ring", f.bubbles)
+	mat.set_shader_parameter("thread", f.threads)
 	mat.set_shader_parameter("strays", f.strays)
 	mat.set_shader_parameter("salt", f.seed * 7 + k)
 	node.material_override = mat
@@ -122,7 +127,7 @@ static func curtains(f: Fall, per: float) -> MeshInstance3D:
 
 
 static func _like(f: Fall) -> Dictionary:
-	return BUBBLES if f.bubbles else SNOW if f.snow else RAIN
+	return BUBBLES if f.bubbles else THREADS if f.threads else SNOW if f.snow else RAIN
 
 
 static func _mesh(most: int) -> MultiMesh:

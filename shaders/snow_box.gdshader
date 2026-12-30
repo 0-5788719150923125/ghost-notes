@@ -39,7 +39,7 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
 	float r = size * mix(0.6, 1.4, big) * 0.5 * length(MODEL_MATRIX[0].xyz);
 	float far = distance(w, CAMERA_POSITION_WORLD);
-	float px = far * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float px = far * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float seen = max(r, px * 0.8);
 	a *= clamp(r / seen * 1.6, 0.0, 1.0);
 	a *= 1.0 - smoothstep(0.015, 0.04, seen / max(px * VIEWPORT_SIZE.y, 1e-6));

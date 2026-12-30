@@ -381,6 +381,8 @@ const TEXTURES := {
 		"about": "upright boards side by side, the gaps between in `color2`; `texture_size` a board's width - a barn, a palisade, a gate, a shed"},
 	"coins": {"code": 24, "size": 2.4, "deep": 0.12,
 		"about": "loose coins lying over one another at every tilt, each with a raised rim and its own tone, dark (`color2`) between them; `texture_size` a coin's width - a heap of treasure, a full chest, a pot of money"},
+	"meander": {"code": 25, "size": 0.5, "deep": 0.3,
+		"about": "long rounded ridges that wind and fork, narrow grooves (`color2`) between them; `texture_size` a ridge's width - a brain coral, a walnut, a morel, a maze of worm casts"},
 }
 ## A texture of its own's shader code ([Ornaments] `texture`): written by an agent, or kept in the library by name; the size its
 ## features are drawn at (centimeters a unit of its `p`) and how deep its relief is, as a texture's `size` and `deep` are.

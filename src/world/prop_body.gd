@@ -359,6 +359,7 @@ class Follower:
 	var _spark_mat: ShaderMaterial = null
 	var _lure := Vector3.INF         # where in its prop its light is (m)
 	var _reach := 0.0                # how far its light goes now (m)
+	var _shows := 1.0                # how brightly its own body is lit now, times as usual
 	var _led := false
 	var _mats: Array[ShaderMaterial] = []   # its meshes', told how it swims
 	var _frills: Array[ShaderMaterial] = []   # ...and those of its frills, how fast each runs beside the others
@@ -419,6 +420,7 @@ class Follower:
 			_hung = null
 		var shine := way.shine(into) if way != null else -1.0
 		_reach = shine if shine > 0.0 else float(values.get("reach", 0.0)) * 0.01
+		_shows = way.shows(into) if way != null else 1.0
 
 	func _enter_tree() -> void:
 		if _task >= 0 or not _built.is_empty():
@@ -704,4 +706,4 @@ class Follower:
 		_own_light.position = on + _copies.xforms[0].basis.orthonormalized() * OWN_LIGHT * one
 		_own_light.omni_range = one * 5.0
 		_own_light.omni_attenuation = 1.0
-		_own_light.light_energy = maxf(bright, 1.0) * one * 0.3
+		_own_light.light_energy = maxf(bright, 1.0) * one * 0.3 * _shows

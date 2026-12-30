@@ -19,9 +19,9 @@ class_name CodeStamp
 ## classes that shape nothing of it and are left out. With each script go the shaders and fonts it names by path, what a shader
 ## includes, and every file of each kind of data/ it reads by name.
 ##
-## WITH `roots` - the functions the making begins at, each `[class, function]` - of those files it holds only what they can come to
-## ([CodeReach]), so a script changed where the making never goes leaves the stamp as it was. Each kind of work kept apart has a
-## stamp of its own roots.
+## WITH `roots` - the functions the making begins at, each `[class, function]` - of those files it holds only what they can come
+## to ([CodeReach]), so a script changed where the making never goes leaves the stamp as it was. Each kind of work kept apart has
+## a stamp of its own roots.
 ##
 ## A SCRIPT IS HELD BY WHAT IT DOES ([method said]): its comments and how its lines are broken are no part of it.
 ##
@@ -51,8 +51,8 @@ func _init(from: String, makers: Array, beside: Array, roots: Array = []) -> voi
 	_roots = roots
 
 
-## The digest of the code this process runs; "" where it is in doubt: a file that is no script changed between this process's start
-## and the first asking, or one not loaded by then says another thing since. Any thread.
+## The digest of the code this process runs; "" where it is in doubt: a file that is no script changed between this process's
+## start and the first asking, or one not loaded by then says another thing since. Any thread.
 func now() -> String:
 	_lock.lock()
 	if _stamp.is_empty():
@@ -79,7 +79,8 @@ func now() -> String:
 	return out
 
 
-# Whether one of those not loaded at the first asking says another thing by now: a file saved as it was, or only wrapped, does not.
+# Whether one of those not loaded at the first asking says another thing by now: a file saved as it was, or only wrapped, does
+# not.
 func _says_another() -> bool:
 	for path: String in _loose:
 		var was: Array = _loose[path]
@@ -98,11 +99,13 @@ static func _digest_of_file(path: String) -> String:
 
 ## The text of script [param path] as this process runs it: as it was loaded, or as its file is where it has not been.
 static func text_of(path: String) -> String:
-	var loaded := ResourceLoader.get_cached_ref(path) as Script if path.begins_with("res://") and ResourceLoader.has_cached(path) else null
+	var loaded := ResourceLoader.get_cached_ref(path) as Script if path.begins_with("res://") \
+		and ResourceLoader.has_cached(path) else null
 	return loaded.source_code if loaded != null and not loaded.source_code.is_empty() else FileAccess.get_file_as_string(path)
 
 
-## With roots, each part of the code it holds ("Class.function", or a file's path) and its digest: what changed where the stamp did.
+## With roots, each part of the code it holds ("Class.function", or a file's path) and its digest: what changed where the stamp
+## did.
 func parts() -> Dictionary:
 	now()
 	return _parts

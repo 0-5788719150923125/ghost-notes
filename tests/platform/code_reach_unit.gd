@@ -2,7 +2,8 @@ extends "res://tests/unit_ok_case.gd"
 
 ## CodeReach (src/platform/code_reach.gd): a unit of tests/platform/platform_units_check.gd (`-- --only=code_reach_unit`)
 ##
-## Small scripts written to a folder of its own, a stamp of what one function comes to, and each thing said in them changed in turn:
+## Small scripts written to a folder of its own, a stamp of what one function comes to, and each thing said in them changed in
+## turn:
 ## - all it can come to changes it, however it is named: by a class, a value, a base, an override, a word in quotes, a preload, a
 ##   table of constants, a shader and what that includes.
 ## - what it cannot come to leaves it (the control: a stamp of the whole files changes for every one).
@@ -63,9 +64,11 @@ static func wide(n: int) -> int:
 static func narrow(n: int) -> int:
 	return n + 14
 """}
-const REACHED := {"maker.gd": ["[1, 2]", "spare + land", "return 5"], "landform.gd": ["deep := 4", "deep = 5", "by * deep", "return 9"],
+const REACHED := {"maker.gd": ["[1, 2]", "spare + land", "return 5"],
+	"landform.gd": ["deep := 4", "deep = 5", "by * deep", "return 9"],
 	"ribbon.gd": ["return _hook()"], "courses.gd": ["n + 13", "land.gdshader"]}
-const LEFT := {"maker.gd": ["return 6", "return 7", "return 8"], "landform.gd": ["return 10", "return 11"], "courses.gd": ["n + 14"]}
+const LEFT := {"maker.gd": ["return 6", "return 7", "return 8"], "landform.gd": ["return 10", "return 11"],
+	"courses.gd": ["n + 14"]}
 
 
 func _init() -> void:
@@ -126,6 +129,7 @@ func _every_maker() -> void:
 		begins[m.get_string(1)] = by.get_string(1) if by != null else ""
 	var off := begins.keys().filter(func(k: String) -> bool:
 		return not CityStages.BEGINS.has(k) or (CityStages.BEGINS[k] as Array)[0] != begins[k])
-	_ok(begins.size() == CityStages.BEGINS.size() and off.is_empty(), "each kind of stage begins at its maker (%s; off %s)" % [begins, off])
+	_ok(begins.size() == CityStages.BEGINS.size() and off.is_empty(), "each kind of stage begins at its maker (%s; off %s)"
+		% [begins, off])
 	for kind: String in CityStages.BEGINS:
 		_ok(CityStages.code_of(kind).parts().size() > 5, "%s's code is found" % kind)

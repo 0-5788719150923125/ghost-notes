@@ -14,7 +14,7 @@ Every agent is a command-line tool you install yourself, and each keeps its own 
 | [Claude Code CLI](https://code.claude.com/docs/en/setup) | Claude (Claude Code CLI) | - | Claude Code CLI | - |
 | [OpenAI Codex CLI](https://developers.openai.com/codex/cli) | OpenAI (Codex CLI) | OpenAI (Codex CLI) | Codex CLI (OpenAI) | - |
 | [Grok Build CLI (xAI)](https://docs.x.ai/build/overview) | xAI (Grok Build CLI) | xAI (Grok Build CLI) | Grok Build CLI (xAI) | - |
-| [Muse CLI (Meta)](https://dev.meta.ai) | Meta (Muse CLI) | - | Muse CLI (Meta) | - |
+| [Muse CLI (Meta)](https://dev.meta.ai/docs/muse-code) | Meta (Muse CLI) | - | Muse CLI (Meta) | - |
 | [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) | Amazon Bedrock (AWS CLI) | Amazon Bedrock (AWS CLI) | - | - |
 
 A writer that takes **Ghost Notes' own tools** works in a loop: it calls a tool Ghost Notes serves while the app runs (build a thing, stand it on the table, photograph it), looks at what comes back and goes on (`AgentTools`). The card table's set dresser works that way when its writer can; any other writer is asked once and answers once.
@@ -156,7 +156,10 @@ Runs the AWS CLI. Source: [src/agent/image_gen.gd:468](../src/agent/image_gen.gd
   - Linux: `curl -fsSL https://x.ai/cli/install.sh | bash`
   - macOS: `curl -fsSL https://x.ai/cli/install.sh | bash`
   - Windows: `irm https://x.ai/cli/install.ps1 | iex   (PowerShell)`
-- **Muse CLI (Meta)** - https://dev.meta.ai
+- **Muse CLI (Meta)** - https://dev.meta.ai/docs/muse-code
+  - Linux: `curl -fsSL https://dev.meta.ai/install.sh | bash`
+  - macOS: `curl -fsSL https://dev.meta.ai/install.sh | bash`
+  - Windows: `irm https://dev.meta.ai/install.ps1 | iex   (PowerShell)`
 - **AWS CLI** - https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
   - Linux: `curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip && unzip awscliv2.zip && sudo ./aws/install   ·   Arch: sudo pacman -S aws-cli-v2`
   - macOS: `brew install awscli   ·   or the installer: https://awscli.amazonaws.com/AWSCLIV2.pkg`

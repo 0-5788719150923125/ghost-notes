@@ -16,6 +16,8 @@ uniform float falls = 0.08;
 uniform bool snow = false;
 // each a bubble: a ring, brighter at its rim and a point of light near its top
 uniform bool ring = false;
+// each a curled string, a few bends to it, that slowly turns and flexes
+uniform bool thread = false;
 uniform float strays = 0.5;
 uniform int salt = 0;
 uniform float share = 1.0;
@@ -28,6 +30,8 @@ uniform vec3 lit = vec3(0.6);
 
 varying vec2 q;
 varying float a;
+varying flat vec4 curl;    // how it lies, how hard it is curled, how it kinks, its own number
+varying flat float fine;   // a pixel, of its card
 
 void vertex() {
 	uint h = lhash(uint(INSTANCE_ID) * 3u + uint(salt) * 40503u + 11u);
@@ -51,10 +55,15 @@ void vertex() {
 	// (as the share changes one comes and goes slowly)
 	a *= clamp((share * 1.05 - float((n >> 10u) & 1023u) / 1023.0) * 20.0, 0.0, 1.0);
 	float far = length(p);
-	float px = far * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float px = far * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float r = size * mix(0.6, 1.4, big) * 0.5;
 	float seen = max(r, px * (snow ? 0.8 : 0.55));
 	a *= clamp(r / seen * (snow ? 1.6 : 2.2), 0.0, 1.0);
+	curl = vec4(turn + clock * 0.06 * (own.y - 0.5), (own.z - 0.5) * 1.7, mix(0.35, 0.95, own.x), turn);
+	fine = px / seen;
+	if (thread) {
+		a *= smoothstep(4.0, 12.0, r / px);
+	}
 	q = UV * 2.0 - 1.0;
 	vec3 side = INV_VIEW_MATRIX[0].xyz;
 	vec3 up = INV_VIEW_MATRIX[1].xyz;
@@ -67,11 +76,42 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 }
 
+// How much of a string is at `p` of its card: its spine is walked both ways out from its middle
+float string(vec2 p) {
+	float near = 9.0;
+	float along = 0.0;
+	for (int way = 0; way < 2; way++) {
+		float go = way == 0 ? 1.0 : -1.0;
+		vec2 at = vec2(0.0);
+		for (int i = 0; i < 6; i++) {
+			float s = go * (float(i) + 0.5);
+			float to = curl.x + s * curl.y * 0.45 + sin(s * curl.z + curl.w * 3.0 + clock * 0.25) * 0.7;
+			vec2 by = vec2(cos(to), sin(to)) * go * 0.15;
+			vec2 off = p - at;
+			float k = clamp(dot(off, by) / dot(by, by), 0.0, 1.0);
+			float d = length(off - by * k);
+			if (d < near) {
+				near = d;
+				along = (float(i) + k) / 6.0;
+			}
+			at += by;
+		}
+	}
+	float thick = max(0.016 * (1.0 - along * 0.6), fine * 0.7);
+	// (clear in its middle, as slime is, with a grain caught in it here and there)
+	float body = (1.0 - smoothstep(thick * 0.5, thick * 1.9, near)) * mix(0.75, 1.0, smoothstep(0.0, thick, near));
+	float knot = (1.0 - smoothstep(0.0, thick * 2.6, near)) * step(0.86, fract(along * 3.0 + curl.w));
+	return (body * 0.62 + knot * 0.4) * (1.0 - along * along) * min(0.02 / thick, 1.0);
+}
+
 void fragment() {
 	float d = snow ? 1.0 - smoothstep(0.25, 1.0, length(q)) : (1.0 - q.x * q.x) * (1.0 - q.y * q.y);
 	if (ring) {
 		float l = length(q);
 		d = smoothstep(0.55, 0.85, l) * (1.0 - smoothstep(0.85, 1.0, l)) + 0.6 * (1.0 - smoothstep(0.0, 0.25, length(q - vec2(-0.3, 0.35))));
+	}
+	if (thread) {
+		d = string(q) * 0.75;
 	}
 	float o = d * a * (snow ? 0.95 : 0.7);
 	if (o < 0.004) {

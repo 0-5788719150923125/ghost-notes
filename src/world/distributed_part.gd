@@ -312,7 +312,9 @@ static func language(card: Variant = {}) -> String:
 		"road_fields": each.call(RoadStrips.SCHEMA),
 			"footing_fields": each.call((Distribution.ROW["fields"] as Dictionary)["footing"]),
 		"light_fields": each.call(RowLights.SCHEMA), "mirror_fields": each.call(RowMirrors.SCHEMA), "bubble_fields": each.call(Bubbled.SCHEMA),
-			"ebb_fields": each.call(Ebb.SCHEMA), "flicker_fields": each.call(CityLights.FAILING),
+			"ebb_fields": each.call(Ebb.SCHEMA), "laser_fields": each.call(LaserShow.SCHEMA["of"]),
+			"stream_fields": each.call(VaporStream.SCHEMA["of"]), "fountain_fields": each.call(Fountain.SCHEMA["of"]),
+			"jet_fields": each.call(Fountain.JET), "fall_fields": each.call(Fountain.FALL), "flicker_fields": each.call(CityLights.FAILING),
 			"inside_fields": each.call(Insides.SCHEMA), "led_fields": each.call(LedWay.SCHEMA),
 			"cast_fields": each.call(LedWay.CAST), "poured_fields": each.call(Poured.SCHEMA), "dark_fields": each.call(ShowState.DARK), "wander_fields": drifts,
 			"cycle_fields": each.call(Cycled.SCHEMA), "cycle_moves": each.call(Cycled.MOVE),
@@ -451,6 +453,23 @@ static func moved_of(city: Dictionary, said: Variant, plan: String, makes: Dicti
 		var seen := VignettesDrawn.built(vignettes, makes, adds, role, seed)
 		(city["root"] as Node3D).add_child(seen.holder)
 		city["vignettes"] = seen
+
+
+## What plays in the place of [param said] (its file, drawn) by the show's clock alone, stood in [param city] beside its rows,
+## each with a `tick`: figures of light on its ground ([LaserShow]), rivers of vapor over it ([VaporStream]), its fountains
+## ([Fountain]).
+static func playing_of(city: Dictionary, said: Variant, seed: int) -> void:
+	if not city.get("root") is Node3D:
+		return
+	var world := DataPath.record(DataPath.record(said).get("world"))
+	var scale := TrueLengths.scale_of(said)
+	var all := LaserShow.shows(world, city, seed) + VaporStream.streams(world) \
+		+ Fountain.fountains(world, 1.0 / scale if scale > 0.0
+		else 0.01)
+	for n: Node3D in all:
+		(city["root"] as Node3D).add_child(n)
+	if not all.is_empty():
+		city["playing"] = all
 
 
 # What stands where the show's clock at [param t] has it (of a show [param length] seconds long), and its line with it.
@@ -595,6 +614,8 @@ func once_placed(_delta: float) -> void:
 			c.tick(t, format.world_camera)
 		for m in _mirrors:
 			m.tick(format.world_camera)
+		for n: Node3D in stood.get("playing", []):
+			n.call(&"tick", t, t / length if length > 0.0 else 0.0)
 		var blowing := _weather.call() as Weather.Plan if _weather.is_valid() else null
 		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0, blowing)
 		ShowState.tell_lens(blowing, t, format.world_camera)
@@ -736,6 +757,7 @@ func _build(path: String, plan: String, makes: Dictionary, seed: int) -> void:
 			DataPath.record(card.get("rows")), routines, standing)
 		var said: Variant = TrueLengths.read(path)
 		moved_of(city, said, plan, makes, role, seed)
+		playing_of(city, said, seed)
 		city["tolls"] = Tolls.of(Soundscape.of_table({"sound": SoundField.sounds_of(said, seed,
 			{Routines.TUNED: TrueLengths.tuned(routines, said)})},
 			seed)["sound"], seed)

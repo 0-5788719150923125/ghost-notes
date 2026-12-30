@@ -31,7 +31,8 @@ func _initialize() -> void:
 	WorldLook.choose({})
 	_ok(not ink.visible and ink.material_override == null, "back at none it lets go of it")
 	var held := WorldLook.sanitize({"contours": 7.0, "hatching": -1.0, "ink": "mud", "flare": "much", "noir": 1.0})
-	_ok(held == {"contours": 1.0, "hatching": 0.0, "ink": WorldLook.MADE["ink"], "flare": 0.0},
+	_ok(held == {"contours": 1.0, "hatching": 0.0, "ink": WorldLook.MADE["ink"], "flare": 0.0,
+		"bokeh": 0.0, "bokeh_from": WorldLook.MADE["bokeh_from"]},
 		"what is said is held to what it may be (%s)" % held)
 	_ok(WorldLook.sanitize({"ink": "#203040"})["ink"] == "#203040", "control: a color is kept")
 	var through := Node3D.new()

@@ -406,6 +406,31 @@ WATER. A place under the sea says how the water moves in it, `world.ebb`; what d
 - `{{name}}`: {{what}}
 {{/each}}
 
+LIGHT DRAWN ON THE GROUND. The people inside may draw on a street or a square with light, every building at once: `world.lasers`,
+a list, each going from one still figure to the next in its own time, or all dancing to one beat. Few and uneven read as somebody
+drawing; many alike read as a carpet. Only where the direction asks for it. Each of them:
+{{#each laser_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+
+A RIVER OF VAPOR. Something glowing that streams through the air or the water far off, like a rope of wind: `world.streams`, a
+list. Its `path` runs the length of what it follows, from beyond one edge of the frame to beyond another. Each of them:
+{{#each stream_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+
+A FOUNTAIN whose water is seen from near is `world.fountains`, a list: the water alone, thrown and falling as water does, set
+over a basin and bowls that are a prop's (a prop draws no jets of its own). Each of them, then each of its `jets` and `falls`:
+{{#each fountain_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+{{#each jet_fields}}
+- a jet's `{{name}}`: {{what}}
+{{/each}}
+{{#each fall_fields}}
+- a fall's `{{name}}`: {{what}}
+{{/each}}
+
 A RIBBON. The ground need not be level: `world.ribbon` bends the whole place onto one long band through space, its world on the
 inside of its loops and its bare back turned outward. Write one only where the direction asks for a world that is not level
 ground. Everything else is written as if the ground were level - x across the band, z along it, 0 its middle, up off its inner

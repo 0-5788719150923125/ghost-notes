@@ -15,9 +15,9 @@ class_name CityStages
 ##   worked from where everything stands: boxes, glow, skyline, streets, how many.
 ## The show's clock ([ShowState]), the air and the sky are worked each time: quicker than opened.
 ##
-## A FUNCTION CHANGED REMAKES THE KINDS OF STAGE THAT CAN COME TO IT ([constant BEGINS]), and what reads them: how copies are drawn
-## leaves the land, the cliffs, the props and where everything stands as they were, and what no stage calls leaves all of it.
-## Which it was, the log says as the city stands ([method why]).
+## A FUNCTION CHANGED REMAKES THE KINDS OF STAGE THAT CAN COME TO IT ([constant BEGINS]), and what reads them: how copies are
+## drawn leaves the land, the cliffs, the props and where everything stands as they were, and what no stage calls leaves all of
+## it. Which it was, the log says as the city stands ([method why]).
 ##
 ## HOW MANY COPIES THERE IS ROOM FOR is the one thing a row reads of every row before it. It is taken for its own `most` and
 ## checked after ([method _crowded]); a city so full that it is not is worked again with each row reading all before it.

@@ -7,9 +7,9 @@ class_name CodeReach
 ##
 ##   var got := CodeReach.of([["CityStages", "_land"]], files)      # {parts: {"Landform.of": text, ...}, files: [paths]}
 ##
-## A SCRIPT IS CUT INTO ITS PARTS: each function, constant, variable, enum and class within it (whole), and its head. GDScript says
-## no types to a reader of its text, so where a name could be several things it is all of them, and what is reached is always more
-## than what runs:
+## A SCRIPT IS CUT INTO ITS PARTS: each function, constant, variable, enum and class within it (whole), and its head. GDScript
+## says no types to a reader of its text, so where a name could be several things it is all of them, and what is reached is always
+## more than what runs:
 ## - `Known.name` is that class's own, or its base's; a bare name the script's own, its base's, or what a class over it has in its
 ##   place, unless the function has a variable of that name.
 ## - `.name` on anything else is that part of every class something reached makes, holds or types a value as; never a `static`

@@ -14,5 +14,5 @@ void fragment() {
 	vec3 what = texture(seen, clamp(at, 0.001, 0.999)).rgb;
 	// (metal takes less of its color at a slant)
 	float slant = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	ALBEDO = what * mix(tint, vec3(1.0), slant * 0.6) * 0.92 + tint * 0.004;
+	ALBEDO = what * mix(tint, vec3(1.0), slant * 0.6) * 0.92 + tint * 0.0004;
 }

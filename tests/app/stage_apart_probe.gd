@@ -5,7 +5,8 @@ extends Node
 ## each; and how far apart the show's pictures came while it played, which is how smooth it looks. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/app/stage_apart_probe.gd 150 --note=<file.md> [--one] [--up=60] [--play=10]
-##       [--seek=T] [--wait=6] [--out=<folder>]
+##       [--seek=T] [--wait=6] [--out=<folder>] [--burst=N (that many of the show's pictures after the seek, one after another as
+##       they come)]
 
 const ROOT := "user://stage_apart_probe"
 const App := preload("res://tests/app_reach.gd")
@@ -114,6 +115,15 @@ func _run() -> void:
 		await _wait(4.0)
 		print("stage_apart_probe: sought to %s: at %.2f" % [_arg("seek"), Spectrum.scrub_position()])
 		_shoot("sought")
+		var burst: Array[Image] = []
+		var last: Image = null
+		while burst.size() < int(_arg("burst", "0")):
+			if _picture != last:
+				last = _picture
+				burst.append(last.duplicate() as Image)
+			await get_tree().process_frame
+		for i in burst.size():
+			burst[i].save_png(ProjectSettings.globalize_path(_out.path_join("burst_%03d.png" % i)))
 		_say("the seek")
 	Spectrum.transport_pause()
 	await _wait(0.5)

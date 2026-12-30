@@ -5,7 +5,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a row that says `mirrors` has one on each copy's front, as wide as it says, three at the most (control: one that does not,
 ##   none);
 ## - an eye before a face is seen from as far behind it, looking back out, its picture the right way up;
-## - a face behind the eye, or far off, shows nothing (control: one before it does).
+## - a face behind the eye, or far off, shows nothing (control: one before it does);
+## - its own eye does not see it, and it is drawn from before any of it is in the frame (control: well out of it, not).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=row_mirrors_unit`)
 
@@ -43,4 +44,12 @@ func _init() -> void:
 	_ok(MirrorGlass.before(cam, wall) > 0.0, "it shows what is before it")
 	_ok(MirrorGlass.before(cam, Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)) == 0.0, "CONTROL: nothing from behind it")
 	_ok(MirrorGlass.before(cam.translated(Vector3(0, 0, 90)), wall) == 0.0, "...nor from far off")
+	var frame: Array[Plane] = [Plane(Vector3.RIGHT, 1.0), Plane(Vector3.LEFT, 1.0)]
+	_ok(MirrorGlass.in_frame(frame, Vector3(1.4, 0, 0), 0.5), "drawn while only its edge is in the frame")
+	_ok(not MirrorGlass.in_frame(frame, Vector3(1.6, 0, 0), 0.5), "CONTROL: past the edge, not")
+	var glass := MirrorGlass.new()
+	glass.made(Color.WHITE, 0xfffff)
+	_ok((glass.get_child(0) as MeshInstance3D).layers == MirrorGlass.FACE and (0xfffff & MirrorGlass.FACE) != 0,
+		"its face is on a layer of its own, which a camera sees")
+	glass.free()
 	quit(0 if _fails == 0 else 1)

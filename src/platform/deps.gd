@@ -736,7 +736,12 @@ const TOOLS := [
 			+ "the Muse CLI, and the Assistant dropdown's Muse option (a feedback note dispatched "
 			+ "to Muse as a one-shot fix against this checkout). It keeps its own login, so it "
 			+ "stays yours to install, and it runs only when asked.",
-		"site": "https://dev.meta.ai",
+		"install": {
+			"linux": "curl -fsSL https://dev.meta.ai/install.sh | bash",
+			"macos": "curl -fsSL https://dev.meta.ai/install.sh | bash",
+			"windows": "irm https://dev.meta.ai/install.ps1 | iex   (PowerShell)",
+		},
+		"site": "https://dev.meta.ai/docs/muse-code",
 	},
 	{
 		"key": "aws",

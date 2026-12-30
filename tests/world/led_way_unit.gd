@@ -48,6 +48,9 @@ func _init() -> void:
 		"its light swells from the one reach to the other: %.2f, %.2f, %.2f"
 		% [led.shine(0.0), led.shine(LASTS * 0.75), led.shine(LASTS)])
 	_ok(_made(_with({"shines": []})).shine(3.0) < 0.0, "CONTROL: one not told leaves it the creature's own")
+	var shown := _made(_with({"shown": [1, 9]}))
+	_ok(absf(shown.shows(0.0) - 1.0) < 0.01 and absf(shown.shows(LASTS) - 9.0) < 0.05 and led.shows(3.0) == 1.0,
+		"its body is lit as brightly as it says (control: as usual where it says nothing)")
 	quit(0 if _fails == 0 else 1)
 
 

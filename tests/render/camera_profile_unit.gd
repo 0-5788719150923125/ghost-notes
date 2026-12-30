@@ -10,6 +10,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - It blurs the same share of the frame at any size.
 ## - A macro lens is sharp as deep as it says, and soft behind sooner the less that is. Both at once are never softer than either
 ##   where both are sharp.
+## - The Look's bokeh, with no profile: what is far behind what is looked at goes soft, later the farther it is said to begin, and
+##   nothing nearer does. Control: its dial at none leaves the camera as it was.
 ## - What is out of range or no number is held.
 
 
@@ -21,6 +23,7 @@ func _initialize() -> void:
 	cam.fov = 40.0
 	var lens := CameraAttributesPractical.new()
 	CameraProfile.choose({})
+	WorldLook.choose({})
 	_ok(not CameraProfile.on() and not CameraProfile.dress(cam, Vector3.ZERO, Vector2(1080, 1920), lens) and cam.attributes
 		== own,
 		"as made a camera keeps what it has")
@@ -70,6 +73,27 @@ func _initialize() -> void:
 	CameraProfile.dress_over(cam, Vector3(0, 0, -10), Vector2(640, 360), mixed, pull)
 	_ok(is_equal_approx(mixed.dof_blur_far_distance, 1.6), "control: at its start the pull's own lens holds")
 	CameraProfile.choose({})
+	cam.attributes = own
+	WorldLook.choose({"bokeh": 0.6, "bokeh_from": 0.2})
+	_ok(CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens) and lens.dof_blur_far_enabled
+		and not lens.dof_blur_near_enabled,
+		"the Look's bokeh softens what is far off, and nothing near")
+	var near_from := lens.dof_blur_far_distance
+	_ok(near_from > cam.global_position.distance_to(Vector3(0, 0, -10)) if cam.is_inside_tree() else near_from > 0.0,
+		"...behind what is looked at")
+	WorldLook.choose({"bokeh": 0.6, "bokeh_from": 0.8})
+	CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens)
+	_ok(lens.dof_blur_far_distance > near_from * 2.0, "...and farther off the farther it is said to begin")
+	cam.set_meta(CameraProfile.SEES, 12.0)
+	CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens)
+	_ok(not lens.dof_blur_far_enabled, "with nothing standing that far off, nothing is softened")
+	cam.set_meta(CameraProfile.SEES, 1200.0)
+	CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens)
+	_ok(lens.dof_blur_far_enabled, "control: with something there, it is")
+	WorldLook.choose({})
+	cam.attributes = own
+	_ok(not CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens) and cam.attributes == own,
+		"control: with none of it the camera keeps what it has")
 	cam.free()
 	print("camera_profile_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)

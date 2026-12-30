@@ -194,7 +194,7 @@ void vertex() {
 	float bl = length(bv);
 	bv = bl > 1e-5 ? bv / bl : normalize(cross(tv, vec3(0.0, 1.0, 0.0)) + vec3(1e-5, 0.0, 0.0));
 	float wc = PROJECTION_MATRIX[2][3] * pv.z + PROJECTION_MATRIX[3][3];
-	float px = 2.0 * abs(wc) / min(PROJECTION_MATRIX[0][0] * VIEWPORT_SIZE.x, PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float px = 2.0 * abs(wc) / min(PROJECTION_MATRIX[0][0] * VIEWPORT_SIZE.x, abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float half_w = 0.5 * max(width * s * mix(1.0, 0.12, u), min_px * px);
 	VERTEX = pv + bv * side * half_w;
 	NORMAL = normalize(mat3(MODELVIEW_MATRIX) * n);

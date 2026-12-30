@@ -126,7 +126,7 @@ func _heard(ed: ReadingPanel, s: Dictionary) -> Array:
 func _spaced(ed: ReadingPanel, base: Dictionary) -> void:
 	(ed.walk as Said).says = "Good night to all of you."
 	var dials := base.merged({"echo": 0.0, "room": 0.0, "resonance": 0.0, "double": 0.0, "lean": 0.0, "near": 0.0,
-		"ambience": 0.0, "gaps": SampledTake.ACTOR}, true)
+		"ambience": 0.0, "gaps": SampledTake.ACTOR, "recorded_right": 50.0}, true)
 	var dry := await _heard(ed, dials)
 	var wet := await _heard(ed, dials.merged({"echo": 0.6, "room": 0.6}, true))
 	var two := await _heard(ed, dials.merged({"double": 0.8}, true))
@@ -141,6 +141,9 @@ func _spaced(ed: ReadingPanel, base: Dictionary) -> void:
 	var apart := _loud(two[1] as PackedFloat32Array, 0, end)
 	_ok(apart > 0.05 * _loud(alone, 0, end) and _loud(dry[1] as PackedFloat32Array, 0, end) < 1e-4,
 		"and is heard as two: %.4f (CONTROL: with none, one in both ears)" % apart)
+	var left := await _heard(ed, dials.merged({"recorded_right": 30.0}, true))
+	var share := _loud(left[1] as PackedFloat32Array, 0, end) / _loud(left[0] as PackedFloat32Array, 0, end)
+	_ok(absf(share - 0.4) < 0.03, "and leans to its side, 70 to 30 between the ears: %.3f (CONTROL: at 50, neither)" % share)
 
 
 func _added(ed: ReadingPanel) -> void:

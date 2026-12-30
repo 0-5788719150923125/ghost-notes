@@ -1428,7 +1428,8 @@ func _lens_own() -> void:
 # The profile over every camera ([CameraProfile]) laid on the eye as this frame has it, an opening's own focus pull mixed into it
 # ([method CameraProfile.dress_over]) so the pull ends on the profile.
 func _lens_profiled() -> void:
-	if not CameraProfile.on() or world_camera == null or not is_instance_valid(world_camera) or not world_camera.is_inside_tree():
+	if not (CameraProfile.on() or CameraProfile.far_soft()) or world_camera == null or not is_instance_valid(world_camera) \
+			or not world_camera.is_inside_tree():
 		return
 	var own := world_camera.attributes as CameraAttributesPractical
 	var pulling := own != null and own.dof_blur_far_enabled

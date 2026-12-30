@@ -46,9 +46,9 @@ void vertex() {
 	vec3 ways = along + hang * 4.0 * (1.0 - 2.0 * t);
 	// as wide as it is thick, or a pixel where that is more
 	float far = -(VIEW_MATRIX * vec4(p, 1.0)).z;
-	float px = 2.0 * max(far, 1e-4) / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float px = 2.0 * max(far, 1e-4) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
-		px = 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+		px = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	}
 	px = abs(px);
 	float thick = INSTANCE_CUSTOM.x;

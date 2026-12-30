@@ -92,6 +92,9 @@ A few programs are part of the system or keep their own logins, so they stay you
   - macOS: `curl -fsSL https://x.ai/cli/install.sh | bash`
   - Windows: `irm https://x.ai/cli/install.ps1 | iex   (PowerShell)`
 - **Muse CLI (Meta)** - Meta's Muse as a writer and an assistant: the Table mode's words through the Muse CLI, and the Assistant dropdown's Muse option (a feedback note dispatched to Muse as a one-shot fix against this checkout). It keeps its own login, so it stays yours to install, and it runs only when asked.
+  - Linux: `curl -fsSL https://dev.meta.ai/install.sh | bash`
+  - macOS: `curl -fsSL https://dev.meta.ai/install.sh | bash`
+  - Windows: `irm https://dev.meta.ai/install.ps1 | iex   (PowerShell)`
 - **AWS CLI** - Amazon Bedrock, as a writer and a painter: Amazon's own Nova models and the open models Bedrock hosts for the Table mode's words, Stability AI's image models for its pictures and the book's illustrations. Called with your AWS credentials and region (set them with `aws configure`) and billed per token or per picture to your AWS account, so it runs only when asked.
   - Linux: `curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip && unzip awscliv2.zip && sudo ./aws/install   ·   Arch: sudo pacman -S aws-cli-v2`
   - macOS: `brew install awscli   ·   or the installer: https://awscli.amazonaws.com/AWSCLIV2.pkg`

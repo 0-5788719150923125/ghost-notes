@@ -3,9 +3,9 @@ class_name WorldLook
 
 ## WorldLook - the part of the Look that is drawn in a 3D world itself, behind its fog and before its light is brought down to the
 ## screen's, rather than over the finished picture ([Filters]): the ink its edges and shade are drawn in ([InkSheet]) and the
-## flare its suns throw across the lens ([LensFlare]). The Director's as the tonemapper is ([Tonemaps]): chosen on the Look card
-## (`look` facet, the keys of [constant MADE]), handed down by [method choose] to every world that hung its sheets ([method
-## hang]).
+## flare its suns throw across the lens ([LensFlare]). Its bokeh is the lens's own ([CameraProfile] draws it). The Director's as
+## the tonemapper is ([Tonemaps]): chosen on the Look card (`look` facet, the keys of [constant MADE]), handed down by [method
+## choose] to every world that hung its sheets ([method hang]).
 ##
 ## As made ([constant MADE]) nothing is drawn: the sheets are hidden, hold no material and read nothing, and the picture is the
 ## one it would be without them.
@@ -13,7 +13,7 @@ class_name WorldLook
 ## Test: tests/render/world_look_unit.gd, tests/render/world_look_check.gd (pixels).
 
 ## Each property as it is made, by its key in the `look` facet.
-const MADE := {"contours": 0.0, "hatching": 0.0, "ink": "#0f0d0e", "flare": 0.0}
+const MADE := {"contours": 0.0, "hatching": 0.0, "ink": "#0f0d0e", "flare": 0.0, "bokeh": 0.0, "bokeh_from": 0.35}
 
 static var _now := MADE
 static var _hung: Array[WeakRef] = []
@@ -45,6 +45,7 @@ static func choose(look: Dictionary) -> void:
 			kept.append(w)
 	_hung = kept
 	_lock.unlock()
+	CameraProfile.shaped()
 
 
 static func chosen() -> Dictionary:

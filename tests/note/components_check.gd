@@ -40,7 +40,7 @@ extends SceneTree
 ## tablet).
 
 ## The programs every agent resolves - the same list splash_agents_check hides.
-const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws"]
+const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws", "muse"]
 
 var _fails: Array = []
 

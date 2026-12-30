@@ -42,7 +42,7 @@ void vertex() {
 	vec3 w = MODEL_MATRIX[3].xyz + vec3(0.0, up, 0.0);
 	w.xz += vec2(cos(turn), sin(turn)) * out_by * part(m, 20u) + vec2(sin(since * 2.3 + turn), cos(since * 1.9 + turn)) * size * 0.8;
 	float far = length(w - CAMERA_POSITION_WORLD);
-	float px = far * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float px = far * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float r = wide * 0.5;
 	float seen = max(r, px * 0.8);
 	a = there * step(0.0, since) * step(gone, 1.0) * (1.0 - smoothstep(0.9, 1.0, gone)) * clamp(r / seen * 1.8, 0.0, 1.0);

@@ -17,7 +17,7 @@ extends RefCounted
 
 ## How a line is found and cut, as a take's signature counts it ([method ReadingPanel.take_sig]): a change to either says every
 ## take an actor is heard in again.
-const MADE := 7
+const MADE := 8
 ## The least share of a line's words a bank's line must hold to be said for it.
 const LEAST := 0.5
 ## The most of the bank's lines one script line may run over, and the longest rest between two of them (seconds).
@@ -26,7 +26,7 @@ const RUN_GAP := 3.0
 ## The fewest words of a longer line that are looked for inside it, how far past its first and last word's times a phrase is cut
 ## (a recognizer's times are near, never exact), and how much of the rest either side of one counts as clean (seconds).
 const PHRASE := 2
-const SLACK := 0.08
+const SLACK := 0.4
 const CLEAN := 0.5
 ## How loud a recording is brought to (dBFS, by [method SampleBank.level_of]): what the readers speak at, so a line made for an
 ## actor and a voice beside them are as loud as what they recorded.
@@ -113,7 +113,8 @@ static func phrase(bank: Dictionary, text: String) -> Dictionary:
 					most = rest
 					out = {"source": String(address), "title": String((sources[address] as Dictionary).get("title", "")),
 						"t0": h.t0[at], "t1": h.t1[last], "text": text, "after": minf(after, h.t0[at]) - SLACK,
-						"before": maxf(before, h.t1[last]) + SLACK, "phrase": true}
+						"before": maxf(before, h.t1[last]) + SLACK, "phrase": true,
+						"rests": Vector2(minf(after, h.t0[at]), maxf(before, h.t1[last]))}
 			at = h.said.find(want[0], at + 1)
 	return out
 
@@ -299,7 +300,13 @@ static func made(line: Dictionary, words: PackedStringArray, rate: int) -> Array
 	var hop := maxi(int(from * FRAME), 1)
 	var rms := framed(whole, hop)
 	var wide := SampleBank.cut_of(line)
-	var cut := bounds(rms, Vector2i(roundi((float(line["t0"]) - wide.x) / FRAME), roundi((wide.y - float(line["t1"])) / FRAME)))
+	var cut := Vector2i.ZERO
+	if bool(line.get("phrase", false)):
+		var rests: Vector2 = line["rests"]
+		cut = edges(rms, turned(whole, hop, from), Vector2(float(line["t0"]) - wide.x, float(line["t1"]) - wide.x) / FRAME,
+			(rests - Vector2.ONE * wide.x) / FRAME)
+	else:
+		cut = bounds(rms, Vector2i(roundi((float(line["t0"]) - wide.x) / FRAME), roundi((wide.y - float(line["t1"])) / FRAME)))
 	var a := cut.x * hop
 	var b := mini(cut.y * hop, whole.size())
 	var mid := resampled(whole.slice(a, b), from, rate)
@@ -377,6 +384,117 @@ static func bounds(rms: PackedFloat32Array, reach: Vector2i) -> Vector2i:
 	if first >= last:
 		return Vector2i(qs, qe + 1)
 	return Vector2i(maxi(qs, first - LEAD), mini(qe + 1, last + TAIL))
+
+
+## A PHRASE'S ENDS ARE IN RUNNING SPEECH, where the quietest place near one is as likely the stop inside a word (the "g" of
+## "significantly") as the seam between two. It is cut where the sound turns from one thing into another near its time and falls
+## off there ([method edges]): how far from its time either way it is looked for and where it is likeliest (frames; a recognizer
+## has a word begin late), and what each frame off that, a turn and a fall are worth.
+const BEGINS := Vector3i(-14, 3, -1)
+const ENDS := Vector3i(-4, 10, 3)
+const OFF := 0.12
+const TURN := 1.2
+## How many frames either side of one are told apart, and how many a fall is measured against.
+const EITHER := 4
+const ROUND := 12
+## A rest is this many frames under [constant SPOKEN]; it is looked for this far out from a phrase's times, and may lie this far
+## into the neighbor's (frames).
+const RESTS := 8
+const FAR := 36
+const INTO_NEXT := 10
+## Where the sound is split to tell what it is (Hz).
+const SPLITS: Array[float] = [400.0, 1200.0, 2800.0, 5500.0]
+
+
+## Where a phrase said from [param at].x to [param at].y is cut out of frames [param rms] (`(first, end)`), its sound turning by
+## [param turns] at each ([method turned]) and the words either side of it ending and beginning at [param rests] (all frames): at
+## the rest beside it where there is one, else at the seam.
+static func edges(rms: PackedFloat32Array, turns: PackedFloat32Array, at: Vector2, rests: Vector2) -> Vector2i:
+	var n := rms.size()
+	if n == 0:
+		return Vector2i.ZERO
+	var loud := _speech_floor(rms)
+	var first := -1
+	var still := 0
+	for f in range(maxi(maxi(int(at.x) - FAR, int(rests.x) - INTO_NEXT), 0), mini(int(at.x) + BEGINS.y + 1, n)):
+		if rms[f] < loud:
+			still += 1
+		else:
+			if still >= RESTS:
+				first = maxi(f - LEAD, 0)
+			still = 0
+	var last := -1
+	still = 0
+	for f in range(maxi(int(at.y) + ENDS.x, 0), mini(mini(int(at.y) + FAR, int(minf(rests.y, n))) + INTO_NEXT, n)):
+		still = still + 1 if rms[f] < loud else 0
+		if still >= RESTS:
+			last = mini(f - still + 1 + TAIL, n)
+			break
+	if first < 0:
+		first = _seam(rms, turns, int(at.x), BEGINS)
+	if last < 0:
+		last = _seam(rms, turns, int(at.y), ENDS)
+	return Vector2i(first, last) if last > first else Vector2i(0, n)
+
+
+## The likeliest seam between two words near frame [param at], as [param where] looks for it ([constant BEGINS]).
+static func _seam(rms: PackedFloat32Array, turns: PackedFloat32Array, at: int, where: Vector3i) -> int:
+	var n := rms.size()
+	var best := clampi(at + where.z, 0, n)
+	var most := -INF
+	for f in range(maxi(at + where.x, 1), mini(at + where.y + 1, n)):
+		var about := rms.slice(maxi(f - ROUND, 0), mini(f + ROUND, n))
+		about.sort()
+		var fall := log((about[about.size() / 2] + 1e-4) / (minf(rms[f - 1], rms[f]) + 1e-4))
+		var worth := TURN * turns[f] + fall - OFF * absf(float(f - at - where.z))
+		if worth > most:
+			most = worth
+			best = f
+	return best
+
+
+## How much [param pcm] (at [param rate] samples a second) turns into something else at each frame of [param hop] samples: how far
+## apart the [constant EITHER] frames before it and after it are in the loudness of each of its parts ([constant SPLITS]).
+static func turned(pcm: PackedFloat32Array, hop: int, rate: int) -> PackedFloat32Array:
+	var n := pcm.size() / hop
+	var parts := SPLITS.size() + 1
+	var by := PackedFloat32Array()
+	for hz in SPLITS:
+		by.append(1.0 - exp(-TAU * hz / rate))
+	var once := PackedFloat32Array()
+	var twice := PackedFloat32Array()
+	once.resize(parts)
+	twice.resize(parts)
+	var loud := PackedFloat32Array()
+	loud.resize(n * parts)
+	var sums := PackedFloat32Array()
+	sums.resize(parts)
+	for f in n:
+		sums.fill(0.0)
+		for i in range(f * hop, (f + 1) * hop):
+			var v := pcm[i]
+			var under := 0.0
+			for p in parts - 1:
+				once[p] += (v - once[p]) * by[p]
+				twice[p] += (once[p] - twice[p]) * by[p]
+				var own := twice[p] - under
+				under = twice[p]
+				sums[p] += own * own
+			sums[parts - 1] += (v - under) * (v - under)
+		for p in parts:
+			loud[f * parts + p] = log(sqrt(sums[p] / hop) + 1e-4)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for f in range(EITHER, n - EITHER + 1):
+		var apart := 0.0
+		for p in parts:
+			var d := 0.0
+			for k in EITHER:
+				d += loud[(f + k) * parts + p] - loud[(f - 1 - k) * parts + p]
+			apart += absf(d)
+		if f < n:
+			out[f] = apart / (EITHER * parts)
+	return out
 
 
 ## The quietest of frames [param from] to [param to]: of several as quiet, the first, or the last where [param latest].

@@ -15,6 +15,9 @@ func _init() -> void:
 		{"kind": "falling", "seed": 2, "what": "snow", "amount": 0.2}, {"kind": "snow", "seed": 3}]})
 	var falls := Falling.of(spec)
 	_ok(falls.size() == 2 and not falls[0].snow and falls[1].snow, "rain and snow as told")
+	var string := Falling.stands({"what": "threads"}, 4)
+	_ok(string.threads and not falls[1].threads and Falling.pace(string) < Falling.pace(falls[1]) * 0.1,
+		"threads hang, hardly sinking (control: snow is none)")
 	_ok(Falling.pace(falls[0]) > Falling.pace(falls[1]) * 3.0, "snow drifts down, rain drives")
 	_ok(falls[0].share(0) > falls[1].share(0), "harder weather, more drops")
 	_ok(Surroundings.effects_of(spec, Color.WHITE).size() == 1, "motes are the motes' engine's alone (control: snow is)")

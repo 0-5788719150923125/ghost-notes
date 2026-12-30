@@ -12,7 +12,7 @@ extends "res://tests/probe_case.gd"
 ## - Its episode's entry says its code.
 
 const App := preload("res://tests/app_reach.gd")
-const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws"]
+const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws", "muse"]
 
 var _main: App.Main
 # (a folder a run: two of them at once would each take away the other's)

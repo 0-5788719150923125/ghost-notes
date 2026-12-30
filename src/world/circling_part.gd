@@ -1248,6 +1248,7 @@ func after_advance(_delta: float) -> void:
 	# (the tilt-shift sheet hangs inside the near plane's reach: nearer than it, the sheet is clipped away)
 	cam.near = near_for(s, sheet)
 	cam.far = maxf(maxf(s.eye.distance_to(s.at) * 6.0, 10.0), maxf(_reach, box.size.length()) * 1.5)
+	cam.set_meta(CameraProfile.SEES, s.eye.distance_to(s.at) + maxf(_reach, box.size.length()))
 	_carry(s, cam)
 	if _mini != null:
 		_mini.far = sheet

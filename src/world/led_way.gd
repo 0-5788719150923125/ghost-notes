@@ -60,7 +60,9 @@ const SCHEMA := {"type": "record", "blurb": "The way is a creature's own: it goe
 	"shadows": {"type": "toggle", "default": false,
 		"blurb": "Whether the light it carries throws shadows on this way: for low light over heaps and among pillars, where shadows are what shape there is. It costs, so only there."},
 	"shines": {"type": "list", "length": true, "of": {"type": "number"}, "default": [],
-		"blurb": "How far the light it carries reaches (m), several gone through in order over the turn: a glow that swells until it lights a whole hall. None: as far as its own `reach`."}}}
+		"blurb": "How far the light it carries reaches (m), several gone through in order over the turn: a glow that swells until it lights a whole hall. None: as far as its own `reach`."},
+	"shown": {"type": "list", "of": {"type": "number"}, "default": [],
+		"blurb": "How brightly its own body is lit, times as usual, several gone through in order over the turn: 4 to 12 where a dark animal is to be made out from afar or in a glass. It lights nothing else. None: 1."}}}
 
 ## Another creature seen in a shot ([Passes]' `with`): it goes along a way of its own over the turn, and the camera pays it no
 ## mind.
@@ -151,6 +153,7 @@ class Led:
 	var toward := PackedVector3Array()
 	var turned := PackedFloat32Array()
 	var shines := PackedFloat32Array()         # logs of meters
+	var shown := PackedFloat32Array()          # logs of times
 	var shadows := false
 	var _ways: Array[PackedFloat32Array] = []   # the camera's places: which way each is (x, y, z) and the log of how far
 	## At each step the way it faces, how far it bends into its turn and banks (radians, left above 0), how hard its tail works (0
@@ -227,6 +230,10 @@ class Led:
 	## How far its light reaches then (m), below 0 where the way does not say.
 	func shine(t: float) -> float:
 		return exp(Passes.through(shines, t / lasts)) if not shines.is_empty() else -1.0
+
+	## How brightly its own body is lit then, times as usual.
+	func shows(t: float) -> float:
+		return exp(Passes.through(shown, t / lasts)) if not shown.is_empty() else 1.0
 
 	## The camera's shot then.
 	func shot(t: float) -> EyeShot:
@@ -329,6 +336,8 @@ static func of(led: Dictionary, line: PackedVector3Array, lasts: float, lens: fl
 		t.turned = PackedFloat32Array([1.0])
 	for m: float in led["shines"]:
 		t.shines.append(log(maxf(m, 1e-6)))
+	for k: float in led.get("shown", []):
+		t.shown.append(log(maxf(k, 1e-3)))
 	for k in 4:
 		t._ways.append(PackedFloat32Array())
 	for p: Vector3 in led["camera"]:
@@ -796,5 +805,6 @@ static func read(led: Dictionary, place: Callable) -> Dictionary:
 		for p: Array in led[k]:
 			places.append(place.call(p))
 		out[k] = places
+	out["shown"] = led.get("shown", [])
 	out["shines"] = (led["shines"] as Array).map(func(m: Variant) -> float: return float(m) * 0.01)
 	return out

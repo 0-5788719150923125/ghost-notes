@@ -31,7 +31,7 @@ uniform int play = 0;
 // a crystal's banding or a stone's veins curve round in rings (agate, malachite)
 uniform float rings = 0.0;
 // THE SURFACE (Props.TEXTURES): 0 none, 1 grit, 2 pitted, 3 cracked, 4 chipped, 5 fibers, 6 brushed, 7 lumpy, 8 granular,
-// 9 pebbled, 10 bricks, 11 tiles, 12 planks, 13 rough, 14 crumbled, 15 a texture of its own (own_texture, written by an agent) - how strong it is (0..1),
+// 9 pebbled, 10 bricks, 11 tiles, 12 planks, 13 rough, 14 crumbled, 15 a texture of its own (own_texture, written by an agent), 24 coins, 25 meander - how strong it is (0..1),
 // its features' size (centimeters) and its relief at the full (meters); and how unevenly the material is polished (0..1)
 uniform int tex = 0;
 uniform float tex_depth = 0.0;
@@ -966,6 +966,13 @@ vec3 texture_at(vec3 q, vec3 n, float px) {
 		}
 		h = total > 1e-4 ? h / total : 0.5;
 		return vec3(smoothstep(0.12, 0.88, h), 0.0, 0.0);
+	}
+	if (tex == 25) {
+		// MEANDER: ridges as wide as each other that wind and fork, a narrow groove between them
+		vec3 w = q * 2.7 + (vec3(vnoise(q * 0.45), vnoise(q * 0.45 + 17.3), vnoise(q * 0.45 + 41.9)) - 0.5) * 5.0;
+		float g = abs(dot(sin(w), cos(w.yzx)));
+		float ridge = smoothstep(0.0, 0.75 + px, g);
+		return vec3(ridge * (0.93 + 0.07 * vnoise(q * 7.0)), (1.0 - ridge) * 0.1, 1.0 - smoothstep(0.1, 0.42 + px, g));
 	}
 	if (tex == 24) {
 		// COINS: they lie, so they are laid across all but a steep face

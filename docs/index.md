@@ -944,7 +944,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`face_shapes.gd`](../src/world/face_shapes.gd) **FaceShapes** - a layer of a face drawn from rows (`Faces`, its kind `shapes`)
 - [`face_words.gd`](../src/world/face_words.gd) **FaceWords** - the words on a prop's face (`Props.SHAPES` `face`)
 - [`faces.gd`](../src/world/faces.gd) **Faces** - the picture on a screen's or a printed thing's face, written as rows and one hook
-- [`falling.gd`](../src/world/falling.gd) **Falling** - rain or snow, or bubbles rising under water, at every distance from an eye at once, as an Environment card's Rain and snow says (`Surroundings.FALLING_FIELDS`)
+- [`falling.gd`](../src/world/falling.gd) **Falling** - rain or snow, or under water bubbles rising or threads of slime hanging, at every distance from an eye at once, as an Environment card's Rain and snow says (`Surroundings.FALLING_FIELDS`)
 - [`falling_part.gd`](../src/world/falling_part.gd) **FallingPart** - rain and snow round a format's eye at every distance at once (`Falling`)
 - [`far_shade.gd`](../src/world/far_shade.gd) **FarShade** - the shade past where a light's own shadows reach
 - [`fed_paper.gd`](../src/world/fed_paper.gd) **FedPaper** - one long folded sheet fed out of a thing's slot
@@ -980,6 +980,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`folded.gd`](../src/world/folded.gd) **Folded** - a thing written lying open, laid shut
 - [`foraging.gd`](../src/world/foraging.gd) **Foraging** - what the small creatures of the ground do all show long, walked through once ahead of time over the place as it stands
 - [`forms_drawn.gd`](../src/world/forms_drawn.gd) **FormsDrawn** - the round forms of a world (`RoundForm`) as nodes
+- [`fountain.gd`](../src/world/fountain.gd) **Fountain** - water that is really thrown and falls (`world.fountains`, `SCHEMA`)
 - [`frame_pictures.gd`](../src/world/frame_pictures.gd) **FramePictures** - pictures over the whole frame, as any format shows them (a letter's flashbacks, a dispatch night's passages)
 - [`framed_scenes_part.gd`](../src/world/framed_scenes_part.gd) **FramedScenesPart** - the show's scenes cast into frames laid out in spreads
 - [`fur_strands.gd`](../src/world/fur_strands.gd) **FurStrands** - a part's fur as strands (`Props.FUR`)
@@ -1016,6 +1017,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`laid_top_props.gd`](../src/world/laid_top_props.gd) **LaidTopProps** - the things of a crowded top (`LaidTop`) as props on a note's Props card, for whatever recipe its format lays (`LaidTopRows`)
 - [`laid_top_rows.gd`](../src/world/laid_top_rows.gd) **LaidTopRows** - the rows on the Format card of a format whose show is walked from its script (`ScriptPart`) at a crowded top laid from a recipe (`LaidTop`, its part `top` names which)
 - [`land_kind.gd`](../src/world/land_kind.gd) **LandKind** - a kind of modeled land (`ModeledLand`), a row of `data/lands/` (`SCHEMA`)
+- [`laser_show.gd`](../src/world/laser_show.gd) **LaserShow** - figures of light drawn on the ground by what stands round it (`world.lasers`, `SCHEMA`)
 - [`layer_entries.gd`](../src/world/layer_entries.gd) **LayerEntries** - the layers of each scene of a note's design, on the Props card (`LayeredRows`'s)
 - [`layered_design.gd`](../src/world/layered_design.gd) **LayeredDesign** - scenes made in layers that stand up folded, one an opening
 - [`layered_rows.gd`](../src/world/layered_rows.gd) **LayeredRows** - what a book of scenes made in layers brings the Format card (the part `spread_layers`, `SpreadLayersPart`)
@@ -1258,6 +1260,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`tuned.gd`](../src/world/tuned.gd) **Tuned** - what comes in on a band over show time
 - [`typist.gd`](../src/world/typist.gd) **Typist** - a hand at a keyboard, as numbers (data/typists/, `SCHEMA`)
 - [`undergrowth.gd`](../src/world/undergrowth.gd) **Undergrowth** - what grows close to the ground of a `Landform`, for a camera that comes down to it
+- [`vapor_stream.gd`](../src/world/vapor_stream.gd) **VaporStream** - a river of glowing vapor through the air or the water (`world.streams`, `SCHEMA`)
 - [`vessel.gd`](../src/world/vessel.gd) **Vessel** - the inside of a hollow part, what a liquid fills
 - [`vignettes.gd`](../src/world/vignettes.gd) **Vignettes** - small scenes set apart in a world (`world.vignettes`, `SCHEMA`)
 - [`vignettes_drawn.gd`](../src/world/vignettes_drawn.gd) **VignettesDrawn** - a world's vignettes (`Vignettes`) drawn

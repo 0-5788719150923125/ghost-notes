@@ -88,7 +88,8 @@ func _kinds() -> void:
 		"how a prop is built is in it, not in the cliffs (%s)" % [props])
 	_ok((held.call("Landform.height_at") as Array).has("land") and (held.call("res://data/") as Array).size() > 0,
 		"CONTROL: the land's own is in the land, and rows of data/ in what reads them")
-	_ok((held.call("ScenePack.made_of") as Array).size() == CityStages.BEGINS.size(), "CONTROL: how a stage is kept is in every one")
+	_ok((held.call("ScenePack.made_of") as Array).size() == CityStages.BEGINS.size(),
+		"CONTROL: how a stage is kept is in every one")
 
 
 ## A script says the same however it is commented and broken over lines; and another thing where anything it does differs.

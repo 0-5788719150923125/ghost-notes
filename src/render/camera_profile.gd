@@ -13,6 +13,10 @@ class_name CameraProfile
 ## Tilt-shift is a band across the frame: how far off the ground is at the band's edges, for this eye, is where it goes soft
 ## ([method band_depths]). As made nothing is laid on, and the camera keeps the attributes it has.
 ##
+## THE LOOK'S BOKEH IS LAID ON BY THE SAME LENS ([WorldLook]'s `bokeh`), with a profile or with none: what is far behind what is
+## looked at goes soft, and nothing nearer does. Alone it is six-sided, as an iris is: the engine draws a circle in dots, which a
+## point of light shows.
+##
 ## Test: tests/render/camera_profile_unit.gd.
 
 ## Each property as it is made, by its key in the facet.
@@ -32,6 +36,11 @@ const PIXELS := 64.0
 ## 0 and of 1; and over how many times that it goes as soft as it gets, behind and before.
 const DEEP := Vector2(0.02, 0.5)
 const FADES := Vector2(5.0, 2.5)
+## The widest the Look's bokeh blurs (a share of the frame's height), how many times as far off as what is looked at it begins at
+## its nearest and its farthest, and over how many times that it goes as soft as it gets.
+const BOKEH_WIDE := 0.05
+const BOKEH_FROM := Vector2(1.15, 9.0)
+const BOKEH_FADES := 2.5
 ## What is looked at is taken to be at least this share of its distance under the eye, for one that looks level.
 const UNDER := 0.3
 ## Nothing goes soft farther off than this many times what is looked at.
@@ -55,8 +64,14 @@ static func sanitize(raw: Variant) -> Dictionary:
 ## The profile from here on, [param profile] ([method sanitize]): every show takes it on its next frame.
 static func choose(profile: Dictionary) -> void:
 	_now = sanitize(profile)
-	if on():
-		RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
+	shaped()
+
+
+## The blur drawn round, as finely as it is drawn here, where there is one.
+static func shaped() -> void:
+	if on() or far_soft():
+		RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(
+			RenderingServer.DOF_BOKEH_CIRCLE if on() else RenderingServer.DOF_BOKEH_HEXAGON)
 		RenderingServer.camera_attributes_set_dof_blur_quality(fineness, true)
 
 
@@ -65,14 +80,22 @@ static func on() -> bool:
 	return float(_now["tilt_shift"]) > LEAST or float(_now["macro"]) > LEAST
 
 
+## Whether what is far off is out of focus by the Look ([WorldLook]).
+static func far_soft() -> bool:
+	return float(WorldLook.chosen()["bokeh"]) > LEAST
+
+
 ## [param cam] seen through the profile, looking at [param at] (the world's), its picture [param size] pixels: [param lens] is
 ## what it is dressed in. False, with nothing done, where there is none.
 static func dress(cam: Camera3D, at: Vector3, size: Vector2, lens: CameraAttributesPractical) -> bool:
-	if not on() or size.x < 1.0 or size.y < 1.0:
+	if not (on() or far_soft()) or size.x < 1.0 or size.y < 1.0:
 		return false
-	var said := lens_of(_now, cam.global_transform if cam.is_inside_tree() else cam.transform, half_tall(cam, size), at)
-	lens.dof_blur_near_enabled = true
-	lens.dof_blur_far_enabled = true
+	var look := WorldLook.chosen()
+	var said := lens_of(_now, cam.global_transform if cam.is_inside_tree() else cam.transform, half_tall(cam, size), at,
+		float(look["bokeh"]), float(look["bokeh_from"]))
+	lens.dof_blur_near_enabled = on()
+	# (with nothing out there to go soft, only the empty air behind would, and every mote before it with it)
+	lens.dof_blur_far_enabled = on() or said.far < float(cam.get_meta(SEES, INF))
 	lens.dof_blur_near_distance = said.near
 	lens.dof_blur_near_transition = said.near_over
 	lens.dof_blur_far_distance = said.far
@@ -82,6 +105,8 @@ static func dress(cam: Camera3D, at: Vector3, size: Vector2, lens: CameraAttribu
 	return true
 
 
+## How far from a camera the last of what stands before it is (m), told on it as this meta where that is known.
+const SEES := &"sees_as_far_as"
 ## How far a lens laid on an eye by something else (an opening's focus pull) is through to the profile, 0 its own to 1 the
 ## profile's: told on that lens as this meta, and the profile reached from it by [method dress_over].
 const PULLED := &"profile_pull"
@@ -119,8 +144,9 @@ class Lens:
 
 
 ## The lens of [param profile] for an eye at [param eye], [param half] tall ([method half_tall]), looking at [param at]. With
-## both, each goes soft where the first of them does, as wide as the wider.
-static func lens_of(profile: Dictionary, eye: Transform3D, half: float, at: Vector3) -> Lens:
+## both, each goes soft where the first of them does, as wide as the wider; so with the Look's [param bokeh], which begins as far
+## behind as [param from] says.
+static func lens_of(profile: Dictionary, eye: Transform3D, half: float, at: Vector3, bokeh := 0.0, from := 0.0) -> Lens:
 	var out := Lens.new()
 	var off := maxf(-(eye.affine_inverse() * at).z, 0.0001)
 	out.far = off * FARTHEST
@@ -143,6 +169,12 @@ static func lens_of(profile: Dictionary, eye: Transform3D, half: float, at: Vect
 			out.near = off - deep
 			out.near_over = minf(deep * FADES.y, out.near)
 		out.wide = maxf(out.wide, MACRO_WIDE * macro)
+	if bokeh > LEAST:
+		var begins := off * lerpf(BOKEH_FROM.x, BOKEH_FROM.y, from * from)
+		if begins < out.far or out.wide <= 0.0:
+			out.far = begins
+			out.far_over = begins * BOKEH_FADES
+		out.wide = maxf(out.wide, BOKEH_WIDE * bokeh)
 	out.near_over = maxf(out.near_over, off * 0.001)
 	out.far_over = maxf(out.far_over, off * 0.001)
 	return out

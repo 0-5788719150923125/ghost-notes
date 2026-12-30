@@ -4,5 +4,7 @@
 			"blurb": "Rain plastered to the camera's glass: fine drops that land and dry, heavy beads that hold, then run with the wind."},
 		"drawn": {"label": "Ink drawing", "of": ["contours", "hatching", "ink"],
 			"blurb": "A 3D world drawn in ink: its outlines, the hatching of its shade, and the color of both."},
+		"bokeh": {"label": "Bokeh", "of": ["bokeh", "bokeh_from"],
+			"blurb": "What is far off in a 3D world out of focus, its lights soft round discs, and how far off that begins."},
 		"subtitles": {"label": "Subtitles", "of": ["subtitles", "voices"],
 			"blurb": "How the subtitles reveal each line, and how many voices they show where they show voices."}}}
