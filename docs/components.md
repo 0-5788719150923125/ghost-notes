@@ -156,6 +156,7 @@ What a component may ask of the platform. Each is possible somewhere or not at a
 | `python:capture` | the page-capture environment | the desktop |
 | `python:face` | the body and face-tracking environment | the desktop |
 | `python:speech` | the speech-recognition environment | the desktop |
+| `python:voice_convert` | the voice-conversion environment | the desktop |
 | `python:voice_train` | the voice-training environment | the desktop |
 | `tex` | TeX | the desktop |
 | `python:math` | the math environment | the desktop |

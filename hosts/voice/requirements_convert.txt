@@ -1,0 +1,14 @@
+# ghost voice conversion dependencies (the voice_convert_venv row in src/platform/deps.gd): what convert.py runs Kanade
+# on, a reader's take said again in an actor's voice. An environment of its own: the voice environment stays small
+# (requirements.txt), and the training one is Linux's alone and carries GPL code.
+#
+# torch and torchaudio are BSD (torch's Linux build brings NVIDIA's CUDA libraries, under NVIDIA's redistributable
+# license); scipy is BSD, safetensors Apache-2.0, jsonargparse MIT. Kanade and its vocoder, Vocos, are no packages here:
+# their source and weights are files of the row (Vocos' package asks for encodec 0.1.1, which has no wheel).
+
+torch>=2.16.0
+torchaudio>=2.11.1
+numpy>=2.5.3
+scipy>=1.18.1
+safetensors>=0.7.0
+jsonargparse[signatures]>=4.55.0

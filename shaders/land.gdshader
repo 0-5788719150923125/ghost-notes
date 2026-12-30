@@ -203,6 +203,29 @@ vec2 beds_at(vec3 at) {
 	return vec2(mix(0.5, lcell(int(floor(bed)), 0, 127u), open), mix(1.0, smoothstep(0.0, 0.12, shut), open));
 }
 
+// Rock on down past its smallest crack, as far as a pixel tells: x how it is split there (0..1, its middle where nothing is told),
+// y how high that stands (cm). A great land made small has a cliff's boulders in its last crack, and an eye may be a yard from it.
+vec2 shattered(vec3 at, float px) {
+	vec2 got = vec2(0.0);
+	float weight = 0.0;
+	float size = 0.085;
+	for (uint k = 0u; k < 5u; k++) {
+		if (px > size * 0.9) {
+			break;
+		}
+		// (each size turned on the one before: noise read on one grid shows it)
+		at = mat3(vec3(0.8, 0.36, -0.48), vec3(-0.6, 0.48, -0.64), vec3(0.0, 0.8, 0.6)) * at;
+		float r = ridged(at, size, px, 231u + k * 2u);
+		// (sharp along some of it and worn along the rest)
+		float sharp = smoothstep(0.3, 0.7, lnoise3(at / (size * 5.0), 241u + k * 2u));
+		r = mix(0.42, r, 0.35 + 0.65 * sharp);
+		got += vec2(r - 0.42, r * size * 0.55);
+		weight += 1.0;
+		size *= 0.34;
+	}
+	return vec2(0.5 + got.x / max(sqrt(weight), 1.0), got.y);
+}
+
 // How high a rock face seen from close by stands at `at` (cm), for its light: split, cracked and pitted, its beds one on another.
 float split_at(vec3 at, float px) {
 	float out_by = (ridged(at, 4.2, px, 115u) * 1.5 + ridged(at, 1.6, px, 117u) * 0.6);
@@ -210,6 +233,11 @@ float split_at(vec3 at, float px) {
 	if (near_by > 0.0) {
 		vec2 bed = beds_at(at);
 		out_by += (ridged(at, 0.6, px, 119u) * 0.3 + ridged(at, 0.22, px, 123u) * 0.11 + bed.y * (0.25 + 0.5 * bed.x)) * near_by;
+		if (px < 0.07) {
+			// (...its beds in thin leaves of their own)
+			vec2 leaf = beds_at(at * 14.0 + vec3(31.0));
+			out_by += shattered(at, px).y + leaf.y * (0.02 + 0.045 * leaf.x) * (1.0 - smoothstep(0.02, 0.07, px));
+		}
 	}
 	return out_by;
 }
@@ -393,6 +421,11 @@ void fragment() {
 			float r6 = ridges(0.22, rpx, 123u);
 			vec2 bed = beds_at(wp);
 			cut = mix(cut, cut * 0.45 + r4 * 0.2 + r5 * 0.22 + r6 * 0.13, near_by) * mix(1.0, (0.72 + 0.5 * bed.x) * mix(0.55, 1.0, bed.y), near_by);
+			if (rpx < 0.07) {
+				vec2 leaf = beds_at(wp * 14.0 + vec3(31.0));
+				float shown = near_by * (1.0 - smoothstep(0.02, 0.07, rpx));
+				cut *= mix(1.0, (0.45 + 1.1 * shattered(wp, rpx).x) * (0.78 + 0.4 * leaf.x) * mix(0.6, 1.0, leaf.y), shown);
+			}
 		}
 	}
 	vec3 face = rock * (0.7 + 0.6 * fine) * (0.5 + 0.8 * broken) * (0.42 + 1.35 * cut);

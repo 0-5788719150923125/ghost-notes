@@ -607,6 +607,7 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`visemes.gd`](../src/voice/visemes.gd) **Visemes** - the mouth shapes a voice's sounds are seen as
 - [`voice.gd`](../src/voice/voice.gd) **Voice** - the source-filter speech synthesizer
 - [`voice_blend.gd`](../src/voice/voice_blend.gd) **VoiceBlend** - a new voice made of a multi-speaker voice's own readers, and shaped, written as one line
+- [`voice_convert.gd`](../src/voice/voice_convert.gd) **VoiceConvert** - a reader's take said again in an actor's voice
 - [`voice_field.gd`](../src/voice/voice_field.gd) **VoiceField** - the belt as a field of interfering sources
 - [`voice_fx.gd`](../src/voice/voice_fx.gd) **VoiceFX** - the formant voice's ambience (`Voice`), over any PCM
 - [`voice_host.gd`](../src/voice/voice_host.gd) **VoiceHost** - Godot's end of the neural voice subprocess
@@ -913,6 +914,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`dried_ring.gd`](../src/world/dried_ring.gd) **DriedRing** - the ring a wet foot leaves as it dries
 - [`drifts.gd`](../src/world/drifts.gd) **Drifts** - what the wind carries
 - [`earshot.gd`](../src/world/earshot.gd) **Earshot** - what lives near the ground heard from where the camera is
+- [`ebb.gd`](../src/world/ebb.gd) **Ebb** - the to and fro of the water a world stands in, or of its air (`SCHEMA`, a world's `ebb`)
 - [`effects.gd`](../src/world/effects.gd) **Effects** - air that moves and light that bursts
 - [`environment_card.gd`](../src/world/environment_card.gd) **EnvironmentCard** - the Environment
 - [`environment_library.gd`](../src/world/environment_library.gd) **EnvironmentLibrary** - elements of an environment kept to use on any note (`Surroundings`)
@@ -1041,6 +1043,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`menu_program.gd`](../src/world/menu_program.gd) **MenuProgram** - a program of panels and keys on a fixed screen, worked by a script's blocks of lines
 - [`mesh_cut.gd`](../src/world/mesh_cut.gd) **MeshCut** - part of a thing cut
 - [`miniature_sheet.gd`](../src/world/miniature_sheet.gd) **MiniatureSheet** - what makes a picture a tilt-shift photograph of a model (`shaders/table_tilt.gdshader`)
+- [`mirror_glass.gd`](../src/world/mirror_glass.gd) **MirrorGlass** - a round polished face, a little domed, that shows what is before it
 - [`modeled_land.gd`](../src/world/modeled_land.gd) **ModeledLand** - a land modeled from data, of the kind people build for wargames and model railways
 - [`motions.gd`](../src/world/motions.gd) **Motions** - work done to a set's things, as data
 - [`mounted.gd`](../src/world/mounted.gd) **Mounted** - a picture mounted on a plate
@@ -1130,6 +1133,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`routines.gd`](../src/world/routines.gd) **Routines** - every small thing a place does over and over
 - [`routines_card.gd`](../src/world/routines_card.gd) **RoutinesCard** - what the open episode does over and over, one list
 - [`row_lights.gd`](../src/world/row_lights.gd) **RowLights** - the light that a row's copies throw on what is round them (`SCHEMA`, a row's `light`)
+- [`row_mirrors.gd`](../src/world/row_mirrors.gd) **RowMirrors** - a row's copies polished enough to see somebody in (`SCHEMA`, a row's `mirrors`), each with a `MirrorGlass` on its face (+z)
 - [`ruled_fill.gd`](../src/world/ruled_fill.gd) **RuledFill** - what is written down ruled lines (`Pad.Page`), each thing where the one before it leaves room
 - [`sat_round.gd`](../src/world/sat_round.gd) **SatRound** - people sat round something in the middle of a top, as a row of `data/rounds/` (`SCHEMA`) says
 - [`scene_look.gd`](../src/world/scene_look.gd) **SceneLook** - a set as an agent placing its things sees it (`PropTools`, `SceneTools`)

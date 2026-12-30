@@ -47,6 +47,8 @@ const SHEET_SHARE := 0.4
 const SHEET_LEAST := 0.002
 ## ...and never more than this share of how far off what it looks at is, for an eye nearer to it than that.
 const SHEET_NEAR := 0.3
+## How near a shot with no sheet is drawn from, of what it would be with one.
+const BARE := 0.1
 ## How far ahead of a street's eye it looks (m), and how far from either end of its street it stops (a share of the street).
 const AHEAD := 0.3
 const ENDS := 0.06
@@ -558,15 +560,15 @@ static func timed(takes: Array[Taken], starts: Array, length: float) -> void:
 			k.glide = minf(k.glide, float((starts[i + 2] as Array)[0]) - float((starts[i + 1] as Array)[0]))
 		k.lasts = maxf((float((starts[i + 1] as Array)[0]) + k.glide if i + 1 < starts.size() else length) - float(at[0]), 1.0)
 		k.length = length
-		_led(k)
+		_led(k, float(at[0]))
 
 
 # A way a creature leads, worked out for as long as it is seen.
-static func _led(k: Taken) -> void:
-	if k.way != Way.PASS or not k.entry.has("led") or k.led != null and k.led.lasts == k.lasts:
+static func _led(k: Taken, began := 0.0) -> void:
+	if k.way != Way.PASS or not k.entry.has("led") or k.led != null and k.led.lasts == k.lasts and k.led.began == began:
 		return
 	k.led = LedWay.of(k.entry["led"], k.entry["line"], k.lasts, float(k.entry["lens"]), float(k.entry["miniature"]),
-		int(k.entry["salt"]))
+		int(k.entry["salt"]), began)
 
 
 ## Each of [param takes] that flies to the next told how ([EyeFlight]) and given the time it needs to be gentle, as far as the
@@ -900,6 +902,12 @@ static func sheet_for(s: EyeShot, floor_y: float) -> float:
 	return minf(clampf((s.eye.y - floor_y) * SHEET_SHARE, SHEET_LEAST, SHEET), s.eye.distance_to(s.at) * SHEET_NEAR)
 
 
+## How near shot [param s] is drawn from (m), its sheet hung at [param sheet]: just inside the sheet, or it would be clipped away;
+## with none ([MiniatureSheet]), [constant BARE] of that, so what an eye stands among is there to be seen.
+static func near_for(s: EyeShot, sheet: float) -> float:
+	return sheet * 0.4 * (1.0 if s.mini > MiniatureSheet.LEAST else BARE)
+
+
 # What stands now, as the eye is led round it: none on a ribbon, whose band is flown round as it is.
 func _stands_now() -> Skyline:
 	if not _asks_sky.is_valid() or _asks_ribbon.is_valid() and _asks_ribbon.call() != null:
@@ -1088,7 +1096,7 @@ static func plan_of(a: Asked) -> Planned:
 	fitted(out.takes, a.ribbon, a.box, out.starts, out.length, a.width, a.reach > 0.0)
 	flown(out.takes, out.starts, a.box, a.width, a.reach > 0.0, a.flown_land, a.sky, a.ribbon != null)
 	for k in out.takes:
-		_led(k)
+		_led(k, k.led.began if k.led != null else 0.0)
 	out.knocks = knocks_of(out.list, out.length, a.seed, a.box, out.takes, a.width, out.starts, a.reach > 0.0, a.land)
 	if a.length <= 0.0 or a.box.size.length() <= 0.0 or out.starts.is_empty():
 		return out
@@ -1119,7 +1127,7 @@ static func plan_of(a: Asked) -> Planned:
 		if led != null:
 			out.shown.led.append(ShownShots.Lead.of(led.by, spans[i], led))
 		for c: Dictionary in entry.get("with", []):
-			var goes := LedWay.of(c["led"], c["line"], spans[i].y - spans[i].x, 60.0, 0.0, int(c["salt"]))
+			var goes := LedWay.of(c["led"], c["line"], spans[i].y - spans[i].x, 60.0, 0.0, int(c["salt"]), spans[i].x)
 			out.shown.led.append(ShownShots.Lead.of(goes.by, spans[i], goes))
 		if entry.has("flown"):
 			out.shown.beside.append((entry["flown"] as Dictionary).merged({"span": spans[i], "settled": out.shown.settled(i)}))
@@ -1238,7 +1246,7 @@ func after_advance(_delta: float) -> void:
 	format.looks_at = (cam.get_parent() as Node3D).to_global(s.at) if cam.get_parent() is Node3D and cam.is_inside_tree() \
 		else s.at
 	# (the tilt-shift sheet hangs inside the near plane's reach: nearer than it, the sheet is clipped away)
-	cam.near = sheet * 0.4
+	cam.near = near_for(s, sheet)
 	cam.far = maxf(maxf(s.eye.distance_to(s.at) * 6.0, 10.0), maxf(_reach, box.size.length()) * 1.5)
 	_carry(s, cam)
 	if _mini != null:
@@ -1296,7 +1304,7 @@ func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
 	_away_cam.global_transform = v.away.transform()
 	_away_cam.keep_aspect = cam.keep_aspect
 	_away_cam.fov = v.away.fov
-	_away_cam.near = sheet * 0.4
+	_away_cam.near = near_for(v.away, sheet)
 	_away_cam.far = maxf(maxf(v.away.eye.distance_to(v.away.at) * 6.0, 10.0), _reach * 1.5)
 	if _away_cam.is_inside_tree():
 		CameraProfile.dress(_away_cam, v.away.at, Vector2(_away.size), _away_lens)

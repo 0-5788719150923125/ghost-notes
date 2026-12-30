@@ -98,6 +98,7 @@ var _trail: EyeTrail = null       # ...and of where the eye was, by which a copy
 var _shots := Callable()          # the shots known ahead ([ShownShots])
 var _acting: Array[LivingFigures] = []      # the rows that act
 var _cycling: Array[Cycled] = []            # ...and those that go round by the beat
+var _mirrors: Array[MirrorGlass] = []       # ...and the faces somebody is seen in
 var _state: ShowState = null      # what its materials are told of the moment
 var _hangs := false               # whether a piece of its land hangs over it ([method SunReach.hung_over])
 var _weather := Callable()        # the wind its cloth moves in ([HungCloth]; the format's `weather_plan`)
@@ -310,7 +311,8 @@ static func language(card: Variant = {}) -> String:
 				else Measure.number(Measure.rounded(PropMakes.life_of(k), 3))}), "course_fields": each.call(Courses.ROW),
 		"road_fields": each.call(RoadStrips.SCHEMA),
 			"footing_fields": each.call((Distribution.ROW["fields"] as Dictionary)["footing"]),
-		"light_fields": each.call(RowLights.SCHEMA), "flicker_fields": each.call(CityLights.FAILING),
+		"light_fields": each.call(RowLights.SCHEMA), "mirror_fields": each.call(RowMirrors.SCHEMA),
+			"ebb_fields": each.call(Ebb.SCHEMA), "flicker_fields": each.call(CityLights.FAILING),
 			"inside_fields": each.call(Insides.SCHEMA), "led_fields": each.call(LedWay.SCHEMA),
 			"cast_fields": each.call(LedWay.CAST), "poured_fields": each.call(Poured.SCHEMA), "dark_fields": each.call(ShowState.DARK), "wander_fields": drifts,
 			"cycle_fields": each.call(Cycled.SCHEMA), "cycle_moves": each.call(Cycled.MOVE),
@@ -492,7 +494,8 @@ static func shaped(out: Dictionary, file: Variant, forms: Array[RoundForm], land
 	var world: Variant = (file as Dictionary).get("world") if file is Dictionary else null
 	if world is Dictionary:
 		out["passes"] = Passes.of((world as Dictionary).get("passes"), forms, land, out.get("lanes", []),
-			out.get("lifts", {}))
+			out.get("lifts", {}), Ebb.of(file))
+		out["ebb"] = Ebb.of(file)
 	if not forms.is_empty() and land == null:
 		out["afloat"] = true
 	for f in forms:
@@ -590,6 +593,8 @@ func once_placed(_delta: float) -> void:
 			a.tick(t, t / length if length > 0.0 else 0.0, eye, length)
 		for c in _cycling:
 			c.tick(t, format.world_camera)
+		for m in _mirrors:
+			m.tick(format.world_camera)
 		var blowing := _weather.call() as Weather.Plan if _weather.is_valid() else null
 		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0, blowing)
 		ShowState.tell_lens(blowing, t, format.world_camera)
@@ -995,6 +1000,10 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 			CityLights.tell(lights, row)
 			if lights != null:
 				root.add_child(lights)
+				RowMirrors.shown(node)
+			var mirrors := RowMirrors.of(p.key, row.get("mirrors"), p.copies[vk], boxes[vk]) if not p.moving else null
+			if mirrors != null:
+				root.add_child(mirrors)
 			node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]
 			# what its lights are told by: the member it plays, its make's name, its brightest copy, how many ([CityLights])
 			var copies: InstancedProps.Copies = p.copies[vk]
@@ -1860,7 +1869,9 @@ func _put(city: Dictionary) -> void:
 	_hangs = under != null and not under.torn.is_empty()
 	_acting.clear()
 	_cycling.clear()
+	_mirrors.clear()
 	if not city.is_empty():
+		_mirrors = RowMirrors.opened(city["root"] as Node)
 		for n in (city["root"] as Node).find_children("* acting", "", false, false):
 			if n is LivingFigures:
 				_acting.append(n)

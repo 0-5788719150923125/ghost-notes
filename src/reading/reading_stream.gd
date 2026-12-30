@@ -40,6 +40,8 @@ class Take:
 	var pcm := PackedFloat32Array()
 	## A sampled line the actor's recordings had nothing to say with, as the panel says it; "" for one said.
 	var missed := ""
+	## A line the actor never recorded, to be said by the voice's reader ([method _landed]).
+	var unsaid := false
 
 
 ## A piece of the queue going through the room on a worker ([method _pump_fx]): its frames, and what the worker writes.
@@ -421,6 +423,7 @@ func plan(body: String) -> void:
 		if not _voices.has(who):
 			_voices.append(who)
 	_fade_len = float(made["fade"])
+	panel._cast.tell_lines(chunks)
 	_start_chunk = 0
 	Director.part_way = false
 	_seek_k = -1
@@ -867,22 +870,27 @@ func _pump() -> void:
 				# A sentence said before ([TakeCache]) lands as the host's reply would - no host asked - read by the worker where
 				# it is kept, its reply with it: nothing of it is read on this thread
 		# a speaker the Voice card's Actor samples says the line in that actor's own recording ([SampledTake])
-		if _land_sampled(s, idx):
-			continue
-		if TakeCache.has(key):
-			_land_kept(key, idx)
-			continue
-		_in_flight += 1
-		var id := panel._host.request("", panel._cast.voice_id_of(s),
-			ReadingPanel.TAKE_DIR + "/chunk_%d_%d.wav" % [idx, _epoch], args, null)
-		var asked := Asked.new()
-		asked.idx = idx
-		asked.epoch = _epoch
-		asked.sent = Time.get_ticks_msec()
-		asked.key = key
-		_req_chunk[id] = asked
+		if not _land_sampled(s, idx):
+			_ask_said(s, idx, args, key)
 	if at_rest and not _req_chunk.is_empty():
 		WorkWatch.moved()
+
+
+## Chunk [param idx] said by the voice of settings [param s]: as it is kept under [param key], else asked of the host with [param
+## args].
+func _ask_said(s: Dictionary, idx: int, args: Dictionary, key: String) -> void:
+	if TakeCache.has(key):
+		_land_kept(key, idx)
+		return
+	_in_flight += 1
+	var id := panel._host.request("", panel._cast.voice_id_of(s),
+		ReadingPanel.TAKE_DIR + "/chunk_%d_%d.wav" % [idx, _epoch], args, null)
+	var asked := Asked.new()
+	asked.idx = idx
+	asked.epoch = _epoch
+	asked.sent = Time.get_ticks_msec()
+	asked.key = key
+	_req_chunk[id] = asked
 
 
 ## Where each reader is from chunk [param from] on ([method ReadingPanel._plan_near]), each voice's Near dial as it is
@@ -1065,7 +1073,8 @@ func _land_kept(key: String, idx: int) -> void:
 
 
 ## Chunk [param idx] said by the actor speaker [param s] samples, in their own recording, read on a worker as a kept take is:
-## false where it samples none. A line the bank has no words for is silence as long as the words would take, and says so.
+## false where it samples none. A line the bank has no words for is said by the voice's reader once that is known ([method
+## _landed]) where its Other lines are said ([constant SampledTake.GAPS]), else silence as long as the words would take, and says so.
 func _land_sampled(s: Dictionary, idx: int) -> bool:
 	var actor := String(s.get("actor", ""))
 	var ch: Dictionary = chunks[idx]
@@ -1079,9 +1088,13 @@ func _land_sampled(s: Dictionary, idx: int) -> bool:
 	var n := (ch.get("tokens", []) as Array).size()
 	var text := SampledTake.text_of(ch)
 	var said := SampledTake.words_of(ch)
+	var said_else := not String(s.get("gaps", "")).is_empty()
 	var read := func() -> void:
-		var line := SampledTake.line_for(SampleBank.shelf.find(actor, false), text)
+		var line := SampledTake.said_for(s, text)
 		var got := SampledTake.made(line, said, rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
+		if (got[0] as PackedFloat32Array).is_empty() and said_else:
+			take.unsaid = true
+			return
 		if (got[0] as PackedFloat32Array).is_empty():
 			take.missed = ("%s has no recording of \"%s\": silent here. Write the line from %s's own (the Dex, Voices)."
 				% [actor, text, actor]) if line.is_empty() else \
@@ -1117,6 +1130,11 @@ func _landed() -> void:
 		WorkerThreadPool.wait_for_task_completion(l.task)
 		_landing.remove_at(i)
 		if l.epoch != _epoch:
+			continue
+		if l.unsaid:
+			var s := panel._cast.cfg_of(_speaker(l.index))
+			var args: Dictionary = panel._request_args(s, chunks[l.index])
+			_ask_said(s, l.index, args, panel.take_key(s, args))
 			continue
 		l.pcm = l.box[0]
 		if not l.missed.is_empty():

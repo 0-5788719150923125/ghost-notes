@@ -33,6 +33,16 @@ func _init() -> void:
 	_ok(_by(belt, 8.9999, 0).distance_to(_by(belt, 9.0, 1) + Vector3(0.9, 0, 0)) < 0.001, "it ends where the next one begins")
 	var lid := _going({"every": 4.0, "about": [0, 30, 5],
 		"moves": [{"at": 0.0}, {"at": 0.5, "tilt": 80, "turn": 30, "size": 2.0, "tall": 0.5}]})
+	var said := {"every": 2.4, "moves": [{"at": 0.0}, {"at": 0.5, "by": [0, 20, 0]}]}
+	var crowd := _going(said.merged({"uneven": 0.6}))
+	var drill := _going(said)
+	var apart := 0.0
+	var alike := 0.0
+	for k in 40:
+		apart = maxf(apart, _by(crowd, k * 0.31, 0).distance_to(_by(crowd, k * 0.31, 1)))
+		alike = maxf(alike, _by(drill, k * 0.31, 0).distance_to(_by(drill, k * 0.31, 1)))
+	_ok(apart > 0.05, "told to be uneven, each keeps its own time: %.3f m" % apart)
+	_ok(alike < 0.0001, "CONTROL: else they are as one")
 	var hinge := Vector3(0, 0.3, 0.05)
 	_ok((lid.moved(2.0, 0) * hinge).distance_to(hinge) < 0.0001 and (lid.moved(2.0, 0) * Vector3.ZERO).distance_to(Vector3.ZERO)
 		> 0.1,

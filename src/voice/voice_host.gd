@@ -21,6 +21,9 @@ class_name VoiceHost
 ## Ghost Notes' own voice ([FormantVoice]) is made here rather than in the host: a request for it - said, or sung
 ## ([FormantSinging]) - runs on a worker, one at a time as the host makes them, and is answered on `synthesized` as the
 ## host's are; every listing of the voices carries its row.
+##
+## A request whose params say `as` (an actor, [method VoiceConvert.asked_as]) is said by its voice as any is, then converted to that
+## actor's ([VoiceConvert]) before it is answered; one that could not be is answered as it was said, with `unconverted`.
 
 signal host_ready(backends: PackedStringArray)  # not `ready`: Node already has one
 signal failed(stage: String, message: String)
@@ -55,6 +58,8 @@ var _erx := ""
 var _here: Array = []
 var _making: Making = null          # the one being made, null for none
 var _env := ENV                      # the environment the host runs from, picked at each start
+var _convert: VoiceConvert = null    # what says a take again in an actor's voice, there once one is asked
+var _as := {}                        # request id -> the actor its take is converted to
 
 
 ## A request being made here: its id, its worker, the box the worker answers in, and what it asks (`synthesize`, `sing`).
@@ -138,6 +143,9 @@ func stop() -> void:
 		Subprocess.let_go(_pid)
 		_pid = -1
 	_pending.clear()                 # a stopped host answers nothing
+	_as.clear()
+	if _convert != null:
+		_convert.stop()
 	Provision.release(_env, "voice host")
 	_state = "idle"
 	set_process(false)
@@ -155,6 +163,10 @@ func request(text: String, voice: String, out_path: String,
 		params: Dictionary = {}, phonemes: Variant = null) -> int:
 	var id := _next_id
 	_next_id += 1
+	if params.has("as"):
+		_as[id] = params["as"]
+		params = params.duplicate()
+		params.erase("as")
 	if voice == FormantVoice.ID or params.has("still"):
 		_here.append({"id": id, "out": ProjectSettings.globalize_path(out_path), "params": params.duplicate(true)})
 		_make_next_here()
@@ -229,12 +241,34 @@ func ensure(voice: String) -> int:
 ## and never made, and the one being made finishes. Neither answer is signaled.
 func cancel(ids: Array) -> void:
 	_here = _here.filter(func(r: Dictionary) -> bool: return not ids.has(int(r["id"])))
+	for id: Variant in ids:
+		_as.erase(int(id))
+	if _convert != null:
+		_convert.cancel(ids)
 	if ids.is_empty() or _state != "up":
 		return
 	var id := _next_id
 	_next_id += 1
 	_pending[id] = {"op": "cancel"}
 	_send({"id": id, "op": "cancel", "ids": ids})
+
+
+## Take [param result] of request [param id] answered: at once, or once it is converted to the actor it was asked `as`.
+func _answer(id: int, result: Dictionary) -> void:
+	var who: Dictionary = _as.get(id, {})
+	_as.erase(id)
+	if who.is_empty() or String(result.get("wav", "")).is_empty():
+		synthesized.emit(id, result)
+		return
+	if _convert == null:
+		_convert = VoiceConvert.new()
+		add_child(_convert)
+		_convert.progress.connect(func(message: String) -> void: progress.emit("actor", message))
+		_convert.made.connect(func(done: int, said: Dictionary) -> void:
+			if said.has("unconverted"):
+				progress.emit("actor", "Left in the reader's own voice: " + String(said["unconverted"]))
+			synthesized.emit(done, said))
+	_convert.take(id, result, who)
 
 
 func is_up() -> bool:
@@ -413,10 +447,11 @@ func _pump_here() -> void:
 	if not bool(result.get("ok", false)):
 		var err := String(result.get("error", "the formant voice made nothing"))
 		print("ghost/voice: request %d failed: %s" % [id, err])
+		_as.erase(id)
 		failed.emit(op, err)
 		refused.emit(id, err)
 		return
-	synthesized.emit(id, result)
+	_answer(id, result)
 
 
 ## The worker of the request being made, waited for: its result, {} when none was being made.
@@ -493,11 +528,12 @@ func _handle(line: String) -> void:
 	if not bool(msg.get("ok", false)):
 		var err := String(msg.get("error", "unknown error"))
 		print("ghost/voice: request %d failed: %s" % [id, err])
+		_as.erase(id)
 		# a failed `ensure` or listing is not a chunk the reading is waiting on
 		failed.emit(String(meta.get("op", "synthesize")), err)
 		refused.emit(id, err)
 		return
-	synthesized.emit(id, msg)
+	_answer(id, msg)
 
 
 ## The host fetching something it needs (a voice model, the tagger's data), shown beside

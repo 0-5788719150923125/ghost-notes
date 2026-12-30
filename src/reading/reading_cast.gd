@@ -132,6 +132,9 @@ const INK_ROWS := {
 const ACTOR_ROWS := {
 	"actor": {"type": "choice", "label": "Actor", "default": "", "heard": "tone",
 		"blurb": "Someone whose own recordings say this voice's lines: each line of the script is found among what they said, so write their lines from their bank (the Dex, Voices). None for the voice itself. Saved on the voice as `actor:`."},
+	"gaps": {"type": "choice", "label": "Other lines", "default": "", "heard": "tone", "options": [SampledTake.LEFT,
+		SampledTake.READER, SampledTake.ACTOR], "labels": SampledTake.GAPS,
+		"blurb": "A line the Actor never recorded: the nearest they did, or silence; said by this voice's own reader; or said by that reader and given the Actor's voice, from a few clean seconds of their recordings. Said either way, only a line in their very words plays a recording. Saved on the voice as `gaps:`."},
 }
 var voice_pick: OptionButton
 var _test: Button
@@ -166,6 +169,8 @@ var _doubling := {}              # backend -> the make it reads a take for both 
 ## Ghost Notes' own voice as the tab on screen has it ([FormantVoice], the row's `formant:`): bred in the Lab's
 ## fishing game, read where the tab's voice is the formant one.
 var _formant := {}
+var _lines_told := {}         # voice -> which of the reading's lines its actor recorded ([method tell_lines])
+var _telling := 0             # which asking of them is the latest
 var _tabs: VBoxContainer      # an entry ([EntryCard]) per speaker the script names
 var _shown: EntryList
 var _editor: VBoxContainer    # the rows that edit a voice, in the open entry ([method _seat_editor])
@@ -422,6 +427,8 @@ func _slot_write(k: String, v: Variant) -> void:
 		_slots[slot][k] = "" if String(v) == "black" else String(v)
 	else:
 		_slots[slot][k] = v
+	if k == "actor":
+		_show_slot_row("gaps", not String(v).is_empty())
 	if bool(row.get("voice", k == "ink")):
 		voice_edited()
 	match String(row.get("heard", "")):
@@ -505,7 +512,8 @@ func _build_actor_row(box: VBoxContainer) -> void:
 	for n: Variant in SampleBank.shelf.names():
 		names.append(String(n))
 		labels[String(n)] = String(n)
-	_slot_form(box, {"actor": (ACTOR_ROWS["actor"] as Dictionary).merged({"options": names, "labels": labels})})
+	_slot_form(box, {"actor": (ACTOR_ROWS["actor"] as Dictionary).merged({"options": names, "labels": labels}),
+		"gaps": ACTOR_ROWS["gaps"]})
 
 
 ## The script is being typed: the tabs follow it once the typing pauses.
@@ -880,6 +888,7 @@ func refresh(body: String, want := "") -> void:
 			var row := seed_row.duplicate()
 			var bank := SampleBank.shelf.find(n, false)
 			row["actor"] = String(bank["name"]) if not bank.is_empty() else ""
+			row["gaps"] = ""
 			slots.append(row)
 	var changed := _names.size() > 0 and names != _names
 	_names = names
@@ -1162,6 +1171,7 @@ func _apply_slot(i: int) -> void:
 	_select_pick()
 	for f: Variant in _slot_forms:
 		(f as SchemaForm).refresh()
+	_show_slot_row("gaps", not String(s.get("actor", "")).is_empty())
 		# After the voice, because it sets how many readers there are (a speaker id only means something against its model).
 	_show_voice_license()
 	_speaker = clampi(int(s["speaker"]), 0, _speaker_top)
@@ -1223,6 +1233,40 @@ func _move_editor(to: Node) -> void:
 
 ## Each row: the name, then the voice it has now (model, reader, tone), so the whole cast reads at a glance and two
 ## people left on the same voice are obvious.
+## Which lines of a reading's [param chunks] each sampled voice's actor recorded, worked out away from this thread
+## ([method SampledTake.told]) and said on its entry.
+func tell_lines(chunks: Array) -> void:
+	_lines_told = {}
+	_telling += 1
+	var round_ := _telling
+	var texts := {}
+	for c: Dictionary in chunks:
+		var who := String(c.get("speaker", ""))
+		if not c.has("still") and not String(cfg_of(who).get("actor", "")).is_empty():
+			(texts.get_or_add(who, []) as Array).append(SampledTake.text_of(c))
+	for who: String in texts:
+		var s := cfg_of(who).duplicate(true)
+		var lines := PackedStringArray(texts[who] as Array)
+		var got: Dictionary = await Workers.away(func() -> Dictionary: return SampledTake.told(s, lines), "an actor's lines", {})
+		if round_ != _telling:
+			return
+		_lines_told[_who(who)] = got
+	if not texts.is_empty():
+		_refresh_tab_labels()
+
+
+## What [method tell_lines] found of voice [param who], settings [param s]: `[its line, the lines it is not a recording of]`.
+func _lines_line(who: String, s: Dictionary) -> PackedStringArray:
+	var got: Dictionary = _lines_told.get(who, {})
+	if got.is_empty() or String(s.get("actor", "")).is_empty():
+		return PackedStringArray(["", ""])
+	var other: PackedStringArray = got["other"]
+	var how := {SampledTake.ACTOR: "made", SampledTake.READER: "in this voice"}
+	return PackedStringArray(["  ·  %d recorded%s" % [int(got["recorded"]), "" if other.is_empty() else
+		", %d %s" % [other.size(), how.get(String(s.get("gaps", "")), "not")]],
+		"" if other.is_empty() else "\n\nNot %s's own recording:\n%s" % [String(s["actor"]), "\n".join(other)]])
+
+
 func _refresh_tab_labels() -> void:
 	if _tabs == null:
 		return
@@ -1255,10 +1299,12 @@ func _refresh_tab_labels() -> void:
 		if not String(s.get("kept", "")).is_empty():
 			desc = "%s (kept)" % String(s["kept"])
 		desc += "  ·  " + String(tones[clampi(int(s["tone"]), 0, tones.size() - 1)])
+		var lines := _lines_line(_names[i], s)
+		desc += lines[0]
 		var e := entries[i] as EntryCard
 		e.line_label.text = desc
 		e.line_label.visible = true
-		e.set_tip("%s - %s. Open it to edit this voice." % [_names[i], desc])
+		e.set_tip("%s - %s. Open it to edit this voice.%s" % [_names[i], desc, lines[1]])
 		if _borrowed.has(_names[i]):
 			e.line_label.text = desc + "  ·  not in the note"
 			e.set_tip(("%s is cued by this episode's script, and no voice of the note's is called that: read in a copy of "

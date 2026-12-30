@@ -54,10 +54,11 @@ static func reply(key: String) -> Dictionary:
 
 
 ## [param wav] (the host's file for the request) and its reply [param out] kept under [param key] - copied, so its owner may
-## still do as it likes with its own. "" kept (or nothing to keep), else why not.
+## still do as it likes with its own. "" kept (or nothing to keep), else why not. A take meant for an actor's voice and left in
+## its reader's (`unconverted`, [VoiceConvert]) is never kept: it is not what its key says.
 static func put(key: String, wav: String, out: Dictionary) -> String:
 	var src := ProjectSettings.globalize_path(wav)
-	if key.is_empty() or not FileAccess.file_exists(src):
+	if key.is_empty() or out.has("unconverted") or not FileAccess.file_exists(src):
 		return ""
 	var dir := ProjectSettings.globalize_path(root)
 	DirAccess.make_dir_recursive_absolute(dir)

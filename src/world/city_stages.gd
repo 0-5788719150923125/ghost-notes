@@ -34,14 +34,15 @@ const MAKERS := ["DistributedPart", "Distribution", "InstancedProps", "TieredPro
 			"Traffic",
 			"MadeFigure", "WaysDrawn",
 			"Squares", "Approaches",
-		"Rides", "FormsDrawn", "RowLights", "Wanders", "Passes", "LivingFigures", "Cycled",
-	"RoadStrips", "Heaps", "Poured", "PouredBake", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights", "SkyField", "SkyLook", "AirField", "Routines"]
+		"Rides", "FormsDrawn", "RowLights", "RowMirrors", "Ebb", "Wanders", "Passes", "LivingFigures", "Cycled",
+	"RoadStrips", "Heaps", "Poured", "PouredBake", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights", "SkyField",
+		"SkyLook", "AirField", "Routines"]
 const BESIDE := ["Rules", "Library", "ThingLibrary", "OrnamentLibrary", "Files", "FileWatch", "Workers", "Settings", "KeptStages",
 	"CodeStamp", "SunAir", "Cloudscape", "PlacedRows", "LivingRows", "DistributionsCard", "RoutinesCard", "CrowdCard", "Format",
 		"FormatPart", "ShowFeed", "Episode", "EpisodePlan"]
 
 ## What draws copies that stand, and nothing else: no stage but `drawn` calls one of these.
-const DRAW := ["TieredProps", "WorldTiers", "Movers", "Traffic", "LeggedWalk", "RowLights", "Wanders", "Cycled", "CityLights",
+const DRAW := ["TieredProps", "WorldTiers", "Movers", "Traffic", "LeggedWalk", "RowLights", "RowMirrors", "Wanders", "Cycled", "CityLights",
 	"LivingFigures", "MadeFigure"]
 ## What lies under everything, or is worked from where it all stands.
 const UNDER := ["Undergrowth", "GroundEyes", "AxisSuns", "FormsDrawn", "FarShade", "Skyline", "SlabGround"]
@@ -285,7 +286,8 @@ static func _rows(g: KeptStages, w: World, as_named: String, rows: Array, on_lan
 		for k in reads:
 			needs.append(w.at + as_named + k)
 		if Poured.is_one(row) and on_land:
-			g.add(w.at + "pour:" + key, _by_code(["pour", w.seed, Poured.pour_from(row)]), _members_of(w, row), _pour.bind(w, row))
+			g.add(w.at + "pour:" + key, _by_code(["pour", w.seed, Poured.pour_from(row)]), _members_of(w, row),
+				_pour.bind(w, row))
 			needs.append(w.at + "pour:" + key)
 		g.add(w.at + as_named + key, _by_code(["row", row, w.seed, on_land, w.rows_read,
 			Poured.views_from(w.file) if Poured.is_one(row) else null]), needs,
@@ -559,7 +561,8 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 	var ways := {}
 	var others := {}
 	if Poured.is_one(row):
-		var under := Poured.ground(row, p, v[w.at + "pour:" + String(row["key"])], w.sets, w.seed, Poured.seen_of(w.file, w.seed), land)
+		var under := Poured.ground(row, p, v[w.at + "pour:" + String(row["key"])], w.sets, w.seed, Poured.seen_of(w.file, w.seed),
+			land)
 		if under != null:
 			nodes.append(under)
 	# (what acts is stood as the place is: it keeps bones, which no stage does)
@@ -575,6 +578,7 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 			for m_of: Dictionary in row["members"]:
 				if vk == Distribution.variant_key(String(m_of["thing"]), 0, String(row["key"])):
 					far = Poured.far_of(row, float(m_of["long"][1]))
+					shadows = bool(row.get("shadows", true)) and Poured.casts(row, m_of)
 		if ribbon != null:
 			copies = _hung(copies, m["size"], ribbon, bool(row.get("outside", false)))
 		var asked := copies.parts.keys().slice(0, TieredProps.PARTS_MOST)
@@ -607,6 +611,10 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 		CityLights.tell(lights, row)
 		if lights != null:
 			nodes.append(lights)
+			RowMirrors.shown(node)
+		var mirrors := RowMirrors.of(p.key, row.get("mirrors"), copies, m["size"]) if not p.moving else null
+		if mirrors != null:
+			nodes.append(mirrors)
 		node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]
 		# what its lights are told by: the member it plays, its make's name, its brightest copy, how many ([CityLights])
 		var brightest := 0.0

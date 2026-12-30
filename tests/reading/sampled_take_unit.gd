@@ -17,6 +17,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   through a word (control: where its letters reckon it ends is in the first word's sound). The room heard after its words,
 ##   loud enough to pass for speech, holds none of them, while a word said softly between two loud ones keeps its share (control:
 ##   the room as loud as the words is spoken).
+## - where a voice's Other lines are said, only a line in its very words is the recording's, over two of the bank's lines too
+##   (control: left, the nearest is), and a reading's lines are told apart so.
 ## - a chunk's words are its text, else its tokens' words.
 
 func _init() -> void:
@@ -24,6 +26,7 @@ func _init() -> void:
 	_rated()
 	_cut()
 	_worded()
+	_gaps()
 	print("sampled_take_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -128,3 +131,25 @@ func _cut() -> void:
 func _worded() -> void:
 	_ok(SampledTake.text_of({"text": "Hi there."}) == "Hi there.", "a chunk's text")
 	_ok(SampledTake.text_of({"tokens": [{"text": "Hi"}, {"text": "there"}]}) == "Hi there", "else its tokens' words")
+
+
+func _gaps() -> void:
+	var bank := _bank([{"t0": 0.0, "t1": 1.0, "text": "You are nothing."}, {"t0": 1.2, "t1": 2.0, "text": "Take [sighs] care."},
+		{"t0": 40.0, "t1": 41.0, "text": "Good night."}])
+	_ok(float(SampledTake.exactly(bank, "you are NOTHING").get("t0", -1.0)) == 0.0, "its very words, case and marks aside")
+	_ok(SampledTake.exactly(bank, "You are everything.").is_empty(), "one word another is no recording of it")
+	_ok(not SampledTake.line_for(bank, "You are everything.").is_empty(), "CONTROL: left, the nearest is said for it")
+	var both := SampledTake.exactly(bank, "You are nothing, take care")
+	_ok(float(both.get("t0", -1.0)) == 0.0 and float(both.get("t1", 0.0)) == 2.0, "over two lines: %s" % [both])
+	_ok(SampledTake.exactly(bank, "Take care. Good night.").is_empty(), "CONTROL: two far apart are not one")
+	var library := Library.root
+	Library.root = "user://sampled_take_unit"
+	SampleBank.shelf.write("A", bank)
+	var s := {"actor": "A", "gaps": SampledTake.ACTOR}
+	var told := SampledTake.told(s, PackedStringArray(["Take care.", "You are everything."]))
+	_ok(int(told["recorded"]) == 1 and Array(told["other"] as PackedStringArray) == ["You are everything."], "told apart: %s" % [told])
+	_ok(SampledTake.said_for(s, "You are everything.").is_empty()
+		and not SampledTake.said_for({"actor": "A", "gaps": ""}, "You are everything.").is_empty(),
+		"a voice whose other lines are said plays none for it (CONTROL: left, the nearest)")
+	Files.remove_tree(Library.root)
+	Library.root = library

@@ -6,7 +6,8 @@ extends RefCounted
 ## word, as a voice's take lands ([ReadingStream]). A speaker is sampled where the Voice card's Actor names a bank.
 ##
 ## A script line is written from the bank, so it finds itself; a line that differs plays the bank's nearest by the words they
-## share, never a voice made up. The bank cuts where the actor rests, so a sentence may run over two or three of its lines: a
+## share, never a voice made up - unless the voice's Other lines are said ([constant GAPS]): then only a line in its own words is the
+## recording's ([method exactly]), and every other is said by the voice's reader, its own or the actor's ([VoiceConvert]). The bank cuts where the actor rests, so a sentence may run over two or three of its lines: a
 ## run of them one after another in one recording ([constant RUN], [constant RUN_GAP]) is one line, cut as one piece. What the
 ## recording notes in brackets (`[sighs]`) is no word. Pure: called on a worker.
 ##
@@ -20,6 +21,13 @@ const LEAST := 0.5
 ## The most of the bank's lines one script line may run over, and the longest rest between two of them (seconds).
 const RUN := 3
 const RUN_GAP := 3.0
+
+## What is done with a line the bank does not have, a voice's `gaps`: nothing more than its nearest or silence (""), said in the
+## reader's own voice, or said by the reader and given the actor's.
+const LEFT := ""
+const READER := "reader"
+const ACTOR := "actor"
+const GAPS := {LEFT: "Nearest, or silent", READER: "Said in this voice", ACTOR: "Said as the actor"}
 
 ## What a recording notes in brackets (`[sighs]`).
 static var _NOTES := RegEx.create_from_string("\\[[^\\]]*\\]")
@@ -56,6 +64,56 @@ static func line_for(bank: Dictionary, text: String) -> Dictionary:
 				most = score
 				best = _bounded(line, all, i, n)
 	return best if most >= LEAST else {}
+
+
+## The line of bank [param bank] that says [param text] in just its words, case and marks aside: {} for none.
+static func exactly(bank: Dictionary, text: String) -> Dictionary:
+	var all := SampleBank.lines_of(bank)
+	return _exactly(all, _said_in(all), text)
+
+
+## The words of each of a bank's lines [param all].
+static func _said_in(all: Array) -> Array[PackedStringArray]:
+	var said: Array[PackedStringArray] = []
+	for l: Dictionary in all:
+		said.append(_words(String(l.get("text", ""))))
+	return said
+
+
+static func _exactly(all: Array, said: Array[PackedStringArray], text: String) -> Dictionary:
+	var want := _words(text)
+	if want.is_empty():
+		return {}
+	for i in all.size():
+		var has := PackedStringArray()
+		for n in range(1, mini(RUN, all.size() - i) + 1):
+			has.append_array(said[i + n - 1])
+			if has.size() > want.size():
+				break
+			if has == want:
+				var line := _run(all, i, n)
+				if not line.is_empty():
+					return _bounded(line, all, i, n)
+	return {}
+
+
+## How many of lines [param texts] the actor of voice settings [param s] recorded, and those they did not, as the voice's row says
+## them: `{recorded, other: [text]}`. A worker's: a bank is read word by word.
+static func told(s: Dictionary, texts: PackedStringArray) -> Dictionary:
+	var bank := SampleBank.shelf.find(String(s.get("actor", "")), false)
+	var all := SampleBank.lines_of(bank)
+	var said := _said_in(all)
+	var other := PackedStringArray()
+	for t in texts:
+		if _exactly(all, said, t).is_empty():
+			other.append(t)
+	return {"recorded": texts.size() - other.size(), "other": other}
+
+
+## The line [param text] plays in voice settings [param s] (its `actor` and `gaps`): {} for none.
+static func said_for(s: Dictionary, text: String) -> Dictionary:
+	var bank := SampleBank.shelf.find(String(s.get("actor", "")), false)
+	return line_for(bank, text) if String(s.get("gaps", LEFT)) == LEFT else exactly(bank, text)
 
 
 ## [param line] (lines [param i] to [param i] + [param n] of [param all]) with where the lines said either side of it in its
@@ -290,10 +348,10 @@ static func text_of(ch: Dictionary) -> String:
 	return " ".join(said)
 
 
-## Chunk [param ch] said by [param actor] kept as a voice's reply is, its sound written to [param to] at [param rate]:
-## `{wav, tokens, phones, sample_rate}`, its `wav` "" where the bank has no line for it.
-static func reply(actor: String, ch: Dictionary, rate: int, to: String) -> Dictionary:
-	var line := line_for(SampleBank.shelf.find(actor, false), text_of(ch))
+## Chunk [param ch] said by the actor of voice settings [param s] kept as a voice's reply is, its sound written to [param to] at
+## [param rate]: `{wav, tokens, phones, sample_rate}`, its `wav` "" where the bank has no line for it.
+static func reply(s: Dictionary, ch: Dictionary, rate: int, to: String) -> Dictionary:
+	var line := said_for(s, text_of(ch))
 	var got := made(line, words_of(ch), rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
 	var mid := got[0] as PackedFloat32Array
 	var side := got[1] as PackedFloat32Array

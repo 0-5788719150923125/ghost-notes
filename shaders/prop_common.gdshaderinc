@@ -89,6 +89,29 @@ uniform vec2 swims_from = vec2(0.0);
 uniform vec4 dangles_from = vec4(0.0);
 uniform vec3 dangles_to = vec3(0.0);
 uniform vec3 dangles_by = vec3(0.0);
+// A frill of it ([PropBody]'s RIPPLES: a fin made as a loft that begins and ends at its root, its free edge at half round its
+// outline): waves run down it, deepest at that edge - their phase, how deep (m), how many radians of them there are along it, 1 for
+// on - to which side they go (x, y; z the height of its root), and how one at its side sculls about that root: how far out it is from
+// the middle (m), how far it swings (radians), and the phase.
+uniform vec4 ripples = vec4(0.0);
+uniform vec3 ripples_to = vec3(1.0, 0.0, 0.0);
+uniform vec3 sculls = vec3(0.0);
+
+void rippled(inout vec3 p, inout vec3 n, vec2 at, float mid) {
+	float outward = 1.0 - abs(clamp(at.x, 0.0, 1.0) * 2.0 - 1.0);
+	float ph = ripples.x - at.y * ripples.z - outward * 1.3;
+	float deep = ripples.y * pow(outward, 1.5);
+	p.xy += ripples_to.xy * deep * (sin(ph) + 0.35 * sin(ph * 1.63 + 1.7));
+	if (sculls.y != 0.0) {
+		float side = sign(p.x - mid);
+		float off = abs(p.x - mid) - sculls.x;
+		float ba = sculls.y * sin(sculls.z + side * 0.8) * side;
+		mat2 bm = mat2(vec2(cos(ba), sin(ba)), vec2(-sin(ba), cos(ba)));
+		vec2 q = bm * vec2(max(off, 0.0) * side, p.y - ripples_to.z);
+		p.xy = vec2(mid + side * (sculls.x + min(off, 0.0)) + q.x, q.y + ripples_to.z);
+		n.xy = bm * n.xy;
+	}
+}
 
 vec3 turned_about(vec3 v, vec3 axis, float by) {
 	return v * cos(by) + cross(axis, v) * sin(by) + axis * dot(axis, v) * (1.0 - cos(by));
@@ -333,6 +356,9 @@ void vertex() {
 			}
 			bp += beat_hinge;
 			if (swims.w > 0.0) {
+				if (ripples.w > 0.5) {
+					rippled(bp, bn, UV, swims_from.y);
+				}
 				dangled(bp, bn);
 				swum(bp, bn);
 			}

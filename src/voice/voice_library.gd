@@ -36,7 +36,7 @@ const SINGING := {"vibrato": [0.0, 1.0], "vibrato_rate": [3.0, 8.0], "drift": [0
 ## Where a voice is heard: each note's own, never kept.
 const ROOM := ["echo", "room", "resonance", "presence", "ambience", "lean", "near", "seat"]
 ## Whose own recordings say the speaker's lines (the actor sampled): each note's, never kept.
-const SPEAKERS := ["actor"]
+const SPEAKERS := ["actor", "gaps"]
 ## A kept field's value where a file gives none (a voice names its model, or it is no voice).
 const DEFAULTS := {"voice": "", "speaker": 0, "blend": "", "formant": {}, "tone": 0, "pace": 1.0, "pause": 1.0,
 	"pause_sentence": 1.0,

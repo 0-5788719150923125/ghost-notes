@@ -161,6 +161,12 @@ static func piece(row: Dictionary) -> float:
 	return maxf(out, 1e-6)
 
 
+## Whether member [param m] of [param row] throws a shadow: a large one, which stands up out of the rest. What is small lies in the
+## lee of its own kind, and there is far too much of it.
+static func casts(row: Dictionary, m: Dictionary) -> bool:
+	return (float(m["long"][0]) + float(m["long"][1])) * 0.5 > LARGE * piece(row)
+
+
 # --- how they lie ----------------------------------------------------------------------------------------
 
 ## A member as it is poured: its faces about its middle, its longest side 1, each face's color and whose tint it takes.

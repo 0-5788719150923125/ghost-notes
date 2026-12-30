@@ -33,17 +33,17 @@ From Falling High, whose first two episodes went up as Rising High and whose cit
 <!-- portfolio: latest -->
 
 <table>
-<tr><th></th><th>U-TOE-PIA</th><th>Substrate</th><th>Arcadia Bay</th></tr>
-<tr><td valign="top"></td><td valign="top"><a href="progressive_generation/005_u_toe_pia.webp"><img src="progressive_generation/005_u_toe_pia.webp" width="260" alt="U-TOE-PIA"></a></td><td valign="top"><a href="progressive_generation/004_substrate.webp"><img src="progressive_generation/004_substrate.webp" width="260" alt="Substrate"></a></td><td valign="top"><a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="260" alt="Arcadia Bay"></a></td></tr>
-<tr><td valign="top"></td><td valign="top">A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446</td><td valign="top">A city on a microchip, under the northern lights. 0:39, seed 521772</td><td valign="top">The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507</td></tr>
-<tr><td valign="top">Rows written</td><td valign="top">74 KB</td><td valign="top">97 KB</td><td valign="top">90 KB</td></tr>
-<tr><td valign="top">Copies placed</td><td valign="top"></td><td valign="top"></td><td valign="top">about 89,900</td></tr>
+<tr><th></th><th>The Fold</th><th>U-TOE-PIA</th><th>Substrate</th></tr>
+<tr><td valign="top"></td><td valign="top"><a href="progressive_generation/006_the_fold.webp"><img src="progressive_generation/006_the_fold.webp" width="260" alt="The Fold"></a></td><td valign="top"><a href="progressive_generation/005_u_toe_pia.webp"><img src="progressive_generation/005_u_toe_pia.webp" width="260" alt="U-TOE-PIA"></a></td><td valign="top"><a href="progressive_generation/004_substrate.webp"><img src="progressive_generation/004_substrate.webp" width="260" alt="Substrate"></a></td></tr>
+<tr><td valign="top"></td><td valign="top">Follow the little light down. 1:22, seed 764609</td><td valign="top">A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446</td><td valign="top">A city on a microchip, under the northern lights. 0:39, seed 521772</td></tr>
+<tr><td valign="top">Copies placed</td><td valign="top">about 30,000</td><td valign="top"></td><td valign="top"></td></tr>
+<tr><td valign="top">Rows written</td><td valign="top">156 KB</td><td valign="top">74 KB</td><td valign="top">97 KB</td></tr>
 </table>
 
 <!-- /portfolio: latest -->
 
-The latest three, the newest first, each a frame of its episode as the engine draws it; a click opens one whole. Every earlier
-one is at the foot of this paper.
+The three worked on most lately, the most active first, each a frame of its episode as the engine draws it; a click opens one
+whole. The rest are at the foot of this paper, in the same order.
 
 - Of the first three, Dystopia is a cyberpunk city, Arcadia Bay a medieval bay and Learning Fields a world on a ribbon, from one engine.
 - Those three all use the layouts `along`, `on` and `scatter`. Arcadia Bay and Learning Fields also share `crossing`.
@@ -133,7 +133,7 @@ nothing except going back, again, to where the fix belongs.
 ## Portfolio
 
 <table>
-<tr><td valign="top"><a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="200" alt="Learning Fields Hypothesis"></a><br>Learning Fields Hypothesis</td><td valign="top"><a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="200" alt="Dystopia"></a><br>Dystopia</td></tr>
+<tr><td valign="top"><a href="progressive_generation/002_arcadia_bay.webp"><img src="progressive_generation/002_arcadia_bay.webp" width="200" alt="Arcadia Bay"></a><br>Arcadia Bay</td><td valign="top"><a href="progressive_generation/003_learning_fields_hypothesis.webp"><img src="progressive_generation/003_learning_fields_hypothesis.webp" width="200" alt="Learning Fields Hypothesis"></a><br>Learning Fields Hypothesis</td><td valign="top"><a href="progressive_generation/001_dystopia.webp"><img src="progressive_generation/001_dystopia.webp" width="200" alt="Dystopia"></a><br>Dystopia</td></tr>
 </table>
 
 <!-- /portfolio -->

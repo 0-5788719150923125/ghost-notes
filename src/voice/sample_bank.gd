@@ -97,6 +97,29 @@ static func holds(actor: String, address: String) -> bool:
 	return (e.get("sources", {}) as Dictionary).has(address) if e.get("sources") is Dictionary else false
 
 
+## What [param actor]'s bank holds, as a digest: every line and where it is in its recording. "" for no bank, or one with nothing
+## in it. Worked out once a listing.
+static func digest(actor: String) -> String:
+	var all := shelf.entries()
+	_digests_lock.lock()
+	if not is_same(all, _digests_of):
+		_digests_of = all
+		_digests = {}
+	var slug := Manuscript.slug(actor)
+	if not _digests.has(slug):
+		_digests[slug] = ""
+		for e: Dictionary in all:
+			if Manuscript.slug(String(e["name"])) == slug and not lines_of(e).is_empty():
+				_digests[slug] = JSON.stringify(e.get("sources", {}), "", true).sha256_text().left(16)
+	var out := String(_digests[slug])
+	_digests_lock.unlock()
+	return out
+
+static var _digests_lock := Mutex.new()
+static var _digests := {}            # an actor's slug -> the digest of their bank, for listing _digests_of
+static var _digests_of: Array = []
+
+
 ## Every line of entry [param e], each `{source, title, t0, t1, text}`, in the order its sources and their lines are kept.
 static func lines_of(e: Dictionary) -> Array:
 	var out: Array = []

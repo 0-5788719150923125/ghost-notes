@@ -36,6 +36,8 @@ func _of_a_row() -> void:
 	(bad["members"][1] as Dictionary).erase("long")
 	_ok(Poured.problems(bad, "x").size() == 1, "one that does not say so is told of (control)")
 	_ok(is_equal_approx(Poured.piece(ROW), 32.0), "a piece is as long as its commonest member")
+	_ok(not Poured.casts(ROW, {"long": [30, 34]}) and Poured.casts(ROW, {"long": [90, 110]}),
+		"what stands up out of the rest throws a shadow, and what is small does not")
 
 
 func _of_what_is_poured() -> void:

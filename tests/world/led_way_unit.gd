@@ -41,12 +41,58 @@ func _init() -> void:
 	_stands()
 	_moves(led)
 	_floats()
+	_noses()
+	_afloat()
 	_flown(led)
 	_ok(absf(led.shine(0.0) - 0.1) < 0.001 and absf(led.shine(LASTS) - 9.0) < 0.01 and led.shine(LASTS * 0.75) > 0.3,
 		"its light swells from the one reach to the other: %.2f, %.2f, %.2f"
 		% [led.shine(0.0), led.shine(LASTS * 0.75), led.shine(LASTS)])
 	_ok(_made(_with({"shines": []})).shine(3.0) < 0.0, "CONTROL: one not told leaves it the creature's own")
 	quit(0 if _fails == 0 else 1)
+
+
+# One that goes about by itself keeps to its ground, never under it, in no hurry and in no order; the same number is the same
+# evening (control: another is another), and one that keeps to a path is not there.
+func _noses() -> void:
+	var way := _with({"camera": [], "stands": [[4, 2, -6], [6, 3, -9]], "noses": 5.0, "wander": 0.0}).merged(
+		{"path": [[0, 1, 0], [1, 1, 0]]}, true)
+	var led := _made(way)
+	var off := 0.0
+	var low := INF
+	var turned := 0.0
+	var still := 0
+	var jolts := 0.0
+	for i in 300:
+		var t := i * 0.1
+		var p := led.place(t)
+		off = maxf(off, Vector2(p.x, p.z).length())
+		low = minf(low, p.y)
+		turned += absf(wrapf(atan2(led.faces[i + 61].x, led.faces[i + 61].z) - atan2(led.faces[i + 60].x, led.faces[i + 60].z), -PI, PI))
+		still += int(led.place(t + 0.1).distance_to(p) * 10.0 < 0.005)
+		jolts = maxf(jolts, (led.place(t + 0.0333) - p * 2.0 + led.place(t - 0.0333)).length())
+	_ok(off < 0.05 * 1.6 and off > 0.05 * 0.3, "one that noses goes about its ground and no farther: %.4f m" % off)
+	_ok(low > 0.009, "...never under its floor: %.4f" % low)
+	_ok(turned > PI, "...turning about: %.1f radians" % turned)
+	_ok(still > 30 and still < 290, "...stopping at some things: %d of 300" % still)
+	_ok(jolts < 0.0006, "...and never by a jump: %.5f m" % jolts)
+	_ok(_made(way).place(12.0).is_equal_approx(led.place(12.0)), "the same number is the same evening")
+	var e: Dictionary = Passes.of({"ways": [way]}, [])["list"][0]
+	_ok(not LedWay.of(e["led"], e["line"], LASTS, 60.0, 0.0, 6).place(12.0).is_equal_approx(led.place(12.0)), "CONTROL: another is another")
+
+
+# The water carries it as well, by the show's clock and not its turn's (control: still water does not).
+func _afloat() -> void:
+	var ebb := Ebb.of({"world": {"ebb": {"far": 2.0, "seconds": 8.0}}})
+	var e: Dictionary = Passes.of({"ways": [WAY]}, [], null, [], {}, ebb)["list"][0]
+	var led := LedWay.of(e["led"], e["line"], LASTS, 60.0, 0.0, 5, 40.0)
+	var plain := _made(WAY)
+	var worst := 0.0
+	var most := 0.0
+	for i in 100:
+		var off := led.place(i * 0.3) - plain.place(i * 0.3)
+		most = maxf(most, off.length())
+		worst = maxf(worst, off.distance_to(ebb.taken(40.0 + i * 0.3)))
+	_ok(most > 0.005 and worst < 0.0015, "the water carries it as well: %.4f m, %.5f off what the water does" % [most, worst])
 
 
 func _with(more: Dictionary) -> Dictionary:

@@ -116,7 +116,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **Video** - the Video card and a web address on a desk's screen (`FilmOver`, `FilmFiles`, `ScreenFilm`) judged by eye in a real
   episode; a video's words heard as a stream's are (`MediaFeed.hear`); one placed in a part of the frame rather than all of it.
 - **Voices** - Manzanita by ear; delivery tuned by ear, with `{breath}`, `{sigh}` and `{um}` between words and the `energy`,
-  `creak` and `smile` axes; varied sentence ends; the whisper revisited; the formant voice by ear.
+  `creak` and `smile` axes; varied sentence ends; the whisper revisited; the formant voice by ear; an actor's voice given to a line they never
+  said (`VoiceConvert`), judged by ear in a finished video.
 - **The actor** - the splat head's fit; more of their videos; a likeness exported and watched; a disclosure line on the title
   card.
 - **Cartoon** - the author's eye; more drawings on a model sheet; puppets kept in the Dex; one drawing of a character for the

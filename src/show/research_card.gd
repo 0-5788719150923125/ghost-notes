@@ -53,7 +53,7 @@ static func for_note(ctx: Dictionary) -> ResearchCard:
 func _init() -> void:
 	add_theme_constant_override("separation", 6)
 	_paper = OptionButton.new()
-	_paper.tooltip_text = "The paper its pictures go in: a markdown file of the research folder. The latest three stand where it asks for them, the rest at its foot."
+	_paper.tooltip_text = "The paper its pictures go in: a markdown file of the research folder. The three worked on last stand where it asks for them, the rest at its foot."
 	_paper.clip_text = true
 	_paper.item_selected.connect(func(i: int) -> void:
 		_block[PAPER] = _papers[i]

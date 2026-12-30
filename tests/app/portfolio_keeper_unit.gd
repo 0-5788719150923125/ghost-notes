@@ -12,9 +12,11 @@ extends "res://tests/unit_ok_case.gd"
 ## - Another picture takes the place of the one there, with its numbers, what is said of it standing; one the same to the eye
 ##   leaves the file as it was, and a black one is refused.
 ## - A picture is taken without the opening's blur (control: a show has it).
-## - A paper that follows a series is given a picture of each episode of it: those that went up, and one finished since the last
-##   that did (controls: one left behind while a later one went up, one that cannot be heard yet, and a paper following none), in
-##   the order they came out; one renamed is renamed there, and one that goes up at last is taken in.
+## - A paper that follows a series is given a picture of each episode of it that was made (controls: one that cannot be heard yet,
+##   and a paper following none), by when each was last worked on; one renamed is renamed there, one worked on again comes first,
+##   and what is kept of its uploads being written again moves none (control).
+## - An episode seen as it plays: the look with the most to see is its picture, with its moment, once it was seen to its end or
+##   long enough (controls: too short a look is none, and a black one is not chosen).
 
 var _at := ""
 
@@ -115,7 +117,7 @@ func _series(papers: String, work: String) -> void:
 	Files.write_json(Portfolio.folder_of(paper).path_join(Portfolio.KEPT), {"follows": [{"note": "series", "show": "series"}]})
 	var due: Array = none.call()
 	var titles := due.map(func(d: Dictionary) -> String: return String((d["piece"] as Dictionary)["title"]))
-	_ok(titles == ["First", "Second", "Newest"], "each episode of its series with no picture is due, first out first (%s)"
+	_ok(titles == ["First", "Left behind", "Second", "Newest"], "each episode of its series with no picture is due, the longest at rest first (%s)"
 		% [titles])
 	# (taken last to first: the paper has them as they came out all the same)
 	due.reverse()
@@ -124,23 +126,43 @@ func _series(papers: String, work: String) -> void:
 		DirAccess.make_dir_recursive_absolute(folder)
 		_left(folder, _busy(0.2 * i) if i > 0 else Image.create_empty(90, 160, false, Image.FORMAT_RGB8))
 		PortfolioKeeper.keep(due[i] as Dictionary)
-	_ok(Portfolio.pieces_of(paper).size() == 2, "CONTROL: a black first picture is refused")
+	_ok(Portfolio.pieces_of(paper).size() == 3, "CONTROL: a black first picture is refused")
 	_left(String(due[0]["folder"]), _busy(0.7))
 	var said := PortfolioKeeper.keep(due[0] as Dictionary)
 	var pieces := Portfolio.pieces_of(paper)
-	_ok(pieces.map(func(p: Dictionary) -> String: return String(p["title"])) == ["First", "Second", "Newest"]
-		and String(pieces[2]["line"]) == "The hook of Newest. 0:03, seed 4" and (pieces[2]["from"] as Dictionary)["at"] == 3.0,
-		"they stand as they came out, each with its moment (%s)" % said)
+	_ok(pieces.map(func(p: Dictionary) -> String: return String(p["title"])) == ["First", "Left behind", "Second", "Newest"]
+		and String(pieces[3]["line"]) == "The hook of Newest. 0:03, seed 4" and (pieces[3]["from"] as Dictionary)["at"] == 3.0,
+		"they stand by when they were worked on, each with its moment (%s)" % said)
 	_ok(Portfolio.follows(paper).size() == 1 and (none.call() as Array).is_empty(),
 		"it follows its series still, and nothing is due")
-	_made(1, "First of all", "2026-12-01T00:00:00", 20)
-	_made(3, "Left behind", "2026-12-22T00:00:00", 12)
+	_made(2, "Second", "2026-12-20T00:00:00", 21)
+	Files.write_json(Episode.folder("series", 1).path_join("youtube.json"), {"uploads": [{"at": "2026-12-01T00:00:00", "views": 4}]})
+	var was := FileAccess.get_sha256(paper)
+	PortfolioKeeper.follow(papers)
+	_ok(FileAccess.get_sha256(paper) == was, "CONTROL: its uploads asked after again, the paper is as it was")
+	_made(1, "First of all", "2026-12-01T00:00:00", 0)
 	PortfolioKeeper.follow(papers)
 	pieces = Portfolio.pieces_of(paper)
+	_ok(String(pieces[3]["title"]) == "First of all" and String(pieces[3]["line"]).begins_with("The hook of First of all. 0:03"), "one renamed is renamed, and worked on again it is the most active")
+	var shown := FileAccess.get_file_as_string(paper)
+	_ok(shown.find("First of all") < shown.find("Newest") and shown.find("Newest") < shown.find("Second")
+		and shown.find("Second") < shown.find("Left behind"), "the most active stands first in the paper")
+	# as it is watched
 	due = none.call()
-	_ok(String(pieces[0]["title"]) == "First of all", "one renamed is renamed")
-	_ok(due.any(func(d: Dictionary) -> bool: return String((d["piece"] as Dictionary)["title"]) == "Left behind"),
-		"one that went up at last is due")
+	_ok(due.size() == 1 and bool(due[0]["own"]), "its episode changed: it can be taken as it plays")
+	var seen := PortfolioKeeper.Looks.new(due[0] as Dictionary)
+	seen.look(_busy(0.4), 41.0, 900)
+	seen.look(Image.create_empty(90, 160, false, Image.FORMAT_RGB8), 44.0, 900)
+	_ok(seen.at == 41.0 and not seen.enough(false) and seen.enough(true), "the most to see is chosen; CONTROL: two looks are not enough")
+	var own := (due[0] as Dictionary).merged({"free": false}, true)
+	var told := PortfolioKeeper.Looks.new(own)
+	told.look(_busy(0.4), 41.0, 900)
+	_ok(told.best == null and told.only == 3.0, "under a line its author wrote, no other moment will do")
+	told.look(_busy(0.4), 3.5, 900)
+	_ok(told.enough(false), "its own does")
+	said = PortfolioKeeper.kept_of(seen)
+	pieces = Portfolio.pieces_of(paper)
+	_ok(String(pieces[3]["line"]).contains("0:41, seed 1") and (none.call() as Array).is_empty(), "its picture, and the moment it is of (%s)" % said)
 
 
 # Episode [param seed] of the series: planned [param days] ago, and heard; gone up at [param up], "" for not.

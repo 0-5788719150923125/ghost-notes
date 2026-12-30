@@ -16,7 +16,7 @@ class_name Passes
 ##
 ## Pure. Test: tests/world/passes_unit.gd.
 
-const MOST := 18
+const MOST := 48
 const PLACES := 240
 ## The share of a way's turn left as its `reveals` turn begins, the share left once it is all the way round (held there to the
 ## end, so what it turned to is seen a while), how sharply that turn slows (a log's), and how far off the frame's middle what it
@@ -158,7 +158,8 @@ static func problems(said: Variant, forms: PackedStringArray, at: String) -> Pac
 
 ## The passes [param said] of a world of forms [param forms] on the land [param land] (null for none), its streets [param streets]
 ## (each a line, m): `{only, list}`, each a camera entry of sort `pass` with its line (m); {} for none.
-static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, streets: Array = [], lifts := {}) -> Dictionary:
+static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, streets: Array = [], lifts := {},
+		ebb: Ebb = null) -> Dictionary:
 	if not said is Dictionary:
 		return {}
 	var d: Dictionary = Schema.filled(said, SCHEMA)
@@ -199,11 +200,11 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 			e["flown"] = {"side": -1.0 if String(f["from"]) == "left" else 1.0, "to": _place(f["to"], ground),
 				"size": float(f["size"])}
 		if (said["ways"] as Array).any(func(r: Dictionary) -> bool: return r.get("key") == w["key"] and r.has("led")):
-			e["led"] = LedWay.read(w["led"], _place.bind(ground))
+			e["led"] = LedWay.read(w["led"], _place.bind(ground)).merged({"ebb": ebb})
 			e["salt"] = hash([w["key"], "led"])
 		var cast: Array = []
 		for c: Dictionary in w["with"]:
-			cast.append({"led": LedWay.read_cast(c), "line": _line({"path": c["path"], "street": []}, [], ground, []),
+			cast.append({"led": LedWay.read_cast(c).merged({"ebb": ebb}), "line": _line({"path": c["path"], "street": []}, [], ground, []),
 				"salt": hash([w["key"], "with", c["by"]])})
 		if not cast.is_empty():
 			e["with"] = cast

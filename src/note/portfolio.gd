@@ -15,7 +15,7 @@ class_name Portfolio
 ##
 ## A piece with `from` ({note: its file's name, seed, at: seconds}) is kept as its show is by [PortfolioKeeper]. A paper whose
 ## KEPT says `follows` ([{note, show}]) has every episode of that series put in it as it is made: its pieces stand by `when` they
-## came out, whatever order they were pictured in, and one marked `aside` is remembered and not shown.
+## were last worked on, whatever order they were pictured in, and one its author marks `aside` is remembered and not shown.
 ##
 ## Pure but for the files it is named. Test: tests/note/portfolio_unit.gd.
 
@@ -65,7 +65,7 @@ static func folder_of(paper: String) -> String:
 
 
 ## Picture [param image] kept for [param paper] as the one of the piece called [param title]: [param line] what more there is to
-## say of it, [param facts] its numbers, `{what: how much}`, [param when] it came out. "" once it is, else why not.
+## say of it, [param facts] its numbers, `{what: how much}`, [param when] it was last worked on. "" once it is, else why not.
 static func add(paper: String, image: Image, title: String, line: String, facts := {}, from := {}, when := "") -> String:
 	if not FileAccess.file_exists(paper):
 		return "There is no paper at %s." % paper
@@ -115,14 +115,19 @@ static func _fitted(image: Image) -> Image:
 
 
 ## The piece called [param title] of [param paper] as it is now: [param image] in the place of its picture, under the same name
-## (null leaves it), and its numbers, [param facts]. What is said of it stands. "" once it is, else why not.
-static func again(paper: String, title: String, image: Image, facts: Dictionary) -> String:
+## (null leaves it), its numbers, [param facts], and [param at] how many seconds in it is of (under 0, as it was). What is said of
+## it stands, but for that moment. "" once it is, else why not.
+static func again(paper: String, title: String, image: Image, facts: Dictionary, at := -1.0) -> String:
 	var pieces := pieces_of(paper)
 	for p in pieces:
 		if String(p["title"]) != title:
 			continue
 		var why := Files.save_image(_fitted(image), folder_of(paper).path_join(String(p["file"])), 0.9) if image != null else ""
 		p["facts"] = facts
+		if at >= 0.0 and p.get("from") is Dictionary:
+			var from: Dictionary = p["from"]
+			p["line"] = String(p["line"]).replace(Clock.text(float(from["at"])), Clock.text(at))
+			from["at"] = snappedf(at, 0.01)
 		return why if not why.is_empty() else keep(paper, pieces)
 	return "The paper has no picture of %s." % title
 
@@ -170,7 +175,7 @@ static func pieces_of(paper: String) -> Array[Dictionary]:
 	return in_order(out)
 
 
-## [param pieces] by when they came out, those that do not say first; of two alike, as they stood.
+## [param pieces] by when they were last worked on, those that do not say first; of two alike, as they stood.
 static func in_order(pieces: Array[Dictionary]) -> Array[Dictionary]:
 	var at := range(pieces.size())
 	at.sort_custom(func(a: int, b: int) -> bool:

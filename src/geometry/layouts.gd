@@ -218,7 +218,7 @@ const REGISTRY := {
 			"block": "The block's own number, 0 to 1: every lot of one block has the same.",
 			"corner": "1 for a lot at a corner of its block, else 0."}},
 	"scatter": {"label": "Scatter",
-		"blurb": "Points as close as `spacing` and no closer, everywhere in the region, in no order: a village, a wood, a field of stones.",
+		"blurb": "Points as close as `spacing` and no closer, everywhere in the region, in no order and each turned any way: a village, a wood, a field of stones. What must face one way (its back to a cliff, its door to a road) is a `grid` with `jitter`, its law's `turn` the way it faces.",
 		"fields": {"size": {"type": "vec2", "length": true, "required": true, "blurb": "How wide and deep the region is (m)."},
 			"at": {"type": "vec2", "length": true, "default": [0.0, 0.0], "blurb": "Where its middle is (m)."},
 			"spacing": {"type": "centimeters", "min": 0.05, "required": true,

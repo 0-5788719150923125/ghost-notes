@@ -83,6 +83,23 @@
 			"line": "A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446",
 			"title": "U-TOE-PIA",
 			"when": "2026-12-26T19:27:13"
+		},
+		{
+			"facts": {
+				"Copies placed": "about 30,000",
+				"Rows written": "156 KB"
+			},
+			"file": "006_the_fold.webp",
+			"from": {
+				"at": 82.2,
+				"hook": "Follow the little light down",
+				"note": "rising-high",
+				"seed": 764609,
+				"show": "rising-high"
+			},
+			"line": "Follow the little light down. 1:22, seed 764609",
+			"title": "The Fold",
+			"when": "2026-12-30T03:30:21"
 		}
 	]
 }

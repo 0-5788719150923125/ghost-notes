@@ -36,6 +36,8 @@ const SCHEMA := {"type": "record", "blurb": "Its copies go through the same move
 	"every": {"type": "seconds", "min": 0.2, "max": 600.0, "default": 8.0, "blurb": "How long the whole round takes (s)."},
 	"apart": {"type": "fraction", "default": 0.0,
 		"blurb": "How much of the round each copy is behind the one before it: 0 all together, 0.25 four take turns."},
+	"uneven": {"type": "fraction", "default": 0.0,
+		"blurb": "For what is alive - dancers, rowers, a crowd: how far each keeps its own time, some quicker and some late, some giving all they have and some hardly moving, one now and then losing the beat. 0 machines, 0.4 dancers who know the dance, 0.8 a crowd that does not."},
 	"begins": {"type": "fraction", "default": 0.0, "blurb": "How far into the round it is as the show starts."},
 	"about": {"type": "vec3", "length": true, "default": [0.0, 0.0, 0.0],
 		"blurb": "The point it turns, tips and grows about, from the middle of its foot: to its left, up, forward (m)."},
@@ -44,6 +46,7 @@ const SCHEMA := {"type": "record", "blurb": "Its copies go through the same move
 var _every := 8.0
 var _apart := 0.0
 var _begins := 0.0
+var _uneven := 0.0
 var _about := Vector3.ZERO
 var _at := PackedFloat32Array()
 var _by := PackedVector3Array()
@@ -73,6 +76,7 @@ static func over(drawn: Node3D, copies: InstancedProps.Copies, box: AABB, said: 
 	out._every = float(d["every"])
 	out._apart = float(d["apart"])
 	out._begins = float(d["begins"])
+	out._uneven = float(d["uneven"])
 	out._about = _cm(d["about"])
 	var reach := 0.0
 	for m: Dictionary in d["moves"]:
@@ -176,7 +180,7 @@ func _shown(mmi: MultiMeshInstance3D, eye: Camera3D) -> bool:
 
 # Whether its copies, all facing one way, are only ever carried, and all at once: then one of them says where every one is.
 func _together() -> bool:
-	if _apart != 0.0:
+	if _apart != 0.0 or _uneven > 0.0:
 		return false
 	for k in _at.size():
 		if not _turned[k].is_zero_approx() or not _size[k].is_equal_approx(Vector2.ONE):
@@ -189,7 +193,7 @@ func _together() -> bool:
 
 ## How copy [param i] stands from its place at [param t], in its own frame (its foot the middle of it).
 func moved(t: float, i: int) -> Transform3D:
-	var u := fposmod(t / _every + _begins - _apart * i, 1.0)
+	var u := fposmod(_told(t, i) + _begins - _apart * i, 1.0)
 	var n := _at.size()
 	var a := n - 1
 	for k in n:
@@ -204,11 +208,35 @@ func moved(t: float, i: int) -> Transform3D:
 		f = smoothstep(0.0, 1.0, f)
 	var angles := _turned[a].lerp(_turned[b], f)
 	var size := _size[a].lerp(_size[b], f)
+	var by := _by[a].lerp(_by[b], f)
+	if _uneven > 0.0:
+		var heart := _heart(t, i)
+		angles *= heart
+		by *= heart
 	# (what is not there is a point: a size of nothing has no way back)
 	var wide := maxf(size.x, 0.0001)
 	var turn := Basis(Vector3.UP, angles.y) * Basis(Vector3.RIGHT, angles.x) * Basis(Vector3.BACK, angles.z)
 	turn = turn * Basis.from_scale(Vector3(wide, maxf(wide * size.y, 0.0001), wide))
-	return Transform3D(turn, _by[a].lerp(_by[b], f) + _about - turn * _about)
+	return Transform3D(turn, by + _about - turn * _about)
+
+
+# How many rounds copy `i` has gone by `t`: at a pace of its own, now ahead of that and now behind.
+func _told(t: float, i: int) -> float:
+	var on := t / _every
+	if _uneven <= 0.0:
+		return on
+	var h := hash([i, "beat"])
+	var late := float(h % 997) / 997.0
+	var pace := 1.0 + _uneven * 0.4 * (float((h >> 10) % 997) / 498.5 - 1.0)
+	return on * pace + _uneven * (late + 0.22 * sin(on * 0.83 + late * 40.0) + 0.1 * sin(on * 2.3 + late * 90.0))
+
+
+# How much of its moves copy `i` gives at `t`: its own share, coming and going.
+func _heart(t: float, i: int) -> float:
+	var h := hash([i, "heart"])
+	var own := float(h % 997) / 997.0
+	var comes := 0.5 + 0.5 * sin(t / _every * 0.61 + own * 60.0)
+	return lerpf(1.0, lerpf(0.25, 1.35, own) * lerpf(0.55, 1.15, comes), _uneven)
 
 
 ## What is wrong with [param said], a row's `cycle`, told as [param where].

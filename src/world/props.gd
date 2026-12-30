@@ -42,7 +42,7 @@ const MAX_TRIANGLES := 400000
 const FLAT_SIDES := 8
 const SOFT := ["wax", "leather", "fabric", "plant", "liquid", "powder", "cream", "sponge"]
 ## The most cross-sections a loft has.
-const MAX_SECTIONS := 12
+const MAX_SECTIONS := 48
 ## How far apart a warped part's points may be, meters: a warp moves the points a shape has, so a long wall drawn top and bottom
 ## only stays straight.
 const WARP_STEP := 0.005
@@ -223,7 +223,7 @@ const SHELL_CUT_SOFT := 1.5
 const HELD_MOST := 512
 ## Where the app keeps carved sculpts between launches ([method _carved_kept]), and how many: the oldest go.
 const SCULPTS := "user://sculpts"
-const SCULPTS_KEPT := 40
+const SCULPTS_KEPT := 200
 const _CORNERS := [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(0, 0, 1),
 	Vector3(1, 0, 1), Vector3(0, 1, 1), Vector3(1, 1, 1)]
 const _CUBE_EDGES := [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7]
@@ -400,6 +400,8 @@ const PLAYS := {
 		"about": "tiny flakes of `color2` that sparkle in the flames - goldstone, sunstone, aventurine, the pyrite in lapis"},
 	"rainbow": {"code": 5, "about": "an oily rainbow film over the surface, in patches of every hue - aura quartz, rainbow obsidian, bismuth, paua, abalone, mother of pearl; never a lens's coating (`coated`)"},
 	"glow": {"code": 6, "about": "a soft light of `color2` floating under the surface - moonstone"},
+	"slick": {"code": 8, "about": "wet and as dark as `color` seen straight on, turning to `color2` and the hues beside it toward its edges and in thin layers over it where a light catches it - an oil slick, a deep-sea fish's skin, a beetle's back, a crow's feathers"},
+	"grown": {"code": 9, "about": "a `gem` as it comes out of the ground, uncut: its faces stepped and chipped, old breaks standing in it like sheets of foil (`pattern` how many, `grain` how far apart, cm), milky in patches toward `color2` by how little `clarity` it has, its own light gathered deep in it - raw quartz, amethyst, a cave's crystals, ice"},
 	"coated": {"code": 7, "about": "an even coating that takes the glare off glass - a camera's or a projector's lens, binoculars, glasses: what it reflects faint and tinted by the angle alone, green seen straight on turning violet at its edge (`color2`, where it is a color, its hue straight on)"},
 }
 

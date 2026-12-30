@@ -124,7 +124,7 @@ buildings, then fences and hedges, then trees.
   step of your own.
 - `colors` its parts colored apart, each from a set of colors: `{"wall": "walls", "roof": "thatch"}` (COLORS, below).
 - `palette` colors each whole copy may be tinted, multiplied into its own: for a thing of one part, or a light.
-- `wild` true for what grew or lies loose, whatever it is made of - coral, boulders, heaps: it stands where it comes to, on a
+- `wild` true for what grew or lies loose, whatever it is made of - coral, crystals, boulders, heaps: it stands where it comes to, on a
   slope and across a lane. Without it all but plants is taken for built, and looks for level ground off the roads.
 - `footing` for what is built where the land is uneven, with a door that must open on the ground: each copy stands level with the
   land at its front, and the gap under its other sides is walled down to the land below, in stones of one size however deep it
@@ -301,6 +301,10 @@ WHAT A ROW'S COPIES DO BESIDE, each a record on the row itself, left out by ever
 {{#each light_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
+`mirrors`, for polished metal a camera comes right up to:
+{{#each mirror_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
 `flickers`, for a light going bad:
 {{#each flicker_fields}}
 - `{{name}}`: {{what}}
@@ -316,7 +320,7 @@ creature of the plan's, flown by itself, and has no row here:
 {{#each wander_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
-`poured`, for what lies loose in heaps - treasure, coal, scree, shells, bricks: the row's layout and law place the MOUNDS (wide,
+`poured`, for what lies loose in heaps - treasure, coal, scree, shells, gravel: the row's layout and law place the MOUNDS (wide,
 overlapping, some low and a few great, `h` a tenth to a third of `w`), its members are what they are heaped of, each with how
 `long` one is, [least, most] m, and they lie as real things that fell. Two to seven makes of the common thing by the hundred, ten
 or more of the rare ones each by the one or two: never one thing modeled as a heap. Other rows stand `on` it with `where` `over`:
@@ -376,6 +380,12 @@ creature covers at its pace in that way's seconds. A pull back over dunes or roo
 it. Followed the whole
 episode, every way is led by it, `only` is true, and each way's `glide` is 0: a cut to the same creature somewhere else. Once or twice the
 camera comes right up to it and it does nothing at all (`floats`), what it is on its way to small behind it: there it is somebody.
+In two or three ways THE CAMERA IS THERE FIRST: it `stands` where the path is going, looking back up it, and the creature comes to it from
+far off, a speck that grows, until it is close by - best where a place is new or dark, and the creature brings the light to it.
+Once it is left to its own business (`noses`), the camera drawing slowly back from it until the place it is in has come into the frame.
+FROM ONE PLACE TO THE NEXT IT IS SEEN GOING: two or three quick ways of 2 to 4 seconds each between the long ones, each farther along
+than the last - out past the edge of the place it leaves, over what lies between, in at the edge of the next - so nobody wonders how it
+came there. A great depth or distance is told the same way, by several quick ways each much farther down it.
 THE VIEWER KEEPS A MAP: the first way shows the whole place and where its parts are from one another, each after it has something in
 its frame the one before had, or the next place in the back of it, and none is of darkness alone - an edge, a floor and a far side
 are each marked by something lit. Others who live there pass through a shot by `with`. Its `led`:
@@ -384,6 +394,11 @@ are each marked by something lit. Others who live there pass through a shot by `
 {{/each}}
 Each of a way's `with`:
 {{#each cast_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+
+WATER. A place under the sea says how the water moves in it, `world.ebb`; what drifts and the creature followed both go with it:
+{{#each ebb_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
 

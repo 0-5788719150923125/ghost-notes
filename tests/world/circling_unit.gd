@@ -29,11 +29,13 @@ extends "res://tests/unit_ok_case.gd"
 ## - a story that moves ([method Cameras.story_turns]) takes a turn there over another part of the place, and over the same part
 ##   when it comes back; it is come to about as its people speak, however long the camera before takes over a drawn turn, and
 ##   never slower than that camera (control: one that stays put is seen by the very turns and shots it was without, to the frame).
+## - what stands nearer than a tilt-shift sheet would hang is drawn where there is no sheet (control: with one it is clipped there).
 
 const BOX := AABB(Vector3(-1.0, 0.0, -0.8), Vector3(2.0, 0.3, 1.6))
 
 
 func _init() -> void:
+	_near()
 	_round()
 	_ribbon()
 	_comes_in()
@@ -465,3 +467,12 @@ func _story() -> void:
 			2.6, r),
 			place, 3, 3, BOX, []).entry, "along"))
 	_ok(along == PackedFloat32Array([100.0, 900.0, -700.0]), "along a ribbon they lie apart (%s)" % along)
+
+
+func _near() -> void:
+	var eye := Vector3(0.0, 1.0, 0.0)
+	var bare := EyeShot.of(eye, eye + Vector3(1.0, 0.0, 0.0), 60.0, 0.0)
+	var small := EyeShot.of(eye, eye + Vector3(1.0, 0.0, 0.0), 60.0, 0.6)
+	var sheet := CirclingPart.sheet_for(bare, 0.0)
+	_ok(is_equal_approx(CirclingPart.near_for(small, sheet), sheet * 0.4) and CirclingPart.near_for(bare, sheet) < sheet * 0.05,
+		"with no sheet to hang, what the eye stands among is drawn")

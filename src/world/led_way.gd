@@ -13,6 +13,13 @@ class_name LedWay
 ## OR IT STANDS APART (`stands`): an onlooker at a place of its own, its frame on the scene (`toward`), the creature crossing it
 ## and leaving it; it turns after the creature only as far as `follows` says, and then only after where that goes on the whole.
 ##
+## IT IS A BODY IN WATER: its pushes come in bursts of a beat or a few, none like the last, and die away in long glides; it noses
+## up as it pushes and sinks as it glides, rolls a little either way, and is carried by the place's own to and fro ([Ebb]), late
+## and less than a mote is, leaning on it and working against it.
+##
+## ONE THAT `noses` GOES ON NO LINE: it goes about within so far of the first of its path, by itself - to a spot, down to it, a
+## few pecks, back off, round, to another near by or now and then far, once in a while away from nothing at all ([class Nosed]).
+##
 ## [Led] is all of it, worked out once its turn's length is known ([method of]) and read by all of them: the camera's shot
 ## ([method Led.shot]), the creature's flight ([method Flights.led]), and how its body goes about it - the
 ## way it faces, how it bends into a turn, how hard its tail works and how what hangs from it swings ([method Led.gait], [method
@@ -44,6 +51,8 @@ const SCHEMA := {"type": "record", "blurb": "The way is a creature's own: it goe
 		"blurb": "Where it all but stops to nose at something, [[at, seconds], ...]: `at` how far into its turn, 0 to 1."},
 	"floats": {"type": "toggle", "default": false,
 		"blurb": "It floats where it is, doing nothing, as such a creature mostly does: its body still, its fins barely sculling, its light hanging, a twitch now and then, and every few seconds a paddle or two that carries it a little on along its `path`, which is then a meter or two long. For a close look at it, the camera one and a half of its lengths off or two."},
+	"noses": {"type": "centimeters", "length": true, "min": 0.0, "max": 400.0, "default": 0.0,
+		"blurb": "How far round its `path` it goes about by itself (m), as an animal at its supper does: along the floor and the foot of things, nosing at one spot and the next in no order, pecking, backing off, darting from nothing. Its `path` is then the ground it does that over, at the height of the floor there, its two places near each other. For a shot to be held a long while, the camera `stands` or draws slowly back from it. 0: it goes along its path."},
 	"kicks": {"type": "fraction", "default": 0.45,
 		"blurb": "How unevenly it goes: 0 at one speed, 1 in kicks with long glides between."},
 	"wander": {"type": "centimeters", "max": 400.0, "default": 0.25,
@@ -59,7 +68,7 @@ const CAST := {"type": "record", "fields": {
 	"by": SCHEMA["fields"]["by"],
 	"path": {"type": "list", "length": true, "of": POINT, "required": true,
 		"blurb": "Where it goes over the turn, [[x, y, z], ...] (m), by the same heights as the way's: through the frame, or across the back of it."},
-	"floats": SCHEMA["fields"]["floats"], "lingers": SCHEMA["fields"]["lingers"], "kicks": SCHEMA["fields"]["kicks"],
+	"floats": SCHEMA["fields"]["floats"], "noses": SCHEMA["fields"]["noses"], "lingers": SCHEMA["fields"]["lingers"], "kicks": SCHEMA["fields"]["kicks"],
 	"wander": SCHEMA["fields"]["wander"], "shines": SCHEMA["fields"]["shines"]}}
 
 ## How often its places are kept (s), and how long before and after its turn it is followed: its body comes after its head, and
@@ -95,8 +104,22 @@ const FLOATS_CASTS := 0.13
 const TWITCHES := Vector2(2.0, 5.0)
 const TWITCH := Vector2(0.16, 0.42)
 const TWITCH_ENDS := 5.5
-## A kick and the glide after it (s), the least and the most.
-const KICK := Vector2(2.2, 4.4)
+## A burst of beats: how many there may be, how far apart they come (s), how long the glide after it is (s), how soon a push has
+## given what it gives (a second), and how soon the water has taken it again (s).
+const BURSTS := [1, 1, 2, 2, 3, 5]
+const BEATS := Vector2(0.45, 0.85)
+const GLIDE := Vector2(0.6, 3.0)
+const PUSH_GIVES := 3.0
+const DRAGS := 2.0
+## How far it noses up as it pushes and down as it glides, and how far it pitches and rolls for no reason (radians).
+const NOSES_UP := 0.10
+const PITCHES := 0.05
+const ROLLS := 0.07
+## How far it leans into water going by it (radians for as much a second as that swings), and the most.
+const LEANS := 0.22
+const LEANS_MOST := 0.3
+## How often one going along twitches (s).
+const STARTS := Vector2(4.0, 11.0)
 ## How far off the middle the creature may be put, a share of the half-frame across.
 const EDGE := 0.5
 ## ...and how far it may drift before the frame gives way to keep it, and how softly it does.
@@ -112,6 +135,7 @@ const HUNG_STEP := 1.0 / 40.0
 ## A creature's way over a turn of [member lasts] seconds, and the camera's beside it.
 class Led:
 	var lasts := 0.0
+	var began := 0.0
 	var by := ""
 	## Where it is every [constant LedWay.STEP] seconds from [constant LedWay.ROUND] before its turn (m), where the camera takes
 	## it to be, and the way it heads there (radians about the vertical, unwound).
@@ -285,9 +309,11 @@ static func kept_in(look: Vector3, place: Vector3, lens: float) -> Vector3:
 
 
 ## Way [param led] ([constant SCHEMA], its lengths in m) along [param line] ([method Passes.of]'s, evenly spaced) over a turn of
-## [param lasts] seconds, its frame [param lens] degrees across and [param mini] a miniature, drawn by [param salt].
-static func of(led: Dictionary, line: PackedVector3Array, lasts: float, lens: float, mini: float, salt: int) -> Led:
+## [param lasts] seconds, its frame [param lens] degrees across and [param mini] a miniature, drawn by [param salt]; its turn
+## begins at show time [param began], which is what the water about it goes by.
+static func of(led: Dictionary, line: PackedVector3Array, lasts: float, lens: float, mini: float, salt: int, began := 0.0) -> Led:
 	var t := Led.new()
+	t.began = began
 	t.lasts = maxf(lasts, 0.1)
 	t.by = String(led["by"])
 	t.lens = lens
@@ -311,6 +337,14 @@ static func of(led: Dictionary, line: PackedVector3Array, lasts: float, lens: fl
 		t._ways[3].append(log(far))
 	var n := int(ceilf((t.lasts + ROUND * 2.0) / STEP)) + 1
 	var works := PackedFloat32Array()
+	var ebb := led.get("ebb") as Ebb
+	if float(led.get("noses", 0.0)) > 0.0:
+		_nosed(t, n, line, float(led["noses"]), salt, works)
+		_carried(t, ebb, works, salt)
+		t.eased = _smooth(_smooth(t.at, EASES), EASES * 0.5)
+		t.heads = _headings(t.eased)
+		_worked(t, works, 0.25)
+		return t
 	var floats := bool(led.get("floats", false))
 	var gone := _floated(n, t, salt, works) if floats else _gone(n, t.lasts, led, salt, works)
 	var drift := float(led["wander"])
@@ -328,11 +362,174 @@ static func of(led: Dictionary, line: PackedVector3Array, lasts: float, lens: fl
 		offs.append(off)
 		t.at.append(_along(line, gone[i]) + off)
 	t.at = _smooth(t.at, STEP * 3.0)
+	if not floats:
+		_twitches(t, STARTS, TWITCH * 0.5, salt)
+	_faced(t, line, gone, offs, led, phases[0])
+	_carried(t, ebb, works, salt)
 	t.eased = _smooth(_smooth(t.at, EASES), EASES * 0.5)
 	t.heads = _headings(t.eased)
-	_faced(t, line, gone, offs, led, phases[0])
-	_worked(t, works)
+	_worked(t, works, 0.3)
 	return t
+
+
+# Its body in the water: up at the nose as it pushes and down as it glides, rolling, and carried by the ebb, late, leaning on what
+# goes by it and working against that. (After its ways are worked out: what the water does turns no head.)
+static func _carried(t: Led, ebb: Ebb, works: PackedFloat32Array, salt: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([salt, "carried"])
+	var ph := PackedFloat32Array()
+	for k in 6:
+		ph.append(r.randf() * TAU)
+	var push := _evened(works, 0.8)
+	for i in t.at.size():
+		var s := STEP * i - ROUND
+		var face := t.faces[i].normalized()
+		var side := Vector3.UP.cross(face)
+		side = side.normalized() if side.length() > 1e-6 else Vector3.RIGHT
+		var up := (push[i] - 0.35) * NOSES_UP + (sin(s * 0.53 + ph[0]) + 0.6 * sin(s * 1.27 + ph[1])) * PITCHES * 0.6
+		var roll := (sin(s * 0.41 + ph[2]) + 0.5 * sin(s * 0.97 + ph[3]) + 0.3 * sin(s * 2.1 + ph[4])) * ROLLS * 0.6
+		if ebb != null and ebb.far > 0.0:
+			var on := t.began + s
+			t.at[i] += ebb.taken(on)
+			var by := ebb.past(on) / maxf(ebb.far, 1e-6)
+			roll += LEANS_MOST * tanh(by.dot(side) * LEANS / LEANS_MOST)
+			up += LEANS_MOST * tanh(by.y * LEANS / LEANS_MOST)
+			# (head on, it pushes; from behind, it lets itself be taken)
+			works[i] = clampf(works[i] - by.dot(face) * 0.35, FLOATS_WORKS, 1.0)
+		t.faces[i] = face.rotated(side, -up)
+		t.banks[i] += roll
+
+
+# When it twitches, every `apart` seconds or so, and how far.
+static func _twitches(t: Led, apart: Vector2, far: Vector2, salt: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([salt, "starts"])
+	var at := r.randf_range(0.8, apart.y) - ROUND
+	while at < t.lasts + ROUND:
+		t.twitches.append(Vector2(at, r.randf_range(far.x, far.y) * (1.0 if r.randf() < 0.5 else -1.0)))
+		at += r.randf_range(apart.x, apart.y)
+
+
+# One that goes about by itself within `far` (m) of its line, on no line of its own ([Nosed]).
+static func _nosed(t: Led, n: int, line: PackedVector3Array, far: float, salt: int, works: PackedFloat32Array) -> void:
+	var it := Nosed.new(far, hash([salt, "noses"]), _along(line, 0.0))
+	var rates := PackedFloat32Array()
+	for i in n:
+		t.at.append(it.at)
+		var level := cos(it.pitch)
+		t.faces.append(Vector3(sin(it.yaw) * level, sin(it.pitch), cos(it.yaw) * level))
+		rates.append(it.turns)
+		works.append(it.works)
+		it.on(STEP, _along(line, clampf((STEP * i - ROUND) / t.lasts, 0.0, 1.0)))
+	rates = _evened(rates, 0.4)
+	t.faces = _smooth(t.faces, 0.3)
+	t.at = _smooth(t.at, 0.3)
+	for i in n:
+		t.bends.append(BENDS_MOST * tanh(rates[i] * BENDS / BENDS_MOST))
+		t.banks.append(-BANKS_MOST * tanh(rates[i] * BANKS / BANKS_MOST))
+	_twitches(t, Vector2(2.5, 7.0), TWITCH * 0.7, salt)
+
+
+## An animal about its own business: what it does next is drawn as it goes, from what it is doing now.
+class Nosed:
+	enum Doing { GOES, PECKS, BACKS }
+	const FINE := 4                       # steps to a [constant LedWay.STEP]
+	const NEAR := 0.16                    # how close it comes to a spot (of how far it goes)
+	const TURNS_MOST := 1.7               # radians a second
+	const DARTS := 0.13
+
+	var at := Vector3.ZERO
+	var yaw := 0.0
+	var pitch := 0.0
+	var turns := 0.0
+	var works := 0.0
+	var _far := 1.0
+	var _goes := 0.0
+	var _push := 0.0
+	var _doing := Doing.GOES
+	var _spot := Vector3.ZERO
+	var _left := 0.0                      # how long it goes on doing it (s)
+	var _next := 0.0                      # ...and until its next push or peck
+	var _hard := 0.5
+	var _aside := 0.0                     # what its head is cast to as it noses
+	var _t := 0.0
+	var _r := RandomNumberGenerator.new()
+
+	func _init(far: float, salt: int, from: Vector3) -> void:
+		_far = far
+		_r.seed = salt
+		yaw = _r.randf() * TAU
+		at = from + Vector3(_r.randf_range(-0.4, 0.4), 0.15, _r.randf_range(-0.4, 0.4)) * far
+		_pick(from)
+
+	# Where to next: mostly near by and much the way it faces, now and then right across, mostly down at the floor.
+	func _pick(about: Vector3) -> void:
+		var way := yaw + _r.randfn(0.0, 1.1)
+		var off := _far * (0.3 + 1.1 * pow(_r.randf(), 2.2))
+		_spot = at + Vector3(sin(way), 0.0, cos(way)) * off
+		var from := Vector2(_spot.x - about.x, _spot.z - about.z)
+		if from.length() > _far:
+			from = from.normalized() * _far * _r.randf_range(0.1, 0.9)
+			from = from.rotated(_r.randf_range(-0.8, 0.8))
+		_spot = Vector3(about.x + from.x, about.y + _far * (_r.randf_range(0.02, 0.1) if _r.randf() < 0.75
+			else _r.randf_range(0.2, 0.55)), about.z + from.y)
+		_doing = Doing.GOES
+		_hard = 2.4 if _r.randf() < DARTS else _r.randf_range(0.35, 1.0)
+		_left = _r.randf_range(4.0, 9.0)
+		_next = 0.0
+
+	func on(secs: float, about: Vector3) -> void:
+		var dt := secs / FINE
+		for _k in FINE:
+			_step(dt, about)
+
+	func _step(dt: float, about: Vector3) -> void:
+		_t += dt
+		_left -= dt
+		_next -= dt
+		var to := _spot - at
+		var want := atan2(to.x, to.z) if Vector2(to.x, to.z).length() > _far * 0.03 else yaw
+		var up := asin(clampf(to.y / maxf(to.length(), 1e-6), -0.8, 0.8)) * 0.8
+		var goes := 0.0
+		match _doing:
+			Doing.GOES:
+				want += 0.3 * sin(_t * 1.1) + 0.2 * sin(_t * 2.7 + 1.0)
+				if _next <= 0.0:
+					_push = _hard * _r.randf_range(0.6, 1.2)
+					_next = _r.randf_range(0.45, 1.7) / maxf(_hard, 0.6)
+				goes = _push * maxf(cos(want - yaw), 0.0) * 1.5
+				if to.length() < _far * NEAR or _left <= 0.0:
+					_doing = Doing.PECKS if _left > 0.0 else Doing.BACKS
+					_left = _r.randf_range(0.8, 4.2) if _doing == Doing.PECKS else 0.4
+					_aside = _r.randf_range(-0.5, 0.5)
+			Doing.PECKS:
+				if _next <= 0.0:
+					_push = _r.randf_range(-0.35, 0.45)
+					_aside = clampf(_aside + _r.randf_range(-0.6, 0.6), -0.8, 0.8)
+					_next = _r.randf_range(0.25, 1.1)
+				goes = _push * 0.7
+				want = yaw + _aside * 0.6
+				up = -0.5 - 0.16 * sin(_t * 1.9)
+				if _left <= 0.0:
+					_doing = Doing.BACKS
+					_left = _r.randf_range(0.35, 1.0)
+					_aside = _r.randf_range(0.6, 1.5) * (1.0 if _r.randf() < 0.5 else -1.0)
+			Doing.BACKS:
+				goes = -0.35
+				want = yaw + _aside
+				up = 0.12
+				if _left <= 0.0:
+					_pick(about)
+		_push *= exp(-dt * 3.5)
+		turns += (wrapf(want - yaw, -PI, PI) * 6.0 - turns * 4.2) * dt
+		turns = clampf(turns, -TURNS_MOST, TURNS_MOST)
+		yaw += turns * dt
+		pitch += (up - pitch) * (1.0 - exp(-dt * 2.6))
+		_goes += (goes * _far * 0.55 - _goes * 1.25) * dt
+		var level := cos(pitch)
+		at += Vector3(sin(yaw) * level, sin(pitch) * 0.8, cos(yaw) * level) * _goes * dt
+		at.y = maxf(at.y, about.y + _far * 0.015)
+		works = lerpf(works, clampf(absf(goes) * 1.1 - 0.1 + absf(turns) * 0.12, FLOATS_WORKS, 1.0), 1.0 - exp(-dt * 6.0))
 
 
 # Which way it faces at each step, and how it bends and banks as it comes round: along its way on the whole, a little into its
@@ -377,8 +574,8 @@ static func _faced(t: Led, line: PackedVector3Array, gone: PackedFloat32Array, o
 
 # How hard its tail works at each step, and how many beats that makes: quick and deep as it kicks, slow and shallow as it glides,
 # never still, and never starting over.
-static func _worked(t: Led, works: PackedFloat32Array) -> void:
-	t.works = _evened(works, 0.6 if t.twitches.is_empty() else 0.3)
+static func _worked(t: Led, works: PackedFloat32Array, over: float) -> void:
+	t.works = _evened(works, over)
 	var sum := 0.0
 	for w in t.works:
 		t.beaten.append(sum)
@@ -412,19 +609,32 @@ static func _gone(n: int, lasts: float, led: Dictionary, salt: int, works: Packe
 	works.fill(0.5)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([salt, "kicks"])
-	var i := 0
-	while i < n:
-		var long := r.randf_range(KICK.x, KICK.y)
-		var hard := r.randf_range(0.6, 1.0) * kicks
-		var many := maxi(int(long / STEP), 2)
-		for k in mini(many, n - i):
-			# (quick to gather, long to glide: from low through its most and back to low)
-			var u := pow(float(k) / many, 0.6)
-			speed[i + k] = 1.0 - hard * 0.55 + hard * sin(PI * u) * sin(PI * u) * 1.1
-			# (its tail has done most of its work by the time it is at its fastest)
-			var push := sin(PI * minf(pow(float(k) / many, 0.6) * 1.35, 1.0))
-			works[i + k] = lerpf(0.5, push * push, minf(hard * 2.0, 1.0))
-		i += many
+	# (a burst of beats, none as hard as the last, then a glide as long as it pleases; what a push gave dies in the water)
+	var given := PackedFloat32Array()
+	given.resize(n)
+	works.fill(0.0)
+	var on := -r.randf() * GLIDE.y
+	while on < n * STEP:
+		var many: int = BURSTS[r.randi() % BURSTS.size()]
+		var hard := r.randf_range(0.35, 1.0)
+		for _b in many:
+			var push := hard * r.randf_range(0.65, 1.15)
+			for k in range(maxi(int(on / STEP), 0), mini(int((on + 3.0) / STEP), n)):
+				var past := maxf(STEP * k - on, 0.0)
+				given[k] += push * PUSH_GIVES * PUSH_GIVES * past * exp(-PUSH_GIVES * past)
+				works[k] = maxf(works[k], push * sin(PI * clampf(past / 1.1, 0.0, 1.0)))
+			on += r.randf_range(BEATS.x, BEATS.y)
+		on += lerpf(GLIDE.x, GLIDE.y, pow(r.randf(), 1.6))
+	var runs := 0.6
+	var mean := 0.0
+	for k in n:
+		runs += (given[k] - runs / DRAGS) * STEP
+		speed[k] = runs
+		mean += runs / n
+	var how := minf(kicks * 1.35, 1.0)
+	for k in n:
+		speed[k] = lerpf(1.0, maxf(speed[k] / maxf(mean, 1e-6), 0.12), how)
+		works[k] = lerpf(0.5, clampf(works[k], 0.0, 1.0), minf(kicks * 2.0, 1.0))
 	for l: Array in led["lingers"]:
 		var mid := float(l[0]) * lasts + ROUND
 		var half := maxf(float(l[1]) * 0.5, 0.1)
@@ -459,10 +669,7 @@ static func _floated(n: int, t: Led, salt: int, works: PackedFloat32Array) -> Pa
 			works[k] = maxf(works[k], lerpf(FLOATS_WORKS, hard, sin(PI * clampf(past / long, 0.0, 1.0))))
 			speed[k] += hard * (1.0 - exp(-past * 2.5)) * exp(-past / PADDLED)
 		at += r.randf_range(PADDLES.x, PADDLES.y)
-	at = r.randf_range(0.8, TWITCHES.y) - ROUND
-	while at < t.lasts + ROUND:
-		t.twitches.append(Vector2(at, r.randf_range(TWITCH.x, TWITCH.y) * (1.0 if r.randf() < 0.5 else -1.0)))
-		at += r.randf_range(TWITCHES.x, TWITCHES.y)
+	_twitches(t, TWITCHES, TWITCH, salt)
 	return _summed(speed, t.lasts)
 
 
@@ -576,7 +783,7 @@ static func read(led: Dictionary, place: Callable) -> Dictionary:
 	var out := {"by": String(led["by"]), "follows": float(led["follows"]), "turns_with": bool(led["turns_with"]),
 		"turned": led["turned"],
 		"lingers": led["lingers"],
-		"floats": bool(led["floats"]), "shadows": bool(led.get("shadows", false)), "kicks": float(led["kicks"]),
+		"floats": bool(led["floats"]), "noses": float(led.get("noses", 0.0)) * 0.01, "shadows": bool(led.get("shadows", false)), "kicks": float(led["kicks"]),
 			"wander": float(led["wander"]) * 0.01}
 	var camera := PackedVector3Array()
 	for p: Array in led["camera"]:

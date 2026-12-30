@@ -94,6 +94,9 @@ void fragment() {
 	float coat_rough = 0.2;
 	float rim = 0.0;
 	vec3 emit = vec3(0.0);
+	float inner = 1.0;          // how much of its own light shows here, where that light is in it (GROWN)
+	float lit_pale = 0.0;         // ...and how far toward `color2` it is
+	vec3 nrm_by = vec3(0.0);    // how far a chip of its face is off the face's way (the thing's space)
 	if (kind == 1) {
 		// METAL: tarnish and patina gather where the surface is worked and where noise says
 		metal = 1.0;
@@ -268,6 +271,45 @@ void fragment() {
 		albedo = mix(color * (0.97 + 0.04 * n2), color2, scuff * 0.6);
 		rough = clamp(mix(0.8, 0.16, polish) + scuff * 0.15, 0.05, 1.0);
 		spec = 0.45;
+	} else if (kind == 18 && play == 9) {
+		// GROWN: clear stone with nothing cut about it. What is in it is read along the way the eye goes in: sheets of old
+		// breaks, each bright where it faces a light's way, and milk where it is rooted; its faces are stepped and chipped
+		vec3 n_w = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		vec3 v_w = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		vec3 into = refract(-v_w, n_w, 0.64);
+		float slant = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float fr = pow(slant, 4.0);
+		float size = max(grain, 0.05);
+		float px = max(length(dFdx(cpos)), length(dFdy(cpos))) / size;
+		vec3 base = cpos / size + vec3(part_own.x * 17.0, 3.0, inst_own * 31.0);
+		float sheets = 0.0;
+		float milk = 0.0;
+		for (int i = 0; i < 3; i++) {
+			vec3 q = base + into * (0.35 + float(i) * 1.15);
+			vec3 bent = q * vec3(0.5, 0.31, 0.44) + vec3(float(i) * 5.7);
+			// (a sheet is where a slow field crosses its middle, broken off by another)
+			float sheet = 1.0 - smoothstep(0.0, 0.014 + px * 0.2, abs(vnoise(bent) - 0.5));
+			sheets += sheet * smoothstep(0.42, 0.7, vnoise(bent * 2.3 + vec3(9.0))) * (1.0 - 0.25 * float(i));
+			milk += fbm(q * 0.6) * 0.34;
+		}
+		milk = smoothstep(0.52, 0.8, milk) * (1.0 - clarity);
+		// a face's own steps and chips, each a little off the face's way
+		vec3 chip = cellsid(base * vec3(1.1, 0.45, 1.1) + vec3(vnoise(base * 1.7)) * 0.8);
+		float chipped = smoothstep(0.62, 0.7, vnoise(base * 0.55 + vec3(21.0)));
+		// (level again where two meet: a seam is a pixel wide, and glints as a dotted line)
+		float seen = (1.0 - smoothstep(0.2, 0.9, px)) * smoothstep(0.0, 0.1 + px * 2.0, chip.y - chip.x);
+		nrm_by = tipped(chip.z, 0.10 + 0.5 * chipped) * seen;
+		// what it throws back of the stones round it, a face at a time
+		vec3 back_to = reflect(-v_w, n_w) + nrm_by;
+		float thrown = smoothstep(0.58, 0.68, vnoise(back_to * 3.4 + vec3(part_own.x * 9.0, inst_own * 13.0, 0.0)));
+		float deep = vnoise(base * 0.4 + into * 1.6);
+		albedo = mix(color * color * 0.3, color2, clamp(milk * 0.8 + sheets * pattern * 0.35 + chipped * 0.05, 0.0, 1.0));
+		metal = 0.25 * (1.0 - milk);
+		rough = mix(0.04, 0.34, clamp(chipped * chip.y + milk * 0.5, 0.0, 1.0)) + (1.0 - polish) * 0.3;
+		spec = 0.95;
+		// (its light is in it, never on it: dark across its middle, gathered in its breaks and where it is thin)
+		inner = 0.04 + 0.7 * smoothstep(0.45, 0.85, deep) + 1.3 * sheets * pattern + 0.4 * milk + thrown * (0.55 + 1.6 * fr) + 0.7 * fr;
+		lit_pale = clamp(inner - 0.9, 0.0, 0.7);
 	} else if (kind == 18) {
 		// GEM: a tinted mirror over a depth of broken planes, each lit or dark by the way it is looked into
 		vec3 n_w = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -339,13 +381,17 @@ void fragment() {
 		emit += color * room * (0.7 + 0.6 * n2) * glow * inst_lit * 1.6;
 		albedo = mix(vec3(0.035, 0.04, 0.05), albedo, min(room.r, 1.0) * 0.5);
 	} else {
-		emit += color * (glow * own * inst_lit + inst_glow) * 1.6 * on_now;
+		emit += mix(color, color2, lit_pale) * inner * (glow * own * inst_lit + inst_glow) * 1.6 * on_now;
 	}
 	// ...and a copy's lit windows, in their own color (divided by the copy's tint, which EMISSION is multiplied by)
 	emit += copy_window_light(tag, length(VERTEX)) * on_now / max(inst_tint, vec3(0.05));
 	// The play of light (Props.PLAYS). Where the flames are is the renderer's business, so what catches them is made of
 	// surface: a patch of layers or a flake is a small mirror facing its own way, colored as a metal is
 	vec3 nrm = NORMAL;
+	if (dot(nrm_by, nrm_by) > 0.0) {
+		vec3 by = mat3(VIEW_MATRIX) * (mat3(MODEL_MATRIX) * nrm_by);
+		nrm = normalize(nrm + normalize(by) * length(nrm_by));
+	}
 	if (leafy) {
 		if (UV.x >= 8.0) {
 			vec2 p = vec2((fract(UV.x) - 0.5) / 0.48 * SHEET_ACROSS, UV.y);
@@ -431,6 +477,18 @@ void fragment() {
 		albedo = mix(albedo, coating(NORMAL, VIEW, color2) * 0.15, 0.7);
 		metal = max(metal, 0.9);
 		rough = min(rough, 0.1);
+	} else if (play == 8) {
+		// SLICK: dark and wet, a film of `color2`'s hues over it that shows at its edges and in thin contours where it lies
+		// thickest, each layer a little further along the hues than the last
+		float slant = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		vec3 hue = rgb2hsv(color2);
+		float layers = fbm(opos * 0.55 + vec3(3.0)) * 3.0 + slant * 1.6;
+		float band = smoothstep(0.55, 1.0, 1.0 - abs(fract(layers) * 2.0 - 1.0));
+		float shows = clamp(pow(slant, 2.6) * 0.9 + band * mix(0.05, 0.4, slant * slant), 0.0, 1.0);
+		vec3 sheen = hsv2rgb(vec3(fract(hue.x + (abs(fract(layers * 0.5) * 2.0 - 1.0) - 0.6) * 0.16), clamp(hue.y, 0.0, 0.9), max(hue.z, 0.5)));
+		albedo = mix(albedo, sheen, shows);
+		metal = max(metal, shows * 0.75);
+		rough = mix(rough, 0.2, 0.7);
 	} else if (play == 6) {
 		// GLOW: a soft light of `color2` under the surface, strongest where it is seen straight on -
 		// so it floats as it turns
@@ -515,8 +573,9 @@ void fragment() {
 	if (told) {
 		ALBEDO = climed_built(clouded(ALBEDO, inst_wpos), (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, inst_wnrm.y);
 	}
-	// (under an open sky, black at night, there is little for metal to reflect: it keeps some of its own color)
-	METALLIC = told ? metal * 0.5 : metal;
+	// (under an open sky, black at night, there is little for metal to reflect: it keeps some of its own color, but where it is
+	// polished to be looked into)
+	METALLIC = told ? metal * mix(0.5, 1.0, smoothstep(0.72, 0.97, polish)) : metal;
 	SPECULAR = spec;
 	nrm = toward_eye(bump(nrm, VERTEX, relief), VIEW);
 	NORMAL = nrm;

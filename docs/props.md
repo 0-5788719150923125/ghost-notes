@@ -280,7 +280,7 @@ Source: [src/world/props.gd](../src/world/props.gd)
 
 ## Plays of light
 
-`Props.PLAYS` in [src/world/props.gd](../src/world/props.gd), 7 rows.
+`Props.PLAYS` in [src/world/props.gd](../src/world/props.gd), 9 rows.
 
 | Play | What it is |
 | --- | --- |
@@ -290,6 +290,8 @@ Source: [src/world/props.gd](../src/world/props.gd)
 | `glitter` | tiny flakes of `color2` that sparkle in the flames - goldstone, sunstone, aventurine, the pyrite in lapis |
 | `rainbow` | an oily rainbow film over the surface, in patches of every hue - aura quartz, rainbow obsidian, bismuth, paua, abalone, mother of pearl; never a lens's coating (`coated`) |
 | `glow` | a soft light of `color2` floating under the surface - moonstone |
+| `slick` | wet and as dark as `color` seen straight on, turning to `color2` and the hues beside it toward its edges and in thin layers over it where a light catches it - an oil slick, a deep-sea fish's skin, a beetle's back, a crow's feathers |
+| `grown` | a `gem` as it comes out of the ground, uncut: its faces stepped and chipped, old breaks standing in it like sheets of foil (`pattern` how many, `grain` how far apart, cm), milky in patches toward `color2` by how little `clarity` it has, its own light gathered deep in it - raw quartz, amethyst, a cave's crystals, ice |
 | `coated` | an even coating that takes the glare off glass - a camera's or a projector's lens, binoculars, glasses: what it reflects faint and tinted by the angle alone, green seen straight on turning violet at its edge (`color2`, where it is a color, its hue straight on) |
 
 ## Textures

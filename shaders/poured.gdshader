@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/whole_hash.gdshaderinc"
+#include "res://shaders/sky_reaches.gdshaderinc"
 
 uniform sampler2D tones : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D faces : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -72,7 +73,7 @@ void fragment() {
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float hollow = smoothstep(0.1, 0.62, way.a);
-	ALBEDO = tone.rgb * mix(0.35, 1.0, hollow);
+	ALBEDO = tone.rgb * mix(0.35, 1.0, hollow) * sky_reaches(wp.y);
 	METALLIC = metal;
 	// (what is a blur of facings shines as widely as they face)
 	ROUGHNESS = clamp(rough + plain * 0.55, 0.05, 0.95);

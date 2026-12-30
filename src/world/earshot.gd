@@ -68,7 +68,7 @@ static func of(file: Variant, seed: int, length: float) -> Earshot:
 			or not (said as Dictionary).get("ways") is Array:
 		return null
 	var none: Array[RoundForm] = []
-	var list: Array = Passes.of(said, none).get("list", [])
+	var list: Array = Passes.of(said, none, null, [], {}, Ebb.of(file)).get("list", [])
 	if list.is_empty() or list.size() != ((said as Dictionary)["ways"] as Array).size():
 		return null
 	var out := Earshot.new()
@@ -121,7 +121,7 @@ static func led_by(way: Way) -> String:
 func led_of(way: Way) -> LedWay.Led:
 	if way.led == null and way.entry.has("led"):
 		way.led = LedWay.of(way.entry["led"], way.line, way.lasts, float(way.entry["lens"]), float(way.entry["miniature"]),
-			int(way.entry["salt"]))
+			int(way.entry["salt"]), way.from)
 	return way.led
 
 

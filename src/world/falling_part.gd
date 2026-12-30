@@ -119,6 +119,10 @@ func after_advance(_delta: float) -> void:
 	at.z += along * 0.01
 	var plan: Weather.Plan = _weather.call() if _weather.is_valid() else null
 	var blown := Weather.carried(plan, t) if plan != null else Vector2.ZERO
+	var ebb := _stood.get("ebb") as Ebb
+	if ebb != null:
+		var off := ebb.at(t)
+		blown += Vector2(off.x, off.z)
 	var wind := Weather.velocity_at(plan, t) if plan != null else Vector2.ZERO
 	var wet := Weather.showers_at(plan, t) if plan != null else 1.0
 	var here := Climes.at(over.list, Vector2(at.x, at.z), ribbon != null) if over != null and over.falls else null

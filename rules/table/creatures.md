@@ -22,7 +22,7 @@ person's name or a place's). Set only what its words call for and leave the rest
 quick, a ray that glides slow and low, a turtle seen once or twice in the whole episode. The weights of the routines say how
 often it does each - come in and linger, pass through, hang in one place, swirl round with others - 0 never. Something seen
 only once in the whole episode, at a moment the plan names, rises once from below at that moment and sinks away: its `once`, as
-a share of the episode. How its fins, wings, flippers, tail and arms beat is `beats` and `beat`: a ray's wings slow and wide, a
+a share of the episode. A fin that ripples all along itself, as a deep-sea fish's does, is a part named `frill`. How its fins, wings, flippers, tail and arms beat is `beats` and `beat`: a ray's wings slow and wide, a
 small fish's fins quick and slight.
 
 One the direction has the camera follow goes where the place's own ways lead it: it is alone (`many` 1), and what matters is its

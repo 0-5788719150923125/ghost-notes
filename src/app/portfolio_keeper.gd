@@ -6,10 +6,15 @@ class_name PortfolioKeeper
 ## has changed - its episode, its note, or any script, shader or row it loaded.
 ##
 ## A SERIES IS FOLLOWED: a paper that says so ([method Portfolio.follows]) has a picture taken of each episode of it that has
-## none, before any is taken again, at the moment with the most to see ([StillTaker]), and shows them in the order they came out.
-## Which are episodes of it: [method episodes_of].
+## none, before any is taken again, at the moment with the most to see, and shows them by how lately they were worked on, the most
+## active first. Which are episodes of it: [method episodes_of].
 ##
-## ALONG WITH THE DOCS: looked at [constant FIRST_S] seconds into a launch and every [constant EVERY_S] after, one picture at a
+## TAKEN AS IT IS WATCHED: an episode with no picture, or one that changed since its own, is looked at every [constant LOOK_S]
+## seconds while it plays in the app, whatever cards its note has, and the look with the most to see ([method Portfolio.graded])
+## is its picture once it ends, or is left after [constant ENOUGH] looks. Nothing more is drawn for it. ONE WHOSE LINE ITS AUTHOR
+## WROTE is taken at its own moment alone, for what the line says is of that; one still under its episode's hook may move.
+##
+## AND OUT OF SIGHT, along with the docs: looked at [constant FIRST_S] seconds into a launch and every [constant EVERY_S] after, one picture at a
 ## time, giving way to everything else ([Background], [CardShare]), and only with memory for a second Ghost Notes. NEVER WHILE
 ## SOMEBODY IS AT THE APP: a whole second show is built and drawn for one, on the same processor and card, so none is begun until
 ## the app has gone untouched for [constant QUIET_S], and one under way is stopped as it is touched ([method _input]). One whose
@@ -49,12 +54,56 @@ const LEAST := 0.15
 ## What an episode's uploads are kept in, a file a site.
 const UPLOADS := ["youtube.json", "tiktok.json"]
 const TALL := 1920
+## How often what plays is looked at (seconds), how many looks are enough of a show left before its end, and how tall what is seen
+## has to be to be kept (pixels).
+const LOOK_S := 3.0
+const ENOUGH := 20
+const SEEN_TALL := 900
 ## Files of an episode's folder that show nothing.
-const UNSEEN := ["audit.json", "audit_of.json", "steps.json", "youtube_tags.json"]
+const UNSEEN := ["audit.json", "audit_of.json", "steps.json", "youtube_tags.json", "youtube_description.json", "youtube_wide.json",
+	"youtube.json", "tiktok.json", "upload.md"]
 
 var _now := false
 var _timer: Timer
 var _touched := Time.get_ticks_msec()          # when a hand was last at the app (its launch is one)
+var _wanted: Array = []        # what is due that a show played can give ([method due_in])
+var _look_in := LOOK_S
+var _seen: Looks = null        # of the episode playing, while it is one of those
+
+
+## What was seen of one episode as it played: the look with the most to see, of how many.
+class Looks:
+	var of: Dictionary         # which ([method PortfolioKeeper.due_in])
+	var best: Image = null
+	var grade := 0.0
+	var at := 0.0
+	var placed := 0
+	var many := 0
+	var only := -1.0           # the one moment it may be of, under 0 for any
+
+
+	func _init(due: Dictionary) -> void:
+		of = due
+		var piece: Dictionary = due["piece"]
+		only = float((piece["from"] as Dictionary)["at"]) if piece.has("file") and not bool(due["free"]) else -1.0
+
+
+	## Picture [param image], [param seconds] in, taken for the best where there is more to see in it.
+	func look(image: Image, seconds: float, stand: int) -> void:
+		if only >= 0.0 and absf(seconds - only) > LOOK_S * 0.5:
+			return
+		many += 1
+		var g := Portfolio.graded(image)
+		if g > grade:
+			grade = g
+			best = image
+			at = seconds
+			placed = stand
+
+
+	## Whether that is enough to keep: it was seen to its end, or long enough.
+	func enough(over: bool) -> bool:
+		return best != null and (over or many >= ENOUGH or only >= 0.0)
 
 
 static func skip_reason() -> String:
@@ -102,15 +151,61 @@ static func quiet(touched: int, now: int) -> bool:
 	return now - touched >= int(QUIET_S * 1000.0)
 
 
-# Every picture whose show has moved taken again, one after another.
-func _look() -> void:
-	if not _now and not quiet(_touched, Time.get_ticks_msec()):
+func _process(delta: float) -> void:
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = LOOK_S
+		_watch()
+
+
+# One look at what plays, where it is an episode with a picture to be taken.
+func _watch() -> void:
+	var state: Dictionary = Director.away.state if Director.away != null else {}
+	var episode := String(state.get("episode", ""))
+	var at := float(state.get("position", 0.0))
+	var over := float(state.get("length", 0.0)) > 0.0 and at > float(state["length"]) - LOOK_S * 1.5
+	if _seen != null and (String(_seen.of["episode"]) != episode or over):
+		var seen := _seen
+		_seen = null
+		if seen.enough(over):
+			_wanted.erase(seen.of)
+			print("ghost stills: %s, as it was watched: %s" % [(seen.of["piece"] as Dictionary)["title"],
+				String(await Workers.away(kept_of.bind(seen), "a picture put in its paper", ""))])
 		return
+	if over or not bool(state.get("playing", false)) or _wanted.is_empty():
+		return
+	if _seen == null:
+		for d: Dictionary in _wanted:
+			if String(d["episode"]) == episode:
+				_seen = Looks.new(d)
+	var image: Image = Director.away.picture if _seen != null else null
+	if image == null or image.get_height() < SEEN_TALL:
+		return
+	# (graded on a worker, one look at a time: they are seconds apart)
+	Workers.away(_seen.look.bind(image.duplicate() as Image, at, int(state.get("placed", 0))), "a picture graded")
+
+
+## The best of [param seen] put in its paper, as one the taker left is ([method keep]). A worker's.
+static func kept_of(seen: Looks) -> String:
+	var folder := String(seen.of["folder"])
+	DirAccess.make_dir_recursive_absolute(folder)
+	var why := Files.save_image(seen.best, folder.path_join(STILL))
+	if not why.is_empty():
+		return why
+	Files.write_json(folder.path_join(SAID), {"at": seen.at, "placed": seen.placed, "files": Array(Showcase.loaded_files())})
+	return keep(seen.of)
+
+
+# What is due looked over; then, while nobody is at the app, every picture whose show has moved taken again, one after another.
+func _look() -> void:
 	var papers := Boot.checkout().path_join(Portfolio.PAPERS.trim_prefix("res://"))
 	var work := Boot.checkout().path_join(WORK)
 	var due: Array = await Workers.away(func() -> Array:
 		follow(papers)
 		return due_in(papers, work, _now), "the papers' pictures looked over", [])
+	_wanted = due.filter(func(d: Dictionary) -> bool: return bool(d["own"]))
+	if not _now and not quiet(_touched, Time.get_ticks_msec()):
+		return
 	for d: Dictionary in due:
 		if not is_inside_tree() or Subprocess.closing():
 			return
@@ -141,27 +236,34 @@ func _has_room() -> bool:
 	return false
 
 
-## The episodes of show [param show] that a paper following it shows, first out to last: `[{seed, title, hook, when, aside}]`. One
-## is of the series once it has gone up, dated by when it first did; before that, from when it can be heard, as long as it was
-## planned since the last that went up - one left behind while a later one went up is `aside`, and is back as it goes up or is
-## planned again.
+## The episodes of show [param show] that a paper following it shows, the longest at rest first: `[{seed, title, hook, when}]`. One
+## is of the series once it is made and can be heard, or has gone up; one only begun is not. It is dated by when it was last worked
+## on: the newest of what its folder holds that shows and of when it first went up.
 static func episodes_of(show: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var last := ""
 	for e: Dictionary in Episode.history(show):
 		var plan: Dictionary = e["plan"]
 		var folder := Episode.folder(show, int(e["seed"]))
 		var up := went_up(folder)
-		if up > last:
-			last = up
 		if plan.is_empty() or up.is_empty() and not FileAccess.file_exists(folder.path_join(Episode.TAKE)):
 			continue
 		out.append({"seed": int(e["seed"]), "title": String(plan.get("episode_title", "")), "hook": String(plan.get("hook", "")),
-			"when": up if not up.is_empty() else Time.get_datetime_string_from_unix_time(int(e["at"])), "up": not up.is_empty()})
-	for e in out:
-		e["aside"] = not bool(e["up"]) and String(e["when"]) < last
+			"when": maxs(up, worked_on(folder))})
 	out = out.filter(func(e: Dictionary) -> bool: return not String(e["title"]).is_empty())
 	return Portfolio.in_order(out)
+
+
+static func maxs(a: String, b: String) -> String:
+	return a if a > b else b
+
+
+## When what the episode in [param folder] is made of last changed (UTC): what is kept of its uploads is asked for again and again,
+## and says nothing of that.
+static func worked_on(folder: String) -> String:
+	var last := 0
+	for f in _own_files(folder):
+		last = maxi(last, FileAccess.get_modified_time(f))
+	return Time.get_datetime_string_from_unix_time(last) if last > 0 else ""
 
 
 ## When the episode in [param folder] first went up anywhere, as its records say it (UTC): "" for never.
@@ -177,12 +279,12 @@ static func went_up(folder: String) -> String:
 	return out
 
 
-## The pieces of the papers in [param papers] made to say what the series they follow say of them now: what each is called, when
-## it came out, and whether it is set aside. A paper with nothing to change is not written. A worker's.
+## The pieces of the papers in [param papers] made to say what the series they follow say of them now: what each is called, and when
+## it was last worked on. A paper is written only where that changes a name or the order they stand in. A worker's.
 static func follow(papers: String) -> void:
 	for paper in _papers_in(papers):
 		var pieces := Portfolio.pieces_of(paper)
-		var before := var_to_str(pieces)
+		var before := _named(pieces)
 		for f in Portfolio.follows(paper):
 			for e in episodes_of(String(f["show"])):
 				var p := _piece_of(pieces, String(f["show"]), int(e["seed"]))
@@ -190,14 +292,19 @@ static func follow(papers: String) -> void:
 					continue
 				p["title"] = e["title"]
 				p["when"] = e["when"]
-				if bool(e["aside"]):
-					p["aside"] = true
-				else:
-					p.erase("aside")
-		if var_to_str(pieces) != before:
+				# (a line that is its episode's hook is that hook still)
+				if _under_hook(p):
+					var from: Dictionary = p["from"]
+					p["line"] = _hook(String(e["hook"])) + String(p["line"]).trim_prefix(_hook(String(from["hook"])))
+					from["hook"] = e["hook"]
+		if _named(Portfolio.in_order(pieces)) != before:
 			var why := Portfolio.keep(paper, Portfolio.in_order(pieces))
 			if not why.is_empty():
 				print("ghost stills: %s: %s" % [paper.get_file(), why])
+
+
+static func _named(pieces: Array[Dictionary]) -> Array:
+	return pieces.map(func(p: Dictionary) -> String: return "%s\n%s" % [p["title"], p["line"]])
 
 
 static func _papers_in(papers: String) -> PackedStringArray:
@@ -219,7 +326,8 @@ static func _piece_of(pieces: Array[Dictionary], show: String, seed: int) -> Dic
 
 ## The pictures of the papers in [param papers] there are to take: first those of episodes of a series it follows that have none,
 ## then those whose shows are not what they were made from, as [param work] remembers it: `[{paper, piece, note, episode,
-## folder}]`, a piece with no `file` one not pictured yet. [param all] for every one that can be taken. A worker's: it reads what
+## folder, own}]`, a piece with no `file` one not pictured yet, `own` where its episode is what changed,
+## `free` where it may be of another moment. [param all] for every one that can be taken. A worker's: it reads what
 ## each was made of.
 static func due_in(papers: String, work: String, all := false) -> Array:
 	var fresh: Array = []
@@ -232,9 +340,9 @@ static func due_in(papers: String, work: String, all := false) -> Array:
 		var had := pieces.size()
 		for f in Portfolio.follows(paper):
 			for e in episodes_of(String(f["show"])):
-				if not bool(e["aside"]) and _piece_of(pieces, String(f["show"]), int(e["seed"])).is_empty():
+				if _piece_of(pieces, String(f["show"]), int(e["seed"])).is_empty():
 					pieces.append({"title": e["title"], "line": e["hook"], "when": e["when"],
-						"from": {"note": f["note"], "show": f["show"], "seed": e["seed"], "at": -1.0}})
+						"from": {"note": f["note"], "show": f["show"], "seed": e["seed"], "at": -1.0, "hook": e["hook"]}})
 		for i in pieces.size():
 			var p := pieces[i]
 			var from: Dictionary = p.get("from", {})
@@ -245,26 +353,41 @@ static func due_in(papers: String, work: String, all := false) -> Array:
 			if not DirAccess.dir_exists_absolute(episode):
 				continue
 			var folder := work.path_join(paper.get_file().get_basename()).path_join(Portfolio.slug(String(p["title"])))
-			if all or _moved(folder, note, episode):
-				(out if i < had
-					else fresh).append({"paper": paper, "piece": p, "note": note, "episode": episode, "folder": folder})
+			var moved := _moved(folder, note, episode)
+			if all or moved != Moved.NOT:
+				(out if i < had else fresh).append({"paper": paper, "piece": p, "note": note, "episode": episode, "folder": folder,
+					"own": i >= had or moved == Moved.EPISODE, "free": _under_hook(p)})
 	return fresh + out
 
 
-static func _moved(folder: String, note: String, episode: String) -> bool:
+# Whether what is said of piece [param p] is its episode's hook, as it was put there, and no more.
+static func _under_hook(p: Dictionary) -> bool:
+	var hook := String((p.get("from", {}) as Dictionary).get("hook", ""))
+	return not hook.is_empty() and String(p["line"]).begins_with(_hook(hook))
+
+
+static func _hook(said: String) -> String:
+	return said.trim_suffix(".") + "."
+
+
+## What of a picture's show is not what it was made from: nothing, the app or the note alone, or the episode.
+enum Moved { NOT, APP, EPISODE }
+
+
+static func _moved(folder: String, note: String, episode: String) -> Moved:
 	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("made_of.json"))) \
 		if FileAccess.file_exists(folder.path_join("made_of.json")) else null
 	if not read is Dictionary:
-		return true
+		return Moved.EPISODE
 	var kept: Dictionary = read
 	var own := _own_files(episode)
 	if Showcase.digest(own) != String(kept.get("episode", "")):
 		for f in own:
 			if Time.get_unix_time_from_system() - float(FileAccess.get_modified_time(f)) < EVERY_S:
-				return false
-		return true
-	return Time.get_unix_time_from_system() - float(kept["when"]) > APP_S \
-		and Showcase.digest(made_of(PackedStringArray(kept["files"]), note, episode)) != String(kept["digest"])
+				return Moved.NOT
+		return Moved.EPISODE
+	return Moved.APP if Time.get_unix_time_from_system() - float(kept["when"]) > APP_S \
+		and Showcase.digest(made_of(PackedStringArray(kept["files"]), note, episode)) != String(kept["digest"]) else Moved.NOT
 
 
 ## Every file a picture of the episode in [param episode] of [param note] is made from, [param loaded] those of the app.
@@ -366,12 +489,12 @@ static func keep(d: Dictionary) -> String:
 	var facts := Portfolio.facts_of(String(d["episode"]), int(said.get("placed", 0)))
 	if not piece.has("file"):
 		var from: Dictionary = (piece["from"] as Dictionary).merged({"at": snappedf(float(said["at"]), 0.01)}, true)
-		var line := "%s. %s, seed %d" % [String(piece["line"]).trim_suffix("."), Clock.text(float(from["at"])), int(from["seed"])]
+		var line := "%s %s, seed %d" % [_hook(String(piece["line"])), Clock.text(float(from["at"])), int(from["seed"])]
 		var not_kept := Portfolio.add(paper, now, String(piece["title"]), line, facts, from, String(piece["when"]))
 		return not_kept if not not_kept.is_empty() else "in the paper, %s" % line
 	var far := Portfolio.apart(was, now)
 	if far < SAME and facts == piece.get("facts", {}):
 		return "the same as it was (%.3f apart)" % far
-	var why := Portfolio.again(paper, String(piece["title"]), now if far >= SAME else null, facts)
+	var why := Portfolio.again(paper, String(piece["title"]), now if far >= SAME else null, facts, float(said["at"]) if far >= SAME else -1.0)
 	return why if not why.is_empty() else "another, kept (%.3f apart)" % far if far >= SAME \
 		else "its numbers kept, the picture the same"

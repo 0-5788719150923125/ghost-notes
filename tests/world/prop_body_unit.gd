@@ -100,6 +100,9 @@ func _held() -> void:
 	_ok(is_equal_approx(head.distance_to(tail), 0.3) and (head - tail).normalized().is_equal_approx(goes)
 		and middle.is_equal_approx(Vector3(5, 2, 1)),
 		"held, it is as long as its length, its head the way it goes, its middle where it is (%s %s)" % [head, tail])
+	_ok(PropBody.beat_of("tail_frill") == 3 and PropBody.beat_of("side_frill") == 3, "a frill ripples, wherever it is")
+	_ok(PropBody.beat_of("tail") == 2 and PropBody.beat_of("fin") == 1 and PropBody.beat_of("frilly") == 0,
+		"CONTROL: a tail sweeps, a fin flaps, and what is only like a frill does neither")
 	var back := PropBody.held(Vector3(5, 2, 1), -goes, 0.0, 0.0, 3.0, box)
 	_ok((back * Vector3(0, 0.015, 0.05)).x < 5.0, "control: turned the other way, its head is behind it")
 

@@ -136,9 +136,11 @@ func say() -> void:
 ## What the take left out for want of an actor's recording ([member ReadingPanel.unsampled]), as a sentence; "" for nothing.
 func _unsampled() -> String:
 	var missed := reading.unsampled
+	var left := "" if reading.unconverted.is_empty() else \
+		" Lines meant for an actor's voice are in their reader's own: %s." % reading.unconverted
 	if missed.is_empty():
-		return ""
-	return " %d line%s %s no recording of %s, so %s left out - write %s from the actor's own lines: %s." % [missed.size(),
+		return left
+	return left + " %d line%s %s no recording of %s, so %s left out - write %s from the actor's own lines: %s." % [missed.size(),
 		"" if missed.size() == 1 else "s", "has" if missed.size() == 1 else "have", "it" if missed.size() == 1 else "them",
 		"it is" if missed.size() == 1 else "they are", "it" if missed.size() == 1 else "them", "; ".join(missed)]
 

@@ -71,10 +71,16 @@ const FALLS := 3.0
 ## The parts that flap as it goes, about the middle of its body (a wing, a fin, a flipper), and those that sweep from side to
 ## side (a tail, an arm), by their names ([method ColorSets.part_for]).
 const FLAPS := {"wing": true, "wings": true, "fin": true, "fins": true, "flipper": true, "flippers": true}
+## The parts that ripple in place of either: a fin made as a loft that begins and ends at its root ([constant WAVY]).
+const FRILLS := {"frill": true, "frills": true}
 const SWEEPS := {"tail": true, "tails": true, "fluke": true, "flukes": true, "arm": true, "arms": true, "tentacle": true,
 	"tentacles": true}
 
 
+## The waves down a frill (prop_common.gdshaderinc, `ripples`): how many of them there are along it, how deep (a share of how
+## far it stands out), how fast they run at rest (a second) and for each beat of the tail; and how far one at its side sculls
+## (radians), and how fast (a second).
+const WAVY := {"many": 1.7, "deep": 0.2, "idles": 0.42, "beats": 0.55, "sculls": 0.34, "sculled": 0.55}
 ## The wave down one that swims: how many of it there are from its nose to its tail, and how deep it is at its nose, down its
 ## length and along that squared (shares of its length): least behind its head, most at its tail.
 const WAVES := 0.95
@@ -151,8 +157,10 @@ static func dangled(p: Vector3, root: Vector3, tip: Vector3, lag: Vector3) -> Ve
 	return root + (p - root).rotated(axis.normalized(), DANGLES_MOST * tanh(far / DANGLES_MOST) * q * (3.0 - q) * 0.5)
 
 
-## How the part named [param part] beats: 1 it flaps, 2 it sweeps, 0 it is still (the shader's `beat_part`).
+## How the part named [param part] beats: 1 it flaps, 2 it sweeps, 3 it ripples, 0 it is still (the shader's `beat_part`).
 static func beat_of(part: String) -> int:
+	if not ColorSets.part_for(part, FRILLS).is_empty():
+		return 3
 	if not ColorSets.part_for(part, FLAPS).is_empty():
 		return 1
 	return 2 if not ColorSets.part_for(part, SWEEPS).is_empty() else 0
@@ -332,6 +340,8 @@ class Follower:
 	var _reach := 0.0                # how far its light goes now (m)
 	var _led := false
 	var _mats: Array[ShaderMaterial] = []   # its meshes', told how it swims
+	var _frills: Array[ShaderMaterial] = []   # ...and those of its frills, how fast each runs beside the others
+	var _sculled := {}               # a frill at its side -> how far out its root is (m)
 	var _swims := false              # whether its whole body does
 	var _root := Vector3.INF         # where its lure's stalk grows from, in its prop (m)
 	var _way: LedWay.Led = null      # the way it leads the camera on now, how far into it (s), and how its lure swings there
@@ -426,7 +436,7 @@ class Follower:
 			_inner.append(m["xform"])
 			_parts.append(ColorSets.part_for(m["name"], _copies.parts))
 		_swims = _places.size() == 1 and not _upright and meshes.any(func(m: Dictionary) -> bool:
-			return PropBody.beat_of(String(m["name"])) == 2)
+			return not ColorSets.part_for(String(m["name"]), PropBody.SWEEPS).is_empty())
 		for c in _drawn.get_children():
 			if c is MultiMeshInstance3D and k < meshes.size():
 				var mat := (c as MultiMeshInstance3D).material_override as ShaderMaterial
@@ -442,7 +452,9 @@ class Follower:
 					_mats.append(mat)
 					mat.set_shader_parameter("beat_inner", Projection(meshes[k]["xform"] as Transform3D))
 					mat.set_shader_parameter("swims_from", Vector2(box.end.z, box.get_center().x))
-				if mat != null and how > 0:
+				if mat != null and how == 3 and _swims:
+					_frilled(mat, (meshes[k]["xform"] as Transform3D) * (meshes[k]["mesh"] as Mesh).get_aabb(), box)
+				elif mat != null and how in [1, 2]:
 					mat.set_shader_parameter("beat_part", how)
 					mat.set_shader_parameter("beats", beats)
 					mat.set_shader_parameter("beat_inner", Projection(meshes[k]["xform"] as Transform3D))
@@ -454,6 +466,19 @@ class Follower:
 			_lure = box.position + box.size * Vector3(0.5, 1.15, 0.95)
 		elif _swims:
 			_stalked(meshes, box, lure)
+
+	# A frill that fills `fills`: one down its middle ripples from side to side, one at its sides up and down, and sculls.
+	func _frilled(mat: ShaderMaterial, fills: AABB, box: AABB) -> void:
+		var mid := box.get_center().x
+		var both := fills.position.x < mid and fills.end.x > mid
+		var aside := not both or fills.size.x > box.size.x * 0.7
+		var root_at := minf(absf(fills.position.x - mid), absf(fills.end.x - mid)) if not both else box.size.x * 0.32
+		var out := maxf(fills.size.x * 0.5 - root_at, fills.size.y * 0.3) if aside else minf(fills.size.y, fills.size.z)
+		mat.set_shader_parameter("ripples_to", Vector3(0.0 if aside else 1.0, 1.0 if aside else 0.0, fills.get_center().y))
+		mat.set_meta("deep", out * float(PropBody.WAVY["deep"]))
+		if aside:
+			_sculled[mat] = root_at
+		_frills.append(mat)
 
 	# Its pupils, each with the eye nearest it.
 	func _eyed(meshes: Array[Dictionary]) -> void:
@@ -531,15 +556,19 @@ class Follower:
 				_copies.xforms[i] = PropBody.held(where, goes, float(on[2]), yaw, by, box)
 		var lure := _swum(box, by, one, float(spine[POINT_MID].w), t) if _swims else _lure
 		_shine(box, by, one, lure)
-		# (one at the lens shrinks away into its own middle rather than be sliced by the near plane)
+		# (one at the lens shrinks away into its own middle rather than be sliced by the near plane; one behind it is whole, for
+		# whatever it is reflected in)
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		if cam != null:
 			var clear := maxf(one * PropBody.LENS_CLEAR, cam.near * 4.0) if not _led else one * PropBody.LED_CLEAR
-			var eye := global_transform.affine_inverse() * cam.global_position
+			var here := global_transform.affine_inverse()
+			var eye := here * cam.global_position
+			var back := (here.basis * cam.global_transform.basis.z).normalized()
 			for i in n:
 				var xf := _copies.xforms[i]
 				var mid := xf * box.get_center()
-				var k_near := smoothstep(clear, clear * 2.0, mid.distance_to(eye))
+				var k_near := maxf(smoothstep(clear, clear * 2.0, mid.distance_to(eye)),
+					smoothstep(0.15, 0.5, (mid - eye).dot(back) / maxf(one, 0.000001)))
 				if k_near < 1.0:
 					_copies.xforms[i] = Transform3D(xf.basis.scaled(Vector3.ONE * k_near), mid - xf.basis * box.get_center()
 						* k_near)
@@ -585,6 +614,13 @@ class Follower:
 		for mat in _mats:
 			mat.set_shader_parameter("swims", told)
 			mat.set_shader_parameter("dangles_by", lag)
+		for i in _frills.size():
+			var run := TAU * (t * float(PropBody.WAVY["idles"]) * (1.0 + 0.13 * i) + g.beaten * float(PropBody.WAVY["beats"]))
+			_frills[i].set_shader_parameter("ripples", Vector4(run + 1.9 * i, float(_frills[i].get_meta("deep"))
+				* (0.75 + 0.35 * maxf(g.works, 0.0)), TAU * float(PropBody.WAVY["many"]), 1.0))
+			if _sculled.has(_frills[i]):
+				_frills[i].set_shader_parameter("sculls", Vector3(_sculled[_frills[i]], float(PropBody.WAVY["sculls"])
+					* (0.6 + 0.5 * maxf(g.works, 0.0)), TAU * (t * float(PropBody.WAVY["sculled"]) + g.beaten * 0.3)))
 		var u := clampf((box.end.z - lure.z) / box.size.z, 0.0, 1.0)
 		lure.x += (PropBody.sways(u, phase) * told.y + PropBody.bent(u, g.bend)) * box.size.z
 		return lure

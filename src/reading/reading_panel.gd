@@ -81,6 +81,8 @@ const SLOT_DEFAULTS := {
 	"ink": "",
 	# the actor whose own recordings say this voice's lines ([SampledTake]), "" for the voice itself
 	"actor": "",
+	# ...and what is done with a line they never recorded ([constant SampledTake.GAPS])
+	"gaps": "",
 }
 
 var _host: VoiceHost
@@ -1611,7 +1613,11 @@ func _request_args(s: Dictionary, ch: Dictionary) -> Dictionary:
 		a["inflect"] = true
 	# read for both ears (hosts/voice/twin.py), asked only above 0 so every take kept in one ear keeps its key, with the
 	# make it is read in, so a take kept under another is made again
-	if float(s.get("double", 0.0)) > 0.0 and _cast.doubles(_cast.voice_id_of(s)):
+	# (said as an actor, a take is one voice at one microphone: never doubled)
+	var who := VoiceConvert.asked_as(String(s.get("actor", ""))) if String(s.get("gaps", "")) == SampledTake.ACTOR else {}
+	if not who.is_empty():
+		a["as"] = who
+	elif float(s.get("double", 0.0)) > 0.0 and _cast.doubles(_cast.voice_id_of(s)):
 		a["double"] = snappedf(float(s["double"]), 0.01)
 		a["double_make"] = _cast.double_make(_cast.voice_id_of(s))
 	if _cast.voice_id_of(s) == FormantVoice.ID:
@@ -1982,6 +1988,11 @@ func take_sig(body := "") -> String:
 	var spoken := not ReadingPlan.unspoken(b)
 	for name: Variant in voices:
 		(voices[name] as Dictionary).erase("kept")
+		# (at its default it says nothing new of a take, so one kept is still the one; said as the actor, who they are heard as)
+		if String((voices[name] as Dictionary).get("gaps", "")).is_empty():
+			(voices[name] as Dictionary).erase("gaps")
+		elif String((voices[name] as Dictionary)["gaps"]) == SampledTake.ACTOR:
+			(voices[name] as Dictionary)["as"] = VoiceConvert.asked_as(String((voices[name] as Dictionary).get("actor", "")))
 		if not spoken:
 			continue
 		var id := _cast.voice_id_of(voices[name])
@@ -2130,6 +2141,8 @@ func render_take(stop: Dictionary = {}) -> String:
 
 ## The lines of the last take an actor's recordings had nothing to say with, left out of it: "Speaker (Actor): \"line\"".
 var unsampled := PackedStringArray()
+## ...and why any meant for an actor's voice were left in their reader's ([VoiceConvert]), "" for none.
+var unconverted := ""
 
 
 ## A coroutine, because the host answers asynchronously and the exporter awaits this. It does not reuse the
@@ -2161,6 +2174,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 	var parts: Array = []
 	var cfgs := {}
 	unsampled = PackedStringArray()
+	unconverted = ""
 	var turn := _cast.turn_scale()
 	var t0 := Time.get_ticks_msec()
 	for i in chunks.size():
@@ -2175,16 +2189,19 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		if not String(s.get("actor", "")).is_empty() and not (chunks[i] as Dictionary).has("still"):
 			var box := {}
 			var ch: Dictionary = chunks[i]
-			var to := ProjectSettings.globalize_path(TAKE_DIR + "/export_%d_%d.wav" % [stamp, i])
-			var task := WorkerThreadPool.add_task(func() -> void: box.merge(SampledTake.reply(String(s["actor"]), ch, _sr, to)),
+			var to := ProjectSettings.globalize_path(take_dir + "/export_%d_%d.wav" % [stamp, i])
+			var task := WorkerThreadPool.add_task(func() -> void: box.merge(SampledTake.reply(s, ch, _sr, to)),
 				false, "a sampled line")
 			while not WorkerThreadPool.is_task_completed(task):
 				await frames.process_frame
 			WorkerThreadPool.wait_for_task_completion(task)
-			if String(box.get("wav", "")).is_empty():
-				unsampled.append("%s (%s): \"%s\"" % [who, String(s["actor"]), SampledTake.text_of(ch)])
-			parts.append({"wav": String(box.get("wav", "")), "out": box, "temp": true, "s": s})
-			continue
+			# (a line they never recorded goes on to the voice's reader, where its Other lines are said)
+			var said := not String(box.get("wav", "")).is_empty()
+			if said or String(s.get("gaps", "")).is_empty():
+				if not said:
+					unsampled.append("%s (%s): \"%s\"" % [who, String(s["actor"]), SampledTake.text_of(ch)])
+				parts.append({"wav": String(box.get("wav", "")), "out": box, "temp": true, "s": s})
+				continue
 		var hit := TakeCache.find(key)
 		while hit.is_empty() and yields and _voice_heard() and not bool(stop.get("stop", false)):
 			await frames.process_frame
@@ -2195,7 +2212,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 			return _take_stopped(parts, stop)
 		else:
 			_set_status("Saying the take: sentence %d of %d, each said before kept…" % [i + 1, chunks.size()])
-			var id := _host.request("", _cast.voice_id_of(s), TAKE_DIR + "/export_%d_%d.wav" % [stamp, i], args, null)
+			var id := _host.request("", _cast.voice_id_of(s), take_dir + "/export_%d_%d.wav" % [stamp, i], args, null)
 			var res: Array = []
 			while true:
 				res = await _host.synthesized
@@ -2203,6 +2220,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 					break
 			var out: Dictionary = res[1]
 			var wav := String(out.get("wav", ""))
+			unconverted = String(out.get("unconverted", unconverted))
 			if not wav.is_empty() and Settings.keeps_made():
 				TakeCache.put(key, wav, out)
 			parts.append({"wav": wav, "out": out, "temp": true, "s": s})
