@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 2752 references inside a folder, 3959 down the stack, 0 up it.
+Between scripts today: 2757 references inside a folder, 3970 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 209,209 lines, `data/` 41,828 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 209,411 lines, `data/` 41,829 lines of JSON.
 
 ## The stack, top first
 
@@ -38,7 +38,7 @@ Where the code is: `layers/` 12,966 lines, `world/` 209,209 lines, `data/` 41,82
 | `motion/` | Motion & simulation | 41 | `render`, `audio`, `platform`, `core` |
 | `render/` | Drawing | 50 | `platform`, `core` |
 | `audio/` | Audio & analysis | 29 | `platform`, `core` |
-| `platform/` | The machine | 37 | `core` |
+| `platform/` | The machine | 38 | `core` |
 | `core/` | The core | 39 | nothing |
 
 ## The folders, bottom first
@@ -53,7 +53,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 
 The machine under Ghost Notes: the one owner of its settings file, the earliest hook of a launch, the icon drawn for the machine (and for a build's package), every child program in one place, what ghost installs for itself and keeps current, the app's own update, and what this platform can do.
 
-[`accessibility`](../src/platform/accessibility.gd), [`app_icon`](../src/platform/app_icon.gd), [`app_icon_tool`](../src/platform/app_icon_tool.gd), [`app_update`](../src/platform/app_update.gd), [`background`](../src/platform/background.gd), [`boot`](../src/platform/boot.gd), [`browsing`](../src/platform/browsing.gd), [`bundled_hosts`](../src/platform/bundled_hosts.gd), [`capabilities`](../src/platform/capabilities.gd), [`card_share`](../src/platform/card_share.gd), [`code_stamp`](../src/platform/code_stamp.gd), [`deps`](../src/platform/deps.gd), [`file_watch`](../src/platform/file_watch.gd), [`folder_read`](../src/platform/folder_read.gd), [`frame_pace`](../src/platform/frame_pace.gd), [`git`](../src/platform/git.gd), [`github`](../src/platform/github.gd), [`kept_stages`](../src/platform/kept_stages.gd), [`library`](../src/platform/library.gd), [`linked_process`](../src/platform/linked_process.gd), [`out_of_sight`](../src/platform/out_of_sight.gd), [`process_link`](../src/platform/process_link.gd), [`provision`](../src/platform/provision.gd), [`provisioner`](../src/platform/provisioner.gd), [`scripts_ahead`](../src/platform/scripts_ahead.gd), [`settings`](../src/platform/settings.gd), [`steady_pace`](../src/platform/steady_pace.gd), [`subprocess`](../src/platform/subprocess.gd), [`system_keyboard`](../src/platform/system_keyboard.gd), [`ui_scale`](../src/platform/ui_scale.gd), [`url_cache`](../src/platform/url_cache.gd), [`warm_up`](../src/platform/warm_up.gd), [`web_ask`](../src/platform/web_ask.gd), [`web_window`](../src/platform/web_window.gd), [`window_frame`](../src/platform/window_frame.gd), [`work_watch`](../src/platform/work_watch.gd), [`workers`](../src/platform/workers.gd)
+[`accessibility`](../src/platform/accessibility.gd), [`app_icon`](../src/platform/app_icon.gd), [`app_icon_tool`](../src/platform/app_icon_tool.gd), [`app_update`](../src/platform/app_update.gd), [`background`](../src/platform/background.gd), [`boot`](../src/platform/boot.gd), [`browsing`](../src/platform/browsing.gd), [`bundled_hosts`](../src/platform/bundled_hosts.gd), [`capabilities`](../src/platform/capabilities.gd), [`card_share`](../src/platform/card_share.gd), [`code_reach`](../src/platform/code_reach.gd), [`code_stamp`](../src/platform/code_stamp.gd), [`deps`](../src/platform/deps.gd), [`file_watch`](../src/platform/file_watch.gd), [`folder_read`](../src/platform/folder_read.gd), [`frame_pace`](../src/platform/frame_pace.gd), [`git`](../src/platform/git.gd), [`github`](../src/platform/github.gd), [`kept_stages`](../src/platform/kept_stages.gd), [`library`](../src/platform/library.gd), [`linked_process`](../src/platform/linked_process.gd), [`out_of_sight`](../src/platform/out_of_sight.gd), [`process_link`](../src/platform/process_link.gd), [`provision`](../src/platform/provision.gd), [`provisioner`](../src/platform/provisioner.gd), [`scripts_ahead`](../src/platform/scripts_ahead.gd), [`settings`](../src/platform/settings.gd), [`steady_pace`](../src/platform/steady_pace.gd), [`subprocess`](../src/platform/subprocess.gd), [`system_keyboard`](../src/platform/system_keyboard.gd), [`ui_scale`](../src/platform/ui_scale.gd), [`url_cache`](../src/platform/url_cache.gd), [`warm_up`](../src/platform/warm_up.gd), [`web_ask`](../src/platform/web_ask.gd), [`web_window`](../src/platform/web_window.gd), [`window_frame`](../src/platform/window_frame.gd), [`work_watch`](../src/platform/work_watch.gd), [`workers`](../src/platform/workers.gd)
 
 ### `audio/` - Audio & analysis
 
@@ -113,7 +113,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 
 Text to narrated audio in two paths: ghost's own formant synthesizer (no models, no weights, fully inspectable, and the only path that can sing), made in-process, and local neural voices run by a subprocess host - both answered alike to the reading. Shared between them: the text front end and its normalization, the room and the buffer effects.
 
-[`always_words`](../src/voice/always_words.gd), [`delivery`](../src/voice/delivery.gd), [`delivery_bank`](../src/voice/delivery_bank.gd), [`delivery_curves`](../src/voice/delivery_curves.gd), [`delivery_library`](../src/voice/delivery_library.gd), [`delivery_shelf`](../src/voice/delivery_shelf.gd), [`doubled`](../src/voice/doubled.gd), [`formant_singing`](../src/voice/formant_singing.gd), [`formant_voice`](../src/voice/formant_voice.gd), [`library_voices`](../src/voice/library_voices.gd), [`morse_voice`](../src/voice/morse_voice.gd), [`phonemes`](../src/voice/phonemes.gd), [`phrasing`](../src/voice/phrasing.gd), [`placed_sound`](../src/voice/placed_sound.gd), [`room_fx`](../src/voice/room_fx.gd), [`room_mark`](../src/voice/room_mark.gd), [`sample_bank`](../src/voice/sample_bank.gd), [`sampled_actors`](../src/voice/sampled_actors.gd), [`speech`](../src/voice/speech.gd), [`splice`](../src/voice/splice.gd), [`stretched`](../src/voice/stretched.gd), [`text_norm`](../src/voice/text_norm.gd), [`tuned`](../src/voice/tuned.gd), [`visemes`](../src/voice/visemes.gd), [`voice`](../src/voice/voice.gd), [`voice_blend`](../src/voice/voice_blend.gd), [`voice_convert`](../src/voice/voice_convert.gd), [`voice_field`](../src/voice/voice_field.gd), [`voice_fx`](../src/voice/voice_fx.gd), [`voice_host`](../src/voice/voice_host.gd), [`voice_library`](../src/voice/voice_library.gd), [`voice_party`](../src/voice/voice_party.gd), [`voice_readers`](../src/voice/voice_readers.gd), [`voice_sampler`](../src/voice/voice_sampler.gd), [`voice_stream`](../src/voice/voice_stream.gd)
+[`always_words`](../src/voice/always_words.gd), [`auto_tune`](../src/voice/auto_tune.gd), [`delivery`](../src/voice/delivery.gd), [`delivery_bank`](../src/voice/delivery_bank.gd), [`delivery_curves`](../src/voice/delivery_curves.gd), [`delivery_library`](../src/voice/delivery_library.gd), [`delivery_shelf`](../src/voice/delivery_shelf.gd), [`doubled`](../src/voice/doubled.gd), [`formant_singing`](../src/voice/formant_singing.gd), [`formant_voice`](../src/voice/formant_voice.gd), [`library_voices`](../src/voice/library_voices.gd), [`morse_voice`](../src/voice/morse_voice.gd), [`phonemes`](../src/voice/phonemes.gd), [`phrasing`](../src/voice/phrasing.gd), [`placed_sound`](../src/voice/placed_sound.gd), [`room_fx`](../src/voice/room_fx.gd), [`room_mark`](../src/voice/room_mark.gd), [`sample_bank`](../src/voice/sample_bank.gd), [`sampled_actors`](../src/voice/sampled_actors.gd), [`speech`](../src/voice/speech.gd), [`splice`](../src/voice/splice.gd), [`stretched`](../src/voice/stretched.gd), [`text_norm`](../src/voice/text_norm.gd), [`visemes`](../src/voice/visemes.gd), [`voice`](../src/voice/voice.gd), [`voice_blend`](../src/voice/voice_blend.gd), [`voice_convert`](../src/voice/voice_convert.gd), [`voice_field`](../src/voice/voice_field.gd), [`voice_fx`](../src/voice/voice_fx.gd), [`voice_host`](../src/voice/voice_host.gd), [`voice_library`](../src/voice/voice_library.gd), [`voice_party`](../src/voice/voice_party.gd), [`voice_readers`](../src/voice/voice_readers.gd), [`voice_sampler`](../src/voice/voice_sampler.gd), [`voice_stream`](../src/voice/voice_stream.gd)
 
 ### `format/` - Formats
 
@@ -203,5 +203,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 206 | 72,435 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 257 | 89,749 |
+| the phone shell | `app/main`, `app/phone_shell` | 206 | 72,496 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 257 | 89,827 |

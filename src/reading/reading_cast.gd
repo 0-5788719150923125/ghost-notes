@@ -135,6 +135,12 @@ const ACTOR_ROWS := {
 	"gaps": {"type": "choice", "label": "Other lines", "default": "", "heard": "tone", "options": [SampledTake.LEFT,
 		SampledTake.READER, SampledTake.ACTOR], "labels": SampledTake.GAPS,
 		"blurb": "A line the Actor never recorded: the nearest they did, or silence; said by this voice's own reader; or said by that reader and given the Actor's voice, from a few clean seconds of their recordings. Said either way, only a line in their very words plays a recording. Saved on the voice as `gaps:`."},
+	"recorded_right": {"type": "number", "label": "Recorded, right ear", "min": 0.0, "max": 100.0, "step": 1.0, "suffix": "%",
+		"default": SampledTake.RIGHT["recorded_right"], "heard": "tone",
+		"blurb": "How much of the Actor's own recordings the right ear hears, the left having the rest: 0 is the left ear alone, 50 the middle, 100 the right alone. The room round them stays in the middle. Saved on the voice as `recorded_right:`."},
+	"gaps_right": {"type": "number", "label": "Others, right ear", "min": 0.0, "max": 100.0, "step": 1.0, "suffix": "%",
+		"default": SampledTake.RIGHT["gaps_right"], "heard": "tone",
+		"blurb": "The same of the Other lines, those made for the Actor: 30 and 70 lean the two apart, a side each. Saved on the voice as `gaps_right:`."},
 }
 var voice_pick: OptionButton
 var _test: Button
@@ -428,8 +434,8 @@ func _slot_write(k: String, v: Variant) -> void:
 		_slots[slot][k] = "" if String(v) == "black" else String(v)
 	else:
 		_slots[slot][k] = v
-	if k == "actor":
-		_show_slot_row("gaps", not String(v).is_empty())
+	if k in VoiceLibrary.SPEAKERS:
+		_show_actor_rows(slot_cfg(slot))
 	if bool(row.get("voice", k == "ink")):
 		voice_edited()
 	match String(row.get("heard", "")):
@@ -514,7 +520,7 @@ func _build_actor_row(box: VBoxContainer) -> void:
 		names.append(String(n))
 		labels[String(n)] = String(n)
 	_slot_form(box, {"actor": (ACTOR_ROWS["actor"] as Dictionary).merged({"options": names, "labels": labels}),
-		"gaps": ACTOR_ROWS["gaps"]})
+		"gaps": ACTOR_ROWS["gaps"], "recorded_right": ACTOR_ROWS["recorded_right"], "gaps_right": ACTOR_ROWS["gaps_right"]})
 	_sampling = ActorSampling.new()
 	_sampling.whose = func() -> String:
 		var has := String(slot_cfg(slot)["actor"])
@@ -1201,7 +1207,7 @@ func _apply_slot(i: int) -> void:
 	_select_pick()
 	for f: Variant in _slot_forms:
 		(f as SchemaForm).refresh()
-	_show_slot_row("gaps", not String(s.get("actor", "")).is_empty())
+	_show_actor_rows(s)
 		# After the voice, because it sets how many readers there are (a speaker id only means something against its model).
 	_show_voice_license()
 	_speaker = clampi(int(s["speaker"]), 0, _speaker_top)
@@ -1283,6 +1289,14 @@ func tell_lines(chunks: Array) -> void:
 		_lines_told[_who(who)] = got
 	if not texts.is_empty():
 		_refresh_tab_labels()
+
+
+## An Actor's rows, where they have anything to say: its Other lines, and which ear each kind is in while others are said.
+func _show_actor_rows(s: Dictionary) -> void:
+	var acted := not String(s.get("actor", "")).is_empty()
+	_show_slot_row("gaps", acted)
+	for k: String in SampledTake.RIGHT:
+		_show_slot_row(k, acted and not String(s.get("gaps", "")).is_empty())
 
 
 ## What [method tell_lines] found of voice [param who], settings [param s]: `[its line, the lines it is not a recording of]`.

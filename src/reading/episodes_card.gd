@@ -353,7 +353,7 @@ class Bed extends ReadingBed:
 
 	## What episode [param ep] keeps of its chorus ([method ChorusBank.said]), read again as it changes.
 	func chorus_of(ep: Episode) -> Dictionary:
-		var now := [ep.dir, EpisodeRows.stamp(ep.dir.path_join(ChorusBank.FILE))]
+		var now := [ep.dir, EpisodeRows.stamp(ep.dir.path_join(ChorusBank.FILE)), EpisodeOwn.crowdless(ep.dir)]
 		if now != _chorus_for:
 			_chorus_for = now
 			_chorus = ChorusBank.said(ep.dir)
@@ -785,6 +785,8 @@ func _used(ep: Episode) -> Array[Used]:
 
 # The crowd episode [param ep] is heard in, "" for none ([method Crowd.heard]).
 func _crowd_heard(ep: Episode) -> String:
+	if ep != null and EpisodeOwn.crowdless(ep.dir):
+		return ""
 	var kept: Variant = ep.read_json(ChorusBank.STEP) if ep != null else null
 	return Crowd.heard(kept if kept is Dictionary else {}, reading.crowd_mix())
 

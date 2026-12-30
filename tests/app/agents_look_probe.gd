@@ -1,8 +1,8 @@
 extends "res://tests/probe_case.gd"
 
 ## agents_look_probe - the Agents panel photographed over a stand-in show, its jobs made up: the Assistant's notes open with one
-## of them at work, its messages listed, and then two more entries open; and what the note makes, by role, with things to look at; and the Assistant with no note.
-## For looking.
+## of them at work, its messages listed, and then two more entries open; and what the note makes, by role, with things to look at;
+## and the Assistant with no note. For looking.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/app/agents_look_probe.gd 60 --out=dist/agents_look
 

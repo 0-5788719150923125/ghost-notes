@@ -43,7 +43,7 @@ var _fails: Array = []
 var _main: App.Main
 const ROOT := "user://notes_list_check"
 const MADE := "user://notes_list_check_made"   # the test's own roots for what is made for a note
-const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws"]
+const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws", "muse"]
 const PROBE_WAIT_MS := 120000     # a backstop for the Setup panel's first probe
 const FixtureAudio := preload("res://tests/fixture_audio.gd")
 const App := preload("res://tests/app_reach.gd")
@@ -440,11 +440,12 @@ func _check_round_trip() -> void:
 				_ok(not bool(reading.show_plan()["picture"]), "...so its reading puts no stage up")
 				# The real way in: a panel built in the tree, which the panel tests' are not
 				var pipe: PipelineCard = reading._pipeline
-				_ok(pipe.card == null and pipe.bar().is_ancestor_of(pipe._button) and OpenPipeline.card == pipe
+				_ok(pipe.card == null and ch._over == pipe._button and pipe._button.is_inside_tree() and OpenPipeline.card == pipe
 					and not (pipe as Control).visible,
-					"opened for real, the Pipeline is no card: unseen, the note's one, its button on its bar to be shown elsewhere")
+					"opened for real, the Pipeline is no card: unseen, the note's one, its button over the row")
 			ch._home_button.pressed.emit()
 			await _frames(12)
+			_ok(ch._over == null and is_equal_approx(ch.above_row(), ch.bottom_inset), "...and it goes with the note")
 			await _quiet(int(home["procs"]))
 			_check_home("after the reading", home)
 

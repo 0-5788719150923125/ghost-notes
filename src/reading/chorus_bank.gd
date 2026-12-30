@@ -92,6 +92,9 @@ func corpora() -> Array:
 		var crowd := String(c.setting("crowd"))
 		out.append({"key": c.key, "voice": voice, "crowd": crowd if crowds.has(crowd) else "", "every": float(c.setting("every")),
 			"level": float(c.setting("level")), "crowd_level": float(c.setting("crowd_level")), "lines": lines})
+	# (one whose crowd a hand took off has none, whatever is kept or picked)
+	if ep != null and EpisodeOwn.crowdless(ep.dir):
+		return out
 	var own := with_joined(own_crowd(ep.read_json(STEP) if ep != null and ep.steps().has(STEP) else null), joined)
 	# the Distributions card's pick of crowd, where it makes one: the crowd the joined lines are said by where the episode wrote
 	# none
@@ -239,11 +242,18 @@ func _sig() -> String:
 	return _sig_was
 
 
-## What episode folder [param dir] keeps of its chorus, {} for none.
+## What episode folder [param dir] keeps of its chorus, {} for none; its own crowd left out where a hand took it off ([method
+## EpisodeOwn.crowdless]), so it is heard no more from that moment.
 static func said(dir: String) -> Dictionary:
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(FILE))) \
 		if not dir.is_empty() and FileAccess.file_exists(dir.path_join(FILE)) else null
-	return got if got is Dictionary else {}
+	var out: Dictionary = got if got is Dictionary else {}
+	if not out.is_empty() and EpisodeOwn.crowdless(dir):
+		out["copies"] = (out.get("copies", []) as Array).filter(func(c: Dictionary) -> bool: return String(c.get("key", "")) != OWN)
+		out["sig"] = String(out.get("sig", "")) + " crowdless"
+		if (out["copies"] as Array).is_empty():
+			return {}
+	return out
 
 
 func _open() -> Episode:

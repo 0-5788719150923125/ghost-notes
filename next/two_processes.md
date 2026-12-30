@@ -68,8 +68,8 @@ runs in the front as it does now. An export is a process of its own already.
   tried on neither.
 - Two voice hosts: the window's for auditions and the takes kept, the stage's for what is said live. Each holds its model in memory.
 - Two cities in the graphics card's memory for the length of a swap.
-- A city kept on disk has the stages a saved script makes made again (`CityStages.CALLS_NONE` says which stages have a stamp of
-  their own; `tests/world/city_kept_probe.gd` holds that a kept one is the same).
+- A city kept on disk has the stages a changed function makes made again (`CityStages.BEGINS`, `CodeReach`; the log's "a city
+  stood" says which function it was; `tests/world/city_kept_probe.gd` holds that a kept one is the same).
 
 ## Work kept by what it was made from
 

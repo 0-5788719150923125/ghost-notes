@@ -5,7 +5,8 @@ class_name PipelineCard
 ##
 ## ON THE APP'S PANEL IT IS NO CARD ([method put_on]): it stands unseen, and the Agents panel ([AgentsAtWork]) shows its rows,
 ## each in the entry of the role whose agent makes it ([member PipelineRow.role], [method list_of]) and what no agent makes in
-## the Builder's, with its bar - the tally and the button - at that panel's foot ([method bar]). What no agent makes is made with
+## the Builder's, with its bar - the tally - at that panel's foot ([method bar]), and its button over the row of the window's own
+## buttons, in sight wherever the person is ([method Shell.over_row]). What no agent makes is made with
 ## no press once it settles ([method _build_by_itself]). Put on nothing (a test), its bar and its one list stand in it.
 ##
 ## One way in: a card hands a [PipelineSection] ([method add]). The list is made of what those say
@@ -18,9 +19,9 @@ class_name PipelineCard
 ## finished work away, when it says so on hover and asks once, a yes or a no, naming it
 ## ([member PipelineRow.asks]). Never a list.
 ##
-## ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS ([StateButton], [PipelineState]: Idle, Active, Stale, Unfinished, Failed) and, under
-## the pointer, what a press does from there (Regenerate, Stop, Generate, Try again). What the app makes by itself is listed too
-## ([WarmUpRows]), so Active never goes unexplained.
+## ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS AND MOVES ON WHEN PRESSED ([StateButton], [PipelineState]): Generate, Generating,
+## Stopping, Resume, Try again, Regenerate, with nothing said on hover. What the app makes by itself is listed too ([WarmUpRows])
+## and is no state of the button's.
 ##
 ## THE TALLY ON ITS BAR COUNTS EACH ROW ONCE, in the color it is listed in ([constant PipelineRow.TALLY]): made, to look at,
 ## failed, being made, not made yet; one there is none of is left out, and each says under the pointer which rows it is.
@@ -40,7 +41,7 @@ class_name PipelineCard
 ## walks on where it was ([method carry_on]).
 
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
-const BLURB := "Everything agents and tools make for this note, in one list. The button says what is going on, and what a press does when you point at it. A row's ⟳ makes that one thing again."
+const BLURB := "Everything agents and tools make for this note, in one list. The big button over the corner makes all of it, stops it and goes on. A row's ⟳ makes that one thing again."
 ## Where a row stands in the list by its state, the lower first; one not here is with those that are made.
 const ORDER := {"running": 0, "queued": 0, "warm": 1, "idle": 1, "made": 2, "missing": 4, "stale": 3, "unplaced": 3,
 	"left_over": 3,
@@ -105,6 +106,7 @@ var _sections: Array = []        # [PipelineSection], top to bottom
 var _queue: Array = []           # the sections Generate has still to walk
 var _begun := false              # ...and whether the first of them was started
 var _remaking := []              # the sections whose own is made again at their turn ([method regenerate])
+var _halted := false             # whether Generate was stopped before its end, until it is pressed again or all is made
 var _stopping := {}              # what was at work as Stop was pressed, by name, while it has not ended ([method _ending])
 var _carried := false            # ...and whether the walk came from the panel before ([method carry_on])
 var _again := {}                 # a section -> how many times the walk asked it again ([constant AGAIN_MOST])
@@ -116,7 +118,7 @@ var _looking := false            # whether a look is under way, over several fra
 var _turn := 0                   # ...and which one
 var _owed := INF                 # how soon another was asked for meanwhile
 
-var _bar: HBoxContainer          # the tally and the button: on the card's title bar
+var _bar: HBoxContainer          # the tally, and the button where there is no row for it to stand over
 var _tally := {}                 # a key of [constant PipelineRow.TALLY] -> its number's label
 var _between := {}               # ...and the stroke before it
 var _button: StateButton
@@ -213,7 +215,7 @@ func put_on(panel: SidePanel) -> void:
 	open_one = self
 
 
-## Its tally and its button, for whoever shows them where it is not seen itself.
+## Its tally, for whoever shows them where it is not seen itself.
 func bar() -> HBoxContainer:
 	return _bar
 
@@ -261,6 +263,9 @@ func _ready() -> void:
 		move_child(_bar, 0)
 	WorkWatch.follow(owe.bind(EVERY))
 	visibility_changed.connect(owe.bind(0.0))
+	var shell := Shell.of(self) if by_role else null
+	if shell != null:
+		shell.over_row(_button)
 	refresh()
 	_rest()
 
@@ -319,6 +324,11 @@ func _exit_tree() -> void:
 		_lists = {}
 		_rows = {}
 		_built = ""
+		var shell := Shell.of(self)
+		if shell != null:
+			shell.leave_row(_button)
+		if _button.get_parent() == null:
+			_bar.add_child(_button)
 		if _bar.get_parent() != null and _bar.get_parent() != self:
 			_bar.get_parent().remove_child(_bar)
 	_queue = []
@@ -455,13 +465,14 @@ func _go() -> void:
 	_queue = _walked()
 	_begun = false
 	_carried = false
+	_halted = false
 	_stopping = {}
 	_fresh_walk()
 	_keep(true)
 	refresh()
 
 
-## The button pressed: [param action], a key of [constant PipelineState.ACTIONS].
+## The button pressed: [param action], one of [constant PipelineState.ACTIONS].
 func act(action: String) -> void:
 	match action:
 		"stop":
@@ -482,9 +493,9 @@ func _ask_regenerate() -> void:
 			lines.append("%s: %s" % [s.title, PipelineState.some(names)])
 	if lines.is_empty():
 		return
-	_ask(String(PipelineState.ACTIONS["regenerate"]["label"]),
+	_ask("Regenerate",
 		"Made again, spending the agents' quota:\n\n%s\n\nLocked steps are kept, and what stands plays until the new one lands."
-		% "\n".join(lines), String(PipelineState.ACTIONS["regenerate"]["label"]), regenerate)
+		% "\n".join(lines), "Regenerate", regenerate)
 
 
 ## The walk's counts begun again.
@@ -587,6 +598,7 @@ func _walk() -> void:
 
 ## Stop: all of it. What is finished is kept.
 func stop() -> void:
+	_halted = _halted or walking()
 	_queue = []
 	_begun = false
 	_carried = false
@@ -969,15 +981,12 @@ func _show(shown: Array, of: Dictionary) -> void:
 	var tallied := {}
 	var lines := PackedStringArray()
 	var parts: Array = []
-	var tips := PackedStringArray()
 	for section: PipelineSection in shown:
 		var part := [section, of[section]]
 		parts.append(part)
 		var said := section.told if not section.told.is_empty() else section.line()
 		if not said.is_empty():
 			lines.append(said)
-		if section.walked() and section.missing():
-			tips.append(section.make_tip())
 		for r: Variant in of[section]:
 			var it := r as PipelineRow
 			if PipelineRow.counted(it.state):
@@ -989,12 +998,14 @@ func _show(shown: Array, of: Dictionary) -> void:
 	_put_in_order()
 	_build_by_itself()
 	_show_tally(tallied)
-	var now := PipelineState.read(parts, walking_now, _ending(parts))
+	var now := PipelineState.read(parts, walking_now, _ending(parts), _halted)
 	state = now
 	if now.going.is_empty():
 		_stopping = {}
-	_button.stand(now, "\n\n".join(tips) if now.action in ["generate", "retry"] else "")
-	StatusLog.say("pipeline state", now.said() + (": " + PipelineState.some(now.going) if not now.going.is_empty() else ""))
+	if now.key == "idle":
+		_halted = false
+	_button.stand(now)
+	StatusLog.say("pipeline state", now.key + (": " + PipelineState.some(now.going) if not now.going.is_empty() else ""))
 	if not now.unsaid.is_empty():
 		StatusLog.say("pipeline contract", "at work with no row that says so: " + ", ".join(now.unsaid))
 	var line := "\n".join(lines)
@@ -1153,7 +1164,7 @@ func _ask(title: String, words: String, yes: String, go: Callable) -> void:
 		ask.queue_free()
 		asking = null)
 	# (where it is not seen itself, from its button, which is)
-	(_bar if not is_visible_in_tree() and _bar.is_inside_tree() else self as Node).add_child(ask)
+	(_button if not is_visible_in_tree() and _button.is_inside_tree() else self as Node).add_child(ask)
 	asking = ask
 	if is_inside_tree():
 		ask.popup_centered(Vector2i(480, 0))

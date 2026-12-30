@@ -83,11 +83,6 @@ func make() -> void:
 	pass
 
 
-## What Generate makes of this section alone, said on its heading's button ([StateButton]); "" for nothing to say.
-func make_tip() -> String:
-	return ""
-
-
 ## Stops what it is making. What is finished is kept.
 func stop() -> void:
 	pass

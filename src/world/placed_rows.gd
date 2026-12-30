@@ -31,6 +31,8 @@ const OWN := "own"
 var panel: ReadingPanel = null
 ## Called once a row is tuned, to hand it to the playing show.
 var tell := func() -> void: pass
+## Whether a row is taken off by its entry's ×, and put back by whoever lists it, rather than by a switch in its form.
+var takes_off := false
 ## Which entries are open, by key ([EntryCard]).
 var open := {}
 
@@ -85,6 +87,16 @@ static func tuning_in(at: String) -> Dictionary:
 	var rows: Variant = EpisodeOwn.held(at).get("rows")
 	var t: Variant = (rows as Dictionary).get(OWN_ROW) if rows is Dictionary else null
 	return (t as Dictionary).duplicate(true) if t is Dictionary else {}
+
+
+## Whether a hand took row [param row] off the open episode.
+func is_off(row: String) -> bool:
+	return (tuning().get(row, {}) as Dictionary).get("shown") == false
+
+
+## Row [param row] taken off the open episode ([param off]) or put back.
+func take_off(row: String, off: bool) -> void:
+	_tune(row, "shown", not off, true)
 
 
 func _tune(row: String, k: String, v: Variant, default: Variant) -> void:
@@ -194,6 +206,8 @@ func _row_form(row: Dictionary, sets: Dictionary) -> SchemaForm:
 	var fields := ROW.duplicate(true)
 	if not lights(row):
 		fields.erase("glow")
+	if takes_off:
+		fields.erase("shown")
 	var names := PackedStringArray(sets.keys())
 	for part in _parts_of(row):
 		fields["color:" + part] = {"label": part.capitalize(), "type": "choice", "default": String(laid.get(part, OWN)),

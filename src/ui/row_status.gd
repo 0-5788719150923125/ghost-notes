@@ -4,7 +4,7 @@ class_name RowStatus
 ## RowStatus - an export's progress line, over the bottom-right row: what it is doing and how far along (amber), how it
 ## ended (green, or red when it failed) - the look of the video's export line ([Exporter]), for any mode's export to
 ## say itself the same way. It stands right-aligned over the row and wraps upward, rides the shell's room along the
-## bottom ([member Shell.bottom_inset]), steps aside while a panel is open above the row, and a line saying how an
+## bottom ([method Shell.above_row]), steps aside while a panel is open above the row, and a line saying how an
 ## export ended clears itself after a while of the window being looked at ([method window_seen]). What it says is logged too
 ## ([StatusLog]).
 
@@ -100,7 +100,7 @@ func _process(delta: float) -> void:
 
 func _place() -> void:
 	var sh := Shell.of(self)
-	var inset := sh.bottom_inset if sh != null else 0.0
+	var inset := sh.above_row() if sh != null else 0.0
 	var w := WIDE
 	var vp := get_viewport()
 	if vp != null:

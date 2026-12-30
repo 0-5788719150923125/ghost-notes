@@ -127,6 +127,7 @@ The machine under Ghost Notes: the one owner of its settings file, the earliest 
 - [`bundled_hosts.gd`](../src/platform/bundled_hosts.gd) **BundledHosts** - the Python hosts a build carries, put where its own processes can read them
 - [`capabilities.gd`](../src/platform/capabilities.gd) **Capabilities** - what this platform can do, and what is ready now
 - [`card_share.gd`](../src/platform/card_share.gd) **CardShare** - the graphics card divided between every Ghost Notes drawing on it
+- [`code_reach.gd`](../src/platform/code_reach.gd) **CodeReach** - of a heap of scripts, only what a few functions can come to
 - [`code_stamp.gd`](../src/platform/code_stamp.gd) **CodeStamp** - the code and data that make a thing, as one digest
 - [`deps.gd`](../src/platform/deps.gd) **Deps** - every external program and environment ghost uses, in one place
 - [`file_watch.gd`](../src/platform/file_watch.gd) **FileWatch** - the one place a file changing on the disk is noticed
@@ -563,7 +564,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`source_window.gd`](../src/ui/source_window.gd) **SourceWindow** - the edit button on a row
 - [`spinner.gd`](../src/ui/spinner.gd) **Spinner** - the mark of what is being made
 - [`spread.gd`](../src/ui/spread.gd) **Spread** - a panel's building spread over frames, so the window never holds still for it
-- [`state_button.gd`](../src/ui/state_button.gd) **StateButton** - a button that says where a pipeline stands (`PipelineState`), and under the pointer what a press would do
+- [`state_button.gd`](../src/ui/state_button.gd) **StateButton** - the one button that makes a note
 - [`status_lights.gd`](../src/ui/status_lights.gd) **StatusLights** - the row of colored indicator lights in a button's top right corner
 - [`status_log.gd`](../src/ui/status_log.gd) **StatusLog** - what the panels, cards and the Pipeline card say on screen, written to the log as well (the log console and the log file), where it can be copied
 - [`tag_field.gd`](../src/ui/tag_field.gd) **tag_field** - tags as chips, the way YouTube Studio shows them
@@ -586,6 +587,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 Text to narrated audio in two paths: ghost's own formant synthesizer (no models, no weights, fully inspectable, and the only path that can sing), made in-process, and local neural voices run by a subprocess host - both answered alike to the reading. Shared between them: the text front end and its normalization, the room and the buffer effects.
 
 - [`always_words.gd`](../src/voice/always_words.gd) **AlwaysWords** - words said one way wherever they come, told once (`Manuscript.ALWAYS`):
+- [`auto_tune.gd`](../src/voice/auto_tune.gd) **AutoTune** - words sung by whoever says them
 - [`delivery.gd`](../src/voice/delivery.gd) **Delivery** - how one voice's settings become what the voice host is asked for and what its room is dialed to
 - [`delivery_bank.gd`](../src/voice/delivery_bank.gd) **DeliveryBank** - the vocabulary a script says HOW its words are said in, and what it makes of a stretch of them
 - [`delivery_curves.gd`](../src/voice/delivery_curves.gd) **DeliveryCurves** - the pitch, or a quality of the voice, a delivery draws on PLACES of the words it covers
@@ -607,7 +609,6 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`splice.gd`](../src/voice/splice.gd) **Splice** - the cuts a reading makes in a voice's take once the model has rendered it
 - [`stretched.gd`](../src/voice/stretched.gd) **Stretched** - a word spelled with a letter held ("sooo", "Heeeey", "guuuys")
 - [`text_norm.gd`](../src/voice/text_norm.gd) **TextNorm** - turn written English into speakable words, before anything else
-- [`tuned.gd`](../src/voice/tuned.gd) **Tuned** - words sung by whoever says them
 - [`visemes.gd`](../src/voice/visemes.gd) **Visemes** - the mouth shapes a voice's sounds are seen as
 - [`voice.gd`](../src/voice/voice.gd) **Voice** - the source-filter speech synthesizer
 - [`voice_blend.gd`](../src/voice/voice_blend.gd) **VoiceBlend** - a new voice made of a multi-speaker voice's own readers, and shaped, written as one line

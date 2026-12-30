@@ -37,8 +37,8 @@ func _init() -> void:
 		and s.busy(),
 		"at work, it has a row that says so (the control: the one at rest has none)")
 	var now := PipelineState.read([[s, rows]])
-	_ok(now.key == "active" and now.action == "stop" and now.unsaid.is_empty(),
-		"...and the button is Active, Stop under the pointer")
+	_ok(not now.shown() and now.going.size() == 1 and now.unsaid.is_empty(),
+		"...and is going on, with no button for it: nobody pressed for it")
 	s.stop()
 	s.tick()
 	var r: PipelineRow = s.rows()[0]

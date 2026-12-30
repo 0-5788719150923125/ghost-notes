@@ -10,6 +10,7 @@ const ROW := {"key": "hoard", "members": [{"thing": "coin", "share": 40.0, "long
 func _init() -> void:
 	_of_a_row()
 	_of_what_is_poured()
+	_of_what_it_is_kept_under()
 	_of_what_is_seen()
 	_of_laid()
 	quit(1 if _fails > 0 else 0)
@@ -58,6 +59,19 @@ func _seen() -> Dictionary:
 	lies.append(Transform3D(Basis.IDENTITY, Vector3(5.0, 0.0, 5.0)))
 	return PouredBake.seen(PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedFloat32Array([1, 1, 1, 1, 1, 1]), lies, [_slab(1.0, 0.1)],
 		Poured.ACROSS, 3)
+
+
+## A square is kept under what is poured in it: another row's neighbor, or how far off its pieces are drawn, is no part of that.
+func _of_what_it_is_kept_under() -> void:
+	var things := [_slab(1.0, 0.1), _slab(1.0, 0.9)]
+	var keys := Poured.keys_of(Poured.request(ROW, things, 7))
+	_ok(keys.size() == Poured.SQUARES and not keys[0].is_empty() and keys[0] != keys[1], "each square is kept apart")
+	var seen := ROW.duplicate(true)
+	(seen["poured"] as Dictionary)["near"] = 9.0
+	(seen["poured"] as Dictionary)["rough"] = 0.1
+	_ok(Poured.keys_of(Poured.request(seen, things, 7)) == keys, "what its heaps look like from afar changes none of them")
+	_ok(Poured.keys_of(Poured.request(ROW, things, 8))[0] != keys[0], "CONTROL: another seed does")
+	_ok(Poured.keys_of(Poured.request(ROW, [_slab(1.0, 0.2), things[1]], 7))[0] != keys[0], "CONTROL: so does another thing")
 
 
 func _of_what_is_seen() -> void:

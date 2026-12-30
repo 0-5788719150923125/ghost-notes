@@ -62,6 +62,12 @@ const HEM := 1.0
 const LOOKS := 16
 const SHOW := 120.0
 const VERSION := 1
+## How many squares are poured at once, where the squares poured are kept, and how much of them (bytes).
+const AT_ONCE := 2
+const KEPT := "user://cache/poured"
+const KEPT_MOST := 512 * 1024 * 1024
+static var _bake_code := CodeStamp.new("res://src/world/poured_bake.gd", ["PouredBake"], ["Files"],
+	[["PouredBake", "_initialize"]])
 
 const SHADER := preload("res://shaders/poured.gdshader")
 
@@ -279,33 +285,96 @@ static func _leaning(thing: Dictionary, size: float, at: Vector2, r: RandomNumbe
 
 
 ## Row [param row]'s squares as they settled ([PouredBake]'s `squares`), its members [param things], each `{size, copied}` as a
-## city's stage has them ({} for one there is none of): empty where they could not be poured. A worker's: it waits for another
-## Godot.
+## city's stage has them ({} for one there is none of): empty where they could not be poured. A worker's: it waits for other
+## Godots, [constant AT_ONCE] at once.
+##
+## A SQUARE IS A MINUTE OF BODIES FALLING, so each is kept under exactly what is poured and the code that pours it, as soon as it
+## has settled: whatever else of the place or of ghost's code changes, it is opened.
 static func settled(row: Dictionary, things: Array, seed: int) -> Array:
 	var asked := (row.get("colors", {}) as Dictionary).keys()
 	var told: Array = things.map(func(b: Dictionary) -> Dictionary: return thing_of(b, asked) if not b.is_empty() else {})
 	var req := request(row, told, seed)
-	var dir := ProjectSettings.globalize_path("user://cache/poured")
-	DirAccess.make_dir_recursive_absolute(dir)
-	var name := dir.path_join("%d_%x" % [OS.get_process_id(), hash([seed, row["key"], Time.get_ticks_usec()])])
-	req["out"] = name + ".bin"
+	var squares: Array = req["squares"]
+	var keys := keys_of(req)
+	var kept := _kept()
 	var out: Array = []
-	if Files.write_bytes(name + ".request", var_to_bytes(req)).is_empty():
-		var pid := Subprocess.start(OS.get_executable_path(), Subprocess.own_log("poured_bake") + WorkAssembly._project_args()
-			+ PackedStringArray(["--headless", "--audio-driver", "Dummy", "--fixed-fps", str(PouredBake.TICKS), "--script",
-				"res://src/world/poured_bake.gd", "--", name + ".request"]), "poured")
-		while pid > 0 and Subprocess.alive(pid) and not Workers.quitting:
-			OS.delay_msec(40)
-		var f := FileAccess.open(name + ".bin", FileAccess.READ)
-		var got: Variant = bytes_to_var(f.get_buffer(f.get_length())) if f != null else null
-		if got is Dictionary:
-			out = (got as Dictionary).get("squares", [])
+	var left: Array[int] = []
+	for i in squares.size():
+		out.append(kept.open(keys[i]) if not keys[i].is_empty() else null)
+		if not out[i] is Dictionary:
+			left.append(i)
+	_swept(kept.folder())
+	var going := {}                        # a square -> its process and its file
+	while (not left.is_empty() or not going.is_empty()) and not Workers.quitting:
+		while not left.is_empty() and going.size() < AT_ONCE:
+			var i: int = left.pop_front()
+			var of := req.duplicate()
+			of["squares"] = [squares[i]]
+			going[i] = _begun(of, kept.folder(), hash([seed, row["key"], i, Time.get_ticks_usec()]))
+		OS.delay_msec(40)
+		for i: int in going.keys():
+			if int(going[i][0]) > 0 and Subprocess.alive(int(going[i][0])):
+				continue
+			var got: Array = _landed(String(going[i][1]))
+			out[i] = got[0] if got.size() == 1 else null
+			going.erase(i)
+			if out[i] is Dictionary and not keys[i].is_empty() and KeptStages.writable():
+				kept.write(keys[i], out[i])
+				kept.prune(kept.most)
+	if Workers.quitting or not out.all(func(sq: Variant) -> bool: return sq is Dictionary):
+		if not Workers.quitting:
+			push_warning("poured: %s could not be poured" % row["key"])
+		return []
+	return out
+
+
+## What each square of [param req] ([method request]) is kept under: "" where nothing kept is to be trusted.
+static func keys_of(req: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var code := _bake_code.now()
+	for sq: Dictionary in req["squares"]:
+		out.append(KeptStages.digest(["poured", code, req["side"], req["deep"], req["things"], sq]) if not code.is_empty()
+			else "")
+	return out
+
+
+static func _kept() -> KeptStages:
+	var out := KeptStages.new(KEPT)
+	out.most = KEPT_MOST
+	return out
+
+
+# Squares [param req] being poured by a Godot of their own: its process, and what its files in [param dir] begin with.
+static func _begun(req: Dictionary, dir: String, number: int) -> Array:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var name := dir.path_join("%d_%x" % [OS.get_process_id(), number])
+	req["out"] = name + ".bin"
+	if not Files.write_bytes(name + ".request", var_to_bytes(req)).is_empty():
+		return [0, name]
+	return [Subprocess.start(OS.get_executable_path(), Subprocess.own_log("poured_bake_%d" % (number & 1))
+		+ WorkAssembly._project_args()
+		+ PackedStringArray(["--headless", "--audio-driver", "Dummy", "--fixed-fps", str(PouredBake.TICKS), "--script",
+			"res://src/world/poured_bake.gd", "--", name + ".request"]), "poured"), name]
+
+
+# What it wrote, its files taken away.
+static func _landed(name: String) -> Array:
+	var f := FileAccess.open(name + ".bin", FileAccess.READ)
+	var got: Variant = bytes_to_var(f.get_buffer(f.get_length())) if f != null else null
+	f = null
 	for tail: String in [".request", ".bin"]:
 		if FileAccess.file_exists(name + tail):
 			DirAccess.remove_absolute(name + tail)
-	if out.is_empty() and not Workers.quitting:
-		push_warning("poured: %s could not be poured" % row["key"])
-	return out
+	return (got as Dictionary).get("squares", []) if got is Dictionary else []
+
+
+# What a process ended in the middle of a pour left in [param dir], a day old, taken away.
+static func _swept(dir: String) -> void:
+	for f in DirAccess.get_files_at(dir):
+		var path := dir.path_join(f)
+		if f.get_extension() in ["request", "bin"] and Time.get_unix_time_from_system() - FileAccess.get_modified_time(path) \
+			> 86400:
+			DirAccess.remove_absolute(path)
 
 
 # --- laying them -----------------------------------------------------------------------------------------

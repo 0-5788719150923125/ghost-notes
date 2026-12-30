@@ -1,10 +1,11 @@
 extends "res://tests/unit_ok_case.gd"
 
-## Words sung by whoever says them (src/voice/auto_tune.gd): a unit of tests/voice/voice_units_check.gd (`-- --only=auto_tune_unit`)
+## Words sung by whoever says them (src/voice/auto_tune.gd): a unit of tests/voice/voice_units_check.gd (`--
+## --only=auto_tune_unit`)
 ##
 ## - stepped down, a low voice sings each syllable of the word on its own note, each long enough to be one, and the rest of its
-##   sentence on the last; its throat stays where it was. CONTROLS: what is said before the word is left to the sample, and so is a
-##   sentence with no act.
+##   sentence on the last; its throat stays where it was. CONTROLS: what is said before the word is left to the sample, and so is
+##   a sentence with no act.
 ## - its spans and sounds move with it, and none backward.
 ## - a talkbox puts its words on the machine's notes, and moves nothing in time.
 
@@ -29,12 +30,14 @@ func _init() -> void:
 	var nize := float(phones[4]["t0"])
 	_ok(o - 0.5 >= AutoTune.BEAT - 0.01 and nize - o > 0.35 and spans[1]["t1"] - nize > 0.49, "each a note long: %.2f, %.2f, %.2f"
 		% [o - 0.5, nize - o, float(spans[1]["t1"]) - nize])
-	for look: Array in [[0.6, 5, "har"], [o + 0.1, 3, "mo"], [nize + 0.15, 0, "nize"], [float(spans[2]["t0"]) + 0.3, 0, "the rest"]]:
+	for look: Array in [[0.6, 5, "har"], [o + 0.1, 3, "mo"], [nize + 0.15, 0, "nize"],
+		[float(spans[2]["t0"]) + 0.3, 0, "the rest"]]:
 		var want := AutoTune._hz(home + int(look[1]))
 		var hz := AutoTune.tracked(x, RATE).at(float(look[0]))
 		_ok(absf(1200.0 * log(hz / want) / log(2.0)) < 25.0, "%s on its note: %.1f Hz, wanted %.1f" % [look[2], hz, want])
 	_ok(x.slice(0, int(0.48 * RATE)) == voice.slice(0, int(0.48 * RATE)), "CONTROL: before the word, to the sample as it was")
-	_ok(absf(_bright(x, 0.9) / _bright(voice, 0.9) - 1.0) < 0.35, "the throat where it was: %.0f, %.0f" % [_bright(x, 0.9), _bright(voice, 0.9)])
+	_ok(absf(_bright(x, 0.9) / _bright(voice, 0.9) - 1.0) < 0.35, "the throat where it was: %.0f, %.0f"
+		% [_bright(x, 0.9), _bright(voice, 0.9)])
 	var last := 0.0
 	for p: Dictionary in phones:
 		_ok(float(p["t0"]) >= last - 0.001, "%s after the one before" % p["p"])
@@ -44,7 +47,8 @@ func _init() -> void:
 	_ok(plain[0] == voice, "CONTROL: a sentence with no notes is as it was")
 	var talk := [voice.duplicate(), PackedFloat32Array()]
 	var act := [["talkbox", 1.0]]
-	AutoTune.onto(talk, RATE, {"tokens": [{}, {"acts": act}, {"acts": act}]}, [{"index": 1, "t0": 0.5, "t1": 1.1}, {"index": 2, "t0": 1.1, "t1": 1.9}], [])
+	AutoTune.onto(talk, RATE, {"tokens": [{}, {"acts": act}, {"acts": act}]},
+		[{"index": 1, "t0": 0.5, "t1": 1.1}, {"index": 2, "t0": 1.1, "t1": 1.9}], [])
 	var y: PackedFloat32Array = talk[0]
 	_ok(y.size() == voice.size(), "a talkbox moves nothing in time")
 	for look: Array in [[0.8, 0], [1.6, 5]]:

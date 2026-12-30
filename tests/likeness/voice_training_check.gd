@@ -110,7 +110,7 @@ func _check() -> void:
 		"the card offers the voices alone, and opens the note's")
 	# The voice's steps are a section of the note's pipeline card, and an actor's are all of its own
 	var voice_rows: PipelineSection = card.pipeline()
-	_ok(voice_rows.title == "Voice training" and voice_rows.shown() and not voice_rows.make_tip().is_empty()
+	_ok(voice_rows.title == "Voice training" and voice_rows.shown()
 		and (card._steps._steps as Array) == ActorSteps.voice_chain() and (actor_card._steps._steps as Array) == ActorSteps.ORDER
 		and actor_card.pipeline().title == "Actor",
 		"the voice's chain is the Voice training section, an actor's every step the Actor section")

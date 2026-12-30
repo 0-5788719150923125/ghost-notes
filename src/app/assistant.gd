@@ -23,11 +23,11 @@ class_name Assistant
 ## resumable: a typed follow-up continues the same session via --resume.
 ##
 ## UI: the Agents panel, opened by the button in the corner (its color says where the note's making stands, its number how many
-## are at work), closed by default. What the note makes is listed there under who makes it, and its Generate is at the foot
-## ([PipelineCard]). It is the
-## Agents card's other end ([AgentsAtWork]): an entry a role, saying what that agent does now and did last, larger than the note's
-## cards and on the other edge of the window. The Assistant's own entry, open while it has notes and only its name with none,
-## holds those left in the feedback console, each opened by a click to the whole note and the exchange about it, with a delete button.
+## are at work), closed by default. What the note makes is listed there under who makes it, its tally at the foot
+## ([PipelineCard]). It is the Agents card's other end ([AgentsAtWork]): an entry a role, saying what that agent does now and did
+## last, larger than the note's cards and on the other edge of the window. The Assistant's own entry, open while it has notes and
+## only its name with none, holds those left in the feedback console, each opened by a click to the whole note and the exchange
+## about it, with a delete button.
 
 ## The line a finished run's answer ends with when it waits on the person ([method asked_of]): `NEEDS YOU:`, or
 ## `NEEDS YOU (check):` for something only they can try or watch, then the answers it offers, `A) ...` and `B) ...`.
@@ -59,7 +59,7 @@ const AGAIN := 3
 const THREAD_SHOWN := 6
 ## The colors are the Pipeline's own, so the button and the steps it speaks for say a state alike ([OpenPipeline]).
 ## The corner button's mark for each [PipelineState] key, an [Icons] row; at work it is the turning [Spinner].
-const MARKS := {"idle": "made", "failed": "failed", "stale": "look", "unfinished": "waiting"}
+const MARKS := {"idle": "made", "failed": "failed", "stale": "look", "unfinished": "waiting", "stopped": "waiting"}
 const MARK_PX := 18
 
 ## The muted caption under the picker.
@@ -108,7 +108,7 @@ var _from_end := 0.0                 # how far over its end the list is scrolled
 var _staying := false
 var _content: Control               # all the panel scrolls
 var _told := ""                     # what the corner button says, as it was last told
-var _pipe_foot: HBoxContainer       # the open note's Pipeline button, at the panel's foot
+var _pipe_foot: HBoxContainer       # the open note's tally, at the panel's foot
 var _expanded := false # closed by default - see _build_ui
 
 
@@ -435,7 +435,7 @@ func _build_prompt(entry: Dictionary) -> String:
 ## WM_CLOSE_REQUEST reaches every node when the main window is asked to close; EXIT_TREE/PREDELETE cover
 ## programmatic quits. Latching here, before the frame's _process, prevents the ECHILD race (see _closing).
 func _notification(what: int) -> void:
-	# (the note's Pipeline button outlives this panel)
+	# (the note's tally outlives this panel)
 	if what == NOTIFICATION_PREDELETE and _pipe_foot != null:
 		for c in _pipe_foot.get_children():
 			_pipe_foot.remove_child(c)
@@ -1035,6 +1035,11 @@ func _tell_own(running: int, queued: int) -> void:
 	# (open, its notes are there to see: its name stands alone, but for why none would be run)
 	if own.open and not _entries.is_empty():
 		line = _backend_row.text if not AssistantBackends.gap().is_empty() else ""
+	# (with no note to show, why none would be run is all there is to say: out where it is read, never tucked away)
+	var why := _entries.is_empty() and not AssistantBackends.gap().is_empty()
+	if why and not own.open:
+		line = _backend_row.text
+	_work.bring_out("assistant", why)
 	_work.tell("assistant", how, line)
 	own.set_tip(_backend_row.tooltip_text)
 	own.line_label.tooltip_text = ""
@@ -1046,7 +1051,7 @@ static func _preview(entry: Dictionary) -> String:
 
 
 ## Where the note's making stands, on the corner button, wherever the person is: in its color (at work, failed, something to
-## make), with how many are at work, and in words on hover; and the Pipeline's button at the panel's foot ([OpenPipeline]).
+## make), with how many are at work on hover; and the Pipeline's tally at the panel's foot ([OpenPipeline]).
 func _tell_head() -> void:
 	var at := AgentJobs.busy()
 	for e: Variant in _entries:
@@ -1056,7 +1061,9 @@ func _tell_head() -> void:
 	_hold_bar(p)
 	var now: PipelineState = p.get("state") if p != null else null
 	var key := now.key if now != null else "idle"
-	var said := "%s|%d|%s" % [key, at, now.said() if now != null else ""]
+	if now != null and key != "stopping" and not now.going.is_empty():
+		key = "active"                # (what the app makes by itself too, which is no state of the button's)
+	var said := "%s|%d" % [key, at]
 	if said == _told:
 		return
 	_told = said
@@ -1065,8 +1072,7 @@ func _tell_head() -> void:
 	if at > 0 and not lit.has(OpenPipeline.RUNNING):
 		lit.append(OpenPipeline.RUNNING)
 	_lights.show_colors(lit)
-	_toggle_btn.tooltip_text = "Making and agents" + ("\n" + now.said() if now != null else "") \
-		+ ("\n%d at work" % at if at > 0 else "")
+	_toggle_btn.tooltip_text = "Making and agents" + ("\n%d at work" % at if at > 0 else "")
 
 
 # The corner button's mark: the Pipeline's own symbol for where the making stands, white; the lights say how.
@@ -1077,7 +1083,7 @@ func _show_mark(key: String) -> void:
 	_toggle_btn.icon = null if busy else Icons.texture(String(MARKS.get(key, "made")), MARK_PX)
 
 
-# The open note's Pipeline button at the panel's foot, once each note.
+# The open note's tally at the panel's foot, once each note.
 func _hold_bar(p: Control) -> void:
 	var bar: HBoxContainer = p.call(&"bar") if p != null else null
 	if bar != null and bar.get_parent() != _pipe_foot:

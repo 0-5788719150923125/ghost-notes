@@ -4,10 +4,8 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - what a city is built by is in its stamp: the scripts, what the core and the geometry name in turn, a shader's includes, the
 ##   rows of data/ (control: what stands beside it is not, and it is no whole tree).
-## - each kind of a city's stages is stamped by what makes it: how copies are drawn is in what draws them alone, how props are
-##   built in all but the land (control: how rows are placed is in every one).
-## - what plays live is in no slow kind's stamp, and nothing that makes one calls it (control: what is worked from all that stands
-##   does).
+## - each kind of a city's stages is stamped by what its making comes to ([CodeReach]): how an episode keeps its own and the show
+##   as it plays are in none, how copies are drawn in what draws them (control: how a stage is kept is in every one).
 ## - comments and how lines are broken are no part of a script's (control: an indent, a number, an order are).
 ## - a script this process has loaded is what it runs whatever is saved over it, and is watched no more; a row of data/ and a
 ##   script not loaded still are (control: all of them were, before any was loaded).
@@ -26,6 +24,7 @@ func _init() -> void:
 		_ok(files.has(f), "%s is in a city's stamp" % f)
 	_ok(not files.has("res://src/app/main.gd") and files.size() < 400, "control: the app is not (%d files)" % files.size())
 	_kinds()
+	_said()
 	_held(files)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT))
 	var path := ROOT.path_join("a.gd")
@@ -46,64 +45,50 @@ func _held(files: PackedStringArray) -> void:
 	var loose := CodeStamp.loose_of(files)
 	_ok(not loose.has("res://src/world/city_stages.gd"), "a script that is loaded is not watched")
 	_ok(loose.has("res://data/tiers/land.json"), "a row of data/ is")
+	_in_doubt()
 	_ok(CodeStamp.loose_of(PackedStringArray(["res://src/app/phone_shell.gd"])).size() == 1,
 		"CONTROL: so is a script nothing loaded")
 
 
+## One not loaded when first asked: saved again as it was, or only wrapped, it is no doubt; saying another thing, it is.
+func _in_doubt() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT))
+	var path := ROOT.path_join("late.gd")
+	var write := func(text: String, ago: int) -> void:
+		FileAccess.open(path, FileAccess.WRITE).store_string(text)
+		OS.execute("touch", ["-d", "@%d" % (int(Time.get_unix_time_from_system()) - ago), ProjectSettings.globalize_path(path)])
+	write.call("var a := 1\n", 900)
+	var stamp := CodeStamp.new(path, [], [])
+	var was := stamp.now()
+	write.call("## What it is.\nvar a := 1\n", 600)
+	_ok(not was.is_empty() and stamp.now() == was, "a file wrapped or saved as it was since is no doubt")
+	write.call("var a := 2\n", 300)
+	_ok(stamp.now().is_empty(), "CONTROL: one that says another thing is")
+
+
+## Each kind of a city's stages holds what its making comes to, and nothing beside.
 func _kinds() -> void:
-	var held := func(path: String) -> Array:
-		return CityStages.CALLS_NONE.keys().filter(func(kind: String) -> bool:
-			return CodeStamp.files_of(CityStages.FROM, CityStages.makers_of(kind), CityStages.beside_of(kind)).has(path))
-	_ok(held.call("res://src/world/tiered_props.gd") == ["drawn", "traffic"],
-		"how copies are drawn is in what draws and moves them alone")
-	_ok(held.call("res://src/world/living_figures.gd") == ["drawn", "traffic"], "...and so are the figures that act")
-	var props: Array = held.call("res://src/world/props.gd")
-	_ok(props.has("member") and props.has("drawn") and not props.has("land") and not props.has("crags"),
-		"how a prop is built is in it and not in the land (%s)" % [props])
-	_ok((held.call("res://src/geometry/landform.gd") as Array).has("land"), "the land's own is in the land")
-	for live: String in ["res://src/world/distributed_part.gd", "res://src/world/passes.gd"]:
-		var by: Array = held.call(live)
-		_ok(["member", "row", "land", "drawn", "traffic"].all(func(kind: String) -> bool: return not by.has(kind)),
-			"%s, the show as it plays, is in nothing slow to make (%s)" % [live.get_file(), by])
-	_uncalled()
-	_said()
-	_ok((held.call("res://src/world/distribution.gd") as Array).size() == CityStages.CALLS_NONE.size(),
-		"CONTROL: how rows are placed is in every one")
-	var known := {}
-	for c: Dictionary in ProjectSettings.get_global_class_list():
-		known[String(c["class"])] = true
-	var strange: Array = (CityStages.DRAW + CityStages.UNDER + CityStages.BUILD).filter(func(c: String) -> bool: return not known.has(c))
-	_ok(strange.is_empty(), "every class left out is one there is (%s)" % [strange])
-
-
-## What a kind of stage leaves out is named by nothing that makes it: the functions of [CityStages] its maker comes to.
-func _uncalled() -> void:
-	var whole := FileAccess.get_file_as_string(CityStages.FROM)
-	var comments := RegEx.create_from_string("(?m)#.*$")
-	var bodies := {}
-	for piece in comments.sub(whole, "", true).split("\nstatic func "):
-		bodies[piece.get_slice("(", 0)] = piece.get_slice("\n\n\n", 0)
-	var makers := {"member": "_member", "row": "_place", "land": "_land", "drawn": "_drawn", "traffic": "_traffic"}
-	var own := RegEx.create_from_string("(?<![\\w.])(\\w+)(?:\\(|\\.bind)")
-	var names := func(from: String, what: String) -> bool:
-		var seen := {}
-		var left := PackedStringArray([from])
-		while not left.is_empty():
-			var at := left[-1]
-			left.remove_at(left.size() - 1)
-			if seen.has(at):
-				continue
-			seen[at] = true
-			if RegEx.create_from_string("\\b%s\\b" % what).search(bodies[at]) != null:
-				return true
-			for m in own.search_all(bodies[at]):
-				if bodies.has(m.get_string(1)):
-					left.append(m.get_string(1))
-		return false
-	for kind: String in makers:
-		for c: String in CityStages.LIVE:
-			_ok(not names.call(makers[kind], c), "%s's maker calls nothing of %s" % [kind, c])
-	_ok(names.call("_seen", "DistributedPart"), "CONTROL: what is worked from all that stands does")
+	var held := func(begins: String) -> Array:
+		var out: Array = []
+		for kind: String in CityStages.BEGINS:
+			for part: String in CityStages.code_of(kind).parts():
+				if part.begins_with(begins):
+					out.append(kind)
+					break
+		return out
+	_ok(held.call("EpisodeOwn.") == [], "how an episode keeps its own is in no stage (%s)" % [held.call("EpisodeOwn.")])
+	_ok(held.call("DistributedPart._restand") == [] and held.call("DistributedPart._build") == [],
+		"nor is the show as it plays")
+	_ok(held.call("DistributedPart.city_reach") == ["reach"], "how far a city reaches is in that alone (%s)"
+		% [held.call("DistributedPart.city_reach")])
+	_ok(not (held.call("TieredProps.") as Array).any(func(k: String) -> bool: return k in ["land", "crags", "member", "row", "seen"]),
+		"how copies are drawn is in nothing that only stands them (%s)" % [held.call("TieredProps.")])
+	var props: Array = held.call("Props.build")
+	_ok(props.has("member") and props.has("drawn") and not props.has("crags") and not props.has("pour"),
+		"how a prop is built is in it, not in the cliffs (%s)" % [props])
+	_ok((held.call("Landform.height_at") as Array).has("land") and (held.call("res://data/") as Array).size() > 0,
+		"CONTROL: the land's own is in the land, and rows of data/ in what reads them")
+	_ok((held.call("ScenePack.made_of") as Array).size() == CityStages.BEGINS.size(), "CONTROL: how a stage is kept is in every one")
 
 
 ## A script says the same however it is commented and broken over lines; and another thing where anything it does differs.

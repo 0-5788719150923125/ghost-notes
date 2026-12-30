@@ -21,9 +21,9 @@ extends "res://tests/check_case.gd"
 ##   makes the next at its turn (control: Generate pressed over the same sections asks the busy one again).
 ## - What no agent makes is made with no press once it has wanted making a while (control: an agent's step, one that failed and
 ##   one that would throw other work away wait for a press).
-## - One button ([StateButton]): it says where it all stands, under the pointer what a press does, at one width; a press that
-##   comes as those words change does nothing (control: one that could be read does); stopped work that has not ended is Stopping
-##   (control: work begun since is Active); with all of it made, Regenerate asks first and makes it again once.
+## - One button ([StateButton]): it says where it all stands and what a press does, with nothing on hover, and a press moves it
+##   on: Generate, Generating, Stopping, Resume; a press that comes as its words change does nothing (control: one that could be
+##   read) (control: work begun since is Active); with all of it made, Regenerate asks first and makes it again once.
 ## - One list, in order: at work, made by itself, made, to look at, not made yet, failed; a row that goes on to another state
 ##   moves there as the same control. Each says the group it is of. What is listed is built once: a refresh with the same rows
 ##   keeps the same controls - a list built again under a press loses it (control: a new row builds it again). A section's card
@@ -116,7 +116,8 @@ func _one_place() -> void:
 	card.call("refresh")
 	_ok(card.get("card") == null and not (card as Control).visible and PipelineCard.open_one == card,
 		"on the app's panel it is no card: it stands unseen, the note's one to be shown elsewhere")
-	_ok((card.call("bar") as Control).is_ancestor_of(card.get("_button")), "its button stands on its bar, to be shown elsewhere")
+	_ok((card.call("bar") as Control).is_ancestor_of(card.get("_button")),
+		"control: with no row in the window its button stands on its bar")
 	var s: RefCounted = Stub.new("A")
 	card.call("add", s)
 	var written := _row("words")
@@ -290,8 +291,8 @@ func _one_generate() -> void:
 	first.set("has_missing", false)
 	second.set("has_missing", false)
 	card.call("refresh")
-	_ok(_action(card).is_empty() and _state(card).key == "idle" and (card.get("_button") as Button).disabled,
-		"nothing missing, nothing being made and nothing to make again: idle, and a press does nothing")
+	_ok(_action(card).is_empty() and not (card.get("_button") as Button).visible,
+		"nothing missing, nothing being made and nothing to make again: there is no button")
 	first.set("has_missing", true)
 	second.set("has_missing", true)
 	card.call("generate")
@@ -413,37 +414,33 @@ func _one_button() -> void:
 	card.call("add", s)
 	card.call("refresh")
 	var button: StateButton = card.get("_button")
-	_ok(button.text == "Active" and _action(card) == "stop" and button.tooltip_text.contains("a"),
-		"at work it says Active, and its tooltip what is being made: %s" % button.tooltip_text)
-	var wide := button.get_combined_minimum_size().x
-	button.mouse_entered.emit()
-	_ok(button.text == "Stop", "under the pointer it says what a press does (%s)" % button.text)
-	_ok(is_equal_approx(button.get_combined_minimum_size().x, wide), "...and is as wide")
+	_ok(button.text == "Generating 1" and _action(card) == "stop" and button.icon != null,
+		"at work it says so, with the mark of a press that stops it: %s" % button.text)
+	_ok(button.tooltip_text.is_empty(), "nothing is said on hover")
 	# the work ends by itself under the pointer: a press meant as Stop must not start anything
 	s.set("is_busy", false)
 	s.set("listed", [_row("a"), _row("b", "missing")])
 	card.call("refresh")
-	_ok(button.text == "Generate", "its work over, it offers what is next (%s)" % button.text)
+	_ok(button.text == "Generate 1", "its work over, it offers what is next (%s)" % button.text)
+	button.set("_changed", Time.get_ticks_msec())
 	button.pressed.emit()
 	_ok(s.get("made") == 0, "a press as the words change under it starts nothing")
 	button.set("_changed", -10000)
 	button.pressed.emit()
-	_ok(s.get("made") == 1, "the control: one that could be read does")
-	button.mouse_exited.emit()
+	_ok(s.get("made") == 1 and _state(card).key == "active", "the control: one that could be read does, and the button moves on")
 	# Stop, of work that ends a little after it is told to
-	s.set("listed", [_row("a", "running")])
+	s.set("listed", [_row("a", "running"), _row("b", "missing")])
+	button.set("_changed", -10000)
+	button.pressed.emit()
 	s.set("is_busy", true)
 	card.call("refresh")
-	card.call("stop")
-	s.set("is_busy", true)
+	_ok(_state(card).key == "stopping" and _action(card).is_empty() and button.disabled,
+		"stopped and not ended yet, it is Stopping, and frozen")
+	s.set("is_busy", false)
+	s.set("listed", [_row("a"), _row("b", "missing")])
 	card.call("refresh")
-	_ok(_state(card).key == "stopping" and _action(card).is_empty(), "stopped and not ended yet, it is Stopping")
-	var rest := button.text
-	button.mouse_entered.emit()
-	_ok(button.disabled and button.text == rest, "where a press does nothing it is frozen: the same under the pointer (%s, %s)"
-		% [
-		rest, button.text])
-	button.mouse_exited.emit()
+	_ok(button.text == "Resume 1" and _action(card) == "generate", "ended, it goes on from there (%s)" % button.text)
+	s.set("is_busy", true)
 	s.set("listed", [_row("a", "running"), _row("z", "running")])
 	card.call("refresh")
 	_ok(_state(card).key == "active" and _action(card) == "stop", "the control: work begun since is Active, and can be stopped")
@@ -453,7 +450,7 @@ func _one_button() -> void:
 	s.set("listed", [_row("a")])
 	s.set("again", PackedStringArray(["a"]))
 	card.call("refresh")
-	_ok(button.text == "Idle" and _action(card) == "regenerate", "all made, it is Idle, and a press offers to make it again")
+	_ok(button.text == "Regenerate" and _action(card) == "regenerate", "all made, a press offers to make it again")
 	button.set("_changed", -10000)
 	button.pressed.emit()
 	var ask: ConfirmationDialog = card.get("asking")

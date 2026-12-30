@@ -22,7 +22,7 @@ class_name KeptStages
 ## ran first. One cheaper to make than to open is added with `kept` false.
 ##
 ## The file is whole or not there ([method Files.write_with]), its bytes' digest before them: one that does not match is made
-## again. Nobody waits for another: two that want one stage at once both make it, and the last written stands. The newest files
+## again. Nobody waits for another: two that want one stage at once both make it, and the last written stands. The files used last
 ## are kept, up to [member most]. A read-only session may read them and keeps none ([method writable]).
 ##
 ## A value is plain data, or is told as plain data by [member told] and made again by [member made_again].
@@ -33,6 +33,8 @@ const TAIL := ".kept"
 const MAGIC := 0x5350544B
 ## How a file is written: a change here leaves every one kept before unread.
 const VERSION := 1
+## How long after its file was written or used one is not said to be used again (s).
+const USED_S := 43200
 ## Said last in what a stage is made from where the code that makes it cannot be told ([CodeStamp]): it is made each time, and so
 ## is all that reads it.
 const UNSURE := &"unsure"
@@ -69,6 +71,7 @@ var _dir := ""
 var _code := ""
 var _stages := {}                  # name -> Stage
 var _order: Array[String] = []
+var _used := PackedStringArray()
 var _keeps: Array = []             # [key, later]
 var _own := Mutex.new()
 var _left := 0
@@ -270,6 +273,8 @@ func _work() -> void:
 		s.state = 4
 		_left -= 1
 		(opened if opening else made).append(s.name)
+		if opening:
+			_used.append(s.key)
 		took[s.name] = (Time.get_ticks_usec() - t) / 1000
 		_own.unlock()
 
@@ -287,6 +292,19 @@ func path_of(key: String) -> String:
 ## Whether this process may keep any: the author's app, or a test with a folder of its own. The app's thread's to ask.
 static func writable() -> bool:
 	return Files.made_writable() or not moved.is_empty()
+
+
+## That what is kept under [param keys] was used now: the last taken away of all there is. Where [method writable] said so.
+func used(keys: PackedStringArray) -> void:
+	var now := Time.get_unix_time_from_system()
+	for key in keys:
+		var path := path_of(key)
+		if now - FileAccess.get_modified_time(path) < USED_S:
+			continue
+		# (no call sets a file's time: its first word written again does)
+		var f := FileAccess.open(path, FileAccess.READ_WRITE)
+		if f != null and f.get_length() >= 44:
+			f.store_32(MAGIC)
 
 
 ## What is kept under [param key], null for nothing whole.
@@ -315,6 +333,7 @@ func keep() -> int:
 		if _keep_one(String(k[0]), k[1]):
 			n += 1
 	_keeps.clear()
+	used(_used)
 	if n > 0 or at_once:
 		prune(most)
 	return n

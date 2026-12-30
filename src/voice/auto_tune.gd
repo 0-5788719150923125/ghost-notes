@@ -5,13 +5,13 @@ extends RefCounted
 ##
 ## STEP DOWN (`[harmonize]{step down}`) is auto-tune: the word goes down its notes, one to a syllable, each held long enough to be
 ## heard as a note and changed at once, and the sentence is said on the last of them to its end. The next sentence is the voice's
-## own again. TALKBOX (`[brighter]{talkbox}`) is a synthesizer played through the mouth: the shape the voice gives each sound, put on
-## the machine's note.
+## own again. TALKBOX (`[brighter]{talkbox}`) is a synthesizer played through the mouth: the shape the voice gives each sound, put
+## on the machine's note.
 ##
-## The notes are an act's row of data/delivery/acts.json (`notes`, semitones over where they end), and they end on the note nearest
-## the voice, never under [constant LEAST]: below that a voice is a growl and no note. It works on a finished take, a reader's or an
-## actor's own recording alike. Words it draws out are later in the take, and [method onto] tells their spans so. Pure: called on a
-## worker.
+## The notes are an act's row of data/delivery/acts.json (`notes`, semitones over where they end), and they end on the note
+## nearest the voice, never under [constant LEAST]: below that a voice is a growl and no note. It works on a finished take, a
+## reader's or an actor's own recording alike. Words it draws out are later in the take, and [method onto] tells their spans so.
+## Pure: called on a worker.
 ##
 ## Test: tests/voice/auto_tune_unit.gd.
 
@@ -35,7 +35,8 @@ const VOICED := 0.45
 const HISS := 1700.0
 ## Breath and hiss are taken in pieces this far apart (s).
 const BREATH := 0.008
-## The talkbox: how many poles a mouth has, how much of the voice is left under the machine, and how long it slides between notes (s).
+## The talkbox: how many poles a mouth has, how much of the voice is left under the machine, and how long it slides between notes
+## (s).
 const POLES := 24
 const OWN := 0.12
 const SLIDE := 0.07
@@ -59,8 +60,8 @@ class Pitch:
 		return some[some.size() / 2] if not some.is_empty() else 0.0
 
 
-## Take [param got] (`[middle, spread, ...]`, [method Splice.decode_take]) of chunk [param ch] at [param rate] put on the notes its
-## words' acts say, in place; [param spans] and [param phones], when its words and its sounds are said in it, moved with it.
+## Take [param got] (`[middle, spread, ...]`, [method Splice.decode_take]) of chunk [param ch] at [param rate] put on the notes
+## its words' acts say, in place; [param spans] and [param phones], when its words and its sounds are said in it, moved with it.
 static func onto(got: Array, rate: int, ch: Dictionary, spans: Array, phones: Array) -> void:
 	if rate <= 0 or (got[0] as PackedFloat32Array).is_empty():
 		return
@@ -158,8 +159,8 @@ static func _step(got: Array, rate: int, notes: Array, k: int, spans: Array, pho
 			list[i] = moved
 
 
-# How loud take `made` is played at each sample (`by`), its words after `k` brought up toward the one that was sung: a note held to
-# the end of a sentence is held, where a sentence said would trail away.
+# How loud take `made` is played at each sample (`by`), its words after `k` brought up toward the one that was sung: a note held
+# to the end of a sentence is held, where a sentence said would trail away.
 static func _even(by: PackedFloat32Array, made: PackedFloat32Array, rate: int, k: int, spans: Array, said: PackedFloat32Array,
 		sung: PackedFloat32Array) -> void:
 	var word := _word(k, spans)
@@ -273,7 +274,8 @@ static func _mended(hz: PackedFloat32Array) -> void:
 		last = i
 
 
-# A creak is the voice too, its pulses far apart and no two alike: told by how loud and how dark it is, and given the voice's pitch.
+# A creak is the voice too, its pulses far apart and no two alike: told by how loud and how dark it is, and given the voice's
+# pitch.
 static func _creaks(x: PackedFloat32Array, rate: int, pitch: Pitch, loudest: float) -> void:
 	var usual := pitch.middle(0.0, float(x.size()) / rate)
 	var dark := pow(2.0 * sin(PI * HISS / rate), 2.0)
@@ -321,8 +323,8 @@ static func _pulses(x: PackedFloat32Array, rate: int, track: Pitch) -> PackedInt
 	return out
 
 
-# The pieces the sung take is laid from, each (where it stands in it, where it is from, its half): a pulse of the voice for each of
-# the note's, breath as it was.
+# The pieces the sung take is laid from, each (where it stands in it, where it is from, its half): a pulse of the voice for each
+# of the note's, breath as it was.
 static func _grains(rate: int, track: Pitch, pulses: PackedInt32Array, said: PackedFloat32Array, sung: PackedFloat32Array,
 		steps: PackedVector2Array) -> PackedVector3Array:
 	var out := PackedVector3Array()

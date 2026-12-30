@@ -83,6 +83,8 @@ const SLOT_DEFAULTS := {
 	"actor": "",
 	# ...and what is done with a line they never recorded ([constant SampledTake.GAPS])
 	"gaps": "",
+	# ...and which ear each is heard in, the right one's share in percent ([constant SampledTake.RIGHT])
+	"recorded_right": 30.0, "gaps_right": 70.0,
 }
 
 var _host: VoiceHost
@@ -1991,6 +1993,8 @@ func take_sig(body := "") -> String:
 		# (at its default it says nothing new of a take, so one kept is still the one; said as the actor, who they are heard as)
 		if String((voices[name] as Dictionary).get("gaps", "")).is_empty():
 			(voices[name] as Dictionary).erase("gaps")
+			for k: Variant in SampledTake.RIGHT:
+				(voices[name] as Dictionary).erase(k)
 		elif String((voices[name] as Dictionary)["gaps"]) == SampledTake.ACTOR:
 			(voices[name] as Dictionary)["as"] = VoiceConvert.asked_as(String((voices[name] as Dictionary).get("actor", "")))
 		if not spoken:
@@ -2206,8 +2210,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 			await frames.process_frame
 			hit = TakeCache.find(key)
 		if not hit.is_empty():
-			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s,
-				"twice": SampledTake.made_twice(s)})
+			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s})
 		elif bool(stop.get("stop", false)):
 			return _take_stopped(parts, stop)
 		else:
@@ -2223,7 +2226,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 			unconverted = String(out.get("unconverted", unconverted))
 			if not wav.is_empty() and Settings.keeps_made():
 				TakeCache.put(key, wav, out)
-			parts.append({"wav": wav, "out": out, "temp": true, "s": s, "twice": SampledTake.made_twice(s)})
+			parts.append({"wav": wav, "out": out, "temp": true, "s": s})
 		if bool(stop.get("stop", false)):
 			return _take_stopped(parts, stop)
 		if Time.get_ticks_msec() - t0 > 8:
@@ -2387,7 +2390,7 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		SampledTake.at_rate(take, int(out.get("sample_rate", sr)), sr)
 		if not got.has("sampled"):
 			AutoTune.onto(take, sr, chunks[i], out.get("tokens", []), out.get("phones", []))
-		Doubled.onto(take, sr, float(got.get("twice", 0.0)))
+			SampledTake.placed(take, sr, got["s"], false)
 		var part: PackedFloat32Array = take[0]
 		if part.is_empty():
 			continue

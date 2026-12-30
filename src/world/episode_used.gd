@@ -54,7 +54,7 @@ static func crowd(kept: Variant, dir: String, mix: Variant) -> Array[Used]:
 	var dials: Dictionary = mix if mix is Dictionary else {}
 	var own: Dictionary = kept if kept is Dictionary else {}
 	var which := Crowd.heard(own, dials)
-	if which.is_empty():
+	if which.is_empty() or EpisodeOwn.crowdless(dir):
 		return out
 	var voices: Array = []
 	for c: Variant in ChorusBank.said(dir).get("copies", []):

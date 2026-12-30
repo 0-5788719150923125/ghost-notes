@@ -272,7 +272,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `acts.*.drawn` | seconds |  | The host's: the seconds it holds at degree 1. |
 | `acts.*.carries` | toggle |  | The host's: what it holds stays level, going on into the next word. |
 | `acts.*.on` | choice: last, stress |  | The host's: which of the word's vowels it holds, its last or its stressed one. |
-| `acts.*.notes` | list of number |  | The app's: the notes it is sung on, in semitones over the last one, a syllable each ([Tuned]). |
+| `acts.*.notes` | list of number |  | The app's: the notes it is sung on, in semitones over the last one, a syllable each ([AutoTune]). |
 | `acts.*.machine` | toggle |  | The app's: a synthesizer sings those notes through the voice's mouth, over all the words. |
 | `acts.*.clip` | toggle |  | The host's: its sounds are clipped. |
 | `acts.*.cut` | toggle |  | The host's: it is cut short. |

@@ -19,13 +19,16 @@ const GROUP := "ghost_chrome"
 ## to clear the show's rail and its click zone ([method Transport.room]), so a note open or the notes list puts it in the same
 ## place and nothing claims room to lift it for the rail. Its buttons ROW_BUTTON square, ROW_GAP apart; a panel that opens above
 ## it stands at ROW_TOP plus a small gap, and a status line over it (an export's progress) between STATUS_BOTTOM and STATUS_TOP.
-## Whatever stands in the corner without the row (a Masking session with no shell) is placed by these too ([method in_corner],
-## [method on_floor], [method over_corner]): never a figure of its own.
+## OVER THE ROW STANDS ONE THING ([method over_row]), small, at its right end: the open note's button ([StateButton]). While it
+## shows, what stands above the row stands above it too ([method above_row]). Whatever stands in the corner without the row (a
+## Masking session with no shell) is placed by these too ([method in_corner], [method on_floor], [method over_corner]): never a
+## figure of its own.
 const ROW_MARGIN := 28.0
 const ROW_FLOOR := 44.0
 const ROW_BUTTON := 40.0
 const ROW_TOP := ROW_FLOOR + ROW_BUTTON
 const ROW_GAP := 4.0
+const OVER_GAP := 8.0
 const STATUS_BOTTOM := ROW_TOP + 6.0
 const STATUS_TOP := STATUS_BOTTOM + 36.0
 ## The bottom-right row, left to right. A piece of furniture
@@ -39,6 +42,8 @@ const ROW_LAYER := 253
 
 var row: HBoxContainer
 var _row_layer: CanvasLayer
+var _over: Control = null         # what stands over the row ([method over_row])
+var _over_h := 0.0                # ...and the room it takes, as last told
 var _row_buttons := {}           # who -> Button
 
 ## The way home: main hands the shell the two halves only it knows
@@ -184,6 +189,57 @@ func _apply_inset() -> void:
 	_inset_changed()
 
 
+## [param c] over the row's right end from now on, as small as it is, fading with it; whatever stood there is let go. It goes by
+## [method leave_row]. A shell that shows no row (the stage's, whose picture is the show) shows nothing over it.
+func over_row(c: Control) -> void:
+	if _over == c or not row.visible:
+		return
+	leave_row(_over)
+	if c.get_parent() != null:
+		c.get_parent().remove_child(c)
+	_over = c
+	c.anchor_left = 1.0
+	c.anchor_top = 1.0
+	c.anchor_right = 1.0
+	c.anchor_bottom = 1.0
+	c.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	c.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	c.add_to_group(FADES)
+	c.visibility_changed.connect(_over_changed)
+	c.minimum_size_changed.connect(_over_changed)
+	_row_layer.add_child(c)
+	Accessibility.place(c)
+	_over_changed()
+
+
+## [param c] taken from over the row, for whoever put it there to keep or free. Nothing where it does not stand there.
+func leave_row(c: Control) -> void:
+	if c == null or _over != c:
+		return
+	_over = null
+	if is_instance_valid(c):
+		c.visibility_changed.disconnect(_over_changed)
+		c.minimum_size_changed.disconnect(_over_changed)
+		c.remove_from_group(FADES)
+		c.modulate.a = 1.0
+		if c.get_parent() == _row_layer:
+			_row_layer.remove_child(c)
+	_over_changed()
+
+
+## How far what stands above the row is lifted from its place there: the room claimed at the bottom, and what stands over the row.
+func above_row() -> float:
+	return bottom_inset + _over_h
+
+
+func _over_changed() -> void:
+	_place_row()
+	var tall := _over.get_combined_minimum_size().y + OVER_GAP if _over != null and _over.visible else 0.0
+	if tall != _over_h:
+		_over_h = tall
+		_inset_changed()
+
+
 func _apply_suppression() -> void:
 	_export_suppressed(not _export_claims.is_empty())
 
@@ -224,8 +280,8 @@ func transport_room() -> float:
 	return 0.0
 
 
-## The room claimed at the bottom changed ([member bottom_inset]): the row has moved already.
-## For the shell with furniture, which moves the rest of it.
+## The room claimed at the bottom changed, or what stands over the row came or went ([method above_row]): the row has moved
+## already. For the shell with furniture, which moves the rest of it.
 func _inset_changed() -> void:
 	pass
 
@@ -309,6 +365,11 @@ func _place_row() -> void:
 	row.offset_bottom = -ROW_FLOOR - bottom_inset
 	row.offset_left = -ROW_MARGIN
 	row.offset_top = -ROW_FLOOR - bottom_inset
+	if _over != null:
+		_over.offset_right = -ROW_MARGIN
+		_over.offset_left = -ROW_MARGIN
+		_over.offset_bottom = -ROW_TOP - OVER_GAP - bottom_inset
+		_over.offset_top = _over.offset_bottom
 
 
 ## Put [param b] in the row as [param who]'s button, at [param who]'s place in [constant ROW_ORDER].

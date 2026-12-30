@@ -13,6 +13,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - What an episode keeps of its chorus is read from its folder, its takes held once read; a folder with none keeps nothing.
 ## - An episode's own crowd is a corpus said by its crowd under the voices, its lines as kept (control: none where it keeps
 ##   none, names no crowd there is, or has no lines).
+## - Taken off by a hand, it is heard no more and its step is none of the episode's, so Generate writes none; put back, it is
+##   there as it was (the control); a corpus of the note's is heard all the while.
 
 const ROOT := "user://chorus_bank_unit"
 const SR := 24000
@@ -26,6 +28,7 @@ func _init() -> void:
 	_member()
 	_said()
 	_own()
+	_taken_off()
 	Files.remove_tree(ROOT)
 	print("chorus_bank_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -147,6 +150,24 @@ func _said() -> void:
 	var again := ChorusBank.takes_of(kept, dir, SR)
 	_ok(takes.size() == 1 and ((takes[0] as Array)[0] as Array).size() == 1 and is_same(takes, again),
 		"its takes are read, and held once read")
+
+
+func _taken_off() -> void:
+	EpisodeOwn.allow_writes_for_test(ROOT)
+	var ep := Episode.at_dir(ROOT.path_join("place/7"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ep.dir))
+	Files.write_text(ep.dir.path_join("plan.json"), JSON.stringify({"format": "city", "seed": 7, "spread": {"positions": []}}))
+	var kept := {"sig": "abc", "copies": [{"key": "market.md", "voices": []}, {"key": ChorusBank.OWN, "voices": []}]}
+	Files.write_text(ep.dir.path_join(ChorusBank.FILE), JSON.stringify(kept))
+	var there := func() -> Array: return (ChorusBank.said(ep.dir).get("copies", []) as Array).map(func(c: Dictionary) -> String:
+		return String(c["key"]))
+	_ok(ep.steps().has("crowd") and there.call() == ["market.md", ChorusBank.OWN], "control: a place spoken in has a crowd")
+	_ok(EpisodeOwn.set_crowdless(ep.dir, true).is_empty() and there.call() == ["market.md"]
+		and String(ChorusBank.said(ep.dir)["sig"]) != "abc", "taken off, it is heard no more, and the note's corpus is")
+	_ok(not ep.steps().has("crowd"), "...and Generate writes none")
+	_ok(EpisodeOwn.set_crowdless(ep.dir, false).is_empty() and ep.steps().has("crowd") and (there.call() as Array).size() == 2,
+		"put back, it is there as it was")
+	EpisodeOwn.allow_writes_for_test("")
 
 
 func _own() -> void:

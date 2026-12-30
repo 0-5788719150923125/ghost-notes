@@ -8,6 +8,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - a part given another set takes its colors, and a set no one has leaves it as made.
 ## - the note's palette and its own sets stand over the episode's; a set's color taken or added keeps its shares in step.
 ## - the author's sets are told to the agent and may be named by it (control: without them the same file is refused).
+## - an entry's × takes a row off, "+ Add" offers it by name and puts it back (control: with nothing off, colors alone).
 ## - an episode begun from another is not begun with how its rows are tuned.
 
 const BOX := AABB(Vector3(-0.02, 0.0, -0.02), Vector3(0.04, 0.04, 0.04))
@@ -22,6 +23,7 @@ func _init() -> void:
 	_sets()
 	_told()
 	_carried()
+	_taken_off()
 	var flock := SmallAgent.flock([{"name": "A", "seed": 1}, {"name": "B", "seed": 2}], 3)
 	var seeds := {}
 	for a: Dictionary in flock:
@@ -89,6 +91,41 @@ func _told() -> void:
 	var adds := [{"thing": "member", "words": "a house"}]
 	_ok(not DistributedPart.distributions_kept(JSON.stringify(file), adds, card).has("error"), "...and may be named")
 	_ok(DistributedPart.distributions_kept(JSON.stringify(file), adds).has("error"), "control: a set no one has is refused")
+
+
+## A card's rows, tuned in memory.
+class HeldRows:
+	extends PlacedRows
+	var said := {}
+	var laid := {}
+
+	func tuning() -> Dictionary:
+		return said
+
+	func file() -> Dictionary:
+		return laid
+
+	func take_off(row: String, off: bool) -> void:
+		said = {row: {"shown": false}} if off else {}
+
+
+func _taken_off() -> void:
+	var c := DistributionsCard.new()
+	var rows := HeldRows.new()
+	rows.takes_off = true
+	rows.laid = FILE
+	c._rows = rows
+	var names := func() -> Array:
+		c._offer()
+		return range(c._add.get_popup().item_count).map(func(i: int) -> String: return c._add.get_popup().get_item_text(i))
+	c._draw_rows(FILE, 0)
+	_ok(c._rows_shown.size() == 1 and names.call() == ["Colors"], "control: nothing off, its row is listed and colors offered")
+	c._take_row("houses", true)
+	c._draw_rows(FILE, 0)
+	_ok(names.call() == ["Colors", "houses"], "taken off, it is offered back by name (%s)" % [names.call()])
+	c._adds[1].call()
+	_ok(not rows.is_off("houses") and names.call() == ["Colors"], "...and put back")
+	c.free()
 
 
 func _carried() -> void:

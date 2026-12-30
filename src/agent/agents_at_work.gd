@@ -18,8 +18,8 @@ class_name AgentsAtWork
 ## scrolls the rest takes the fan and stands it beneath.
 ##
 ## WHAT THE NOTE MAKES STANDS HERE TOO ([PipelineCard], by [OpenPipeline]): each step in the entry of the role that
-## makes it, what no agent makes in the Builder's ([constant BUILDER]), first by the button, and the button that says where it all
-## stands - Generate, Stop - at the panel's foot ([method PipelineCard.bar]).
+## makes it, what no agent makes in the Builder's ([constant BUILDER]), first of all, and the tally of it all at the panel's
+## foot ([method PipelineCard.bar]).
 ##
 ## Read from [AgentJobs], once a second while it is seen. A role whose runs are not jobs of that queue (the Assistant's) is
 ## told by its owner: [method tell] its line, and what it opens to put in its [method card]'s `options`.
@@ -177,6 +177,12 @@ func tell(role: String, how: String, line: String) -> void:
 	else:
 		c.line_label.visible = _out(role) and not line.is_empty()
 		c.tooltip_text = "" if _out(role) else line
+
+
+## Role [param role]'s entry kept out of the [member fan] ([param on]), where its line is read, by its owner; said before [method
+## tell].
+func bring_out(role: String, on: bool) -> void:
+	_fresh[role] = on
 
 
 ## Every entry brought up to what its agents do now.

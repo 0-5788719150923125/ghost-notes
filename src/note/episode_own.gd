@@ -42,6 +42,9 @@ static var _written := {}
 ## [FacetList]).
 const STAYS: Array[String] = ["distributions.rows", "routines.rows", "environment.heard", "environment.air", "look.local",
 	"profile.local"]
+## The setting that says the episode has no crowd of its own: false where a hand took it off ([method crowdless]). One begun from
+## it has none either, until it is put back.
+const CROWD_ROW := "distributions.crowd"
 ## What `from` says of an episode begun from the note's own settings, no episode before it shown.
 const FROM_NOTE := "note"
 ## The folder beside it where each state of it is kept.
@@ -83,6 +86,24 @@ static func held(folder: String) -> Dictionary:
 		return _unwritten[folder]
 	var got: Variant = Files.held(folder.path_join(FILE), _parsed)
 	return got if got is Dictionary else {}
+
+
+## Whether a hand took the crowd off the episode in [param folder] ([constant CROWD_ROW]): none is written, said or heard.
+static func crowdless(folder: String) -> bool:
+	var rows: Variant = held(folder).get("rows")
+	return rows is Dictionary and (rows as Dictionary).get(CROWD_ROW) == false
+
+
+## The crowd of the episode in [param folder] taken off it ([param off]) or put back: "" kept, else why not.
+static func set_crowdless(folder: String, off: bool) -> String:
+	var own := read(folder)
+	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
+	if off:
+		rows[CROWD_ROW] = false
+	else:
+		rows.erase(CROWD_ROW)
+	own["rows"] = rows
+	return write(folder, own)
 
 
 # Whether what `folder`'s episode keeps is this session's, in memory: let go of once the file is another than it was kept over.

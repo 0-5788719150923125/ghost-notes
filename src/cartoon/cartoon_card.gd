@@ -359,9 +359,6 @@ class Section extends PipelineSection:
 		told = ""
 		card.generate()
 
-	func make_tip() -> String:
-		return "Rig each character, paint each set and trace where they walk on it, then write the storyboard: whatever is not made yet."
-
 	func stop() -> void:
 		card.producer().stop()
 

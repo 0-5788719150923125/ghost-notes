@@ -99,11 +99,11 @@ func _ready() -> void:
 func _inset_changed() -> void:
 	for n: Node in [exporter, assistant, console]:
 		if n != null and n.has_method("set_bottom_inset"):
-			n.call(&"set_bottom_inset", bottom_inset)
+			n.call(&"set_bottom_inset", above_row())
 	_place_environment()
 	_place_graphics()
 	if browser != null:
-		browser.call(&"place", bottom_inset)
+		browser.call(&"place", above_row())
 
 
 func _export_suppressed(on: bool) -> void:
@@ -160,8 +160,8 @@ func _show_environment(on: bool) -> void:
 
 func _place_environment() -> void:
 	if environment != null:
-		environment.offset_top = -ROW_TOP - 8.0 - bottom_inset
-		environment.offset_bottom = -ROW_TOP - 8.0 - bottom_inset
+		environment.offset_top = -ROW_TOP - 8.0 - above_row()
+		environment.offset_bottom = -ROW_TOP - 8.0 - above_row()
 
 
 func _paint_environment_button() -> void:
@@ -209,8 +209,8 @@ func _show_graphics(on: bool) -> void:
 
 func _place_graphics() -> void:
 	if graphics != null:
-		graphics.offset_top = -ROW_TOP - 8.0 - bottom_inset
-		graphics.offset_bottom = -ROW_TOP - 8.0 - bottom_inset
+		graphics.offset_top = -ROW_TOP - 8.0 - above_row()
+		graphics.offset_bottom = -ROW_TOP - 8.0 - above_row()
 
 
 # --- the browser --------------------------------------------------------------------------------
@@ -252,7 +252,7 @@ func _open_first_browser() -> void:
 		else:
 			panel_closed(&"browser"))
 	add_child(browser)
-	browser.call(&"place", bottom_inset)
+	browser.call(&"place", above_row())
 
 
 # --- the dex ------------------------------------------------------------------------------------

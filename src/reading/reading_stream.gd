@@ -1046,7 +1046,7 @@ func _land(wav: String, idx: int, spans: Array, phones: Array, key := "", reply 
 	take.phones = phones
 	take.epoch = _epoch
 	var box := take.box
-	var twice := SampledTake.made_twice(panel._cast.cfg_of(_speaker(idx)))
+	var s := panel._cast.cfg_of(_speaker(idx))
 	var rate := panel._sr
 	var ch: Dictionary = chunks[idx]
 	var read := func() -> void:
@@ -1055,7 +1055,7 @@ func _land(wav: String, idx: int, spans: Array, phones: Array, key := "", reply 
 		var got := Splice.decode_take(wav)
 		SampledTake.at_rate(got, from, rate)
 		AutoTune.onto(got, rate, ch, spans, phones)
-		Doubled.onto(got, rate, twice)
+		SampledTake.placed(got, rate, s, false)
 		box[0] = got[0]
 		box[1] = got[1]
 	take.task = WorkerThreadPool.add_task(read, true, "a reading's take")
@@ -1069,7 +1069,7 @@ func _land_kept(key: String, idx: int) -> void:
 	take.index = idx
 	take.epoch = _epoch
 	var box := take.box
-	var twice := SampledTake.made_twice(panel._cast.cfg_of(_speaker(idx)))
+	var s := panel._cast.cfg_of(_speaker(idx))
 	var to := _rate
 	var ch: Dictionary = chunks[idx]
 	var read := func() -> void:
@@ -1083,7 +1083,7 @@ func _land_kept(key: String, idx: int) -> void:
 			SampledTake.at_rate(got, box[4], to)
 			box[4] = to
 		AutoTune.onto(got, box[4], ch, box[2], box[3])
-		Doubled.onto(got, box[4], twice)
+		SampledTake.placed(got, box[4], s, false)
 		box[0] = got[0]
 		box[1] = got[1]
 	take.task = WorkerThreadPool.add_task(read, true, "a reading's kept take")
@@ -1115,7 +1115,7 @@ func _land_sampled(s: Dictionary, idx: int) -> bool:
 			take.unsaid = true
 			return
 		AutoTune.onto(got, rate, ch, got[2], [])
-		Doubled.onto(got, rate, SampledTake.said_twice(s))
+		SampledTake.placed(got, rate, s, true)
 		if (got[0] as PackedFloat32Array).is_empty():
 			take.missed = ("%s has no recording of \"%s\": silent here. Write the line from %s's own (the Dex, Voices)."
 				% [actor, text, actor]) if line.is_empty() else \

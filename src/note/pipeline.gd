@@ -286,6 +286,7 @@ const ASKS := {
 	"used_place": ["res://src/world/episode_used.gd", "place"], "used_air": ["res://src/world/episode_used.gd", "air"],
 	"format_row": ["res://src/format/format.gd", "row_of"],
 	"references_stood": ["res://src/note/references.gd", "stands_on"],
+	"crowdless": ["res://src/note/episode_own.gd", "crowdless"],
 	"deep": ["res://src/world/built_top.gd", "lies_deep"],
 	"has_key": ["res://src/note/pipeline.gd", "has_key"],
 	"inked": ["res://src/world/work_ink.gd", "items_of"],

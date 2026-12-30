@@ -150,6 +150,7 @@ func _geometry(ch: Chrome) -> void:
 	ch.release_bottom(&"row_check")
 	ch.release_export(&"row_check")
 	await _frames(3)
+	await _over_the_row(ch, vp)
 	await _clears_transport(ch, vp)
 	# the Setup panel stands above the row
 	ch.set_environment_open(true, false)
@@ -163,6 +164,34 @@ func _geometry(ch: Chrome) -> void:
 	_ok(not over and env.end.y <= vp.y - Shell.ROW_TOP,
 		"the Setup panel stands above the row, over nothing (%s, its foot %.0f, the row's top %.0f)"
 		% [env, env.end.y, vp.y - Shell.ROW_TOP])
+
+
+## What stands over the row is its own size, at its right end, and lifts what stands above; hidden or gone, it takes no room (the
+## control). A shell that shows no row, as the stage's, shows nothing over it.
+func _over_the_row(ch: Chrome, vp: Vector2) -> void:
+	var b := Button.new()
+	b.text = "Generate 7"
+	ch.over_row(b)
+	await _frames(3)
+	var row := ch.row.get_global_rect()
+	var at := b.get_global_rect()
+	_ok(at.size.is_equal_approx(b.get_combined_minimum_size()) and absf(at.end.x - row.end.x) < 0.5
+		and absf(at.end.y - (row.position.y - Shell.OVER_GAP)) < 0.5,
+			"what stands over the row is its own size, at its right end (%s, %s)"
+			% [at, row])
+	ch.set_environment_open(true, false)
+	await _frames(3)
+	_ok(ch.environment.get_global_rect().end.y <= at.position.y, "a panel opens above it")
+	b.visible = false
+	await _frames(3)
+	_ok(absf(ch.environment.get_global_rect().end.y - (vp.y - Shell.ROW_TOP - 8.0)) < 0.5, "control: hidden, it takes no room")
+	ch.leave_row(b)
+	_ok(b.get_parent() == null and ch.above_row() == 0.0, "let go, it is whoever's put it there")
+	ch.row.visible = false
+	ch.over_row(b)
+	_ok(b.get_parent() == null, "with no row shown, nothing stands over it")
+	ch.row.visible = true
+	b.free()
 
 
 func _clears_transport(ch: Chrome, vp: Vector2) -> void:
@@ -210,8 +239,7 @@ func _one_at_a_time(ch: Chrome) -> void:
 	ast_btn.pressed.emit()
 	await _frames(3)
 	_ok(_open(ch) == ["assistant"], "💬 opens the Assistant and closes the rest (%s)" % str(_open(ch)))
-	_ok((ch.assistant as Assistant)._backend_row != null and (ch.assistant as Assistant)._backend_row.is_visible_in_tree()
-		== not AssistantBackends.gap().is_empty(), "the Assistant's panel says why none runs, where none does")
+	await _says_why(ch.assistant as Assistant)
 	env_btn.pressed.emit()
 	await _frames(2)
 	_ok(_open(ch) == ["environment"], "⚙ again closes the Assistant (%s)" % str(_open(ch)))
@@ -220,6 +248,28 @@ func _one_at_a_time(ch: Chrome) -> void:
 	ast_btn.pressed.emit()
 	await _frames(2)
 	_ok(_open(ch).is_empty(), "and a panel's own button closes it (%s)" % str(_open(ch)))
+
+
+## With no agent on the machine the Assistant's panel says so where it is read, not on hover alone (control: with one chosen and
+## there, it says nothing of it). Whatever this machine has, both are looked at.
+func _says_why(a: Assistant) -> void:
+	var keep := Deps._resolved.duplicate()
+	var progs: Array = AssistantBackends.REGISTRY.values().map(func(r: Dictionary) -> String: return String(r["dep"]))
+	var said := func() -> bool:
+		var own := a._work.card("assistant")
+		return a._backend_row.is_visible_in_tree() \
+			or own.line_label.is_visible_in_tree() and own.line_label.text == a._backend_row.text
+	for there: bool in [false, true]:
+		for p: String in progs:
+			Deps._resolved[p] = "/bin/true" if there else ""
+		a._refresh_backend_pick()
+		a._refresh_head()
+		await _frames(3)
+		_ok(AssistantBackends.installed().is_empty() == not there and said.call() == not AssistantBackends.gap().is_empty(),
+			"the Assistant's panel says why none runs, where none does (%s)" % ["some installed" if there else "none installed"])
+	Deps._resolved = keep
+	a._refresh_backend_pick()
+	a._refresh_head()
 
 
 ## What is open above the row, by what Chrome and the panels themselves say.

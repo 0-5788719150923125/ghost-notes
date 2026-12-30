@@ -12,7 +12,6 @@ extends "res://tests/unit_ok_case.gd"
 ## - Generate walks the steps: a step not made is made once what it is made from is (control: its need not made, it waits, and is
 ##   made at the next ask once the need is); a stale step whose row keeps it stale is passed by (control: one whose row does not
 ##   is made again); one kept by its padlock is passed by; with nothing to make, Generate has nothing (missing).
-## - The ▶ on the heading names the makers of the steps listed (control: a step not listed is not named).
 ## - Regenerate makes again only what the maker offers (control: one that offers nothing has none), and Stop is the maker's.
 ## - What is wrong with the rows is said: a maker with no made_steps, step_row or made_stop, a ⟳ whose maker has no step_redo, a
 ##   field no reader knows (control: the good rows have nothing wrong).
@@ -78,7 +77,6 @@ func _run() -> void:
 	var s := MadeSteps.of("Fixture", ROWS, m)
 	_rows(s, m)
 	_generate(s, m)
-	_tip(s, m)
 	_again(s, m)
 	_problems(s, m)
 	print("made_steps_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -135,15 +133,6 @@ func _generate(s: MadeSteps, m: Maker) -> void:
 	_ok(m.made == ["layer:1"], "its need made, the step is made at the next ask; a locked step is passed by: %s" % str(m.made))
 	m.states["layer:1"] = "made"
 	_ok(not s.missing(), "nothing left but what is kept: Generate has nothing")
-
-
-func _tip(s: MadeSteps, m: Maker) -> void:
-	var tip := s.make_tip()
-	_ok(tip.contains("paper engineer") and tip.contains("painter") and not tip.contains("decorator"),
-		"the ▶ names the makers of the steps listed (control: one not listed is not): %s" % tip)
-	m.extra = true
-	_ok(s.make_tip().contains("decorator"), "listed, its maker is named")
-	m.extra = false
 
 
 func _again(s: MadeSteps, m: Maker) -> void:

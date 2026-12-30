@@ -9,7 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - One that ended is remembered with its error, picture and words, read again from the file; one withdrawn before it ran is not
 ##   (control: one that ran is). No more are kept than said.
 ## - Data answered is not shown as words (control: words are).
-## - A role's line: what runs, how many more run and wait; what failed and why; when the last was done; none for one that did nothing.
+## - A role's line: what runs, how many more run and wait; what failed and why; when the last was done; none for one that did
+##   nothing.
 
 const DIR := "user://agents_at_work_unit"
 

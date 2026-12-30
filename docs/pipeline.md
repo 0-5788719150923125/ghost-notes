@@ -5,7 +5,7 @@ Everything agents and tools make for a note, one list: each step kept with the v
 
 Everything agents and tools make for a note, and the one button that makes it.
 
-ON THE APP'S PANEL IT IS NO CARD (`put_on`): it stands unseen, and the Agents panel (`AgentsAtWork`) shows its rows, each in the entry of the role whose agent makes it (`PipelineRow.role`, `list_of`) and what no agent makes in the Builder's, with its bar - the tally and the button - at that panel's foot (`bar`). What no agent makes is made with no press once it settles (`_build_by_itself`). Put on nothing (a test), its bar and its one list stand in it.
+ON THE APP'S PANEL IT IS NO CARD (`put_on`): it stands unseen, and the Agents panel (`AgentsAtWork`) shows its rows, each in the entry of the role whose agent makes it (`PipelineRow.role`, `list_of`) and what no agent makes in the Builder's, with its bar - the tally - at that panel's foot (`bar`), and its button over the row of the window's own buttons, in sight wherever the person is (`Shell.over_row`). What no agent makes is made with no press once it settles (`_build_by_itself`). Put on nothing (a test), its bar and its one list stand in it.
 
 One way in: a card hands a `PipelineSection` (`add`). The list is made of what those say (`PipelineRow`); nothing here knows what a card, a sketch or a tag is.
 
@@ -13,7 +13,7 @@ A ROW IS AN ENTRY AS EVERY CARD'S ARE (`EntryCard`): lit under the pointer, its 
 
 One refresh button per row, all one color: it starts its one thing at once - unless that throws other finished work away, when it says so on hover and asks once, a yes or a no, naming it (`PipelineRow.asks`). Never a list.
 
-ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS (`StateButton`, `PipelineState`: Idle, Active, Stale, Unfinished, Failed) and, under the pointer, what a press does from there (Regenerate, Stop, Generate, Try again). What the app makes by itself is listed too (`WarmUpRows`), so Active never goes unexplained.
+ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS AND MOVES ON WHEN PRESSED (`StateButton`, `PipelineState`): Generate, Generating, Stopping, Resume, Try again, Regenerate, with nothing said on hover. What the app makes by itself is listed too (`WarmUpRows`) and is no state of the button's.
 
 THE TALLY ON ITS BAR COUNTS EACH ROW ONCE, in the color it is listed in (`PipelineRow.TALLY`): made, to look at, failed, being made, not made yet; one there is none of is left out, and each says under the pointer which rows it is.
 

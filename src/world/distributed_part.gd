@@ -802,11 +802,13 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 	out["graph"] = graph
 	var slow := graph.took.keys()
 	slow.sort_custom(func(a: String, b: String) -> bool: return int(graph.took[a]) > int(graph.took[b]))
-	print("ghost: a city stood in %.1f s: %d of its stages made, %d opened; longest %s" % [(Time.get_ticks_msec() - from) * 0.001,
+	var why := String(made.get("why", ""))
+	print("ghost: a city stood in %.1f s: %d of its stages made, %d opened; longest %s%s"
+		% [(Time.get_ticks_msec() - from) * 0.001,
 		graph.made.size(), graph.opened.size(), ", ".join(slow.slice(0, 4).map(func(k: String) -> String:
-			return "%s %.1f s" % [k, int(graph.took[k]) * 0.001]))])
-	if graph.to_keep() > 0:
-		out["keeps"] = graph.keep
+			return "%s %.1f s" % [k, int(graph.took[k]) * 0.001])), "; " + why if not why.is_empty() else ""])
+	if graph.to_keep() > 0 or not graph.opened.is_empty():
+		out["keeps"] = CityStages.keep.bind(graph)
 	return out
 
 

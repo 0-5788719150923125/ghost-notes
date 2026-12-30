@@ -290,7 +290,7 @@ func _landed(i: int, wav: String, result: Dictionary, key: String) -> void:
 	# Decode off the main thread: a per-sample GDScript loop over several hundred thousand samples for a long
 	# sentence. A pure function of the file, so a worker can do it; the join below waits for it.
 	var box := [PackedFloat32Array(), PackedFloat32Array()]
-	var twice := SampledTake.made_twice(panel._cast.cfg_of(voice))
+	var s := panel._cast.cfg_of(voice)
 	var rate := _sr
 	var ch: Dictionary = chunks[i]
 	_tasks[i] = {"box": box, "task": WorkerThreadPool.add_task(func() -> void:
@@ -298,7 +298,7 @@ func _landed(i: int, wav: String, result: Dictionary, key: String) -> void:
 			TakeCache.put(key, wav, result)
 		var got := Splice.decode_take(wav)
 		AutoTune.onto(got, rate, ch, result.get("tokens", []), result.get("phones", []))
-		Doubled.onto(got, rate, twice)
+		SampledTake.placed(got, rate, s, false)
 		box[0] = got[0]
 		box[1] = got[1])}
 	_join_parts()

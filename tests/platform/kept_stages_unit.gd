@@ -8,7 +8,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   another).
 ## - other code opens nothing; code not to be trusted keeps nothing.
 ## - a stage whose own code is in doubt is made each time with what reads it, and the others are kept as ever.
-## - a file cut short, changed, or of something else is made again; the oldest go first past the most.
+## - a file cut short, changed, or of something else is made again; those longest unused go first past the most.
 ## - a stage that comes to nothing is named and nothing is answered.
 
 const ROOT := "user://kept_stages_unit"
@@ -147,6 +147,10 @@ func _pruned() -> void:
 	var g := _graph("code", 7)
 	var was := _files().size()
 	var old := g.path_of(g.key_of("s9"))
+	OS.execute("touch", ["-d", "2001-01-01", old])
+	g.used(PackedStringArray([g.key_of("s9")]))
+	_ok(FileAccess.get_modified_time(old) > Time.get_unix_time_from_system() - 100.0 and g.open(g.key_of("s9")) != null,
+		"one opened is used now, and whole")
 	OS.execute("touch", ["-d", "2001-01-01", old])
 	g.prune(1 << 40)
 	_ok(_files().size() == was, "control: with room for all none goes")

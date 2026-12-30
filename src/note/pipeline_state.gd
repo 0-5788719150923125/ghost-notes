@@ -1,9 +1,10 @@
 extends RefCounted
 class_name PipelineState
 
-## PipelineState - what a pipeline is doing now, as one of a few states, and the one thing a press does from there. The button on
-## the Pipeline card's bar says it of everything listed, and the one on each heading of that section ([PipelineCard],
-## [StateButton]): the state at rest, what a press would do under the pointer.
+## PipelineState - what a pipeline is doing now, as one of a few states, and the one thing a press does from there: the button
+## over the row ([StateButton]) says it of everything [PipelineCard] lists. A press moves it on - Generate, Generating, Stopping,
+## Resume - and so does the work as it ends, so what the button says is the whole of what there is to know: nothing is said on
+## hover alone.
 ##
 ## IT IS READ, NEVER KEPT ([method read]): worked out each refresh from what the sections' rows say ([PipelineRow]), so it cannot
 ## say one thing while the rows say another. THE CONTRACT it needs of a section ([PipelineSection]):
@@ -14,29 +15,26 @@ class_name PipelineState
 ##
 ## Test: tests/note/pipeline_state_unit.gd.
 
-## Each state, the first that holds: what the button says, what a press does ([constant ACTIONS], "" for nothing).
+## Each state: what the button says, the mark before it ([Icons]), and what a press does ([constant ACTIONS], "" for nothing).
 const STATES := {
-	"stopping": {"label": "Stopping", "action": "",
+	"stopping": {"label": "Stopping", "icon": "", "action": "",
 		"blurb": "Stop was pressed, and what was under way is ending."},
-	"active": {"label": "Active", "action": "stop",
-		"blurb": "Something is being made now, by a press or by the app itself."},
-	"failed": {"label": "Failed", "action": "retry",
-		"blurb": "Nothing is being made, and a step stopped on an error."},
-	"unfinished": {"label": "Unfinished", "action": "generate",
-		"blurb": "Nothing is being made, and some of it is not made yet."},
-	"stale": {"label": "Stale", "action": "generate",
-		"blurb": "Nothing is being made, and some of it was made from something that has changed since."},
-	"idle": {"label": "Idle", "action": "regenerate",
-		"blurb": "Nothing is being made, and nothing waits to be."},
+	"active": {"label": "Generating", "icon": "stop", "action": "stop",
+		"blurb": "Something is being made now. A press stops it, and what is finished is kept."},
+	"stopped": {"label": "Resume", "icon": "play", "action": "generate",
+		"blurb": "Generate was stopped with some of it still to make. A press goes on from there."},
+	"failed": {"label": "Try again", "icon": "again", "action": "retry",
+		"blurb": "A step stopped on an error. A press makes it again, and whatever else is missing or out of date."},
+	"unfinished": {"label": "Generate", "icon": "play", "action": "generate",
+		"blurb": "Some of it is not made yet. A press makes it."},
+	"stale": {"label": "Generate", "icon": "play", "action": "generate",
+		"blurb": "Some of it was made from something that has changed since. A press makes it anew."},
+	"idle": {"label": "Regenerate", "icon": "again", "action": "regenerate",
+		"blurb": "All of it is made. A press asks, and makes it all again; where none of it is made again, there is no button."},
 }
-## What a press does, as the button says it under the pointer.
-const ACTIONS := {
-	"stop": {"label": "Stop", "blurb": "Click to stop it. What is finished is kept."},
-	"retry": {"label": "Try again", "blurb": "Click to make what failed again, and whatever else is missing or out of date."},
-	"generate": {"label": "Generate", "blurb": "Click to make what is missing or out of date. Locked steps are kept."},
-	"regenerate": {"label": "Regenerate", "blurb": "Click to make all of it again. It asks first, and locked steps are kept."},
-}
-## How many names of what is being made, or what a press would make, it says before "and 3 more".
+## What a press may do.
+const ACTIONS: Array[String] = ["stop", "retry", "generate", "regenerate"]
+## How many names of what is being made it says before "and 3 more".
 const NAMED_MOST := 4
 
 ## A key of [constant STATES].
@@ -45,21 +43,27 @@ var key := "idle"
 var action := ""
 ## The names of the steps being made, those at work before those waiting.
 var going := PackedStringArray()
-## The names of the steps in the state it says (failed, not made, stale).
+## The names of the steps a press would make.
 var named := PackedStringArray()
+## How many steps it speaks of: those a press would make, or, being made, those not made yet.
+var count := 0
 ## The sections at work with no row that says so, by title: the contract broken.
 var unsaid := PackedStringArray()
 
 
 ## Where [param parts] stand together, each `[section, its rows]`: [param walking], Generate has further to go; [param stopping],
-## Stop was pressed and what it stopped has not ended yet.
-static func read(parts: Array, walking := false, stopping := false) -> PipelineState:
+## Stop was pressed and what it stopped has not ended yet; [param stopped], Generate was stopped before its end.
+##
+## WHAT THE APP MAKES BY ITSELF ([method PipelineSection.walked]) IS NO STATE OF THE BUTTON'S: nobody pressed for it. It is in
+## [member going].
+static func read(parts: Array, walking := false, stopping := false, stopped := false) -> PipelineState:
 	var s := PipelineState.new()
 	var waiting := PackedStringArray()
 	var by := {"failed": [], "missing": [], "stale": []}
 	var can_stop := walking
 	var missing := false
 	var remakes := false
+	var asked := walking
 	for part: Array in parts:
 		var section: PipelineSection = part[0]
 		var said := false
@@ -78,50 +82,51 @@ static func read(parts: Array, walking := false, stopping := false) -> PipelineS
 			s.unsaid.append(section.title)
 			s.going.append(section.title)
 			said = true
+		asked = asked or (said and section.walked())
 		can_stop = can_stop or (said and section.stops())
 		remakes = remakes or not section.remakes().is_empty()
 	s.going.append_array(waiting)
-	if walking or not s.going.is_empty():
-		s.key = "stopping" if stopping else "active"
-		s.action = String(STATES[s.key]["action"]) if can_stop else ""
+	if asked:
+		s._stand("stopping" if stopping else "active")
+		if not can_stop:
+			s.action = ""
+		s.count = s.going.size()
+		if walking:
+			s.count += (by["missing"] as Array).size() + (by["stale"] as Array).size()
 		return s
 	if not missing:
-		s.action = "regenerate" if remakes else ""
+		s._stand("idle")
+		if not remakes:
+			s.action = ""
 		return s
-	s.key = "unfinished"
-	if not (by["failed"] as Array).is_empty():
-		s.key = "failed"
-	elif (by["missing"] as Array).is_empty() and not (by["stale"] as Array).is_empty():
-		s.key = "stale"
-	s.named = PackedStringArray(by["missing" if s.key == "unfinished" else s.key])
-	s.action = String(STATES[s.key]["action"])
+	var failed := not (by["failed"] as Array).is_empty()
+	var only_stale := (by["missing"] as Array).is_empty() and not (by["stale"] as Array).is_empty()
+	s._stand("stopped" if stopped else "failed" if failed else "stale" if only_stale else "unfinished")
+	for of: String in ["failed", "missing", "stale"]:
+		s.named.append_array(PackedStringArray(by[of] as Array))
+	s.count = s.named.size() if s.key != "failed" else (by["failed"] as Array).size()
 	return s
 
 
-## What the button says at rest: the state, with no count.
+func _stand(at: String) -> void:
+	key = at
+	action = String(STATES[at]["action"])
+
+
+## What the button says: the state's word, and how many steps it is about.
 func said() -> String:
-	return String(STATES[key]["label"])
+	var word := String(STATES[key]["label"])
+	return word if count == 0 or key == "stopping" else "%s %d" % [word, count]
 
 
-## What it says under the pointer: what a press does, or where it stands where a press does nothing.
-func offered() -> String:
-	return String(ACTIONS[action]["label"]) if not action.is_empty() else said()
+## The mark before it, a key of [Icons], "" where a press does nothing now.
+func icon() -> String:
+	return String(STATES[key]["icon"]) if not action.is_empty() else ""
 
 
-## All of it in words, for the tooltip.
-func told() -> String:
-	var out := String(STATES[key]["blurb"])
-	if not going.is_empty():
-		out = "%s: %s." % ["Ending" if key == "stopping" else "Being made now", some(going)]
-	elif not named.is_empty():
-		out += " (%s)" % some(named)
-	if not action.is_empty():
-		out += "\n" + String(ACTIONS[action]["blurb"])
-	elif key == "active":
-		out += "\nThis part cannot be stopped: it ends by itself."
-	elif key == "idle":
-		out += "\nA step's ⟳ makes that one thing again."
-	return out
+## Whether there is a button at all: something to press, or what a press began still going.
+func shown() -> bool:
+	return not action.is_empty() or key in ["active", "stopping"]
 
 
 ## The first [constant NAMED_MOST] of [param names], and how many more.

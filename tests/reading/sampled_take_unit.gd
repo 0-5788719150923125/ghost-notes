@@ -194,5 +194,28 @@ func _phrased() -> void:
 		and SampledTake.made_twice({"actor": "A", "double": 0.4, "gaps": SampledTake.READER}) == 0.0
 		and SampledTake.made_twice({"actor": "A", "double": 0.4, "gaps": SampledTake.ACTOR}) == 0.4,
 		"doubled where an actor says it, and not where a reader does")
+	_sides()
 	Files.remove_tree(MediaFeed.root)
 	MediaFeed.root = streams
+
+
+func _sides() -> void:
+	var both := {"actor": "A", "gaps": SampledTake.ACTOR, "double": 0.0}
+	var ears := func(s: Dictionary, recorded: bool) -> Vector2:
+		var mid := PackedFloat32Array()
+		mid.resize(400)
+		mid.fill(0.2)
+		var got := [mid, PackedFloat32Array()]
+		SampledTake.placed(got, 24000, s, recorded)
+		var side := got[1] as PackedFloat32Array
+		var d := side[100] if not side.is_empty() else 0.0
+		return Vector2(got[0][100] + d, got[0][100] - d)
+	var said: Vector2 = ears.call(both, true)
+	var made: Vector2 = ears.call(both, false)
+	_ok(absf(said.y / (said.x + said.y) - 0.3) < 0.001 and absf(made.y / (made.x + made.y) - 0.7) < 0.001,
+		"recordings lean left and what is made leans right, 70 to 30: %s %s" % [said, made])
+	_ok(absf(said.length() - Vector2(0.2, 0.2).length()) < 0.001, "...as loud as in the middle: %s" % said)
+	var hard: Vector2 = ears.call(both.merged({"gaps_right": 0.0}), false)
+	_ok(absf(hard.y) < 0.0001 and hard.x > 0.2, "none of it in the right ear: %s" % hard)
+	for s: Dictionary in [both.merged({"gaps": ""}, true), both.merged({"actor": ""}, true)]:
+		_ok(ears.call(s, true) == Vector2(0.2, 0.2), "CONTROL: with no other lines said, in both ears alike")

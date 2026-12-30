@@ -42,6 +42,10 @@ const READER := "reader"
 const ACTOR := "actor"
 const GAPS := {LEFT: "Nearest, or silent", READER: "Said in this voice", ACTOR: "Said as the actor"}
 
+## The right ear's share of an actor's lines where the others are said too, in percent: their recordings to the left, what is
+## made to the right.
+const RIGHT := {"recorded_right": 30.0, "gaps_right": 70.0}
+
 ## What a recording notes in brackets (`[sighs]`).
 static var _NOTES := RegEx.create_from_string("\\[[^\\]]*\\]")
 
@@ -185,6 +189,41 @@ static func _exactly(all: Array, said: Array[PackedStringArray], text: String) -
 				if not line.is_empty():
 					return _bounded(line, all, i, n)
 	return {}
+
+
+## What each ear hears of take [param got] (`[middle, spread, ...]` at [param rate]), said by voice settings [param s], in place:
+## its Double where it is one performance, then the side its lines are heard from ([method right_of]): those [param recorded], or
+## the others.
+static func placed(got: Array, rate: int, s: Dictionary, recorded: bool) -> void:
+	Doubled.onto(got, rate, said_twice(s) if recorded else made_twice(s))
+	onto_side(got, right_of(s, recorded))
+
+
+## The right ear's share (0 to 1) of voice settings [param s]' lines: those [param recorded], or the others. Half where no other
+## is said, for there is nobody to be apart from.
+static func right_of(s: Dictionary, recorded: bool) -> float:
+	if String(s.get("actor", "")).is_empty() or String(s.get("gaps", LEFT)) == LEFT:
+		return 0.5
+	var k := "recorded_right" if recorded else "gaps_right"
+	return clampf(float(s.get(k, RIGHT[k])) / 100.0, 0.0, 1.0)
+
+
+## Take [param got] heard with [param share] of it in the right ear and the rest in the left, in place, as loud as it was.
+static func onto_side(got: Array, share: float) -> void:
+	var mid := got[0] as PackedFloat32Array
+	if mid.is_empty() or is_equal_approx(share, 0.5):
+		return
+	var side := got[1] as PackedFloat32Array
+	side.resize(mid.size())
+	var right := share / sqrt((share * share + (1.0 - share) * (1.0 - share)) * 0.5)
+	var left := right * (1.0 - share) / share if share > 0.0 else sqrt(2.0)
+	for i in mid.size():
+		var l := (mid[i] + side[i]) * left
+		var r := (mid[i] - side[i]) * right
+		mid[i] = (l + r) * 0.5
+		side[i] = (l - r) * 0.5
+	got[0] = mid
+	got[1] = side
 
 
 ## How many of lines [param texts] the actor of voice settings [param s] recorded, and those they did not, as the voice's row says
@@ -502,7 +541,7 @@ static func reply(s: Dictionary, ch: Dictionary, rate: int, to: String) -> Dicti
 	var line := said_for(s, text_of(ch))
 	var got := made(line, words_of(ch), rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
 	AutoTune.onto(got, rate, ch, got[2], [])
-	Doubled.onto(got, rate, said_twice(s))
+	placed(got, rate, s, true)
 	var mid := got[0] as PackedFloat32Array
 	var side := got[1] as PackedFloat32Array
 	var out := {"wav": "", "tokens": got[2], "phones": [], "sample_rate": rate, "ok": true}

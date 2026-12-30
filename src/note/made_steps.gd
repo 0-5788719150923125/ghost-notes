@@ -6,8 +6,7 @@ class_name MadeSteps
 ## kind of step is called and stands under, who makes it and what its ⟳ and ✎ do; the maker lists the steps, says what each is
 ## made from ([StepPlan]), says where each stands and makes it. GENERATE WALKS THE STEPS: each not made, failed or stale (but
 ## where its row keeps one stale), whose steps it is made from are made, is made by its maker - and at the Pipeline's next ask the
-## rest, so a step made from another is made once that one is. Its heading's button says the same for every section ([method
-## make_tip]).
+## rest, so a step made from another is made once that one is.
 ##
 ## A row is one kind of step, keyed by its name (`K` its last word for one made once each of something: [method StepPlan.row_of]);
 ## its fields, besides its `label` and `blurb`:
@@ -192,31 +191,6 @@ func make() -> void:
 				ready = false
 		if ready:
 			maker.call(&"step_make" if _has["step_make"] else &"step_redo", step)
-
-
-## What its heading's button says of Generate, one way for every section: what it makes, by whom - the makers of the steps listed
-## now - and how long the long ones take.
-func make_tip() -> String:
-	var who := PackedStringArray()
-	var long := PackedStringArray()
-	var agents := false
-	for step: Variant in listed():
-		var row: Dictionary = step_rows.get(_row_key(String(step)), {})
-		var by := String(row.get("by", ""))
-		if not by.is_empty() and not who.has(by):
-			who.append(by)
-		agents = agents or (row.has("rules") and not bool(row.get("local", false)))
-		var lasts := "%s takes %s" % [String(row.get("label", step)), String(row.get("lasts", ""))]
-		if row.has("lasts") and not long.has(lasts):
-			long.append(lasts)
-	var by := ""
-	if not who.is_empty():
-		var last := who[who.size() - 1]
-		who.resize(who.size() - 1)
-		by = " - by the %s%s" % [(", the ".join(who) + " and the ") if not who.is_empty() else "", last]
-	var tip := "Make what is missing or out of date here, top to bottom, each once what it is made from is made%s%s." % [by,
-		", spending their quota" if agents else ""]
-	return tip + ((" " + "; ".join(long) + ".") if not long.is_empty() else "")
 
 
 func busy() -> bool:

@@ -22,6 +22,14 @@ func shown() -> bool:
 	return not listed.is_empty()
 
 
+## Whether Generate walks it: false for what the app makes by itself.
+var walks := true
+
+
+func walked() -> bool:
+	return walks
+
+
 func rows() -> Array:
 	return listed
 
@@ -29,10 +37,6 @@ func rows() -> Array:
 func make() -> void:
 	made += 1
 	is_busy = true
-
-
-func make_tip() -> String:
-	return "Make this alone."
 
 
 func stop() -> void:

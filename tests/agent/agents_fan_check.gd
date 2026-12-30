@@ -38,7 +38,8 @@ func _fanned() -> void:
 	_ok(_in(w.fan) == rest, "every other is in the fan, the last role on top (%s)" % str(_in(w.fan)))
 	w.tell(rest[0], "done", "made")
 	w.tell(rest[1], "failed", "why")
-	_ok(_in(w.fan) == rest.slice(2) + [rest[0], rest[1]], "those with something to say stand over those at rest (%s)" % str(_in(w.fan)))
+	_ok(_in(w.fan) == rest.slice(2) + [rest[0], rest[1]], "those with something to say stand over those at rest (%s)"
+		% str(_in(w.fan)))
 	w.tell(rest[1], "", "")
 	w.tell(rest[0], "", "")
 	_ok(_in(w.fan) == rest, "THE CONTROL: at rest again, each goes back to its place")
@@ -89,7 +90,8 @@ func _noteless() -> void:
 	a._set_expanded(true)
 	await _frames(5)
 	var own := a._work.card("assistant")
-	_ok(_in(a._work.fan).has("assistant") and not own.line_label.visible and not own.open, "with no note, its name alone is in the fan")
+	_ok(_in(a._work.fan).has("assistant") and not own.line_label.visible and not own.open,
+		"with no note, its name alone is in the fan")
 	a._work.open("assistant")
 	await _frames(2)
 	_ok(_in(a._work).has("assistant") and a._list_col.get_child_count() == 1, "opened, it says what it is for")

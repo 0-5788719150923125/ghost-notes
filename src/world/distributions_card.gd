@@ -4,7 +4,8 @@ class_name DistributionsCard
 ## DistributionsCard - what a note's show has many of, one list, each tuned as a whole: the CROWD heard round the voices (a
 ## distribution of voices, [CrowdCard]), each ROW of the open episode's `distributions.json` that does not live (its buildings,
 ## its trees, its lights: [PlacedRows]), the SMALL AGENTS flying over it, and the SETS OF COLORS its things are drawn from
-## ([ColorSets]). An entry is there only where there is something to tune; "+ Add" makes a set of colors.
+## ([ColorSets]). An entry is there only where there is something to tune. ITS × TAKES IT OFF THE OPEN EPISODE - the crowd, a row
+## - and "+ Add" puts it back as it was, or makes a set of colors.
 ##
 ## A SET's entry: its colors, how far each thing strays from them, and what it colors. A set of the episode's palette changed
 ## here, or one made here, is the note's: it stands over every episode's set of that name, shows at once, and the agent that lays
@@ -54,6 +55,8 @@ var _sets_shown: EntryList
 var _bill_box: VBoxContainer
 var _shapes_box: VBoxContainer
 var _none: Label
+var _add: MenuButton
+var _adds: Array[Callable] = []  # what each item of "+ Add" does
 var _palette: SchemaForm
 var _open := {}
 var _rows := PlacedRows.new()                  # which entries are open
@@ -67,6 +70,7 @@ static func for_note(ctx: Dictionary) -> DistributionsCard:
 	var c := DistributionsCard.new()
 	c._panel = ctx.get("workspace") as ReadingPanel
 	c._rows.panel = c._panel
+	c._rows.takes_off = true
 	c._rows.tell = c._tell
 	var blocks: Variant = ctx.get("blocks")
 	var own: Variant = (blocks as Dictionary).get(KEY) if blocks is Dictionary else null
@@ -110,7 +114,14 @@ func _init() -> void:
 	_sets_box = Controls.column(4)
 	add_child(_sets_box)
 	_sets_shown = EntryList.new(_sets_box)
-	add_child(Controls.button("+ Add colors", "A set of colors of your own: give it to any part of what an episode laid out, and the agent laying out the next one is told of it.", _add_set))
+	_add = MenuButton.new()
+	_add.text = "+ Add"
+	_add.flat = false
+	_add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_add.about_to_popup.connect(_offer)
+	_add.get_popup().index_pressed.connect(func(i: int) -> void: _adds[i].call())
+	add_child(_add)
+	_crowd_entry.set_remove(_take_crowd.bind(true), "Take the crowd off this episode")
 	crowd.changed.connect(_crowd_changed)
 
 
@@ -166,7 +177,11 @@ func _retake() -> void:
 	var file := _rows.file()
 	var small := _small_agents()
 	var bill := _bill()
-	var now := [_rows.dir(), sets_of(_block).hash(), small, bill]
+	var off := PackedStringArray()
+	for row in PlacedRows.of(file, false):
+		if _rows.is_off(String(row["key"])):
+			off.append(String(row["key"]))
+	var now := [_rows.dir(), sets_of(_block).hash(), small, bill, off, EpisodeOwn.crowdless(_rows.dir())]
 	var other := not Files.same_held(file, _seen_file)
 	if now != _seen or other:
 		_seen = now
@@ -216,7 +231,7 @@ func _process(_delta: float) -> void:
 
 func _crowd_changed() -> void:
 	var there := crowd.voices() > 0
-	_crowd_entry.visible = there or not crowd.capture().is_empty()
+	_crowd_entry.visible = not EpisodeOwn.crowdless(_rows.dir()) and (there or not crowd.capture().is_empty())
 	_crowd_entry.line_label.text = "%d voices" % crowd.voices() if there else ""
 	_crowd_entry.line_label.visible = there
 	_palette.visible = _sets_shown.size() > 0 or _rows_shown.size() > 0
@@ -236,11 +251,59 @@ func _draw_rows(file: Dictionary, small: int) -> void:
 	var scale := TrueLengths.scale_of(file)
 	var sets := sets_in(file, sets_of(_block))
 	for row: Dictionary in PlacedRows.of(file, false):
-		shown.append(EntryList.Row.new("row:" + String(row["key"]), [_rows.dir(), scale, row, sets.keys()],
-			_rows.entry.bind(row, sets, scale)))
+		if not _rows.is_off(String(row["key"])):
+			shown.append(EntryList.Row.new("row:" + String(row["key"]), [_rows.dir(), scale, row, sets.keys()],
+				_row_entry.bind(row, sets, scale)))
 	if small > 0:
 		shown.append(EntryList.Row.new("agents", [small, _block.get("agents")], _agents_entry.bind(small)))
 	_rows_shown.show_rows(shown)
+
+
+func _row_entry(row: Dictionary, sets: Dictionary, scale: float) -> EntryCard:
+	var e := _rows.entry(row, sets, scale)
+	e.set_remove(_take_row.bind(String(row["key"]), true), "Take it off this episode")
+	return e
+
+
+# --- taken off, and put back ----------------------------------------------------------------------
+
+func _take_row(key: String, off: bool) -> void:
+	_rows.take_off(key, off)
+	_retake()
+
+
+func _take_crowd(off: bool) -> void:
+	# (with no episode open, what is listed is the note's own setting of it)
+	if _rows.dir().is_empty():
+		crowd.apply({})
+		_changed()
+		return
+	var err := EpisodeOwn.set_crowdless(_rows.dir(), off)
+	if not err.is_empty():
+		push_warning("ghost: DistributionsCard - %s" % err)
+	_retake()
+
+
+# What "+ Add" offers now: a set of colors, and whatever was taken off the open episode.
+func _offer() -> void:
+	var menu := _add.get_popup()
+	menu.clear()
+	_adds = []
+	_put("Colors", "A set of colors of your own: give it to any part of what an episode laid out, and the agent laying out the next one is told of it.",
+		_add_set)
+	if EpisodeOwn.crowdless(_rows.dir()):
+		_put("Crowd", "The people heard round the voices, as they were.", _take_crowd.bind(false))
+	for row in PlacedRows.of(_rows.file(), false):
+		var key := String(row["key"])
+		if _rows.is_off(key):
+			_put(String(row["label"]) if not String(row["label"]).is_empty() else key, "Back where the episode laid it.",
+				_take_row.bind(key, false))
+
+
+func _put(name: String, tip: String, act: Callable) -> void:
+	_add.get_popup().add_item(name)
+	_add.get_popup().set_item_tooltip(_adds.size(), tip)
+	_adds.append(act)
 
 
 func _agents_entry(small: int) -> EntryCard:
