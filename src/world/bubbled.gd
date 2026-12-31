@@ -2,8 +2,12 @@ extends RefCounted
 class_name Bubbled
 
 ## Bubbled - a row whose copies let go of bubbles now and then ([constant SCHEMA], a row's `bubbles`): plants under water giving
-## off their air, a vent, a wreck. Each of the few that do sends up one string of them, waits as long as it pleases, and sends up
-## another, no two at once; a string near by is seen bubble by bubble, one far off as a thread of light.
+## off their air, a vent, a wreck. A string near by is seen bubble by bubble, one far off as a thread of light.
+##
+## EACH THAT DOES IS ON ITS OWN: its numbers are drawn from where it stands, so no two keep time however they were laid, whatever
+## they are of. It has a pace of its own, and each round of it is a matter of chance - nothing at all as often as not, or a string
+## begun anywhere in it, a few or many, quick or in dribs and drabs. The few that do are the row's, shared out among all its
+## kinds.
 ##
 ## All of it is one [MultiMesh] a row, moved by shaders/bubbled.gdshader on the show's clock, so it costs a frame nothing here.
 ## A worker's. Test: tests/world/bubbled_unit.gd.
@@ -25,17 +29,20 @@ const SCHEMA := {"type": "record", "blurb": "Its copies let go of bubbles now an
 	"color": {"type": "color", "default": "#bcd2e6", "blurb": "The light on them: pale where the place is lit, dim in the dark."},
 	"up": {"type": "number", "min": 0.0, "max": 1.5, "default": 0.95,
 		"blurb": "How far up the copy they leave it, a share of its height."}}}
-## How long a string takes to leave (s), and the least share of its wait that is only waiting.
+## How long a string takes to leave (s), and how many times that the slowest does; the least share of its wait that is only
+## waiting.
 const LEAVES := 2.2
+const LINGERS := 2.4
 const WAITS := 0.3
 
 
-## The bubbles of [param copies] of a thing that fills [param box] (m), as [param said] says; null for none.
-static func of(key: String, said: Variant, copies: InstancedProps.Copies, box: AABB) -> MultiMeshInstance3D:
+## The bubbles of [param copies] of a thing that fills [param box] (m), as [param said] says; null for none. They are
+## [param share] of all the row's copies.
+static func of(key: String, said: Variant, copies: InstancedProps.Copies, box: AABB, share := 1.0) -> MultiMeshInstance3D:
 	if not said is Dictionary or copies.count() == 0:
 		return null
 	var d: Dictionary = Schema.filled(said, SCHEMA)
-	var at := places(copies, box, int(d["most"]), float(d["up"]))
+	var at := places(copies, box, maxi(roundi(float(d["most"]) * share), 1), float(d["up"]))
 	var many := int(d["many"])
 	var rise := float(d["rise"]) * 0.01
 	var speed := float(d["speed"]) * 0.01
@@ -57,6 +64,7 @@ static func of(key: String, said: Variant, copies: InstancedProps.Copies, box: A
 	mat.set_shader_parameter("speed", speed)
 	mat.set_shader_parameter("every", waits(float(d["every"]), rise, speed))
 	mat.set_shader_parameter("leaves", LEAVES)
+	mat.set_shader_parameter("takes", takes(rise, speed))
 	mat.set_shader_parameter("lit", Color.html(String(d["color"])))
 	var out := MultiMeshInstance3D.new()
 	out.name = key + " bubbles"
@@ -79,24 +87,30 @@ static func places(copies: InstancedProps.Copies, box: AABB, most: int, up: floa
 	return out
 
 
-## [param many] bubbles at each of [param at], as a [MultiMesh] holds them: each its place, its string's own number and how far
+## [param many] bubbles at each of [param at], as a [MultiMesh] holds them: each its place, its string's two numbers and how far
 ## down the string it is.
 static func strings(at: PackedVector3Array, many: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for i in at.size():
 		var p := at[i]
+		var own := hash(Vector3i((p * 1000.0).round()))
 		for j in many:
 			out.append_array(PackedFloat32Array([1.0, 0.0, 0.0, p.x, 0.0, 1.0, 0.0, p.y, 0.0, 0.0, 1.0, p.z,
-				fposmod((i + 1) * 0.6180339887, 1.0), (j + 0.5) / many, 0.0, 0.0]))
+				float(own & 2047) / 2048.0, (j + 0.5) / many, float((own >> 11) & 2047) / 2048.0, 0.0]))
 	return out
 
 
 ## How long one waits from one string to the next (s) that is asked to wait [param every]: never less than its bubbles take to be
 ## gone, so none is cut off on its way.
 static func waits(every: float, rise: float, speed: float) -> float:
-	return maxf(every, (rise / maxf(speed * SLOWEST, 1e-6) + LEAVES) / (1.0 - WAITS) * QUICKEST)
+	return maxf(every, takes(rise, speed) / (1.0 - WAITS) * QUICKEST)
+
+
+## How long one string is seen at the most (s): the last of it let go, and gone.
+static func takes(rise: float, speed: float) -> float:
+	return rise / maxf(speed * SLOWEST, 1e-6) + LEAVES * LINGERS
 
 
 ## The slowest bubble beside `speed`, and the soonest one comes round beside `every` (shaders/bubbled.gdshader).
 const SLOWEST := 0.75
-const QUICKEST := 1.25
+const QUICKEST := 1.6

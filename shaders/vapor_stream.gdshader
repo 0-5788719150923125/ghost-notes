@@ -10,6 +10,9 @@ uniform float winds = 30.0;
 uniform float speed = 3.0;
 uniform float clock = 0.0;
 uniform float bright = 1.0;
+uniform float lies_flat = 1.0;              // how high it is for how wide
+uniform float glows = 1.0;             // how much of its length is alight at a time (1 all of it)
+uniform float pulses = 0.0;            // how strongly light goes along it in slow pulses
 uniform vec3 tint : source_color = vec3(0.5, 0.2, 1.0);
 uniform vec3 heart : source_color = vec3(0.9, 0.7, 1.0);
 
@@ -31,7 +34,7 @@ float noise(vec2 p) {
 void vertex() {
 	vec3 way = normalize(NORMAL);
 	vec3 a = normalize(cross(way, abs(way.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-	vec3 b = cross(way, a);
+	vec3 b = cross(way, a) * lies_flat;
 	float turn = CUSTOM0.x + COLOR.r * winds - clock * speed * 0.35;
 	float along = UV.x - clock * speed;
 	// (it wanders off its own round, and the whole of it sways)
@@ -60,5 +63,19 @@ void fragment() {
 	float core = exp(-x * x * 9.0) * (1.0 - COLOR.g);
 	float ends = smoothstep(0.0, 0.06, COLOR.r) * smoothstep(1.0, 0.94, COLOR.r);
 	float o = soft * mix(0.12, 1.0, torn) * mix(0.42, 0.14, COLOR.g) + core * torn * 0.9;
-	ALBEDO = mix(tint, heart, clamp(core * torn * 0.8 + torn * torn * 0.12, 0.0, 1.0)) * o * ends * bright * thin;
+	vec3 c = mix(tint, heart, clamp(core * torn * 0.8 + torn * torn * 0.12, 0.0, 1.0));
+	if (glows < 0.999) {
+		// (what is alight goes slower than the vapor does, and each stretch comes up and dies in its own time)
+		float at = UV.x * 0.19 - clock * speed * 0.03;
+		float lit = noise(vec2(at, clock * 0.11)) * 0.62 + noise(vec2(at * 2.7 + 5.0, clock * 0.23 + COLOR.b * 0.8)) * 0.38;
+		lit = smoothstep(1.0 - glows * 0.75 - 0.12, 1.0 - glows * 0.75 + 0.14, lit + 0.12);
+		c = mix(mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.12) * 0.22, c * 1.25, lit);
+	}
+	if (pulses > 0.0) {
+		// (one every five seconds or so, some stronger, six widths apart and never quite even)
+		float beat = clock * 0.19 - UV.x * 0.16 + noise(vec2(UV.x * 0.21, clock * 0.05)) * 0.9;
+		float wave = 0.5 + 0.5 * cos(6.2831853 * beat);
+		c *= mix(1.0, 0.12 + 1.9 * wave * wave * wave * (0.6 + 0.7 * noise(vec2(floor(beat + 0.5) * 3.7, 1.5))), pulses);
+	}
+	ALBEDO = c * o * ends * bright * thin;
 }

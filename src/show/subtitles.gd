@@ -226,6 +226,8 @@ var document: Dictionary = {}:
 	set(v):
 		document = v
 		doc_version += 1
+		if _shown_in != null:
+			_shown_in.document = v
 ## How many times [member document] has changed (a new one handed, or a part published through [LiveDocument]): a format works the
 ## document out again only where this moved since it last read it - never by comparing the document itself each frame.
 var doc_version := 0
@@ -248,7 +250,11 @@ var on_page: Callable = Callable():
 ## Where the frame is in the window (main sets it as the stage fits): the subtitles lay out in the show's
 ## frame, not the window; an empty rect means the whole viewport (an export). A portrait frame keeps its
 ## safe area clear ([constant SAFE]).
-var frame_rect := Rect2()
+var frame_rect := Rect2():
+	set(v):
+		frame_rect = v
+		if _shown_in != null:
+			_shown_in.frame_rect = v
 ## The words' clock, `() -> float`, where they are not the session's (a note played inside another, [NestedShow]); unset, the
 ## session's.
 var clock := Callable()
@@ -696,7 +702,44 @@ func load_sidecar(path: String) -> bool:
 		phones = parsed.phones
 	if (parsed as Dictionary).get("book") is Dictionary:
 		document = parsed.book
+	other = (parsed as Dictionary)["said"] if (parsed as Dictionary).get("said") is Array else []
 	return true
+
+
+## The words in the language they are said in, where that is not the one they are written in ([Versions], a take's `said`): shown
+## in place of [member words], which stay the show's clock.
+var other: Array = []
+var _shown_in: Subtitles = null
+
+
+## The words shown in the language said ([member other]) put up in place of these, or these again where they are said as written.
+## Nothing where the format prints the words itself ([member overlay_hidden] already set).
+func show_other() -> void:
+	if _shown_in != null:
+		_shown_in.queue_free()
+		_shown_in = null
+		overlay_hidden = false
+	if other.is_empty() or overlay_hidden:
+		return
+	_shown_in = Subtitles.new()
+	_shown_in.words = other
+	_shown_in.phones = phones
+	_shown_in.document = document
+	_shown_in.frame_rect = frame_rect
+	_shown_in.clock = _now
+	_shown_in.song = song
+	_shown_in.reveal = reveal
+	add_child(_shown_in)
+	overlay_hidden = true
+
+
+## The take playing is now the one at [param path], another version of the same words: said in its language from here on.
+func say_again(path: String) -> void:
+	var side: Variant = Files.json(path.get_basename() + ".json")
+	other = (side as Dictionary)["said"] if side is Dictionary and (side as Dictionary).get("said") is Array else []
+	if side is Dictionary and (side as Dictionary).get("phones") is Array:
+		phones = (side as Dictionary)["phones"]
+	show_other()
 
 
 func _ready() -> void:

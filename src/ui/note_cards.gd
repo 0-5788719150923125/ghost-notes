@@ -24,7 +24,7 @@ const KEYS := ["table", "book", "paper", "cartoon", "direction", "agents", "refe
 	"routines",
 	"format", "video",
 	"camera",
-	"environment", "illustrations", "actor", "look", "bookends", "research", "youtube"]
+	"environment", "illustrations", "actor", "look", "bookends", "research", "view", "youtube"]
 
 
 ## A card for each of [param attached] that is one of [constant KEYS] (and of [param ctx]'s `only`, when a panel builds some of

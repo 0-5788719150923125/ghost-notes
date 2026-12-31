@@ -7,6 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - One picture a piece: another of the same one takes its place, and nobody else's moves.
 ## - They stand by when they came out, not as they were pictured, and one set aside is not shown.
 ## - What its author wrote is as it was, and writing the same again changes nothing (control: the paper is not the one it was).
+## - What the latest have in common is said of those three, and of the next three once there are more: the layouts all use, those
+##   two share, those one alone does (control: one that says nothing of itself is not compared, and fewer than two say nothing).
 ## - A frame with much in it is graded over a blank one and a black one.
 
 const PAPER := "# A paper\n\nWhat it says.\n\n<!-- portfolio: latest -->\n<!-- /portfolio: latest -->\n\n## Next\n\n- More.\n"
@@ -50,6 +52,18 @@ func _init() -> void:
 	turned[4]["aside"] = true
 	var without := Portfolio.with(PAPER, "a_paper", turned)
 	_ok(without.count("<img") == 4 and not without.contains("Place 1"), "one set aside is not shown")
+	var asks := PAPER.replace("## Next", "%s\n%s\n\n## Next" % [Portfolio.SAID_FROM, Portfolio.SAID_TO])
+	var made := _pieces(4)
+	_ok(not Portfolio.with(asks, "a_paper", made).contains("One engine"),
+		"CONTROL: pieces that say nothing of themselves are not compared")
+	for i in 4:
+		made[i]["made"] = {"rows": i + 5, "layouts": [["ring"], ["on", "grid"], ["on", "grid", "spans"], ["on"]][i], "shared": []}
+	var said := Portfolio.with(asks, "a_paper", made)
+	_ok(said.contains("Place 4 is 8, Place 3 is 7 and Place 2 is 6.") and said.contains("All three use the layout `on`.")
+		and said.contains("Place 3 and Place 2 share `grid`.") and said.contains("Only Place 3 uses `spans`.")
+			and not said.contains("ring"),
+		"the latest three compared:\n%s" % said)
+	_ok(Portfolio.with(said, "a_paper", made) == said, "compared again, the same")
 	var other := Portfolio.put(_pieces(3), {"title": "Place 2", "line": "", "file": "004_place.webp"})
 	_ok(other.size() == 3 and String(other[1]["file"]) == "004_place.webp" and Portfolio.put(_pieces(3), {"title": "New"}).size()
 		== 4,

@@ -67,6 +67,9 @@ func _init() -> void:
 	var same := SkyLook.of(named)
 	_ok(same.at(0.9) == same, "the control: one that becomes no other is the same all through")
 	var cut := SkyLook.of(SkyField.sanitize({"horizon": "#000000", "later": {"over": [0.5, 0.5], "horizon": "#ffffff"}}))
+	_ok(cut.at(0.5).horizon == Color.WHITE and is_equal_approx(cut.moment(0.503, 0.02), 0.5)
+		and is_equal_approx(cut.moment(0.499, 0.02), 0.48),
+		"one that takes no time is there from its own moment, whatever is held")
 	_ok(cut.at(0.49999).horizon == Color.BLACK and cut.at(0.50001).horizon == Color.WHITE,
 		"one that begins and ends at a cut is there with its first picture")
 	_ok(SkyField.problems({"later": {"horizon": "#ff0000"}}).is_empty() and not SkyField.problems({"later": {"cloud_size": 2}})

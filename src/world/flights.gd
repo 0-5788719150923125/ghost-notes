@@ -137,6 +137,8 @@ class Flier:
 	## Where in the show it comes, once and no other time, a share of its length ([method once]); 0: as its routines say.
 	var once := 0.0
 	var weights := {}
+	## How much of what the water does to a fish it does to it ([method LedWay.gives]).
+	var gives := 1.0
 	## What it is known as: its name, and its key in the episode's plan ([method led]).
 	var names := PackedStringArray()
 
@@ -603,21 +605,30 @@ static func _aside(x: float) -> float:
 	return left * left * (1.5 - 0.5 * left)
 
 
-# The way `way` a creature leads the camera on, as it is flown, its turn begun at show time `since`.
-static func _led_flight(way: LedWay.Led, since: float) -> Flight:
+# The way `way` a creature leads the camera on, as it is flown, its turn begun at show time `since`: one the water moves `gives` of
+# what it does a fish ([method LedWay.gives]).
+static func _led_flight(way: LedWay.Led, since: float, gives: float) -> Flight:
 	var f := Flight.new()
 	f.points = way.at
+	f.faces = way.faces
+	f.banks = way.banks
+	if gives < 1.0:
+		f.points = way.at.duplicate()
+		f.faces = way.faces.duplicate()
+		f.banks = way.banks.duplicate()
+		for i in way.at.size():
+			f.points[i] = way.still_at[i].lerp(way.at[i], gives)
+			f.faces[i] = way.still_faces[i].slerp(way.faces[i].normalized(), gives)
+			f.banks[i] = lerpf(way.still_banks[i], way.banks[i], gives)
 	var n := way.at.size()
 	f.times.resize(n)
 	f.vels.resize(n)
 	for i in n:
 		f.times[i] = since - LedWay.ROUND + LedWay.STEP * i
-		f.vels[i] = (way.at[mini(i + 1, n - 1)] - way.at[maxi(i - 1, 0)]) \
+		f.vels[i] = (f.points[mini(i + 1, n - 1)] - f.points[maxi(i - 1, 0)]) \
 			/ (LedWay.STEP * (2.0 if i > 0 and i < n - 1 else 1.0))
 	f.tracks = PackedStringArray(["led"])
 	f.track_times = PackedFloat32Array([since])
-	f.faces = way.faces
-	f.banks = way.banks
 	f.gone = since + way.lasts + LedWay.ROUND
 	return f
 
@@ -637,7 +648,7 @@ static func led(shots: ShownShots, f: Flier, k: int, length: float) -> Array[App
 		a.routine = "led"
 		a.start = span.x
 		a.end = minf(span.y, length) if length > 0.0 else span.y
-		a.flights[k] = _led_flight(track, span.x)
+		a.flights[k] = _led_flight(track, span.x, f.gives)
 		out.append(a)
 	return out
 

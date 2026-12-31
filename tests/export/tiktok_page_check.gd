@@ -35,7 +35,8 @@ func _init() -> void:
 
 
 func _run() -> void:
-	create_timer(100.0).timeout.connect(func() -> void:
+	# (a minute on a desktop, twice that on a machine shared by four tests)
+	create_timer(280.0).timeout.connect(func() -> void:
 		print("tiktok_page_check: TIMED OUT")
 		quit(1))
 	_ok(Array(Page.pieces("a C#minor #one #two b")) == ["a C#minor ", "#one", "#two", "b"],

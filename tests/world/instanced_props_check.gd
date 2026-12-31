@@ -7,6 +7,8 @@ extends "res://tests/check_case.gd"
 ## - The prop shader compiles with its instanced path, and each copy is tinted its own: of two white blocks side by side, one
 ##   tinted red is red and one tinted green is green (CONTROL: drawn untinted, both are grey-white).
 ## - A copy's glow lights it from inside: in the dark, the copy given glow is bright and its neighbor given none stays dark.
+## - A `struck` coin's face is drawn by its copy's own number: two of one coin are nothing alike (CONTROL: two of one number are
+##   the same, and one with no texture is the same whatever its number).
 ##
 ##   tests/run_quiet.sh -- res://tests/world/instanced_props_check.gd
 
@@ -49,12 +51,43 @@ func _run() -> void:
 	_ok(shining.r > 0.5 and unlit.r < 0.1, "in the dark the copy given glow shines and the other does not (%s, %s)" % [shining,
 		unlit])
 	(built["node"] as Node).free()
+	var apart := await _coins("struck", 0.1, 0.7)
+	var same := await _coins("struck", 0.1, 0.1)
+	var plain_coins := await _coins("", 0.1, 0.7)
+	_ok(apart > 0.05 and same < 0.01 and plain_coins < apart * 0.3,
+		"two of one coin are struck each its own way (%.3f; CONTROLS: of one number %.3f, with no texture %.3f)"
+			% [apart, same, plain_coins])
 	print("instanced_props_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
 
-## [param node] photographed from the front, lit by a white sun when [param lit], else in the dark. [param node] is freed.
-func _photo(node: Node3D, lit: bool) -> Image:
+## How unlike two coins of texture [param texture] are, each seen face on, numbered [param a] and [param b]: the mean difference
+## of their pixels' light.
+func _coins(texture: String, a: float, b: float) -> float:
+	var gold := {"kind": "metal", "color": "#e0b060", "color2": "#201008", "polish": 0.4, "wear": 0.0}
+	if not texture.is_empty():
+		gold.merge({"texture": texture, "texture_size": 30.0, "bumps": 0.8})
+	var safe := Props.sanitize({"things": [{"name": "coin", "parts": [{"shape": "lathe", "material": "gold",
+		"profile": [[0, 0], [15, 0], [15, 3], [0, 3]]}]}], "materials": {"gold": gold}}, [])
+	var built := Props.build(safe["things"][0], safe["materials"], 1)
+	var seen: Array[Image] = []
+	for own: float in [a, b]:
+		var one := InstancedProps.Copies.new()
+		one.add(Transform3D(Basis(Vector3.RIGHT, PI * 0.5)), Color.WHITE, 0.0, own)
+		seen.append(await _photo(InstancedProps.drawn(built, one, false), true, 0.5))
+	(built["node"] as Node).free()
+	var off := 0.0
+	var many := 0
+	for y in range(SIZE.y / 2 - 22, SIZE.y / 2 + 22):
+		for x in range(SIZE.x / 2 - 22, SIZE.x / 2 + 22):
+			off += absf(seen[0].get_pixel(x, y).get_luminance() - seen[1].get_pixel(x, y).get_luminance())
+			many += 1
+	return off / many
+
+
+## [param node] photographed from the front, [param far] (m) off, lit by a white sun when [param lit], else in the dark. [param
+## node] is freed.
+func _photo(node: Node3D, lit: bool, far := 1.6) -> Image:
 	var vp := SubViewport.new()
 	vp.size = SIZE
 	vp.own_world_3d = true
@@ -73,7 +106,7 @@ func _photo(node: Node3D, lit: bool) -> Image:
 		sun.rotation = Vector3(-0.6, 0.3, 0.0)
 		vp.add_child(sun)
 	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 0.0, 1.6)
+	cam.position = Vector3(0.0, 0.0, far)
 	cam.fov = 45.0
 	vp.add_child(cam)
 	vp.add_child(node)

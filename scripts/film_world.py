@@ -150,9 +150,15 @@ def write(folder: Path, code: str, seed: str, seconds: float, frame: str) -> Non
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "world.json").unlink(missing_ok=True)
     known_scripts()
-    godot(["--headless"], ["--world", code, *(["--seed", seed] if seed else []), "--out", str(folder), "--seconds", str(seconds),
-        "--frame", frame],
-          folder / "write.log", 600)
+    # The engine with no renderer may crash as its workers build what a world is made of; the same number writes the same world,
+    # so one that left none is written again, once. One that was written and does not hold is a fault, and is not.
+    for _again in range(2):
+        godot(["--headless"], ["--world", code, *(["--seed", seed] if seed else []), "--out", str(folder), "--seconds",
+            str(seconds), "--frame", frame],
+              folder / "write.log", 600)
+        if (folder / "world.json").is_file():
+            break
+        show(folder / "write.log")
     if not (folder / "world.json").is_file() or not world_of(folder)["holds"]:
         show(folder / "write.log")
         fail(f"{code}: no world was written that holds")

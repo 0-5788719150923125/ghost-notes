@@ -29,6 +29,14 @@ const HEAVY := 1.1
 ## The slow waves its thick spells are made of: how large each is, how fast, where in its round it begins.
 const SPELLS := [[1.0, 1.0, 0.4], [0.5, 0.618, 2.1], [0.3, 1.87, 4.4]]
 
+## The small eddies in it: how often each comes round (Hz), how large it is, and where in its round it begins along each axis and
+## about one.
+const EDDIES := [[0.19, 0.7, 0.3, 2.9, 4.4, 1.2], [0.37, 0.8, 5.1, 0.8, 2.2, 3.9], [0.59, 1.0, 1.7, 4.0, 0.5, 5.6],
+	[0.97, 0.55, 3.3, 1.4, 5.8, 0.1], [1.43, 0.35, 0.9, 5.2, 3.1, 2.6]]
+## How fast they go for how far the ebb does (a second), and how often a stronger spell of them comes (s).
+const STIRS := 0.24
+const GUSTS := 6.7
+
 var far := 0.0
 var thins := 0.0
 var _spells := 0.0
@@ -65,6 +73,24 @@ func taken(t: float, late := HEAVY) -> Vector3:
 		var lag := turns * late
 		out += _ways[int(w[3])] * far * float(w[0]) / sqrt(1.0 + lag * lag) * sin(turns * t + float(w[2]) - atan(lag))
 	return out
+
+
+## How fast the water itself goes at show time [param t] (m a second).
+func runs(t: float) -> Vector3:
+	return (at(t + 0.05) - at(t - 0.05)) * 10.0
+
+
+## How fast the small eddies in it go by a thing at show time [param t]: along each axis (m a second), and w how hard they turn it
+## (-1 to 1, about).
+func stirred(t: float) -> Vector4:
+	var out := Vector4.ZERO
+	for e: Array in EDDIES:
+		var turns := TAU * float(e[0]) * t
+		out += float(e[1]) * Vector4(sin(turns + float(e[2])), sin(turns * 1.07 + float(e[3])), sin(turns * 0.94 + float(e[4])),
+			sin(turns * 1.03 + float(e[5])))
+	out *= 0.75 + 0.35 * sin(TAU * t / GUSTS) + 0.2 * sin(TAU * t / (GUSTS * 0.41) + 1.0)
+	var fast := far * STIRS
+	return Vector4(out.x * fast, out.y * fast, out.z * fast, out.w * 0.5)
 
 
 ## How much of all that is afloat is there at show time [param t]: 1 all of it.

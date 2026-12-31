@@ -248,6 +248,11 @@ var upload_provider := Callable()
 ## Whether a portrait export is followed by a wide version, and how long: `() -> Dictionary`, `{length}` (seconds, 0 for the
 ## portrait one's) or {} for none (the Upload card's Wide row, [method YouTubeCard.wide]). Unset, none is.
 var wide_provider := Callable()
+## What goes beside a video, once it is saved: `(video, made, seconds) -> String` (awaited; what was written, in words), `made`
+## the file the render kept what the show makes in ([MadeApart]); and whether there is anything to: `() -> bool`, asked once the
+## take is rendered ([method ReadingPanel.beside_files]).
+var beside_provider := Callable()
+var beside_ready := Callable()
 ## What the note's show is (`() -> Dictionary`, a panel's `show_plan()`): the storyboard the render must walk comes from the
 ## note, not from what the Director holds (a reading that is not playing has let its storyboard go). Unset (the command
 ## line), the Director's own is used.
@@ -562,12 +567,16 @@ func _tick_transcode(dt: float) -> void:
 		_drop_scratch()
 		_start_stitch()                   # a stretch: put back into the earlier export
 	elif made:
+		var apart := _made_to
+		_made_to = ""
 		_drop_scratch()                   # transcode ok -> the scratch goes, and its space with it
 		_remember_rate()
 		_state = "done"
 		_done_t = 30.0
 		_set_status("✓  Saved  %s%s" % [_out, _shorts_note()], SAID_DONE)
 		print("ghost: exported -> ", _out)
+		if not _wide:
+			_save_beside(apart)
 		if _upload_this:
 			_queue_upload()
 	elif _released:
@@ -588,6 +597,34 @@ func _tick_transcode(dt: float) -> void:
 		_done_t = 30.0
 		_set_status("⚠  Transcode failed; raw file kept: %s" % _avi, Color(1.0, 0.7, 0.6))
 		push_warning("ghost export: transcode failed; kept AVI at " + _avi)
+
+
+# What the render kept apart at [param made] taken away, with what is said of it; nothing for "".
+static func _drop_made(made: String) -> void:
+	for f: String in [made, made.get_basename() + ".json"] if not made.is_empty() else []:
+		if FileAccess.file_exists(f):
+			Files.remove(f)
+
+
+# What goes beside the video just saved ([member beside_provider]), written while whatever follows goes on, and said after it.
+func _save_beside(made: String) -> void:
+	if not beside_provider.is_valid():
+		return
+	_besides = true
+	var long := _media_seconds(_out)
+	var said := String(await beside_provider.call(_out, made, long if long > 0.0 else _song_dur))
+	_besides = false
+	_drop_made(made)
+	if said.is_empty():
+		return
+	print("ghost: saved beside it - ", said)
+	if _state == "done":
+		_done_t = 60.0
+		_set_status(_status.text + "  " + said, SAID_DONE)
+
+
+var _made_to := ""            # where the render keeps what the show makes, "" for nothing kept
+var _besides := false         # what goes beside a video is being written
 
 
 # --- a stretch again ([Stitch]) ------------------------------------------------------------------
@@ -1199,6 +1236,10 @@ func _start_render() -> void:
 		"--write-movie", _avi, "--fixed-fps", str(_quality.fps), "--"])
 	args.append_array(show_args(_song, _cache, show, _storyboard_arg()))
 	args.append_array(PackedStringArray(["--fault-file", fault_path()]))
+	_made_to = ""
+	if not _wide and _stretch.is_empty() and beside_ready.is_valid() and bool(beside_ready.call()):
+		_made_to = _out.get_basename() + ".made.f32"
+		args.append_array(PackedStringArray(["--made-to", _made_to]))
 	if _wide:
 		args.append("--wide-sides")
 	elif _cut_at > 0.0:
@@ -1585,6 +1626,8 @@ func _drop_scratch(remove := true) -> void:
 	_held = ""
 	if remove and not _unlinked and not _avi.is_empty() and FileAccess.file_exists(_avi):
 		Files.remove(_avi)
+	_drop_made(_made_to)
+	_made_to = ""
 
 
 func _scratch_len() -> int:
@@ -2009,7 +2052,8 @@ func preparing() -> bool:
 ## Whether an export is being made, from its take to its last file: between a portrait one and the wide version still to come,
 ## too. Nothing heavy is begun beside one.
 func making() -> bool:
-	return _prepping or not _wide_next.is_empty() or _state in ["space_wait", "baking", "rendering", "transcoding", "stitching"]
+	return _prepping or _besides or not _wide_next.is_empty() \
+		or _state in ["space_wait", "baking", "rendering", "transcoding", "stitching"]
 
 
 ## Whether an export or what is done with it is under way: this window is not to go.

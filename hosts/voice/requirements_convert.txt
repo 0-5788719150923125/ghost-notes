@@ -11,4 +11,4 @@ torchaudio>=2.11.1
 numpy>=2.5.3
 scipy>=1.18.1
 safetensors>=0.7.0
-jsonargparse[signatures]>=4.55.0
+jsonargparse[signatures]>=5.0.0

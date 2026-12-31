@@ -17,7 +17,7 @@ ONE BUTTON, WHICH SAYS WHERE IT ALL STANDS AND MOVES ON WHEN PRESSED (`StateButt
 
 THE TALLY ON ITS BAR COUNTS EACH ROW ONCE, in the color it is listed in (`PipelineRow.TALLY`): made, to look at, failed, being made, not made yet; one there is none of is left out, and each says under the pointer which rows it is.
 
-ONE LIST, with no headings in it: what is being made first, then what the app made by itself, then all that is made, what there is to look at, what is not made yet, and what failed at the foot (`ORDER`), each in the order it is made in. Which section or group a row is of is said on it, small, where there is more than one. It is never put in order again under the pointer.
+ONE LIST, with no headings in it, BY COLOR (`ORDER`): what is at work at the foot, over it what failed, what is made, what there is to look at, what is not made yet, and what waits for nothing at the top; of one color, what came to it last is lowest, and what has stood so all along is in the order it is made in. What the app makes by itself, on and off, waits beside what is at work (`PipelineRow.stays`). Which section or group a row is of is said on it, small, where there is more than one. It is never put in order again under the pointer.
 
 Generate: every section's missing work, top to bottom, each waiting for the one before (`generate`): the words first, then what is made from them. Regenerate (`regenerate`) is the same walk with each section's own made again at its turn, asked first. While either walks, rows whose owners accept queued requests remain available. A note opened again while it walks (a format picked, a card attached) walks on in the panel built anew (`carry_on`).
 
@@ -39,7 +39,7 @@ Source: [src/ui/pipeline_card.gd](../src/ui/pipeline_card.gd)
 | `missing` | Not made | Nothing made yet. |
 | `none` | Nothing to make | This note has nothing here to make: left out of the count. |
 | `on_demand` | On demand | Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count. |
-| `idle` | Idle | The app makes it by itself, piece by piece, and is between two or has not begun: not ready yet, and left out of the count. |
+| `idle` | Idle | The app makes it by itself, piece by piece, and has some still to make: not ready yet, and left out of the count. |
 | `warm` | Ready | Made ahead by the app itself so Play need not wait (`WarmUp`): left out of the count. |
 | `found` | Found | Something a check found wrong in what was made (the show audit): its ▶ shows it. |
 | `unplaced` | Not in the place | Made as the plan asks, and the episode's place was laid out with none of it: the step that lays the place out puts it there when it is made again. |

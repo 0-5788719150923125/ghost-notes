@@ -21,7 +21,7 @@ A row's `script` is the path of the script that builds the component's card, loa
 
 Static and free of autoload names, like `Capabilities`, so a test can read it under `--script`.
 
-Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (26 components, 4 slots, 4 workspaces).
+Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (27 components, 4 slots, 4 workspaces).
 
 ## Slots
 
@@ -78,6 +78,9 @@ By family - the color a component's card, chip and marks are drawn in.
 
 - **Voice** (`voice`) - A voice reads the note: a cast of speakers, each with their own delivery and room, in a local neural voice or Ghost Notes' own formant synthesizer (its voices bred in the Lab's fishing game), or in Morse.
   - needs text; gives audio, reading, moments; takes the clock and the main; asks for `stage`, `subprocess`, `python:voice`; kept in `voice:`
+
+### Voice training
+
 - **Voice training** (`voice_training`) - Teaches a voice to speak like someone, from their recordings - files, a folder, or links to videos. The note reads in it, and any Voice card can pick it.
   - needs reading; brings Voice; asks for `subprocess`, `ffmpeg`, `python:voice`, `python:speech`, `python:download`, `python:voice_train`; kept in `voice_training:`
 
@@ -106,8 +109,6 @@ By family - the color a component's card, chip and marks are drawn in.
   - gives picture, audio; asks for `forward_plus`, `subprocess`, `ffmpeg`, `python:download`; kept in `video:`
 - **Reference** (`reference`) - What an episode is planned from and its agents come back to: the story's beats as storyboard panels, its characters as model sheets, its places, and anything else you add - each with words and painted pictures.
   - asks for `agent:painter`; kept in `references:`
-- **Actor** (`actor`) - An actor reads the note in their own room, learned from their own videos - their look, motion, face and voice, every pixel their own.
-  - needs reading; gives picture; brings Voice; takes the presentation; asks for `forward_plus`, `subprocess`, `ffmpeg`, `python:face`, `python:speech`, `python:download`, `agent:writer`; kept in `actor:`
 - **Clip** (`clip`) - A video from a file or a link, with chroma-key effects over it: markers, tracks and renders.
   - gives picture, audio; takes the clock and the presentation; asks for `forward_plus`, `subprocess`, `ffmpeg`; kept in `clip:`
 
@@ -126,6 +127,11 @@ By family - the color a component's card, chip and marks are drawn in.
 - **Environment** (`environment`) - What is round the scene: its light (lamplight, candlelight, daylight, dusk, moonlight, none) and how bright, shafts of light through the haze, what drifts in the air, what is heard, and how strongly each lamp, screen or candle shines.
   - needs places; asks for `forward_plus`; kept in `environment:`
 
+### Actor
+
+- **Actor** (`actor`) - An actor reads the note in their own room, learned from their own videos - their look, motion, face and voice, every pixel their own.
+  - needs reading; gives picture; brings Voice; takes the presentation; asks for `forward_plus`, `subprocess`, `ffmpeg`, `python:face`, `python:speech`, `python:download`, `agent:writer`; kept in `actor:`
+
 ### Look
 
 - **Look** (`look`) - A finish over the whole picture: filters such as grain, noir and a vignette, the tonemapper, and how subtitles appear.
@@ -137,6 +143,11 @@ By family - the color a component's card, chip and marks are drawn in.
 
 - **Research** (`research`) - Keeps pictures of this note's shows for a paper: one of each episode, taken by itself as it plays, and any you take - added to the portfolio at the paper's foot, and never taken out of it here.
   - needs picture; asks for `forward_plus`; kept in `research:`
+
+### View
+
+- **View** (`view`) - Which version of the episode is played and exported: as written, or in Spanish over the same picture - with an actor's own recordings kept, or every line said anew. The others' sound and subtitles can be saved beside the video.
+  - needs episode; asks for `subprocess`, `python:voice`; kept in `view:`
 
 ### Publish
 

@@ -857,6 +857,14 @@ static func write_stamp(row: Dictionary) -> void:
 			{"digest": env_digest(row), "installed_at": int(Time.get_unix_time_from_system())})
 
 
+## What environment [param row] is tried by once installed (its `tries`), as its Python's arguments: none where it says none.
+static func trial_of(row: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for a: String in row.get("tries", []):
+		out.append(BundledHosts.path(a) if a.begins_with("res://") else a.replace("{models}", models_dir()))
+	return out
+
+
 ## Where a data file an environment needs lands, by its key in that environment's `files`.
 static func file_path(file_key: String) -> String:
 	for row: Variant in Deps.MANAGED:

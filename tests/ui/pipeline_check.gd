@@ -24,10 +24,12 @@ extends "res://tests/check_case.gd"
 ## - One button ([StateButton]): it says where it all stands and what a press does, with nothing on hover, and a press moves it
 ##   on: Generate, Generating, Stopping, Resume; a press that comes as its words change does nothing (control: one that could be
 ##   read) (control: work begun since is Active); with all of it made, Regenerate asks first and makes it again once.
-## - One list, in order: at work, made by itself, made, to look at, not made yet, failed; a row that goes on to another state
-##   moves there as the same control. Each says the group it is of. What is listed is built once: a refresh with the same rows
-##   keeps the same controls - a list built again under a press loses it (control: a new row builds it again). A section's card
-##   freed under it takes the section along.
+## - One list, by color: at work at the foot, then failed, made, to look at, not made yet, waiting for nothing at the top, the
+##   last to come to a color the lowest of it (control: what was so all along is as it is made); a row that goes on to another
+##   state moves there as the same control, and one at work on and off never goes up past what is made (control: another does).
+##   Each says the group it is of. What is listed is built once: a refresh with the same rows keeps the same controls - a list
+##   built again under a press loses it (control: a new row builds it again). A section's card freed under it takes the section
+##   along.
 ## - Followed feeds: a signal it follows asks its rows again, one with no arguments as well as one with them (control: a signal
 ##   not followed asks nothing).
 
@@ -223,7 +225,7 @@ func _warned() -> void:
 	_ok(card.call("tally") == "1/1/1/2/1" and (said["look"] as Label).get_theme_color("font_color")
 		!= (said["made"] as Label).get_theme_color("font_color"),
 		"made, to look at, failed, being made and not made yet, each in a number of its own (%s)" % card.call("tally"))
-	_ok(card.call("standing") == ["c", "d", "a", "well", "b", "e"], "listed as they are counted: %s" % [card.call("standing")])
+	_ok(card.call("standing") == ["b", "well", "a", "e", "d", "c"], "listed as they are counted: %s" % [card.call("standing")])
 	s.set("listed", [_row("a"), well, _row("gone", "left_over")])
 	card.call("refresh")
 	var r: Dictionary = card.call("row", "well")
@@ -544,21 +546,38 @@ func _groups_and_rebuilds() -> void:
 		"the control: a new row builds the list again")
 	_ok(card.call("standing") == ["One", "three", "Two"] and (card.call("row", "one")["entry"] as EntryCard).tag() == "Card 3"
 		and (card.call("row", "three")["entry"] as EntryCard).tag().is_empty(),
-			"one list: what failed at the foot, each saying the group it is of")
-	# the order a list is in: at work, made by itself, made, to look at, failed
+			"one list: what failed under what is made, each saying the group it is of")
+	# the order a list is in, by color, from the top: nothing to wait for, not made, to look at, made, failed, at work
 	var kinds: Array = []
-	for state: String in ["failed", "missing", "made", "unplaced", "warm", "running"]:
+	for state: String in ["failed", "running", "missing", "made", "unplaced", "on_demand", "queued", "stale", "warm"]:
 		kinds.append(_row(state, state))
 	s.set("listed", kinds)
 	card.call("refresh")
-	_ok(card.call("standing") == ["running", "warm", "made", "unplaced", "missing", "failed"],
-		"in order of what is wanted of a person (%s)"
-		% str(card.call("standing")))
+	_ok(card.call("standing") == ["on_demand", "missing", "unplaced", "stale", "made", "warm", "failed", "queued", "running"],
+		"by color, what is at work at the foot (%s)" % str(card.call("standing")))
 	line = card.call("row", "failed")["line"]
 	(kinds[0] as PipelineRow).state = "running"
 	card.call("refresh")
-	_ok(card.call("standing")[0] == "failed" and card.call("row", "failed")["line"] == line,
-		"one that is at work again goes up, the same control")
+	_ok(card.call("standing")[-1] == "failed" and card.call("row", "failed")["line"] == line,
+		"one that is at work again goes to the foot, under what was at work before it, the same control")
+	(kinds[1] as PipelineRow).state = "made"
+	card.call("refresh")
+	_ok((card.call("standing") as Array).slice(4) == ["made", "warm", "running", "queued", "failed"],
+		"the last one made is the lowest of what is made (%s)" % str(card.call("standing")))
+	var on_and_off: PipelineRow = kinds[8]
+	on_and_off.state = "running"
+	card.call("refresh")
+	on_and_off.stays = true
+	on_and_off.state = "idle"
+	card.call("refresh")
+	_ok((card.call("standing") as Array).slice(-3) == ["warm", "queued", "failed"],
+		"one at work on and off waits beside what is at work (%s)" % str(card.call("standing")))
+	kinds.push_front(_row("new", "running"))
+	card.call("refresh")
+	_ok(card.call("standing")[-1] == "new", "one listed as it starts is the last to have started")
+	on_and_off.stays = false
+	card.call("refresh")
+	_ok((card.call("standing") as Array).find("warm") < 2, "CONTROL: another goes up with what waits for nothing")
 	# ...a group's own ⟳: in an opened row of it where its section offers one, pressed it makes the group again
 	s.set("listed", [one, two, _row("three")])
 	card.call("refresh")

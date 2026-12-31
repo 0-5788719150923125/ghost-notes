@@ -793,6 +793,10 @@ static func sanitized(d: Dictionary) -> Dictionary:
 const DEEP := 2 * (Props.MAX_DEPTH + Props.MAX_JOINTS + 1) + 8
 
 
+## What in a kept thing is a shader's code (an ornament's, a texture's), as long as [Ornaments] lets it be.
+const CODE := ["code", "texture_code"]
+
+
 ## [param v] as plain data, bounded: maps and lists cut short, texts cut, numbers finite, anything else - or anything nested
 ## past [constant DEEP] - dropped (null).
 static func _bounded(v: Variant, depth: int) -> Variant:
@@ -804,7 +808,13 @@ static func _bounded(v: Variant, depth: int) -> Variant:
 			for k: Variant in (v as Dictionary):
 				if out.size() >= 48:
 					break
-				var b: Variant = _bounded((v as Dictionary)[k], depth + 1)
+				var b: Variant = (v as Dictionary)[k]
+				if CODE.has(String(k)) and b is String:
+					# (whole, or not at all: cut short it draws nothing, and [method Ornaments.check] refuses what is too long)
+					if (b as String).length() <= Ornaments.LONGEST:
+						out[String(k)] = b
+					continue
+				b = _bounded(b, depth + 1)
 				if b != null:
 					out[String(k).left(40)] = b
 			return out

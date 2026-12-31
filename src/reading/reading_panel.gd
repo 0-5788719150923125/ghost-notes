@@ -1151,6 +1151,7 @@ func taken_up() -> void:
 		mark_stale()
 		_last_edit_ms = Time.get_ticks_msec()
 	freshen_document()
+	follow_view()
 
 
 ## Each block a show reads the things' values by name in ([constant Things.MAPS]) handed to the playing show again as the
@@ -1817,7 +1818,8 @@ func export_name() -> String:
 		named = _writer.field_value("episode")
 		if named.is_empty():
 			named = _writer.title_or_name()
-	return named
+	var shows := String(view().get(ViewCard.USE, Versions.WRITTEN))
+	return named if shows == Versions.WRITTEN or named.is_empty() else "%s (%s)" % [named, Versions.label_of(shows)]
 
 
 ## What an upload of the take at [param take] says (see [member Exporter.upload_provider]): the YouTube card's
@@ -1867,18 +1869,93 @@ func export_take() -> String:
 		_note_upload.start()
 		# A take kept for these words in these voices is the export's, nothing said again
 	var body := _reading_body().strip_edges()
-	var kept := kept_take(body)
+	var kept := written_take(body)
 	var path: String = _kept_copy(kept, body) if not kept.is_empty() else ""
 	if path.is_empty():
 		path = await _render_take()
-	if not path.is_empty():
-		path = await _lay_under(path)
+	path = await _versions_laid(path, body)
 	if _note_upload != null and not path.is_empty():
 		await _note_upload.settled()
 	var said := publish.after_take(path)
 	if not said.is_empty():
 		_set_status(said)
 	return path
+
+
+# What the export beside the video takes of the note's versions, as [method _versions_laid] laid them: `{name, take, srt}` each.
+var _beside: Array = []
+
+
+# The written take at [param path] laid under for the export - or, where the View card picks a version in another language, that
+# one in its place - and each version the card has saved beside the video laid the same way, for [method beside_files]. A version
+# not made yet is made now. The path the video is rendered from, "" where it could not be.
+func _versions_laid(path: String, body: String) -> String:
+	_beside = []
+	var card := view_card()
+	var feed := episode_feed()
+	if path.is_empty() or card == null or feed == null or feed.folder().is_empty():
+		return await _lay_under(path) if not path.is_empty() else ""
+	var shows := String(view().get(ViewCard.USE, Versions.WRITTEN))
+	var sig := take_sig(body)
+	var out := ""
+	for kind: String in Versions.KINDS:
+		if kind != shows and not card.saves(kind):
+			continue
+		var take := path
+		var of: Versions.Wanted = null
+		if kind != Versions.WRITTEN:
+			of = version_wanted(sig, feed.folder(), kind)
+			if of.lines.is_empty():
+				_set_status("No lines are written in %s yet: the View card has them." % Versions.LANGUAGES[of.language]["label"])
+				if kind == shows:
+					return ""
+				continue
+			var kept := version_take(feed.folder().path_join(Episode.TAKE), kind)
+			take = _kept_copy(kept, body) if not kept.is_empty() else await render_version(of)
+		take = await _lay_under(take) if not take.is_empty() else ""
+		if take.is_empty():
+			if kind == shows:
+				return ""
+			continue
+		if kind == shows:
+			out = take
+		if of != null:
+			var side: Variant = Files.json(take.get_basename() + ".json")
+			var said: Array = (side as Dictionary).get("said", []) if side is Dictionary else []
+			_beside.append({"name": Versions.label_of(kind), "take": take if kind != shows else "",
+				"srt": Versions.srt(Versions.shown(said, of.lines))})
+	return out
+
+
+## What goes beside the video just saved at [param video]: each version the View card has saved as a sound file as long as the
+## video and all that is heard in it ([method DubFile.make], from what the render kept apart at [param made]), and its subtitles.
+## What was written, as a sentence; "" for nothing.
+func beside_files(video: String, made: String, long: float) -> String:
+	var wrote := PackedStringArray()
+	var failed := PackedStringArray()
+	var all := _beside
+	_beside = []
+	for v: Dictionary in all:
+		var stem := "%s (%s)" % [video.get_basename(), String(v["name"])]
+		if not String(v["take"]).is_empty():
+			var err: String = await DubFile.make(String(v["take"]), made, long, stem + ".wav")
+			if err.is_empty():
+				wrote.append((stem + ".wav").get_file())
+			else:
+				failed.append("%s: %s" % [(stem + ".wav").get_file(), err])
+		if Files.write_text(stem + ".srt", String(v["srt"])).is_empty():
+			wrote.append((stem + ".srt").get_file())
+		else:
+			failed.append("%s could not be written" % (stem + ".srt").get_file())
+	if not failed.is_empty():
+		push_warning("ghost export: " + "; ".join(failed))
+	return ("with " + ", ".join(wrote) if not wrote.is_empty() else "") + \
+		(("; " if not wrote.is_empty() else "") + "not saved - " + "; ".join(failed) if not failed.is_empty() else "")
+
+
+## Whether the export has anything to go beside its video ([method beside_files]): asked once its take is rendered.
+func has_beside() -> bool:
+	return _beside.any(func(v: Dictionary) -> bool: return not String(v["take"]).is_empty())
 
 
 ## How much louder the place is heard in a reading nobody speaks in (dB): it is all there is to hear.
@@ -1963,7 +2040,7 @@ func _audit_may() -> bool:
 ## words as they stand and the sidecar its copy plays with ([method _export_side]) - or `{error}`. Asked on a press.
 func audit_take() -> Dictionary:
 	var body := _reading_body().strip_edges()
-	var kept := kept_take(body)
+	var kept := written_take(body)
 	if kept.is_empty():
 		return {"error": "The episode's take is not of the words as they stand: Generate makes it again first."}
 	var side := _export_side(kept, body)
@@ -2106,15 +2183,76 @@ func sig_changes(body: String, side_path: String) -> PackedStringArray:
 	return out
 
 
-## The take kept for [param body]: the episode's ([method EpisodeFeed.take]) where it was said from these words in
-## the voices as they stand ([method take_sig]); "" for none, and then the reading is said live.
+## The take kept for [param body]: the episode's ([method EpisodeFeed.take]) where it was said from these words in the voices as
+## they stand ([method take_sig]), every line in the voice it is meant for; "" for none, and then the reading is said live. Where
+## the View card picks a version in another language ([Versions]) it is that one's, or the written one's until it is made.
 func kept_take(body: String) -> String:
+	var written := written_take(body)
+	var said := version_take(written, String(view().get(ViewCard.USE, Versions.WRITTEN)))
+	return said if not said.is_empty() else written
+
+
+## The take kept of version [param kind] of the take kept at [param written], made from its lines as they stand; "" for none (the
+## words as written among them).
+func version_take(written: String, kind: String) -> String:
+	if written.is_empty() or kind == Versions.WRITTEN or not Versions.KINDS.has(kind) or view_card() == null:
+		return ""
+	var side: Variant = Files.json(written.get_basename() + ".json")
+	var path := Versions.take_of(written.get_base_dir(), kind)
+	if not side is Dictionary or not FileAccess.file_exists(path):
+		return ""
+	var got: Variant = Files.json(path.get_basename() + ".json")
+	return path if got is Dictionary and String((got as Dictionary).get("sig", "")) == \
+		version_wanted(String((side as Dictionary).get("sig", "")), written.get_base_dir(), kind).sig else ""
+
+
+## What version [param kind] of the episode in [param dir], whose written take is signed [param written], is made from now.
+func version_wanted(written: String, dir: String, kind: String) -> Versions.Wanted:
+	var of := Versions.Wanted.new()
+	of.kind = kind
+	of.lines = Versions.lines_in(Versions.file_of(dir, of.language))
+	var chosen: Variant = view().get(ViewCard.READERS)
+	of.readers = chosen if chosen is Dictionary else {}
+	of.sig = Versions.sig_of(written, kind, of.language, of.lines, of.readers)
+	return of
+
+
+## The note's View card, null without one; and what it keeps, {} without.
+func view_card() -> ViewCard:
+	return _block_cards.get(ViewCard.KEY) as ViewCard
+
+
+func view() -> Dictionary:
+	var card := view_card()
+	return card.capture() if card != null else {}
+
+
+## The version the View card picks heard in the place of the one playing, from where it is: the show is the same, so nothing of it
+## is begun again. With the show in another process, that one is told the note has changed.
+func follow_view() -> void:
+	if away.is_valid():
+		away.call(&"written", {})
+		return
+	var now := _stream.take_path
+	if now.is_empty():
+		return
+	var want := kept_take(_reading_body().strip_edges())
+	if want.is_empty() or want == now or want.get_base_dir() != now.get_base_dir():
+		return
+	await Spectrum.read_ahead(want)
+	if is_inside_tree() and _stream.take_path == now:
+		_stream.swap(want)
+
+
+## The take kept for [param body] as it is written ([method kept_take]).
+func written_take(body: String) -> String:
 	var feed := episode_feed()
 	var path := feed.take() if feed != null else ""
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return ""
 	var side: Variant = Files.json(path.get_basename() + ".json")
-	return path if side is Dictionary and String((side as Dictionary).get("sig", "")) == take_sig(body) else ""
+	return path if side is Dictionary and String((side as Dictionary).get("sig", "")) == take_sig(body) \
+		and not VoiceConvert.owed(String((side as Dictionary).get("unconverted", ""))) else ""
 
 
 ## Whether the reading heard now is a take kept, playing as a file ([method kept_take]).
@@ -2143,6 +2281,15 @@ func render_take(stop: Dictionary = {}) -> String:
 	return await _render_take(stop, true)
 
 
+## The take of a version of the episode, [param of] ([Versions.Wanted]), rendered as [method render_take] renders the written one
+## and as long as it, each line begun when its written line begins. Its path, "" for none.
+func render_version(of: Versions.Wanted, stop: Dictionary = {}) -> String:
+	return await _render_take(stop, true, of)
+
+
+## What makes the open episode's versions in another language ([ViewCard]); null where nothing makes episodes.
+var versions: VersionTake = null
+
 ## The lines of the last take an actor's recordings had nothing to say with, left out of it: "Speaker (Actor): \"line\"".
 var unsampled := PackedStringArray()
 ## ...and why any meant for an actor's voice were left in their reader's ([VoiceConvert]), "" for none.
@@ -2151,7 +2298,10 @@ var unconverted := ""
 
 ## A coroutine, because the host answers asynchronously and the exporter awaits this. It does not reuse the
 ## playback queue: an export captures the entire reading and must not disturb a reading in progress.
-func _render_take(stop: Dictionary = {}, yields := false) -> String:
+##
+## [param of] is the version said ([Versions]), null for the words as they are written: the written lines are gathered and laid
+## out first, since they say when each of its own begins and which of them are an actor's recordings.
+func _render_take(stop: Dictionary = {}, yields := false, of: Versions.Wanted = null) -> String:
 	var body := _reading_body().strip_edges()
 	if body.is_empty() or (_cast.voice_pick.selected < 0 and not ReadingPlan.unspoken(body)):
 		return ""
@@ -2174,82 +2324,34 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		# Each chunk's voice: from the cache where it was said before ([TakeCache]: the same request is the same performance),
 		# else asked of the host and awaited. Only this half is on this thread, and it lets a frame through every few
 		# milliseconds; decoding, joining and the effects over the whole take are a worker's ([method _join_take]).
-	var parts: Array = []
-	var cfgs := {}
 	unsampled = PackedStringArray()
 	unconverted = ""
-	var turn := _cast.turn_scale()
-	var t0 := Time.get_ticks_msec()
-	for i in chunks.size():
-				# The same arguments the preview used, from the same builder: an export that re-derived its own would be
-				# a different performance from the one auditioned.
-		var who := String((chunks[i] as Dictionary).get("speaker", ""))
-		var s := _cast.cfg_of(who)
-		cfgs[who] = s
-		var args := _request_args(s, chunks[i])
-		var key := take_key(s, args)
-		# (a speaker an actor samples says it in their own recording, cut on a worker: [SampledTake])
-		if not String(s.get("actor", "")).is_empty() and not (chunks[i] as Dictionary).has("still"):
-			var box := {}
-			var ch: Dictionary = chunks[i]
-			var to := ProjectSettings.globalize_path(take_dir + "/export_%d_%d.wav" % [stamp, i])
-			var task := WorkerThreadPool.add_task(func() -> void: box.merge(SampledTake.reply(s, ch, _sr, to)),
-				false, "a sampled line")
-			while not WorkerThreadPool.is_task_completed(task):
-				await frames.process_frame
-			WorkerThreadPool.wait_for_task_completion(task)
-			# (a line they never recorded goes on to the voice's reader, where its Other lines are said)
-			var said := not String(box.get("wav", "")).is_empty()
-			if said or String(s.get("gaps", "")).is_empty():
-				if not said:
-					unsampled.append("%s (%s): \"%s\"" % [who, String(s["actor"]), SampledTake.text_of(ch)])
-				parts.append({"wav": String(box.get("wav", "")), "out": box, "temp": true, "s": s, "sampled": true})
-				continue
-		var hit := TakeCache.find(key)
-		while hit.is_empty() and yields and _voice_heard() and not bool(stop.get("stop", false)):
-			await frames.process_frame
-			hit = TakeCache.find(key)
-		if not hit.is_empty():
-			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s})
-		elif bool(stop.get("stop", false)):
-			return _take_stopped(parts, stop)
-		else:
-			_set_status("Saying the take: sentence %d of %d, each said before kept…" % [i + 1, chunks.size()])
-			var id := _host.request("", _cast.voice_id_of(s), take_dir + "/export_%d_%d.wav" % [stamp, i], args, null)
-			var res: Array = []
-			while true:
-				res = await _host.synthesized
-				if int(res[0]) == id:
-					break
-			var out: Dictionary = res[1]
-			var wav := String(out.get("wav", ""))
-			unconverted = String(out.get("unconverted", unconverted))
-			if not wav.is_empty() and Settings.keeps_made():
-				TakeCache.put(key, wav, out)
-			parts.append({"wav": wav, "out": out, "temp": true, "s": s})
-		if bool(stop.get("stop", false)):
-			return _take_stopped(parts, stop)
-		if Time.get_ticks_msec() - t0 > 8:
-			_set_status("Gathering the take: %d of %d…" % [i + 1, chunks.size()])
-			await frames.process_frame
-			t0 = Time.get_ticks_msec()
+	var parts: Array = []
+	var made: Array = []             # every part gathered, for what is thrown away after
+	if not await _gather(chunks, parts, made, stop, yields, "%d" % stamp):
+		return _take_stopped(made, stop)
+	var cfgs := {}
 	for who: Variant in join_speakers(chunks):
 		if not cfgs.has(who):
 			cfgs[who] = _cast.cfg_of(who)
 	if bool(stop.get("stop", false)):
-		return _take_stopped(parts, stop)
+		return _take_stopped(made, stop)
 	# (the take is at the rate its readers speak at, and what is at another is brought to it as they are joined)
 	for i in chunks.size():
-		var made: Dictionary = parts[i]
-		if not made.has("sampled") and not (chunks[i] as Dictionary).has("still") and not String(made["wav"]).is_empty():
-			_sr = int((made["out"] as Dictionary).get("sample_rate", _sr))
+		var one: Dictionary = parts[i]
+		if not one.has("sampled") and not (chunks[i] as Dictionary).has("still") and not String(one["wav"]).is_empty():
+			_sr = int((one["out"] as Dictionary).get("sample_rate", _sr))
 			break
 	var head := int(intro * float(_sr))
 	var box := {"at": 0}
-	var job := {"chunks": chunks, "parts": parts, "cfgs": cfgs, "turn": turn, "head": head, "intro": intro, "outro": outro,
+	var job := {"chunks": chunks, "parts": parts, "cfgs": cfgs, "turn": _cast.turn_scale(), "head": head, "intro": intro,
+		"outro": outro,
 		"length": Director.video_length, "played": Director.played_length(),
 		"fade": fade_len, "seed": _pad_seed(chunks), "path": take_dir + "/take_%d.wav" % stamp, "sr": _sr, "body": body,
 			"bank": head_bank(), "feel": head_feel(), "placed_before": _placed_last, "stop": stop}
+	if of != null:
+		if not await _turned(job, of, made, stop, yields, stamp):
+			return _take_stopped(made, stop)
 		# ...on a thread of its own, never the pool's: minutes of work in one of the pool's few low-priority places leave what the
 		# table and the reading queue there, and whatever waits on it, waiting as long
 	var thread := Thread.new()
@@ -2265,8 +2367,9 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		await frames.process_frame
 	thread.wait_to_finish()
 	_take_threads.erase(thread)
-	_placed_last = box.get("placing", {}) if box.has("abs_path") else _placed_last
-	for part: Variant in parts:
+	if of == null:
+		_placed_last = box.get("placing", {}) if box.has("abs_path") else _placed_last
+	for part: Variant in made:
 		if bool((part as Dictionary).get("temp", false)) and not String((part as Dictionary).get("wav", "")).is_empty():
 			Files.remove(String(part["wav"]))
 	var abs_path := String(box.get("abs_path", ""))
@@ -2291,15 +2394,87 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 	if not String(box.get("meter", "")).is_empty():
 		book[MIC_VOICE] = String(box["meter"])
 	book[MIC_GAIN] = gain
+	# ...and, of a version in another language, the written take's words, which the show is timed on, with its own under `said`
+	var timed_on: Array = words if of == null else (job["like"] as Dictionary)["said"]
+	var sig := take_sig(body) if of == null else of.sig
 	Files.write_text(path.get_basename() + ".json", JSON.stringify({
-		"words": words, "phones": phones, "bookend": {"in": intro, "out": outro}, "sig": take_sig(body),
+		"words": timed_on, "phones": phones, "bookend": {"in": intro, "out": outro}, "sig": sig,
 			"sig_parts": _sig_parts.duplicate(),
 		"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain, "cut": int(box.get("cut", 0)),
-		"fade": box.get("fade", [])}))
+		"fade": box.get("fade", [])}.merged({"unconverted": unconverted} if not unconverted.is_empty()
+			else {}).merged({"said": words} if of != null else {})))
 	var cut := Episode.cut_said(int(box.get("cut", 0)))
 	_set_status("Rendered %.1fs for export (%.0fs intro, %.0fs outro).%s" % [spoken, intro, outro,
 		"" if cut.is_empty() else "  ⚠ " + cut])
 	return abs_path
+
+
+# What [param chunks] are said with, a part each on [param parts] and [param made] (one that has its `part` is that): from the
+# recordings, the cache or the voice host, in the voice each is given (`cfg`) or its speaker's, files of this take's own named by
+# [param stamp]. False where it was stopped.
+func _gather(chunks: Array, parts: Array, made: Array, stop: Dictionary, yields: bool, stamp: String) -> bool:
+	var frames := Engine.get_main_loop() as SceneTree
+	var t0 := Time.get_ticks_msec()
+	for i in chunks.size():
+				# The same arguments the preview used, from the same builder: an export that re-derived its own would be
+				# a different performance from the one auditioned.
+		var who := String((chunks[i] as Dictionary).get("speaker", ""))
+		if (chunks[i] as Dictionary).has("part"):
+			parts.append(chunks[i]["part"])
+			continue
+		var in_other: Dictionary = (chunks[i] as Dictionary).get("cfg", {})
+		var s := in_other if not in_other.is_empty() else _cast.cfg_of(who)
+		var args := _request_args(s, chunks[i])
+		var key := take_key(s, args)
+		# (a speaker an actor samples says it in their own recording, cut on a worker: [SampledTake])
+		if not String(s.get("actor", "")).is_empty() and not (chunks[i] as Dictionary).has("still") and in_other.is_empty():
+			var box := {}
+			var ch: Dictionary = chunks[i]
+			var to := ProjectSettings.globalize_path(take_dir + "/export_%s_%d.wav" % [stamp, i])
+			var task := WorkerThreadPool.add_task(func() -> void: box.merge(SampledTake.reply(s, ch, _sr, to)),
+				false, "a sampled line")
+			while not WorkerThreadPool.is_task_completed(task):
+				await frames.process_frame
+			WorkerThreadPool.wait_for_task_completion(task)
+			# (a line they never recorded goes on to the voice's reader, where its Other lines are said)
+			var said := not String(box.get("wav", "")).is_empty()
+			if said or String(s.get("gaps", "")).is_empty():
+				if not said:
+					unsampled.append("%s (%s): \"%s\"" % [who, String(s["actor"]), SampledTake.text_of(ch)])
+				parts.append({"wav": String(box.get("wav", "")), "out": box, "temp": true, "s": s, "sampled": true})
+				made.append(parts[-1])
+				continue
+		var hit := TakeCache.find(key)
+		while hit.is_empty() and yields and _voice_heard() and not bool(stop.get("stop", false)):
+			await frames.process_frame
+			hit = TakeCache.find(key)
+		if not hit.is_empty():
+			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s})
+			made.append(parts[-1])
+		elif bool(stop.get("stop", false)):
+			return false
+		else:
+			_set_status("Saying the take: sentence %d of %d, each said before kept…" % [i + 1, chunks.size()])
+			var id := _host.request("", _cast.voice_id_of(s), take_dir + "/export_%s_%d.wav" % [stamp, i], args, null)
+			var res: Array = []
+			while true:
+				res = await _host.synthesized
+				if int(res[0]) == id:
+					break
+			var out: Dictionary = res[1]
+			var wav := String(out.get("wav", ""))
+			unconverted = String(out.get("unconverted", unconverted))
+			if not wav.is_empty() and Settings.keeps_made():
+				TakeCache.put(key, wav, out)
+			parts.append({"wav": wav, "out": out, "temp": true, "s": s})
+			made.append(parts[-1])
+		if bool(stop.get("stop", false)):
+			return false
+		if Time.get_ticks_msec() - t0 > 8:
+			_set_status("Gathering the take: %d of %d…" % [i + 1, chunks.size()])
+			await frames.process_frame
+			t0 = Time.get_ticks_msec()
+	return true
 
 
 ## A take stopped part way ([method render_take]'s `stop`): the sentences said for it alone thrown away (the cached keep), said
@@ -2355,20 +2530,86 @@ static func join_speakers(chunks: Array) -> Array:
 	return out
 
 
-## The take made from its chunks' voices ([method _render_take] gathered them): each decoded and joined ([ReadingJoin]), faded or
-## padded, run through one effects chain dialed passage by passage, the place mixed under it, and written - ON A WORKER, from
-## [param job] alone (its speakers' settings read before, never the cast; static, so a panel freed meanwhile is never touched);
-## [param box] says how far it is (`at`, `mixing`) and takes what it made (`abs_path`, `words`, `phones`, `spoken`, `outro`), no
-## `abs_path` for nothing said.
-static func _join_take(job: Dictionary, box: Dictionary) -> void:
+## A take's chunks joined, before its room ([method _line_up]).
+class LinedUp extends RefCounted:
+	var join: ReadingJoin = null       # null for nothing said
+	var pcm := PackedFloat32Array()
+	var outro := 0.0
+	var fade_end := -1
+	var spoken := 0.0
+	var starts := PackedFloat32Array() # when each chunk's audio begins, and its first word (seconds; -1 for one not said)
+	var firsts := PackedFloat32Array()
+
+	func of(joined: ReadingJoin, frames: PackedFloat32Array, out: float, ends: int, said: float) -> LinedUp:
+		join = joined
+		pcm = frames
+		outro = out
+		fade_end = ends
+		spoken = said
+		return self
+
+
+# The written take of [param job] laid out ([method _line_up]) and turned into version [param of] of it: its chunks and parts the
+# version's, gathered, and those of its lines that would run late said a little faster ([method Versions.hurried]); `like` what
+# its end is held to. False where it was stopped.
+func _turned(job: Dictionary, of: Versions.Wanted, made: Array, stop: Dictionary, yields: bool, stamp: int) -> bool:
+	var box := {"at": 0}
+	var line: LinedUp = await Workers.away(func() -> LinedUp: return _line_up(job, box), "the written lines laid out", null)
+	if line == null or line.join == null:
+		return false
+	var like := {"frames": line.pcm.size(), "fade_at": line.join.fade_at, "fade_end": line.fade_end, "outro": line.outro,
+		"said": line.join.words}
+	var ask := _plan_ask("")
+	# (how the note says its English words is no other language's)
+	ask["said"] = {}
+	ask["words"] = {}
+	var chunks := Versions.chunks(job["chunks"], job["parts"], {"starts": line.starts, "words": line.firsts}, of, ask,
+		_cast.cfg_of)
+	var parts: Array = []
+	if not await _gather(chunks, parts, made, stop, yields, "%d_v" % stamp):
+		return false
+	var rows: Array = []
+	for i in chunks.size():
+		var ch: Dictionary = chunks[i]
+		var out: Dictionary = (parts[i] as Dictionary).get("out", {})
+		var spans: Array = out.get("tokens", []) if out.get("tokens") is Array else []
+		var first := float((spans[0] as Dictionary).get("t0", 0.0)) if ch.has("cfg") and not spans.is_empty() else 0.0
+		var info := HeardWave.wav_info(String((parts[i] as Dictionary).get("wav", "")))
+		# (one over the last is on no line of its own)
+		if ReadingJoin.overlaps(ch):
+			rows.append({"on": -1.0, "rest": 0.0, "long": 0.0})
+			continue
+		rows.append({"on": maxf(float(ch["on"]) - first, 0.0) if ch.has("on") else -1.0, "said": ch.has("cfg"),
+			"rest": Delivery.gap_before(chunks, i, (parts[i] as Dictionary)["s"], float(job["turn"])) if i > 0 else 0.0,
+			"long": float(info.get("frames", 0)) / float(maxi(int(info.get("rate", 1)), 1))})
+	var faster := Versions.hurried(rows, float(like["frames"]) / float(job["sr"]))
+	var again: Array = []
+	for i in chunks.size():
+		if faster[i] > 1.005:
+			var cfg: Dictionary = (chunks[i]["cfg"] as Dictionary).duplicate(true)
+			cfg["pace"] = float(cfg["pace"]) * snappedf(faster[i], 0.01)
+			chunks[i]["cfg"] = cfg
+			again.append(i)
+	if not again.is_empty():
+		var said: Array = []
+		if not await _gather(again.map(func(i: int) -> Dictionary: return chunks[i]), said, made, stop, yields, "%d_w" % stamp):
+			return false
+		for k in again.size():
+			parts[int(again[k])] = said[k]
+	job["chunks"] = chunks
+	job["parts"] = parts
+	job["like"] = like
+	return true
+
+
+## The first half of a take ([method _join_take]): each chunk decoded and joined ([ReadingJoin]) and its end laid, on a worker,
+## from [param job] alone.
+static func _line_up(job: Dictionary, box: Dictionary) -> LinedUp:
+	var got_up := LinedUp.new()
 	var sr := int(job["sr"])
 	var chunks: Array = job["chunks"]
 	var parts: Array = job["parts"]
-	var cfgs: Dictionary = job["cfgs"]
-	var cfg_of := func(who: String) -> Dictionary: return cfgs.get(who, cfgs.values()[0] if not cfgs.is_empty() else {})
-	var pan_of := func(who: String) -> float: return Delivery.pan_of_seat(float((cfg_of.call(who) as Dictionary).get("seat", 0.0)))
 	var head := int(job["head"])
-	var intro := float(job["intro"])
 	var outro := float(job["outro"])
 	var fade_len := float(job["fade"])
 	var pcm := PackedFloat32Array()
@@ -2380,6 +2621,9 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 	var phones: Array = []
 	join.phones = phones
 	join.label = "export chunk"
+	got_up.starts.resize(chunks.size())
+	got_up.starts.fill(-1.0)
+	got_up.firsts = got_up.starts.duplicate()
 	for i in chunks.size():
 		box["at"] = i
 		var got: Dictionary = parts[i]
@@ -2394,11 +2638,27 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		var part: PackedFloat32Array = take[0]
 		if part.is_empty():
 			continue
+		var before := words.size()
 		pcm.append_array(join.add(chunks, i, part, out.get("tokens", []), got["s"], float(job["turn"]), out.get("phones", []),
 			take[1]))
+		got_up.starts[i] = float(join.chunk_at[i]) / float(sr)
+		got_up.firsts[i] = float((words[before] as Dictionary)["t0"]) if words.size() > before else got_up.starts[i]
 	if join.frames <= head:
-		return
+		return got_up
 	var spoken := float(join.frames - head) / float(sr)
+	# a version in another language ends as the take it is timed on does, to the frame
+	var like: Dictionary = job.get("like", {})
+	if not like.is_empty():
+		var whole := int(like["frames"])
+		var had := words.size()
+		if join.frames > whole:
+			join.end_at(whole)
+			pcm.resize(whole)
+		else:
+			pcm.append_array(join.pad(whole - join.frames))
+		box["cut"] = had - words.size()
+		join.fade_at = int(like["fade_at"])
+		return got_up.of(join, pcm, float(like["outro"]), int(like["fade_end"]), spoken)
 		# The outro mark: the reading ends where its fade does (cut there, or filled out with silence if the text ran
 		# out first); the fade is the outro, so none is added after
 	# ...and a length set (the Intro and outro's): the take ends there, its Outro fading over the seconds before, unless a mark
@@ -2424,6 +2684,30 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 	var played := int(float(job.get("played", 0.0)) * float(sr))
 	if played > pcm.size():
 		pcm.append_array(join.pad(played - pcm.size()))
+	return got_up.of(join, pcm, outro, fade_end, spoken)
+
+
+## The take made from its chunks' voices ([method _render_take] gathered them): each decoded and joined ([ReadingJoin]), faded or
+## padded, run through one effects chain dialed passage by passage, the place mixed under it, and written - ON A WORKER, from
+## [param job] alone (its speakers' settings read before, never the cast; static, so a panel freed meanwhile is never touched);
+## [param box] says how far it is (`at`, `mixing`) and takes what it made (`abs_path`, `words`, `phones`, `spoken`, `outro`), no
+## `abs_path` for nothing said.
+static func _join_take(job: Dictionary, box: Dictionary) -> void:
+	var line := _line_up(job, box)
+	if line.join == null:
+		return
+	var sr := int(job["sr"])
+	var cfgs: Dictionary = job["cfgs"]
+	var cfg_of := func(who: String) -> Dictionary: return cfgs.get(who, cfgs.values()[0] if not cfgs.is_empty() else {})
+	var pan_of := func(who: String) -> float: return Delivery.pan_of_seat(float((cfg_of.call(who) as Dictionary).get("seat", 0.0)))
+	var intro := float(job["intro"])
+	var join: ReadingJoin = line.join
+	var pcm := line.pcm
+	var words: Array = join.words
+	var phones: Array = join.phones
+	var outro := line.outro
+	var fade_end := line.fade_end
+	var spoken := line.spoken
 
 		# the ambience belongs in the render, so the export matches the audition - a fresh chain, since the live one is
 		# mid-reading and carries its own tails
@@ -2441,7 +2725,8 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		# each speaker in a dead room and cut the previous tail off. The first voice's mark is at 0: it owns the intro.
 	var marks := join.marks
 	# where the show's head is performed, the voice is heard from where the mouth is ([HeadMarks]): on the take's own words
-	var head_plan := HeadMarks.plan(String(job.get("body", "")), join.words, job.get("bank", []) as Array, {},
+	var on_words: Array = (job.get("like", {}) as Dictionary).get("said", join.words)
+	var head_plan := HeadMarks.plan(String(job.get("body", "")), on_words, job.get("bank", []) as Array, {},
 		job.get("feel", {}) as Dictionary)
 		# Stereo only when somebody leans: a take where nobody moves is the same mono file, at half the size.
 	var leans := not head_plan.is_empty()

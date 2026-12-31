@@ -10,10 +10,12 @@ extends "res://tests/probe_case.gd"
 ##     word and another pace each another, and so is a word the note, which is not what is read, always says one way - the plan
 ##     asked the same, and the same mark in the words read no second time;
 ##   - the take is the reading's only where it was said from these words in these voices; controls: other words, a voice
-##     changed, an episode with no take;
+##     changed, an episode with no take, a line meant for an actor left in its reader's voice;
 ##   - Play plays it as a file with no voice host at all: the transport's length is the file's and all of it is ready, a seek
 ##     while paused lands inside the file and stays paused, its end is the reading's end and Play plays it again, Stop ends it;
 ##     control: a voice changed, Play plays no take;
+##   - the version the View card picks is the take there is to play, made from these lines (control: another line, the written
+##     take); taken up while the written one is held, it is the file playing, at the same moment and still held;
 ##   - an export is handed a copy of it, nothing said again, the copy's book written as it stands.
 
 const ROOT := "user://take_play_check"
@@ -123,6 +125,14 @@ func _ready() -> void:
 	_ok(_ed.kept_take(BODY + " Seven.").is_empty() and changed.is_empty() and none.is_empty(),
 		"the controls: other words, a voice changed, an episode with no take - no take")
 
+	# one some of whose lines were left in their reader's voice
+	var said := {"words": words, "phones": [], "bookend": {"in": 0.0, "out": 0.0}, "sig": sig}
+	Files.write_text(wav.get_basename() + ".json", JSON.stringify(said.merged({"unconverted": "its host stopped"})))
+	var left := _ed.kept_take(BODY)
+	Files.write_text(wav.get_basename() + ".json", JSON.stringify(said))
+	_ok(left.is_empty() and _ed.kept_take(BODY) == wav,
+		"a take with a line left in its reader's voice is not the reading's (control: with none, it is)")
+
 	# play: the file, no host
 	_ed._stream.play()
 	_ok(_begun == 1 and _ed.take_playing() and _ed._stream.live() and Spectrum.audio_path() == wav,
@@ -137,6 +147,7 @@ func _ready() -> void:
 		% [Spectrum.paused, Spectrum._player.stream_paused])
 	_ok(absf(Spectrum._player.get_playback_position() - 1.5) < 0.1,
 		"...and lands inside the file where it was asked (%.2f s)" % Spectrum._player.get_playback_position())
+	_check_version(wav, said)
 	_ed.take_ended()
 	_ok(not _ed._stream.live(), "played to its end, the reading is over")
 	Spectrum.set_paused(false)
@@ -160,6 +171,7 @@ func _ready() -> void:
 			"an export is handed a copy of the take, its book written as it stands (%s)" % out)
 
 	Spectrum.stop()
+	(_ed._block_cards[ViewCard.KEY] as ViewCard).free()
 	Spectrum.release_conductor(_ed)
 	_ed.free()
 	Files.remove_tree(root)
@@ -169,3 +181,25 @@ func _ready() -> void:
 		return
 	print("take_play_check: %d FAILED" % _fails)
 	get_tree().quit(1)
+
+
+## Another version of the take at [param wav] (its sidecar [param side]) picked while it is held.
+func _check_version(wav: String, side: Dictionary) -> void:
+	var card := ViewCard.for_note({})
+	_ed._block_cards[ViewCard.KEY] = card
+	var dir := wav.get_base_dir()
+	Versions.keep(Versions.file_of(dir), {"one two three": {"line": "One two three.", "said": "Uno dos tres."}})
+	var to := Versions.take_of(dir, Versions.MIXED)
+	Files.copy(wav, to)
+	var of := _ed.version_wanted(String(side["sig"]), dir, Versions.MIXED)
+	Files.write_text(to.get_basename() + ".json", JSON.stringify(side.merged({"sig": of.sig, "said": []}, true)))
+	_ok(_ed.kept_take(BODY) == wav, "with nothing picked, the take there is to play is the written one")
+	card.apply({ViewCard.USE: Versions.MIXED, ViewCard.SAVES: ViewCard.NONE})
+	_ok(_ed.kept_take(BODY) == to, "the version picked is the take there is to play")
+	_ed._stream.swap(to)
+	_ok(Spectrum.audio_path() == to and _ed.take_playing() and Spectrum.paused and Spectrum._player.stream_paused
+		and absf(Spectrum._player.get_playback_position() - 1.5) < 0.1,
+		"taken up, it plays from the same moment, still held (%.2f s)" % Spectrum._player.get_playback_position())
+	Versions.keep(Versions.file_of(dir), {"one two three": {"line": "One two three.", "said": "Un dos tres."}})
+	_ok(_ed.kept_take(BODY) == wav, "the control: a line written otherwise, the written take until it is said")
+	card.apply({ViewCard.SAVES: ViewCard.NONE})

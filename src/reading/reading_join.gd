@@ -21,10 +21,15 @@ class_name ReadingJoin
 ## ([method VoiceFX.lean_gains]); the chain mixes them past its lean ([member VoiceFX.side]). A live window must
 ## hold a turn until whatever overlaps it has been made ([method ReadingStream._drain_ready]).
 ##
+## A chunk that says when it begins (`on`, seconds: a line of another language said over the same picture, [Versions]) begins
+## then, or as soon after as the last leaves it a rest.
+##
 ## A take read for both ears (the Voice card's Double; [method Splice.decode_take]) is joined as its middle, the line, with
 ## its spread kept beside it ([member spread]) where the take starts; whoever runs the chain asks [method spread_between] for
 ## the frames it hands over ([member VoiceFX.spread]).
 
+## The least rest before a line that comes late (seconds).
+const REST_LEAST := 0.22
 ## How long after the line's last start a table's turn together comes in (seconds), each by its own.
 const TOGETHER_LEAST := 0.05
 const TOGETHER_MOST := 0.26
@@ -103,7 +108,14 @@ func add(chunks: Array, idx: int, pcm: PackedFloat32Array, spans: Array, s: Dict
 		Delivery.near_mark(marks, near, frames, _near)
 		# A breath between sentences, at the seam the host cannot see. Scaled by Pause like every other rest (at
 		# CHUNK_SENTENCES = 1 every sentence boundary is a seam). A handover takes the Turn rest on top.
-		out.resize(int(Delivery.gap_before(chunks, idx, s, turn) * float(sr)))
+		var rest := Delivery.gap_before(chunks, idx, s, turn)
+		if ch.has("on"):
+			var now := float(frames) / float(sr)
+			rest = after(float(ch["on"]) - _first_of(spans, ch), now, rest) - now
+		out.resize(int(rest * float(sr)))
+		frames += out.size()
+	elif ch.has("on"):
+		out.resize(maxi(int((float(ch["on"]) - _first_of(spans, ch)) * float(sr)) - frames, 0))
 		frames += out.size()
 	# The room changes after the seam: the handover silence belongs to the voice leaving it, whose reverb is still
 	# decaying through it. The mark carries the frame; whoever plays the take dials it there. What it is heard
@@ -139,6 +151,18 @@ func add(chunks: Array, idx: int, pcm: PackedFloat32Array, spans: Array, s: Dict
 	frames += take.size()
 	_last_end = frames
 	return out
+
+
+## When a line to begin at [param on] (seconds) begins, the last over at [param end] and [param rest] its own rest: it follows
+## the last where [param on] is under 0.
+static func after(on: float, end: float, rest: float) -> float:
+	return end + rest if on < 0.0 else maxf(on, end + minf(rest, REST_LEAST))
+
+
+# How long into its own audio chunk [param ch]'s first word is said, where it is to begin on that word (`cfg`: another
+# language's, [Versions]); 0 for one that begins on its audio.
+static func _first_of(spans: Array, ch: Dictionary) -> float:
+	return float((spans[0] as Dictionary).get("t0", 0.0)) if ch.has("cfg") and not spans.is_empty() else 0.0
 
 
 ## Where the words of the chunk just joined end, in frames of the take: its last word's end ([member words], appended from

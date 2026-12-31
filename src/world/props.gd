@@ -383,6 +383,10 @@ const TEXTURES := {
 		"about": "loose coins lying over one another at every tilt, each with a raised rim and its own tone, dark (`color2`) between them; `texture_size` a coin's width - a heap of treasure, a full chest, a pot of money"},
 	"meander": {"code": 25, "size": 0.5, "deep": 0.3,
 		"about": "long rounded ridges that wind and fork, narrow grooves (`color2`) between them; `texture_size` a ridge's width - a brain coral, a walnut, a morel, a maze of worm casts"},
+	"struck": {"code": 26, "size": 3.0, "deep": 0.05,
+		"about": "a coin's, a medal's or a token's faces as a die strikes them, laid about the middle of a flat part lying down: a device (a sun, a ship, a head, a fish, a crown, a cross, a tree, a knot and a dozen more), a ring of letters round it, a border, `color2` the dirt at their feet - EVERY COPY ITS OWN, and each of its faces, so a heap of one coin is no two alike; `texture_size` its width. Any outline: round, six-sided, square, scalloped"},
+	"struck_ring": {"code": 27, "size": 3.0, "deep": 0.05,
+		"about": "the same for one with a hole through its middle (a third of its width or less): four letters, petals, a wreath, pellets or waves round the hole, every copy its own"},
 }
 ## A texture of its own's shader code ([Ornaments] `texture`): written by an agent, or kept in the library by name; the size its
 ## features are drawn at (centimeters a unit of its `p`) and how deep its relief is, as a texture's `size` and `deep` are.

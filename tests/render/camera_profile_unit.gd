@@ -11,7 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A macro lens is sharp as deep as it says, and soft behind sooner the less that is. Both at once are never softer than either
 ##   where both are sharp.
 ## - The Look's bokeh, with no profile: what is far behind what is looked at goes soft, later the farther it is said to begin, and
-##   nothing nearer does. Control: its dial at none leaves the camera as it was.
+##   nothing nearer does; with less and less out there it goes by degrees, never at once. Control: its dial at none leaves the
+##   camera as it was.
 ## - What is out of range or no number is held.
 
 
@@ -90,6 +91,17 @@ func _initialize() -> void:
 	cam.set_meta(CameraProfile.SEES, 1200.0)
 	CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens)
 	_ok(lens.dof_blur_far_enabled, "control: with something there, it is")
+	var full := lens.dof_blur_amount
+	var most := 0.0
+	var was := 0.0
+	for i in 400:
+		cam.set_meta(CameraProfile.SEES, lens.dof_blur_far_distance * (0.9 + i * 0.002))
+		CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens)
+		var now := lens.dof_blur_amount if lens.dof_blur_far_enabled else 0.0
+		most = maxf(most, absf(now - was))
+		was = now
+	_ok(most < full * 0.03 and is_equal_approx(was, full), "...and it comes a little at a time: %.3f of it at once"
+		% (most / full))
 	WorldLook.choose({})
 	cam.attributes = own
 	_ok(not CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens) and cam.attributes == own,

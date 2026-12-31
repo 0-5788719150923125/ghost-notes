@@ -323,6 +323,13 @@ func take_matches(sig := "") -> bool:
 		and (sig.is_empty() or String((side as Dictionary).get("sig", "")) == sig)
 
 
+## Why lines of the take kept that were meant for an actor's voice are in their reader's (its sidecar's `unconverted`), "" for
+## none.
+func take_left() -> String:
+	var side: Variant = _take_side() if FileAccess.file_exists(take_file()) else null
+	return String((side as Dictionary).get("unconverted", "")) if side is Dictionary else ""
+
+
 ## The take kept: its length in seconds (its last word's end and its outro), 0 for none.
 func take_length() -> float:
 	var side: Variant = _take_side()
@@ -606,7 +613,7 @@ func invalidate(step: String, keep_sent := false) -> Array:
 
 ## The word files a rename reads and rewrites - never the records, nor the take's own (said again from the script).
 const WORD_FILES := ["json", "txt", "md"]
-const NOT_RENAMED := [RECORD_FILE, "take.json"]
+const NOT_RENAMED := [RECORD_FILE, "take.json", "take_es_mixed.json", "take_es_whole.json"]
 
 
 ## Whether [param text] names [param name], whole and in its own case; and [param text] with [param old], so, called [param new].

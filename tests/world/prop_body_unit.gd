@@ -14,13 +14,16 @@ extends "res://tests/unit_ok_case.gd"
 ## - one that comes once comes once: risen from below to its height at its moment, lingering and sunk away, never in the
 ##   routines' schedule; an agent up meanwhile is still seen (control: with no moment set, it is planned as any is).
 
+## - its fins lie back from a bar they would go through and stand again past it (control: well past it, one is as it was);
 ## - one with a tail swims with its whole body: the wave is least behind its head and most at its tail and runs backward (control:
 ##   run the other way it does not), and what hangs from a stalk swings by its end, never stretched, its root still.
+## - its lamp's glow is no part of the shot a dissolve fades away (control: the shot the eye is in shows it).
 
 
 func _init() -> void:
 	_kind()
 	_swims()
+	_lays_back()
 	_dangles()
 	_lengths()
 	_places()
@@ -29,6 +32,7 @@ func _init() -> void:
 	_beats()
 	_once()
 	_shines()
+	_faded_away()
 	_gazes()
 	_gapes()
 	_lures()
@@ -139,6 +143,8 @@ func _beats() -> void:
 	_ok(PropBody.beat_of("fin") == 1 and PropBody.beat_of("wings") == 1 and PropBody.beat_of("flipper") == 1
 		and PropBody.beat_of("tail") == 2 and PropBody.beat_of("arms") == 2,
 		"its fins, wings and flippers flap, its tail and arms sweep")
+	var soft: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/small_agents/creature.json")) as Dictionary)["values"]["soft"]
+	_ok(float(soft["default"]) == 0.0 and float((soft["roll"] as Array)[1]) == 0.0, "only one told to be is soft")
 	_ok(PropBody.beat_of("body") == 0 and PropBody.beat_of("shell") == 0, "control: its body is still")
 
 
@@ -206,6 +212,27 @@ func _swims() -> void:
 		"it bends toward the way it turns")
 
 
+# A bar over its back: a fin under it lies back clear of it, one that is short or far off stands as it did.
+func _lays_back() -> void:
+	var a := Vector3(-1.0, 0.3, 0.0)
+	var b := Vector3(1.0, 0.3, 0.0)
+	var tip := Vector3(0.0, 0.4, 0.02)
+	var laid := PropBody.laid_back(tip, Vector2.ZERO, 1.0, a, b, 0.02)
+	_ok(laid.y < 0.28 and laid.z < tip.z - 0.1, "a fin that would go through a bar lies back under it (%s)" % laid)
+	_ok(PropBody.laid_back(Vector3(0.0, 0.1, 0.02), Vector2.ZERO, 1.0, a, b, 0.02).distance_to(Vector3(0.0, 0.1, 0.02)) < 0.002,
+		"...from no lower than it has to")
+	_ok(PropBody.laid_back(tip + Vector3(0.0, 0.0, 0.5), Vector2.ZERO, 1.0, a, b, 0.02) == tip + Vector3(0.0, 0.0, 0.5),
+		"...and stands again once it is past (control)")
+	var most := 0.0
+	for i in 200:
+		var p := Vector3(0.0, 0.4, 0.5 - i * 0.005)
+		var q := Vector3(0.0, 0.4, 0.5 - (i + 1) * 0.005)
+		most = maxf(most,
+			PropBody.laid_back(p, Vector2.ZERO, 1.0, a, b, 0.02).distance_to(PropBody.laid_back(q, Vector2.ZERO, 1.0, a, b,
+			0.02)))
+	_ok(most < 0.03, "...never at once: %.3f of its length for %.3f gone" % [most, 0.005])
+
+
 func _dangles() -> void:
 	var root := Vector3(0.0, 1.0, 0.0)
 	var tip := Vector3(0.0, 1.5, 2.0)
@@ -216,6 +243,17 @@ func _dangles() -> void:
 		"its end is left behind, the stalk no longer (%s)" % at)
 	_ok(PropBody.dangled(tip, root, tip, Vector3.ZERO).distance_to(tip) < 1e-6,
 		"CONTROL: with nothing behind it hangs as designed")
+	var arch := Vector3(0.0, 1.6, 0.8)
+	var turned := PropBody.dangled(arch, root, tip, Vector3.ZERO, Vector4(0.0, 0.0, 0.0, 0.5))
+	_ok(absf(turned.x) > 0.05 and PropBody.dangled(tip, root, tip, Vector3.ZERO, Vector4(0.0, 0.0, 0.0, 0.5)).distance_to(tip) < 1e-5,
+		"its arch turns about itself, its end where it was (%s)" % turned)
+	var whipped := Vector4(0.2, 0.0, 0.0, 0.0)
+	_ok(PropBody.dangled(tip, root, tip, Vector3.ZERO, whipped).x > 0.05
+		and PropBody.dangled(root.lerp(tip, 0.4), root, tip, Vector3.ZERO, whipped).distance_to(root.lerp(tip, 0.4)) < 1e-5,
+		"its outer half bends by itself (control: the inner half does not)")
+	_ok(PropBody.dangles(1.0, root, tip, lag, whipped).origin.is_finite()
+		and (PropBody.dangles(1.0, root, tip, lag, whipped) * tip).distance_to(PropBody.dangled(tip, root, tip, lag, whipped)) < 1e-5,
+		"what hangs from its end is carried with it")
 
 
 func _gazes() -> void:
@@ -241,3 +279,12 @@ func _lures() -> void:
 	_ok(PropBody.lure_among(PackedStringArray(["skin", "flank_light"])) == "flank_light",
 		"...in one of those where it has no other")
 	_ok(PropBody.lure_among(PackedStringArray(["skin", "fin"])) == "", "CONTROL: ...and in none where nothing of it shines")
+
+
+# A lamp's glow is drawn for the eye's own camera and left out of the one a dissolve fades away.
+func _faded_away() -> void:
+	var one := PropBody.Follower.new({"bright": 1.0, "light": "#ffe0b0", "seed": 3}, 1.0, {})
+	var glow := one.get_node_or_null(^"Spark") as VisualInstance3D
+	_ok(glow != null and glow.layers & CirclingPart.AWAY_SEES == 0, "the shot fading away shows the glow of a lamp already in the next")
+	_ok(glow != null and glow.layers & 0xFFFFF & ~CirclingPart.AWAY_LAYER != 0, "the eye's own shot does not show a lamp's glow")
+	one.free()

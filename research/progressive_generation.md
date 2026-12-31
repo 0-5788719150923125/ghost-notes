@@ -35,9 +35,9 @@ From Falling High, whose first two episodes went up as Rising High and whose cit
 <table>
 <tr><th></th><th>Second Six</th><th>U-TOE-PIA</th><th>Substrate</th></tr>
 <tr><td valign="top"></td><td valign="top"><a href="progressive_generation/006_second_six.webp"><img src="progressive_generation/006_second_six.webp" width="260" alt="Second Six"></a></td><td valign="top"><a href="progressive_generation/005_u_toe_pia.webp"><img src="progressive_generation/005_u_toe_pia.webp" width="260" alt="U-TOE-PIA"></a></td><td valign="top"><a href="progressive_generation/004_substrate.webp"><img src="progressive_generation/004_substrate.webp" width="260" alt="Substrate"></a></td></tr>
-<tr><td valign="top"></td><td valign="top">Follow the little light down. 2:39, seed 764609</td><td valign="top">A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446</td><td valign="top">A city on a microchip, under the northern lights. 0:39, seed 521772</td></tr>
-<tr><td valign="top">Copies placed</td><td valign="top">about 23,900</td><td valign="top"></td><td valign="top"></td></tr>
-<tr><td valign="top">Rows written</td><td valign="top">158 KB</td><td valign="top">74 KB</td><td valign="top">97 KB</td></tr>
+<tr><td valign="top"></td><td valign="top">Follow the little light down. 1:01, seed 764609</td><td valign="top">A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446</td><td valign="top">A city on a microchip, under the northern lights. 0:39, seed 521772</td></tr>
+<tr><td valign="top">Copies placed</td><td valign="top">about 39,900</td><td valign="top">about 7,100</td><td valign="top">about 21,300</td></tr>
+<tr><td valign="top">Rows written</td><td valign="top">173 KB</td><td valign="top">74 KB</td><td valign="top">97 KB</td></tr>
 </table>
 
 <!-- /portfolio: latest -->
@@ -45,14 +45,25 @@ From Falling High, whose first two episodes went up as Rising High and whose cit
 The three worked on most lately, the most active first, each a frame of its episode as the engine draws it; a click opens one
 whole. The rest are at the foot of this paper, in the same order.
 
-- Of the first three, Dystopia is a cyberpunk city, Arcadia Bay a medieval bay and Learning Fields a world on a ribbon, from one engine.
-- Those three all use the layouts `along`, `on` and `scatter`. Arcadia Bay and Learning Fields also share `crossing`.
-- An earlier build of Dystopia, of 11,283 copies, was 43 draws and took 5.4 ms of a consumer graphics card at 1080x1920.
+<!-- portfolio: compared -->
 
-**What does not support it yet.** Engine code has not slowed down. The commits that touched the city add from under a
-hundred lines of engine to nearly twenty thousand each, with no fall from first to last. They hold other work too, so the figure
-is loose, but the claim predicts a fall and there is none to show. Four days may be too early, or each episode may be asking
-for something truly new. No two of those first three episodes use the same shared prop by name, either.
+- One engine, and a file of rows each: Second Six is 114, U-TOE-PIA is 54 and Substrate is 55.
+- All three use the layouts `along`, `one` and `on`.
+- Second Six and U-TOE-PIA share `scatter` and `walls`.
+- Second Six and Substrate share `grid`.
+- Only Second Six uses `grown` and `spans`.
+- Only Substrate uses `blocks`.
+- No two of them place the same shared prop: each has its own things.
+
+<!-- /portfolio: compared -->
+
+What one costs to draw was measured once, on an early build of Dystopia: 11,283 copies were 43 draws and took 5.4 ms of a consumer
+graphics card at 1080x1920.
+
+**What does not support it yet.** Engine code has not settled. The lines added to the engine's world code and shaders were about
+39,500 from December 16 to 20, 7,100 from the 21st to the 25th and 10,100 from the 26th to the 30th. The claim predicts a fall, and
+the first week's is mostly an engine being built at all; the rise after it came with Second Six. The commits hold other work too, so
+the figures are loose. Two weeks may be too early, or each episode may be asking for something truly new.
 
 ## The hinge
 

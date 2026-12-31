@@ -22,6 +22,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - a few words out of a longer sentence are found inside it by the recording's own word times, across two of the bank's lines
 ##   too, cut between the words either side, and of two places the one with more rest round it (CONTROLS: the same words not one
 ##   after another, and one word alone, are no phrase; words that are a whole line are that line).
+## - a phrase in running speech begins and ends where one sound turns into another, a hiss its words are spelled with kept whole.
 ## - a voice's Double is laid on what an actor says, and never on what a reader does, who is asked for a second reading.
 ## - a chunk's words are its text, else its tokens' words.
 
@@ -153,6 +154,19 @@ func _seamed() -> void:
 	_ok(absi(cut.y - 90) <= 2, "and where the next word's does: %d" % cut.y)
 	_ok(SampledTake._quietest(rms, 40, 58) >= 57, "CONTROL: the quietest near it is the stop inside the word: %d"
 		% SampledTake._quietest(rms, 40, 58))
+	# (a hiss that is a sound of its own, a hum before it and after: a turn at each end)
+	_ok(SampledTake.hiss_into("be", "significantly") > 0.0 and SampledTake.hiss_into("this", "is") < 0.0
+		and SampledTake.hiss_into("the", "night") == 0.0 and SampledTake.hiss_into("this", "sea") == 0.0,
+		"a word's spelling says whether it begins in a hiss")
+	var hissed := pcm.duplicate()
+	for i in range(52 * hop, 60 * hop):
+		hissed[i] = 0.3 * sin(TAU * 180.0 * float(i) / rate)
+	rms = SampledTake.framed(hissed, hop)
+	var turns := SampledTake.turned(hissed, hop, rate)
+	cut = SampledTake.edges(rms, turns, Vector2(50.0, 88.0), Vector2(49.0, 89.0), Vector2(1.0, 0.0))
+	_ok(absi(cut.x - 40) <= 2, "a word spelled with a hiss first keeps all of it: %d" % cut.x)
+	cut = SampledTake.edges(rms, turns, Vector2(50.0, 88.0), Vector2(49.0, 89.0), Vector2(-1.0, 0.0))
+	_ok(absi(cut.x - 52) <= 2, "CONTROL: after a word that ends in one, it begins where the hiss does not: %d" % cut.x)
 	var rested := pcm.duplicate()
 	for i in range(20 * hop, 34 * hop):
 		rested[i] = 0.0

@@ -7,8 +7,8 @@ class_name KeptTake
 ##
 ## One under way when what it is said from changes is let go at once, and the next is said once the script has been still for
 ## [constant STILL] seconds: an edit made in a few saves is said once, never once a save. One that failed, or that Stop ended, is
-## not tried again until what it is said from changes or it is asked for. NEVER ON ITS OWN in a read-only session, a test or a
-## probe.
+## not tried again until what it is said from changes or it is asked for; one with a line meant for an actor left in its reader's
+## voice ([VoiceConvert]) is kept to be heard, and has failed. NEVER ON ITS OWN in a read-only session, a test or a probe.
 ##
 ## Use: hand it the reading, the episode open and whether work is under way; call [method look] as they move ([member waits]: look
 ## again), and list it beside the episode's steps ([member EpisodeRows.beside]). Test: tests/reading/episode_rows_check.gd.
@@ -64,7 +64,8 @@ func state() -> Dictionary:
 	if not _now.is_empty() and _now["key"] == key and at - int(_now["at"]) < int(EVERY * 1000.0):
 		return _now
 	var said_from := sig()
-	_now = {"at": at, "key": key, "sig": said_from, "matches": ep.take_matches(said_from)}
+	_now = {"at": at, "key": key, "sig": said_from, "matches": ep.take_matches(said_from)
+		and not VoiceConvert.owed(ep.take_left())}
 	return _now
 
 
@@ -127,7 +128,7 @@ func say() -> void:
 		return
 	var err := "the voice made no take" if path.is_empty() else ep.keep_take(path)
 	var still := ep == _open()
-	_failed = String(state()["sig"]) if not err.is_empty() and still else ""
+	_failed = String(state()["sig"]) if (not err.is_empty() or VoiceConvert.owed(reading.unconverted)) and still else ""
 	ended.emit("" if not still else ("Could not keep the take: " + err if not err.is_empty()
 		else "The take is kept (%s): Play plays it, and the show plans on its times." % Clock.text(ep.take_length())
 			+ _unsampled()))
@@ -190,10 +191,18 @@ func step_row(_step: String, r: PipelineRow) -> void:
 		else ("made" if bool(now["matches"]) else ("stale" if there else ("missing" if owes() else "none")))
 	r.said = "being said, a sentence at a time" if busy() else (Clock.text(ep.take_length()) if there else "")
 	if not busy() and not bool(now["matches"]):
-		if held and String(now["sig"]) == _failed:
+		var failed := held and String(now["sig"]) == _failed
+		var left := ep.take_left() if failed and there else ""
+		if failed:
 			r.state = "failed"
-		r.said += (" - " if there else "") + ("stopped: Generate says it" if held and r.state != "failed"
-			else ("the voice made no take: Generate tries again" if held else "said on its own once nothing else is running"))
+		r.said += " - " if there else ""
+		if not left.is_empty():
+			r.said += "some lines are not in their actor's voice (%s): Generate tries again" % left
+			r.wraps = true
+		elif failed:
+			r.said += "the voice made no take: Generate tries again"
+		else:
+			r.said += "stopped: Generate says it" if held else "said on its own once nothing else is running"
 	r.tip = Rules.job("voice/reading", "kept")
 	r.open = not bool(making.call()) and _saying.is_empty() and ep.has("script") and reading != null and reading.can_export_take()
 

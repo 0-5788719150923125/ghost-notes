@@ -73,6 +73,13 @@ class Placed:
 	## What each copy that stands on a footing has under it: a box as wide, from the lowest land under it to its own foot
 	## ([constant ROW] `footing`).
 	var footing: InstancedProps.Copies = null
+
+	## How many of all it placed are of variant [param vk] (a share).
+	func share_of(vk: String) -> float:
+		var all := 0
+		for k: String in copies:
+			all += (copies[k] as InstancedProps.Copies).count()
+		return float((copies[vk] as InstancedProps.Copies).count()) / maxi(all, 1)
 	## The paved way to each door set back from its pavement ([Kerbside]): its place at the door, then at the pavement (cm, y its
 	## height), two a way, and how wide each is.
 	var doorways := PackedVector3Array()

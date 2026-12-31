@@ -296,7 +296,7 @@ Source: [src/world/props.gd](../src/world/props.gd)
 
 ## Textures
 
-`Props.TEXTURES` in [src/world/props.gd](../src/world/props.gd), 24 rows.
+`Props.TEXTURES` in [src/world/props.gd](../src/world/props.gd), 26 rows.
 
 | Texture | What it is | Features (cm) |
 | --- | --- | --- |
@@ -324,3 +324,5 @@ Source: [src/world/props.gd](../src/world/props.gd)
 | `boards` | upright boards side by side, the gaps between in `color2`; `texture_size` a board's width - a barn, a palisade, a gate, a shed | 7 |
 | `coins` | loose coins lying over one another at every tilt, each with a raised rim and its own tone, dark (`color2`) between them; `texture_size` a coin's width - a heap of treasure, a full chest, a pot of money | 2.4 |
 | `meander` | long rounded ridges that wind and fork, narrow grooves (`color2`) between them; `texture_size` a ridge's width - a brain coral, a walnut, a morel, a maze of worm casts | 0.5 |
+| `struck` | a coin's, a medal's or a token's faces as a die strikes them, laid about the middle of a flat part lying down: a device (a sun, a ship, a head, a fish, a crown, a cross, a tree, a knot and a dozen more), a ring of letters round it, a border, `color2` the dirt at their feet - EVERY COPY ITS OWN, and each of its faces, so a heap of one coin is no two alike; `texture_size` its width. Any outline: round, six-sided, square, scalloped | 3 |
+| `struck_ring` | the same for one with a hole through its middle (a third of its width or less): four letters, petals, a wreath, pellets or waves round the hole, every copy its own | 3 |

@@ -14,6 +14,8 @@
 			"blurb": "How much each in a school darts about its own place: 0 they hold it."},
 		"sway": {"label": "Sway", "type": "fraction", "default": 0.3, "roll": [0.2, 0.4, 0.01],
 			"blurb": "How much it sways from side to side as it goes, as a fish swims: 0 it glides."},
+		"soft": {"label": "Soft", "type": "fraction", "default": 0.0, "roll": [0.0, 0.0, 0.05],
+			"blurb": "How much its body gives as it goes, one alone with arms or a tail: 0 a fish's, a wave from side to side; 1 a squid's or an octopus's, long and straight before and jelly behind, breathing, its fins rippling, its arms trailing apart and together each in its own time."},
 		"beats": {"label": "Beats", "type": "number", "min": 0.0, "max": 12.0, "default": 1.2, "roll": [0.9, 1.6, 0.05],
 			"blurb": "How many times a second its fins, wings and flippers beat and its tail and arms sweep: 0 they are still."},
 		"beat": {"label": "Beat", "type": "angle", "min": 0.0, "max": 70.0, "default": 22.0, "roll": [16.0, 28.0, 1.0],

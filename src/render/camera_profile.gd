@@ -43,6 +43,8 @@ const BOKEH_FROM := Vector2(1.15, 9.0)
 const BOKEH_FADES := 2.5
 ## What is looked at is taken to be at least this share of its distance under the eye, for one that looks level.
 const UNDER := 0.3
+## How much nearer than the last of what is seen a bokeh begins that is there in full (a share of how far off that is).
+const GOES := 0.8
 ## Nothing goes soft farther off than this many times what is looked at.
 const FARTHEST := 40.0
 
@@ -100,9 +102,16 @@ static func dress(cam: Camera3D, at: Vector3, size: Vector2, lens: CameraAttribu
 	lens.dof_blur_near_transition = said.near_over
 	lens.dof_blur_far_distance = said.far
 	lens.dof_blur_far_transition = said.far_over
-	lens.dof_blur_amount = said.wide * size.y / PIXELS
+	lens.dof_blur_amount = said.wide * size.y / PIXELS * (1.0 if on() else reached(said.far, float(cam.get_meta(SEES, INF))))
 	cam.attributes = lens
 	return true
+
+
+## How much of the Look's bokeh a lens has that goes soft from [param far] on, where the last of what stands before it is [param
+## sees] off (m): all of it where that is well past, less the less there is out there, none where there is nothing. A camera that
+## draws back, or looks from near to far, never has it come or go at once.
+static func reached(far: float, sees: float) -> float:
+	return smoothstep(1.0, 1.0 / GOES, sees / maxf(far, 1e-6)) if sees < INF else 1.0
 
 
 ## How far from a camera the last of what stands before it is (m), told on it as this meta where that is known.

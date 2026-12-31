@@ -78,7 +78,8 @@ func _process(_dt: float) -> void:
 	if not due(Spectrum.current.time, Spectrum.transport_playing(), Director.part_way) or _view != null:
 		return
 	var folder := String(_folder.call()) if _folder.is_valid() else ""
-	if not folder.is_empty() and not Settings.is_read_only():
+	# (watched in another frame than it is made in, it is not the video's opening)
+	if not folder.is_empty() and not Settings.is_read_only() and Director.shown_frame() == Director.resolved_frame():
 		_catch(folder)
 
 

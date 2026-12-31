@@ -32,6 +32,7 @@ var checks := 0
 func _init() -> void:
 	_registry_shape()
 	_patterns_match_examples()
+	_all_registered()
 	_parsers_agree()
 	_cards_brief()
 	_song_marks()
@@ -59,7 +60,7 @@ func _registry_shape() -> void:
 		_ok(ScriptMarks.GROUPS.has(e.get("group", "")), "%s names an unknown group" % k)
 		_ok(String(e.get("line", "")) in ["", "own", "start"], "%s has an unknown line rule" % k)
 		for m: Variant in e.get("modes", []):
-			_ok(m in ["generative", "table", "song", "book", "chapter", "paper"], "%s names an unknown mode %s" % [k, m])
+			_ok(m in ["generative", "table", "song", "book", "chapter", "paper", "script"], "%s names an unknown mode %s" % [k, m])
 		for m: Variant in e.get("blurbs", {}):
 			_ok((e["modes"] as Array).has(m) and not String(e["blurbs"][m]).is_empty(),
 				"%s words itself for %s, a panel it is not offered in" % [k, m])
@@ -103,6 +104,77 @@ func _patterns_match_examples() -> void:
 					or (k == "timestamp" and ex.begins_with(s.strip_edges())):
 				hit = true
 		_ok(hit, "%s's pattern does not find its own example %s" % [k, ex.c_escape()])
+
+
+## Marks the code writes for itself and reads back, which nobody writes in a script.
+const OWN := ["action-hold"]
+
+
+## THE CONTRACT: every mark the code reads out of a script - a pattern for one, or a part's `MARKS` - is in the registry, so it is
+## colored as what it is, never as a note to self; and each heard-through and each verb of the hands is told of.
+func _all_registered() -> void:
+	var known: Array[RegEx] = []
+	for k: Variant in ScriptMarks.REGISTRY:
+		if k != "note":
+			known.append(RegEx.create_from_string(String(ScriptMarks.REGISTRY[k]["pattern"])))
+	var missing := {}
+	var read := {}
+	for path in _scripts("res://src"):
+		# (the console's own comments are a report's, never a script's)
+		if path.ends_with("note/script_marks.gd") or path.begins_with("res://src/app/"):
+			continue
+		var text := FileAccess.get_file_as_string(path)
+		for name in _marks_read(text):
+			read[name] = path
+			if not OWN.has(name) and not _knows(known, name):
+				missing["%s (%s)" % [name, path.get_file()]] = true
+	_ok(read.size() > 40 and read.has("quiet") and read.has("heard"), "the sweep finds the marks the code reads (%d)" % read.size())
+	_ok(missing.is_empty(), "marks the code reads and no list tells of: %s" % ", ".join(PackedStringArray(missing.keys())))
+	_ok(_marks_read('const M := "<!--\\\\s*flurb\\\\s*:"') == PackedStringArray(["flurb"]) and not _knows(known, "flurb"),
+		"CONTROL: one that is not is found")
+	for h: String in VoiceFX.HEARD:
+		_ok(String(ScriptMarks.REGISTRY["heard"]["blurb"]).contains(h), "what is heard through a %s is not told of" % h)
+	for v: String in VerbLaws.VERBS:
+		_ok(String(ScriptMarks.REGISTRY["hands"]["pattern"]).contains(v) and String(ScriptMarks.REGISTRY["hands"]["blurb"]).contains(v),
+			"the hands' verb %s is not told of" % v)
+	# (a mark only some formats read is offered in those alone)
+	_ok(ScriptMarks.for_mode("script", ["hands"]).has("hands") and not ScriptMarks.for_mode("script", ["circling"]).has("hands")
+		and ScriptMarks.for_mode("script", ["circling"]).has("quiet"), "the hands' marks are offered where no hands are")
+
+
+func _knows(known: Array[RegEx], name: String) -> bool:
+	for form: String in ["<!-- %s: x -->", "<!-- %s: 1 -->", "<!-- %s -->", "<!-- %s (tv): x | y -->", "<!-- /%s -->",
+			"<!-- %s: none -->x<!-- /inflect -->"]:
+		var said := form % name
+		if known.any(func(re: RegEx) -> bool: return re.search(said) != null):
+			return true
+	return false
+
+
+# The names of the marks script `text` reads: what follows `<!--` in its patterns, and the keys of its `MARKS` that a method answers.
+func _marks_read(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var lines := RegEx.create_from_string("(?m)^\\s*##?.*$").sub(text, "", true)
+	for m in RegEx.create_from_string("<!--(?:\\\\\\\\s\\*|[(?:/)])*([a-z][a-z |()?:-]*)").search_all(lines):
+		for n in m.get_string(1).split("|"):
+			var name := n.replace("(", "").replace(")", "").replace("?", "").replace(":", "").strip_edges()
+			if name.length() > 1 and not out.has(name):
+				out.append(name)
+	for m in RegEx.create_from_string("const MARKS := \\{([^}]*)\\}").search_all(lines):
+		for k in RegEx.create_from_string("\"/?([a-z][a-z ]*)\"\\s*:").search_all(m.get_string(1)):
+			if not out.has(k.get_string(1)):
+				out.append(k.get_string(1))
+	return out
+
+
+func _scripts(dir: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		out.append_array(_scripts(dir.path_join(d)))
+	return out
 
 
 ## {word: its acts, comma-joined} for every token of [param chunks] ([DeliveryBank]): "" for a word with none.
@@ -164,6 +236,22 @@ func _parsers_agree() -> void:
 				if k == "over" and seen.size() == 2:
 					_ok(is_equal_approx(float((seen[1] as Dictionary)["over"]), float(fill)),
 						"an over's seconds are not the ones it says")
+			"page_said":
+				_ok(RegEx.create_from_string(Paged.SAID).search(ex).get_string(1) == fill, "the words a page is brought to its place for are not read")
+			"quiet":
+				var held := Manuscript.voice_marks("One. %s Two." % ex)
+				_ok(held.contains(Manuscript.action_hold(float(fill))), "a quiet is not a rest as long as it says (%s)" % held)
+				_ok(not Manuscript.voice_marks("One. Two.").contains("action-hold"), "the control: words with none rest")
+			"chapter":
+				_ok(RegEx.create_from_string(MarkedScript.CHAPTER_MARK).search(ex).get_string(1) == fill, "a chapter is not one by its name")
+			"move":
+				var by := MarkedScript.of("table")
+				_ok(by.marks_in(ex).size() == 1 and by.marks_in("<!-- a note -->").is_empty(),
+					"the show's own mark is not a move (or a note is)")
+			"hands":
+				_ok(VerbLaws.VERBS.has(fill.get_slice(":", 0)), "the hands have no such verb")
+			"passage":
+				_ok(RegEx.create_from_string(PassageMarks.MARK).search(ex).get_string(2) == "open", "a passage's mark is not one")
 			"head":
 				# the parser of record names its phrase at the word after it, timed there in a take (the control: the same words
 				# with no mark place nothing); performing a phrase is head_lane_unit's. Its words are never spoken or printed
@@ -325,14 +413,14 @@ func _parsers_agree() -> void:
 					and String(notes[0]["body"]) == "A line of the message", "a notify mark makes no banner")
 				_ok(notes.size() == 1 and int(notes[0]["after"]) == 1, "a banner is not timed from the word after it")
 				_ok(not String(d["speakable"]).contains("Subject"), "a notification is read aloud")
-			"landscape", "portrait":
+			"landscape", "portrait", "rotate":
 				var pre := "<!-- landscape -->\n" if k == "portrait" else ""
 				var d := WebScript.parse("<!-- url: a.test -->\n%s%s\n\nText.\n" % [pre, ex])
 				var to := -1
 				for a: Variant in d["actions"]:
 					if a["kind"] == "rotate":
 						to = int(a["to"])
-				_ok(to == (1 if k == "landscape" else 0), "%s does not turn to %s" % [k, k])
+				_ok(to == (0 if k == "portrait" else 1), "%s does not turn to %s" % [k, k])
 			"skip":
 				var sp := WebScript.speakable("<!-- url: a.test -->\n\nRead this. %s Not this.\n" % ex)
 				_ok(sp.contains("Read this") and not sp.contains("Not this"), "a skip mark does not stop the reading")

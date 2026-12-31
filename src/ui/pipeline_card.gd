@@ -26,10 +26,11 @@ class_name PipelineCard
 ## THE TALLY ON ITS BAR COUNTS EACH ROW ONCE, in the color it is listed in ([constant PipelineRow.TALLY]): made, to look at,
 ## failed, being made, not made yet; one there is none of is left out, and each says under the pointer which rows it is.
 ##
-## ONE LIST, with no headings in it: what is being made first, then what the app made by itself, then all that is made, what there
-## is to look at, what is not made yet, and what failed at the foot ([constant ORDER]), each in the order it is made in. Which
-## section or group a row is of is said on it, small, where there is more than one. It is never put in order again under the
-## pointer.
+## ONE LIST, with no headings in it, BY COLOR ([constant ORDER]): what is at work at the foot, over it what failed, what is made,
+## what there is to look at, what is not made yet, and what waits for nothing at the top; of one color, what came to it last is
+## lowest, and what has stood so all along is in the order it is made in. What the app makes by itself, on and off, waits beside
+## what is at work ([member PipelineRow.stays]). Which section or group a row is of is said on it,
+## small, where there is more than one. It is never put in order again under the pointer.
 ##
 ## Generate: every section's missing work, top to bottom, each waiting for the one before ([method generate]): the words first,
 ## then what is made from them. Regenerate ([method regenerate]) is the same walk with each section's own made again at its turn,
@@ -42,15 +43,10 @@ class_name PipelineCard
 
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
 const BLURB := "Everything agents and tools make for this note, in one list. The big button over the corner makes all of it, stops it and goes on. A row's ⟳ makes that one thing again."
-## Where a row stands in the list by its state, the lower first; one not here is with those that are made.
-const ORDER := {"running": 0, "queued": 0, "warm": 1, "idle": 1, "made": 2, "missing": 4, "stale": 3, "unplaced": 3,
-	"left_over": 3,
-	"found": 3,
-	"failed": 5}
-## ...and in a role's list, which runs upward from the role's name ([member by_role]): from the name up, what is at work, what
-## failed, what there is to look at, what is not made yet, what is made by itself, and what is made furthest off.
-const UPWARD := {"running": 0, "queued": 0, "failed": 1, "stale": 2, "unplaced": 2, "left_over": 2, "found": 2, "missing": 3,
-	"warm": 4, "idle": 4, "made": 5}
+## Where a row stands in the list by its state, the lower first, one color to each: gray, white, yellow, green, red, blue. One not
+## here is with those that are made.
+const ORDER := {"none": 0, "on_demand": 0, "idle": 0, "missing": 1, "stale": 2, "unplaced": 2, "left_over": 2, "found": 2,
+	"made": 3, "warm": 3, "failed": 4, "queued": 5, "running": 6}
 ## How tall the picture of an opened row's thing is.
 const PICTURE := 150.0
 ## What a row's glyph is drawn in by its state, and the frame of one with something to be done about it.
@@ -128,6 +124,8 @@ var _lists := {}                 # a role -> the list of its rows, where [member
 var _panel: SidePanel = null     # the panel it was put on: the cards a row's thing is worked on are there
 var _built := ""                 # what the list was built for
 var _rows := {}                  # "<section>/<key>" -> {section, row, glyph, name, text, redo, make, line}
+var _came := {}                  # a row's key -> the color it stands in ([constant ORDER]) and its turn in coming to it
+var _turns := 0
 var _waits := false              # whether the list is to be put in order once the pointer is off it
 var _opened := {}                # "<section>/<key>" -> whether its row is open
 var _wanted := {}                # a builder's row that wants making, by "<section>/<key>" -> since when (ms)
@@ -327,9 +325,10 @@ func _exit_tree() -> void:
 		var shell := Shell.of(self)
 		if shell != null:
 			shell.leave_row(_button)
-		if _button.get_parent() == null:
+		# (as the app closes, what stood elsewhere may have gone before this)
+		if is_instance_valid(_button) and is_instance_valid(_bar) and _button.get_parent() == null:
 			_bar.add_child(_button)
-		if _bar.get_parent() != null and _bar.get_parent() != self:
+		if is_instance_valid(_bar) and _bar.get_parent() != null and _bar.get_parent() != self:
 			_bar.get_parent().remove_child(_bar)
 	_queue = []
 	_begun = false
@@ -744,21 +743,30 @@ func _build(shown: Array, of: Dictionary) -> void:
 	_put_in_order(true)
 
 
-# The rows as their states say ([constant ORDER]). Left for later while the pointer is over them, so that none moves under a
-# press: [param now] for a list just built, which nobody has reached for.
+# The rows as their states say ([constant ORDER]), of one color the last to come to it lowest. Left for later while the pointer is
+# over them, so that none moves under a press: [param now] for a list just built, which nobody has reached for.
 func _put_in_order(now := false) -> void:
-	var rows: Array = _rows.values()
+	var at := {}                         # a row's line -> where it stands: its color, when it came to it, its place as made
 	var by_list := {}
-	for at: int in [0, 1, 2, 3, 4, 5]:
-		for r: Dictionary in rows:
-			var line: Control = r["line"]
-			var upward := by_role and line.get_parent() != _list
-			var order: Dictionary = UPWARD if upward else ORDER
-			var place := int(order.get((r["row"] as PipelineRow).state, order["made"]))
-			if (5 - place if upward else place) == at and line.get_parent() != null:
-				if not by_list.has(line.get_parent()):
-					by_list[line.get_parent()] = []
-				(by_list[line.get_parent()] as Array).append(line)
+	for key: String in _rows:
+		var line: Control = _rows[key]["line"]
+		var row: PipelineRow = _rows[key]["row"]
+		var place := int(ORDER.get(row.state, ORDER["made"]))
+		if row.stays:
+			place = maxi(place, int(ORDER["made"]))
+		var was: Vector2i = _came.get(key, Vector2i(-1, 0))
+		if was.x != place:
+			# (what is listed for the first time has stood so all along, but for what is listed as it starts)
+			_turns += 1
+			was = Vector2i(place, _turns if was.x >= 0 or place >= int(ORDER["queued"]) else 0)
+			_came[key] = was
+		if line.get_parent() != null:
+			at[line] = Vector3i(place, was.y, at.size())
+			if not by_list.has(line.get_parent()):
+				by_list[line.get_parent()] = []
+			(by_list[line.get_parent()] as Array).append(line)
+	for l: Node in by_list:
+		(by_list[l] as Array).sort_custom(func(a: Control, b: Control) -> bool: return (at[a] as Vector3i) < (at[b] as Vector3i))
 	var moved := false
 	for l: Node in by_list:
 		moved = moved or by_list[l] != l.get_children()

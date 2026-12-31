@@ -2,7 +2,9 @@ extends MeshInstance3D
 class_name VaporStream
 
 ## VaporStream - a river of glowing vapor through the air or the water (`world.streams`, [constant SCHEMA]): many strands wound
-## round one line like a rope's, each a long wisp that tears and closes as it runs, all of it going one way, fast and steady.
+## round one line like a rope's, each a long wisp that tears and closes as it runs, all of it going one way, fast and steady. Its
+## line is written, or is a course of the place's ([Courses]): a vortex lying the length of a chasm, flattened onto its mouth,
+## most of it a dim breath and a stretch of it here and there alight for a while.
 ##
 ## Each strand is a band turned to the camera, laid once and wound and torn by shaders/vapor_stream.gdshader on the show's clock,
 ## which is all a frame costs here. Test: tests/world/vapor_stream_unit.gd.
@@ -10,8 +12,19 @@ class_name VaporStream
 const SHADER := preload("res://shaders/vapor_stream.gdshader")
 const SCHEMA := {"type": "list", "of": {"type": "record", "fields": {
 	"key": {"type": "key", "required": true, "blurb": "Its name."},
-	"path": {"type": "list", "length": true, "of": {"type": "list", "of": {"type": "number"}}, "required": true,
+	"path": {"type": "list", "length": true, "of": {"type": "list", "of": {"type": "number"}}, "default": [],
 		"blurb": "The line it runs along, [[x, y, z], ...] (m), from where it comes to where it goes."},
+	"course": {"type": "text", "default": "", "blurb": "In place of `path`: the key of one of the place's `courses`, whose middle it runs down, as a wind lying along a river or a chasm."},
+	"level": {"type": "number", "length": true, "min": -1000000.0, "max": 1000000.0, "default": 0.0,
+		"blurb": "How high its line is where it runs down a course (m; below 0, down in a chasm)."},
+	"reaches": {"type": "centimeters", "min": 0.01, "max": 10000000.0, "default": 3000.0,
+		"blurb": "How far it goes each way from the place's middle where it runs down a course (m)."},
+	"flat": {"type": "number", "min": 0.02, "max": 1.0, "default": 1.0,
+		"blurb": "How high it is for how wide: 1 round, 0.1 lying flat on what it floats upon."},
+	"glows": {"type": "fraction", "default": 1.0,
+		"blurb": "How much of its length is alight at a time, the rest a dim breath of vapor: 1 all of it always; 0.2 a stretch here and there, coming and going."},
+	"pulses": {"type": "fraction", "default": 0.0,
+		"blurb": "How strongly light goes along it in slow pulses, as a heart sends blood: 0 steady, 1 all but dark between one and the next."},
 	"wide": {"type": "centimeters", "min": 0.01, "max": 1000000.0, "default": 20.0,
 		"blurb": "How far it reaches from that line (m)."},
 	"strands": {"type": "whole", "min": 2, "max": 40, "default": 14, "blurb": "How many strands it is wound of."},
@@ -33,13 +46,20 @@ var _during := Vector2(0.0, 1.0)
 var _mat: ShaderMaterial = null
 
 
-## The streams of [param world] (a place's `world`, drawn).
-static func streams(world: Dictionary) -> Array[Node3D]:
+## The streams of [param world] (a place's `world`, drawn), its courses [param courses].
+static func streams(world: Dictionary, courses: Array[Courses.Line] = []) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for said: Variant in (world["streams"] if world.get("streams") is Array else []):
-		if said is Dictionary and (said as Dictionary).get("path") is Array and (said["path"] as Array).size() > 1:
+		if not said is Dictionary:
+			continue
+		var d: Dictionary = Schema.filled(said, SCHEMA["of"])
+		var down := Courses.named(courses, String(d["course"]))
+		if down != null:
+			var far := float(d["reaches"])
+			d["path"] = Array(down.line(-far, far, far / 24.0)).map(func(p: Vector2) -> Array: return [p.x, float(d["level"]), p.y])
+		if (d["path"] as Array).size() > 1:
 			var s := VaporStream.new()
-			s._laid(Schema.filled(said, SCHEMA["of"]))
+			s._laid(d)
 			out.append(s)
 	return out
 
@@ -110,6 +130,9 @@ func _laid(d: Dictionary) -> void:
 	_mat.set_shader_parameter("tint", Color.html(String(d["color"])))
 	_mat.set_shader_parameter("heart", Color.html(String(d["heart"])))
 	_mat.set_shader_parameter("bright", float(d["bright"]))
+	_mat.set_shader_parameter("lies_flat", float(d["flat"]))
+	_mat.set_shader_parameter("glows", float(d["glows"]))
+	_mat.set_shader_parameter("pulses", float(d["pulses"]))
 	material_override = _mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

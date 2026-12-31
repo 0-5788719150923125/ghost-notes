@@ -46,7 +46,8 @@ const BESIDE := ["Rules", "Library", "ThingLibrary", "OrnamentLibrary", "Files",
 ## -> the functions here it begins at, its maker first; `_ready_made` where it reads what a world holds worked out before any
 ## stage. A maker is a function with a name of its own, never one written where it is handed over.
 const BEGINS := {
-	"member": ["_member"], "pour": ["_pour"], "reach": ["_reach"], "land": ["_land", "_ready_made"], "far": ["_far"],
+	"member": ["_member"], "pour": ["_pour"], "clear": ["_clear"], "reach": ["_reach"], "land": ["_land", "_ready_made"],
+		"far": ["_far"],
 	"crags": ["_crags", "_ready_made"], "forms": ["_forms", "_ready_made"], "row": ["_place", "_ready_made"],
 	"traffic": ["_traffic", "_ready_made"], "drawn": ["_drawn", "_ready_made"], "ground": ["_ground", "_ready_made"],
 	"shade": ["_shade"], "seen": ["_seen", "_ready_made"]}
@@ -277,11 +278,20 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 			out.append(w.at + "row:" + key)
 		if row.get("cycle") is Dictionary:
 			out.append_array(_members_of(w, row))
+		if Poured.is_one(row):
+			var stands := _stood_on(w, key)
+			var needs := [w.at + "row:" + key] + _members_of(w, row)
+			for r: Dictionary in stands:
+				needs.append(w.at + "row:" + String(r["key"]))
+				for one: String in _members_of(w, r):
+					if not needs.has(one):
+						needs.append(one)
+			g.add(w.at + "clear:" + key, _by_code(["clear", Poured.piece(row)]), needs, _clear.bind(w, row, stands))
 		g.add(w.at + "drawn:" + key,
 			_by_code(["drawn", w.tiers, w.tiles, w.seed, row,
 			LivingFigures.digest_of(DataPath.record(row.get("acts")))]),
 			[w.at + "row:" + key, w.at + "land"] + ([w.at + "traffic"] if row.get("moves") is Dictionary else [])
-			+ ([w.at + "pour:" + key] if Poured.is_one(row) else [])
+			+ ([w.at + "pour:" + key, w.at + "clear:" + key] if Poured.is_one(row) else [])
 			+ _members_of(w, row) + _crossings(w, row).map(func(r: Dictionary) -> String: return w.at + "row:" + String(r["key"])),
 				_drawn.bind(w, row))
 	g.add(w.at + "ground", _by_code(["ground", w.sky, paved, w.seed, courses]), all + [w.at + "crags"], _ground.bind(w, paved))
@@ -565,6 +575,31 @@ static func _pour(v: Dictionary, w: World, row: Dictionary) -> Array:
 	return Poured.settled(row, things, w.seed)
 
 
+# The rows that stand on what row `key` is.
+static func _stood_on(w: World, key: String) -> Array:
+	var out: Array = []
+	for r: Dictionary in w.rows:
+		var lay := DataPath.record(r.get("layout"))
+		if String(lay.get("use", "")) == "on" and String(lay.get("of", "")) == key:
+			out.append(r)
+	return out
+
+
+# Which pieces of poured row [param row] pass through what stands among them, rows [param stands] with it ([method
+# Poured.crossed]).
+static func _clear(v: Dictionary, w: World, row: Dictionary, stands: Array) -> Dictionary:
+	var p: Distribution.Placed = v[w.at + "row:" + String(row["key"])]
+	var faces := {}
+	var stood: Array = []
+	for of: Distribution.Placed in [p] + _placed(v, w.at + "row:", stands):
+		for vk: String in of.copies:
+			faces[vk] = TieredProps.faces_of(v["%smember:%s" % [w.at, vk]])["verts"]
+			if of != p:
+				for xf in (of.copies[vk] as InstancedProps.Copies).xforms:
+					stood.append([vk, xf])
+	return Poured.crossed(p.copies, stood, faces, Poured.piece(row) * 0.01)
+
+
 # The ways of each row of [param moving] that goes about, laid, and how its copies go among all the others ([method
 # Movers.among_all]): `{key: {ways, others}}`.
 static func _traffic(v: Dictionary, w: World, moving: Array) -> Dictionary:
@@ -631,6 +666,9 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 			continue
 		var copies: InstancedProps.Copies = p.copies[vk]
 		if Poured.is_one(row):
+			copies = Poured.without(copies, v[w.at + "clear:" + String(row["key"])][vk])
+			if copies.count() == 0:
+				continue
 			for m_of: Dictionary in row["members"]:
 				if vk == Distribution.variant_key(String(m_of["thing"]), 0, String(row["key"])):
 					far = Poured.far_of(row, float(m_of["long"][1]))
@@ -671,7 +709,7 @@ static func _drawn(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
 		var mirrors := RowMirrors.of(p.key, row.get("mirrors"), copies, m["size"]) if not p.moving else null
 		if mirrors != null:
 			nodes.append(mirrors)
-		var bubbles := Bubbled.of(p.key, row.get("bubbles"), copies, m["size"]) if not p.moving else null
+		var bubbles := Bubbled.of(p.key, row.get("bubbles"), copies, m["size"], p.share_of(vk)) if not p.moving else null
 		if bubbles != null:
 			nodes.append(bubbles)
 		node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]

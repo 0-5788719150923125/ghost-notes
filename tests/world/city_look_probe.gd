@@ -33,8 +33,9 @@ extends Node
 ## miniature sheet, and with neither - what each costs - and the show's own work on the app's thread each frame (its advance).
 ## With `--weigh=A,B` too, what each of the stage's nodes of those names costs by itself over a stage with none of them, the
 ## moment held. `--heaviest` says what has the most triangles in view ([method _heaviest]). `--burnt=N` says which shader makes
-## pixels that are no number ([method _burnt]; `--burnt-of=A.gdshader,...` asks of those alone; the first four frames without each are kept beside the others). Timing needs a graphics card to itself (`nvidia-smi` first). `--graphics` draws
-## the stage as the live viewer does ([method Graphics.bind_stage]: the author's settings, read).
+## pixels that are no number ([method _burnt]; `--burnt-of=A.gdshader,...` asks of those alone; the first four frames without each
+## are kept beside the others). Timing needs a graphics card to itself (`nvidia-smi` first). `--graphics` draws the stage as the
+## live viewer does ([method Graphics.bind_stage]: the author's settings, read).
 
 const DT := 1.0 / 30.0
 const STUFF := {"pale": {"kind": "painted", "color": "#e9edf5"}, "dark": {"kind": "painted", "color": "#30343e"},

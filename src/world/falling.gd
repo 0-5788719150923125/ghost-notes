@@ -1,9 +1,9 @@
 extends RefCounted
 class_name Falling
 
-## Falling - rain or snow, or under water bubbles rising or threads of slime hanging, at every distance from an eye at once, as an Environment card's Rain and
-## snow says ([constant Surroundings.FALLING_FIELDS]): single drops close by, the air full of them over the streets, and past
-## those whole curtains, thick in some places and thin in others, closing in the farther the eye looks.
+## Falling - rain or snow, or under water bubbles rising or threads of slime hanging, at every distance from an eye at once, as an
+## Environment card's Rain and snow says ([constant Surroundings.FALLING_FIELDS]): single drops close by, the air full of them
+## over the streets, and past those whole curtains, thick in some places and thin in others, closing in the farther the eye looks.
 ##
 ## THE NEAR AND THE MIDDLE are drops with places of their own ([constant BOXES], each a box about the eye filled over and over:
 ## a drop that leaves one side comes in at the other, so a few thousand are rain without end, and each passes the eye as a thing

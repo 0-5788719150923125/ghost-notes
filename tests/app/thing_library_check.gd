@@ -19,7 +19,8 @@ extends SceneTree
 ## - A file from anywhere is bounded ([method ThingLibrary.sanitized]): 60,000 parts become at most [constant Props.MAX_PARTS], a
 ##   NaN size a number, a path where a material goes no file read, a key a prop does not keep dropped; a file with nothing
 ##   buildable is refused; a part in the deepest group a thing may have keeps its copies and its sections whole (control: a map
-##   nested past any part's depth is still cut short). Export and import round-trip a prop.
+##   nested past any part's depth is still cut short), and a texture's code whole or not at all. Export and import round-trip a
+##   prop.
 ## - Search finds a prop by its name, line, shapes and materials (a plural finds the singular); the control, words it shares none
 ##   of, finds nothing.
 
@@ -190,6 +191,15 @@ func _bounded() -> void:
 	var used := String((((built["things"] as Array)[0] as Dictionary)["parts"] as Array)[0]["material"])
 	_ok(not (built["materials"] as Dictionary).has("res://project.godot") and (built["materials"] as Dictionary).has(used),
 		"a path where a material goes is only a name: built, it is a plain material (%s)" % used)
+	var written := "float h = vnoise(p);\n" + "h += vnoise(p * 2.0) * 0.1;\n".repeat(40) + "return vec3(h, 0.0, 0.0);"
+	var worn := func(code: String) -> Dictionary:
+		var e2 := ThingLibrary.sanitized({"thing": _cup(), "materials": {"tin": {"kind": "stone", "color": "#888888",
+			"texture": "own", "texture_code": code}}})
+		return (e2["materials"] as Dictionary)["tin"]
+	_ok(written.length() > 1000 and String((worn.call(written) as Dictionary).get("texture_code", "")) == written,
+		"a texture's own code is kept whole, %d characters of it" % written.length())
+	_ok(not (worn.call(written + "\n// more".repeat(Ornaments.LONGEST)) as Dictionary).has("texture_code"),
+		"CONTROL: one longer than a texture may be is not kept in part")
 	var nan := ThingLibrary.sanitized({"thing": {"name": "odd",
 		"parts": [{"shape": "box", "size": [NAN, INF, -5.0], "at": [NAN, 0, 0]}]}})
 	var p: Dictionary = ((nan.get("thing", {}) as Dictionary).get("parts", [{}]) as Array)[0] if not nan.is_empty() else {}

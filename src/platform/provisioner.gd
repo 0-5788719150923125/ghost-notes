@@ -625,7 +625,14 @@ func _env_job(key: String, action: String) -> void:
 			return
 	var args := PackedStringArray(["pip", "install", "--python", venv, "--no-build",
 		"--no-python-downloads"])
+	# what an update is put back to, where what it brings does not run
+	var was := Provision.log_path(key, "was")
+	var back := false
 	if action == "update":
+		back = await _run_logged(key, uv, PackedStringArray(["pip", "freeze", "--python", venv]), was, Callable()) == 0
+		# (what uv says beside the list is no package)
+		var listed := Array(FileAccess.get_file_as_string(was).split("\n")).filter(func(l: String) -> bool: return l.contains("=="))
+		back = back and not listed.is_empty() and Files.write_text(was, "\n".join(PackedStringArray(listed))).is_empty()
 		args.append("--upgrade")
 	var req := String(row.get("requirements", ""))
 	if not req.is_empty():
@@ -660,14 +667,34 @@ func _env_job(key: String, action: String) -> void:
 			_end(key, false, why)
 			return
 	_step(key, "checking the installation")
-	var check_log := Provision.log_path(key, "check")
-	var imported: int = await _run_logged(key, py, PackedStringArray(["-c",
-		"import " + String(row.get("imports", "sys"))]), check_log, Callable())
-	if imported != 0:
-		_end(key, false, "it installed, but does not import: " + _error_line(check_log))
+	# (an update that changed nothing is what ran before)
+	var why_not: String = await _checked(key, row, py, action != "update" or not changes.is_empty())
+	if not why_not.is_empty() and back and not changes.is_empty():
+		_step(key, "putting its packages back as they were")
+		var put := PackedStringArray(["pip", "install", "--python", venv, "--no-build", "--no-python-downloads", "-r", was])
+		put.append_array(Provision.uv_args())
+		if await _run_logged(key, uv, put, log_file, _watch_pip.bind(key)) == 0 \
+			and String(await _checked(key, row, py, true)).is_empty():
+			_end(key, true, "%s kept as it was: with %s, %s" % [name, changes.trim_prefix("updated "), why_not])
+			return
+	if not why_not.is_empty():
+		_end(key, false, why_not)
 		return
 	Provision.write_stamp(row)
 	_end(key, true, "%s %s" % [name, changes if not changes.is_empty() else "is current"])
+
+
+## Why the environment of [param row] does not work, "" where it does: what it `imports`, and with [param tried] what it `tries`.
+func _checked(key: String, row: Dictionary, py: String, tried: bool) -> String:
+	var said := Provision.log_path(key, "check")
+	var imported: int = await _run_logged(key, py, PackedStringArray(["-c",
+		"import " + String(row.get("imports", "sys"))]), said, Callable())
+	if imported != 0:
+		return "it installed, but does not import: " + _error_line(said)
+	var run := Provision.trial_of(row)
+	if tried and not run.is_empty() and await _run_logged(key, py, run, said, Callable()) != 0:
+		return "it installed, but does not run: " + _error_line(said)
+	return ""
 
 
 # --- a Lean workbench -----------------------------------------------------------

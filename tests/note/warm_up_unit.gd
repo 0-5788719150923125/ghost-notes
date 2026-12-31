@@ -5,8 +5,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   a unit of tests/note/note_units_check.gd (`-- --only=warm_up_unit`)
 ##
 ## At work it has a row that is running, says what it is doing and can be stopped; at rest the row stays, ready, counted in no
-## tally and wanted by no Generate. Never at work, it has no row (control: a kind that was has one). One whose object is freed is
-## at rest. The walk never stops at it.
+## tally and wanted by no Generate. Resting between two pieces it is still at work. Never at work, it has no row (control: a kind
+## that was has one). One whose object is freed is at rest. The walk never stops at it.
 
 
 class Sayer:
@@ -53,8 +53,10 @@ func _init() -> void:
 	r = s.rows()[0]
 	_ok(r.state != "warm" and r.said == "not built yet", "at rest is not ready: one with something still to make says so")
 	lacks[0] = ""
-	((s.maker as WarmUpRows)._seen["voice"] as Dictionary)["at"] = Time.get_ticks_msec() - WarmUpRows.LINGER - 100
-	_ok((s.rows()[0] as PipelineRow).state == "idle", "between two pieces it is idle")
+	((s.maker as WarmUpRows)._seen["voice"] as Dictionary)["at"] = Time.get_ticks_msec() - WarmUpRows.SETTLES + 1500
+	r = s.rows()[0]
+	_ok(r.state == "running" and r.stays,
+		"between two pieces it is still being made, and at rest it waits beside what is at work")
 	((s.maker as WarmUpRows)._seen["voice"] as Dictionary)["at"] = Time.get_ticks_msec() - WarmUpRows.SETTLES
 	r = s.rows()[0]
 	_ok(r.state == "warm", "...and is ready once it has none (control)")

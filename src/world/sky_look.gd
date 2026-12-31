@@ -97,11 +97,31 @@ func at(share: float) -> SkyLook:
 	for c: Dictionary in changes:
 		var over: Vector2 = c["over"]
 		var back: Vector2 = c["back"]
-		var k := smoothstep(over.x, over.y, share)
+		var k := _come(over, share)
 		if back.x >= 0.0:
-			k *= 1.0 - smoothstep(back.x, back.y, share)
+			k *= 1.0 - _come(back, share)
 		if k > 0.0:
 			out = out._toward(c["look"], k)
+	return out
+
+
+# How much of a change over `over` has come at `share`: one that takes no time is there whole from its own moment on.
+static func _come(over: Vector2, share: float) -> float:
+	return float(share >= over.x) if _at_once(over) else smoothstep(over.x, over.y, share)
+
+
+static func _at_once(over: Vector2) -> bool:
+	return over.y - over.x <= SkyField.AT_ONCE * 1.5
+
+
+## The share of its show whose sky is held at [param share], each held for [param held] (a share): the last of those moments, or
+## what has changed at once since then ([method at]) - a sky changes with the shot it changes for, never a moment after.
+func moment(share: float, held: float) -> float:
+	var out := floorf(share / held) * held if held > 0.0 else share
+	for c: Dictionary in changes:
+		for when: Vector2 in [c["over"], c["back"]]:
+			if when.x >= 0.0 and _at_once(when) and when.x <= share:
+				out = maxf(out, when.x)
 	return out
 
 

@@ -85,7 +85,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   change at once now); the closed cover's spine as thick as the block; the source as a note's own setting; an agent tool
   that looks a passage up; a center column of cross-references, margin notes and tabs.
 - **Seeded worlds** (seeded_worlds.md) - a whole world from a number and no agent, and a new one filmed by every CI run: the
-  safe ranges (`data/safe/`) set by looking at many towns and gardens, more parts to make them of, music from the same number; a code that carries what a hand changed; two worlds blended, a city on a table first ("Worlds blended"); every
+  safe ranges (`data/safe/`) set by looking at many towns and gardens, more parts to make them of, music from the same number; a code that carries what a hand changed; two worlds blended, a city on a table first ("Worlds blended");
+  the whole episode from the number - its shots, cuts and music - and what is missing drawn in its place ("Whole episodes from a number"); every
   value a card holds shown, grayed where it is not a person's to set, and what an agent was told one click away.
 - **The reading formats** - the pop-up's engineer on a real note, a whole reading exported, and what it built judged by eye
   (formats_as_data.md); the tablet's tabs, forward button and keyboard layers; the comic's inks, halftones and balloons
@@ -100,7 +101,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   panel; a song and a voice on one note; a show with no sound; keyframed property lanes; a numeric control modulated by a
   feed; the other agents reading the Direction too (the sketcher, the painter, the upload); a change on the set seen without
   the table standing again (a move is; the table's own properties and a thing an act names are not), and a table built aside
-  while the last one still shows.
+  while the last one still shows; the frame a video is made in picked where it is exported, the Format card's
+  Frame gone (what it is watched in is the View card's).
 - **What a note makes** (pipeline_home.md) - listed by role on the Agents panel, Generate at its foot, the Builder's made with
   no press; left: the Script's lock on the Contents card, and agent steps made by themselves under a budget.
 - **History and backup** (history.md) - built: every save kept in a git repository of the app's own, its diff, put back and
@@ -131,7 +133,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   a face that changes as it is looked at (a glance, a held look, a look away), each character's own, in the cartoon as in a city.
 - **3D characters** (figures_3d.md, figure_modeling.md) - put away and kept: the tools stay, their entry points hidden behind
   `FigureLibrary.offered()`; no new work until held paintings are judged.
-- **Upload** - TikTok's own page filled for the author (`tiktok_page.gd`), tried on a stand-in and its login alone: to be tried on the real upload page, signed in; a playlist made from the card. The steps that make a Google client (`GoogleSetup`) to be tried against Google's real
+- **Upload** - TikTok's own page filled for the author (`tiktok_page.gd`), tried on a stand-in and its login alone: to be tried on the real upload page, signed in; a playlist made from the card; YouTube by its own pages as TikTok is, if a dub and its subtitles are to go up by themselves (its API takes no second audio track). The steps that make a Google client (`GoogleSetup`) to be tried against Google's real
   pages, above all whether Personal mode lets YouTube's scopes through.
 - **Pages of the story** - an idea: made-up sites under made-up endings, opened in ghost's browser as part of a show. A small server
   on this machine answers for them, on a profile of its own with no sign-in in it; each site an invention, never a likeness of a real one.

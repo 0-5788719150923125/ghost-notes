@@ -146,6 +146,15 @@ func _registry() -> void:
 		last_hue = hue
 		last_fam = String(f)
 	_ok(near.is_empty(), "each family's color is far from the next one's (too near:%s)" % near)
+	# ...and so on a panel, its cards in the order they stand
+	var stood: Array = note_cards.get_script_constant_map()["KEYS"]
+	for space: String in Components.WORKSPACES:
+		var hosts: Array = (Components.WORKSPACES[space] as Dictionary).get("hosts", [])
+		var shown: Array = stood.filter(func(k: String) -> bool: return hosts.has(k) or k == "youtube")
+		_ok(hosts.is_empty() or _twins(shown).is_empty(), "%s: no card is the color of the next (%s)" % [space, _twins(shown)])
+	_ok(_twins(["look", "youtube", "youtube"]).size() == 1, "CONTROL: two of one color side by side are found")
+	var view := Components.attach_blocks("view")
+	_ok(view == {"view": {}} and Components.attached_of(view).has("view"), "a View is attached by itself, so its card has a ×")
 	var blocks := {}
 	for k: Variant in Components.REGISTRY:
 		var row: Dictionary = Components.REGISTRY[k]
@@ -241,6 +250,17 @@ func _composition() -> void:
 		var add := Components.attach_blocks(k)
 		if not add.is_empty():
 			_ok(Components.attached_of(add).has(k), "%s: what attaching it writes is read back as attached" % k)
+
+
+# The pairs of [param keys], one after the next, whose cards are of one color.
+func _twins(keys: Array) -> Array:
+	var out: Array = []
+	for i in range(1, keys.size()):
+		var two: Array = [keys[i - 1], keys[i]].map(func(k: String) -> float:
+			return float((Components.FAMILIES[Components.REGISTRY[k]["family"]] as Dictionary)["hue"]))
+		if two[0] == two[1]:
+			out.append("%s/%s" % [keys[i - 1], keys[i]])
+	return out
 
 
 func _slots() -> void:

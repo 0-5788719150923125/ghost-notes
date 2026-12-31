@@ -24,7 +24,7 @@ const STATES := {
 	"on_demand": {"label": "On demand", "glyph": "○",
 		"blurb": "Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count."},
 	"idle": {"label": "Idle", "glyph": "○",
-		"blurb": "The app makes it by itself, piece by piece, and is between two or has not begun: not ready yet, and left out of the count."},
+		"blurb": "The app makes it by itself, piece by piece, and has some still to make: not ready yet, and left out of the count."},
 	"warm": {"label": "Ready", "glyph": "●",
 		"blurb": "Made ahead by the app itself so Play need not wait ([WarmUp]): left out of the count."},
 	"found": {"label": "Found", "glyph": "⚠", "tally": "look",
@@ -62,6 +62,8 @@ var state := "missing":
 			push_error("PipelineRow: no state called '%s' (%s)" % [v, key])
 			v = "missing"
 		state = v
+## At work on and off: at rest it waits with what is made, beside what is at work, whatever is left of it.
+var stays := false
 ## What it says of itself beside its name.
 var said := ""
 ## It says all of that, wrapped, not clipped: what is being done comes first and whole.

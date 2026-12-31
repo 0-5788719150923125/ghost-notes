@@ -140,6 +140,57 @@ Left:
 2. THE VOICE WITH NOTHING INSTALLED. A reading nobody speaks in needs none (`ReadingPanel.can_say`). The formant voice is made in the app
    too, and is still offered only once the voices' own program is up.
 
+## Whole episodes from a number
+
+The number goes on past the place: the sequence, the cuts and the ways between them, the music, the words, and what is heard, all of
+it drawn, and the whole episode played, exported and made again by its code.
+
+What a seed draws of an episode now, and what it does not:
+
+- DRAWN: the place, its sky, weather and hour, its field of sounds, its colors, three looks and the ways between them; a table's set.
+- NOT DRAWN: how many shots and what each is for; when to cut, dissolve or fly; anybody to follow; music (`Composer` makes songs, no
+  kind asks it for one); a word said or shown; the title's look.
+
+**A show is a description that can always be said more fully.** The idea is from possibility semantics (Ding and Holliday,
+"Possibilities and Actuality", https://arxiv.org/abs/2612.41398, after Humberstone, 1981): what is possible is given as partial
+descriptions ordered by refinement, each open to being refined, and no fully specified world has to be there first. As a way of
+building:
+
+- WHAT IS SAID IS KEPT, WHAT IS LEFT OPEN IS DRAWN. An agent's whole episode, a person's three lines and an empty note are one kind of
+  thing, said more or less fully. A padlock is the same idea on one thing.
+- EACH PART DRAWS FROM A NUMBER OF ITS OWN, made from the show's number and the part's name (its place in the show, never the order it
+  was drawn in). So saying one thing more, or adding a shot, changes nothing else that was drawn.
+- A DRAW MAY BE LOOKED INTO LATER: a house is a box until a camera goes in, and its rooms are drawn then from the house's number. The
+  same house has the same rooms whoever looks, whenever.
+- WHAT IS MISSING IS DRAWN IN ITS PLACE. A scene that names something from outside (a recording, a picture, a prop, a Stream, a voice)
+  says what it is for as well as what it is. Where the thing is not there, one is drawn for the same purpose, and the episode says which
+  were: a voice nobody has is another reader, a prop is another of its kind, a Stream is a field of sounds.
+
+What the paper does not give: a proof that there are no possible worlds. It shows that a picture without them is consistent, by
+answering an argument (Fine's) that there must be some. Nor does this app show it: that what was made was possible is
+granted by both sides, and one code played by one build is as fully specified as anything here gets. The part that is
+like the paper is the third point above: a world that can be looked into further without end has no last, complete description. Whether
+that is worth writing up is a question for research/, once such a world stands.
+
+Steps, each useful alone:
+
+1. The number by name carried up to a whole episode. `Draws` already draws each of a file's `gives` by a generator of its own (its
+   salt, the seed, its name); a shot, a song and a thing in a room need the same, named by where they are in the show. Checked by a
+   unit: one thing said more, all else the same to the byte.
+2. A SEQUENCE AS PARTS (`data/world_parts/`): shots with a purpose (arrive, look closer, follow, turn away, leave), their lengths and
+   the ways between them, drawn into the storyboard an agent writes, with laws for what may follow what.
+3. Music from the same number, its sections landing on the sequence's.
+4. Somebody to follow: a small agent of the Dex, its way through the place, the camera's `follow` of it.
+5. What is missing drawn in its place, for one kind of thing first (a prop), and said on its card.
+6. Words, last and hardest: a pattern of a few lines filled from lists, or none. A show with no words is whole.
+
+Beyond shows: a scene that is a description, a number and laws is also what a game's level is, and what a simulator is given when a robot
+is trained over many varied rooms. The things here are solid and stand by physics only where a format asks (`ThrownBake`, `Swell`), so
+that is a direction and no step yet.
+
+To judge: whether an episode nobody wrote holds a person for a minute, by watching ten of them; which of the six steps does the most for
+it.
+
 ## Worlds blended
 
 Two unlike scenes in one: a small city on a table, a terminal working in a street. What is there for it, and what is not:

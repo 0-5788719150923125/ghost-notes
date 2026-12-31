@@ -44,6 +44,8 @@ var rows: EpisodeRows
 var take: KeptTake
 ## The note's corpus copies said, kept with the episode beside its take.
 var chorus: ChorusBank
+## The episode in another language, kept beside its take.
+var versions: VersionTake
 var publish: ShowPublish
 ## Where its episodes are heard; the reading's own may stand over it.
 var bed: Bed
@@ -125,19 +127,26 @@ func serve(panel: ReadingPanel) -> void:
 	if was.get_script() != ReadingBed:
 		bed.under = was
 	reading.bed = bed
-	take = KeptTake.new(reading, open_episode, func() -> bool: return making() or chorus.busy())
+	take = KeptTake.new(reading, open_episode, func() -> bool: return making() or chorus.busy() or versions.busy())
 	take.ended.connect(func(said: String) -> void:
 		if not said.is_empty():
 			tell(said)
 		_mark_stale())
-	chorus = ChorusBank.new(reading, open_episode, func() -> bool: return making() or take.busy())
+	chorus = ChorusBank.new(reading, open_episode, func() -> bool: return making() or take.busy() or versions.busy())
 	chorus.ended.connect(func(said: String) -> void:
 		if not said.is_empty():
 			tell(said)
 		_mark_stale())
+	versions = VersionTake.new(reading, open_episode, take, func() -> bool: return making() or take.busy() or chorus.busy())
+	versions.ended.connect(func(said: String) -> void:
+		if not said.is_empty():
+			tell(said)
+		_owe())
+	reading.versions = versions
 	rows = EpisodeRows.new(made_by)
 	rows.beside["take"] = take
 	rows.beside["chorus"] = chorus
+	rows.beside["versions"] = versions
 	rows.run = _run
 	rows.resume = _resume
 	rows.edit = edit_step
@@ -229,11 +238,12 @@ func _process(delta: float) -> void:
 		_producer.tick()
 	take.look()
 	chorus.look()
+	versions.look()
 	_refresh()
 	# (a process that may not write takes nothing into the show)
 	if not Settings.is_read_only():
 		publish.seed_from_plan()
-	set_process(making() or publish.waits > 0.0 or take.waits)
+	set_process(making() or publish.waits > 0.0 or take.waits or versions.waits)
 
 
 # Looked at at the next frame.
@@ -570,6 +580,7 @@ func _open_episode() -> void:
 		_producer.stop()
 	take.leave(ep.dir)
 	chorus.leave(ep.dir)
+	versions.leave(ep.dir)
 	reading.episode_left(_feed)
 	publish.keep_description()      # (one still waiting was typed under the episode left)
 	_episode = ep
@@ -842,6 +853,7 @@ func _delete_episode(ep: Episode) -> void:
 		_producer.stop()
 		take.leave()
 		chorus.leave()
+		versions.leave()
 	reading.episode_left(_feed_of(ep))
 	if reading.episode_shown() == ep.dir:
 		reading.stop_speaking()
@@ -883,6 +895,7 @@ func _run(steps: Array, remake := false, note := "", follow := false, part := 0,
 		return
 	if steps.is_empty():
 		take.allow()
+		versions.allow()
 	if String(_knobs["show"]).is_empty():
 		_knobs["show"] = _show_key()
 		_touch()
@@ -939,8 +952,12 @@ func open_script() -> void:
 	if _episode == null or not _episode.has("script"):
 		tell("This episode has no script yet: Generate makes it.")
 		return
+	var parts := Format.parts_of(shown_in())
+	if _script_window != null and _script_window.parts != parts:
+		_script_window.queue_free()
+		_script_window = null
 	if _script_window == null:
-		_script_window = MadeText.new(block_key)
+		_script_window = MadeText.new("script", parts)
 		_script_window.saved = func() -> void:
 			_mark_stale()
 			tell("The script is saved: its words are yours, and each picture changed waits for Generate.")

@@ -13,6 +13,8 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 #include "res://shaders/wanders.gdshaderinc"
 #include "res://shaders/foliage.gdshaderinc"
 #include "res://shaders/rich.gdshaderinc"
+#include "res://shaders/noise_common.gdshaderinc"
+#include "res://shaders/struck.gdshaderinc"
 
 const float LIT_MOST = 8.0;
 // How much of a wall its window panes cover (prop_common's copy_window_light), and their middling brightness
@@ -22,6 +24,12 @@ uniform float copy_glow = 1.0;
 uniform vec4 copy_flicker = vec4(0.0);
 uniform vec4 copy_windows = vec4(0.0);
 uniform float copy_window_glow = 2.0;
+// A coin ([Props] texture `struck`): how wide it is (cm; 0: this is none), the number its make adds to a copy's own, whether it has a
+// hole, and the color in its hollows. Its faces are struck as they are near by, as fine as is seen
+uniform float struck_wide = 0.0;
+uniform float struck_adds = 0.0;
+uniform bool struck_hole = false;
+uniform vec3 struck_second : source_color = vec3(0.05);
 
 // The thing's cloth, as far off as it is ([HungCloth]): up to three pieces, each the box it fills at rest, where it is held, its
 // numbers and its facing, as cloth_wind.gdshaderinc reads them (m, the thing's own space)
@@ -138,8 +146,30 @@ void fragment() {
 		c *= 0.3 + 0.85 * leaf.tone;
 		NORMAL = normalize(NORMAL + vec3(leaf.tilt, 0.0) * 0.5);
 	}
+	float metal = 0.0;
+	float rough = 0.85;
+	if (struck_wide > 0.0) {
+		vec3 way = normalize(own_nrm + vec3(0.0, 1e-6, 0.0));
+		vec2 face = vec2(own_at.x * (way.y < 0.0 ? -1.0 : 1.0), own_at.z) * 200.0 / struck_wide;
+		float px = max(length(dFdx(face)), length(dFdy(face)));
+		vec3 die = struck(face, fract(own_n + struck_adds + (way.y < 0.0 ? 0.37 : 0.0)), px, struck_hole);
+		float on = step(0.6, abs(way.y)) * (1.0 - smoothstep(0.3, 0.7, px));
+		c = mix(c, struck_second, die.z * on * 0.8) * mix(1.0, 0.42 + 0.95 * die.x, on);
+		// (its relief, as deep as a coin's is, tips the light)
+		vec3 a = dFdx(VERTEX);
+		vec3 b = dFdy(VERTEX);
+		float up = die.x * on * struck_wide * 0.00022;
+		vec3 r1 = cross(b, NORMAL);
+		vec3 r2 = cross(NORMAL, a);
+		float det = dot(a, r1);
+		vec3 grad = sign(det) * (dFdx(up) * r1 + dFdy(up) * r2);
+		NORMAL = normalize(abs(det) * NORMAL - grad);
+		metal = 0.75;
+		rough = clamp(0.36 + die.y * on, 0.2, 0.9);
+	}
 	ALBEDO = climed_built(clouded(c, wp), wp, lies);
-	ROUGHNESS = 0.85;
+	METALLIC = metal;
+	ROUGHNESS = rough;
 	SPECULAR = leaves > 0.5 ? 0.06 : 0.3;
 	vec3 windows = mix(vec3(0.4, 0.66, 1.0), vec3(1.0, 0.6, 0.28), copy_windows.w) * copy_windows.x * PANES * 0.95
 		* copy_window_glow * copy_glow * wall;

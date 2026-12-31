@@ -485,6 +485,9 @@ func _envs() -> void:
 	_check(not Provision.env_ready(row), "so it is rebuilt, stamp or not")
 	_touch(venv.path_join("pyvenv.cfg"), "home = /usr/bin\nuv = 0.12.23\n")
 	_check(not Provision.uv_built(venv), "and neither is one on the system's Python")
+	var tried := Provision.trial_of({"tries": ["--models", "{models}", "--check"]})
+	_check(tried == PackedStringArray(["--models", Provision.models_dir(), "--check"]) and Provision.trial_of(row).is_empty(),
+		"an environment is tried as its row says, and one that says nothing is not")
 
 
 # --- the table -------------------------------------------------------------------
@@ -508,6 +511,8 @@ func _table() -> void:
 			continue
 		_check(String(m.get("path", "")).begins_with("user://"), "%s lives under user://" % key)
 		_check(not String(m.get("imports", "")).is_empty(), "%s says what to import to check it" % key)
+		var tries: Array = m.get("tries", [])
+		_check(tries.is_empty() or FileAccess.file_exists(String(tries[0])), "%s is tried by a host there is" % key)
 		var req := String(m.get("requirements", ""))
 		_check(req.is_empty() or FileAccess.file_exists(req), "%s's requirements file exists" % key)
 		for p: Variant in m.get("packages", []):

@@ -12,6 +12,9 @@ class_name ScriptMarks
 ## example and asks those parsers what they make of it, so an entry that drifts from what the reader does fails
 ## there, and a new entry without a check fails too.
 ##
+## EVERY MARK A READER ACTS ON IS HERE: one that is not is colored as a note to self and offered nowhere, so whoever meets it in a
+## script cannot tell what it is. script_marks_unit reads the patterns out of the code and fails for one missing.
+##
 ## A table brief is not a script, and has marks of its own: a show's document is the brief its agents work from,
 ## never read aloud, so a mark in it does something only where the code reads it out of the brief or an agent is told
 ## to honor it. Those are offered ("table" in `modes`), each saying what it does there (`blurbs`): a speaker cue gives
@@ -33,7 +36,9 @@ class_name ScriptMarks
 ##            "" anywhere
 ##   modes    where it is offered: the workspace's mode ([method Components.script_mode]: "generative", "table"), "song" - a
 ##            note with a Sound, whose words are its lyrics ([Lyrics]) - "book", a book's brief, "paper", a document's own words,
-##            or "chapter", what a book prints
+##            "chapter", what a book prints, or "script", the words of an episode as they are said ([MadeText])
+##   parts    optional: the parts of a format ([Format]) that read it, where only a show with one of them does
+##   stands   optional, true: the show writes it, and it is told of and never inserted
 ##   blurbs   optional, {mode: blurb}: what it does in a panel where that differs ([method blurb])
 ##   within   optional, a key of [constant REGIONS]: colored only inside that section of the script
 ##   pattern  how [ScriptHighlighter] finds it. Registry ORDER is highlight priority: a span
@@ -79,8 +84,9 @@ const REGISTRY := {
 		"group": "voices",
 		"blurb": "Hands everything after it to the named voice, until the next cue. The panel's voices list follows the names the script uses. Must be a line of its own, or it is only a note.",
 		"before": "<!-- speaker: ", "fill": "Name", "after": " -->", "line": "own",
-		"modes": ["generative", "table"],
-		"blurbs": {"table": "Gives the show another voice by this name: a tab of its own on the Voice card, and the reader writes its lines and hands them over. Say in the brief who it is and when it speaks. Must be a line of its own."},
+		"modes": ["generative", "table", "script"],
+		"blurbs": {"script": "Hands everything after it to the named voice, until the next cue. A line of its own.",
+			"table": "Gives the show another voice by this name: a tab of its own on the Voice card, and the reader writes its lines and hands them over. Say in the brief who it is and when it speaks. Must be a line of its own."},
 		"pattern": "(?m)^[ \\t]*(?:<!--\\s*speaker\\s*:\\s*.+?\\s*-->|\\[\\s*speaker\\s*:\\s*[^\\]]+?\\s*\\])[ \\t]*$",
 	},
 	"over": {
@@ -88,7 +94,7 @@ const REGISTRY := {
 		"group": "voices",
 		"blurb": "At the top of a speaker's turn: this turn comes in before the last one has ended, on its last words, by a third of a second or the seconds given. Each voice stays where it sits, and both are heard.",
 		"before": "<!-- over: ", "fill": "0.6", "after": " -->", "line": "own",
-		"modes": ["generative", "table"],
+		"modes": ["generative", "table", "script"],
 		"blurbs": {"table": "In a line the brief gives word for word, on the line after a speaker's cue: this turn comes in over the last. Elsewhere a game's master writes these with its tools."},
 		"pattern": "(?m)^[ \\t]*<!--\\s*over\\s*(?::\\s*[0-9.]+\\s*(?:s|secs?|seconds)?)?\\s*-->[ \\t]*$",
 	},
@@ -97,16 +103,17 @@ const REGISTRY := {
 		"group": "voices",
 		"blurb": "At the top of a speaker's turn: this turn comes in with the last one, just after it began, as a table reacts as one. Several in a row all come in together.",
 		"before": "<!-- together -->", "fill": "", "after": "", "line": "own",
-		"modes": ["generative", "table"],
+		"modes": ["generative", "table", "script"],
 		"blurbs": {"table": "In a line the brief gives word for word, on the line after a speaker's cue: this turn comes in with the last. Elsewhere a game's master writes these with its tools."},
 		"pattern": "(?m)^[ \\t]*<!--\\s*together\\s*-->[ \\t]*$",
 	},
 	"heard": {
 		"label": "Heard through",
 		"group": "voices",
-		"blurb": "On the line after a speaker's cue: this whole turn is heard through something - phone (held to the ear), desk (a phone lying on the desk), far (a voice in the caller's room, through their phone), radio (a two-way radio under crackling static, its squelch hissing as the voice keys up and off), receiver (a shortwave receiver: a voice from very far off inside the signal, sinking into its hiss and crackle as the signal fades) or tablet (a tablet's small speaker lying on the desk, brighter than a phone, no line's hiss). The band, the grit and the line's static are the voice's; a turn with none is heard in the room. A dispatch desk writes these itself; one written there wins.",
+		"blurb": "On the line after a speaker's cue: this whole turn is heard through something - phone (held to the ear), desk (a phone lying on the desk), far (a voice in the caller's room, through their phone), radio (a two-way radio under crackling static, its squelch hissing as the voice keys up and off), receiver (a shortwave receiver: a voice from very far off inside the signal, sinking into its hiss and crackle as the signal fades) tablet (a tablet's small speaker lying on the desk, brighter than a phone, no line's hiss), tv (a small old television, boxy and dull), hall (a large empty room, a clear tail behind every phrase) or cavern (somewhere enormous and dark, ringing on for seconds: leave quiet after it). The band, the grit and the line's static are the voice's; a turn with none is heard in the room. A dispatch desk writes these itself; one written there wins.",
 		"before": "<!-- heard: ", "fill": "radio", "after": " -->", "line": "own",
-		"modes": ["generative"],
+		"modes": ["generative", "script"],
+		"blurbs": {"script": "On the line after a speaker's cue: this whole turn is heard through something - a phone, desk (a phone lying on it), far (the caller's room), radio, receiver (shortwave), tablet or tv - or somewhere: hall (large and empty) or cavern (enormous and dark, ringing on for seconds: leave quiet after it). A turn with none is heard in the room."},
 		"pattern": "(?m)^[ \\t]*<!--\\s*heard\\s*:\\s*[A-Za-z_]+\\s*-->[ \\t]*$",
 	},
 	"head": {
@@ -114,7 +121,7 @@ const REGISTRY := {
 		"group": "voices",
 		"blurb": "One of the show's head phrases, by name, performed from the word after it - never the same way twice (its habits are the show's own, designed by an agent: the Pipeline card's head row). The head moves on its own between, so call one only where it means something. The voice is heard from where the mouth is - close at the left is warm in the left ear, turned away muffled - and a show whose camera is the head (the Studio) is seen from there.",
 		"before": "<!-- head: ", "fill": "lean in close", "after": " -->", "line": "",
-		"modes": ["generative", "table"],
+		"modes": ["generative", "table", "script"], "parts": ["head"],
 		"pattern": "<!--\\s*head\\s*:[^>]*-->",
 	},
 	"act": {
@@ -122,7 +129,8 @@ const REGISTRY := {
 		"group": "voices",
 		"blurb": "A 3D figure plays one of its kept actions (the figure's view, the Dex's Actions) from the word after it: whoever says that word, or `NAME, ACTION` for another of the cast - in a voiced cartoon whose Format card draws its cast as figures. Each act is a new take, eased in from how the voices move it and back; its mouth stays on its voice. An action there is none of, or a name not in the cast, is said and left out.",
 		"before": "<!-- act: ", "fill": "wave", "after": " -->", "line": "",
-		"modes": ["generative"],
+		"modes": ["generative", "script"], "parts": ["work"],
+		"blurbs": {"script": "Starts one of this beat's acts, by its name, as the word after it is said."},
 		"pattern": "<!--\\s*act\\s*:[^>]*-->",
 	},
 	"shot": {
@@ -138,7 +146,7 @@ const REGISTRY := {
 		"group": "timing",
 		"blurb": "A longer rest at exactly this point, mid-sentence included. Its length is the speaking voice's Hesitations (in its Lab): 0 reads straight through it.",
 		"before": "<!-- hesitation -->", "fill": "", "after": "", "line": "",
-		"modes": ["generative", "table"],
+		"modes": ["generative", "table", "script"],
 		"blurbs": {"table": "In a line the brief gives the host to say word for word, a rest at exactly this point; its length is the speaking voice's Hesitations. Everywhere else the reader places its own."},
 		"pattern": Manuscript.HESITATION,
 	},
@@ -147,8 +155,9 @@ const REGISTRY := {
 		"group": "timing",
 		"blurb": "How the words from here are said, in the delivery bank's terms (docs/delivery.md): an expression (excited, sarcastic, shouting, sports commentator), a step on one axis (faster, flatter, breathier), a ramp (speeding up, rising, dying away) or a shape (building, fading, sudden), each with a degree (a little, very, or 0-2). On a line of its own, the paragraph under it, eased in and out; inline, from that word to the paragraph's end; with <!-- /delivery --> after it, exactly up to there. A line naming one (giddy = excited, speeding up) says how a name is said. steady is the voice's own.",
 		"before": "<!-- delivery: ", "fill": "excited, building", "after": " -->", "line": "own",
-		"modes": ["generative", "table"],
-		"blurbs": {"table": "On a line of its own before words the brief gives the host to say word for word: how they are said, in the delivery bank's terms - an expression (excited, sarcastic, shouting), an axis (faster, flatter, breathier), a ramp (speeding up, dying away) or a shape (building, fading), with a degree. Everywhere else the reader chooses its own."},
+		"modes": ["generative", "table", "script"],
+		"blurbs": {"script": "How the words from here are said: an expression (excited, sarcastic, shouting), a step (faster, flatter, breathier), a ramp (speeding up, dying away) or a shape (building, fading), each with a degree (a little, very). On a line of its own, the paragraph under it; inline, from that word on; with <!-- /delivery --> after it, exactly up to there.",
+			"table": "On a line of its own before words the brief gives the host to say word for word: how they are said, in the delivery bank's terms - an expression (excited, sarcastic, shouting), an axis (faster, flatter, breathier), a ramp (speeding up, dying away) or a shape (building, fading), with a degree. Everywhere else the reader chooses its own."},
 		"pattern": "<!--\\s*/?\\s*delivery\\b[^>]*-->",
 	},
 	"delivered": {
@@ -156,7 +165,7 @@ const REGISTRY := {
 		"group": "timing",
 		"blurb": "The bracketed words said as the braces say, in the delivery bank's terms: an act on the last word (drawn, rise, fall-rise, contrast, held, cut off), or anything a delivery takes (shouting, whispered, faster). Shown and captioned as the words alone.",
 		"before": "[", "fill": "and", "after": "]{drawn, held}", "line": "",
-		"modes": ["generative", "table"],
+		"modes": ["generative", "table", "script"],
 		"blurbs": {"table": "In a line the brief gives the host to say word for word: the bracketed words said as the braces say - an act (drawn, rise, contrast, held) or a delivery (shouting, whispered). Everywhere else the reader chooses its own."},
 		"pattern": Manuscript.DELIVERED,
 	},
@@ -173,9 +182,17 @@ const REGISTRY := {
 		"group": "timing",
 		"blurb": "A rest of exactly this many seconds, whatever the voice's Hesitations says.",
 		"before": "<!-- hesitation: ", "fill": "2.5", "after": " -->", "line": "",
-		"modes": ["generative", "table"],
+		"modes": ["generative", "table", "script"],
 		"blurbs": {"table": "In a line the brief gives the host to say word for word, a rest of exactly this many seconds."},
 		"pattern": Manuscript.HESITATION,
+	},
+	"quiet": {
+		"label": "Quiet",
+		"group": "timing",
+		"blurb": "Nobody speaks for this many seconds, and the show goes on: the picture, the hands and the music carry it. Exactly as long as it says, whatever the voice's Hesitations. On a line of its own between two things said, or inside a paragraph.",
+		"before": "<!-- quiet: ", "fill": "2.0", "after": " -->", "line": "own",
+		"modes": ["script"],
+		"pattern": Manuscript.QUIET,
 	},
 	"timestamp": {
 		"label": "Log-entry time",
@@ -254,7 +271,7 @@ const REGISTRY := {
 		"group": "pronunciation",
 		"blurb": "Spells a word in ARPAbet phonemes, read exactly as written. For a name the voice gets wrong.",
 		"before": "[", "fill": "K AE T", "after": "]", "line": "",
-		"modes": ["generative", "table"],
+		"modes": ["generative", "table", "script"],
 		"blurbs": {"table": "A word spelled in ARPAbet phonemes, in a line the brief gives the host word for word: said exactly so in the episode. It is shown as its phonemes too: for a word that should be shown as written, the show's `say:` mark."},
 		"pattern": "\\[[A-Za-z]{1,2}[0-2]?(?:\\s+[A-Za-z]{1,2}[0-2]?)*\\]",
 	},
@@ -263,8 +280,9 @@ const REGISTRY := {
 		"group": "pronunciation",
 		"blurb": "How words are said, in ARPAbet (a vowel's stress its digit), wherever they come in the note - each still shown as written. For a name every voice gets wrong; a stretched spelling (sooo) needs none. IPA between slashes after it (`Gödel = G ER1 D AH0 L /ɡˈøːdl̩/`) is what a neural voice says instead, for a sound ARPAbet cannot spell.",
 		"before": "<!-- say: ", "fill": "Io-A = AY1 OW0 EY1", "after": " -->", "line": "own",
-		"modes": ["generative", "table", "song"],
-		"blurbs": {"table": "How words are said in every episode of the show, in ARPAbet (a vowel's stress its digit; `Io-A = AY1 OW0 EY1; bae = B EY1`), on a line of its own. In the brief it holds for every episode of the show, and no writer has to do anything: they go on spelling the word as it reads. In an episode's script it holds for that episode, wherever in the script it stands. The voice says each word so wherever it comes, its plural and possessive too, and the subtitles show it as written. For a word the voice gets wrong, never one spelled stretched (sooo, Heeeey): that is said as its plain word and held by itself. IPA between slashes after it is what a neural voice says instead, for a sound ARPAbet cannot spell.",
+		"modes": ["generative", "table", "song", "script"],
+		"blurbs": {"script": "How words are said wherever they come in this episode, in ARPAbet (a vowel's stress its digit; `Io-A = AY1 OW0 EY1; bae = B EY1`) - each still shown as written. IPA between slashes after it is what a neural voice says instead.",
+			"table": "How words are said in every episode of the show, in ARPAbet (a vowel's stress its digit; `Io-A = AY1 OW0 EY1; bae = B EY1`), on a line of its own. In the brief it holds for every episode of the show, and no writer has to do anything: they go on spelling the word as it reads. In an episode's script it holds for that episode, wherever in the script it stands. The voice says each word so wherever it comes, its plural and possessive too, and the subtitles show it as written. For a word the voice gets wrong, never one spelled stretched (sooo, Heeeey): that is said as its plain word and held by itself. IPA between slashes after it is what a neural voice says instead, for a sound ARPAbet cannot spell.",
 			"song": "How a word is sung, in ARPAbet (a vowel's stress its digit), wherever it comes in the song - still shown as written; its syllables and stress are the ones the tune is set to. IPA between slashes after it is what the voice sings instead, for a sound ARPAbet cannot spell."},
 		"pattern": Manuscript.SAY,
 	},
@@ -273,8 +291,9 @@ const REGISTRY := {
 		"group": "pronunciation",
 		"blurb": "Words said one way wherever they come in the note, in the delivery bank's terms: hit is the stress of an italic word, and a delivery of your own works too. A word written with a capital (He, Him, His) is found only inside a sentence, where the capital means something; written in lower case it is found everywhere. He's and He'll go with He. A mark on the word itself wins: [He]{none} is plain.",
 		"before": "<!-- always: ", "fill": "He, Him, His = hit", "after": " -->", "line": "own",
-		"modes": ["generative", "table"],
-		"blurbs": {"table": "Words said one way wherever they come in every episode of the show, in the delivery bank's terms (`He, Him, His = hit; fam = drawn`), on a line of its own. In the brief it holds for every episode; in an episode's script, for that episode. The writers are told of it and go on writing the words alone. A word written with a capital is found only inside a sentence, never opening one, where every word has a capital: there the writer marks it ([He]{hit}) where it is meant. Written in lower case it is found everywhere."},
+		"modes": ["generative", "table", "script"],
+		"blurbs": {"script": "Words said one way wherever they come in this episode, in the delivery bank's terms (`He, Him, His = hit; fam = drawn`). One written with a capital is found only inside a sentence. A mark on the word itself wins: [He]{none} is plain.",
+			"table": "Words said one way wherever they come in every episode of the show, in the delivery bank's terms (`He, Him, His = hit; fam = drawn`), on a line of its own. In the brief it holds for every episode; in an episode's script, for that episode. The writers are told of it and go on writing the words alone. A word written with a capital is found only inside a sentence, never opening one, where every word has a capital: there the writer marks it ([He]{hit}) where it is meant. Written in lower case it is found everywhere."},
 		"pattern": Manuscript.ALWAYS,
 	},
 	"stretched": {
@@ -282,7 +301,7 @@ const REGISTRY := {
 		"group": "pronunciation",
 		"blurb": "A word spelled with a letter three times or more in a row is held on that vowel, and the more letters, the longer the hold: sooo a short one, sooooooo a long one. It is said as its plain word (sooo is so, guuuys is guys) and shown as it is spelled, so it needs no pronunciation of its own.",
 		"before": "", "fill": "sooo", "after": "", "line": "",
-		"modes": ["generative", "table"],
+		"modes": ["generative", "table", "script"],
 		"blurbs": {"table": "In a line the brief gives the host to say word for word, a word spelled with a letter three times or more in a row is held on that vowel, and the more letters, the longer the hold: Heeey a short one, Heeeeeeey a long one. It is said as its plain word and shown as it is spelled, so it needs no `say:` mark."},
 		"pattern": "(?i)\\b(?=[a-z']*[aeiouy])(?=[a-z']*([a-z])\\1\\1)[a-z']+\\b",
 	},
@@ -291,7 +310,7 @@ const REGISTRY := {
 		"group": "pronunciation",
 		"blurb": "A letter that names something - a number, a point, a case - said by its name and shown as the letter: [a] is \"ay\", where a bare a is read as the word a.",
 		"before": "[", "fill": "a", "after": "]", "line": "",
-		"modes": ["generative", "table"],
+		"modes": ["generative", "table", "script"],
 		"blurbs": {"table": "A letter that names something, in a line the brief gives the host word for word: said by its name in the episode and shown as the letter - [a] is \"ay\", where a bare a is read as the word a."},
 		"pattern": "\\[[A-Za-z]\\]",
 	},
@@ -380,7 +399,7 @@ const REGISTRY := {
 		"group": "typography",
 		"blurb": "Shown in italics in the subtitles and on the page, and a word or a few so marked is hit: held longer and said louder. A longer run is typography, said plainly. The asterisks are never spoken.",
 		"before": "*", "fill": "emphasized", "after": "*", "line": "",
-		"modes": ["generative", "table", "book", "chapter", "paper"],
+		"modes": ["generative", "table", "book", "chapter", "paper", "script"],
 		"blurbs": {"paper": "Set in italics: the title of a work, a word leaned on.",
 			"book": "Emphasis for whoever reads the brief.", "chapter": "Set in italics in the book.",
 			"table": "In a line the brief gives the host to say word for word, the word the voice hits, shown in italics in the subtitle. Anywhere else it is emphasis for the agents reading the brief."},
@@ -391,7 +410,7 @@ const REGISTRY := {
 		"group": "typography",
 		"blurb": "Shown in bold in the subtitles and on the page, and a word or a few so marked is hit harder than an italic one. The asterisks are never spoken.",
 		"before": "**", "fill": "strong", "after": "**", "line": "",
-		"modes": ["generative", "table", "book", "chapter", "paper"],
+		"modes": ["generative", "table", "book", "chapter", "paper", "script"],
 		"blurbs": {"paper": "Set in bold.", "book": "Strong emphasis for whoever reads the brief.",
 			"chapter": "Set in bold in the book.",
 			"table": "In a line the brief gives the host to say word for word, the word the voice hits hardest, shown in bold in the subtitle. Anywhere else it is emphasis for the agents reading the brief."},
@@ -486,6 +505,22 @@ const REGISTRY := {
 		"before": "<!-- portrait -->", "fill": "", "after": "", "line": "own",
 		"modes": ["generative"],
 		"pattern": "<!--\\s*portrait\\s*-->",
+	},
+	"rotate": {
+		"label": "Turn it",
+		"group": "tablet",
+		"blurb": "Tablet: turn it the other way, to landscape from portrait or back.",
+		"before": "<!-- rotate -->", "fill": "", "after": "", "line": "own",
+		"modes": ["generative"],
+		"pattern": "<!--\\s*rotate\\s*-->",
+	},
+	"page_said": {
+		"label": "Said over a page",
+		"group": "tablet",
+		"blurb": "In a page written out in the script, on a line of its own: the page is brought to this place as these words are said in the room.",
+		"before": "<!-- said: ", "fill": "look at the third one", "after": " -->", "line": "own",
+		"modes": ["generative"],
+		"pattern": "(?m)^[ \\t]*<!--\\s*said\\s*:[^>]*-->[ \\t]*$",
 	},
 	"skip": {
 		"label": "Skip",
@@ -724,8 +759,9 @@ const REGISTRY := {
 		"group": "dispatch",
 		"blurb": "Dispatch desk: the camera turns to that thing on the desk - phones, terminal, radar, receiver, printer, chart, handbook, switch, mug, feed, satellite, tv, clock, tablet, or home - and stays until something else is active.",
 		"before": "<!-- look: ", "fill": "radar", "after": " -->", "line": "own",
-		"modes": ["generative", "table"],
-		"blurbs": {"table": "Where the head's eyes go from the word after it, in a show whose camera is the head (the Studio): a thing on the set by name and a part of it as seen from the chair (dressing, top-left), a way in degrees from facing the camera (30 left, 20 up), or one to another, the eyes sweeping across (dressing, top-left to top-right) - for a number of seconds (4 if none), never behind the chair. The reader writes these where its words turn to a thing; in a line the brief gives word for word it stands as written."},
+		"modes": ["generative", "table", "script"], "parts": ["head"],
+		"blurbs": {"script": "Where the head's eyes go from the word after it: a thing on the set by name and a part of it as seen from the chair (dressing, top-left), a way in degrees from facing the camera (30 left, 20 up), or one to another (dressing, top-left to top-right) - for a number of seconds (4 if none).",
+			"table": "Where the head's eyes go from the word after it, in a show whose camera is the head (the Studio): a thing on the set by name and a part of it as seen from the chair (dressing, top-left), a way in degrees from facing the camera (30 left, 20 up), or one to another, the eyes sweeping across (dressing, top-left to top-right) - for a number of seconds (4 if none), never behind the chair. The reader writes these where its words turn to a thing; in a line the brief gives word for word it stands as written."},
 		"pattern": "<!--\\s*look\\s*:[^>]*-->",
 	},
 	"gain": {
@@ -874,12 +910,44 @@ const REGISTRY := {
 		"modes": ["generative"],
 		"pattern": "<!--\\s*redact\\s*:[^>]*-->",
 	},
+	"chapter": {
+		"label": "Chapter",
+		"group": "show",
+		"blurb": "A chapter of the video begins at the word after it, by this name: listed under the video where it is uploaded.",
+		"before": "<!-- chapter: ", "fill": "The way down", "after": " -->", "line": "own",
+		"modes": ["script"],
+		"pattern": "<!--\\s*chapter\\s*:\\s*[\\s\\S]*?\\s*-->",
+	},
+	"move": {
+		"label": "The show moves on",
+		"group": "show",
+		"blurb": "Where the show goes to its next beat, card or throw (work 3, draw 2, spread), under the words after it. The show writes these as it is made, and each stands where it is.",
+		"before": "<!-- table: ", "fill": "work 3", "after": " -->", "line": "own",
+		"modes": ["script"], "stands": true,
+		"pattern": "<!--\\s*table\\s*:[^>]*-->",
+	},
+	"hands": {
+		"label": "What the hands do",
+		"group": "show",
+		"blurb": "The hands rub, brush, scratch, tap, scrape, knock, cup, show or swirl something, beginning at the word after it: what (a thing on the set), where round the listener (left, right, front, back), then how - slow or fast, soft or firm, which hand, a tool, and for how many seconds.",
+		"before": "<!-- ", "fill": "brush: lens, front, slow, soft, 14", "after": " -->", "line": "",
+		"modes": ["script"], "parts": ["hands"],
+		"pattern": "<!--\\s*(?:rub|brush|scratch|tap|scrape|knock|cup|show|swirl)\\s*:[^>]*-->",
+	},
+	"passage": {
+		"label": "Read from the book",
+		"group": "show",
+		"blurb": "What the reader does with the book: open turns to a passage, read begins reading it aloud and /read ends that, turn goes a leaf forward or back, mark leaves a mark at it.",
+		"before": "<!-- open: ", "fill": "Psalms 55:16-18", "after": " -->", "line": "own",
+		"modes": ["script"], "parts": ["passages"],
+		"pattern": "<!--\\s*/?\\s*(?:open|read|turn|mark)\\b[^>]*-->",
+	},
 	"note": {
 		"label": "Note to self",
 		"group": "notes",
 		"blurb": "Any other HTML comment is an authoring note: never spoken, never printed.",
 		"before": "<!-- ", "fill": "a note to yourself", "after": " -->", "line": "",
-		"modes": ["generative", "table", "song", "book", "chapter", "paper"],
+		"modes": ["generative", "table", "song", "book", "chapter", "paper", "script"],
 		"blurbs": {"paper": "Any other HTML comment is a note to yourself: never printed, and no word of the count.",
 			"book": "Any other HTML comment is a note to yourself: the book never prints the brief, nor this.",
 			"chapter": "Any other HTML comment is a note to yourself: never printed.",
@@ -897,6 +965,7 @@ const GROUPS := {
 	"pronunciation": {"label": "Pronunciation", "color": Color(0.55, 0.95, 0.6)},
 	"text": {"label": "Text", "color": Color(1.0, 0.6, 0.75)},
 	"typography": {"label": "Typography", "color": Color(0.95, 0.9, 0.6)},
+	"show": {"label": "The show", "color": Color(0.62, 0.78, 1.0)},
 	"tablet": {"label": "Tablet", "color": Color(0.5, 0.75, 1.0)},
 	"deck": {"label": "The deck", "color": Color(0.98, 0.62, 0.5)},
 	"letter": {"label": "Letter", "color": Color(0.72, 0.9, 0.55)},
@@ -906,11 +975,16 @@ const GROUPS := {
 }
 
 
-## The keys a panel honors, in registry order.
-static func for_mode(mode: String) -> PackedStringArray:
+## The keys a panel honors, in registry order. [param parts], where given (an Array): the parts of the format it is shown in, and
+## a mark only other parts read is left out.
+static func for_mode(mode: String, parts: Variant = null) -> PackedStringArray:
 	var out := PackedStringArray()
 	for k: Variant in REGISTRY:
-		if (REGISTRY[k]["modes"] as Array).has(mode):
+		var row: Dictionary = REGISTRY[k]
+		if not (row["modes"] as Array).has(mode):
+			continue
+		var by: Array = row.get("parts", []) if mode == "script" else []
+		if by.is_empty() or parts == null or by.any(func(p: String) -> bool: return (parts as Array).has(p)):
 			out.append(k)
 	return out
 

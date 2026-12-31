@@ -407,8 +407,8 @@ WATER. A place under the sea says how the water moves in it, `world.ebb`; what d
 {{/each}}
 
 LIGHT DRAWN ON THE GROUND. The people inside may draw on a street or a square with light, every building at once: `world.lasers`,
-a list, each going from one still figure to the next in its own time, or all dancing to one beat. Few and uneven read as somebody
-drawing; many alike read as a carpet. Only where the direction asks for it. Each of them:
+a list, each some layers of figures over one another, thrown from windows anywhere along it, every layer working its way from one
+figure into the next in its own time, a part at a time. Large, few and uneven read as somebody drawing; many alike read as a carpet. Only where the direction asks for it. Each of them:
 {{#each laser_fields}}
 - `{{name}}`: {{what}}
 {{/each}}

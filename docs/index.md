@@ -8,7 +8,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Actor](actor.md) (28 steps) - a person made from video of them, their face and their voice learned on this machine, who then reads a note in their own room.
 - [Agents](agents.md) (5 writers, 3 painters, 4 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Cartoon](cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
-- [Components](components.md) (26 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
+- [Components](components.md) (27 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Delivery](delivery.md) (129 deliveries, 21 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Environment](surroundings.md) (43 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
@@ -174,6 +174,7 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 - [`echo.gd`](../src/audio/echo.gd) **Echo** - content re-localization
 - [`harmonic_signature.gd`](../src/audio/harmonic_signature.gd) **HarmonicSignature** - a perceptual, loudness-invariant descriptor of the recent audio, plus a cosine-LSH (SimHash) seed derived from it, so the same music reconstructs the same visuals even when re-encoded, cut apart or ...
 - [`heard_wave.gd`](../src/audio/heard_wave.gd) **HeardWave** - the heard audio's waveform (`AudioFeatures.wave`), for what draws a sound as it is (a scope)
+- [`made_apart.gd`](../src/audio/made_apart.gd) **MadeApart** - what the show makes beside its take (`Mixer`'s `made` track), kept in a file of its own as a render plays it, so the same video can be heard with another take (`DubFile`)
 - [`media_feed.gd`](../src/audio/media_feed.gd) **MediaFeed** - what an address plays, opened the way a media player opens one, and kept
 - [`mixer.gd`](../src/audio/mixer.gd) **Mixer** - every heard thing a track on one mixer
 - [`morse_code.gd`](../src/audio/morse_code.gd) **MorseCode** - words as International Morse
@@ -741,6 +742,7 @@ Rendering a session to video (bake + Movie Maker, background processes) and uplo
 
 - [`audit_reuse.gd`](../src/export/audit_reuse.gd) **AuditReuse** - how much of an episode's last show audit still holds
 - [`audit_steps.gd`](../src/export/audit_steps.gd) **AuditSteps** - the show audit before the export
+- [`dub_file.gd`](../src/export/dub_file.gd) **DubFile** - all that is heard in an exported video, with another take of its reading in the place of the one it was rendered with
 - [`export_space.gd`](../src/export/export_space.gd) **ExportSpace** - how much disk an export needs, and whether the disk it is saved to has that much
 - [`exporter.gd`](../src/export/exporter.gd) **Exporter** - renders the visualization to a video in the background, as separate processes polled by PID
 - [`google_setup.gd`](../src/export/google_setup.gd) **GoogleSetup** - the Google client an upload needs, made by the person in three steps
@@ -814,6 +816,9 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 - [`take_cache.gd`](../src/reading/take_cache.gd) **TakeCache** - every sentence the voice has said, kept by what it said and how
 - [`text_walk.gd`](../src/reading/text_walk.gd) **TextWalk** - what a reading reads of its note
 - [`under_take.gd`](../src/reading/under_take.gd) **UnderTake** - what is laid under a take kept, as the take plays
+- [`version_take.gd`](../src/reading/version_take.gd) **VersionTake** - the versions of an episode in another language (`Versions`), kept with it
+- [`versions.gd`](../src/reading/versions.gd) **Versions** - one episode said in more than one language over one picture
+- [`view_card.gd`](../src/reading/view_card.gd) **ViewCard** - the View
 - [`voice_card.gd`](../src/reading/voice_card.gd) **VoiceCard** - the Voice
 - [`voice_fishing.gd`](../src/reading/voice_fishing.gd) **VoiceFishing** - the fishing game that breeds Ghost Notes' own voices (`FormantVoice`)
 - [`voice_keep.gd`](../src/reading/voice_keep.gd) **VoiceKeep** - the Voice card's voices as the library keeps them, a part of `ReadingCast`
@@ -1017,7 +1022,8 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`laid_top_props.gd`](../src/world/laid_top_props.gd) **LaidTopProps** - the things of a crowded top (`LaidTop`) as props on a note's Props card, for whatever recipe its format lays (`LaidTopRows`)
 - [`laid_top_rows.gd`](../src/world/laid_top_rows.gd) **LaidTopRows** - the rows on the Format card of a format whose show is walked from its script (`ScriptPart`) at a crowded top laid from a recipe (`LaidTop`, its part `top` names which)
 - [`land_kind.gd`](../src/world/land_kind.gd) **LandKind** - a kind of modeled land (`ModeledLand`), a row of `data/lands/` (`SCHEMA`)
-- [`laser_show.gd`](../src/world/laser_show.gd) **LaserShow** - figures of light drawn on the ground by what stands round it (`world.lasers`, `SCHEMA`)
+- [`laser_figures.gd`](../src/world/laser_figures.gd) **LaserFigures** - what `LaserShow`'s beams draw
+- [`laser_show.gd`](../src/world/laser_show.gd) **LaserShow** - light drawn on the ground by the people of what stands round it (`world.lasers`, `SCHEMA`)
 - [`layer_entries.gd`](../src/world/layer_entries.gd) **LayerEntries** - the layers of each scene of a note's design, on the Props card (`LayeredRows`'s)
 - [`layered_design.gd`](../src/world/layered_design.gd) **LayeredDesign** - scenes made in layers that stand up folded, one an opening
 - [`layered_rows.gd`](../src/world/layered_rows.gd) **LayeredRows** - what a book of scenes made in layers brings the Format card (the part `spread_layers`, `SpreadLayersPart`)

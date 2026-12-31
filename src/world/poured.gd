@@ -16,6 +16,9 @@ class_name Poured
 ## LARGE MEMBERS - longer than [constant LARGE] pieces - are laid first, half sunk and leaning, and what is small is poured over
 ## them; each is drawn farther off the larger it is.
 ##
+## WHAT PASSES THROUGH WHAT STANDS AMONG THEM IS LEFT OUT ([method crossed]): squares settled apart, and what is set down on them
+## after, never met each other.
+##
 ## Test: tests/world/poured_unit.gd, tests/world/poured_check.gd (the pour itself).
 
 const SCHEMA := {"type": "record", "blurb": "Its copies lie loose in heaps: the layout and the law say where the mounds are and how wide, deep and tall (`w`, `d`, `h`: about a third as tall as wide, for loose stuff lies no steeper), and the members are what they are heaped of, each `long` as it says, `share` how common each is among those lying on top: a hoard is a hundred coins of three or four makes for every goblet. Mounds that overlap run into one another. One row is worth more than any thing modeled as a heap.", "fields": {
@@ -62,6 +65,16 @@ const HEM := 1.0
 const LOOKS := 16
 const SHOW := 120.0
 const VERSION := 1
+## How a piece is felt for in what stands among the pieces ([method crossed]): along how many of its edges and out to how many of
+## its corners, how much of each about its own middle (what only touches is left), how wide the squares it is looked for in are
+## and how long a piece the others may not pass through (pieces: more than any of what the heap is mostly of), and how large a
+## thing is made to feel through it, the engine finding nothing in faces under a hundredth.
+const FELT := 12
+const FELT_OUT := 14
+const FELT_IN := 0.94
+const FELT_CELL := 3.0
+const SOLID := 1.2
+const FELT_AS := 20.0
 ## How many squares are poured at once, where the squares poured are kept, and how much of them (bytes).
 const AT_ONCE := 2
 const KEPT := "user://cache/poured"
@@ -489,6 +502,149 @@ static func laid(row: Dictionary, placed: Distribution.Placed, squares: Array, b
 	for vk: String in placed.copies.keys():
 		if (placed.copies[vk] as InstancedProps.Copies).count() == 0:
 			placed.copies.erase(vk)
+
+
+## Which of poured pieces [param copies] (a member's variant -> [InstancedProps.Copies]) pass through what stands among them - the
+## things of [param stands], each `[its key in param faces, Transform3D]`, and the large ones poured, the larger first - by
+## variant, their places in its list: each square settled by itself, and what a later row stood on them they never met. [param
+## faces] is each one's faces as it is built, three points each (m), and [param grain] a piece (m).
+static func crossed(copies: Dictionary, stands: Array, faces: Dictionary, grain: float) -> Dictionary:
+	var edges := {}
+	var spans := {}                        # a key -> its box
+	var solids := {}
+	for key: String in faces:
+		spans[key] = _box_of(faces[key])
+		edges[key] = _edges_of(faces[key])
+	var by := {}                           # a square -> the pieces in it, [variant's number, which] one after the other
+	var boxes: Array = []                  # a variant's number -> each piece's box
+	var keys: Array = copies.keys()
+	var cell := FELT_CELL * grain
+	var large: Array = []                  # [key, xf, how large, variant's number, which]
+	for k in keys.size():
+		var of: InstancedProps.Copies = copies[keys[k]]
+		var mid: Vector3 = (spans[keys[k]] as AABB).get_center()
+		var longest: float = (spans[keys[k]] as AABB).get_longest_axis_size()
+		var held: Array[AABB] = []
+		for i in of.count():
+			held.append(of.xforms[i] * (spans[keys[k]] as AABB))
+			var at := ((of.xforms[i] * mid) / cell).floor()
+			var here := Vector3i(at)
+			var had: PackedInt32Array = by.get(here, PackedInt32Array())
+			had.append(k)
+			had.append(i)
+			by[here] = had
+			var size := longest * of.xforms[i].basis.x.length()
+			if size > SOLID * grain:
+				large.append([keys[k], of.xforms[i], size, k, i])
+		boxes.append(held)
+	large.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+	var gone := {}                         # Vector2i(variant's number, which) -> true
+	var all: Array = stands.map(func(s: Array) -> Array: return [s[0], s[1], INF, -1, -1]) + large
+	for s: Array in all:
+		if gone.has(Vector2i(s[3], s[4])):
+			continue
+		var into := (s[1] as Transform3D).affine_inverse()
+		var grown := FELT_AS / maxf((spans[s[0]] as AABB).get_longest_axis_size(), 1e-9)
+		var box := (s[1] as Transform3D) * (spans[s[0]] as AABB)
+		var lo := Vector3i((box.position / cell).floor()) - Vector3i.ONE
+		var hi := Vector3i((box.end / cell).floor()) + Vector3i.ONE
+		for x in range(lo.x, hi.x + 1):
+			for y in range(lo.y, hi.y + 1):
+				for z in range(lo.z, hi.z + 1):
+					var had: Variant = by.get(Vector3i(x, y, z))
+					if had == null:
+						continue
+					var here: PackedInt32Array = had
+					for n in range(0, here.size(), 2):
+						var who := Vector2i(here[n], here[n + 1])
+						if not box.intersects((boxes[who.x] as Array[AABB])[who.y]) or gone.has(who) or who \
+							== Vector2i(s[3], s[4]):
+							continue
+						var xf := (copies[keys[who.x]] as InstancedProps.Copies).xforms[who.y]
+						if (spans[keys[who.x]] as AABB).get_longest_axis_size() * xf.basis.x.length() > float(s[2]):
+							continue
+						if not solids.has(s[0]):
+							var made := TriangleMesh.new()
+							made.create_from_faces(Transform3D(Basis().scaled(Vector3.ONE * grown), Vector3.ZERO)
+								* (faces[s[0]] as PackedVector3Array))
+							solids[s[0]] = made
+						if _passes(solids[s[0]], (Transform3D(Basis().scaled(Vector3.ONE * grown), Vector3.ZERO) * into * xf)
+							* (edges[keys[who.x]] as PackedVector3Array)):
+							gone[who] = true
+	var out := {}
+	for k in keys.size():
+		var which := PackedInt32Array()
+		for who: Vector2i in gone:
+			if who.x == k:
+				which.append(who.y)
+		out[keys[k]] = which
+	return out
+
+
+## [param copies] without those at [param gone].
+static func without(copies: InstancedProps.Copies, gone: PackedInt32Array) -> InstancedProps.Copies:
+	if gone.is_empty():
+		return copies
+	var left := {}
+	for i in gone:
+		left[i] = true
+	var out := InstancedProps.Copies.new()
+	for i in copies.count():
+		if not left.has(i):
+			out.take(copies, i)
+	return out
+
+
+static func _passes(solid: TriangleMesh, edges: PackedVector3Array) -> bool:
+	for i in range(0, edges.size(), 2):
+		if not solid.intersect_segment(edges[i], edges[i + 1]).is_empty():
+			return true
+	return false
+
+
+static func _box_of(verts: PackedVector3Array) -> AABB:
+	var out := AABB(verts[0], Vector3.ZERO) if not verts.is_empty() else AABB()
+	for p in verts:
+		out = out.expand(p)
+	return out
+
+
+# Some of the edges of `verts`, from its longest down to half as long, and the ways from its middle to its farthest corners all
+# round, drawn in about its middle: two points each.
+static func _edges_of(verts: PackedVector3Array) -> PackedVector3Array:
+	var mid := _box_of(verts).get_center()
+	var all: Array = []
+	for i in range(0, verts.size() - 2, 3):
+		for k in 3:
+			var a := verts[i + k]
+			var b := verts[i + (k + 1) % 3]
+			all.append([a.distance_squared_to(b), a, b])
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var many := 0
+	while many < all.size() and float(all[many][0]) > float(all[0][0]) * 0.25:
+		many += 1
+	var out := PackedVector3Array()
+	for i in mini(FELT, many):
+		var e: Array = all[i * many / mini(FELT, many)]
+		out.append(mid + ((e[1] as Vector3) - mid) * FELT_IN)
+		out.append(mid + ((e[2] as Vector3) - mid) * FELT_IN)
+	var took: Array[Vector3] = []
+	for n in FELT_OUT:
+		var best := mid
+		var most := 0.0
+		for v in verts:
+			var apart := v.distance_to(mid)
+			for t in took:
+				apart = minf(apart, v.distance_to(t) * 1.6)
+			if apart > most:
+				most = apart
+				best = v
+		if most <= 1e-9:
+			break
+		took.append(best)
+		out.append(mid)
+		out.append(mid + (best - mid) * FELT_IN)
+	return out
 
 
 # Up turned to `faces`, the shortest way.

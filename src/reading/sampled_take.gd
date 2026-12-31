@@ -17,7 +17,7 @@ extends RefCounted
 
 ## How a line is found and cut, as a take's signature counts it ([method ReadingPanel.take_sig]): a change to either says every
 ## take an actor is heard in again.
-const MADE := 8
+const MADE := 10
 ## The least share of a line's words a bank's line must hold to be said for it.
 const LEAST := 0.5
 ## The most of the bank's lines one script line may run over, and the longest rest between two of them (seconds).
@@ -114,6 +114,8 @@ static func phrase(bank: Dictionary, text: String) -> Dictionary:
 					out = {"source": String(address), "title": String((sources[address] as Dictionary).get("title", "")),
 						"t0": h.t0[at], "t1": h.t1[last], "text": text, "after": minf(after, h.t0[at]) - SLACK,
 						"before": maxf(before, h.t1[last]) + SLACK, "phrase": true,
+						"into": Vector2(hiss_into(h.said[at - 1] if at > 0 else "", want[0]),
+							hiss_into(want[want.size() - 1], h.said[last + 1] if last + 1 < h.said.size() else "")),
 						"rests": Vector2(minf(after, h.t0[at]), maxf(before, h.t1[last]))}
 			at = h.said.find(want[0], at + 1)
 	return out
@@ -304,7 +306,7 @@ static func made(line: Dictionary, words: PackedStringArray, rate: int) -> Array
 	if bool(line.get("phrase", false)):
 		var rests: Vector2 = line["rests"]
 		cut = edges(rms, turned(whole, hop, from), Vector2(float(line["t0"]) - wide.x, float(line["t1"]) - wide.x) / FRAME,
-			(rests - Vector2.ONE * wide.x) / FRAME)
+			(rests - Vector2.ONE * wide.x) / FRAME, line.get("into", Vector2.ZERO))
 	else:
 		cut = bounds(rms, Vector2i(roundi((float(line["t0"]) - wide.x) / FRAME), roundi((wide.y - float(line["t1"])) / FRAME)))
 	var a := cut.x * hop
@@ -394,6 +396,12 @@ const BEGINS := Vector3i(-14, 3, -1)
 const ENDS := Vector3i(-4, 10, 3)
 const OFF := 0.12
 const TURN := 1.2
+## ...and what a turn into a hiss is worth where the spelling says one begins there, or out of one where one ends ([method
+## hiss_into]): an "s" is a turn at each end of it, and only the first of them is where its word begins.
+const HISS := 1.6
+## What a word spelled so begins or ends with is a hiss.
+static var _HISS_FIRST := RegEx.create_from_string("^(s|z|f|ph|ch|c[eiy])")
+static var _HISS_LAST := RegEx.create_from_string("(s|z|x|f|gh|ph|sh|ch|[csz]e)$")
 ## How many frames either side of one are told apart, and how many a fall is measured against.
 const EITHER := 4
 const ROUND := 12
@@ -409,7 +417,8 @@ const SPLITS: Array[float] = [400.0, 1200.0, 2800.0, 5500.0]
 ## Where a phrase said from [param at].x to [param at].y is cut out of frames [param rms] (`(first, end)`), its sound turning by
 ## [param turns] at each ([method turned]) and the words either side of it ending and beginning at [param rests] (all frames): at
 ## the rest beside it where there is one, else at the seam.
-static func edges(rms: PackedFloat32Array, turns: PackedFloat32Array, at: Vector2, rests: Vector2) -> Vector2i:
+static func edges(rms: PackedFloat32Array, turns: PackedVector2Array, at: Vector2, rests: Vector2, into := Vector2.ZERO) \
+		-> Vector2i:
 	var n := rms.size()
 	if n == 0:
 		return Vector2i.ZERO
@@ -431,14 +440,21 @@ static func edges(rms: PackedFloat32Array, turns: PackedFloat32Array, at: Vector
 			last = mini(f - still + 1 + TAIL, n)
 			break
 	if first < 0:
-		first = _seam(rms, turns, int(at.x), BEGINS)
+		first = _seam(rms, turns, int(at.x), BEGINS, into.x)
 	if last < 0:
-		last = _seam(rms, turns, int(at.y), ENDS)
+		last = _seam(rms, turns, int(at.y), ENDS, into.y)
 	return Vector2i(first, last) if last > first else Vector2i(0, n)
 
 
-## The likeliest seam between two words near frame [param at], as [param where] looks for it ([constant BEGINS]).
-static func _seam(rms: PackedFloat32Array, turns: PackedFloat32Array, at: int, where: Vector3i) -> int:
+## Whether word [param after] coming after word [param before] turns the sound into a hiss (1), out of one (-1), or neither (0),
+## by how they are spelled.
+static func hiss_into(before: String, after: String) -> float:
+	return (1.0 if _HISS_FIRST.search(after) != null else 0.0) - (1.0 if _HISS_LAST.search(before) != null else 0.0)
+
+
+## The likeliest seam between two words near frame [param at], as [param where] looks for it ([constant BEGINS]), going into a
+## hiss, out of one or neither as [param into] says ([method hiss_into]).
+static func _seam(rms: PackedFloat32Array, turns: PackedVector2Array, at: int, where: Vector3i, into: float) -> int:
 	var n := rms.size()
 	var best := clampi(at + where.z, 0, n)
 	var most := -INF
@@ -446,7 +462,7 @@ static func _seam(rms: PackedFloat32Array, turns: PackedFloat32Array, at: int, w
 		var about := rms.slice(maxi(f - ROUND, 0), mini(f + ROUND, n))
 		about.sort()
 		var fall := log((about[about.size() / 2] + 1e-4) / (minf(rms[f - 1], rms[f]) + 1e-4))
-		var worth := TURN * turns[f] + fall - OFF * absf(float(f - at - where.z))
+		var worth := TURN * turns[f].x + HISS * clampf(turns[f].y * into, -1.0, 2.0) + fall - OFF * absf(float(f - at - where.z))
 		if worth > most:
 			most = worth
 			best = f
@@ -454,8 +470,9 @@ static func _seam(rms: PackedFloat32Array, turns: PackedFloat32Array, at: int, w
 
 
 ## How much [param pcm] (at [param rate] samples a second) turns into something else at each frame of [param hop] samples: how far
-## apart the [constant EITHER] frames before it and after it are in the loudness of each of its parts ([constant SPLITS]).
-static func turned(pcm: PackedFloat32Array, hop: int, rate: int) -> PackedFloat32Array:
+## apart the [constant EITHER] frames before it and after it are in the loudness of each of its parts ([constant SPLITS]) (x), and
+## how much more of it is hiss after than before (y).
+static func turned(pcm: PackedFloat32Array, hop: int, rate: int) -> PackedVector2Array:
 	var n := pcm.size() / hop
 	var parts := SPLITS.size() + 1
 	var by := PackedFloat32Array()
@@ -483,17 +500,19 @@ static func turned(pcm: PackedFloat32Array, hop: int, rate: int) -> PackedFloat3
 			sums[parts - 1] += (v - under) * (v - under)
 		for p in parts:
 			loud[f * parts + p] = log(sqrt(sums[p] / hop) + 1e-4)
-	var out := PackedFloat32Array()
+	var out := PackedVector2Array()
 	out.resize(n)
 	for f in range(EITHER, n - EITHER + 1):
 		var apart := 0.0
+		var hiss := 0.0
 		for p in parts:
 			var d := 0.0
 			for k in EITHER:
 				d += loud[(f + k) * parts + p] - loud[(f - 1 - k) * parts + p]
 			apart += absf(d)
+			hiss += d / (2.0 if p >= parts - 2 else 2.0 - parts)
 		if f < n:
-			out[f] = apart / (EITHER * parts)
+			out[f] = Vector2(apart / parts, hiss) / EITHER
 	return out
 
 

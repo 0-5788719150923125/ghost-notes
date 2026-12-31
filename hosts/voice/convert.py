@@ -337,8 +337,7 @@ class Kanade:
         self.device = "cuda" if gpu and torch.cuda.is_available() else "cpu"
         if gpu and self.device == "cpu":
             self.why = "PyTorch finds no graphics card it can use"
-        self.model = KanadeModel.from_pretrained(config_path=str(root / "config.yaml"),
-            weights_path=str(root / "model.safetensors")).eval().to(self.device)
+        self.model = self._built(KanadeModel, root).eval().to(self.device)
         # Vocos as its 24 kHz weights were trained, built from its parts: its package asks for one ghost cannot install
         self.vocoder = torch.nn.ModuleDict({"backbone": VocosBackbone(input_channels=100, dim=512, intermediate_dim=1536,
             num_layers=8), "head": ISTFTHead(dim=512, n_fft=1024, hop_length=FRAME, padding="center")})
@@ -346,6 +345,19 @@ class Kanade:
         self.vocoder.load_state_dict({k: v for k, v in weights.items() if not k.startswith("feature_extractor.")})
         self.vocoder = self.vocoder.eval().to(self.device)
         self._heard: dict = {}
+
+    @staticmethod
+    def _built(kind, root: Path):
+        """The model as its settings describe it, with its weights: Kanade's own way asks jsonargparse for a method it has
+        dropped."""
+        import jsonargparse
+        from safetensors.torch import load_file
+
+        parser = jsonargparse.ArgumentParser(exit_on_error=False)
+        parser.add_argument("--model", type=kind)
+        model = parser.instantiate(parser.parse_path(str(root / "config.yaml"))).model
+        model.load_state_dict(load_file(str(root / "model.safetensors"), device="cpu"), strict=False)
+        return model
 
     def _tensor(self, y):
         import numpy as np
@@ -490,12 +502,20 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", required=True)
     ap.add_argument("--gpu", action="store_true")
+    ap.add_argument("--check", action="store_true", help="the model made and a moment converted, and nothing written")
     ap.add_argument("--wav")
     ap.add_argument("--out")
     ap.add_argument("--reference")
     ap.add_argument("--bank")
     ap.add_argument("--streams")
     a = ap.parse_args()
+    if a.check:
+        import numpy as np
+
+        model = Kanade(a.models)
+        y = (0.3 * np.sin(2 * np.pi * 150.0 * np.arange(RATE) / RATE)).astype(np.float32)
+        return 0 if model._said(y, model.model.encode(model._tensor(y),
+            return_content=False).global_embedding).size == y.size else 1
     if not a.wav:
         return Host(a.models, a.gpu).run()
     req = {"wav": a.wav, "out": a.out, "reference": a.reference, "lines": bank_lines(a.bank, a.streams) if a.bank else []}

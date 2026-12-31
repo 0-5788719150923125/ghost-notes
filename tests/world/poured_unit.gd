@@ -1,7 +1,8 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## A unit of its folder's. [Poured] with no bodies: what it says of a row, what it asks to be poured, what [PouredBake] sees of
-## things that lie where they are put, and those laid over mounds near a camera and nowhere it does not look.
+## things that lie where they are put, those laid over mounds near a camera and nowhere it does not look, and which of them pass
+## through a thing stood among them.
 
 const ROW := {"key": "hoard", "members": [{"thing": "coin", "share": 40.0, "long": [30.0, 34.0]},
 	{"thing": "urn", "share": 1.0, "long": [160.0, 190.0]}], "poured": {"near": 4000.0, "deep": 3, "rough": 0.5}, "colors": {}}
@@ -13,6 +14,7 @@ func _init() -> void:
 	_of_what_it_is_kept_under()
 	_of_what_is_seen()
 	_of_laid()
+	_of_what_crosses()
 	quit(1 if _fails > 0 else 0)
 
 
@@ -120,3 +122,27 @@ func _of_laid() -> void:
 	for vk: String in placed.copies:
 		many += (placed.copies[vk] as InstancedProps.Copies).count()
 	_ok(many > all, "with no camera said, they lie everywhere (control)")
+
+
+# A plate on its edge among coins: those through it are told, those beside it and those that lie against it are not.
+func _of_what_crosses() -> void:
+	var coins := InstancedProps.Copies.new()
+	for x: float in [0.0, 0.1, 0.17, 0.6]:
+		coins.add(Transform3D(Basis.IDENTITY, Vector3(x, 0.0, 0.0)))
+	var faces := {"coin": _slab(0.32, 0.03)["verts"], "plate": _slab(1.0, 0.02)["verts"]}
+	var stood := [["plate", Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO)]]
+	var got: PackedInt32Array = Poured.crossed({"coin": coins}, stood, faces, 0.32)["coin"]
+	got.sort()
+	_ok(got == PackedInt32Array([0, 1]), "what passes through a thing stood among it is told, and no other (%s)" % [got])
+	_ok((Poured.crossed({"coin": coins}, [], faces, 0.32)["coin"] as PackedInt32Array).is_empty(),
+		"CONTROL: with none stood, none is")
+	_ok(Poured.without(coins, got).count() == 2, "...and the rest are left")
+	# (as small as a place's model has them, a coin a millimeter wide)
+	var by := Transform3D(Basis().scaled(Vector3.ONE / 400.0), Vector3.ZERO)
+	var small := InstancedProps.Copies.new()
+	for xf in coins.xforms:
+		small.add(Transform3D(xf.basis, xf.origin / 400.0))
+	var small_faces := {"coin": by * (faces["coin"] as PackedVector3Array), "plate": by * (faces["plate"] as PackedVector3Array)}
+	var small_got: PackedInt32Array = Poured.crossed({"coin": small}, stood, small_faces, 0.32 / 400.0)["coin"]
+	small_got.sort()
+	_ok(small_got == got, "...the same however small they are drawn (%s)" % [small_got])

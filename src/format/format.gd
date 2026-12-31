@@ -309,11 +309,32 @@ static func _script_with(key: String, method: String) -> GDScript:
 const FRAME_SIZES := {"landscape": Vector2i(1920, 1080), "standard": Vector2i(1440, 1080), "portrait": Vector2i(1080, 1920)}
 ## Each frame as the Format card's Frame offers it, in [constant FRAME_SIZES]'s order.
 const FRAME_LABELS := {"landscape": "Landscape  16:9", "standard": "Standard  4:3", "portrait": "Portrait  9:16"}
+## What a show is watched in, whatever frame it is made in ([method Director.shown_view]): `frame` the one it is drawn in
+## ([constant FRAME_SIZES]), `label` and `blurb` what the View card says of it.
+const VIEWS := {
+	"ghosted": {"label": "Ghosted", "frame": "portrait", "blurb": "Vertical, a faint ghost of what lies past its sides beside it."},
+	"vertical": {"label": "Vertical", "frame": "portrait", "blurb": "Vertical, nothing beside it."},
+	"horizontal": {"label": "Horizontal", "frame": "landscape", "blurb": "The whole width of the scene, drawn for a wide screen."},
+	"standard": {"label": "Standard", "frame": "standard", "blurb": "An old screen's 4:3."},
+}
 
 
 ## The frames [param key]'s presentation can be shown in.
 static func frames(key: String) -> Array:
 	return Registry.field(REGISTRY, key, "frames", ["landscape"])
+
+
+## The frame a show watched in [param view] ([constant VIEWS]) is drawn in; "" for a view there is none of.
+static func frame_of(view: String) -> String:
+	return String((VIEWS.get(view, {}) as Dictionary).get("frame", ""))
+
+
+## The view a show made in [param frame] is watched in until another is picked: the first of its frame.
+static func view_of(frame: String) -> String:
+	for v: String in VIEWS:
+		if frame_of(v) == frame:
+			return v
+	return "horizontal"
 
 
 ## Can [param key]'s presentation be shown in [param frame]?
@@ -462,10 +483,15 @@ static func part_settings(key: String, part_key: String) -> Dictionary:
 	return {}
 
 
-## Whether format [param key]'s definition names the part [param part_key] ([constant FormatPart.PARTS]).
+## The parts format [param key]'s definition names ([constant FormatPart.PARTS]), in its order.
+static func parts_of(key: String) -> Array:
+	return ((REGISTRY.get(key, {}) as Dictionary).get("parts", []) as Array).map(func(p: Variant) -> String:
+		return String((p as Dictionary).get("part", "")) if p is Dictionary else "")
+
+
+## Whether format [param key]'s definition names the part [param part_key].
 static func names_part(key: String, part_key: String) -> bool:
-	return ((REGISTRY.get(key, {}) as Dictionary).get("parts", []) as Array).any(func(p: Variant) -> bool:
-		return p is Dictionary and String((p as Dictionary).get("part", "")) == part_key)
+	return parts_of(key).has(part_key)
 
 
 ## The agent roles format [param key] hands work to (the Agents card's, which lists them in its own order), each once: its own

@@ -3,7 +3,8 @@ extends "res://tests/unit_ok_case.gd"
 ## led_way_unit - a way a creature leads and the camera goes with ([LedWay]):
 ##
 ## - it is at its path's start as its turn begins and at its end as it ends, never far off the line between, and goes unevenly
-##   (control: with no kicks and no lingers it goes at one speed), all but stopping where it lingers;
+##   (control: with no kicks and no lingers it goes at one speed), all but stopping where it lingers and slowing to its
+##   end where it is told to;
 ## - it is in the frame all along, wherever the camera is told to be and to look, and the camera is as far from it as it was told
 ##   (control: a frame turned to a place behind it with nothing holding it back loses it);
 ## - one that stands apart holds its eye and its frame while the creature goes by, turns after it a little where told to, and
@@ -16,7 +17,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   its body still leaves it hanging still);
 ## - the creature flies exactly where the camera takes it to be, from before its turn to after it ([method Flights.led]), one
 ##   known by another name none of it (control);
+## - one as long as a train goes on ahead, its tail neither up nor down, in water that nods a fish (control: the fish);
 ## - the light it carries swells from the one reach to the other;
+## - one that `keeps` floats where it is told, putting itself right with small pushes ahead and backward, and faces what it is
+##   told to;
 ## - a way with no path, no camera or a place of two numbers is refused (control: a good one is not).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=led_way_unit`)
@@ -35,6 +39,7 @@ func _init() -> void:
 	_ok(not _wrong(_with({"stands": [[1, 2, 3]]})).is_empty(), "one whose camera both goes beside it and stands is")
 	var led := _made(WAY)
 	_goes(led)
+	_heavy()
 	_framed(led)
 	_smooth(led)
 	_steady(led)
@@ -42,6 +47,7 @@ func _init() -> void:
 	_moves(led)
 	_floats()
 	_noses()
+	_keeps()
 	_afloat()
 	_flown(led)
 	_ok(absf(led.shine(0.0) - 0.1) < 0.001 and absf(led.shine(LASTS) - 9.0) < 0.01 and led.shine(LASTS * 0.75) > 0.3,
@@ -52,6 +58,45 @@ func _init() -> void:
 	_ok(absf(shown.shows(0.0) - 1.0) < 0.01 and absf(shown.shows(LASTS) - 9.0) < 0.05 and led.shows(3.0) == 1.0,
 		"its body is lit as brightly as it says (control: as usual where it says nothing)")
 	quit(0 if _fails == 0 else 1)
+
+
+# One that keeps its place stays by it, facing what it is to, putting itself back by pushes both ways, its beats run backward by
+# some of them (control: one that swims its path never backs), and one whose places are two goes from the first to the last.
+func _keeps() -> void:
+	var said := {"by": "creature_1", "stands": [[0, 0, -400]], "toward": [[0, 0, 0]], "keeps": [[0, 0, 0]],
+		"faces": [[300, 0, 0]],
+		"wander": 20.0}
+	var led := _made(WAY.merged({"path": [[0, 0, 0], [0, 0, 1]], "led": said}, true))
+	var far := 0.0
+	var off := 0.0
+	var ahead := 0
+	var back := 0
+	var jolt := 0.0
+	var moved := 0.0
+	var n := int(LASTS * 30.0)
+	for i in n:
+		var t := i / 30.0
+		far = maxf(far, led.place(t).length())
+		moved += led.place(t).length() / n
+		off = maxf(off, led._in(led.faces, t).angle_to(Vector3.RIGHT))
+		var goes := led.gait(t + 1.0 / 30.0).beaten - led.gait(t).beaten
+		ahead += int(goes > 0.002)
+		back += int(goes < -0.002)
+		jolt = maxf(jolt, (led.place(t + 2.0 / 30.0) - led.place(t + 1.0 / 30.0) * 2.0 + led.place(t)).length())
+	_ok(far < 0.2 * 1.5 and moved > 0.2 * 0.05, "one that keeps its place is by it, and never quite still: %.3f m at most, %.3f"
+		% [far, moved])
+	_ok(off < 0.45, "...facing what it is to: %.2f radians off at most" % off)
+	_ok(ahead > n * 0.3 and back > n * 0.05, "...pushing ahead and backward: %d and %d of %d frames" % [ahead, back, n])
+	_ok(jolt < 0.002, "...never jolted: %.5f m" % jolt)
+	var swims := _made(WAY)
+	var backs := 0
+	for i in n:
+		backs += int(swims.gait((i + 1) / 30.0).beaten < swims.gait(i / 30.0).beaten)
+	_ok(backs == 0, "CONTROL: one that swims its way never backs")
+	var two := _made(WAY.merged({"path": [[0, 0, 0], [0, 0, 1]],
+		"led": said.merged({"keeps": [[0, 0, 0], [0, 0, 500], [0, 0, 500]]}, true)}, true))
+	_ok(two.place(0.0).length() < 0.3 and two.place(LASTS).distance_to(Vector3(0, 0, 5)) < 0.3,
+		"one with a second place goes to it and stays: %v, %v" % [two.place(0.0), two.place(LASTS)])
 
 
 # One that goes about by itself keeps to its ground, never under it, in no hurry and in no order; the same number is the same
@@ -98,6 +143,19 @@ func _afloat() -> void:
 		most = maxf(most, off.length())
 		worst = maxf(worst, off.distance_to(ebb.taken(40.0 + i * 0.3)))
 	_ok(most > 0.005 and worst < 0.0015, "the water carries it as well: %.4f m, %.5f off what the water does" % [most, worst])
+	# (the camera beside it stays where it was as the water swings it, unless it `rides` that too)
+	var swung := {}
+	for rides: float in [0.0, 1.0]:
+		var r: Dictionary = Passes.of({"ways": [_with({"rides": rides})]}, [], null, [], {}, ebb)["list"][0]
+		var on := LedWay.of(r["led"], r["line"], LASTS, 60.0, 0.0, 5, 40.0)
+		var still := _made(_with({"rides": rides}))
+		var far := 0.0
+		for i in 100:
+			var t := i * 0.3
+			far = maxf(far, ((on.place(t) - on.shot(t).eye) - (still.place(t) - still.shot(t).eye)).length())
+		swung[rides] = far
+	_ok(float(swung[1.0]) < float(swung[0.0]) * 0.25 and float(swung[0.0]) > 0.004,
+		"a camera that rides the water too sees it swung no more: %s" % swung)
 
 
 func _with(more: Dictionary) -> Dictionary:
@@ -108,8 +166,8 @@ func _wrong(way: Dictionary) -> PackedStringArray:
 	return Passes.problems({"ways": [way]}, PackedStringArray(), "world.passes")
 
 
-func _made(way: Dictionary) -> LedWay.Led:
-	var e: Dictionary = Passes.of({"ways": [way]}, [])["list"][0]
+func _made(way: Dictionary, ebb: Ebb = null) -> LedWay.Led:
+	var e: Dictionary = Passes.of({"ways": [way]}, [], null, [], {}, ebb)["list"][0]
 	return LedWay.of(e["led"], e["line"], LASTS, 60.0, 0.0, 5)
 
 
@@ -141,6 +199,13 @@ func _goes(led: LedWay.Led) -> void:
 	_ok(spread.call(on) > 2.0 and spread.call(even) < 1.1, "it goes unevenly: %.1f times (CONTROL, told to go evenly: %.2f)"
 		% [spread.call(on), spread.call(even)])
 	_ok(on[150] < on[60] * 0.5, "it all but stops where it lingers: %.4f, elsewhere %.4f" % [on[150], on[60]])
+	var slow := _made(_with({"kicks": 0.0, "lingers": [], "wander": 0.0, "slows": 0.8}))
+	var ends := _speeds(slow)
+	var last := ends.size() - 5
+	_ok(ends[last] < ends[5] * 0.3 and ends[last] > 0.0 and even[last] > even[5] * 0.9,
+		"told to, it slows all the way to its end: %.4f to %.4f (CONTROL, not told: %.4f to %.4f)"
+		% [ends[5], ends[last], even[5], even[last]])
+	_ok(slow.place(LASTS).distance_to(led.place(LASTS)) < 0.012, "...and is there as its turn ends all the same")
 
 
 # How far off the middle of shot `s` place `p` is, in half frames of its short side.
@@ -235,18 +300,41 @@ func _moves(led: LedWay.Led) -> void:
 	_ok(least > 0.1 and most < 2.5 and most > least * 1.2, "it beats on, quicker as it kicks: %.2f to %.2f" % [least, most])
 	_ok(bent > 0.01 and bent <= LedWay.BENDS_MOST, "it bends into its turns: %.2f" % bent)
 	var long := 0.02
-	var h := led.hung(long, 1.0, PropBody.head_sways.bind(1.0))
+	var front := Vector3(0.0, 0.2, 0.5) * long
+	var h := led.hung(long, 1.0, PropBody.head_sways.bind(1.0), front)
 	var swung := 0.0
 	var jolt := 0.0
 	for i in range(1, int(LASTS * 30.0)):
-		swung = maxf(swung, h.at(i / 30.0).length() / long)
-		jolt = maxf(jolt, h.at((i + 1) / 30.0).distance_to(h.at(i / 30.0)) / long)
+		swung = maxf(swung, h.at(i / 30.0).lag.length() / long)
+		jolt = maxf(jolt, h.at((i + 1) / 30.0).lag.distance_to(h.at(i / 30.0).lag) / long)
 	_ok(swung > 0.03 and swung < 1.0 and jolt < 0.06, "its lure swings: %.3f of its length, %.3f in a frame" % [swung, jolt])
 	var even := _made(WAY.merged({"path": [[0, 0, 0], [0, 0, 100], [0, 0, 200]],
 		"led": {"by": "creature_1", "camera": [[2, 1, -5]],
-		"wander": 0.0, "kicks": 0.0}}, true)).hung(long, 0.0, PropBody.head_sways.bind(0.0))
-	var still := even.at(10.0).distance_to(even.at(20.0)) / long
+		"wander": 0.0, "kicks": 0.0}}, true)).hung(long, 0.0, PropBody.head_sways.bind(0.0), front)
+	var still := even.at(10.0).lag.distance_to(even.at(20.0).lag) / long
 	_ok(still < swung * 0.2, "CONTROL: going evenly with its body still, it hangs still: %.4f" % still)
+	_ok(led.hung(long, 1.0, PropBody.head_sways.bind(1.0), front).at(17.0).lag.distance_to(h.at(17.0).lag) < 1e-9,
+		"...the same gone to at once as played up to")
+	_lure_in_water(long, front)
+
+
+# One that floats, all but still, in water with an ebb and in water with none: how far the end of its stalk goes about, each way.
+func _lure_in_water(long: float, front: Vector3) -> void:
+	var led := {"by": "creature_1", "camera": [[2, 1, -5]], "floats": true, "wander": 0.03}
+	var way := WAY.merged({"path": [[0, 0, 0], [0, 0, 1]], "led": led}, true)
+	var went: Array[Vector3] = []
+	for ebb: Ebb in [Ebb.of({"world": {"ebb": {"far": 150.0 / 100.0, "seconds": 9.0}}}), null]:
+		var h := _made(way, ebb).hung(long, 1.0, PropBody.head_sways.bind(0.7), front)
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for i in int(LASTS * 20.0):
+			var s := h.at(i / 20.0)
+			lo = lo.min(s.lag / long)
+			hi = hi.max(s.lag / long)
+		went.append(hi - lo)
+	_ok(minf(went[0].x, minf(went[0].y, went[0].z)) > 0.06 and went[0].length() < 1.2,
+		"the water moves the lure of one that floats, along every axis: %s of its length" % went[0])
+	_ok(went[1].length() < went[0].length() * 0.7, "CONTROL: in water that is still it moves less: %s" % went[1])
 
 
 func _flown(led: LedWay.Led) -> void:
@@ -294,3 +382,34 @@ func _floats() -> void:
 	_ok(step > 0.02 and step < 0.25, "...quickly, never in one frame: %.2f radians at most" % step)
 	_ok(led.place(0.0).distance_to(led.place(LASTS)) > 0.0 and led.place(LASTS).is_finite(),
 		"...and has got on a little by its end")
+
+
+# How far the tail of one `long` (m) rises and falls about the way it goes, flown along a level line in moving water, a share of
+# its length.
+func _nods(long: float) -> float:
+	var level := WAY.merged({"path": [[0, 0, 0], [0, 0, 100], [0, 0, 200]]}, true)
+	level["led"] = (WAY["led"] as Dictionary).merged({"lingers": [], "wander": 0.0, "kicks": 0.0}, true)
+	var led := _made(level, Ebb.of({"world": {"ebb": {"far": 2.0}}}))
+	var f := Flights.Flier.new()
+	f.names = PackedStringArray(["creature_1"])
+	f.length = long
+	f.gives = LedWay.gives(long)
+	var shots := ShownShots.new(PackedVector2Array([Vector2(0.0, LASTS)]), Callable(), 1.0)
+	shots.led.append(ShownShots.Lead.of("creature_1", Vector2(0.0, LASTS), led))
+	var flight := Flights.led(shots, f, 0, LASTS)[0].flights[0] as Flights.Flight
+	var low := INF
+	var high := -INF
+	for i in int(LASTS * 5.0):
+		var body := Flights.spine(flight, i / 5.0, long, 1.0)
+		var off := (body[0].y - body[Flights.POINTS - 1].y) / long
+		low = minf(low, off)
+		high = maxf(high, off)
+	return high - low
+
+
+func _heavy() -> void:
+	var fish := _nods(2.0)
+	var squid := _nods(1600.0)
+	_ok(squid < 0.002, "one a mile long goes up and down by %.4f of its length" % squid)
+	_ok(fish > 0.05, "CONTROL: a fish in the same water by %.4f" % fish)
+

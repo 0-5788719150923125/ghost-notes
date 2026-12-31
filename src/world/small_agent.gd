@@ -35,7 +35,7 @@ const MOST := 24
 ## The most of each that fly ([method flock]).
 const MANY_MOST := 8
 ## The largest an agent is drawn (its model's centimeters): one that flies, and one of the ground.
-const STAGE_MOST := {"flies": {"length": 150.0, "speed": 300.0, "height": 300.0, "reach": 4000.0},
+const STAGE_MOST := {"flies": {"length": 600.0, "speed": 300.0, "height": 300.0, "reach": 4000.0},
 	"ground": {"length": 40.0, "speed": 60.0, "shy": 1000.0,
 	"seen_to": 1000.0, "flies": 600.0}}
 ## What an agent keeps of its own beside its values.
@@ -370,6 +370,7 @@ static func staged(values: Dictionary, scale: float) -> Dictionary:
 	for k: String in most:
 		if out.has(k):
 			out[k] = minf(float(out[k]) * by, float(most[k]))
+	out["gives"] = LedWay.gives(float(values.get("length", 0.0)))
 	return out
 
 
@@ -387,6 +388,7 @@ static func flier(values: Dictionary) -> Flights.Flier:
 	f.seen = float(values.get("seen", 0.0))
 	f.once = float(values.get("once", 0.0))
 	f.weights = weights_of(values)
+	f.gives = float(values.get("gives", 1.0))
 	return f
 
 

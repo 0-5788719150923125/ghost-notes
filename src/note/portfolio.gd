@@ -7,8 +7,9 @@ class_name Portfolio
 ##
 ## The paper shows them twice, each a block this writes whole between its marks, and nothing outside them: THE LATEST [constant
 ## LATEST] pieces where the paper asks for them ([constant LATEST_FROM], their numbers under them), and every one before those at
-## its foot, [constant ACROSS] to a row, the newest first in both. Each is small, and a click opens it whole. A caption is changed
-## in KEPT.
+## its foot, [constant ACROSS] to a row, the newest first in both. Where the paper asks ([constant SAID_FROM]), WHAT THE LATEST
+## HAVE IN COMMON is said of those three, whichever they are ([method compared]): read off each one's rows ([method made_of]),
+## never written. Each is small, and a click opens it whole. A caption is changed in KEPT.
 ##
 ##   Portfolio.add("res://research/some_paper.md", image, "Arcadia Bay", "1:04, seed 130507", {"Copies placed": "75,000"}) # "" or
 ##   why not Portfolio.shown("res://research/some_paper.md") # [{path, title, line, facts}], first to last
@@ -23,6 +24,8 @@ const FROM := "<!-- portfolio -->"
 const TO := "<!-- /portfolio -->"
 const LATEST_FROM := "<!-- portfolio: latest -->"
 const LATEST_TO := "<!-- /portfolio: latest -->"
+const SAID_FROM := "<!-- portfolio: compared -->"
+const SAID_TO := "<!-- /portfolio: compared -->"
 const HEADING := "## Portfolio"
 const KEPT := "portfolio.json"
 const LATEST := 3
@@ -59,6 +62,96 @@ static func facts_of(episode: String, placed: int) -> Dictionary:
 	return out
 
 
+## What the episode in folder [param dir] is made of, as its rows say it: `{rows (how many), layouts (each it uses, the most used
+## first), shared (the things it places that came with the app)}`; {} where it places none.
+static func made_of(dir: String) -> Dictionary:
+	var at := dir.path_join("distributions.json")
+	var got: Variant = Files.json(at) if FileAccess.file_exists(at) else null
+	var rows: Variant = (got as Dictionary).get("distributions") if got is Dictionary else null
+	if not rows is Array or (rows as Array).is_empty():
+		return {}
+	var uses := {}
+	var shared := {}
+	for r: Variant in rows:
+		if not r is Dictionary:
+			continue
+		var layout: Variant = (r as Dictionary).get("layout")
+		var use := String((layout as Dictionary).get("use", "")) if layout is Dictionary else ""
+		if not use.is_empty():
+			uses[use] = int(uses.get(use, 0)) + 1
+		var members: Variant = (r as Dictionary).get("members")
+		for m: Variant in members if members is Array else []:
+			var thing := str((m as Dictionary).get("thing", "")) if m is Dictionary else ""
+			if thing.is_valid_filename() and FileAccess.file_exists("res://data/props/common/%s.json" % thing):
+				shared[thing] = true
+	var layouts := uses.keys()
+	layouts.sort_custom(func(a: String, b: String) -> bool:
+		return a < b if int(uses[a]) == int(uses[b]) else int(uses[a]) > int(uses[b]))
+	var things := shared.keys()
+	things.sort()
+	return {"rows": (rows as Array).size(), "layouts": layouts, "shared": things}
+
+
+## What [param pieces] have in common and where they part, a line each, from what each is `made` of: how many rows each is, the
+## layouts all of them use, those two share, those one alone does, and the app's own things more than one places. "" for fewer
+## than two that say.
+static func compared(pieces: Array[Dictionary]) -> String:
+	var of: Array[Dictionary] = pieces.filter(func(p: Dictionary) -> bool: return not (p.get("made", {}) as Dictionary).is_empty())
+	if of.size() < 2:
+		return ""
+	var names := PackedStringArray(of.map(func(p: Dictionary) -> String: return _plain(String(p["title"]))))
+	var out := PackedStringArray(["- One engine, and a file of rows each: %s." % _listed(PackedStringArray(of.map(
+		func(p: Dictionary) -> String: return "%s is %d" % [_plain(String(p["title"])), int((p["made"] as Dictionary)["rows"])])))])
+	var layouts := _by_whom(of, "layouts")
+	var all := range(of.size())
+	if layouts.has(all):
+		out.append("- All %s use the layout%s %s."
+			% [_count(of.size()), "" if (layouts[all] as Array).size() == 1 else "s", _coded(layouts[all])])
+	for who: Array in layouts:
+		if who.size() > 1 and who != all:
+			out.append("- %s share %s." % [_listed(PackedStringArray(who.map(func(i: int) -> String: return names[i]))),
+				_coded(layouts[who])])
+	for who: Array in layouts:
+		if who.size() == 1:
+			out.append("- Only %s uses %s." % [names[who[0]], _coded(layouts[who])])
+	var things := _by_whom(of, "shared")
+	var any := false
+	for who: Array in things:
+		if who.size() > 1:
+			any = true
+			out.append("- %s place the same shared props: %s." % [_listed(PackedStringArray(who.map(func(i: int) -> String: return names[i]))),
+				_coded(things[who])])
+	if not any:
+		out.append("- No two of them place the same shared prop: each has its own things.")
+	return "\n".join(out)
+
+
+# Every value any of [param of] has under [param key] of its `made`, by which of them have it: `{[which]: [values]}`.
+static func _by_whom(of: Array[Dictionary], key: String) -> Dictionary:
+	var whose := {}
+	for i in of.size():
+		for v: Variant in (of[i]["made"] as Dictionary).get(key, []):
+			(whose.get_or_add(String(v), []) as Array).append(i)
+	var out := {}
+	for v: String in whose:
+		(out.get_or_add(whose[v], []) as Array).append(v)
+	return out
+
+
+static func _coded(values: Array) -> String:
+	return _listed(PackedStringArray(values.map(func(v: String) -> String: return "`%s`" % v)))
+
+
+static func _listed(what: PackedStringArray) -> String:
+	if what.size() < 2:
+		return "".join(what)
+	return "%s and %s" % [", ".join(what.slice(0, -1)), what[-1]]
+
+
+static func _count(n: int) -> String:
+	return "both" if n == 2 else "three" if n == 3 else str(n)
+
+
 ## The folder paper [param paper]'s pictures are kept in.
 static func folder_of(paper: String) -> String:
 	return paper.get_basename()
@@ -85,6 +178,12 @@ static func add(paper: String, image: Image, title: String, line: String, facts 
 ## else why not.
 static func keep(paper: String, pieces: Array[Dictionary]) -> String:
 	var said := _kept_of(paper)
+	for p in pieces:
+		var from: Dictionary = p.get("from", {}) if p.get("from") is Dictionary else {}
+		var made := made_of(Episode.root.path_join(String(from.get("show", ""))).path_join(str(int(from.get("seed", 0))))) \
+			if from.has("show") else {}
+		if not made.is_empty():
+			p["made"] = made
 	said["pieces"] = pieces
 	var why := Files.write_json(folder_of(paper).path_join(KEPT), said)
 	return why if not why.is_empty() else write(paper)
@@ -208,6 +307,8 @@ static func with(text: String, folder: String, all: Array[Dictionary]) -> String
 	var out := text
 	if asks:
 		out = _between(out, LATEST_FROM, LATEST_TO, _latest(_newest_first(pieces.slice(cut)), folder))
+	if out.contains(SAID_FROM) and out.contains(SAID_TO):
+		out = _between(out, SAID_FROM, SAID_TO, compared(_newest_first(pieces.slice(maxi(pieces.size() - LATEST, 0)))))
 	var foot := _foot(_newest_first(pieces.slice(0, cut)), folder)
 	if out.contains(FROM) and out.contains(TO):
 		return _between(out, FROM, TO, foot)

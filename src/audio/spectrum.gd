@@ -78,6 +78,7 @@ signal sought(t: float)
 
 var _player: AudioStreamPlayer
 var _analyzer: AudioEffectSpectrumAnalyzerInstance
+var _apart: MadeApart = null          # a render's own keeping of what the show makes (`--made-to`)
 var _tap: AudioEffectCapture          # the LIVE_TAP recorder (see the const)
 var _tap_ring := PackedFloat32Array()
 var _tap_pos := 0
@@ -267,6 +268,9 @@ func begin(path := "") -> void:
 		if render_clock:
 			print("ghost: render clock - show time counted from frames, not the audio player%s"
 				% (" (an audit run: the player never started)" if free_clock else ""))
+		var apart := _arg_value("--made-to")
+		if render_clock and not apart.is_empty() and _apart == null:
+			_apart = MadeApart.new(apart)
 		var bake_file := _arg_value("--bake-file")
 		if not bake_file.is_empty():
 			#Pre-built cache (the export render's normal path): load and start, no in-process baking.
@@ -470,6 +474,27 @@ func seek(t: float) -> void:
 	seek_file(t)
 
 
+## The session's file heard from the one at [param path] instead, from where it is and held if it is: another take of the same
+## show ([Versions]), as long as it. The show, its seed and what it was analyzed as stay the first one's. False where it will not
+## load.
+func swap(path: String) -> bool:
+	if not _has_audio or _streaming:
+		return false
+	var stream := _load_external(path)
+	if stream == null:
+		return false
+	# (where the player is, which a seek made this frame has moved and the clock has not said yet)
+	var at := _clock_offset() + _player.get_playback_position() if _player.playing or _player.stream_paused else current.time
+	_player.stop()
+	_player.stream = stream
+	_loaded_path = path
+	_override_path = path
+	_adopt_baked_bookend()
+	if not _held and not _tailing:
+		seek_file(at)
+	return true
+
+
 ## The file's own seek, [param t] on the session clock: what [method seek] does where nothing conducts,
 ## and what a conductor playing a file of its own asks for ([method ReadingStream.seek]). Nothing for a stream.
 func seek_file(t: float) -> void:
@@ -517,6 +542,8 @@ func render_from(t: float) -> void:
 
 ## The take started where a render starts it: on an audit run's own count ([member free_clock]), else the player.
 func _play() -> void:
+	if _apart != null:
+		_apart.take_starts()
 	if free_clock:
 		_free_on = true
 	else:
@@ -991,6 +1018,8 @@ func seed_bias() -> int:
 
 func _exit_tree() -> void:
 	_write_tap()
+	if _apart != null:
+		_apart.end()
 
 
 ## Dump the LIVE_TAP ring (oldest -> newest) as a WAV at the bus mix rate: the actual mixer output.
@@ -1055,6 +1084,8 @@ func _process(delta: float) -> void:
 				_tap_pos = (_tap_pos + 1) % _tap_ring.size()
 			_tap_filled = mini(_tap_filled + got.size(), _tap_ring.size())
 	_heard.drain()
+	if _apart != null:
+		_apart.drain()
 	var began := Time.get_ticks_usec()
 	if _waits.has(DRAWN):
 		_tick_drawn(float(began - _frame_at) * 1e-6)

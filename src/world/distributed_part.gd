@@ -463,7 +463,8 @@ static func playing_of(city: Dictionary, said: Variant, seed: int) -> void:
 		return
 	var world := DataPath.record(DataPath.record(said).get("world"))
 	var scale := TrueLengths.scale_of(said)
-	var all := LaserShow.shows(world, city, seed) + VaporStream.streams(world) \
+	var all := LaserShow.shows(world, city, seed) \
+		+ VaporStream.streams(world, Courses.of(DataPath.record(said).get("courses", []), seed)) \
 		+ Fountain.fountains(world, 1.0 / scale if scale > 0.0
 		else 0.01)
 	for n: Node3D in all:
@@ -1028,7 +1029,8 @@ static func _stood(file: Variant, adds: Array, makes: Dictionary, seed: int, rol
 			var mirrors := RowMirrors.of(p.key, row.get("mirrors"), p.copies[vk], boxes[vk]) if not p.moving else null
 			if mirrors != null:
 				root.add_child(mirrors)
-			var bubbles := Bubbled.of(p.key, row.get("bubbles"), p.copies[vk], boxes[vk]) if not p.moving else null
+			var bubbles := Bubbled.of(p.key, row.get("bubbles"), p.copies[vk], boxes[vk], p.share_of(vk)) if not p.moving \
+				else null
 			if bubbles != null:
 				root.add_child(bubbles)
 			node.name = "%s %s %s" % [p.key, vk.get_slice("#", 1), vk.get_slice("#", 2)]

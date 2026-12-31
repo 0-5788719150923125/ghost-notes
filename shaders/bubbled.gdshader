@@ -1,6 +1,6 @@
 // Bubbles let go of now and then by things that stand ([Bubbled]): each copy a bubble of one string, at the place it leaves from.
-// Its string's own number (custom x) says when that one lets go, by the show's clock; its place in the string (y) how long after the
-// first it does. It rises, wobbling out from under the others, and is gone at its height. One smaller than a pixel is a pixel, as
+// Its string's own numbers (custom x and z) say how long its rounds are and where it is in one, by the show's clock, and with the
+// round's own whether it lets go in it at all, when, and how; its place in the string (y) how long after the first it does. It rises, wobbling out from under the others, and is gone at its height. One smaller than a pixel is a pixel, as
 // much fainter.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
@@ -13,6 +13,7 @@ uniform float rise = 9.0;
 uniform float speed = 0.4;
 uniform float every = 14.0;
 uniform float leaves = 2.2;
+uniform float takes = 14.0;         // how long the slowest string is seen (s)
 uniform vec3 lit : source_color = vec3(0.7);
 
 varying vec2 q;
@@ -25,14 +26,17 @@ float part(uint h, uint k) {
 void vertex() {
 	float own = INSTANCE_CUSTOM.x;
 	float k = INSTANCE_CUSTOM.y;
-	float round_long = every * mix(0.8, 1.2, fract(own * 7.31));
-	float t = texelFetch(show_state, ivec2(0, 0), 0).x / round_long + own * 31.7;
-	uint h = lhash(lhash(uint(own * 65535.0)) ^ uint(floor(t)));
+	uint o = lhash(uint(own * 2048.0 + 0.5) + 4099u * uint(INSTANCE_CUSTOM.z * 2048.0 + 0.5));
+	float round_long = every * exp2(mix(-0.678, 1.2, part(o, 0u)));
+	float t = texelFetch(show_state, ivec2(0, 0), 0).x / round_long + part(o, 10u) + float(o >> 22u);
+	uint h = lhash(o ^ uint(floor(t)));
+	uint g = lhash(h ^ 71u);
 	uint m = lhash(h ^ uint(k * 4096.0));
 	float big = part(m, 0u);
-	// (a string is a few or many, and each leaves a little after the one before it)
-	float there = step(k, mix(0.3, 1.0, part(h, 0u)));
-	float since = fract(t) * round_long - part(h, 10u) * round_long * 0.05 - leaves * k * mix(0.5, 1.0, part(h, 20u));
+	// (a string is one or two or many, all in a rush or slower and slower, and as often as not there is none)
+	float there = step(part(g, 0u), 0.5) * step(k, mix(0.06, 1.0, part(h, 0u) * part(h, 0u)));
+	float since = fract(t) * round_long - part(h, 10u) * max(round_long - takes, 0.0)
+		- leaves * pow(k, mix(0.6, 2.6, part(g, 10u))) * mix(0.35, 2.4, part(h, 20u) * part(h, 20u));
 	float pace = speed * mix(0.75, 1.25, sqrt(big));
 	float up = since * pace;
 	float gone = up / rise;

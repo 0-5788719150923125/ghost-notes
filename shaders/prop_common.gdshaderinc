@@ -83,12 +83,14 @@ uniform mat4 beat_inner = mat4(1.0);
 uniform vec3 beat_hinge = vec3(0.0);
 // A creature that swims with the whole of its body ([PropBody.sways], [PropBody.bent]): the wave's phase, how deep it is, how far the body
 // bends into its turn (radians) and how long it is (in its prop's own meters; 0: it does not); its nose's z and its middle's x. What
-// hangs before it on a stalk ([PropBody.dangled]): from where (w 1: this part does), its end, and how far that is left behind.
+// hangs from it ([PropBody.dangled]): from where (w 1: this part does), its end, how far that is left behind, and how far its limber
+// end is beside that (w: how far its arch is turned about itself, radians).
 uniform vec4 swims = vec4(0.0);
 uniform vec2 swims_from = vec2(0.0);
 uniform vec4 dangles_from = vec4(0.0);
 uniform vec3 dangles_to = vec3(0.0);
 uniform vec3 dangles_by = vec3(0.0);
+uniform vec4 dangles_end = vec4(0.0);
 // A frill of it ([PropBody]'s RIPPLES: a fin made as a loft that begins and ends at its root, its free edge at half round its
 // outline): waves run down it, deepest at that edge - their phase, how deep (m), how many radians of them there are along it, 1 for
 // on - to which side they go (x, y; z the height of its root), and how one at its side sculls about that root: how far out it is from
@@ -117,19 +119,61 @@ vec3 turned_about(vec3 v, vec3 axis, float by) {
 	return v * cos(by) + cross(axis, v) * sin(by) + axis * dot(axis, v) * (1.0 - cos(by));
 }
 
-void dangled(inout vec3 p, inout vec3 n) {
-	vec3 along = dangles_to - dangles_from.xyz;
-	vec3 axis = cross(along, dangles_by);
-	float long2 = max(dot(along, along), 1e-12);
-	if (dangles_from.w < 0.5 || length(axis) < 1e-9) {
+// `share` of the turn that leaves what is `along` from `from` behind by `by`.
+void left_behind(inout vec3 p, inout vec3 n, vec3 from, vec3 along, vec3 by, float share) {
+	vec3 axis = cross(along, by);
+	float far = length(axis) / max(dot(along, along), 1e-12);
+	if (far < 1e-6) {
 		return;
 	}
 	axis = normalize(axis);
-	float far = length(dangles_by - along * dot(dangles_by, along) / long2) / sqrt(long2);
-	float q = clamp(dot(p - dangles_from.xyz, along) / long2, 0.0, 1.0);
-	float by = 0.8 * tanh(far / 0.8) * q * (3.0 - q) * 0.5;
-	p = dangles_from.xyz + turned_about(p - dangles_from.xyz, axis, by);
-	n = turned_about(n, axis, by);
+	float turn = 0.8 * tanh(far / 0.8) * share;
+	p = from + turned_about(p - from, axis, turn);
+	n = turned_about(n, axis, turn);
+}
+
+void dangled(inout vec3 p, inout vec3 n) {
+	if (dangles_from.w < 0.5) {
+		return;
+	}
+	vec3 from = dangles_from.xyz;
+	vec3 along = dangles_to - from;
+	float long2 = max(dot(along, along), 1e-12);
+	float q = clamp(dot(p - from, along) / long2, 0.0, 1.0);
+	float turn = dangles_end.w * q;
+	p = from + turned_about(p - from, along / sqrt(long2), turn);
+	n = turned_about(n, along / sqrt(long2), turn);
+	float end = clamp(q * 2.0 - 1.0, 0.0, 1.0);
+	left_behind(p, n, from + along * 0.5, along * 0.5, dangles_end.xyz, end * end);
+	left_behind(p, n, from, along, dangles_by, q * (3.0 - q) * 0.5);
+}
+
+// The bars its fins lay themselves back from ([PropBody.laid_back]), in its prop's own space: from (w half as thick as it is) and to
+// (w 1: there is one); and the middle of its body, across and up (z 1: this mesh is a fin).
+uniform vec4 bars_from[2];
+uniform vec4 bars_to[2];
+uniform vec3 bars_mid = vec3(0.0);
+
+vec3 laid_back(vec3 p, vec3 a, vec3 b, float thick) {
+	vec2 rel = p.xy - bars_mid.xy;
+	float far = length(rel);
+	vec3 goes = normalize(b - a);
+	vec3 from = vec3(bars_mid.xy, p.z);
+	vec3 way = vec3(rel, 0.0) / max(far, 1e-6);
+	float alike = dot(way, goes);
+	if (far < 1e-5 || alike * alike > 0.999) {
+		return p;
+	}
+	float s = clamp((dot(from - a, goes) - alike * dot(from - a, way)) / (1.0 - alike * alike), 0.0, distance(a, b));
+	vec3 on = a + goes * s;
+	float t = dot(on - from, way);
+	if (t <= 0.0) {
+		return p;
+	}
+	float near = 1.0 - smoothstep(thick, thick + swims.w * 0.16, distance(from + way * t, on));
+	float soft = swims.w * 0.02;
+	float past = min(soft * log(1.0 + exp(min((far - t + thick + swims.w * 0.06) / soft, 40.0))), far) * near;
+	return from + way * (far - past) - vec3(0.0, 0.0, past * 0.92);
 }
 
 void swum(inout vec3 p, inout vec3 n) {
@@ -142,6 +186,35 @@ void swum(inout vec3 p, inout vec3 n) {
 	float x = p.x - swims_from.y;
 	p = vec3(swims_from.y + off * swims.w + x * cos(yaw), p.y, p.z - x * sin(yaw));
 	n = vec3(n.x * cos(yaw) + n.z * sin(yaw), n.y, n.z * cos(yaw) - n.x * sin(yaw));
+}
+// A soft body ([PropBody], `soft`): how soft it is (0: it swims as `swum` has it), the phase its slow swelling and the drift of its arms go
+// by, and the height of its middle. Its fore part goes straight and barely sways, swelling and drawing in as it breathes; the wave
+// grows down its length and goes up and down as well as across, and past its middle its arms trail apart and together, each in its own time.
+uniform vec3 softness = vec3(0.0);
+
+void softened(inout vec3 p, inout vec3 n) {
+	float u = (swims_from.x - p.z) / swims.w;
+	vec2 mid = vec2(swims_from.y, softness.z);
+	vec2 r = p.xy - mid;
+	float slow = softness.y;
+	float fore = 1.0 - smoothstep(0.24, 0.42, u);
+	float arms = smoothstep(0.3, 1.0, u);
+	// (which arm it is, by the side of the body it is on: with no seam, so none is cut in two)
+	vec2 side = r / (length(r) + 0.012 * swims.w);
+	float own = side.x * 2.3 + side.y * 3.9;
+	float breath = 0.5 + 0.5 * sin(slow * 1.9 - u * 3.0);
+	r *= 1.0 + softness.x * (0.13 * fore * (breath * breath - 0.4) + 0.55 * arms * sin(slow * 0.83 - u * 2.4 + own * 0.6));
+	vec2 trail = vec2(sin(slow * 1.07 + own * 1.9 - u * 7.0), sin(slow * 0.91 - own * 2.3 - u * 6.1)) * arms * arms * 0.030 * softness.x * swims.w;
+	float ph = swims.x - 1.05 * 6.2831853 * u;
+	float grows = max(u - 0.12, 0.0);
+	float deep = (0.006 + 0.085 * grows * sqrt(grows)) * swims.y;
+	vec2 off = vec2(sin(ph), 0.7 * sin(ph * 0.61 + 1.3)) * deep;
+	vec2 leans = vec2(cos(ph), 0.43 * cos(ph * 0.61 + 1.3)) * deep * -6.6;
+	float bend = swims.z * (u - 0.35);
+	off.x += bend * (u - 0.35) * 0.5;
+	leans.x += bend;
+	p = vec3(mid + r + trail + off * swims.w, p.z);
+	n = normalize(n + vec3(0.0, 0.0, dot(n.xy, leans)));
 }
 // Whether a copy gives way where the show says what stands gives way (show_state.gdshaderinc pixel 7: a vignette's place): a
 // vignette's own things never do.
@@ -344,7 +417,8 @@ void vertex() {
 			vec3 bn = mat3(beat_inner) * NORMAL;
 			float ba = sin(swims.w > 0.0 ? swims.x * 0.5 + own_n * 7.0 : (show_clock() * beats.x + own_n * 7.0) * 6.28318) * beats.y;
 			if (beat_part == 1) {
-				// (each side up and down together, about the middle of its body)
+				// (each side up and down together, about the middle of its body; a soft one's as a wave running down it)
+				ba = softness.x > 0.0 ? beats.y * sin(swims.x * 1.7 + bp.z / swims.w * 34.0) * smoothstep(0.0, 0.05, abs(bp.x) / swims.w) : ba;
 				ba *= sign(bp.x);
 				mat2 bm = mat2(vec2(cos(ba), sin(ba)), vec2(-sin(ba), cos(ba)));
 				bp.xy = bm * bp.xy;
@@ -356,11 +430,20 @@ void vertex() {
 			}
 			bp += beat_hinge;
 			if (swims.w > 0.0) {
+				for (int i = 0; i < 2; i++) {
+					if (bars_mid.z > 0.5 && bars_to[i].w > 0.5) {
+						bp = laid_back(bp, bars_from[i].xyz, bars_to[i].xyz, bars_from[i].w);
+					}
+				}
 				if (ripples.w > 0.5) {
 					rippled(bp, bn, UV, swims_from.y);
 				}
 				dangled(bp, bn);
-				swum(bp, bn);
+				if (softness.x > 0.0) {
+					softened(bp, bn);
+				} else {
+					swum(bp, bn);
+				}
 			}
 			VERTEX = (inverse(beat_inner) * vec4(bp, 1.0)).xyz;
 			NORMAL = normalize(inverse(mat3(beat_inner)) * bn);
@@ -1057,6 +1140,16 @@ vec2 odd_stone(vec3 q, vec3 n, float px) {
 	return vec2(step(0.6, fract(s.y * 211.7)), step(own, here) * (1.0 - clamp(s.z, 0.0, 1.0)));
 }
 
+#include "res://shaders/struck.gdshaderinc"
+// STRUCK: a coin's face about the middle of its copy, or its edge, every copy its own (struck.gdshaderinc): `tex_size` is its
+// width, `px` as texture_at takes it
+vec3 struck_at(float px) {
+	float face = normalize(snrm + vec3(1e-6)).y;
+	float own = fract(tag + part_own.x * 0.6180339 + (face < 0.0 ? 0.37 : 0.0));
+	return abs(face) < 0.6 ? struck_edge(atan(lpos.z, lpos.x), own, px * 2.0)
+		: struck(vec2(lpos.x * sign(face), lpos.z) / max(tex_size * 0.5, 0.01), own, px * 2.0, tex == 27);
+}
+
 // THE SURFACE laid on a material: its color [param albedo] as the texture changes it (a share of [param second], its second color,
 // where the texture says), and [param rough], [param coat], [param relief] (meters), [param spec] and [param occl] (what of the room's
 // light reaches it, 1 all) changed with it. The relief fades into roughness where its features come under a few pixels, as a normal
@@ -1065,7 +1158,8 @@ vec2 odd_stone(vec3 q, vec3 n, float px) {
 // `grain` across, some duller and some glossier. Called on every pixel, never in a branch (its derivatives)
 vec3 surface(vec3 albedo, vec3 second, inout float rough, inout float coat, inout float relief, inout float spec, inout float occl) {
 	float px = max(length(dFdx(spos)), length(dFdy(spos))) / max(tex_size, 0.01);
-	vec3 tx = texture_at(spos / max(tex_size, 0.01) + vec3(part_own.x * 7.1, part_own.x * 3.3, part_own.x * 5.9), normalize(snrm + vec3(1e-6)), px);
+	vec3 tx = tex >= 26 ? struck_at(px)
+		: texture_at(spos / max(tex_size, 0.01) + vec3(part_own.x * 7.1, part_own.x * 3.3, part_own.x * 5.9), normalize(snrm + vec3(1e-6)), px);
 	float sharp = 1.0 - smoothstep(0.3, 0.8, px);
 	float on = tex > 0 ? tex_depth : 0.0;
 	float seen = on * sharp;

@@ -354,6 +354,17 @@ func _play_take(path: String, held := false) -> bool:
 	return true
 
 
+## The take kept playing heard from [param path] instead, where it is and held if it is: another version of the same episode,
+## as long as it and timed on the same words ([Versions]), so the show goes on.
+func swap(path: String) -> void:
+	if take_path.is_empty() or not Spectrum.swap(path):
+		return
+	take_path = path
+	under.of(path)
+	if panel.subtitles != null and is_instance_valid(panel.subtitles):
+		panel.subtitles.call(&"say_again", path)
+
+
 ## Whether there is a reading on the transport: one planned to be said, or a take kept playing.
 func has_reading() -> bool:
 	return not chunks.is_empty() or not take_path.is_empty()

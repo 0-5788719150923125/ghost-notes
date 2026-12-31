@@ -14,12 +14,17 @@ class_name PropBody
 ## ONE ALONE WITH A TAIL SWIMS WITH THE WHOLE OF ITS BODY: a wave runs from its head to its tail, `sway` deep and `beats` a second
 ## ([method sways]), and it bends into its turns ([method bent]); every part goes with the skin it is on, its tail fin the last of
 ## it (`swims`). One that leads the camera has its beat and its turns from its way ([method LedWay.Led.gait]), so they quicken
-## with its kicks and never start over, and its lure hangs back on its stalk and swings as it goes ([method LedWay.Led.hung],
+## with its kicks and never start over, and its lure swings on its stalk with all that its head does and the water does to it, the
+## threads at its end trailing after it and the whiskers under its chin going the same way ([method LedWay.Led.hung],
 ## [method dangled]).
 ##
 ## ITS EYES DART where its prop has an eye and a pupil on it ([constant EYES], [constant PUPILS]) and it is alone: each pupil
 ## goes over its eye from one thing to the next and holds there ([method gazes]). ITS JAW HANGS AND SHUTS where parts of it are
 ## named for one ([constant JAWS]): it breathes with it, and now and then gapes and snaps ([method gapes]).
+##
+## ONE THAT IS `soft` (a squid) goes straight before and gives behind: the wave grows down its length, across and up and down, its
+## body swells and draws in as it breathes, its fins ripple, and its arms trail apart and together, each in its own time
+## (prop_common.gdshaderinc, `softened`).
 ##
 ## A school keeps each one at a place of its own in a long ball round the spine, drawn from the agent's number, so a turn runs
 ## back through them as a flock's does ([FlockBody]); each darts a little about its place as `restless` says.
@@ -47,8 +52,10 @@ const SWAY_LONG := 0.1
 ## How near the lens one may come, in its own lengths, before it shrinks away (whole at twice this): nearer, the lens's near
 ## plane would cut it into slices.
 const LENS_CLEAR := 2.5
-## ...and one the camera goes with, which is followed closer than that.
+## ...and one that goes a written way, which is meant to be as near as it is: its own body all but at the lens, and how many times
+## as far it is whole.
 const LED_CLEAR := 0.7
+const LED_WHOLE := 1.3
 ## The part its light is in, by its name.
 const LURES := {"lure": true, "lantern": true, "lamp": true, "light": true, "bulb": true}
 
@@ -67,6 +74,9 @@ static func lure_among(names: PackedStringArray) -> String:
 
 ## The visual layer of one that carries a light, beside the world's: its great light leaves that out.
 const LIT_LAYER := 1 << 10
+## The visual layer of a lamp's glow ([method Follower._sparks]), which the shot a dissolve fades away leaves out: one that leads
+## the new shot is already there, and its glow, never small however far off, would be a star in the old one.
+const SPARK_LAYER := 1 << 13
 ## How many times as bright its light may be five of its lengths off as a third of the way out.
 const FALLS := 3.0
 ## The parts that flap as it goes, about the middle of its body (a wing, a fin, a flipper), and those that sweep from side to
@@ -103,6 +113,14 @@ const JAWS := {"jaw": true, "jaws": true}
 ## comes about, and how long it takes to open, stays and shuts.
 const GAPES := {"breath": 2.2, "breathes": 3.4, "gape": 15.0, "every": 9.0, "opens": 1.5, "stays": 0.7, "shuts": 0.28}
 const DANGLES_MOST := 0.8
+## ...and the most its arch turns about itself (radians).
+const TWISTS_MOST := 0.7
+## A fin laid back from a bar: how far aside of the bar it still gives (shares of the body's length), how softly it begins to, and
+## how far clear of the bar it keeps; and how many bars it minds at once.
+const LAID_BY := 0.16
+const LAID_SOFT := 0.02
+const LAID_CLEAR := 0.06
+const BARS := 2
 ## The eye and what looks out of it, how far that turns either way (radians, across and up), how often it goes to something else
 ## (s), how much of the time it stays where it is, and how long it takes over it (s).
 const EYES := {"eye": true, "eyes": true, "eyeball": true}
@@ -155,10 +173,10 @@ static func works_at(works: float) -> float:
 	return lerpf(GLIDES, 1.0, works)
 
 
-## How far aside its head is at [param phase], its tail working [param works], for one that sways [param deep] of the wave (a
-## share of its length): what its lure hangs from.
-static func head_sways(phase: float, works: float, deep: float) -> float:
-	return sways(0.1, phase) * deep * works_at(works)
+## How far aside its head is at [param phase], its tail working [param works] and its body bent [param bend], for one that sways
+## [param deep] of the wave (a share of its length): what its lure hangs from.
+static func head_sways(phase: float, works: float, bend: float, deep: float) -> float:
+	return sways(0.0, phase) * deep * works_at(works) + bent(0.0, bend)
 
 
 ## How far aside one bent [param bend] radians over its length is at [param u] (a share of its length), toward the way it turns.
@@ -167,15 +185,58 @@ static func bent(u: float, bend: float) -> float:
 
 
 ## Place [param p] of what hangs from [param root] by its end [param tip], its end left [param lag] behind (all in one space): the
-## stalk bent back from its root, ever more toward its end, never stretched. (prop_common.gdshaderinc has the same.)
-static func dangled(p: Vector3, root: Vector3, tip: Vector3, lag: Vector3) -> Vector3:
+## stalk bent back from its root, ever more toward its end, never stretched; its outer half bent by [param end] besides, and its
+## arch turned about itself (w, radians). (prop_common.gdshaderinc has the same.)
+static func dangled(p: Vector3, root: Vector3, tip: Vector3, lag: Vector3, end := Vector4.ZERO) -> Vector3:
 	var along := tip - root
-	var axis := along.cross(lag)
-	if along.length() < 1e-6 or axis.length() < 1e-9:
+	return dangles(clampf((p - root).dot(along) / maxf(along.length_squared(), 1e-12), 0.0, 1.0), root, tip, lag, end) * p
+
+
+## ...how it is moved at [param q] of the way from its root (0) to its end (1).
+static func dangles(q: float, root: Vector3, tip: Vector3, lag: Vector3, end := Vector4.ZERO) -> Transform3D:
+	var along := tip - root
+	if along.length() < 1e-6:
+		return Transform3D.IDENTITY
+	var out := _about(root, along.normalized(), end.w * q)
+	var outer := clampf(q * 2.0 - 1.0, 0.0, 1.0)
+	out = _left_behind(root + along * 0.5, along * 0.5, Vector3(end.x, end.y, end.z), outer * outer) * out
+	return _left_behind(root, along, lag, q * (3.0 - q) * 0.5) * out
+
+
+static func _left_behind(from: Vector3, along: Vector3, by: Vector3, share: float) -> Transform3D:
+	var axis := along.cross(by)
+	var far := axis.length() / along.length_squared()
+	return _about(from, axis.normalized(), DANGLES_MOST * tanh(far / DANGLES_MOST) * share) if far >= 1e-6 else Transform3D.IDENTITY
+
+
+static func _about(at: Vector3, axis: Vector3, turn: float) -> Transform3D:
+	var b := Basis(axis, turn)
+	return Transform3D(b, at - b * at)
+
+
+## Place [param p] of a fin (its prop's own space, m) laid back to clear a bar from [param a] to [param b], [param thick] from its
+## middle to its skin: [param mid] is the middle of the body, across and up, and [param long] how long it is. What of the fin
+## would reach past the bar goes back toward the tail, as much of it as there is; what is well aside of the bar stays.
+## (`laid_back` in prop_common.gdshaderinc is the same.)
+static func laid_back(p: Vector3, mid: Vector2, long: float, a: Vector3, b: Vector3, thick: float) -> Vector3:
+	var rel := Vector2(p.x, p.y) - mid
+	var far := rel.length()
+	var goes := (b - a).normalized()
+	var from := Vector3(mid.x, mid.y, p.z)
+	var out := Vector3(rel.x, rel.y, 0.0) / maxf(far, 1e-6)
+	var alike := out.dot(goes)
+	if far < 1e-5 or alike * alike > 0.999:
 		return p
-	var far := (lag - along * lag.dot(along) / along.length_squared()).length() / along.length()
-	var q := clampf((p - root).dot(along) / along.length_squared(), 0.0, 1.0)
-	return root + (p - root).rotated(axis.normalized(), DANGLES_MOST * tanh(far / DANGLES_MOST) * q * (3.0 - q) * 0.5)
+	var s := clampf(((from - a).dot(goes) - alike * (from - a).dot(out)) / (1.0 - alike * alike), 0.0, a.distance_to(b))
+	var on := a + goes * s
+	var t := (on - from).dot(out)
+	if t <= 0.0:
+		return p
+	var gap := (from + out * t).distance_to(on)
+	var near := 1.0 - smoothstep(thick, thick + long * LAID_BY, gap)
+	var soft := long * LAID_SOFT
+	var past := minf(soft * log(1.0 + exp(minf((far - t + thick + long * LAID_CLEAR) / soft, 40.0))), far) * near
+	return from + out * (far - past) - Vector3(0.0, 0.0, past * 0.92)
 
 
 ## How the part named [param part] beats: 1 it flaps, 2 it sweeps, 3 it ripples, 0 it is still (the shader's `beat_part`).
@@ -366,6 +427,9 @@ class Follower:
 	var _sculled := {}               # a frill at its side -> how far out its root is (m)
 	var _swims := false              # whether its whole body does
 	var _root := Vector3.INF         # where its lure's stalk grows from, in its prop (m)
+	var _whiskers := {}              # each part that hangs by itself -> how long it is beside that stalk
+	var _threads := {}               # ...and each that hangs from the lure
+	var _ride := Transform3D.IDENTITY   # how the lure is moved now, in its prop
 	var _way: LedWay.Led = null      # the way it leads the camera on now, how far into it (s), and how its lure swings there
 	var _into := 0.0
 	var _hung: LedWay.Hung = null
@@ -476,7 +540,10 @@ class Follower:
 				if mat != null and _swims:
 					_mats.append(mat)
 					mat.set_shader_parameter("beat_inner", Projection(meshes[k]["xform"] as Transform3D))
+					mat.set_shader_parameter("softness", Vector3(float(values.get("soft", 0.0)), 0.0, box.get_center().y))
 					mat.set_shader_parameter("swims_from", Vector2(box.end.z, box.get_center().x))
+				if mat != null and how > 0 and _swims:
+					mat.set_shader_parameter("bars_mid", Vector3(box.get_center().x, box.get_center().y, 1.0))
 				if mat != null and how == 3 and _swims:
 					_frilled(mat, (meshes[k]["xform"] as Transform3D) * (meshes[k]["mesh"] as Mesh).get_aabb(), box)
 				elif mat != null and how in [1, 2]:
@@ -531,23 +598,48 @@ class Follower:
 				_jaws[i] = true
 		_hinge = Vector3(jaw.get_center().x, jaw.position.y + jaw.size.y * 0.5, jaw.position.z + jaw.size.z * 0.08)
 
-	# Its stalk, from the corner of it farthest behind and below its lure, and the parts that swing with it.
+	# What hangs from it: the lure by its stalk (the parts so named that reach it, one touching the next), from the corner of that
+	# farthest behind and below; the small parts that touch the lure, from their tops; and whatever else is named a stalk, whiskers,
+	# from where they meet the body.
 	func _stalked(meshes: Array[Dictionary], box: AABB, lure: String) -> void:
-		var stalk := AABB()
-		for m in meshes:
-			if not ColorSets.part_for(String(m["name"]), PropBody.STALKS).is_empty():
-				var fills := (m["xform"] as Transform3D) * (m["mesh"] as Mesh).get_aabb()
-				stalk = fills if stalk.size == Vector3.ZERO else stalk.merge(fills)
-		if stalk.size == Vector3.ZERO:
-			return
-		_root = Vector3(stalk.get_center().x, stalk.position.y, stalk.position.z if _lure.z > box.get_center().z else stalk.end.z)
+		var fills: Array[AABB] = []
+		var stalks: Array[int] = []
+		var hangs: Array[int] = []
 		for i in meshes.size():
-			var named := String(meshes[i]["name"])
-			if ColorSets.part_for(named, PropBody.STALKS).is_empty() and named != lure:
-				continue
-			if i < _mats.size():
-				_mats[i].set_shader_parameter("dangles_from", Vector4(_root.x, _root.y, _root.z, 1.0))
-				_mats[i].set_shader_parameter("dangles_to", _lure)
+			fills.append((meshes[i]["xform"] as Transform3D) * (meshes[i]["mesh"] as Mesh).get_aabb())
+			if not ColorSets.part_for(String(meshes[i]["name"]), PropBody.STALKS).is_empty():
+				stalks.append(i)
+			elif String(meshes[i]["name"]) == lure:
+				hangs.append(i)
+		var near := box.size.z * 0.01
+		var rod := AABB()
+		var k := 0
+		while k < hangs.size():
+			for i in stalks:
+				if not hangs.has(i) and fills[hangs[k]].grow(near).intersects(fills[i]):
+					hangs.append(i)
+					rod = fills[i] if rod.size == Vector3.ZERO else rod.merge(fills[i])
+			k += 1
+		if rod.size == Vector3.ZERO:
+			return
+		_root = Vector3(rod.get_center().x, rod.position.y, rod.position.z if _lure.z > box.get_center().z else rod.end.z)
+		var long := _root.distance_to(_lure)
+		for i in mini(meshes.size(), _mats.size()):
+			var c := fills[i].get_center()
+			if hangs.has(i):
+				_hangs(i, _root, _lure)
+			elif stalks.has(i):
+				var down := c.y < box.get_center().y
+				var top := Vector3(c.x, fills[i].end.y if down else fills[i].position.y, c.z)
+				_hangs(i, top, Vector3(c.x, fills[i].position.y if down else fills[i].end.y, c.z))
+				_whiskers[i] = fills[i].size.y / long
+			elif fills[i].grow(near).has_point(_lure) and fills[i].get_longest_axis_size() < long:
+				_hangs(i, Vector3(c.x, fills[i].end.y, c.z), Vector3(c.x, fills[i].position.y, c.z))
+				_threads[i] = fills[i].size.y / long
+
+	func _hangs(i: int, from: Vector3, to: Vector3) -> void:
+		_mats[i].set_shader_parameter("dangles_from", Vector4(from.x, from.y, from.z, 1.0))
+		_mats[i].set_shader_parameter("dangles_to", to)
 
 	## Where the agent is this frame: [param spine] (head first) [param size] (m) long at show time [param t].
 	func follow(spine: PackedVector4Array, size: float, t: float) -> void:
@@ -603,7 +695,7 @@ class Follower:
 			for i in n:
 				var xf := _copies.xforms[i]
 				var mid := xf * box.get_center()
-				var k_near := maxf(smoothstep(clear, clear * 2.0, mid.distance_to(eye)),
+				var k_near := maxf(smoothstep(clear, clear * (2.0 if not _led else PropBody.LED_WHOLE), mid.distance_to(eye)),
 					smoothstep(0.15, 0.5, (mid - eye).dot(back) / maxf(one, 0.000001)))
 				if k_near < 1.0:
 					_copies.xforms[i] = Transform3D(xf.basis.scaled(Vector3.ONE * k_near), mid - xf.basis * box.get_center()
@@ -625,6 +717,8 @@ class Follower:
 					inner = Transform3D(looks, eye - looks * eye) * inner
 				elif _jaws.has(k):
 					inner = gape * inner
+				elif _threads.has(k):
+					inner = _ride * inner
 				(c as MultiMeshInstance3D).multimesh.buffer = InstancedProps.buffer(_copies, inner, _parts[k])
 				k += 1
 
@@ -632,6 +726,10 @@ class Follower:
 	## burns out seen close.
 	const OWN_LIGHT := Vector3(0.0, 0.55, 0.6)
 	const POINT_MID := Flights.POINTS / 2
+	## How fast a soft one that beats SOFT_BEATS times a second breathes and its arms drift (radians of its slow phase, in turns a
+	## second).
+	const SOFT_RATE := 0.16
+	const SOFT_BEATS := 0.3
 
 	# Its body told how it swims this moment, [param one] (m) long and drawn [param by] its prop's size, banked [param bank]:
 	# where its lure is then, in its prop.
@@ -643,19 +741,52 @@ class Follower:
 		g.works = 0.6
 		g.bend = -bank
 		if _way != null:
-			g = _way.gait(_into)
+			g = _way.gait(_into, float(values.get("gives", 1.0)))
 			if _root.is_finite() and _hung == null:
-				_hung = _way.hung(one, beats, PropBody.head_sways.bind(deep))
+				_hung = _way.hung(one, beats, PropBody.head_sways.bind(deep), (_lure - box.get_center()) * by)
+		var soft := float(values.get("soft", 0.0))
 		var phase := g.beaten * beats * TAU
 		var told := Vector4(phase, deep * PropBody.works_at(g.works), g.bend, box.size.z)
 		var lure := _lure
 		var lag := Vector3.ZERO
+		var trails := Vector3.ZERO
+		var end := Vector4.ZERO
 		if _hung != null:
-			lag = _copies.xforms[0].basis.orthonormalized().inverse() * _hung.at(_into) / by
-			lure = PropBody.dangled(_lure, _root, _lure, lag)
-		for mat in _mats:
+			var swing := _hung.at(_into)
+			var own := _copies.xforms[0].basis.orthonormalized().inverse()
+			lag = own * swing.lag / by
+			trails = own * swing.trails / by
+			var whip := own * swing.whip / by
+			end = Vector4(whip.x, whip.y, whip.z, PropBody.TWISTS_MOST * tanh(swing.twist / PropBody.TWISTS_MOST))
+			_ride = PropBody.dangles(1.0, _root, _lure, lag, end)
+			lure = _ride * _lure
+		var from := PackedVector4Array()
+		var to := PackedVector4Array()
+		if _way != null and not _way.bars.is_empty():
+			var here := _copies.xforms[0].affine_inverse()
+			var near := _way.bars.duplicate()
+			var at := _copies.xforms[0] * box.get_center()
+			near.sort_custom(func(a: Array, b: Array) -> bool: return _off(at, a) < _off(at, b))
+			for bar: Array in near.slice(0, PropBody.BARS):
+				var a := here * (bar[0] as Vector3)
+				var b := here * (bar[1] as Vector3)
+				from.append(Vector4(a.x, a.y, a.z, float(bar[2]) / by))
+				to.append(Vector4(b.x, b.y, b.z, 1.0))
+		while from.size() < PropBody.BARS:
+			from.append(Vector4.ZERO)
+			to.append(Vector4.ZERO)
+		for i in _mats.size():
+			var mat := _mats[i]
 			mat.set_shader_parameter("swims", told)
-			mat.set_shader_parameter("dangles_by", lag)
+			mat.set_shader_parameter("bars_from", from)
+			mat.set_shader_parameter("bars_to", to)
+			if soft > 0.0:
+				mat.set_shader_parameter("softness",
+					Vector3(soft, t * TAU * SOFT_RATE * sqrt(beats / SOFT_BEATS), box.get_center().y))
+			if _root.is_finite():
+				var of := lag * float(_whiskers.get(i, 1.0)) if not _threads.has(i) else trails * float(_threads[i])
+				mat.set_shader_parameter("dangles_by", of)
+				mat.set_shader_parameter("dangles_end", end if not _whiskers.has(i) and not _threads.has(i) else Vector4.ZERO)
 		for i in _frills.size():
 			var run := TAU * (t * float(PropBody.WAVY["idles"]) * (1.0 + 0.13 * i) + g.beaten * float(PropBody.WAVY["beats"]))
 			_frills[i].set_shader_parameter("ripples", Vector4(run + 1.9 * i, float(_frills[i].get_meta("deep"))
@@ -667,6 +798,9 @@ class Follower:
 		lure.x += (PropBody.sways(u, phase) * told.y + PropBody.bent(u, g.bend)) * box.size.z
 		return lure
 
+	static func _off(at: Vector3, bar: Array) -> float:
+		return at.distance_to(Geometry3D.get_closest_point_to_segment(at, bar[0], bar[1]))
+
 	func _sparks() -> void:
 		_spark_mat = ShaderMaterial.new()
 		_spark_mat.shader = PropBody.SPARK
@@ -675,6 +809,7 @@ class Follower:
 		card.size = Vector2(2.0, 2.0)
 		_spark = MeshInstance3D.new()
 		_spark.name = "Spark"
+		_spark.layers = PropBody.SPARK_LAYER
 		_spark.mesh = card
 		_spark.material_override = _spark_mat
 		_spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

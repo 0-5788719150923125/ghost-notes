@@ -18,7 +18,7 @@ class_name HistorySources
 ## left out of them.
 const WHAT := {
 	"table": {"match": ["*/*/*.json", "*/*/*.txt", "*/*/*.md", "*/*/refine/*/chat.json", "*/*.json"],
-		"but": ["take.json", "ink.json"]},
+		"but": ["take.json", "take_es_mixed.json", "take_es_whole.json", "ink.json"]},
 	"readings": {"match": ["*/*.json", "*/*.md", "*/*.txt", "*/refine/*/chat.json", "*/sound/*.json", "*/cartoon/*.json",
 		"*/cartoon/*.md"], "but": ["render.json"]},
 	"library": {"match": ["*/*.json", "*/*.txt", "*/*/*.json", "*/*/*.md"], "but": ["library.json"]},

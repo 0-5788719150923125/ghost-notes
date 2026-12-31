@@ -74,6 +74,8 @@ const SHEET_LAYER := 1 << 8
 ## How a light carried with the eye is turned from the way it looks: down over its left shoulder.
 static var LAMP_FROM := Basis.from_euler(Vector3(deg_to_rad(-38.0), deg_to_rad(-48.0), 0.0))
 const AWAY_LAYER := 1 << 9
+## What the camera of the shot fading away sees.
+const AWAY_SEES := 0xFFFFF & ~(SHEET_LAYER | PropBody.SPARK_LAYER)
 const OVER_LAYER := -1
 ## How a camera takes over from the one before it, by its `transition`.
 enum Change { DISSOLVE, FLY, BLACK }
@@ -976,7 +978,7 @@ func mount(st: SubViewport) -> void:
 	_away.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_away.size = st.size
 	_away_cam = Camera3D.new()
-	_away_cam.cull_mask = 0xFFFFF & ~SHEET_LAYER
+	_away_cam.cull_mask = AWAY_SEES
 	_away.add_child(_away_cam)
 	st.add_child(_away)
 	_away_cam.current = true
@@ -1176,7 +1178,8 @@ func after_advance(_delta: float) -> void:
 	list = _at_scale(list)
 	var calm := _calm
 	var hard := _hard
-	var of := [list, length, whole, _seed, story, places, calm]
+	# (the frame's shape to a twentieth: a window dragged keeps it but for a pixel)
+	var of := [list, length, whole, _seed, story, places, calm, snappedf(_aspect, 0.05)]
 	var streets: Array = _streets.call() if _streets.is_valid() else []
 	var changed: bool = of != _starts_of or _streets_of.size() != 2 or not is_same(_streets_of[0], streets) or _streets_of[1] \
 		!= box

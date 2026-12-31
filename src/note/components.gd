@@ -40,6 +40,7 @@ const FAMILIES := {
 	&"producer": {"label": "Producer", "hue": 275.0},
 	&"agents": {"label": "Agents", "hue": 128.0},
 	&"voice": {"label": "Voice", "hue": 172.0},
+	&"training": {"label": "Voice training", "hue": 92.0},
 	&"sound": {"label": "Sound", "hue": 212.0},
 	&"distributions": {"label": "Distributions", "hue": 300.0},
 	&"routines": {"label": "Routines", "hue": 150.0},
@@ -47,8 +48,10 @@ const FAMILIES := {
 	&"format": {"label": "Format", "hue": 128.0},
 	&"camera": {"label": "Camera", "hue": 56.0},
 	&"environment": {"label": "Environment", "hue": 245.0},
+	&"actor": {"label": "Actor", "hue": 108.0},
 	&"look": {"label": "Look", "hue": 322.0},
 	&"research": {"label": "Research", "hue": 82.0},
+	&"view": {"label": "View", "hue": 190.0},
 	&"publish": {"label": "Publish", "hue": 2.0},
 }
 
@@ -90,7 +93,7 @@ const WORKSPACES := {
 		"hosts": ["table", "agents", "direction", "reference", "voice", "voice_training", "sound", "distributions", "routines",
 			"format", "video",
 			"camera",
-			"environment", "illustrations", "look", "bookends", "research"],
+			"environment", "illustrations", "look", "bookends", "research", "view"],
 		"classic": ["copies", "table", "voice", "look", "bookends"]},
 	"clip": {"label": "Masking", "section": "",
 		"blurb": "A clip's editor: its markers, tracks, effects and timeline."},
@@ -127,7 +130,7 @@ const REGISTRY := {
 		"block": "voice", "card": "voice", "script": "res://src/reading/voice_card.gd"},
 	# Someone's own voice: its card teaches a voice to speak as a person does, from
 	# their recordings (a folder, files, or links fetched as their sound), and the note reads in it. It brings a Voice.
-	"voice_training": {"label": "Voice training", "family": &"voice",
+	"voice_training": {"label": "Voice training", "family": &"training",
 		"blurb": "Teaches a voice to speak like someone, from their recordings - files, a folder, or links to videos. The note reads in it, and any Voice card can pick it.",
 		"needs": ["reading"], "provides": [], "requires": ["voice"], "slots": [], "workspace": "",
 		"capabilities": ["subprocess", "ffmpeg", "python:voice", "python:speech", "python:download", "python:voice_train"],
@@ -254,7 +257,7 @@ const REGISTRY := {
 	# An actor reads the note: its card builds them from their own videos - the footage surveyed and
 	# cut into sets, a still of the set in use, a model of them and their voice - and puts them on the stage, the still
 	# moved by their own motion, the mouth and eyes drawn as the voice's phones say. It brings a Voice.
-	"actor": {"label": "Actor", "family": &"picture",
+	"actor": {"label": "Actor", "family": &"actor",
 		"blurb": "An actor reads the note in their own room, learned from their own videos - their look, motion, face and voice, every pixel their own.",
 		"needs": ["reading"], "provides": ["picture"], "requires": ["voice"],
 		"slots": ["presentation"], "workspace": "",
@@ -277,6 +280,13 @@ const REGISTRY := {
 		"needs": ["picture"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "research", "card": "research",
 		"script": "res://src/show/research_card.gd"},
+	# Which version of an episode is played and exported ([Versions], [ViewCard]): as written, or in another language over the
+	# same picture
+	"view": {"label": "View", "family": &"view",
+		"blurb": "What the episode is watched in - ghosted, vertical or horizontal, whatever it is exported in - and which version of it is played and exported: as written, or in Spanish over the same picture - with an actor's own recordings kept, or every line said anew. The others' sound and subtitles can be saved beside the video.",
+		"needs": ["episode"], "provides": [], "requires": [], "slots": [], "workspace": "",
+		"capabilities": ["subprocess", "python:voice"], "roles": ["writer"], "marks": [], "block": "view", "card": "view",
+		"script": "res://src/reading/view_card.gd"},
 	# An export's destination: it needs what a video is made of, and the exporter that makes one (Masking's own export
 	# is a relaunch of its editor, so its panel offers no "+").
 	"youtube": {"label": "Upload", "family": &"publish",
@@ -377,6 +387,8 @@ static func attach_blocks(key: String) -> Dictionary:
 			return {"distributions": {}}
 		"routines":
 			return {"routines": {}}
+		"view":
+			return {"view": {}}
 		# its card fills its defaults (nothing goes up until "Upload after export" is ticked)
 		"youtube":
 			return {"youtube": {}}

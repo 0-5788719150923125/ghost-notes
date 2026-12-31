@@ -191,6 +191,12 @@ func _give_up(why: String) -> void:
 		made.emit(int(id), unconverted((left[id] as Waiting).result, why))
 
 
+## Whether a take some of whose lines were left in their reader's voice for [param why] is to be made again: where this machine
+## can convert at all.
+static func owed(why: String) -> bool:
+	return not why.is_empty() and Provision.unsupported(ENV).is_empty()
+
+
 ## Reply [param result] as it was said, with why it was not converted.
 static func unconverted(result: Dictionary, why: String) -> Dictionary:
 	return result.merged({"unconverted": why}, true)

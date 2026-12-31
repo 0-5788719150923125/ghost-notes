@@ -972,7 +972,8 @@ func _hide_stage() -> void:
 ## the mode go with the mode. An export already rendering carries on - it is Chrome's.
 func _release_exporter() -> void:
 	_hand_exporter({"take_provider": Callable(), "take_first": false, "take_ready": Callable(), "name_provider": Callable(),
-		"upload_provider": Callable(), "show_provider": Callable(), "wide_provider": Callable()})
+		"upload_provider": Callable(), "show_provider": Callable(), "wide_provider": Callable(),
+		"beside_provider": Callable(), "beside_ready": Callable()})
 
 
 ## The stage the Director attaches scenes to (created on first session): a SubViewport with its own 3D
@@ -1202,7 +1203,7 @@ func _frame_rect() -> Rect2:
 			left = minf(_chrome.stage_side, vis.x * 0.7)
 	var whole := vis.x
 	var room := Vector2(vis.x - left, vis.y)
-	var fs := Vector2(Format.FRAME_SIZES[Director.resolved_frame()])
+	var fs := Vector2(Format.FRAME_SIZES[Director.shown_frame()])
 	var k := minf(room.x / fs.x, room.y / fs.y)
 	var size := (fs * k).round()
 	return Accessibility.turned(Rect2((Vector2(left, 0.0) + (room - size) * 0.5).round(), size), whole)
@@ -1435,7 +1436,8 @@ func _open_reading(workspace := "reading") -> void:
 			"take_ready": Callable(editor, &"can_export_take"), "name_provider": Callable(editor, &"export_name"),
 			"upload_provider": Callable(editor, &"upload_meta"), "show_provider": Callable(editor, &"show_plan"),
 			"blocked_provider": Callable(editor, &"export_blocked"),
-			"wide_provider": Callable(editor, &"wide_export")})
+			"wide_provider": Callable(editor, &"wide_export"), "beside_provider": Callable(editor, &"beside_files"),
+			"beside_ready": Callable(editor, &"has_beside")})
 
 
 # Whether [param panel], a note's, is still the one open once it stands whole ([member ReadingPanel.up]): at once where it is
@@ -1540,6 +1542,7 @@ func _bind_captions(subs: Subtitles) -> void:
 	subs.frame_rect = _frame_rect()      # the subtitles lay out in the frame, not the window
 	if _format != null and is_instance_valid(_format) and _format.bind_captions(subs):
 		subs.overlay_hidden = true
+	subs.show_other()
 
 
 ## --mask-render <session.json>: the export relaunch. No notes list, no Director - just the clip,

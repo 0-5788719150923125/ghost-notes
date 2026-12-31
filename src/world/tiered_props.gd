@@ -773,6 +773,27 @@ static func _as_one(of: Array) -> Dictionary:
 	return {"mesh": mesh, "material": mat, "xform": first["xform"], "name": first["name"]}
 
 
+## What a coin's far drawings are told, by the uniforms of far_prop.gdshader, so its faces are struck there as they are near by;
+## {} for a thing whose meshes [param meshes] are none's ([constant Props.TEXTURES] `struck`), or more than a coin.
+static func struck_of(meshes: Array[Dictionary]) -> Dictionary:
+	if meshes.size() != 1:
+		return {}
+	var mat := meshes[0]["material"] as ShaderMaterial
+	var tex := int(mat.get_shader_parameter("tex")) if mat != null and mat.get_shader_parameter("tex") != null else 0
+	if tex != int(Props.TEXTURES["struck"]["code"]) and tex != int(Props.TEXTURES["struck_ring"]["code"]):
+		return {}
+	var arrays := MadeOf.arrays(meshes[0]["mesh"] as Mesh, 0)
+	var own: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0] if arrays[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array \
+		else PackedFloat32Array()
+	var part: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM1] if arrays[Mesh.ARRAY_CUSTOM1] is PackedFloat32Array \
+		else PackedFloat32Array()
+	var seed: Variant = part[0] if mat.get_shader_parameter("merged") == true and not part.is_empty() \
+		else mat.get_shader_parameter("seed")
+	return {"struck_wide": mat.get_shader_parameter("tex_size"), "struck_hole": tex == int(Props.TEXTURES["struck_ring"]["code"]),
+		"struck_adds": (own[3] if own.size() > 3 else 0.0) + (float(seed) if seed != null else 0.0) * 0.6180339,
+		"struck_second": mat.get_shader_parameter("color2")}
+
+
 ## How many triangles the plain drawing of a thing of [param triangles] keeps ([method plain_of]).
 static func plain_most(triangles: int, copies := 1) -> int:
 	return mini(clampi(triangles / 10, PLAIN_MOST, PLAIN_HEAVY), maxi(PLAIN_ALL / maxi(copies, 1), PLAIN_MOST))
@@ -1045,6 +1066,7 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 			told.append({"mesh": m["mesh"], "material": mats_of[i], "xform": m["xform"],
 				"part": ColorSets.part_for(m["name"], copies.parts)})
 		ways[way] = told
+	var struck := struck_of(merged(InstancedProps.meshes_of(built)))
 	ways["plain"] = []
 	ways["shape"] = []
 	for k: String in ["plain", "shape"]:
@@ -1052,6 +1074,8 @@ static func drawn(built: Dictionary, faces: Dictionary, copies: InstancedProps.C
 		mat.shader = FAR_SHADER
 		mat.set_shader_parameter("rich", rich)
 		mat.set_shader_parameter("rich_span", its)
+		for told: String in struck:
+			mat.set_shader_parameter(told, struck[told])
 		(ways[k] as Array).append({"mesh": plain_of(faces, weighs, copies.count()) if k == "plain" else shape_of(faces),
 			"material": mat,
 			"xform": Transform3D.IDENTITY})

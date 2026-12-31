@@ -98,6 +98,11 @@ var _pinned_by := 0            # the instance that pinned [member format_overrid
 ## (1440x1080) or "portrait" (1080x1920) - kept beside the format in the note's picture block. A run
 ## uses [method resolved_frame].
 var frame := "landscape"
+## What the show is watched in here, apart from the frame it is made in: a key of [constant Format.VIEWS], or "" for the frame's
+## own ([method shown_view]). The View card's ([ViewCard]), never kept as the author's and never an export's, which is handed its
+## frame by `--frame`.
+var seen_as := ""
+var _seen_by := 0              # the instance that said [member seen_as] ([method see_as]), 0 for none
 ## The look: a post-process over the whole picture as `{filter key: amount}` with only the live
 ## ones present (see [Filters]); filters combine. A show setting ([method show_values]).
 ## `--filter KEY=AMOUNT,...` (or `--filter none`) overrides it for one run.
@@ -575,9 +580,40 @@ func resolved_frame() -> String:
 	return want if Format.supports(resolved_format(), want) else "landscape"
 
 
-## The shape of [method resolved_frame], width over height ([method ShowFeed.frame_aspect]).
+## Watch the show in [param view] (a key of [constant Format.VIEWS], "" for its frame's own), as [param by] says; let go of by the
+## one that said it alone ([method unsee]).
+func see_as(view: String, by: Object = null) -> void:
+	_seen_by = by.get_instance_id() if by != null else 0
+	var v := view if Format.VIEWS.has(view) else ""
+	if v == seen_as:
+		return
+	seen_as = v
+	frame_changed.emit()
+
+
+## [param by]'s view let go of, where it is the one in force.
+func unsee(by: Object) -> void:
+	if _seen_by == by.get_instance_id():
+		see_as("")
+
+
+## The view the show is watched in (a key of [constant Format.VIEWS]): the one asked for where the format has its frame, else the
+## frame's own. `--frame` settles it.
+func shown_view() -> String:
+	var own := Format.view_of(resolved_frame())
+	if seen_as.is_empty() or _cli().has("--frame") or not Format.supports(resolved_format(), Format.frame_of(seen_as)):
+		return own
+	return seen_as
+
+
+## The frame the show is drawn in here, a key of [constant Format.FRAME_SIZES]: [method shown_view]'s.
+func shown_frame() -> String:
+	return resolved_frame() if _cli().has("--frame") else Format.frame_of(shown_view())
+
+
+## The shape of [method shown_frame], width over height ([method ShowFeed.frame_aspect]).
 func frame_aspect() -> float:
-	var s := Vector2(Format.FRAME_SIZES[resolved_frame()])
+	var s := Vector2(Format.FRAME_SIZES[shown_frame()])
 	return s.x / s.y
 
 
@@ -852,7 +888,7 @@ func show_values() -> Dictionary:
 		"hand": hand, "intro": intro_hold, "outro": outro_hold, "length": video_length, "played": played_past, "focus": focus_in,
 			"opening": opening,
 			"format": format,
-			"frame": frame,
+			"frame": frame, "seen_as": seen_as,
 		"filters": filters, "subtitle_reveal": subtitle_reveal, "subtitle_voices": subtitle_voices, "tonemap": tonemap,
 			"tonemap_adjust": tonemap_adjust, "world_look": world_look, "camera_profile": camera_profile, "videos": videos}
 
@@ -888,6 +924,8 @@ func take_value(key: String, v: Variant) -> void:
 			set_format(String(v))
 		"frame":
 			set_frame(String(v))
+		"seen_as":
+			see_as(String(v))
 		"filters":
 			for k: String in Filters.REGISTRY:
 				set_filter(k, float((v as Dictionary).get(k, 0.0)))
@@ -923,6 +961,7 @@ func _save_pacing() -> void:
 		return
 	var values := show_values()
 	values.erase("played")          # (the Upload card's, never the note's)
+	values.erase("seen_as")         # (...and the View card's)
 	for key: Variant in values:
 		Settings.write("director", key, values[key])
 

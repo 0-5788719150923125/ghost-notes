@@ -35,7 +35,7 @@ const HELD := 0.1
 
 var _sky: SkyLook = null          # the sky as dressed (null: none)
 var _now: SkyLook = null          # ...as it is at this moment
-var _when := -1                   # which moment, in HELDs
+var _when := -1.0                 # which moment ([method SkyLook.moment])
 var _light: DirectionalLight3D = null
 var _shone := Vector3.ZERO        # the glow, its bloom and its threshold as the definition has them
 var _of: Array = []               # what it was dressed from: the episode's sky, the card's, the set that stood
@@ -90,11 +90,11 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		return
 	var t := format.feed.whole_time() if format.feed != null else 0.0
 	_mat.set_shader_parameter("clock", t)
-	var moment := int(t / HELD)
+	var length := format.feed.whole_length() if format.feed != null and not _sky.changes.is_empty() else 0.0
+	var moment := _sky.moment(clampf(t / length, 0.0, 1.0), HELD / length) if length > 0.0 else 0.0
 	if not _sky.changes.is_empty() and moment != _when:
 		_when = moment
-		var length := format.feed.whole_length() if format.feed != null else 0.0
-		_now = _sky.at(clampf(float(moment) * HELD / length, 0.0, 1.0) if length > 0.0 else 0.0)
+		_now = _sky.at(moment)
 		_shine()
 
 
@@ -107,7 +107,7 @@ func _changed(asked: Dictionary) -> bool:
 func _dress(sky: Dictionary) -> void:
 	_give_back()
 	_sky = SkyLook.of(sky)
-	_when = -1
+	_when = -1.0
 	_now = _sky.at(0.0) if _sky != null else null
 	_light = null
 	if _sky == null:

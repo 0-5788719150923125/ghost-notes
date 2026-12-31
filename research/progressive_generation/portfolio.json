@@ -19,6 +19,17 @@
 				"show": "rising-high"
 			},
 			"line": "A night city as a lit model, circled from above. 0:30, seed 671212",
+			"made": {
+				"layouts": [
+					"along",
+					"on",
+					"one",
+					"blocks",
+					"scatter"
+				],
+				"rows": 11,
+				"shared": []
+			},
 			"title": "Dystopia",
 			"when": "2026-12-17T14:07:05"
 		},
@@ -35,6 +46,19 @@
 				"show": "rising-high"
 			},
 			"line": "A delta town on a ribbon of land. 1:28, seed 368564",
+			"made": {
+				"layouts": [
+					"walls",
+					"on",
+					"scatter",
+					"along",
+					"crossing",
+					"across",
+					"blocks"
+				],
+				"rows": 31,
+				"shared": []
+			},
 			"title": "Learning Fields Hypothesis",
 			"when": "2026-12-19T02:03:33"
 		},
@@ -51,11 +75,32 @@
 				"show": "rising-high"
 			},
 			"line": "The castle over the crater at dawn, an eagle on its way down. 2:09, seed 130507",
+			"made": {
+				"layouts": [
+					"along",
+					"scatter",
+					"one",
+					"on",
+					"crossing",
+					"shelves",
+					"spans",
+					"flowing",
+					"on_lines",
+					"rounds",
+					"strung",
+					"walls",
+					"fields",
+					"grown"
+				],
+				"rows": 91,
+				"shared": []
+			},
 			"title": "Arcadia Bay",
 			"when": "2026-12-21T00:27:41"
 		},
 		{
 			"facts": {
+				"Copies placed": "about 21,300",
 				"Rows written": "97 KB"
 			},
 			"file": "004_substrate.webp",
@@ -66,11 +111,23 @@
 				"show": "rising-high"
 			},
 			"line": "A city on a microchip, under the northern lights. 0:39, seed 521772",
+			"made": {
+				"layouts": [
+					"grid",
+					"along",
+					"on",
+					"one",
+					"blocks"
+				],
+				"rows": 55,
+				"shared": []
+			},
 			"title": "Substrate",
 			"when": "2026-12-24T09:49:35"
 		},
 		{
 			"facts": {
+				"Copies placed": "about 7,100",
 				"Rows written": "74 KB"
 			},
 			"file": "005_u_toe_pia.webp",
@@ -81,23 +138,48 @@
 				"show": "rising-high"
 			},
 			"line": "A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446",
+			"made": {
+				"layouts": [
+					"on",
+					"scatter",
+					"one",
+					"walls",
+					"along"
+				],
+				"rows": 54,
+				"shared": []
+			},
 			"title": "U-TOE-PIA",
 			"when": "2026-12-26T19:27:13"
 		},
 		{
 			"facts": {
-				"Copies placed": "about 23,900",
-				"Rows written": "158 KB"
+				"Copies placed": "about 39,900",
+				"Rows written": "173 KB"
 			},
 			"file": "006_second_six.webp",
 			"from": {
-				"at": 159.3,
+				"at": 61.13,
 				"hook": "Follow the little light down",
 				"note": "rising-high",
 				"seed": 764609.0,
 				"show": "rising-high"
 			},
-			"line": "Follow the little light down. 2:39, seed 764609",
+			"line": "Follow the little light down. 1:01, seed 764609",
+			"made": {
+				"layouts": [
+					"along",
+					"scatter",
+					"one",
+					"on",
+					"walls",
+					"grid",
+					"grown",
+					"spans"
+				],
+				"rows": 114,
+				"shared": []
+			},
 			"title": "Second Six",
 			"when": "2026-12-30T03:30:21"
 		}

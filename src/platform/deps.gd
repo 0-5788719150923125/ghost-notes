@@ -158,13 +158,13 @@ const FETCHED := [
 	},
 ]
 
-## What ghost builds for itself with uv. `python` is installed at launch; each environment the
-## first time its feature is used, from `requirements` (a file) or `packages` (inline), then checked
-## by importing `imports`. `post` runs with the environment's Python after the packages land, and
-## `files` are data downloaded beside it. `unsupported` names the machines its wheels do not exist
-## for, so they are told why instead of watching an install fail. A row with `workbench` is a Lake
-## project instead, built on ghost's own Lean from the template folder it names (see
-## [method Provision.workbench_ready]).
+## What ghost builds for itself with uv. `python` is installed at launch; each environment the first time its feature is used,
+## from `requirements` (a file) or `packages` (inline), then checked by importing `imports` and, where it says `tries` (one of
+## ghost's hosts and its arguments, `{models}` the models' folder), by that run once: an update that does not pass is put back as
+## it was. `post` runs with the environment's Python after the packages land, and `files` are data downloaded beside it.
+## `unsupported` names the machines its wheels do not exist for, so they are told why instead of watching an install fail. A row
+## with `workbench` is a Lake project instead, built on ghost's own Lean from the template folder it names (see [method
+## Provision.workbench_ready]).
 const MANAGED := [
 	{
 		"key": "python",
@@ -296,6 +296,7 @@ const MANAGED := [
 		"path": "user://voice_convert_venv",
 		"requirements": "res://hosts/voice/requirements_convert.txt",
 		"imports": "torch, torchaudio, scipy, safetensors, jsonargparse",
+		"tries": ["res://hosts/voice/convert.py", "--models", "{models}", "--check"],
 		"files": [
 			# Kanade (MIT by its README and its model card; its transformer.py is adapted from Meta's Llama 3, under that
 			# license), its code a file at a time since ghost builds no package from source; Vocos (MIT) the same way, its
