@@ -171,7 +171,8 @@ static func heard_of(file: Variant, seed: int, notes := PackedStringArray()) -> 
 ## seconds long (0: not known) its insects and its creatures are heard from where the camera is ([Earshot]),
 ## and so is what stands somewhere in it ([HeardSpots]). The file as it is written: its lengths meters.
 static func place_of(file: Variant, seed: int, own: Dictionary = {}, length := 0.0) -> ReadingBed.Place:
-	return Soundscape.place_of({"sound": sounds_of(file, seed, own)}, seed, {}, length, Earshot.of(file, seed, length),
+	return Soundscape.place_of({"sound": sounds_of(file, seed, own)}, seed, {}, length,
+		Earshot.of(file, seed, length, DataPath.record(own.get(Cuts.TUNED))),
 		HeardSpots.said_of(file, own.get(TUNED)))
 
 

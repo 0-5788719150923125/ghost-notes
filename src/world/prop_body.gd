@@ -9,7 +9,8 @@ class_name PropBody
 ##
 ## Alone, it is turned the way the middle of its spine goes, banked into the turn and swaying as `sway` says; one designed upright
 ## (taller than it is long, a squid) stays upright, turned only the way it goes across. Its fins, wings and flippers flap and its
-## tail and arms sweep as `beats` and `beat` say, by their parts' names ([method beat_of], prop_common.gdshaderinc `beat_part`).
+## tail and arms sweep as `beats` and `beat` say, by the names of what they are made of ([method beat_of], prop_common.gdshaderinc
+## `beat_part`).
 ##
 ## ONE ALONE WITH A TAIL SWIMS WITH THE WHOLE OF ITS BODY: a wave runs from its head to its tail, `sway` deep and `beats` a second
 ## ([method sways]), and it bends into its turns ([method bent]); every part goes with the skin it is on, its tail fin the last of
@@ -34,7 +35,8 @@ class_name PropBody
 ## the more slowly the farther it goes ([method falls]), so a light that fills a hall never burns out what is beside it. Its own
 ## body is lit by a small one of its own, on a layer the great one leaves out.
 ##
-## One that comes within [constant LENS_CLEAR] of its lengths of the camera shrinks away into its middle, never cut by the lens.
+## One that comes within [constant LENS_CLEAR] of its lengths of the camera shrinks away into its middle, never cut by the lens;
+## one on a written way only where its side is all but at the lens ([method clears]).
 ##
 ## The prop is made a centimeter to the meter, its head toward +z: each one is scaled so its longest side is the agent's
 ## `length` (a thing designed upright, a squid rising, stays upright).
@@ -56,6 +58,9 @@ const LENS_CLEAR := 2.5
 ## as far it is whole.
 const LED_CLEAR := 0.7
 const LED_WHOLE := 1.3
+## ...or so far from its nearest side, in its lengths, from where it begins to come back to where it is whole: a great one a long
+## way off is no nearer the lens for being long.
+const LED_SIDE := Vector2(0.2, 0.35)
 ## The part its light is in, by its name.
 const LURES := {"lure": true, "lantern": true, "lamp": true, "light": true, "bulb": true}
 
@@ -105,6 +110,8 @@ const BENDS_ABOUT := 0.35
 const SPARK := preload("res://shaders/lamp_spark.gdshader")
 const SPARK_WIDE := 0.22
 const SPARK_AT := 60.0
+## How far a beat more takes one that swims against the water (its lengths).
+const STRIDE := 0.8
 ## The part its lure hangs from, and the most that swings (radians).
 const STALKS := {"stalk": true, "stem": true, "rod": true}
 ## The parts that open with its mouth, `jaw` in their names (its lower jaw, `jaw_tooth`), turning about the top of the back of it.
@@ -192,6 +199,14 @@ static func dangled(p: Vector3, root: Vector3, tip: Vector3, lag: Vector3, end :
 	return dangles(clampf((p - root).dot(along) / maxf(along.length_squared(), 1e-12), 0.0, 1.0), root, tip, lag, end) * p
 
 
+## What pushes the end of a stalk by [param lag], as an arched one [param along] (its root to its end) takes it: pushed back along
+## itself it rears, pushed forward it dips, as a rod nods, where a straight one would take none of it.
+static func nods(lag: Vector3, along: Vector3) -> Vector3:
+	var way := along.normalized()
+	var over := (Vector3.UP - way * way.y).normalized()
+	return lag - over * lag.dot(way)
+
+
 ## ...how it is moved at [param q] of the way from its root (0) to its end (1).
 static func dangles(q: float, root: Vector3, tip: Vector3, lag: Vector3, end := Vector4.ZERO) -> Transform3D:
 	var along := tip - root
@@ -206,7 +221,8 @@ static func dangles(q: float, root: Vector3, tip: Vector3, lag: Vector3, end := 
 static func _left_behind(from: Vector3, along: Vector3, by: Vector3, share: float) -> Transform3D:
 	var axis := along.cross(by)
 	var far := axis.length() / along.length_squared()
-	return _about(from, axis.normalized(), DANGLES_MOST * tanh(far / DANGLES_MOST) * share) if far >= 1e-6 else Transform3D.IDENTITY
+	return _about(from, axis.normalized(), DANGLES_MOST * tanh(far / DANGLES_MOST) * share) if far >= 1e-6 \
+		else Transform3D.IDENTITY
 
 
 static func _about(at: Vector3, axis: Vector3, turn: float) -> Transform3D:
@@ -384,6 +400,13 @@ static func along(spine: PackedVector4Array, u: float) -> Array:
 	return [where, goes.normalized() if goes.length() > 1e-6 else Vector3.FORWARD, lerpf(p0.w, p1.w, f)]
 
 
+## How far one that goes a written way is whole, 0 to 1, for a lens at [param eye]: its prop, [param box], held by [param xf] and
+## [param one] long, seen from beside it ([constant LED_SIDE]).
+static func clears(xf: Transform3D, box: AABB, eye: Vector3, one: float) -> float:
+	var near := xf * (xf.affine_inverse() * eye).clamp(box.position, box.end)
+	return smoothstep(one * LED_SIDE.x, one * LED_SIDE.y, near.distance_to(eye))
+
+
 ## How one is held: at [param where], its head toward [param goes], banked [param bank] and turned [param yaw] off it, scaled by
 ## [param by] about the middle of its box [param box].
 static func held(where: Vector3, goes: Vector3, bank: float, yaw: float, by: float, box: AABB) -> Transform3D:
@@ -430,6 +453,10 @@ class Follower:
 	var _whiskers := {}              # each part that hangs by itself -> how long it is beside that stalk
 	var _threads := {}               # ...and each that hangs from the lure
 	var _ride := Transform3D.IDENTITY   # how the lure is moved now, in its prop
+	## The water it is in, null for none: that carries it, and it swims against it ([method Ebb.stemmed]).
+	var water: Ebb = null
+	var _stems := 0.0                # how hard it does now, and how many beats more it has made for it
+	var _strides := 0.0
 	var _way: LedWay.Led = null      # the way it leads the camera on now, how far into it (s), and how its lure swings there
 	var _into := 0.0
 	var _hung: LedWay.Hung = null
@@ -599,8 +626,8 @@ class Follower:
 		_hinge = Vector3(jaw.get_center().x, jaw.position.y + jaw.size.y * 0.5, jaw.position.z + jaw.size.z * 0.08)
 
 	# What hangs from it: the lure by its stalk (the parts so named that reach it, one touching the next), from the corner of that
-	# farthest behind and below; the small parts that touch the lure, from their tops; and whatever else is named a stalk, whiskers,
-	# from where they meet the body.
+	# farthest behind and below; the small parts that touch the lure, from their tops; and whatever else is named a stalk,
+	# whiskers, from where they meet the body.
 	func _stalked(meshes: Array[Dictionary], box: AABB, lure: String) -> void:
 		var fills: Array[AABB] = []
 		var stalks: Array[int] = []
@@ -660,12 +687,22 @@ class Follower:
 		if float(values.get("beats", 0.0)) > 0.0:
 			rate = minf(rate, float(values["beats"]))
 		_state.tick(t)
+		var carried := Vector3.ZERO
+		_stems = 0.0
+		_strides = 0.0
+		if water != null and _way == null:
+			# (one that leads the camera has it from its way)
+			var face: Vector3 = PropBody.along(spine, 0.5)[1]
+			carried = water.taken(t) * float(values.get("gives", 1.0)) * (1.0 - Ebb.HOLDS * 0.5)
+			_stems = water.stemmed(t - Ebb.REACTS, face) * float(values.get("gives", 1.0))
+			_strides = -carried.dot(face) / maxf(one * PropBody.STRIDE, 1e-6)
+			sway *= 1.0 + _stems * 0.6
 		for i in n:
 			var s := _places[i]
 			var ph := _phase[i]
 			var u := 0.5 - s.z * PropBody.HALF.z if n > 1 else 0.5
 			var on: Array = PropBody.along(spine, u)
-			var where: Vector3 = on[0]
+			var where: Vector3 = (on[0] as Vector3) + carried
 			var goes: Vector3 = on[1]
 			if n > 1:
 				var side := Vector3.UP.cross(goes)
@@ -674,7 +711,7 @@ class Follower:
 				var dart := Vector3(sin(t * 0.9 + ph), sin(t * 1.3 + ph * 1.7), sin(t * 0.7 + ph * 2.3)) * restless * 0.5
 				where += side * (s.x * PropBody.HALF.x + dart.x * PropBody.HALF.x) * size \
 					+ up * (s.y * PropBody.HALF.y + dart.y * PropBody.HALF.y) * size + goes * dart.z * one
-			var yaw := sin(t * TAU * rate + ph) * sway if not _swims else 0.0
+			var yaw := sin((t * rate + _strides) * TAU + ph) * sway if not _swims else 0.0
 			if _upright:
 				var flat := Vector3(goes.x, 0.0, goes.z)
 				if flat.length() > 0.15:
@@ -697,6 +734,8 @@ class Follower:
 				var mid := xf * box.get_center()
 				var k_near := maxf(smoothstep(clear, clear * (2.0 if not _led else PropBody.LED_WHOLE), mid.distance_to(eye)),
 					smoothstep(0.15, 0.5, (mid - eye).dot(back) / maxf(one, 0.000001)))
+				if _led:
+					k_near = maxf(k_near, PropBody.clears(xf, box, eye, one))
 				if k_near < 1.0:
 					_copies.xforms[i] = Transform3D(xf.basis.scaled(Vector3.ONE * k_near), mid - xf.basis * box.get_center()
 						* k_near)
@@ -737,8 +776,8 @@ class Follower:
 		var beats := float(values.get("beats", 0.0))
 		var deep := float(values.get("sway", 0.0)) / PropBody.DEEP_AT
 		var g := LedWay.Gait.new()
-		g.beaten = t
-		g.works = 0.6
+		g.beaten = t + _strides / maxf(beats, 1e-3)
+		g.works = lerpf(0.6, 1.0, _stems)
 		g.bend = -bank
 		if _way != null:
 			g = _way.gait(_into, float(values.get("gives", 1.0)))
@@ -754,9 +793,9 @@ class Follower:
 		if _hung != null:
 			var swing := _hung.at(_into)
 			var own := _copies.xforms[0].basis.orthonormalized().inverse()
-			lag = own * swing.lag / by
+			lag = PropBody.nods(own * swing.lag / by, _lure - _root)
 			trails = own * swing.trails / by
-			var whip := own * swing.whip / by
+			var whip := PropBody.nods(own * swing.whip / by, _lure - _root)
 			end = Vector4(whip.x, whip.y, whip.z, PropBody.TWISTS_MOST * tanh(swing.twist / PropBody.TWISTS_MOST))
 			_ride = PropBody.dangles(1.0, _root, _lure, lag, end)
 			lure = _ride * _lure

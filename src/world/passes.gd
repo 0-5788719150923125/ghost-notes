@@ -96,6 +96,8 @@ const WAY := {"type": "record", "fields": {
 		"blurb": "How much it takes in, across the frame's short side."},
 	"miniature": {"type": "fraction", "default": 0.0,
 		"blurb": "How much it looks like a photograph of a model: 0 sharp throughout."},
+	"bokeh": {"type": "fraction", "default": 1.0,
+		"blurb": "How much of the Look's bokeh it has, which softens what is far behind what is looked at: 0 none, for somewhere bright seen deep into, a tunnel or a hall, where a lens is stopped down and all of it is sharp."},
 	"flown": FLOWN,
 	"led": LedWay.SCHEMA,
 	"with": {"type": "list", "of": LedWay.CAST, "default": [],
@@ -171,8 +173,8 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 		var line := _wound_line(w["spiral"], ground, up) if wound else _line(w, forms, ground, streets)
 		if line.size() < 2:
 			continue
-		var e := {"sort": "pass", "line": line, "unbroken": bool(d["unbroken"])}
-		for k: String in ["from", "transition", "glide", "ahead", "lens", "miniature", "follows", "sets_off"]:
+		var e := {"sort": "pass", "key": String(w["key"]), "line": line, "unbroken": bool(d["unbroken"])}
+		for k: String in ["from", "transition", "glide", "ahead", "lens", "miniature", "bokeh", "follows", "sets_off"]:
 			e[k] = w[k]
 		if not (w["rolls"] as Array).is_empty():
 			var rolls := PackedFloat32Array()
@@ -525,6 +527,7 @@ static func shot(gone: float, entry: Dictionary) -> EyeShot:
 		var until := float(lamp["until"]) * 0.01
 		s.lamp = Color(String(lamp["color"])).srgb_to_linear() * float(lamp["bright"]) \
 			* (1.0 - smoothstep(until * 0.12, until, at.distance_to(eye)))
+	s.bokeh = float(entry.get("bokeh", 1.0))
 	s.roll = rolled(entry.get("rolls", PackedFloat32Array()), gone)
 	s.cleared = entry.has("spiral")
 	return s

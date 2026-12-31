@@ -22,6 +22,8 @@ signal toggled(open: bool)
 
 ## How long a first press of the × stays armed (seconds).
 const ARMED := 3.0
+## How wide the time an entry comes at stands ([method set_when]).
+const WHEN_WIDE := 42.0
 
 ## What it can do, shown while it is open: whoever makes the entry fills it.
 var options: VBoxContainer
@@ -45,6 +47,7 @@ var _head: HBoxContainer
 var _words: VBoxContainer
 var _x: Button
 var _tag: Label = null
+var _when: Label = null
 var _file: Label = null
 var _act := Callable()
 var _word := "Remove?"
@@ -155,6 +158,8 @@ static func of(entry: Entry, held: Dictionary = {}) -> EntryCard:
 	var e := EntryCard.new(entry.name, entry.line, entry.tip)
 	if entry.picture != null:
 		e.set_picture(entry.picture)
+	if not entry.when.is_empty():
+		e.set_when(entry.when)
 	if entry.locked is bool:
 		e.set_lock(bool(entry.locked), entry.lock_tip, entry.lock)
 	if entry.remove.is_valid() or not entry.remove_off.is_empty():
@@ -196,6 +201,27 @@ static func _snug(top: float) -> Button:
 	for st: Variant in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(st, snug)
 	return b
+
+
+## When it comes, in a list of things that come one after another: [param at] at the very start of its head, as wide in every
+## entry, so the times of a list stand in a column.
+func set_when(at: String) -> void:
+	if _when == null:
+		_when = Controls.label("", 12)
+		_when.mouse_filter = Control.MOUSE_FILTER_PASS
+		_when.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_when.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_when.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_when.custom_minimum_size = Vector2(WHEN_WIDE, name_label.get_line_height())
+		_when.modulate = Color(1, 1, 1, 0.75)
+		_head.add_child(_when)
+	_head.move_child(_when, 0)
+	_when.text = at
+
+
+## When it says it comes ([method set_when]), "" for none.
+func when() -> String:
+	return _when.text if _when != null else ""
 
 
 ## What kind of entry it is, in a list of several: [param kind] in small words at the end of its head, they and its frame in

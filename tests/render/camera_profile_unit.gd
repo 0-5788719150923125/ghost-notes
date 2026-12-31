@@ -82,6 +82,10 @@ func _initialize() -> void:
 	var near_from := lens.dof_blur_far_distance
 	_ok(near_from > cam.global_position.distance_to(Vector3(0, 0, -10)) if cam.is_inside_tree() else near_from > 0.0,
 		"...behind what is looked at")
+	cam.set_meta(CameraProfile.SHARE, 0.0)
+	CameraProfile.dress(cam, Vector3.ZERO, Vector2(1080, 1920), lens)
+	_ok(not lens.dof_blur_far_enabled, "a shot with none of it is sharp however far off")
+	cam.remove_meta(CameraProfile.SHARE)
 	WorldLook.choose({"bokeh": 0.6, "bokeh_from": 0.8})
 	CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens)
 	_ok(lens.dof_blur_far_distance > near_from * 2.0, "...and farther off the farther it is said to begin")

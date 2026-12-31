@@ -38,10 +38,10 @@ const FILE := "own.json"
 ## What this session last wrote to each episode's file, as it reads back ([method from_outside]).
 static var _written := {}
 ## The settings that say something of what one episode alone has, which a new one is not begun with (how its distributions are
-## tuned, row by row, its routines run, and the looks and camera profiles put on it alone: [DistributionsCard], [RoutinesCard],
-## [FacetList]).
+## tuned, row by row, its routines run, its shots, and the looks and camera profiles put on it alone: [DistributionsCard],
+## [RoutinesCard], [FacetList]).
 const STAYS: Array[String] = ["distributions.rows", "routines.rows", "environment.heard", "environment.air", "look.local",
-	"profile.local"]
+	"profile.local", "camera.shots"]
 ## The setting that says the episode has no crowd of its own: false where a hand took it off ([method crowdless]). One begun from
 ## it has none either, until it is put back.
 const CROWD_ROW := "distributions.crowd"

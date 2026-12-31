@@ -37,7 +37,7 @@ var _in_force := Cameras.InForce.new()  # its camera's entry, as a frame asks it
 func mount(_st: SubViewport) -> void:
 	# the intro's bokeh: round, and fine enough to be a lens rather than a smear
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
-	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, true)
+	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, false)
 	format.world_camera.keep_aspect = Cameras.keep(aspect())
 
 

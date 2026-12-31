@@ -34,6 +34,7 @@
 - A frame gives way in this order, never by stalling: shadows shorten and go (`SunReach.of`, `FarShade`), far drawings step down and thin out (`WorldTiers.eased`, `TieredProps`, `Tiles.kept`, `Tiles.chunk`), the rim eases before the middle, motion runs from the clock in the shader (`Movers`, `Traffic`, `Cycled`), a region holds its last good picture rather than holding the frame, and the stage draws less often while a scene is heavy on the app's thread (`StageGovernor`), never the whole frame's time.
 - Cost is counted, never timed: triangles and draws at the dearest moment, the same on any machine (`WorldBill`, the tiers `budget`). `SteadyPace` steps down fast after a heavy second and back only after long light ones; `DetailGovernor` does the same for lightness. An export draws all of it.
 - CPU pays only at the margin: what was already worked out for the same inputs is served from what is kept (`KeptStages`, `TextWalk.memo`, `PropBuilds`, `MeshFaces.held`, `ShowAway`), and costs near nothing. Only what moved past its margin recomputes: a changed row, a tile newly in range, an eye past its widened range (`EyeTrail`), a frame cost past its band. The bands are the margin (`SteadyPace.DOWN_S`, `UP_S`, `LATE`, `DetailGovernor.HEAVY_FOR`, `LIGHT_FOR`): inside them nothing is rewritten, outside them the dearest change goes first and duplicates coalesce into one worker task per frame.
+- A gate is a scalar where the blend is the picture, a conditional where work must be skipped: fades and eased tiers blend by a number (`EyeTrail`, `WorldTiers.eased`), while a skipped recompute skips whole (`KeptStages`, memos). A branchless blend runs both sides, so it hides a seam but never buys CPU back.
 - A stale region is allowed; a late frame is not. What the eye is of is never given up (`kept`): degradation starts where attention is not, and freezing or mutating there is preferred to dropping pace everywhere.
 
 ## What adding this takes
@@ -64,6 +65,7 @@
 - A compiled kernel behind a narrow door, with the GDScript beside it as oracle and fallback: acceptable, and does it stop where the phone cannot build it.
 - Where the floor sits: `SteadyPace.LEAST`, `DetailGovernor.HEAVY_MS` and `LIGHT_MS`, and how far the lightest tier may go before the picture is judged broken rather than smooth.
 - How stale a region may sit and how strangely it may change while the middle stays live: a held picture, a stepped drawing, a frozen crowd, and which of those reads as broken first.
+- Whether a learned gate ever beats a measured one: a scalar from cost and eccentricity against a row in `data/tiers/`, with a shuffled-weights control that must fail, and the skipped-work probe counting actual CPU saved, not branches avoided.
 
 ## To judge, by eye in the app
 

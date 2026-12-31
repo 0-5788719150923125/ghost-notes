@@ -33,10 +33,32 @@ func _init() -> void:
 	_once()
 	_shines()
 	_faded_away()
+	_clears()
+	_nods()
 	_gazes()
 	_gapes()
 	_lures()
 	quit(0 if _fails == 0 else 1)
+
+
+# An arched stalk nods to a push along itself (control: a push across it is taken as it is).
+func _nods() -> void:
+	var along := Vector3(0.0, 0.3, 1.0)
+	var back := PropBody.dangled(along, Vector3.ZERO, along, PropBody.nods(-along * 0.2, along))
+	var on := PropBody.dangled(along, Vector3.ZERO, along, PropBody.nods(along * 0.2, along))
+	_ok(back.y > along.y + 0.1 and on.y < along.y - 0.1, "pushed back it rears, forward it dips: %.2f and %.2f of %.2f"
+		% [back.y, on.y, along.y])
+	_ok(PropBody.nods(Vector3.RIGHT, along).is_equal_approx(Vector3.RIGHT), "control: pushed aside, it goes aside")
+
+
+# A great body on a written way is whole however few of its own lengths off it is, and shrinks only as its side comes to the lens
+# (control: all but touching it, it is gone).
+func _clears() -> void:
+	var box := AABB(Vector3(-1.0, -1.0, -5.0), Vector3(2.0, 2.0, 10.0))
+	var aside := PropBody.clears(Transform3D.IDENTITY, box, Vector3(6.0, 0.0, 0.0), 10.0)
+	var ahead := PropBody.clears(Transform3D.IDENTITY, box, Vector3(0.0, 0.0, 9.0), 10.0)
+	_ok(aside == 1.0 and ahead > 0.9, "half its length off its side it is whole, %.2f, and ahead of it, %.2f" % [aside, ahead])
+	_ok(PropBody.clears(Transform3D.IDENTITY, box, Vector3(2.0, 0.0, 0.0), 10.0) == 0.0, "control: at the lens it is gone")
 
 
 # Its jaw breathes a little all the time and gapes now and then, never past what it is told (control: most of the time it does not
@@ -245,14 +267,16 @@ func _dangles() -> void:
 		"CONTROL: with nothing behind it hangs as designed")
 	var arch := Vector3(0.0, 1.6, 0.8)
 	var turned := PropBody.dangled(arch, root, tip, Vector3.ZERO, Vector4(0.0, 0.0, 0.0, 0.5))
-	_ok(absf(turned.x) > 0.05 and PropBody.dangled(tip, root, tip, Vector3.ZERO, Vector4(0.0, 0.0, 0.0, 0.5)).distance_to(tip) < 1e-5,
+	_ok(absf(turned.x) > 0.05 and PropBody.dangled(tip, root, tip, Vector3.ZERO, Vector4(0.0, 0.0, 0.0, 0.5)).distance_to(tip)
+		< 1e-5,
 		"its arch turns about itself, its end where it was (%s)" % turned)
 	var whipped := Vector4(0.2, 0.0, 0.0, 0.0)
 	_ok(PropBody.dangled(tip, root, tip, Vector3.ZERO, whipped).x > 0.05
 		and PropBody.dangled(root.lerp(tip, 0.4), root, tip, Vector3.ZERO, whipped).distance_to(root.lerp(tip, 0.4)) < 1e-5,
 		"its outer half bends by itself (control: the inner half does not)")
 	_ok(PropBody.dangles(1.0, root, tip, lag, whipped).origin.is_finite()
-		and (PropBody.dangles(1.0, root, tip, lag, whipped) * tip).distance_to(PropBody.dangled(tip, root, tip, lag, whipped)) < 1e-5,
+		and (PropBody.dangles(1.0, root, tip, lag, whipped) * tip).distance_to(PropBody.dangled(tip, root, tip, lag, whipped))
+			< 1e-5,
 		"what hangs from its end is carried with it")
 
 
@@ -285,6 +309,7 @@ func _lures() -> void:
 func _faded_away() -> void:
 	var one := PropBody.Follower.new({"bright": 1.0, "light": "#ffe0b0", "seed": 3}, 1.0, {})
 	var glow := one.get_node_or_null(^"Spark") as VisualInstance3D
-	_ok(glow != null and glow.layers & CirclingPart.AWAY_SEES == 0, "the shot fading away shows the glow of a lamp already in the next")
+	_ok(glow != null and glow.layers & CirclingPart.AWAY_SEES == 0,
+		"the shot fading away shows the glow of a lamp already in the next")
 	_ok(glow != null and glow.layers & 0xFFFFF & ~CirclingPart.AWAY_LAYER != 0, "the eye's own shot does not show a lamp's glow")
 	one.free()

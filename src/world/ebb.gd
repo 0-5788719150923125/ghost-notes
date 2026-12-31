@@ -37,7 +37,15 @@ const EDDIES := [[0.19, 0.7, 0.3, 2.9, 4.4, 1.2], [0.37, 0.8, 5.1, 0.8, 2.2, 3.9
 const STIRS := 0.24
 const GUSTS := 6.7
 
+## How fast it carries a body off (true meters a second) as that begins to swim against it, and as it does all it can; how long
+## that takes it to do (s), and how much of being carried it saves itself.
+const STEMS := Vector2(0.2, 0.75)
+const REACTS := 0.35
+const HOLDS := 0.75
+
 var far := 0.0
+## How many true meters one of the world's own is.
+var scale := 100.0
 var thins := 0.0
 var _spells := 0.0
 var _turns := 0.0
@@ -52,6 +60,8 @@ static func of(file: Variant) -> Ebb:
 	var d: Dictionary = Schema.filled(said, SCHEMA)
 	var out := Ebb.new()
 	out.far = float(d["far"]) * 0.01
+	var by := float(DataPath.at(file, ["world", "scale"], 0.0))
+	out.scale = by if by > 0.0 else 100.0
 	out._turns = TAU / maxf(float(d["seconds"]), 0.1)
 	out.thins = float(d["thins"])
 	out._spells = TAU / maxf(float(d["spells"]), 0.1)
@@ -73,6 +83,21 @@ func taken(t: float, late := HEAVY) -> Vector3:
 		var lag := turns * late
 		out += _ways[int(w[3])] * far * float(w[0]) / sqrt(1.0 + lag * lag) * sin(turns * t + float(w[2]) - atan(lag))
 	return out
+
+
+## How fast it carries such a body at show time [param t] (m a second).
+func carries(t: float, late := HEAVY) -> Vector3:
+	return (taken(t + 0.05, late) - taken(t - 0.05, late)) * 10.0
+
+
+## How hard a creature facing [param face] works against it at show time [param t] so as not to be carried off, 0 not at all to 1
+## with all it has: the harder the faster it is carried, tail first or aside; one carried the way it faces lets itself be taken.
+func stemmed(t: float, face: Vector3) -> float:
+	var goes := carries(t)
+	var fast := goes.length()
+	if fast < 1e-9:
+		return 0.0
+	return smoothstep(STEMS.x, STEMS.y, fast * scale) * smoothstep(-0.6, 0.4, -goes.dot(face.normalized()) / fast)
 
 
 ## How fast the water itself goes at show time [param t] (m a second).

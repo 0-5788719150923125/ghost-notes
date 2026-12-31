@@ -266,6 +266,7 @@ class Flight:
 class Appearance:
 	var routine := ""
 	var high := false   # flown at the cloud deck's height
+	var there := false  # there from its shot's first moment, never coming into it
 	var start := 0.0
 	var end := 0.0
 	var flights := {}
@@ -445,6 +446,9 @@ static func plan(seed: int, fliers: Array[Flier], box: AABB, until: float, deck 
 const SHOWN_SIZE := 0.5
 const SHOWN_PAST := 1.9
 const SHOWN_TIME := Vector2(5.0, 9.0)
+## How many times its own speed one may go to cross in that time: slower, it only drifts through its part of a shot
+## ([method _drifting]).
+const HURRIES := 2.0
 ## The most of a shot one flying beside the eye takes up, from the shot's start to its going (s): a long one goes on without it.
 const BESIDE_MOST := 21.0
 ## Once in how many of its comings an agent crosses the frame, and the most times a show.
@@ -467,7 +471,8 @@ const FAR_DEEP := Vector2(0.85, 1.9)
 
 
 ## [param plan] with some appearances in place of those they meet: one flier crossing the frame in a shot of [param shots], in at
-## one side and out at the other, as large in it as [constant SHOWN_SIZE] says - wherever the eye is, so a world too wide to meet
+## one side and out at the other (one too slow for that drifts through its part of a shot, [method _drifting]), as large in it as
+## [constant SHOWN_SIZE] says - wherever the eye is, so a world too wide to meet
 ## anything in by chance still shows what flies over it. At least one a show, and as often as they come ([constant SHOWN_ONE_IN]),
 ## spread over its [param length] seconds, drawn by [param seed]; never through what stands ([param sky], null for none). One kept
 ## at a distance ([member Flier.seen]) has no appearance that would bring it nearer, and none has one that comes into a shot still
@@ -605,8 +610,8 @@ static func _aside(x: float) -> float:
 	return left * left * (1.5 - 0.5 * left)
 
 
-# The way `way` a creature leads the camera on, as it is flown, its turn begun at show time `since`: one the water moves `gives` of
-# what it does a fish ([method LedWay.gives]).
+# The way `way` a creature leads the camera on, as it is flown, its turn begun at show time `since`: one the water moves `gives`
+# of what it does a fish ([method LedWay.gives]).
 static func _led_flight(way: LedWay.Led, since: float, gives: float) -> Flight:
 	var f := Flight.new()
 	f.points = way.at
@@ -656,6 +661,8 @@ static func led(shots: ShownShots, f: Flier, k: int, length: float) -> Array[App
 ## Whether any of [param fliers] comes into the frame of [param shots] in [param a] while a shot is still new ([method
 ## ShownShots.settled]), large enough to be noticed; one the eye had in view already only goes on.
 static func too_soon(a: Appearance, fliers: Array[Flier], shots: ShownShots) -> bool:
+	if a.there:
+		return false
 	for k: int in a.flights:
 		var flight := a.flights[k] as Flight
 		var long := fliers[k].length
@@ -774,6 +781,8 @@ static func _crossing(shots: ShownShots, part: Vector2, f: Flier, k: int, r: Ran
 	var tall := wide / shots.aspect
 	var deep := f.length / (size * 2.0 * wide)
 	var took := clampf(own_time, least, minf(SHOWN_TIME.y * maxf(SHOWN_SIZE / size, 1.0), here.y - here.x))
+	if own_time > took * HURRIES:
+		return _drifting(shots, here, f, k, r, sky, deep, lift)
 	var t0 := r.randf_range(here.x, here.y - took)
 	var sense := 1.0 if r.randf() < 0.5 else -1.0
 	var from_y := r.randf_range(0.1, 0.45)
@@ -817,6 +826,54 @@ static func _crossing(shots: ShownShots, part: Vector2, f: Flier, k: int, r: Ran
 	out.routine = "cross"
 	out.start = t0 - 1.0
 	out.end = flight.gone
+	out.flights[k] = flight
+	return out
+
+
+# Flier `f` (the `k`th), too slow to cross in it, drifting through its part of the shot `here` is in, straight on at its own speed
+# and `deep` (m) from the eye of its middle: there as the shot begins and as it ends. Null where what stands is in the way.
+static func _drifting(shots: ShownShots, here: Vector2, f: Flier, k: int, r: RandomNumberGenerator, sky: Skyline, deep: float,
+		lift: bool) -> Appearance:
+	var i := 0
+	while i < shots.spans.size() - 1 and shots.spans[i].y < here.y:
+		i += 1
+	var span := shots.spans[i]
+	# (seen on while the next shot dissolves over this one)
+	span.y += shots.overs[i + 1] if i + 1 < shots.overs.size() else 0.0
+	var eye := shots.eye.call((here.x + here.y) * 0.5) as EyeShot
+	var seen_by := eye.transform()
+	var wide := wide_of(eye, shots.aspect) * deep
+	var mid := seen_by * Vector3(r.randf_range(-0.45, 0.45) * wide, r.randf_range(0.1, 0.5) * wide / shots.aspect, -deep)
+	var goes := seen_by.basis.x * (1.0 if r.randf() < 0.5 else -1.0) - seen_by.basis.z * r.randf_range(-0.4, 0.4)
+	goes.y = 0.0
+	goes = goes.normalized() * f.speed
+	const STEPS := 8
+	var flight := Flight.new()
+	for j in STEPS + 1:
+		var at := lerpf(span.x, span.y, float(j) / STEPS)
+		flight.points.append(mid + goes * (at - (span.x + span.y) * 0.5))
+		flight.times.append(at)
+		flight.vels.append(goes)
+	if sky != null:
+		var up := 0.0
+		for p in flight.points:
+			up = maxf(up, sky.top_at(p.x, p.z) + f.length * CLEAR - p.y)
+		if up > 0.0 and not lift:
+			return null
+		for j in STEPS + 1:
+			flight.points[j].y += up
+			if j > 0 and not lift and sky.meets(flight.points[j - 1], flight.points[j], f.length * 0.6):
+				return null
+		if sky.meets(eye.eye, flight.points[STEPS / 2], 0.0):
+			return null
+	flight.tracks = PackedStringArray(["cross"])
+	flight.track_times = PackedFloat32Array([span.x])
+	flight.gone = span.y
+	var out := Appearance.new()
+	out.routine = "cross"
+	out.there = true
+	out.start = span.x
+	out.end = span.y
 	out.flights[k] = flight
 	return out
 

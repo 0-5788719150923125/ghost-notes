@@ -8,6 +8,7 @@ var key: String                    # what its list knows it by
 var name: String
 var line: String                   # under its name
 var tip: String                    # on hover
+var when := ""                    # when it comes, before all else
 var picture: Control = null        # before its name
 ## Its ×: pressed twice, [member remove] is called; with [member remove_off] said, it stands grayed saying that. Neither, no ×.
 var remove := Callable()

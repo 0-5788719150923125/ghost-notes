@@ -7,8 +7,8 @@ class_name MarkPalette
 ## speaker the text already names ([method take_text]). A mark the show writes itself (`stands`) is told of and not inserted.
 ##
 ## WHERE THEY ARE TOLD OF NEVER CHANGES SIZE as they are gone over: it is as tall as the longest of them needs at this width
-## ([method _fit]), at most [constant HELP_MOST] of the whole, past which it scrolls. Every editor of words beside marks has this one: the Episodes' and the
-## Brief's ([ScriptWriter]) and an episode's script ([MadeText]).
+## ([method _fit]), at most [constant HELP_MOST] of the whole, past which it scrolls. Every editor of words beside marks has this
+## one: the Episodes' and the Brief's ([ScriptWriter]) and an episode's script ([MadeText]).
 
 const HELP_MOST := 0.4
 const HELP_SIZE := 12

@@ -19,6 +19,8 @@ class_name ShowFeed
 
 ## The sorts of camera the show up sees through changed ([member cameras_seen]).
 signal cameras_seen_changed
+## How the episode up is filmed changed ([member shots_seen]).
+signal shots_seen_changed
 ## The note's camera follow ([member camera_follow]) changed.
 signal camera_follow_changed
 
@@ -66,6 +68,9 @@ var cameras: Array = []
 ## game at the table registers its dice, marching, seat and drifting cameras; a reading at the table none): none until one says
 ## ([method see_cameras]). The Camera card lists a camera only where it is used ([method Cameras.seen]).
 var cameras_seen := PackedStringArray()
+## How the episode up is filmed ([method Cuts.filmed]), {} with none open: the shots written with it, which the Camera card lists
+## every one of ([method see_shots]).
+var shots_seen := {}
 ## The notebook's handwriting: a key of the notebook's hands, or "random" to draw one per session from the seed (a
 ## setting, not only a draw, because the seed comes from the audio's fingerprint). Set through
 ## [method Director.set_hand]; persisted as `[director] hand`.
@@ -79,6 +84,14 @@ func see_cameras(sorts: PackedStringArray) -> void:
 		return
 	cameras_seen = sorts
 	cameras_seen_changed.emit()
+
+## The episode up registers how it is filmed, [param filmed] ([member shots_seen]): told as [method see_cameras] is, and read by
+## the Camera card alone.
+func see_shots(filmed: Dictionary) -> void:
+	if filmed == shots_seen:
+		return
+	shots_seen = filmed
+	shots_seen_changed.emit()
 
 # --- where its story goes --------------------------------------------------------------------------
 

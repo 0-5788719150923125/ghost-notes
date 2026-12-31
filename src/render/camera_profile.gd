@@ -74,7 +74,8 @@ static func shaped() -> void:
 	if on() or far_soft():
 		RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(
 			RenderingServer.DOF_BOKEH_CIRCLE if on() else RenderingServer.DOF_BOKEH_HEXAGON)
-		RenderingServer.camera_attributes_set_dof_blur_quality(fineness, true)
+		# (never the engine's jitter: it is another every frame, so what is soft would shimmer, held still or exported)
+		RenderingServer.camera_attributes_set_dof_blur_quality(fineness, false)
 
 
 ## Whether one is laid over the cameras.
@@ -94,10 +95,10 @@ static func dress(cam: Camera3D, at: Vector3, size: Vector2, lens: CameraAttribu
 		return false
 	var look := WorldLook.chosen()
 	var said := lens_of(_now, cam.global_transform if cam.is_inside_tree() else cam.transform, half_tall(cam, size), at,
-		float(look["bokeh"]), float(look["bokeh_from"]))
+		float(look["bokeh"]) * float(cam.get_meta(SHARE, 1.0)), float(look["bokeh_from"]))
 	lens.dof_blur_near_enabled = on()
 	# (with nothing out there to go soft, only the empty air behind would, and every mote before it with it)
-	lens.dof_blur_far_enabled = on() or said.far < float(cam.get_meta(SEES, INF))
+	lens.dof_blur_far_enabled = on() or (said.wide > 0.0 and said.far < float(cam.get_meta(SEES, INF)))
 	lens.dof_blur_near_distance = said.near
 	lens.dof_blur_near_transition = said.near_over
 	lens.dof_blur_far_distance = said.far
@@ -116,6 +117,8 @@ static func reached(far: float, sees: float) -> float:
 
 ## How far from a camera the last of what stands before it is (m), told on it as this meta where that is known.
 const SEES := &"sees_as_far_as"
+## How much of the Look's bokeh a camera's shot has ([member EyeShot.bokeh]), told on it as this meta: unsaid, all of it.
+const SHARE := &"bokeh_share"
 ## How far a lens laid on an eye by something else (an opening's focus pull) is through to the profile, 0 its own to 1 the
 ## profile's: told on that lens as this meta, and the profile reached from it by [method dress_over].
 const PULLED := &"profile_pull"

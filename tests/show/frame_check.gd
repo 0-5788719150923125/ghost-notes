@@ -113,7 +113,8 @@ func _frames() -> void:
 	print("-- the view")
 	var by := RefCounted.new()
 	Director.set_frame("portrait")
-	_ok(Director.shown_view() == "ghosted" and Director.frame_aspect() < 1.0, "a vertical show is watched ghosted until another is picked")
+	_ok(Director.shown_view() == "ghosted" and Director.frame_aspect() < 1.0,
+		"a vertical show is watched ghosted until another is picked")
 	Director.see_as("horizontal", by)
 	_ok(Director.shown_frame() == "landscape" and Director.frame_aspect() > 1.0 and Director.resolved_frame() == "portrait",
 		"watched horizontal, it is still made, and exported, vertical")

@@ -61,7 +61,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Table](docs/table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
 - [Tools](docs/tools.md) (89 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 - [Voices](docs/voices.md) (21 settings a speaker, 5 ways to blend, 9 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
-- [Writing a script](docs/script.md) (100 marks) - every mark a script may carry - the script editor's palette.
+- [Writing a script](docs/script.md) (107 marks) - every mark a script may carry - the script editor's palette.
 
 <!-- AUTODOC:FEATURES:END -->
 

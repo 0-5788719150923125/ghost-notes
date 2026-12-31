@@ -94,6 +94,7 @@ func _init() -> void:
 	_wander(plan, fliers)
 	_bend(plan)
 	_before_eye()
+	_slow()
 	quit(1 if _fails > 0 else 0)
 
 
@@ -563,6 +564,32 @@ func _snap(f: Flights.Flight) -> float:
 		var after := 6.0 * (f.points[j + 1] - f.points[j]) / (h1 * h1) - (4.0 * f.vels[j] + 2.0 * f.vels[j + 1]) / h1
 		most = maxf(most, before.distance_to(after))
 	return most
+
+
+# One too slow to cross the frame in a shot drifts through its part of it at its own speed, there from the shot's first moment
+# (control: a quick one of the same length crosses, and faster than that).
+func _slow() -> void:
+	var eye := func(_t: float) -> EyeShot: return EyeShot.of(Vector3(60.0, 3.0, 0.0), Vector3(60.0, 2.6, 1.0), 38.0)
+	var shots := ShownShots.new(PackedVector2Array([Vector2(0.0, 40.0), Vector2(40.0, 60.0), Vector2(60.0, 170.0)]), eye,
+		9.0 / 16.0)
+	var none: Array[Flights.Appearance] = []
+	for speed: float in [0.002, 0.4]:
+		var f := Flights.Flier.new()
+		f.speed = speed
+		f.weights = {"visit": 1.0}
+		var fastest := 0.0
+		var there := 0
+		var shown := Flights.before_eye(none, [f] as Array[Flights.Flier], shots, SEED, 170.0)
+		for a in shown:
+			var fl: Flights.Flight = a.flights[0]
+			there += int(a.there and shots.spans.has(Vector2(a.start, a.end)))
+			for i in 20:
+				fastest = maxf(fastest, fl.velocity(lerpf(fl.begins(), fl.ends(), i / 19.0)).length())
+		if speed < 0.1:
+			_ok(not shown.is_empty() and there == shown.size() and fastest < speed * 1.01 and _seen_for(shown, eye) > 10.0,
+				"a slow one drifts by at its own %.4f m a second, there as its shot begins" % fastest)
+		else:
+			_ok(not shown.is_empty() and there == 0 and fastest > 0.05, "CONTROL: a quick one crosses at %.2f" % fastest)
 
 
 # An eye far from the city, turning slowly: what a world too wide to meet anything in by chance is seen by.

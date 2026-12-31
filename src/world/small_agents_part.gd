@@ -49,6 +49,7 @@ var _coats: Array[Array] = []
 var _stood := Callable()
 var _sky := Callable()            # () -> Skyline: what stands, its tops smoothed (null before it stands)
 var _deck := Callable()
+var _water := Callable()          # the water they are in ([Ebb]), none for air
 var _shots := Callable()
 var _seed := 0
 var _read := false
@@ -102,6 +103,8 @@ func took_parts() -> void:
 	_stood = Callable(who, "stood_box") if who != null else Callable()
 	var skies: Object = format.answerer("skyline")
 	_sky = Callable(skies, "skyline") if skies != null else Callable()
+	var wet: Object = format.answerer("stood_ebb")
+	_water = Callable(wet, "stood_ebb") if wet != null else Callable()
 	var clouds: Object = format.answerer("cloud_deck")
 	_deck = Callable(clouds, "cloud_deck") if clouds != null else Callable()
 	var shots: Object = format.answerer("shown_shots")
@@ -326,6 +329,7 @@ func after_advance(_delta: float) -> void:
 		_plan = _planning
 		_planning = []
 	var t := format.whole_now()
+	var water := _water.call() as Ebb if _water.is_valid() else null
 	for at in _bodies.size():
 		var body := _bodies[at]
 		var k := int(body.get_meta(&"agent"))
@@ -349,6 +353,8 @@ func after_advance(_delta: float) -> void:
 			if _follows[at].has_method(&"led"):
 				var lead := shots.led_by(_fliers[k].names, t) if shots != null else null
 				_follows[at].call(&"led", lead.track if lead != null else null, t - lead.span.x if lead != null else 0.0)
+			if _follows[at] is PropBody.Follower:
+				(_follows[at] as PropBody.Follower).water = water
 			_follows[at].call(&"follow", spine, size, t)
 		body.custom_aabb = bounds
 		var over: Array[GeometryInstance3D] = _coats[at]

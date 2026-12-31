@@ -39,7 +39,10 @@ const SCHEMA := {"type": "list", "of": {"type": "record", "fields": {
 	"default": [],
 	"blurb": "Rivers of glowing vapor going by overhead or far off, like a rope of wind: seen as light, never touching anything."}
 
+## How many pieces its length is drawn in: at least so many, and so many to each time its strands go round, up to a most.
 const PIECES := 220
+const PIECES_ROUND := 10
+const PIECES_MOST := 3000
 
 
 var _during := Vector2(0.0, 1.0)
@@ -85,10 +88,11 @@ func _laid(d: Dictionary) -> void:
 	var own := PackedColorArray()
 	var index := PackedInt32Array()
 	var many := int(d["strands"])
+	var pieces := clampi(ceili(absf(float(d["winds"])) * PIECES_ROUND), PIECES, PIECES_MOST)
 	var fills := AABB(line.sample_baked(0.0), Vector3.ZERO)
 	var at := PackedVector3Array()
-	for i in PIECES + 1:
-		at.append(line.sample_baked(long * i / PIECES, true))
+	for i in pieces + 1:
+		at.append(line.sample_baked(long * i / pieces, true))
 		fills = fills.expand(at[i])
 	for k in many:
 		var r := fposmod((k + 1) * 0.6180339887, 1.0)
@@ -96,17 +100,17 @@ func _laid(d: Dictionary) -> void:
 		# (a few broad and faint, most of them thin and bright)
 		var broad := 1.0 if k % 4 == 0 else 0.0
 		var first := verts.size()
-		for i in PIECES + 1:
-			var way := (at[mini(i + 1, PIECES)] - at[maxi(i - 1, 0)]).normalized()
+		for i in pieces + 1:
+			var way := (at[mini(i + 1, pieces)] - at[maxi(i - 1, 0)]).normalized()
 			for side in 2:
 				verts.append(at[i])
 				normals.append(way)
 				ways.append_array(PackedFloat32Array([r * TAU, sqrt(q) * lerpf(0.85, 0.45, broad),
 					lerpf(lerpf(0.05, 0.17, r), 0.75, broad),
 					float(k)]))
-				uv.append(Vector2(long * i / PIECES / wide, float(side)))
-				own.append(Color(float(i) / PIECES, broad, q, r))
-		for i in PIECES:
+				uv.append(Vector2(long * i / pieces / wide, float(side)))
+				own.append(Color(float(i) / pieces, broad, q, r))
+		for i in pieces:
 			var a := first + i * 2
 			index.append_array(PackedInt32Array([a, a + 1, a + 2, a + 1, a + 3, a + 2]))
 	var arrays := []

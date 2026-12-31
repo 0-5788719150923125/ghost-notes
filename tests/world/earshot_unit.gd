@@ -117,6 +117,10 @@ func _none() -> void:
 	among["world"]["passes"]["only"] = false
 	_ok(Earshot.of(among, 7, LONG) == null and Earshot.of({"distributions": []}, 7, LONG) == null,
 		"none where other cameras take turns")
+	var two := _file(ways + [_way("two", 0.5, [[0, 2, 0], [60, 2, 0]])])
+	var as_set := Earshot.of(two, 7, LONG, {"two": {"over": 6.0}})
+	_ok(is_equal_approx(as_set.ways[0].glide, 6.0) and is_equal_approx(Earshot.of(two, 7, LONG).ways[0].glide, 2.5)
+		and as_set.key != Earshot.of(two, 7, LONG).key, "a shot a hand brings in more slowly is heard so")
 	_ok(_ear([{"key": "s", "street": [0, 0]}]) == null, "none down a street, whose line is not known here")
 
 

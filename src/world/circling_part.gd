@@ -2,7 +2,7 @@ extends FormatPart
 class_name CirclingPart
 
 ## CirclingPart - the world's eye over what stands, its cameras taking turns over the show ([method Cameras.turns_at]: the Camera
-## card's cameras of the format, each from where its Takes over at puts it, taking over by its Transition): circling the city
+## card's cameras of the format, each from its Starts, taking over by its Transition): circling the city
 ## lazily from high above (`circle`, round the middle of the box the format's distributions fill, `stood_box`, [DistributedPart]),
 ## circling one district of it lower and nearer (`aerial`), or drifting down one of its streets a little over the heads of whoever
 ## walks there (`street`, along the streets the distributions cut, `streets`). Overhead and over a district it rises and falls and
@@ -133,6 +133,7 @@ var _asks_land := Callable()
 var _asks_ribbon := Callable()
 var _asks_sky := Callable()
 var _asks_passes := Callable()
+var _ways_of := {}               # the ways through it as last planned
 var _asks_moved := Callable()
 var _list: Array = []            # the cameras that see the ground as it lies ([method Cameras.over])
 var _shown: ShownShots = null
@@ -571,6 +572,7 @@ static func _led(k: Taken, began := 0.0) -> void:
 		return
 	k.led = LedWay.of(k.entry["led"], k.entry["line"], k.lasts, float(k.entry["lens"]), float(k.entry["miniature"]),
 		int(k.entry["salt"]), began)
+	k.led.bokeh = float(k.entry.get("bokeh", 1.0))
 
 
 ## Each of [param takes] that flies to the next told how ([EyeFlight]) and given the time it needs to be gentle, as far as the
@@ -1181,10 +1183,14 @@ func after_advance(_delta: float) -> void:
 	# (the frame's shape to a twentieth: a window dragged keeps it but for a pixel)
 	var of := [list, length, whole, _seed, story, places, calm, snappedf(_aspect, 0.05)]
 	var streets: Array = _streets.call() if _streets.is_valid() else []
-	var changed: bool = of != _starts_of or _streets_of.size() != 2 or not is_same(_streets_of[0], streets) or _streets_of[1] \
-		!= box
+	var ways: Dictionary = _asks_passes.call() if _asks_passes.is_valid() else {}
+	# (one with none answers another empty map each time)
+	var other := not is_same(ways, _ways_of) and not (ways.is_empty() and _ways_of.is_empty())
+	var changed: bool = of != _starts_of or other or _streets_of.size() != 2 or not is_same(_streets_of[0], streets) \
+		or _streets_of[1] != box
 	if changed:
 		_starts_of = of
+		_ways_of = ways
 		_streets_of = [streets, box]
 		# the whole show's shots, flights and snaps worked from what is asked now: seconds for a wide city, so a worker's while
 		# the show plays (the frame that waited would starve the sound), at once for a render
@@ -1203,7 +1209,7 @@ func after_advance(_delta: float) -> void:
 		asked.width = _width
 		asked.aspect = _aspect
 		asked.ribbon = ribbon
-		asked.passes = _asks_passes.call() if _asks_passes.is_valid() else {}
+		asked.passes = ways
 		asked.moved = _asks_moved.call() as WorldMoves.Moved if _asks_moved.is_valid() else null
 		asked.reach = float(_asks_reach.call()) if _asks_reach.is_valid() else 0.0
 		asked.land = _asks_land.call() as Landform if _asks_land.is_valid() and asked.reach > 0.0 else null
@@ -1252,6 +1258,7 @@ func after_advance(_delta: float) -> void:
 	cam.near = near_for(s, sheet)
 	cam.far = maxf(maxf(s.eye.distance_to(s.at) * 6.0, 10.0), maxf(_reach, box.size.length()) * 1.5)
 	cam.set_meta(CameraProfile.SEES, s.eye.distance_to(s.at) + maxf(_reach, box.size.length()))
+	cam.set_meta(CameraProfile.SHARE, s.bokeh)
 	_carry(s, cam)
 	if _mini != null:
 		_mini.far = sheet
@@ -1310,6 +1317,7 @@ func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
 	_away_cam.fov = v.away.fov
 	_away_cam.near = near_for(v.away, sheet)
 	_away_cam.far = maxf(maxf(v.away.eye.distance_to(v.away.at) * 6.0, 10.0), _reach * 1.5)
+	_away_cam.set_meta(CameraProfile.SHARE, v.away.bokeh)
 	if _away_cam.is_inside_tree():
 		CameraProfile.dress(_away_cam, v.away.at, Vector2(_away.size), _away_lens)
 	_away_mini.far = sheet

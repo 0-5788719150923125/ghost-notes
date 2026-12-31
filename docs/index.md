@@ -29,7 +29,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Table](table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
 - [Tools](tools.md) (89 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 - [Voices](voices.md) (21 settings a speaker, 5 ways to blend, 9 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
-- [Writing a script](script.md) (100 marks) - every mark a script may carry - the script editor's palette.
+- [Writing a script](script.md) (107 marks) - every mark a script may carry - the script editor's palette.
 
 ## Subsystems
 
@@ -257,6 +257,7 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 - [`cameras.gd`](../src/motion/cameras.gd) **Cameras** - the cameras a show sees through, as a list (the Camera card's Cameras, `CameraList`)
 - [`channel.gd`](../src/motion/channel.gd) **Channel** - a property's value over show time
 - [`close_spell.gd`](../src/motion/close_spell.gd) **CloseSpell** - when a camera comes in close on something read and when it leaves it again, in the reading's own time
+- [`cuts.gd`](../src/motion/cuts.gd) **Cuts** - the turns a show's cameras take (`Cameras`, `Cameras.turn_starts`) as a person reads them
 - [`ease.gd`](../src/motion/ease.gd) **Ease** - how a move's progress goes from 0 to 1 over its time
 - [`eye_flight.gd`](../src/motion/eye_flight.gd) **EyeFlight** - one unbroken move of the eye from a shot into another, both going on as it flies
 - [`eye_shot.gd`](../src/motion/eye_shot.gd) **EyeShot** - a camera's shot of a top

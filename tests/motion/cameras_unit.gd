@@ -19,7 +19,7 @@ extends "res://tests/unit_case.gd"
 ##   middle as at either end (control: a straight line between them passes over the middle);
 ## - a blend's ends are its shots, and its lens goes straight between them;
 ## - cameras that take turns ([method Cameras.turns_at]): a city's unset list is overhead, over a district, in a street and along
-##   a ribbon, in turn, each over the ground it is for; exactly where Takes over at says with nothing drawn, the first from the
+##   a ribbon, in turn, each over the ground it is for; exactly where Starts says with nothing drawn, the first from the
 ##   start whatever it says, each until the next, the turn before it handed on; drawn, within its share either way, another number
 ##   another moment; a sort taking turns is seen with nothing registered (control: a sort that does not take turns has no turn).
 ##
@@ -160,7 +160,7 @@ func _turns() -> void:
 	_ok(is_equal_approx(t.t0, 150.0) and t.before_index == 1 and is_equal_approx(t.before_t0, 100.0),
 		"a turn knows when it began and the turn before it")
 	_ok(Cameras.turns_at(exact, 10.0, 200.0, 7).t0 == 0.0 and Cameras.turns_at(exact, 10.0, 200.0, 7).before.is_empty(),
-		"the first turn sees the show from the start, whatever its Takes over at says")
+		"the first turn sees the show from the start, whatever its Starts says")
 	_ok(Cameras.turns_at(exact, 190.0, 0.0, 7).index == 0, "a show of no known length is the first turn alone")
 	var drawn := [{"sort": "circle"}, {"sort": "aerial", "from": 0.5, "drawn": 0.1}]
 	var moments := {}

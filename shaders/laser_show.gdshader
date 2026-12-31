@@ -136,7 +136,8 @@ void fragment() {
 		float edge = min(s, 1.0 - s);
 		o = exp(-edge * 46.0) * 0.5 + 0.10;
 		o *= mix(0.5, 1.0, grain(at / max(line * 18.0, 1e-5)));
-		o *= mix(1.0, 0.55, across) * smoothstep(0.0, 0.03, across);
+		// (brightest where it leaves, so what sends it is seen)
+		o *= mix(1.0, 0.55, across) + 3.0 * exp(-across * 22.0);
 		ALBEDO = own * o * sheets * bright * 0.35 * dim * pulse;
 	}
 }

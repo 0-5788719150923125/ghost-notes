@@ -42,7 +42,8 @@ const CARD := {"type": "record", "fields": {
 		"blurb": "A card whose list ([FacetList]) is drawn below the rows, kept in this one's block under its key."},
 	"panel": {"type": "ref", "to": "panels",
 		"blurb": "A panel drawn below the rows that keeps its own key of the block ([constant PANELS])."}}}
-## The panels a card may hold below its rows ([FacetCard]), by the key of the block each keeps (its script's `KEY`).
+## The panels a card may hold below its rows ([FacetCard]), by the key of the block each keeps (its script's `KEY`); one with a
+## `workspace` is handed the note's.
 const PANELS := {"cameras": "res://src/show/camera_list.gd"}
 
 ## What a facet's file in data/facets/ holds ([Data]).

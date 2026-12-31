@@ -60,7 +60,8 @@ func _registry_shape() -> void:
 		_ok(ScriptMarks.GROUPS.has(e.get("group", "")), "%s names an unknown group" % k)
 		_ok(String(e.get("line", "")) in ["", "own", "start"], "%s has an unknown line rule" % k)
 		for m: Variant in e.get("modes", []):
-			_ok(m in ["generative", "table", "song", "book", "chapter", "paper", "script"], "%s names an unknown mode %s" % [k, m])
+			_ok(m in ["generative", "table", "song", "book", "chapter", "paper", "script"], "%s names an unknown mode %s"
+				% [k, m])
 		for m: Variant in e.get("blurbs", {}):
 			_ok((e["modes"] as Array).has(m) and not String(e["blurbs"][m]).is_empty(),
 				"%s words itself for %s, a panel it is not offered in" % [k, m])
@@ -128,14 +129,16 @@ func _all_registered() -> void:
 			read[name] = path
 			if not OWN.has(name) and not _knows(known, name):
 				missing["%s (%s)" % [name, path.get_file()]] = true
-	_ok(read.size() > 40 and read.has("quiet") and read.has("heard"), "the sweep finds the marks the code reads (%d)" % read.size())
+	_ok(read.size() > 40 and read.has("quiet") and read.has("heard"), "the sweep finds the marks the code reads (%d)"
+		% read.size())
 	_ok(missing.is_empty(), "marks the code reads and no list tells of: %s" % ", ".join(PackedStringArray(missing.keys())))
 	_ok(_marks_read('const M := "<!--\\\\s*flurb\\\\s*:"') == PackedStringArray(["flurb"]) and not _knows(known, "flurb"),
 		"CONTROL: one that is not is found")
 	for h: String in VoiceFX.HEARD:
 		_ok(String(ScriptMarks.REGISTRY["heard"]["blurb"]).contains(h), "what is heard through a %s is not told of" % h)
 	for v: String in VerbLaws.VERBS:
-		_ok(String(ScriptMarks.REGISTRY["hands"]["pattern"]).contains(v) and String(ScriptMarks.REGISTRY["hands"]["blurb"]).contains(v),
+		_ok(String(ScriptMarks.REGISTRY["hands"]["pattern"]).contains(v)
+			and String(ScriptMarks.REGISTRY["hands"]["blurb"]).contains(v),
 			"the hands' verb %s is not told of" % v)
 	# (a mark only some formats read is offered in those alone)
 	_ok(ScriptMarks.for_mode("script", ["hands"]).has("hands") and not ScriptMarks.for_mode("script", ["circling"]).has("hands")
@@ -151,7 +154,8 @@ func _knows(known: Array[RegEx], name: String) -> bool:
 	return false
 
 
-# The names of the marks script `text` reads: what follows `<!--` in its patterns, and the keys of its `MARKS` that a method answers.
+# The names of the marks script `text` reads: what follows `<!--` in its patterns, and the keys of its `MARKS` that a method
+# answers.
 func _marks_read(text: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	var lines := RegEx.create_from_string("(?m)^\\s*##?.*$").sub(text, "", true)
@@ -237,13 +241,15 @@ func _parsers_agree() -> void:
 					_ok(is_equal_approx(float((seen[1] as Dictionary)["over"]), float(fill)),
 						"an over's seconds are not the ones it says")
 			"page_said":
-				_ok(RegEx.create_from_string(Paged.SAID).search(ex).get_string(1) == fill, "the words a page is brought to its place for are not read")
+				_ok(RegEx.create_from_string(Paged.SAID).search(ex).get_string(1) == fill,
+					"the words a page is brought to its place for are not read")
 			"quiet":
 				var held := Manuscript.voice_marks("One. %s Two." % ex)
 				_ok(held.contains(Manuscript.action_hold(float(fill))), "a quiet is not a rest as long as it says (%s)" % held)
 				_ok(not Manuscript.voice_marks("One. Two.").contains("action-hold"), "the control: words with none rest")
 			"chapter":
-				_ok(RegEx.create_from_string(MarkedScript.CHAPTER_MARK).search(ex).get_string(1) == fill, "a chapter is not one by its name")
+				_ok(RegEx.create_from_string(MarkedScript.CHAPTER_MARK).search(ex).get_string(1) == fill,
+					"a chapter is not one by its name")
 			"move":
 				var by := MarkedScript.of("table")
 				_ok(by.marks_in(ex).size() == 1 and by.marks_in("<!-- a note -->").is_empty(),

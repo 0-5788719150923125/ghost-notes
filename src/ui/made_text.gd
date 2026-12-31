@@ -23,8 +23,8 @@ class_name MadeText
 ## Done, the window's close and the window going away write what waits at once ([method _leave]); a write refused keeps the
 ## window open, and Done again leaves without it.
 ##
-## Use: MadeText.new("script", the format's parts) (whose marks it has) added to a card, then open_on(episode, producer, card, "script").
-## Test: tests/world/episode_script_check.gd, tests/ui/made_text_check.gd (a caller's turn, in a show of two voices).
+## Use: MadeText.new("script", the format's parts) (whose marks it has) added to a card, then open_on(episode, producer, card,
+## "script"). Test: tests/world/episode_script_check.gd, tests/ui/made_text_check.gd (a caller's turn, in a show of two voices).
 
 var episode: Episode
 var producer: ShowProducer
@@ -52,7 +52,8 @@ var _refused := ""              # the text as it was when leaving found its writ
 var _base := ""                 # the words as they were last read or written here: what a save tells apart as changed
 
 
-## [param marked] the marks its words have, [param of_parts] the parts of the format they are shown in ([method ScriptMarks.for_mode]).
+## [param marked] the marks its words have, [param of_parts] the parts of the format they are shown in ([method
+## ScriptMarks.for_mode]).
 func _init(marked := "", of_parts: Variant = null) -> void:
 	marks = marked
 	parts = of_parts

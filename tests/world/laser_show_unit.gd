@@ -8,7 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   not);
 ## - a step takes only a part of a figure's strokes on to the next one, each beginning after another as a wave does (control: with
 ##   all of it asked for, all go), and a stroke begins a step where the one before left it;
-## - beams leave windows of every height of the sides toward the line, some near and some far down it (control: from nothing far
+## - beams leave the faces toward the line from under the ceilings of their floors, some near and some far down it, and a figure
+##   given a spot lies there (control: from nothing far
 ##   off, and with nothing near there is no show);
 ## - one mesh is all of it, and it plays only while it is told to.
 ##
@@ -113,10 +114,22 @@ func _windows() -> void:
 		high = maxf(high, p.y)
 		near = minf(near, p.z)
 		far = maxf(far, p.z)
-		facing = facing and p.x > -16.0 and p.x < -10.0
-	_ok(from.size() == 200 and low < 8.0 and high > 45.0, "from any floor: %.0f to %.0f of 60" % [low, high])
+		facing = facing and absf(p.x + 15.0) < 0.01
+	_ok(from.size() == 200 and absf(low - high) < 0.01 and low > 55.0, "of one floor, under its ceiling: %.0f of 60" % low)
+	var floors := LaserShow.windows(_stands(), ["halls"], line, 10.0, 200, 3, {"halls": 7.0})
+	var met := {}
+	var off := 0.0
+	for p in floors:
+		var storey := p.y / 7.0 + LaserShow.HANGS
+		met[roundi(storey)] = true
+		off = maxf(off, absf(storey - roundf(storey)))
+	_ok(off < 0.001 and met.size() > 5 and not met.has(0), "...of many, each just under where one meets the next: %d of them"
+		% met.size())
 	_ok(near < 5.0 and far > 85.0, "...up and down the street: %.0f to %.0f of 100" % [near, far])
 	_ok(facing, "...out of the sides toward it; CONTROL: from nothing far off")
+	var spots := LaserShow.lain(line, 10.0, [[-5, 25, 4], [0, 75, 8]])
+	_ok(spots[0].is_equal_approx(Vector3(0.25, spots[0].y, 0.4)) and absf(spots[0].y) == 0.5
+		and spots[1].is_equal_approx(Vector3(0.75, 0.0, 0.8)), "a figure lies where its spot is: %s" % [spots])
 	_ok(LaserShow.windows(_stands(), ["none"], line, 10.0, 20, 3).is_empty(), "CONTROL: of what is not there, none")
 
 

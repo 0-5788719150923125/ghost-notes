@@ -864,6 +864,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `card.passages` | list of key |  | The rows that are its beats, in order. |
 | `card.live` | map of data |  | A step -> the names the playing show follows as it changes. |
 | `card.cameras` | key |  | The name of the cameras its set is seen through. |
+| `card.shots` | key |  | The name of the world written with the shots it is filmed by ([method Cuts.filmed]). |
 | `card.used` | list of data |  | How an episode was made, as its entry shows it: the reads of its parts ([Used]), in order, handed `crowd_mix` and `own`. |
 | `card.bed` | record |  | Where it is heard. |
 | `card.bed.step` | key | yes | The step that says. |

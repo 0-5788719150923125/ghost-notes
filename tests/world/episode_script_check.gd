@@ -100,7 +100,8 @@ func _init() -> void:
 	w.producer = p
 	w._text.text = String(p.edited("script", "reads_as"))
 	w._quiet.took(w._text.text)
-	# ...beside the Insert list: every mark a script of this format may have, none of a brief's alone, and a cue for each speaker the script names
+	# ...beside the Insert list: every mark a script of this format may have, none of a brief's alone, and a cue for each speaker
+	# the script names
 	var marks: Array = []
 	var cues: Array = []
 	for b: Node in w._palette.find_children("*", "Button", true, false):

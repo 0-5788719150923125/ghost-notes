@@ -60,8 +60,8 @@ var _seed := 0
 
 ## The earshot of an episode whose `distributions.json` is [param file], drawn with [param seed], in a show [param length]
 ## seconds long: null where its camera is not known ahead from these (not seen by its ways alone, one that follows a street or
-## a form, no length yet), where all is heard as its field says.
-static func of(file: Variant, seed: int, length: float) -> Earshot:
+## a form, no length yet), where all is heard as its field says. [param shots] is a hand's own of its shots ([method Cuts.over]).
+static func of(file: Variant, seed: int, length: float, shots := {}) -> Earshot:
 	var world: Variant = (file as Dictionary).get("world") if file is Dictionary else null
 	var said: Variant = (world as Dictionary).get("passes") if world is Dictionary else null
 	if length <= 0.0 or not said is Dictionary or (said as Dictionary).get("only", false) != true \
@@ -71,10 +71,11 @@ static func of(file: Variant, seed: int, length: float) -> Earshot:
 	var list: Array = Passes.of(said, none, null, [], {}, Ebb.of(file)).get("list", [])
 	if list.is_empty() or list.size() != ((said as Dictionary)["ways"] as Array).size():
 		return null
+	list = Cuts.over(list, shots)
 	var out := Earshot.new()
 	out._seed = seed
 	out.length = length
-	out.key = JSON.stringify([said, length]).sha256_text().left(12)
+	out.key = JSON.stringify([said, length] if shots.is_empty() else [said, length, shots]).sha256_text().left(12)
 	var starts := Cameras.turn_starts(list, length, seed)
 	for i in starts.size():
 		var w := Way.new()

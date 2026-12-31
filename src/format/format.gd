@@ -312,9 +312,11 @@ const FRAME_LABELS := {"landscape": "Landscape  16:9", "standard": "Standard  4:
 ## What a show is watched in, whatever frame it is made in ([method Director.shown_view]): `frame` the one it is drawn in
 ## ([constant FRAME_SIZES]), `label` and `blurb` what the View card says of it.
 const VIEWS := {
-	"ghosted": {"label": "Ghosted", "frame": "portrait", "blurb": "Vertical, a faint ghost of what lies past its sides beside it."},
+	"ghosted": {"label": "Ghosted", "frame": "portrait",
+		"blurb": "Vertical, a faint ghost of what lies past its sides beside it."},
 	"vertical": {"label": "Vertical", "frame": "portrait", "blurb": "Vertical, nothing beside it."},
-	"horizontal": {"label": "Horizontal", "frame": "landscape", "blurb": "The whole width of the scene, drawn for a wide screen."},
+	"horizontal": {"label": "Horizontal", "frame": "landscape",
+		"blurb": "The whole width of the scene, drawn for a wide screen."},
 	"standard": {"label": "Standard", "frame": "standard", "blurb": "An old screen's 4:3."},
 }
 

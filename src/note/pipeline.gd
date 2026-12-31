@@ -247,6 +247,7 @@ const SCHEMA := {"type": "record", "fields": {
 		"live": {"type": "map", "default": {}, "of": {"type": "data"},
 			"blurb": "A step -> the names the playing show follows as it changes."},
 		"cameras": {"type": "key", "blurb": "The name of the cameras its set is seen through."},
+		"shots": {"type": "key", "blurb": "The name of the world written with the shots it is filmed by ([method Cuts.filmed])."},
 		"used": {"type": "list", "default": [], "of": {"type": "data"},
 			"blurb": "How an episode was made, as its entry shows it: the reads of its parts ([Used]), in order, handed `crowd_mix` and `own`."},
 		"bed": {"type": "record", "blurb": "Where it is heard.",

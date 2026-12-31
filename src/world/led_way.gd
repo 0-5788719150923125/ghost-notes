@@ -15,7 +15,8 @@ class_name LedWay
 ##
 ## IT IS A BODY IN WATER: its pushes come in bursts of a beat or a few, none like the last, and die away in long glides; it noses
 ## up as it pushes and sinks as it glides, rolls a little either way, and is carried by the place's own to and fro ([Ebb]), late
-## and less than a mote is, leaning on it and working against it.
+## and less than a mote is, leaning on it - and where that would carry it off, it swims against it in hard strokes, floating or
+## not ([method Ebb.stemmed]).
 ##
 ## ONE THAT `noses` GOES ON NO LINE: it goes about within so far of the first of its path, by itself - to a spot, down to it, a
 ## few pecks, back off, round, to another near by or now and then far, once in a while away from nothing at all ([class Nosed]).
@@ -114,7 +115,7 @@ const LINGERS_AT := 0.14
 const SLOWS_TO := 0.06
 ## One that floats: how fast it drifts between its paddles (a share of its fastest), how long after one the next comes and how
 ## soon what it gave is gone (s), how hard its tail works in between (below 0: stiller than a glide), how far it casts about, and
-## how often it twitches (s), how deep (radians bent) and how soon that is over (a second).
+## how often it twitches (s), how deep (radians bent) and how long one takes (s).
 const FLOATS_AT := 0.05
 const PADDLES := Vector2(3.6, 7.0)
 const PADDLED := 1.3
@@ -122,7 +123,7 @@ const FLOATS_WORKS := -0.36
 const FLOATS_CASTS := 0.13
 const TWITCHES := Vector2(2.0, 5.0)
 const TWITCH := Vector2(0.16, 0.42)
-const TWITCH_ENDS := 5.5
+const TWITCH_LASTS := 1.8
 ## A burst of beats: how many there may be, how far apart they come (s), how long the glide after it is (s), how soon a push has
 ## given what it gives (a second), and how soon the water has taken it again (s).
 const BURSTS := [1, 1, 2, 2, 3, 5]
@@ -137,6 +138,13 @@ const ROLLS := 0.07
 ## How far it leans into water going by it (radians for as much a second as that swings), and the most.
 const LEANS := 0.22
 const LEANS_MOST := 0.3
+## One that works against the water ([method Ebb.stemmed]): how unevenly its strokes come and how often they are at their hardest
+## (Hz), how many more beats a second it makes (for one that beats once), and how long it takes, let be, to be where the water
+## would have it (s).
+const STROKES := 0.22
+const STROKES_AT := 0.6
+const QUICKENS := 0.8
+const SLIPS := 5.0
 ## How long one may be (true m) and still be rocked by the water as a fish is: longer, it is rocked as much less ([method gives]).
 const ROCKED := 6.0
 ## How often one going along twitches (s).
@@ -149,8 +157,11 @@ const GIVES := 0.07
 ## What hangs from it ([method Led.hung]): how often it swings (Hz) and how soon that dies in water (a share of critical) - the
 ## stalk whole, its limber end, its arch about itself, and the threads at its end; and how finely it is worked (s), and from how
 ## long before the turn (s).
-const SWINGS := Vector2(0.62, 0.2)
+const SWINGS := Vector2(0.33, 0.15)
 const WHIPS := Vector2(1.55, 0.2)
+## How far over the stalk goes (its lengths) before it pushes back twice as hard: loose enough that it is never still in calm
+## water, and a hard turn does not lay it flat.
+const STIFFENS := 0.2
 const TWISTS := Vector2(0.85, 0.18)
 const TRAILS := Vector2(0.8, 0.42)
 const HUNG_FROM := 4.0
@@ -180,6 +191,8 @@ class Led:
 	var heads := PackedFloat32Array()
 	var lens := 60.0
 	var mini := 0.0
+	## How much of the Look's bokeh its shot has ([member EyeShot.bokeh]).
+	var bokeh := 1.0
 	var turns_with := true
 	var stands := PackedVector3Array()
 	var follows := 0.0
@@ -204,6 +217,9 @@ class Led:
 	var still_banks := PackedFloat32Array()
 	## Which way its tail drives it at each step, 1 ahead to -1 backward; none of it where it only goes ahead.
 	var drives := PackedFloat32Array()
+	## How hard it works against the water at each step ([method Ebb.stemmed]), and how far that has carried it all the same (m).
+	var stems := PackedFloat32Array()
+	var taken := PackedVector3Array()
 	## When it twitches as it floats, and how far it bends then (s, radians).
 	var twitches := PackedVector2Array()
 
@@ -234,16 +250,17 @@ class Led:
 		g.works = clampf(_of(works, t), FLOATS_WORKS, 1.0)
 		g.beaten = _of(beaten, t)
 		for w in twitches:
-			if t > w.x and t < w.x + 1.5:
-				g.bend += gives * w.y * exp(-TWITCH_ENDS * (t - w.x)) * sin(17.0 * (t - w.x))
+			if t > w.x and t < w.x + TWITCH_LASTS:
+				# (one bend to a side and back, eased at both ends: more than one is a shake)
+				g.bend += gives * w.y * pow(sin(PI * (t - w.x) / TWITCH_LASTS), 2.0)
 		return g
 
-	## How what hangs from the front of one [param long] (m) that beats [param beats] times a second swings, all through its turn: a
-	## weight on a springy stalk, its end at rest [param front] from the middle of the body (aside, up, ahead; m). It is thrown by
-	## all that its creature's head does - a kick, a turn, a roll, a nod, a twitch, its going from side to side - dragged by the
-	## water that goes by, and stirred by the eddies in it. [param sways] (the phase of its beat, how hard its tail works, how far it
-	## bends) -> how far aside its head is, a share of its length ([method PropBody.head_sways]). Begun before the turn, so it is
-	## already swinging at a cut.
+	## How what hangs from the front of one [param long] (m) that beats [param beats] times a second swings, all through its turn:
+	## a weight on a springy stalk, its end at rest [param front] from the middle of the body (aside, up, ahead; m). It is thrown
+	## by all that its creature's head does - a kick, a turn, a roll, a nod, a twitch, its going from side to side - dragged by
+	## the water that goes by, and stirred by the eddies in it. [param sways] (the phase of its beat, how hard its tail works, how
+	## far it bends) -> how far aside its head is, a share of its length ([method PropBody.head_sways]). Begun before the turn, so
+	## it is already swinging at a cut.
 	func hung(long: float, beats: float, sways: Callable, front: Vector3) -> Hung:
 		return Hung.new(self, long, beats, sways, front)
 
@@ -274,6 +291,7 @@ class Led:
 		look = LedWay.kept_in(look, place(t) - eye, lens)
 		var s := EyeShot.of(eye, eye + look, lens, mini)
 		s.cleared = true
+		s.bokeh = bokeh
 		return s
 
 	# ...from where it stands: its frame on the scene, turned toward where the creature is on the whole as far as it follows.
@@ -289,6 +307,7 @@ class Led:
 			look = look.rotated(axis.normalized(), look.angle_to(after) * follows)
 		var s := EyeShot.of(eye, eye + look, lens, mini)
 		s.cleared = true
+		s.bokeh = bokeh
 		return s
 
 
@@ -367,7 +386,8 @@ class Hung:
 			var how: Vector2 = [SWINGS, WHIPS, TRAILS][k]
 			var w := TAU * how.x
 			var off := _kept[k][n - 1] if n > 0 else Vector3.ZERO
-			var gives := -off * w * w - (_goes[k] + by) * 2.0 * how.y * w - thrown
+			var stiff := 1.0 + off.length_squared() / (_long * _long * STIFFENS * STIFFENS) if k == 0 else 1.0
+			var gives := -off * w * w * stiff - (_goes[k] + by) * 2.0 * how.y * w * sqrt(stiff) - thrown
 			_goes[k] += gives * HUNG_STEP
 			_kept[k].append(off + _goes[k] * HUNG_STEP)
 			by += _goes[k]
@@ -485,19 +505,16 @@ static func of(led: Dictionary, line: PackedVector3Array, lasts: float, lens: fl
 	_carried(t, ebb, works, salt)
 	t.eased = _smooth(_smooth(t.at, EASES), EASES * 0.5)
 	t.heads = _headings(t.eased)
-	if ebb != null and float(led.get("rides", 0.0)) > 0.0:
-		var taken := PackedVector3Array()
-		for i in t.at.size():
-			taken.append(ebb.taken(t.began + STEP * i - ROUND))
-		var slow := _smooth(_smooth(taken, EASES), EASES * 0.5)
-		for i in taken.size():
-			t.eased[i] += (taken[i] - slow[i]) * float(led["rides"])
+	if not t.taken.is_empty() and float(led.get("rides", 0.0)) > 0.0:
+		var slow := _smooth(_smooth(t.taken, EASES), EASES * 0.5)
+		for i in t.taken.size():
+			t.eased[i] += (t.taken[i] - slow[i]) * float(led["rides"])
 	_worked(t, works, 0.3)
 	return t
 
 
-## How much of what the water does to a fish it does to one [param long] (true m) from end to end, 1 all of it: what swings a small
-## body about its middle hardly turns a great one, whose ends would go up and down by many times as far.
+## How much of what the water does to a fish it does to one [param long] (true m) from end to end, 1 all of it: what swings a
+## small body about its middle hardly turns a great one, whose ends would go up and down by many times as far.
 static func gives(long: float) -> float:
 	return minf(ROCKED / maxf(long, 1e-6), 1.0)
 
@@ -513,6 +530,8 @@ static func _carried(t: Led, ebb: Ebb, works: PackedFloat32Array, salt: int) -> 
 	var push := _evened(works, 0.8)
 	t.still_at = t.at.duplicate()
 	t.still_banks = t.banks.duplicate()
+	var stems := 0.0
+	var off := ebb.taken(t.began - ROUND) if ebb != null else Vector3.ZERO
 	for i in t.at.size():
 		var s := STEP * i - ROUND
 		var face := t.faces[i].normalized()
@@ -523,12 +542,19 @@ static func _carried(t: Led, ebb: Ebb, works: PackedFloat32Array, salt: int) -> 
 		var roll := (sin(s * 0.41 + ph[2]) + 0.5 * sin(s * 0.97 + ph[3]) + 0.3 * sin(s * 2.1 + ph[4])) * ROLLS * 0.6
 		if ebb != null and ebb.far > 0.0:
 			var on := t.began + s
-			t.at[i] += ebb.taken(on)
+			# (carried off, it swims against it: late, in hard strokes, and is carried the less for it)
+			stems += (ebb.stemmed(on, face) - stems) * (1.0 - exp(-STEP / Ebb.REACTS))
+			var hard := stems * (1.0 - STROKES + STROKES * sin(TAU * STROKES_AT * s + ph[5]))
+			if i > 0:
+				off += (ebb.carries(on) * (1.0 - Ebb.HOLDS * hard) + (ebb.taken(on) - off) / SLIPS) * STEP
+			t.at[i] += off
+			t.taken.append(off)
+			t.stems.append(hard)
 			var by := ebb.past(on) / maxf(ebb.far, 1e-6)
 			roll += LEANS_MOST * tanh(by.dot(side) * LEANS / LEANS_MOST)
 			up += LEANS_MOST * tanh(by.y * LEANS / LEANS_MOST)
 			# (head on, it pushes; from behind, it lets itself be taken)
-			works[i] = clampf(works[i] - by.dot(face) * 0.35, FLOATS_WORKS, 1.0)
+			works[i] = lerpf(clampf(works[i] - by.dot(face) * 0.35, FLOATS_WORKS, 1.0), 1.0, hard)
 		t.faces[i] = face.rotated(side, -up)
 		t.banks[i] += roll
 
@@ -809,7 +835,8 @@ static func _worked(t: Led, works: PackedFloat32Array, over: float) -> void:
 	var sum := 0.0
 	for i in t.works.size():
 		t.beaten.append(sum)
-		sum += lerpf(0.5, 1.3, t.works[i]) * STEP * (t.drives[i] if not t.drives.is_empty() else 1.0)
+		sum += (lerpf(0.5, 1.3, t.works[i]) * (t.drives[i] if not t.drives.is_empty() else 1.0)
+			+ (QUICKENS * t.stems[i] if not t.stems.is_empty() else 0.0)) * STEP
 
 
 # `list` with each the mean of those within `secs` of it, nearer ones more.

@@ -14,7 +14,9 @@ extends Node
 ## after the episode opened lists them as soon as the card reads it; a camera moved at the desk is kept beside the note's table
 ## cameras, which stay as they were. Controls: the game's plan written but its episode not yet opened lists the table's own
 ## alone (nothing registered, nothing listed); opening a reading's episode after it takes the game's cameras off again; a format
-## with no cameras shows no list at all.
+## with no cameras shows no list at all. A city's episode filmed by its own shots lists every one of them, the time each begins
+## first, and a fade set there is that shot's alone, kept with the episode, its entry standing as it was; control: shots among
+## the note's cameras keep those on the list.
 
 const ROOT := "user://camera_card_check"
 const GAME := ["At the table", "Dice", "Marching", "Their seat", "Drifting"]
@@ -129,6 +131,7 @@ func _run() -> void:
 	_ok(is_equal_approx(float(behind.get("height", 0.0)), 120.0), "the camera behind the chair was not moved (%s)"
 		% [Director.cameras])
 
+	_filmed(cams)
 	Director.set_format("full")
 	cams.refresh()
 	_ok(not _list(cams)._head.visible and not _list(cams)._list.visible and not _list(cams)._add.visible,
@@ -169,6 +172,62 @@ func _finish(ed: ReadingPanel, was_root: String) -> void:
 		print("camera_card_check: FAIL - ", f)
 	print("camera_card_check: %d FAILED" % _fails.size())
 	get_tree().quit(1)
+
+
+## A city's episode filmed by its own shots, on the Camera card [param cams]: every one listed, its time first, its fade set.
+func _filmed(cams: FacetCard) -> void:
+	Director.pin_format("city", self)
+	var was := Director.video_length
+	Director.video_length = 100.0
+	Director.set_cameras([])
+	Director.see_shots({})
+	cams.refresh()
+	var note := _entries(cams).size()
+	_ok(note > 1 and _entries(cams).all(func(e: EntryCard) -> bool: return not e.when().is_empty()),
+		"a city's cameras do not each begin with their time")
+	var ways := [{"key": "near", "transition": "dissolve", "glide": 2.4, "lens": 58.0},
+		{"key": "far", "from": 0.06, "glide": 0.0},
+		{"key": "down", "from": 0.335, "glide": 0.0}]
+	var folder := ROOT.path_join("filmed")
+	Director.see_shots(Cuts.filmed({"passes": {"only": false, "ways": ways}}, 3, folder))
+	cams.refresh()
+	_ok(_entries(cams).size() > ways.size(), "control: shots among the note's cameras put those off the list")
+	Director.see_shots(Cuts.filmed({"passes": {"only": true, "ways": ways}}, 3, folder))
+	cams.refresh()
+	var said := func() -> Array: return _entries(cams).map(func(e: EntryCard) -> Array: return [e.when(), e.name_label.text,
+		e.line_label.text])
+	_ok(said.call() == [["0:00.0", "Near", ""], ["0:06.0", "Far", "Dissolves in over 2.4 s"], ["0:33.5", "Down", "Cuts in"]],
+		"an episode filmed by its own shots lists %s" % [said.call()])
+	_ok(not _list(cams)._add.visible, "a camera may be added to an episode seen through its shots alone")
+	# its fade made longer: that shot's alone, kept with the episode, and the very entry it was
+	var far := _entries(cams)[1] as EntryCard
+	(far.options.get_child(0) as SchemaForm).edited.emit("over", 5.0)
+	_ok(_entries(cams)[1] == far and far.line_label.text == "Dissolves in over 5.0 s", "a fade made longer reads %s"
+		% [far.line_label.text])
+	_ok(EpisodeOwn.held(folder).get("rows") == {Cuts.TUNED: {"far": {"over": 5.0}}}, "the episode keeps %s"
+		% [EpisodeOwn.held(folder).get("rows")])
+	# a cut made a fade, a shot moved, both put back
+	var down := (_entries(cams)[2] as EntryCard).options.get_child(0) as SchemaForm
+	down.edited.emit("comes", "black")
+	down.edited.emit("starts", 40.0)
+	_ok((said.call() as Array)[2] == ["0:40.0", "Down", "Through black, over 1.5 s"], "a cut faded and moved reads %s"
+		% [(said.call() as Array)[2]])
+	down.edited.emit("comes", null)
+	down.edited.emit("starts", null)
+	(far.options.get_child(0) as SchemaForm).edited.emit("over", null)
+	_ok((said.call() as Array)[2] == ["0:33.5", "Down", "Cuts in"]
+		and not DataPath.record(EpisodeOwn.held(folder).get("rows")).has(Cuts.TUNED), "put back, it reads %s" % [said.call()])
+	# the note's own cameras: how one comes in is kept by the one before it
+	Director.see_shots({})
+	cams.refresh()
+	_ok(_entries(cams).size() == note, "with no episode open the note's cameras are not listed again")
+	var second := _entries(cams)[1] as EntryCard
+	(second.options.get_child(0) as SchemaForm).edited.emit("comes", "cut")
+	_ok((_entries(cams)[1] as EntryCard).line_label.text.begins_with("Cuts in"), "a camera made to cut in reads %s"
+		% [(_entries(cams)[1] as EntryCard).line_label.text])
+	Director.set_cameras([])
+	Director.video_length = was
+	Director.unpin_format(self)
 
 
 ## The card's list of cameras (its panel).

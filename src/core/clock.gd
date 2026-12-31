@@ -14,6 +14,12 @@ static func text(t: float) -> String:
 	return "%d:%02d" % [s / 60, s % 60]
 
 
+## [param t] seconds as the clock says it, to a tenth: when a cut comes.
+static func fine(t: float) -> String:
+	var tenths := maxi(roundi(t * 10.0), 0)
+	return "%s.%d" % [text(tenths / 10), tenths % 10]
+
+
 ## [param s] read as the clock says a time ("1:30", "1:02:03") or as seconds ("90", "12.5"): its seconds, -1 where it says no
 ## time.
 static func parse(s: String) -> float:

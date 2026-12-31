@@ -133,6 +133,8 @@ func _init(key := "", store: Things = null, ctx := {}) -> void:
 		var script := load(panel) as GDScript
 		_panel = script.new() as Control
 		_panel_key = String(script.get_script_constant_map().get("KEY", ""))
+		if &"workspace" in _panel:
+			_panel.set(&"workspace", ctx.get("workspace"))
 		if _panel.has_signal(&"changed"):
 			_panel.connect(&"changed", refresh)
 		add_child(_panel)

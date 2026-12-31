@@ -49,6 +49,7 @@ func _init() -> void:
 	_noses()
 	_keeps()
 	_afloat()
+	_stems()
 	_flown(led)
 	_ok(absf(led.shine(0.0) - 0.1) < 0.001 and absf(led.shine(LASTS) - 9.0) < 0.01 and led.shine(LASTS * 0.75) > 0.3,
 		"its light swells from the one reach to the other: %.2f, %.2f, %.2f"
@@ -142,7 +143,7 @@ func _afloat() -> void:
 		var off := led.place(i * 0.3) - plain.place(i * 0.3)
 		most = maxf(most, off.length())
 		worst = maxf(worst, off.distance_to(ebb.taken(40.0 + i * 0.3)))
-	_ok(most > 0.005 and worst < 0.0015, "the water carries it as well: %.4f m, %.5f off what the water does" % [most, worst])
+	_ok(most > 0.005 and worst < 0.02, "the water carries it as well: %.4f m, %.5f off what the water does" % [most, worst])
 	# (the camera beside it stays where it was as the water swings it, unless it `rides` that too)
 	var swung := {}
 	for rides: float in [0.0, 1.0]:
@@ -156,6 +157,34 @@ func _afloat() -> void:
 		swung[rides] = far
 	_ok(float(swung[1.0]) < float(swung[0.0]) * 0.25 and float(swung[0.0]) > 0.004,
 		"a camera that rides the water too sees it swung no more: %s" % swung)
+
+
+# Carried off, it swims against the water in hard strokes, floating or not, and is carried the less for it (controls: water that
+# hardly moves is let be, and one carried the way it faces).
+func _stems() -> void:
+	var level := WAY.merged({"path": [[0, 0, 0], [0, 0, 1], [0, 0, 2]]}, true)
+	level["led"] = (WAY["led"] as Dictionary).merged({"lingers": [], "wander": 0.0, "floats": true}, true)
+	var beats := {}
+	var far := {}
+	for swell: float in [2.0, 0.1]:
+		var ebb := Ebb.of({"world": {"ebb": {"far": swell, "seconds": 9.0, "toward": 0.0}}})
+		var led := _made(level, ebb)
+		var by := PackedFloat32Array([0.0, 0.0])
+		var times := PackedFloat32Array([0.0, 0.0])
+		for i in int(LASTS * 10.0) - 1:
+			var hard := ebb.stemmed(i * 0.1 - Ebb.REACTS, Vector3.BACK) > 0.7
+			by[int(hard)] += led.gait((i + 1) * 0.1).beaten - led.gait(i * 0.1).beaten
+			times[int(hard)] += 0.1
+		beats[swell] = by[1] / maxf(times[1], 0.1)
+		far[swell] = by[0] / maxf(times[0], 0.1)
+	_ok(float(beats[2.0]) > float(far[2.0]) * 2.0 and float(beats[2.0]) > 1.0,
+		"carried off tail first it beats %.2f times a second (%.2f let be)" % [beats[2.0], far[2.0]])
+	_ok(is_zero_approx(float(beats[0.1])), "CONTROL: water that hardly moves is let be")
+	var strong := Ebb.of({"world": {"ebb": {"far": 2.0, "seconds": 9.0, "toward": 0.0}}})
+	var both := 0
+	for i in 200:
+		both += int(strong.stemmed(i * 0.1, Vector3.BACK) > 0.7 and strong.stemmed(i * 0.1, Vector3.FORWARD) > 0.2)
+	_ok(both == 0, "CONTROL: one carried the way it faces lets itself be")
 
 
 func _with(more: Dictionary) -> Dictionary:
@@ -380,6 +409,14 @@ func _floats() -> void:
 	for i in n:
 		step = maxf(step, absf(led.gait((i + 1) / 30.0).bend - led.gait(i / 30.0).bend))
 	_ok(step > 0.02 and step < 0.25, "...quickly, never in one frame: %.2f radians at most" % step)
+	var one := LedWay.Led.new()
+	one.lasts = LASTS
+	one.bends.resize(4)
+	one.works.resize(4)
+	one.beaten.resize(4)
+	one.twitches = PackedVector2Array([Vector2(1.0, 0.3)])
+	_ok(_turns_back(func(t: float) -> float: return one.gait(t).bend) == 1, "...each one bend and back, never a shake")
+	_ok(_turns_back(func(t: float) -> float: return exp(-5.5 * t) * sin(17.0 * t)) > 1, "CONTROL: a shake goes back and forth")
 	_ok(led.place(0.0).distance_to(led.place(LASTS)) > 0.0 and led.place(LASTS).is_finite(),
 		"...and has got on a little by its end")
 
@@ -413,3 +450,14 @@ func _heavy() -> void:
 	_ok(squid < 0.002, "one a mile long goes up and down by %.4f of its length" % squid)
 	_ok(fish > 0.05, "CONTROL: a fish in the same water by %.4f" % fish)
 
+
+# How many times what [param at] says over four seconds turns back.
+func _turns_back(at: Callable) -> int:
+	var out := 0
+	var way := 0.0
+	for i in 240:
+		var by := float(at.call((i + 1) / 60.0)) - float(at.call(i / 60.0))
+		if absf(by) > 1e-5:
+			out += int(way != 0.0 and signf(by) != way)
+			way = signf(by)
+	return out

@@ -629,6 +629,9 @@ func _episode_moved() -> void:
 			_episode_moved.call_deferred())
 	if made_by.card.has("cameras"):
 		Director.see_cameras(PackedStringArray(DataPath.strings(_episode.fact(String(made_by.card["cameras"])))))
+	if made_by.card.has("shots"):
+		Director.see_shots(Cuts.filmed(DataPath.record(_episode.fact(String(made_by.card["shots"]))), _episode.seed,
+			_episode.dir))
 	if _pacing != null:
 		_pacing.refresh()
 	if reading != null and is_instance_valid(reading):

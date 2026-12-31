@@ -75,8 +75,10 @@ func _help_stands_still(p: MarkPalette) -> void:
 		if p._told(k).length() > long.length():
 			long = p._told(k)
 		if p._help_box.get_combined_minimum_size().y != tall:
-			_ok(false, "pointing at %s changes the room it is told in: %.1f, %.1f" % [k, p._help_box.get_combined_minimum_size().y, tall])
-	var needs := p._help.get_theme_font("font").get_multiline_string_size(long, HORIZONTAL_ALIGNMENT_LEFT, 300, MarkPalette.HELP_SIZE).y
+			_ok(false, "pointing at %s changes the room it is told in: %.1f, %.1f"
+				% [k, p._help_box.get_combined_minimum_size().y, tall])
+	var needs := p._help.get_theme_font("font").get_multiline_string_size(long, HORIZONTAL_ALIGNMENT_LEFT, 300,
+		MarkPalette.HELP_SIZE).y
 	_ok(tall >= minf(needs, p.size.y * MarkPalette.HELP_MOST) - 1.0 and tall <= p.size.y * MarkPalette.HELP_MOST + 1.0,
 		"the room is as tall as the longest needs, at most so much of the list: %.0f for %.0f" % [tall, needs])
 	print("  told in %.0f of %.0f, the longest needs %.0f" % [tall, p.size.y, needs])

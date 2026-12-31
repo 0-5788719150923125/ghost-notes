@@ -4,8 +4,9 @@ class_name LaserShow
 ## LaserShow - light drawn on the ground by the people of what stands round it (`world.lasers`, [constant SCHEMA]): beams out of
 ## windows, each tracing a stroke of a figure ([LaserFigures]) on the street under it or far along it.
 ##
-## A BEAM IS NOBODY'S BUT ITS OWN: it leaves any window there is, at any height, and draws wherever its figure happens to be, just
-## below or at the street's other end, so they cross over one another all the way down.
+## A BEAM IS NOBODY'S BUT ITS OWN: it leaves any building there is, from where one of its floors meets the next, under the ceiling
+## as a camera hangs ([method windows]), and draws wherever its figure happens to be, just below or at the street's other end, so
+## they cross over one another all the way down.
 ##
 ## A FIGURE IS A LAYER, and each layer keeps its own time ([class Score]): where it lies and how large, how it turns, and when it
 ## steps toward its next figure. A STEP TAKES ONLY SOME OF ITS STROKES, in a wave that runs through them - along it, out from its
@@ -33,6 +34,8 @@ const SCHEMA := {"type": "list", "of": {"type": "record", "fields": {
 		"blurb": "How far to either side of that line the ground is drawn on (m): half the street's width."},
 	"layers": {"type": "whole", "min": 1, "max": 12, "default": 7,
 		"blurb": "How many figures there are at once, each going its own way in its own time, over one another where they meet."},
+	"spots": {"type": "list", "length": true, "of": POINT, "default": [],
+		"blurb": "Where the figures lie, [[x, z, how far across from its middle to its edge], ...] (m), one after another round the list: right where the camera looks. None: anywhere along the line."},
 	"beams": {"type": "whole", "min": 6, "max": 48, "default": 36,
 		"blurb": "How many beams draw each: 30 and more for a fine figure."},
 	"sizes": {"type": "vec2", "default": [0.35, 1.0],
@@ -70,12 +73,16 @@ const STEPS := 128
 const RUNS := Vector2(1.2, 5.0)
 ## How far up what it leaves a beam does, and how far from the line, in its widths, what sends one may stand.
 const LEAVES := Vector2(0.04, 0.92)
+## How far under a ceiling one hangs, a share of the floor below it.
+const HANGS := 0.03
 const STANDS := 5.0
 ## How many pieces the ground drawn on is measured in, along and across.
 const GROUND := Vector2i(65, 9)
 ## How far down the street a layer strays from where it lies (widths), and how quickly it turns and changes (radians a second).
 const ROAMS := Vector2(0.15, 1.3)
 const TURNS := Vector2(0.03, 0.16)
+## ...one that has a spot of its own strays no farther than this from it, in its own radius.
+const KEEPS := 0.15
 
 
 ## What a layer does: how it lies and moves (`pose`, as the shader's `layers` has it), and each of its steps - when the next
@@ -114,6 +121,11 @@ class Score:
 				side.call(1.5 * waves * rng.randf())),
 			Vector4(rng.randf_range(ROAMS.x, ROAMS.y), side.call(rng.randf_range(0.05, 0.14)), rng.randf() * TAU,
 				rng.randf_range(0.8, 5.0))])
+		if d.has("lies"):
+			var lies: Array = d["lies"]
+			var spot: Vector3 = lies[layer % lies.size()]
+			out.pose[0] = Vector4(spot.x, spot.y, spot.z, out.pose[0].w)
+			out.pose[4].x = KEEPS * spot.z
 		var holds := Layouts._v2(d, "holds", Vector2(0.4, 2.6))
 		var takes := Layouts._v2(d, "shifts", Vector2(1.4, 4.0))
 		var part := float(d["part"])
@@ -166,9 +178,13 @@ var _lamps: Array[OmniLight3D] = []
 
 
 ## The shows of [param world] (a place's `world`, drawn) over a place [param city] ([method DistributedPart.built]), numbered by
-## [param seed].
-static func shows(world: Dictionary, city: Dictionary, seed: int) -> Array[Node3D]:
+## [param seed], its rows written [param rows].
+static func shows(world: Dictionary, city: Dictionary, seed: int, rows: Array = []) -> Array[Node3D]:
 	var out: Array[Node3D] = []
+	var floors := {}
+	for row: Variant in rows:
+		if row is Dictionary and (row as Dictionary).get("insides") is Dictionary:
+			floors[String(row["key"])] = float(Schema.filled(row["insides"], Insides.SCHEMA)["high"])
 	for said: Variant in (world["lasers"] if world.get("lasers") is Array else []):
 		if not said is Dictionary:
 			continue
@@ -176,43 +192,76 @@ static func shows(world: Dictionary, city: Dictionary, seed: int) -> Array[Node3
 		var line := PackedVector2Array()
 		for p: Array in d["along"]:
 			line.append(Vector2(p[0], p[1]))
-		var from := windows(city.get("placed", {}), d["from"], line, float(d["wide"]), int(d["layers"]) * int(d["beams"]), seed)
+		var from := windows(city.get("placed", {}), d["from"], line, float(d["wide"]), int(d["layers"]) * int(d["beams"]), seed,
+			floors)
 		if line.size() < 2 or from.is_empty():
 			push_warning("ghost: LaserShow - %s has %s"
 				% [d["key"], "no line to lie on" if line.size() < 2 else "nothing near to come from"])
 			continue
+		if not (d["spots"] as Array).is_empty():
+			d["lies"] = lain(line, float(d["wide"]), d["spots"])
 		var show := LaserShow.new()
 		show._laid(d, line, from, city.get("landform") as Landform, seed)
 		out.append(show)
 	return out
 
 
-## [param many] windows (cm) of the copies of rows [param from] of [param stands] that stand by [param line], each any of them, at
-## any height of the side toward it; empty with none near.
+## [param many] places (cm) on the copies of rows [param from] of [param stands] that stand by [param line], each any of them, on
+## the face of it toward the line: under the ceiling of one of its floors, as high as [param floors] says of its row (key -> cm;
+## a row it does not name is one floor). Empty with none near.
 static func windows(stands: Dictionary, from: Array, line: PackedVector2Array, wide: float, many: int,
-	seed: int) -> PackedVector3Array:
-	var sides: Array[PackedVector3Array] = []           # the middle of each side at its foot, along it, and (how tall, _, _)
+	seed: int, floors := {}) -> PackedVector3Array:
+	# the middle of each side at its foot, along it, and (how tall, a floor, _)
+	var sides: Array[PackedVector3Array] = []
 	for k: Variant in from:
 		var row: Dictionary = stands.get(String(k), {})
 		for i in (row["at"] as PackedVector2Array).size() if not row.is_empty() else 0:
 			var at := (row["at"] as PackedVector2Array)[i]
 			var size: Vector3 = row["size"][i]
 			var to := nearest(line, at) - at
-			var half := minf(size.x, size.z) * 0.52
+			# (which of its four faces is toward the line, as it is turned)
+			var own := Basis(Vector3.UP, deg_to_rad(float(row["yaw"][i]))).inverse() * Vector3(to.x, 0.0, to.y)
+			var fronts := absf(own.z) >= absf(own.x)
+			var half := (size.z if fronts else size.x) * 0.5
 			if to.length() <= half or to.length() - half > wide * STANDS:
 				continue
-			var front := at + to.normalized() * half
-			var along := to.orthogonal().normalized() * half * 0.9
-			sides.append(PackedVector3Array([Vector3(front.x, float(row["bottom"][i]), front.y), Vector3(along.x, 0.0, along.y),
-				Vector3(size.y, 0.0, 0.0)]))
+			var turned := Basis(Vector3.UP, deg_to_rad(float(row["yaw"][i])))
+			var front := turned * (Vector3(0.0, 0.0, signf(own.z)) if fronts else Vector3(signf(own.x), 0.0, 0.0)) * half
+			var along := turned * (Vector3.RIGHT if fronts else Vector3.BACK) * (size.x if fronts else size.z) * 0.45
+			sides.append(PackedVector3Array([Vector3(at.x + front.x, float(row["bottom"][i]), at.y + front.z), along,
+				Vector3(size.y, minf(float(floors.get(String(k), size.y)), size.y), 0.0)]))
 	var out := PackedVector3Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, "windows", many])
 	for _i in many if not sides.is_empty() else 0:
 		var s := sides[rng.randi() % sides.size()]
-		# (more of them low down, where most of a street's windows look onto it)
-		out.append(s[0] + s[1] * rng.randf_range(-1.0, 1.0)
-			+ Vector3(0.0, s[2].x * lerpf(LEAVES.x, LEAVES.y, pow(rng.randf(), 1.5)), 0.0))
+		# (more of them low down, where most of a street's floors look onto it)
+		var high := s[2].x * lerpf(LEAVES.x, LEAVES.y, pow(rng.randf(), 1.5))
+		var storey := clampf(ceilf(high / s[2].y), 1.0, maxf(floorf(s[2].x * LEAVES.y / s[2].y), 1.0))
+		out.append(s[0] + s[1] * rng.randf_range(-1.0, 1.0) + Vector3(0.0, (storey - HANGS) * s[2].y, 0.0))
+	return out
+
+
+## Where [param spots] (`[x, z, how far to its edge]`, cm) are on the ground drawn on, [param wide] either side of [param line]:
+## each how far along (a share), how far across (-1 to 1) and how large (a share of `wide`).
+static func lain(line: PackedVector2Array, wide: float, spots: Array) -> Array[Vector3]:
+	var long := 0.0
+	for i in line.size() - 1:
+		long += line[i].distance_to(line[i + 1])
+	var out: Array[Vector3] = []
+	for spot: Array in spots:
+		var at := Vector2(spot[0], spot[1])
+		var on := nearest(line, at)
+		var gone := 0.0
+		var way := Vector2.DOWN
+		for i in line.size() - 1:
+			way = (line[i + 1] - line[i]).normalized()
+			if Geometry2D.get_closest_point_to_segment(on, line[i], line[i + 1]).distance_to(on) < 0.001 * wide:
+				gone += line[i].distance_to(on)
+				break
+			gone += line[i].distance_to(line[i + 1])
+		out.append(Vector3(gone / maxf(long, 1e-6), clampf((at - on).dot(way.orthogonal()) / wide, -1.0, 1.0),
+			(float(spot[2]) if spot.size() > 2 else wide * 0.5) / wide))
 	return out
 
 

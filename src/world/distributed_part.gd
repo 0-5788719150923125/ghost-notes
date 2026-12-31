@@ -79,6 +79,9 @@ static var _drop_lock := Mutex.new()
 var _for := ""
 ## The episode's folder its file and plan are watched in ([FileWatch]), and its seed.
 var _dir := ""
+var _cuts := {}                  # a hand's own of the shots it is filmed by ([Cuts])
+var _passes_of := {}             # the ways they were laid over, and what came of it
+var _passes := {}
 var _standing: Array = []     # their rows, as the place is last built
 var _still_for := ""          # what the place was last built from, less where its standing agents stand
 var _agents: Array = []       # the note's small agents (the document's), those that stand drawn here ([StandingBody])
@@ -348,6 +351,11 @@ func stood_box() -> AABB:
 	return stood.get("framed", AABB()) if not stood.is_empty() else AABB()
 
 
+## The water what stands is in ([Ebb]), null for none.
+func stood_ebb() -> Ebb:
+	return stood.get("ebb") as Ebb
+
+
 ## What glows in what stands seen from above ([method glow_of]: `{image, rect}`), {} before anything stands or where nothing
 ## glows.
 func glow_below() -> Dictionary:
@@ -421,8 +429,27 @@ func world_reach() -> float:
 
 
 ## The ways a camera goes through what stands ([method Passes.of]), {} for none.
+## They are handed as a hand has them ([member _cuts]), the same ones until that or what stands changes; what stands is left be.
 func world_passes() -> Dictionary:
-	return stood.get("passes", {}) if not stood.is_empty() else {}
+	var said: Dictionary = stood.get("passes", {}) if not stood.is_empty() else {}
+	if _cuts.is_empty() or not said.has("list"):
+		return said
+	if not is_same(said, _passes_of):
+		_passes_of = said
+		_passes = said.merged({"list": Cuts.over(said["list"], _cuts)}, true)
+	return _passes
+
+
+# A hand's own of the episode's shots, as `doc` has them where a card stands beside ([CameraList]), else as the episode keeps
+# them.
+func _take_shots(doc: Dictionary) -> void:
+	var block := DataPath.record(doc.get(Cuts.KEY))
+	var how: Variant = block.get("rows") if block.get("folder") == _dir else null
+	if how == null and not _dir.is_empty():
+		how = DataPath.record(EpisodeOwn.held(_dir).get("rows")).get(Cuts.TUNED)
+	if DataPath.record(how) != _cuts:
+		_cuts = DataPath.record(how).duplicate(true)
+		_passes_of = {}
 
 
 ## How what stands moves over the show ([WorldMoves]), null where it stands still or before anything stands.
@@ -463,7 +490,7 @@ static func playing_of(city: Dictionary, said: Variant, seed: int) -> void:
 		return
 	var world := DataPath.record(DataPath.record(said).get("world"))
 	var scale := TrueLengths.scale_of(said)
-	var all := LaserShow.shows(world, city, seed) \
+	var all := LaserShow.shows(world, city, seed, DataPath.record(said).get("distributions", [])) \
 		+ VaporStream.streams(world, Courses.of(DataPath.record(said).get("courses", []), seed)) \
 		+ Fountain.fountains(world, 1.0 / scale if scale > 0.0
 		else 0.01)
@@ -540,6 +567,8 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	if changed.has(SmallAgent.BLOCK):
 		_agents = SmallAgent.list_of(doc)
 		_due = true
+	if changed.has(Cuts.KEY):
+		_take_shots(doc)
 	if not (changed.has("table") or changed.has("parts") or changed.has("format")):
 		return
 	var told := DataPath.record(doc.get("table"))
@@ -557,6 +586,7 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 					_due = true
 					# (a standing agent moved is moved at once, paused or not; anything else waits for the show to go on)
 					_restand(true))
+		_take_shots(doc)
 	_due = true
 
 
