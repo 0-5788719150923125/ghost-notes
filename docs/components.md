@@ -146,7 +146,7 @@ By family - the color a component's card, chip and marks are drawn in.
 
 ### View
 
-- **View** (`view`) - What the episode is watched in - ghosted, vertical or horizontal, whatever it is exported in - and which version of it is played and exported: as written, or in Spanish over the same picture - with an actor's own recordings kept, or every line said anew. The others' sound and subtitles can be saved beside the video.
+- **View** (`view`) - What the episode is watched in - ghosted, vertical or horizontal, whatever it is exported in - and which version of it is played and exported: as written, or in Spanish or French over the same picture - with an actor's own recordings kept, or every line said anew. The others' sound and subtitles can be saved beside the video.
   - needs episode; asks for `subprocess`, `python:voice`; kept in `view:`
 
 ### Publish

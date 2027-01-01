@@ -189,12 +189,12 @@ func _check_version(wav: String, side: Dictionary) -> void:
 	_ed._block_cards[ViewCard.KEY] = card
 	var dir := wav.get_base_dir()
 	Versions.keep(Versions.file_of(dir), {"one two three": {"line": "One two three.", "said": "Uno dos tres."}})
-	var to := Versions.take_of(dir, Versions.MIXED)
+	var to := Versions.take_of(dir, "es_mixed")
 	Files.copy(wav, to)
-	var of := _ed.version_wanted(String(side["sig"]), dir, Versions.MIXED)
+	var of := _ed.version_wanted(String(side["sig"]), dir, "es_mixed")
 	Files.write_text(to.get_basename() + ".json", JSON.stringify(side.merged({"sig": of.sig, "said": []}, true)))
 	_ok(_ed.kept_take(BODY) == wav, "with nothing picked, the take there is to play is the written one")
-	card.apply({ViewCard.USE: Versions.MIXED, ViewCard.SAVES: ViewCard.NONE})
+	card.apply({ViewCard.USE: "es_mixed", ViewCard.SAVES: ViewCard.NONE})
 	_ok(_ed.kept_take(BODY) == to, "the version picked is the take there is to play")
 	_ed._stream.swap(to)
 	_ok(Spectrum.audio_path() == to and _ed.take_playing() and Spectrum.paused and Spectrum._player.stream_paused

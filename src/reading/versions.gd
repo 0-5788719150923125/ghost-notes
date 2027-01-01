@@ -30,7 +30,10 @@ const KINDS := {
 const LANGUAGES := {
 	"es": {"label": "Spanish", "voice": Delivery.KOKORO_SPANISH, "readers": Delivery.KOKORO_SPANISH_READERS,
 		"low": "em_alex", "high": "ef_dora"},
+	"fr": {"label": "French", "voice": Delivery.KOKORO_FRENCH, "readers": Delivery.KOKORO_FRENCH_READERS,
+		"low": "ff_siwis", "high": "ff_siwis"},
 }
+## The one a note's versions are in until others are added.
 const LANGUAGE := "es"
 
 ## How late a line may begin before those ahead of it are said faster, and the most faster (a factor of the pace).
@@ -53,26 +56,57 @@ class Wanted extends RefCounted:
 	var sig := ""
 
 
-## Version [param kind] in [param language] as a person reads it.
-static func label_of(kind: String, language := LANGUAGE) -> String:
-	return _said_of(String((KINDS[kind] as Dictionary)["label"]), language)
+## What version [param kind] in [param language] is known by: `es_mixed`, as its take is named; the script as written is
+## [constant WRITTEN] in any.
+static func id_of(kind: String, language: String) -> String:
+	return WRITTEN if kind == WRITTEN else "%s_%s" % [language, kind]
 
 
-static func blurb_of(kind: String, language := LANGUAGE) -> String:
-	return _said_of(String((KINDS[kind] as Dictionary)["blurb"]), language)
+## The kind and the language of the version known by [param id]; WRITTEN's own for one there is none of.
+static func kind_of(id: String) -> String:
+	return id.get_slice("_", 1) if is_one(id) and id != WRITTEN else WRITTEN
 
 
-static func _said_of(text: String, language: String) -> String:
-	return text.replace("%s", String((LANGUAGES[language] as Dictionary)["label"]))
+static func language_of(id: String) -> String:
+	return id.get_slice("_", 0) if is_one(id) and id != WRITTEN else ""
 
 
-## The file the lines in [param language] of the episode in [param dir] are kept in, and the take of version [param kind].
+static func is_one(id: String) -> bool:
+	return id == WRITTEN or ids([id.get_slice("_", 0)]).has(id)
+
+
+## Every version there is in [param languages], the script as written first.
+static func ids(languages: Array) -> PackedStringArray:
+	var out := PackedStringArray([WRITTEN])
+	for language: Variant in languages:
+		if LANGUAGES.has(language):
+			for kind: String in [MIXED, WHOLE]:
+				out.append(id_of(kind, String(language)))
+	return out
+
+
+## The version known by [param id] as a person reads it.
+static func label_of(id: String) -> String:
+	return _said_of("label", id)
+
+
+static func blurb_of(id: String) -> String:
+	return _said_of("blurb", id)
+
+
+static func _said_of(what: String, id: String) -> String:
+	var language := language_of(id)
+	return String((KINDS[kind_of(id)] as Dictionary)[what]).replace("%s",
+		String((LANGUAGES[language] as Dictionary)["label"]) if not language.is_empty() else "")
+
+
+## The file the lines in [param language] of the episode in [param dir] are kept in, and the take of version [param id].
 static func file_of(dir: String, language := LANGUAGE) -> String:
 	return dir.path_join("lines_%s.json" % language)
 
 
-static func take_of(dir: String, kind: String, language := LANGUAGE) -> String:
-	return dir.path_join("take_%s_%s.wav" % [language, kind])
+static func take_of(dir: String, id: String) -> String:
+	return dir.path_join("take_%s.wav" % id)
 
 
 ## What a written line is known by: its letters and digits alone, so a comma moved keeps the line said for it.
@@ -126,6 +160,11 @@ static func voiced(cfg: Dictionary, language: String, reader: String) -> Diction
 	return out
 
 
+## The language of [constant LANGUAGES] voice settings [param cfg] read in, "" for none of them.
+static func spoken_by(cfg: Dictionary) -> String:
+	return Delivery.language_of(cfg).get_slice("-", 0)
+
+
 ## Who reads [param language] for voice settings [param cfg] where nobody is chosen: a man for a man's voice
 ## ([method Delivery.sings_low]).
 static func reader_for(cfg: Dictionary, language: String) -> String:
@@ -147,7 +186,7 @@ static func chunks(all: Array, parts: Array, timed: Dictionary, of: Wanted, ask:
 		var over := ReadingJoin.overlaps(ch)
 		var cfg: Dictionary = cfg_of.call(String(ch.get("speaker", "")))
 		var line: Dictionary = of.lines.get(key_of(line_of(ch)), {})
-		var kept := ch.has("still") or line.is_empty() or Delivery.language_of(cfg) == of.language \
+		var kept := ch.has("still") or line.is_empty() or spoken_by(cfg) == of.language \
 			or (of.kind == MIXED and part.has("sampled") and not String(part.get("wav", "")).is_empty())
 		if kept:
 			var same := ch.duplicate()
@@ -160,7 +199,7 @@ static func chunks(all: Array, parts: Array, timed: Dictionary, of: Wanted, ask:
 		var who := String(ch.get("speaker", ""))
 		var told := ask.duplicate()
 		told["reader"] = who
-		told["spoken_in"] = {who: of.language}
+		told["spoken_in"] = {who: Delivery.language_of(voiced(cfg, of.language, ""))}
 		var said: Array = ReadingPlan.make(String(line["said"]), "", told)["chunks"]
 		var voice := voiced(cfg, of.language, String(of.readers.get(who, reader_for(cfg, of.language))))
 		for k in said.size():

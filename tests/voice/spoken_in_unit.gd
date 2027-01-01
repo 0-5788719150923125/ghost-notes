@@ -22,6 +22,7 @@ func _language() -> void:
 	_ok(Delivery.language_of({"voice": Delivery.KOKORO_SPANISH, "speaker": 0}) == "es", "Dora reads Spanish")
 	_ok(Delivery.language_of({"voice": Delivery.KOKORO_SPANISH, "speaker": 2}) == "es", "...and Santa")
 	_ok(Delivery.language_of({"voice": Delivery.KOKORO_SPANISH, "speaker": 9}) == "es", "a number past the end is the last")
+	_ok(Delivery.language_of({"voice": Delivery.KOKORO_FRENCH, "speaker": 0}) == "fr-fr", "Siwis reads French")
 	_ok(Delivery.language_of({"voice": "kokoro", "speaker": 0}) == "", "control: Heart reads English")
 	_ok(Delivery.language_of({"voice": "kokoro", "speaker": 20}) == "", "control: so does Emma")
 	var names := ["af_heart", "ef_dora", "em_alex"]

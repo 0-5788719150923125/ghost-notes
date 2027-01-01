@@ -23,14 +23,14 @@ American). `kokoro_symbols` writes eSpeak's reading in it by misaki's own table 
 (misaki/espeak.py, `EspeakFallback`), each symbol keeping its word; the phones go back in eSpeak's symbols,
 so a mouth reads them as it reads Piper's.
 
-A pack's language is the first letter of its name, as Kokoro names them (`PREFIXES`: a American, b British, e Spanish).
-The Spanish packs are a checkpoint of their own in the Voice list (`kokoro-es`), reading the stock checkpoint's files
-and graph (FAMILIES `graph`), so the English voice's row - which keys every take kept in it - is as it was. A Spanish
-reading is eSpeak's `es`, as Kokoro's own pipeline reads it (misaki's `EspeakG2P`): asked with its ties, a consonant pair
-eSpeak ties only now and then written as Kokoro's one symbol where it is tied (`_TIED`: "pizza" pˈiʦa, "its" stays ts),
-the pairs it always ties merged after (`_SPANISH`), every other symbol as eSpeak writes it (ɾ is the tap, never the
-American flap). None of the English steps: no homographs, no lexicon, no dictionary reading (the happy vowel, the opening
-stress), no ARPAbet for a word eSpeak does not read, no /ts/ opening said on its /s/ (`_foreign_symbols`).
+A pack's language is the first letter of its name, as Kokoro names them (`PREFIXES`: a American, b British, e Spanish, f French,
+which is read as Spanish is, by eSpeak's `fr-fr`). The Spanish packs are a checkpoint of their own in the Voice list
+(`kokoro-es`), reading the stock checkpoint's files and graph (FAMILIES `graph`), so the English voice's row - which keys every
+take kept in it - is as it was. A Spanish reading is eSpeak's `es`, as Kokoro's own pipeline reads it (misaki's `EspeakG2P`):
+asked with its ties, a consonant pair eSpeak ties only now and then written as Kokoro's one symbol where it is tied (`_TIED`:
+"pizza" pˈiʦa, "its" stays ts), the pairs it always ties merged after (`_SPANISH`), every other symbol as eSpeak writes it (ɾ is
+the tap, never the American flap). None of the English steps: no homographs, no lexicon, no dictionary reading (the happy vowel,
+the opening stress), no ARPAbet for a word eSpeak does not read, no /ts/ opening said on its /s/ (`_foreign_symbols`).
 
 Voices trained here: a checkpoint of its own under
 `trained/<id>/`: the stock graph with the decoder's and prosody predictor's weights from a run
@@ -226,10 +226,14 @@ PACKS_ES: list[tuple[str, str, str, str]] = [
     ("em_alex", "ES", "M", "ungraded"),
     ("em_santa", "ES", "M", "ungraded"),
 ]
-ACCENTS = {"US": "American", "GB": "British", "ES": "Spanish"}
+# ...and its one French pack, trained on SIWIS (VOICES.md: B-, under 11 hours), a checkpoint of its own likewise.
+PACKS_FR: list[tuple[str, str, str, str]] = [
+    ("ff_siwis", "FR", "F", "grade B-"),
+]
+ACCENTS = {"US": "American", "GB": "British", "ES": "Spanish", "FR": "French"}
 # A pack's accent by the first letter of its name (`_accent_of`), and the eSpeak language each is read in.
-PREFIXES = {"a": "US", "b": "GB", "e": "ES"}
-ESPEAK = {"US": "en-us", "GB": "en-gb", "ES": "es"}
+PREFIXES = {"a": "US", "b": "GB", "e": "ES", "f": "FR"}
+ESPEAK = {"US": "en-us", "GB": "en-gb", "ES": "es", "FR": "fr-fr"}
 # How many blends are kept made (`_blended`): half a megabyte each, one a place in a paragraph for a blend that moves.
 BLENDS_KEPT = 32
 # The stock graph made to take a style a token (`_moving_graph`), beside it: as big again.
@@ -300,6 +304,16 @@ FAMILIES: dict[str, dict] = {
         "derivation": "hexgrad/Kokoro-82M v1.0 (its Spanish voices)",
         "packs": PACKS_ES,
         "about": "Kokoro v1.0's Spanish voices, read with eSpeak's Spanish; VOICES.md grades none (hexgrad).",
+    },
+    "kokoro-fr": {
+        "name": "kokoro French",
+        "base": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped/resolve/"
+        "dd4401a9add81ac692d20e240d22ec9dda82cc29",
+        "dir": "",
+        "graph": "kokoro",
+        "derivation": "hexgrad/Kokoro-82M v1.0 (its French voice)",
+        "packs": PACKS_FR,
+        "about": "Kokoro v1.0's French voice, read with eSpeak's French (hexgrad, VOICES.md).",
     },
 }
 

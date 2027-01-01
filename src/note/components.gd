@@ -283,7 +283,7 @@ const REGISTRY := {
 	# Which version of an episode is played and exported ([Versions], [ViewCard]): as written, or in another language over the
 	# same picture
 	"view": {"label": "View", "family": &"view",
-		"blurb": "What the episode is watched in - ghosted, vertical or horizontal, whatever it is exported in - and which version of it is played and exported: as written, or in Spanish over the same picture - with an actor's own recordings kept, or every line said anew. The others' sound and subtitles can be saved beside the video.",
+		"blurb": "What the episode is watched in - ghosted, vertical or horizontal, whatever it is exported in - and which version of it is played and exported: as written, or in Spanish or French over the same picture - with an actor's own recordings kept, or every line said anew. The others' sound and subtitles can be saved beside the video.",
 		"needs": ["episode"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["subprocess", "python:voice"], "roles": ["writer"], "marks": [], "block": "view", "card": "view",
 		"script": "res://src/reading/view_card.gd"},

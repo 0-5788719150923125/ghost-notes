@@ -11,6 +11,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - a line is known by its words, a comma aside (control: another word is another line), and what is kept is read back.
 ## - subtitles: a sentence a cue in order, a long one broken, a recording's shown by what is written for it, its marks taken out.
 ## - what a version is signed as turns on its lines, its readers and the written take.
+## - a version is known by its language and its kind, and a name of none is the script as written.
 
 func _init() -> void:
 	_laid()
@@ -18,7 +19,18 @@ func _init() -> void:
 	_chunks()
 	_kept()
 	_subtitles()
+	_named()
 	quit(1 if _fails > 0 else 0)
+
+
+func _named() -> void:
+	_ok(Versions.ids(["es", "fr"]) == PackedStringArray(["written", "es_mixed", "es_whole", "fr_mixed", "fr_whole"]),
+		"every version in the languages there are")
+	_ok(Versions.kind_of("fr_mixed") == Versions.MIXED and Versions.language_of("fr_mixed") == "fr", "known by both")
+	_ok(Versions.kind_of("mixed") == Versions.WRITTEN and Versions.language_of("xx_mixed").is_empty(), "control: a name of none")
+	_ok(Versions.take_of("d", "fr_whole") == "d/take_fr_whole.wav", "its take is named for it")
+	var fr: Dictionary = Versions.LANGUAGES["fr"]
+	_ok(Versions.spoken_by({"voice": fr["voice"], "speaker": 0}) == "fr", "its readers read it")
 
 
 func _laid() -> void:

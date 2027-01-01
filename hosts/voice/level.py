@@ -45,6 +45,10 @@ LEVEL_TEXTS = {
         "La mañana estaba tranquila, y el camino seguía más allá del río.",
         "Abrió la carta y la leyó dos veces antes de dejarla.",
     ),
+    "fr": (
+        "Le matin était calme, et la route continuait au-delà de la rivière.",
+        "Elle ouvrit la lettre et la lut deux fois avant de la poser.",
+    ),
 }
 # A change to the passage or the measure: every voice is measured again. (A level is kept, not a gain: TARGET
 # may move without it.)

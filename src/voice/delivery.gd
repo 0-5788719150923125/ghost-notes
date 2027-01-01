@@ -117,9 +117,14 @@ const KOKORO_READERS := ["af_heart", "af_bella", "af_nicole", "af_aoede", "af_ko
 ## Kokoro's Spanish voice (kokoro.py, FAMILIES `kokoro-es`) and its readers by speaker number (PACKS_ES).
 const KOKORO_SPANISH := "kokoro-es"
 const KOKORO_SPANISH_READERS := ["ef_dora", "em_alex", "em_santa"]
+## ...and its French one (`kokoro-fr`, PACKS_FR).
+const KOKORO_FRENCH := "kokoro-fr"
+const KOKORO_FRENCH_READERS := ["ff_siwis"]
+## The readers of each voice that is Kokoro in another language.
+const KOKORO_ABROAD := {KOKORO_SPANISH: KOKORO_SPANISH_READERS, KOKORO_FRENCH: KOKORO_FRENCH_READERS}
 ## The language a Kokoro reader reads in, by the first letter of its name, as eSpeak names it (kokoro.py, PREFIXES): a letter
 ## not here is English.
-const SPOKEN_IN := {"e": "es"}
+const SPOKEN_IN := {"e": "es", "f": "fr-fr"}
 
 
 ## The pitch shift of tone [param tone] (a [constant TONE_PRESETS] index), in semitones.
@@ -169,7 +174,7 @@ static func sings_low(cfg: Dictionary, names: Array = []) -> bool:
 ## host's list of readers by number; Kokoro's here where it is empty).
 static func language_of(cfg: Dictionary, names: Array = []) -> String:
 	var list: Array = names if not names.is_empty() \
-		else (KOKORO_SPANISH_READERS if String(cfg.get("voice", "")) == KOKORO_SPANISH else KOKORO_READERS)
+		else KOKORO_ABROAD.get(String(cfg.get("voice", "")), KOKORO_READERS) as Array
 	var b := VoiceBlend.parse(String(cfg.get("blend", "")))
 	# the blend's readers the voice holds, each at its mean weight, on the delivery side (a split's: where nobody is, everyone)
 	var readers: Array = []

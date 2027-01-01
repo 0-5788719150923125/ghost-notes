@@ -4,8 +4,8 @@ extends Node
 ## main, with a View card and the lines at `--lines`, over a copy of the episode, in roots of their own (nothing of the author's
 ## written).
 ##
-##   tests/run_boot_probe.sh tests/app/version_take_probe.gd 900 --note=<file.md> --episode=<its folder> --lines=<lines_es.json>
-##       --out=<dir> [--kinds=mixed,whole]
+##   tests/run_boot_probe.sh tests/app/version_take_probe.gd 900 --note=<file.md> --episode=<its folder> --lines=<lines_es.json, lines_fr.json>
+##       --out=<dir> [--kinds=es_mixed,es_whole]
 ##
 ## In --out: each version's take, its sidecar and its subtitles, and the written take laid beside them. Said: which lines are
 ## recorded, which have none, how long each take is, and how late each line begins.
@@ -13,7 +13,7 @@ extends Node
 const ROOT := "user://version_take_probe"
 const App := preload("res://tests/app_reach.gd")
 
-var _told := {"note": "", "episode": "", "lines": "", "out": "", "kinds": "mixed,whole"}
+var _told := {"note": "", "episode": "", "lines": "", "out": "", "kinds": "es_mixed,es_whole"}
 
 
 func _ready() -> void:
@@ -32,14 +32,15 @@ func _run() -> void:
 	var from := String(_told["episode"])
 	var raw := FileAccess.get_file_as_string(String(_told["note"]))
 	var blocks := NoteStore.blocks_of(String(_told["note"]))
-	blocks["view"] = {}
+	blocks["view"] = {"languages": Versions.LANGUAGES.keys()}
 	var dir := ProjectSettings.globalize_path(Episode.root).path_join(String((blocks["table"] as Dictionary)["show"])).path_join(from.get_file())
 	DirAccess.make_dir_recursive_absolute(dir)
 	# (its place is left out: nothing said turns on it, and it is minutes to stand with no graphics card)
 	for f in DirAccess.get_files_at(from):
 		if not f in ["distributions.json", "creatures.json"]:
 			Files.copy(from.path_join(f), dir.path_join(f))
-	Files.copy(String(_told["lines"]), Versions.file_of(dir))
+	for f in String(_told["lines"]).split(","):
+		Files.copy(f, dir.path_join(f.get_file()))
 	var note := NoteStore.create(FrontMatter.field_of(raw, "title"), String(FrontMatter.split(raw)["body"]), blocks)
 	var main := App.made()
 	add_child(main)
@@ -57,7 +58,7 @@ func _run() -> void:
 		await get_tree().create_timer(0.5).timeout
 		reading.versions.freshen()
 	for l in reading.versions.lines():
-		print("  %s %s\n      %s" % ["*" if l.recorded else " ", l.line, l.said if not l.said.is_empty() else "NONE"])
+		print("  %s %s\n      %s" % ["*" if l.recorded else " ", l.line, l.said])
 	var written := reading.versions.written.state()
 	print("version_take_probe: %s; the written take %s"
 		% [reading.versions.line(), "stands" if bool(written["matches"]) else "IS NOT THESE WORDS'"])

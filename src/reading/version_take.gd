@@ -20,13 +20,21 @@ const EVERY := 2.0
 
 
 ## One line of the script: its words as they are shown, what it is known by, who says it, whether an actor's own recording does,
-## and what is said for it in the language.
+## the language it is said in as it is ("" English), and what is said for it in each other (`{language: words}`).
 class Line extends RefCounted:
 	var key := ""
 	var line := ""
 	var who := ""
 	var recorded := false
-	var said := ""
+	var speaks := ""
+	var said := {}
+
+	func said_in(language: String) -> String:
+		return String(said.get(language, ""))
+
+	## Whether there is nothing to say for it in [param language] yet.
+	func wants(language: String) -> bool:
+		return speaks != language and said_in(language).is_empty()
 
 
 var reading: ReadingPanel
@@ -68,10 +76,25 @@ func lines() -> Array[Line]:
 	return _lines
 
 
-## How many lines version [param kind] still wants.
-func missing(kind: String) -> int:
-	return _lines.filter(func(l: Line) -> bool:
-		return l.said.is_empty() and not (kind == Versions.MIXED and l.recorded)).size()
+## How many lines version [param id] still wants.
+func missing(id: String) -> int:
+	var language := Versions.language_of(id)
+	var mixed := Versions.kind_of(id) == Versions.MIXED
+	return _lines.filter(func(l: Line) -> bool: return l.wants(language) and not (mixed and l.recorded)).size()
+
+
+## The languages the View card has the episode in, and those of them with lines still to write.
+func languages() -> PackedStringArray:
+	var card := reading.view_card() if reading != null else null
+	return card.languages() if card != null else PackedStringArray()
+
+
+func unwritten() -> PackedStringArray:
+	var out := PackedStringArray()
+	for language in languages():
+		if missing(Versions.id_of(Versions.WHOLE, language)) > 0:
+			out.append(language)
+	return out
 
 
 ## The lines worked out again where the script, the voices or what is kept of them changed.
@@ -79,25 +102,30 @@ func freshen() -> void:
 	var ep := _open()
 	if _looking or not stands() or not ep.has("script"):
 		return
-	var file := Versions.file_of(ep.dir)
-	var now := [ep.dir, EpisodeRows.stamp(ep.file_of("script")), EpisodeRows.stamp(file), String(written.state()["sig"])]
+	var files := {}
+	for language in languages():
+		files[language] = Versions.file_of(ep.dir, language)
+	var now := [ep.dir, EpisodeRows.stamp(ep.file_of("script")),
+		files.values().map(func(f: String) -> Variant: return [f, EpisodeRows.stamp(f)]), String(written.state()["sig"])]
 	if now == _lines_of:
 		return
 	_looking = true
 	var asked: Array = []
 	for ch: Dictionary in reading._build_chunks(reading._reading_body().strip_edges()):
 		var cfg := reading._cast.cfg_of(String(ch.get("speaker", "")))
-		if not ch.has("still") and Delivery.language_of(cfg) != Versions.LANGUAGE:
+		if not ch.has("still"):
 			asked.append([Versions.line_of(ch), String(ch.get("speaker", "")), SampledTake.text_of(ch), cfg.duplicate(true)])
-	var got: Variant = await Workers.away(_worked_out.bind(asked, file), "a version's lines")
+	var got: Variant = await Workers.away(_worked_out.bind(asked, files), "a version's lines")
 	_looking = false
 	if got is Array and _open() == ep:
 		_lines_of = now
 		_lines.assign(got as Array)
 
 
-static func _worked_out(asked: Array, file: String) -> Array[Line]:
-	var kept := Versions.lines_in(file)
+static func _worked_out(asked: Array, files: Dictionary) -> Array[Line]:
+	var kept := {}
+	for language: String in files:
+		kept[language] = Versions.lines_in(String(files[language]))
 	var seen := {}
 	var out: Array[Line] = []
 	for a: Array in asked:
@@ -110,69 +138,78 @@ static func _worked_out(asked: Array, file: String) -> Array[Line]:
 		l.who = String(a[1])
 		var cfg: Dictionary = a[3]
 		l.recorded = not String(cfg.get("actor", "")).is_empty() and not SampledTake.said_for(cfg, String(a[2])).is_empty()
-		l.said = String((kept.get(l.key, {}) as Dictionary).get("said", ""))
+		l.speaks = Versions.spoken_by(cfg)
+		for language: String in kept:
+			l.said[language] = String(((kept[language] as Dictionary).get(l.key, {}) as Dictionary).get("said", ""))
 		out.append(l)
 	return out
 
 
-## [param said] kept as what is said for line [param key], "" to take it back out.
-func put(key: String, said: String) -> void:
+## [param said] kept as what is said in [param language] for line [param key], "" to take it back out.
+func put(key: String, said: String, language: String) -> void:
 	var ep := _open()
 	for l in _lines:
 		if l.key == key and ep != null and not Settings.is_read_only():
-			l.said = said.strip_edges()
-			_keep(ep.dir, {key: l})
+			l.said[language] = said.strip_edges()
+			_keep(ep.dir, {key: l}, language)
 			ended.emit("")
 			return
 
 
-# [param put_in] (`{key: Line}`) laid over the lines kept in the episode at [param dir].
-func _keep(dir: String, put_in: Dictionary) -> void:
-	var file := Versions.file_of(dir)
+# [param put_in] (`{key: Line}`) laid over the lines in [param language] kept in the episode at [param dir].
+func _keep(dir: String, put_in: Dictionary, language: String) -> void:
+	var file := Versions.file_of(dir, language)
 	var kept := Versions.lines_in(file)
 	for key: String in put_in:
 		var l: Line = put_in[key]
-		if l.said.is_empty():
+		if l.said_in(language).is_empty():
 			kept.erase(key)
 		else:
-			kept[key] = {"line": l.line, "said": l.said}
+			kept[key] = {"line": l.line, "said": l.said_in(language)}
 	var err := Versions.keep(file, kept)
 	if not err.is_empty():
 		ended.emit("The lines could not be kept: " + err)
 	_failed = ""
 
 
-## The lines there are none of asked of the note's writer, with the whole script to read them in.
+## The lines there are none of asked of the note's writer, with the whole script to read them in: each language's at once.
 func translate() -> void:
-	var ep := _open()
-	if ep == null or Settings.is_read_only() or translating():
-		return
-	var asked := _lines.filter(func(l: Line) -> bool: return l.said.is_empty())
-	if asked.is_empty():
+	if Settings.is_read_only() or translating():
 		return
 	_error = ""
+	for language in unwritten():
+		_translate_to(language)
+
+
+func _translate_to(code: String) -> void:
+	var ep := _open()
+	var asked := _lines.filter(func(l: Line) -> bool: return l.wants(code))
+	if ep == null or asked.is_empty():
+		return
 	var who := Asking.who("writer")
-	var language := String(Versions.LANGUAGES[Versions.LANGUAGE]["label"])
+	var language := String(Versions.LANGUAGES[code]["label"])
 	var listed := PackedStringArray()
 	for i in asked.size():
 		listed.append("%d. (%s) %s" % [i + 1, (asked[i] as Line).who, (asked[i] as Line).line])
 	var vars := {"language": language, "script": ep.script(), "lines": "\n".join(listed)}
 	var spec := {"kind": "text", "backend": String(who["agent"]), "tier": "best", "role": "writer", "model": String(who["model"]),
 		"effort": String(who["effort"]), "label": "%s lines" % language,
-		"dir": ep.dir.path_join("jobs").path_join("lines_%s_%d" % [Versions.LANGUAGE, int(Time.get_unix_time_from_system())]),
+		"dir": ep.dir.path_join("jobs").path_join("lines_%s_%d" % [code, int(Time.get_unix_time_from_system())]),
 		"system": Rules.say(RULES + ".system", vars), "prompt": Rules.say(RULES + ".prompt", vars)}
-	var res: Dictionary = await Asking.jobs().run(_job(ep.dir), spec)
+	var res: Dictionary = await Asking.jobs().run(_job(ep.dir, code), spec)
 	var put_in := {}
 	if bool(res.get("ok", false)):
 		var got := landed(String(res.get("text", "")), asked.size())
 		for i: int in got:
-			(asked[i] as Line).said = String(got[i])
+			(asked[i] as Line).said[code] = String(got[i])
 			put_in[(asked[i] as Line).key] = asked[i]
+	var failed := ""
 	if put_in.is_empty():
-		_error = String(res.get("error", "")) if not bool(res.get("ok", false)) else "its answer had no lines"
+		failed = String(res.get("error", "")) if not bool(res.get("ok", false)) else "its answer had no lines"
+		_error = "in %s: %s" % [language, failed]
 	elif DirAccess.dir_exists_absolute(ep.dir):
-		_keep(ep.dir, put_in)
-	ended.emit("The lines were not written in %s: %s." % [language, _error] if not _error.is_empty()
+		_keep(ep.dir, put_in, code)
+	ended.emit("The lines were not written in %s: %s." % [language, failed] if not failed.is_empty()
 		else "%d line%s written in %s: read them on the View card."
 			% [put_in.size(), "" if put_in.size() == 1 else "s", language])
 
@@ -192,24 +229,30 @@ static func landed(reply: String, n: int) -> Dictionary:
 	return out
 
 
-func _job(dir: String) -> String:
-	return "%s|lines_%s" % [dir, Versions.LANGUAGE]
+func _job(dir: String, language: String) -> String:
+	return "%s|lines_%s" % [dir, language]
+
+
+# The languages being written now.
+func _being_written() -> Array:
+	return [] if _open() == null else Versions.LANGUAGES.keys().filter(func(l: String) -> bool:
+		return Asking.jobs().at_work(_job(_open().dir, l)))
 
 
 func translating() -> bool:
-	return _open() != null and Asking.jobs().at_work(_job(_open().dir))
+	return not _being_written().is_empty()
 
 
-## The first kind whose take is not the one its lines make now and could be said, "" for none.
+## The first version whose take is not the one its lines make now and could be said, "" for none.
 func _due() -> String:
 	var ep := _open()
 	if not stands() or not bool(written.state()["matches"]) or _lines.is_empty():
 		return ""
 	var sig := String(written.state()["sig"])
-	for kind: String in [Versions.MIXED, Versions.WHOLE]:
-		if missing(kind) == 0 and reading.version_take(ep.take_file(), kind).is_empty() \
-				and reading.version_wanted(sig, ep.dir, kind).sig != _failed:
-			return kind
+	for id in Versions.ids(Array(languages())):
+		if id != Versions.WRITTEN and missing(id) == 0 and reading.version_take(ep.take_file(), id).is_empty() \
+				and reading.version_wanted(sig, ep.dir, id).sig != _failed:
+			return id
 	return ""
 
 
@@ -232,23 +275,23 @@ func look() -> void:
 		waits = not bool(written.state()["matches"])
 
 
-## Version [param kind] said now, and kept with its episode.
-func say(kind: String) -> void:
+## Version [param id] said now, and kept with its episode.
+func say(id: String) -> void:
 	var ep := _open()
 	if ep == null or not _saying.is_empty() or Settings.is_read_only():
 		return
 	_saying = ep.dir
-	_kind = kind
+	_kind = id
 	_stop = {"stop": false, "why": ""}
 	var stopped := _stop
-	var of := reading.version_wanted(String(written.state()["sig"]), ep.dir, kind)
+	var of := reading.version_wanted(String(written.state()["sig"]), ep.dir, id)
 	var path: String = await reading.render_version(of, stopped)
 	_saying = ""
 	if bool(stopped.get("stop", false)):
 		_failed = of.sig
 		ended.emit("")
 		return
-	var to := Versions.take_of(ep.dir, kind)
+	var to := Versions.take_of(ep.dir, id)
 	var err := "the voice made no take" if path.is_empty() else ""
 	if err.is_empty() and (not DirAccess.dir_exists_absolute(ep.dir) or not Files.copy(path, to).is_empty() \
 			or not Files.copy(path.get_basename() + ".json", to.get_basename() + ".json").is_empty()):
@@ -258,8 +301,8 @@ func say(kind: String) -> void:
 		Files.remove(path.get_basename() + ".json")
 	_failed = of.sig if not err.is_empty() else ""
 	if ep == _open():
-		ended.emit("%s: %s." % [Versions.label_of(kind), err] if not err.is_empty() else "%s is ready to play."
-			% Versions.label_of(kind))
+		ended.emit("%s: %s." % [Versions.label_of(id), err] if not err.is_empty() else "%s is ready to play."
+			% Versions.label_of(id))
 		reading.follow_view()
 
 
@@ -270,8 +313,8 @@ func busy() -> bool:
 func stop() -> void:
 	if not _saying.is_empty():
 		_stop["stop"] = true
-	if translating():
-		Asking.jobs().give_up(_job(_open().dir))
+	for language: String in _being_written():
+		Asking.jobs().give_up(_job(_open().dir, language))
 
 
 func allow() -> void:
@@ -291,7 +334,7 @@ func leave(dir := "") -> void:
 func owes() -> bool:
 	return stands() and not Settings.is_read_only() and not Settings.is_probe_launch(OS.get_cmdline_args()) \
 		and reading.can_export_take() \
-			and (not _due().is_empty() or missing(Versions.WHOLE) > 0 and _error.is_empty() and _writes())
+			and (not _due().is_empty() or not unwritten().is_empty() and _error.is_empty() and _writes())
 
 
 func _writes() -> bool:
@@ -300,7 +343,7 @@ func _writes() -> bool:
 
 func step_redo(_step: String) -> void:
 	allow()
-	if missing(Versions.WHOLE) > 0 and _writes():
+	if not unwritten().is_empty() and _writes():
 		translate()
 		return
 	var kind := _due()
@@ -310,18 +353,21 @@ func step_redo(_step: String) -> void:
 
 ## Where the versions stand, in a sentence: "" where all are ready.
 func line() -> String:
-	var language := String(Versions.LANGUAGES[Versions.LANGUAGE]["label"])
-	if translating():
-		return "The %s lines are being written." % language
+	var writing := _being_written()
+	if not writing.is_empty():
+		return "The %s lines are being written." % " and ".join(PackedStringArray(writing.map(_named)))
 	if not _saying.is_empty() and _open() != null and _saying == _open().dir:
 		return "%s is being said." % Versions.label_of(_kind)
 	if not _error.is_empty():
-		return "The lines were not written: %s." % _error
-	var most := missing(Versions.WHOLE)
-	if most > 0:
-		var least := missing(Versions.MIXED)
-		return "%d of %d lines have no %s yet%s." % [most, _lines.size(), language,
-			"" if least == most else ", %d of them recordings" % (most - least)]
+		return "The lines were not written %s." % _error
+	var wants := PackedStringArray()
+	for language in unwritten():
+		var most := missing(Versions.id_of(Versions.WHOLE, language))
+		var least := missing(Versions.id_of(Versions.MIXED, language))
+		wants.append("%d of %d lines have no %s yet%s." % [most, _lines.size(), _named(language),
+			"" if least == most else ", %d of them recordings" % (most - least)])
+	if not wants.is_empty():
+		return " ".join(wants)
 	if _lines.is_empty():
 		return ""
 	if not _failed.is_empty():
@@ -329,14 +375,18 @@ func line() -> String:
 	return "Said on its own once nothing else is running." if not _due().is_empty() else ""
 
 
+static func _named(language: String) -> String:
+	return String(Versions.LANGUAGES[language]["label"])
+
+
 ## Its row beside the episode's steps.
 func step_row(_step: String, r: PipelineRow) -> void:
 	var due := _due()
 	r.said = line()
 	r.state = "running" if busy() else "failed" if not _error.is_empty() or not _failed.is_empty() \
-		else "missing" if not due.is_empty() or missing(Versions.WHOLE) > 0 or _lines.is_empty() else "made"
+		else "missing" if not due.is_empty() or not unwritten().is_empty() or _lines.is_empty() else "made"
 	if r.state == "made":
-		r.said = "2 versions"
+		r.said = "%d versions" % (Versions.ids(Array(languages())).size() - 1)
 	r.wraps = true
 	r.tip = Rules.job(RULES, "kept")
 	r.open = not busy() and not bool(making.call()) and reading != null and reading.can_export_take()

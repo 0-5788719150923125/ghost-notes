@@ -9,7 +9,7 @@ Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the co
 
 Between scripts today: 2801 references inside a folder, 4019 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 211,629 lines, `data/` 41,840 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 211,631 lines, `data/` 41,840 lines of JSON.
 
 ## The stack, top first
 

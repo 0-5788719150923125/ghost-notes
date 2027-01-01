@@ -21,7 +21,8 @@ Held, each with the case that must fail:
   5. a phrase is read whole, as Kokoro's pipeline reads it: "en par" is em pˈaɾ - the control reads it with the
   English path's word breaks;
   6. the Spanish voice is its own row, its three packs its speakers, on the stock checkpoint's files and graph; its
-  level is measured on a Spanish passage.
+  level is measured on a Spanish passage;
+  7. French (`kokoro-fr`) is read the same way, by eSpeak's `fr-fr`.
 """
 
 from __future__ import annotations
@@ -276,6 +277,24 @@ def test_the_spanish_voice_row():
     ok(k._checkpoint("kokoro-1.1") == "kokoro-1.1", "CONTROL: another checkpoint is its own")
     eq(level.passage({"espeak": {"voice": ESPEAK["ES"]}}), level.LEVEL_TEXTS["es"], "its level measured in Spanish")
     eq(level.passage({"espeak": {"voice": "en-gb"}}), level.LEVEL_TEXT, "CONTROL: an English voice's as it was")
+
+
+@check
+def test_french_is_read_likewise():
+    import level
+    from backends.kokoro import ESPEAK, KokoroBackend
+
+    with _voices_root():
+        rows = {r["id"]: r for r in KokoroBackend().voices()}
+    eq([r["reader"] for r in rows["kokoro-fr"]["readers"]], ["ff_siwis"], "the French voice is its own row, its one pack")
+    k, _asked = _offline()
+    siwis = k._speaker("kokoro-fr", 0)
+    eq((siwis["espeak"]["voice"], siwis["kokoro"]["language"]), ("fr-fr", "fr-fr"), "an f pack is read by eSpeak's French")
+    k = KokoroBackend()
+    said = _read(k, "Les enfants ont un bon ami.", "fr-fr", language="fr-fr")
+    ok("ez ɑ̃" in said and "bˈɔ̃n" in said, "its words run together and its nasals kept", said)
+    ok("ɑ̃" not in _read(k, "Les enfants ont un bon ami.", "es", language="es"), "CONTROL: read in Spanish, they are not")
+    eq(level.passage({"espeak": {"voice": ESPEAK["FR"]}}), level.LEVEL_TEXTS["fr"], "its level measured in French")
 
 
 def main() -> int:

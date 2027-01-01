@@ -29,7 +29,7 @@ const DOME := 0.07                       # how far its middle stands out, of its
 const RINGS := 10
 const ROUND := 48
 const FINE_LEAST := 64
-const FINE_MOST := 1024
+const FINE_MOST := 2048
 
 var _seen: SubViewport = null
 var _eye: Camera3D = null
@@ -105,7 +105,9 @@ func tick(cam: Camera3D) -> void:
 		_open(cam)
 	var wide := global_transform.basis.x.length()
 	# (as fine as the face is large in the frame, in steps, and never coarser again: a new size is a new picture to make)
-	var tall := get_viewport().get_visible_rect().size.y
+	# (in the pixels it is drawn at: a viewport's own rect is its canvas's, which may be half as many)
+	var of := get_viewport() as SubViewport
+	var tall := float(of.size.y) if of != null else get_viewport().get_visible_rect().size.y
 	var large := tall * wide / (cam.global_position.distance_to(global_position) * tan(deg_to_rad(cam.fov) * 0.5))
 	_seen.size = _seen.size.max(Vector2i.ONE * clampi(nearest_po2(int(large)), FINE_LEAST, FINE_MOST))
 	_placed()
@@ -137,10 +139,10 @@ func _placed() -> void:
 func _open(cam: Camera3D) -> void:
 	_seen = SubViewport.new()
 	_seen.use_hdr_2d = true
-	_seen.msaa_3d = Viewport.MSAA_2X
+	_seen.msaa_3d = Viewport.MSAA_4X
 	_seen.positional_shadow_atlas_size = 0
 	# (it is a whole second look at the place: what is small in it is drawn as if it were farther off)
-	_seen.mesh_lod_threshold = 4.0
+	_seen.mesh_lod_threshold = 2.0
 	_seen.size = Vector2i.ONE * FINE_LEAST
 	_eye = Camera3D.new()
 	_eye.cull_mask = _layers & ~FACE

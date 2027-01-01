@@ -1898,31 +1898,31 @@ func _versions_laid(path: String, body: String) -> String:
 	var shows := String(view().get(ViewCard.USE, Versions.WRITTEN))
 	var sig := take_sig(body)
 	var out := ""
-	for kind: String in Versions.KINDS:
-		if kind != shows and not card.saves(kind):
+	for id in Versions.ids(card.languages()):
+		if id != shows and not card.saves(id):
 			continue
 		var take := path
 		var of: Versions.Wanted = null
-		if kind != Versions.WRITTEN:
-			of = version_wanted(sig, feed.folder(), kind)
+		if id != Versions.WRITTEN:
+			of = version_wanted(sig, feed.folder(), id)
 			if of.lines.is_empty():
 				_set_status("No lines are written in %s yet: the View card has them." % Versions.LANGUAGES[of.language]["label"])
-				if kind == shows:
+				if id == shows:
 					return ""
 				continue
-			var kept := version_take(feed.folder().path_join(Episode.TAKE), kind)
+			var kept := version_take(feed.folder().path_join(Episode.TAKE), id)
 			take = _kept_copy(kept, body) if not kept.is_empty() else await render_version(of)
 		take = await _lay_under(take) if not take.is_empty() else ""
 		if take.is_empty():
-			if kind == shows:
+			if id == shows:
 				return ""
 			continue
-		if kind == shows:
+		if id == shows:
 			out = take
 		if of != null:
 			var side: Variant = Files.json(take.get_basename() + ".json")
 			var said: Array = (side as Dictionary).get("said", []) if side is Dictionary else []
-			_beside.append({"name": Versions.label_of(kind), "take": take if kind != shows else "",
+			_beside.append({"name": Versions.label_of(id), "take": take if id != shows else "",
 				"srt": Versions.srt(Versions.shown(said, of.lines))})
 	return out
 
@@ -2192,28 +2192,30 @@ func kept_take(body: String) -> String:
 	return said if not said.is_empty() else written
 
 
-## The take kept of version [param kind] of the take kept at [param written], made from its lines as they stand; "" for none (the
+## The take kept of version [param id] of the take kept at [param written], made from its lines as they stand; "" for none (the
 ## words as written among them).
-func version_take(written: String, kind: String) -> String:
-	if written.is_empty() or kind == Versions.WRITTEN or not Versions.KINDS.has(kind) or view_card() == null:
+func version_take(written: String, id: String) -> String:
+	if written.is_empty() or id == Versions.WRITTEN or not Versions.is_one(id) or view_card() == null:
 		return ""
 	var side: Variant = Files.json(written.get_basename() + ".json")
-	var path := Versions.take_of(written.get_base_dir(), kind)
+	var path := Versions.take_of(written.get_base_dir(), id)
 	if not side is Dictionary or not FileAccess.file_exists(path):
 		return ""
 	var got: Variant = Files.json(path.get_basename() + ".json")
 	return path if got is Dictionary and String((got as Dictionary).get("sig", "")) == \
-		version_wanted(String((side as Dictionary).get("sig", "")), written.get_base_dir(), kind).sig else ""
+		version_wanted(String((side as Dictionary).get("sig", "")), written.get_base_dir(), id).sig else ""
 
 
-## What version [param kind] of the episode in [param dir], whose written take is signed [param written], is made from now.
-func version_wanted(written: String, dir: String, kind: String) -> Versions.Wanted:
+## What version [param id] of the episode in [param dir], whose written take is signed [param written], is made from now.
+func version_wanted(written: String, dir: String, id: String) -> Versions.Wanted:
 	var of := Versions.Wanted.new()
-	of.kind = kind
+	of.kind = Versions.kind_of(id)
+	of.language = Versions.language_of(id)
 	of.lines = Versions.lines_in(Versions.file_of(dir, of.language))
 	var chosen: Variant = view().get(ViewCard.READERS)
-	of.readers = chosen if chosen is Dictionary else {}
-	of.sig = Versions.sig_of(written, kind, of.language, of.lines, of.readers)
+	var theirs: Variant = (chosen as Dictionary).get(of.language) if chosen is Dictionary else null
+	of.readers = theirs if theirs is Dictionary else {}
+	of.sig = Versions.sig_of(written, of.kind, of.language, of.lines, of.readers)
 	return of
 
 
@@ -2414,7 +2416,7 @@ func _placed_as(of: Versions.Wanted) -> PackedStringArray:
 	var folder := feed.folder() if feed != null else ""
 	if folder.is_empty():
 		return []
-	return [folder] if of == null else [folder + "#" + of.kind, folder]
+	return [folder] if of == null else [folder + "#" + Versions.id_of(of.kind, of.language), folder]
 
 
 # What [param chunks] are said with, a part each on [param parts] and [param made] (one that has its `part` is that): from the
