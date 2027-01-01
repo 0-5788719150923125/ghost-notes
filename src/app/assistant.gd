@@ -25,8 +25,8 @@ class_name Assistant
 ## UI: the Agents panel, opened by the button in the corner (its color says where the note's making stands, its number how many
 ## are at work), closed by default. What the note makes is listed there under who makes it, its tally at the foot
 ## ([PipelineCard]). It is the Agents card's other end ([AgentsAtWork]): an entry a role, saying what that agent does now and did
-## last, larger than the note's cards and on the other edge of the window. The Assistant's own entry, open while it has notes and
-## only its name with none, holds those left in the feedback console, each opened by a click to the whole note and the exchange
+## last, larger than the note's cards and on the other edge of the window. The panel comes up with whoever is at work open
+## ([method AgentsAtWork.open_active]). The Assistant's own entry holds those left in the feedback console, each opened by a click to the whole note and the exchange
 ## about it, with a delete button.
 
 ## The line a finished run's answer ends with when it waits on the person ([method asked_of]): `NEEDS YOU:`, or
@@ -670,14 +670,14 @@ func take_on(told: Dictionary) -> void:
 		var e: Dictionary = by.get(int(k.get_slice(" ", 0)), {})
 		if not e.is_empty():
 			e[k.get_slice(" ", 1)] = String(drafts[k])
+	if bool(told.get("shown", false)):
+		_set_expanded(true)
+	# (as it was being read, over whoever is at work)
 	var roles: Dictionary = told.get("roles", {})
 	for role: String in roles:
 		if NoteAgents.ROLES.has(role):
 			_work.open(role, bool(roles[role]) and (role != "assistant" or not _entries.is_empty()))
-	if bool(told.get("shown", false)):
-		_set_expanded(true)
-	else:
-		_refresh_list()
+	_refresh_list()
 
 
 # --- persistence -------------------------------------------------------------
@@ -933,11 +933,6 @@ func _build_ui() -> void:
 	_pinned = PinnedHead.new(scroll)
 	_pinned.heads = _heads
 	inside.add_child(_pinned)
-	var over := PinnedHead.new(scroll)
-	over.top = true
-	over.over_view = true
-	over.heads = _heads
-	inside.add_child(over)
 	Accessibility.place(_panel, inside)
 	var col := Controls.column(6)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -975,7 +970,8 @@ func _build_ui() -> void:
 		else:
 			_resize_panel.call_deferred()
 		if on:
-			_bring_in(_work.card(role)))
+			# (to the end of the list: what is at work under the open one stays in sight)
+			_bring_in(_work))
 
 
 func _refresh_list() -> void:
@@ -1015,11 +1011,12 @@ func _refresh_head() -> void:
 ## The Assistant's own entry: what it is at, or what was left for it last.
 func _tell_own(running: int, queued: int) -> void:
 	var own := _work.card("assistant")
-	# (it opens as its first note comes, unless another is being read, and closes as its last one goes)
+	# (it closes as its last note goes)
 	if _has_notes == _entries.is_empty():
 		_has_notes = not _entries.is_empty()
-		own.open = _has_notes and not _work.held.values().has(true)
-		_work.held["assistant"] = own.open
+		if not _has_notes:
+			own.open = false
+			_work.held["assistant"] = false
 	var line := ""
 	var how := ""
 	if running + queued > 0:
@@ -1179,11 +1176,7 @@ func _resize_panel() -> void:
 	var foot := _work.fan.get_combined_minimum_size().y + strip
 	_work.fan.offset_top = -foot
 	_scroll.offset_bottom = -foot
-	# (more than fits: the list shrinks under a band kept at its top, where the name of a card scrolled past stands)
-	var tall := _content.get_combined_minimum_size().y + foot
-	var band := PinnedHead.BAND if tall > max_h else 0.0
-	_scroll.offset_top = band
-	_panel.offset_top = offset_bottom - clampf(tall + band, 0.0, max_h)
+	_panel.offset_top = offset_bottom - clampf(_content.get_combined_minimum_size().y + foot, 0.0, max_h)
 
 
 ## Neon accent per status, distinct from the near-white body text and from each other, so a title reads
@@ -1899,6 +1892,9 @@ func _set_expanded(on: bool) -> void:
 		else:
 			ch.panel_closed(&"assistant")
 	_refresh_list()
+	if on:
+		_from_end = 0.0
+		_work.open_active()
 
 
 # --- which assistant runs ----------------------------------------------------------------------

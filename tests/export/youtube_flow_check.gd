@@ -878,13 +878,13 @@ func _card_sign_in() -> bool:
 	_opens = 0
 	(card.get("exports") as VBoxContainer).call("_put", [{"to": ["youtube"]}])
 	await _frames(3)
-	_ok(card.call("ticked") and ex.get("_sign") != "client" and not (ex.get("_setup") as Window).visible
+	_ok(card.call("ticked") and ex.get("_sign") != "client" and not (ex.call("_google") as Window).visible
 		and _opens == 0 and str(card.call("why_not_signed")).contains("Set up"),
 		"an export sent there with no client opens nothing and says the client is missing")
 	card.call("_on_client")
 	ex.call("_on_client_file", _client_path)
 	await _frames(3)
-	(ex.get("_setup") as Window).hide()
+	(ex.call("_google") as Window).hide()
 	await _frames(2)
 	_ok(YouTube.has_client() and _opens == 0 and str(card.call("why_not_signed")).contains("Sign in to a channel"),
 		"Set up… takes the file, and still no browser opens until a press asks for one")

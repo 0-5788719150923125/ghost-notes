@@ -311,14 +311,19 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 					if not needs.has(one):
 						needs.append(one)
 			g.add(w.at + "clear:" + key, _by_code(["clear", Poured.piece(row)]), needs, _clear.bind(w, row, stands))
+		var acts := LivingFigures.digest_of(DataPath.record(row.get("acts")))
+		var by := _by_code(["drawn", w.tiers, w.tiles, w.seed, row, acts])
+		var maker := _drawn.bind(w, row)
+		if nestled.has(row):
+			by = _by_code(["drawn_nestled", w.tiers, w.tiles, w.seed, row, acts])
+			maker = _drawn_nestled.bind(w, row)
 		g.add(w.at + "drawn:" + key,
-			_by_code(["drawn_nestled" if nestled.has(row) else "drawn", w.tiers, w.tiles, w.seed, row,
-			LivingFigures.digest_of(DataPath.record(row.get("acts")))]),
+			by,
 			[w.at + "row:" + key, w.at + "land"] + ([w.at + "traffic"] if row.get("moves") is Dictionary else [])
 			+ ([w.at + "pour:" + key, w.at + "clear:" + key] if Poured.is_one(row) else [])
 			+ ([w.at + "nestled"] if nestled.has(row) else [])
 			+ _members_of(w, row) + _crossings(w, row).map(func(r: Dictionary) -> String: return w.at + "row:" + String(r["key"])),
-				_drawn_nestled.bind(w, row) if nestled.has(row) else _drawn.bind(w, row))
+				maker)
 	g.add(w.at + "ground", _by_code(["ground", w.sky, paved, w.seed, courses]), all + [w.at + "crags"], _ground.bind(w, paved))
 	if w.ribbon == null and not w.land_spec.is_empty():
 		g.add(w.at + "shade", _by_code(["shade", FarShade.PX]), all, _shade.bind(w))

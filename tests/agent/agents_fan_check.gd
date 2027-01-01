@@ -9,6 +9,8 @@ extends "res://tests/probe_case.gd"
 ## - One that made something stands over every one at rest, and one that failed over that (control: at rest again, it goes back).
 ## - The Assistant with no note is its name in the fan, with no line; its first note brings it out (control: with one, it is out).
 ##   With no assistant installed it is out, saying so. Both are made so here, whatever this machine has.
+## - The open one stands over all that are out, one at work under it. The panel comes up with whoever is at work open, and with
+##   nobody at work none is (control: one finished had been left open).
 ## - One opened in a panel with no room left for it is scrolled to, whole (control: it is out of view as it opens).
 ## - Turned round, every rib stands on the other edge, those that never did anything too.
 
@@ -66,8 +68,17 @@ func _fanned() -> void:
 	w.tell(roles[0], "running", "x")
 	w.tell(roles[2], "queued", "y")
 	w.open(rest[0])
-	_ok(_in(w).has(rest[0]) and not _in(w.fan).has(rest[0]), "opened, it comes out")
-	w.open(rest[0], false)
+	_ok(_in(w) == [rest[0], roles[0], roles[2]] and not _in(w.fan).has(rest[0]),
+		"opened, it comes out, over those at work (%s)" % str(_in(w)))
+	w.open_active()
+	_ok(_open(w) == [roles[0]], "coming up, the one at work is open and no other (%s)" % str(_open(w)))
+	w.tell(roles[0], "done", "x")
+	w.tell(roles[2], "done", "y")
+	_ok(_open(w) == [roles[0]], "THE CONTROL: finished, it is left open")
+	w.open_active()
+	_ok(_open(w).is_empty(), "...and with nobody at work, coming up, none is")
+	w.tell(roles[0], "running", "x")
+	w.tell(roles[2], "queued", "y")
 	_ok(_in(w.fan) == rest, "closed, it goes back to its place")
 	var edge := func() -> Array: return w._ribs.values().map(func(r: Control) -> int:
 		return ((r.get_child(0) as Control).get_theme_stylebox("panel") as StyleBoxFlat).border_width_right)
@@ -107,7 +118,8 @@ func _noteless() -> void:
 	f.store_string(JSON.stringify({"index": 1, "query": "a note", "status": "done", "response": "done", "backend": "claude_cli"}))
 	f.close()
 	a._load_existing()
-	_ok(own.open and _in(a._work).has("assistant"), "THE CONTROL: its first note brings it out")
+	a._work.open("assistant")
+	_ok(own.open and _in(a._work).has("assistant"), "THE CONTROL: with a note, opened, it is out")
 	a._entries.clear()
 	a._refresh_list()
 	_ok(not own.open and _in(a._work.fan).has("assistant"), "and with its last one gone it is a name again")
@@ -141,6 +153,7 @@ func _in_view() -> void:
 	add_child(a)
 	await _frames(2)
 	a._set_expanded(true)
+	a._work.open("assistant")
 	await _frames(5)
 	var hidden := func(c: Control) -> float: return c.global_position.y + c.size.y - a._scroll.global_position.y - a._scroll.size.y
 	for role: String in ["rigger", "painter"]:
@@ -158,6 +171,10 @@ func _in_view() -> void:
 			"and is brought in, whole (%d px of %d)" % [hidden.call(c), c.size.y])
 	a.queue_free()
 	Files.remove_tree(ProjectSettings.globalize_path(dir))
+
+
+static func _open(w: AgentsAtWork) -> Array:
+	return AgentsAtWork.roles().keys().filter(func(role: String) -> bool: return w.card(role).open)
 
 
 static func _in(home: Node) -> Array:

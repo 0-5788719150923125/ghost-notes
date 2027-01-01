@@ -168,7 +168,7 @@ var _tiktok_next := false      # a TikTok upload is queued for this export, to g
 var _tiktok_said := ""         # why this export's TikTok upload could not be queued
 var _tiktok_before := ""       # what the line said of the rest of the export, kept while TikTok's goes
 var _client_dialog: FileDialog # the Google client file, where the person has it already
-var _setup: GoogleSetup # the steps that make a Google client, and the file they end in
+var _setup: Window            # the steps that make a Google client ([GoogleSetup]), once asked for ([method _google])
 var _client_then := Callable() # what an imported client leads on to
 var _setup_sign := Callable() # what the last of those steps does
 var _upload_this := false      # this export goes to YouTube once it is saved
@@ -382,12 +382,6 @@ func _build_ui() -> void:
 	_client_dialog.size = Vector2i(800, 560)
 	_client_dialog.file_selected.connect(_on_client_file)
 	add_child(_client_dialog)
-	_setup = GoogleSetup.new()
-	_setup.file_asked.connect(_client_dialog.popup_centered)
-	_setup.kept.connect(_on_client_kept)
-	_setup.sign_in.connect(_on_setup_sign)
-	_setup.visibility_changed.connect(_on_setup_shown)
-	add_child(_setup)
 	_yt = YouTube.new()
 	add_child(_yt)
 	_tk = TikTok.new()
@@ -2144,12 +2138,24 @@ func youtube_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channe
 	_check_sign_in(then, scopes, channel, named, through, move)
 
 
+# The window of the steps that make a Google client, compiled and made as it is first asked for: few launches open it.
+func _google() -> Window:
+	if _setup == null:
+		_setup = (load("res://src/export/google_setup.gd") as GDScript).new()
+		_setup.connect(&"file_asked", _client_dialog.popup_centered)
+		_setup.connect(&"kept", _on_client_kept)
+		_setup.connect(&"sign_in", _on_setup_sign)
+		_setup.visibility_changed.connect(_on_setup_shown)
+		add_child(_setup)
+	return _setup
+
+
 ## The steps that make a Google client (another one, when one is kept): [param then] runs once it is imported, [param sign] as
 ## the last step, its sign-in, is pressed.
 func youtube_setup(then: Callable, sign: Callable) -> void:
 	_client_then = then
 	_setup_sign = sign
-	_setup.begin()
+	_google().call(&"begin")
 
 
 ## Sign out of channel [param channel] and take it off the list.
@@ -2344,7 +2350,7 @@ func _sign_project() -> String:
 
 ## The Google client file, picked: imported, as one the steps found is.
 func _on_client_file(path: String) -> void:
-	var err := _setup.take(path)
+	var err := String(_google().call(&"take", path))
 	if not err.is_empty():
 		_note_t = 10.0
 		_set_status("⚠  " + err, Color(1.0, 0.7, 0.6))
@@ -2369,7 +2375,7 @@ func _on_setup_shown() -> void:
 	if _setup.visible:
 		return
 	_client_then = Callable()
-	_client_failed.call_deferred("no Google client was set up" if _setup.client.is_empty() else "the sign-in was left for later")
+	_client_failed.call_deferred("no Google client was set up" if String(_setup.get(&"client")).is_empty() else "the sign-in was left for later")
 
 
 func _client_failed(why: String) -> void:

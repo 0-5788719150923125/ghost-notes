@@ -11,8 +11,8 @@ class_name AgentsAtWork
 ## over that, and each older thing over the one after it.
 ##
 ## THE ENTRIES ARE THE BACK OF THE NOTE'S CARDS: each stands against the window's edge (the right one where its layout is
-## mirrored, [Accessibility]), what is on it lying from there inward, those with the most to say highest ([constant ORDER]) and
-## those at rest lowest, alike ones in the note's order turned round. One at work, waiting, open
+## mirrored, [Accessibility]), what is on it lying from there inward, the open one highest and the rest under it, those with the
+## most to say first ([constant ORDER]) and those at rest lowest, alike ones in the note's order turned round. One at work, waiting, open
 ## or done in the last [constant FRESH_S] is out, whole; every other is tucked under those in the [member fan], only its name at
 ## its foot showing, deeper ones further back; a role with no job to show is not shown at all. A click brings one out. Whoever
 ## scrolls the rest takes the fan and stands it beneath.
@@ -331,13 +331,34 @@ func open(role: String, on := true) -> void:
 		c.toggled.emit(on)
 
 
+## The entry of whoever is at work opened, the highest of them, else of whoever waits its turn; with nobody at either none is: what
+## is finished is opened by a click. For who shows the panel, as it comes up.
+func open_active() -> void:
+	look()
+	var at := ""
+	for role: String in _cards:
+		if state(role) in ["running", "queued"] and (_ribs[role] as Control).visible and (at.is_empty() or _ahead(role, at)):
+			at = role
+	for role: String in _cards:
+		if role != at:
+			open(role, false)
+	if not at.is_empty():
+		open(at)
+
+
 # Whether [param role] is out of the fan: at work, waiting, open, or only just done.
 func _out(role: String) -> bool:
 	return (_cards[role] as EntryCard).open or state(role) in ["running", "queued"] or bool(_fresh.get(role, false))
 
 
-# Whether [param a] stands higher than [param b]: by its state, then the later in the note's order.
+# Whether [param a] stands higher than [param b]: the open one, then as [method _ahead] says.
 func _higher(a: String, b: String) -> bool:
+	var open_a := (_cards[a] as EntryCard).open
+	return open_a if open_a != (_cards[b] as EntryCard).open else _ahead(a, b)
+
+
+# Whether [param a] has more to say than [param b]: by its state, then the later in the note's order.
+func _ahead(a: String, b: String) -> bool:
 	var by := ORDER.find(state(a)) - ORDER.find(state(b))
 	var order: Array = roles().keys()
 	return by < 0 or (by == 0 and order.find(a) > order.find(b))

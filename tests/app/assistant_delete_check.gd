@@ -41,6 +41,7 @@ func _run() -> void:
 	_ok(a._entries.size() == 5, "the five notes are listed (%d)" % a._entries.size())
 	_ok(_rows(a) == 0, "closed, the panel builds no rows")
 	a._set_expanded(true)
+	a._work.open("assistant")
 	await _frames(2)
 	_ok(_rows(a) == 5, "the control: open, a row per note (%d)" % _rows(a))
 
