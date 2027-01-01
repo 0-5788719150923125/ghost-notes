@@ -136,12 +136,18 @@ func warm() -> String:
 	if Settings.is_probe_launch(OS.get_cmdline_args()):
 		argv.append("--keeps-nothing")
 	argv.append_array(more_args)
-	var hidden := Background.within(StageWindow.argv(OS.get_executable_path(), argv))
+	# (one nobody sees yet is put up beside another app's, as large)
+	var hidden := Background.within(StageWindow.argv(OS.get_executable_path(), argv), _seldom)
 	_process_of.program = hidden[0]
 	_process_of.args = hidden.slice(1)
 	# (it reads the settings as they are in the file)
 	Settings.flush()
 	return _process_of.start()
+
+
+## The stage's process, 0 for none.
+func pid() -> int:
+	return _process_of.pid() if _process_of != null and _process_of.running() else 0
 
 
 ## Whether the show is drawn seldom there, as for a window nobody sees yet: it is made as fast, and the graphics card left to

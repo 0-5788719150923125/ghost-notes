@@ -67,6 +67,21 @@ func _within() -> void:
 		"held to its own memory, under its own number (%s)" % limit.call(pid))
 	_ok(limit.call(OS.get_process_id()) != limit.call(pid), "THE CONTROL: this one is not")
 	OS.kill(pid)
+	# (one beside another has what is free, and as much as any once it is lifted)
+	var most := Background.most(true)
+	var second := Background.within(PackedStringArray(["sleep", "20"]), true)
+	var by := OS.create_process(second[0], second.slice(1))
+	await create_timer(0.8).timeout
+	var all := Background.gigabytes("/proc/meminfo", "MemTotal:", 0.0)
+	var beside := float(limit.call(by)) / 1073741824.0
+	_ok(beside <= maxf(Background.room() - Background.SPARE_GB, 1.0) + 1.0 or most.ends_with("%"), "one beside another is held to what is free (%.1f of %.1f GB)"
+		% [beside, all])
+	OS.execute("systemctl", PackedStringArray(["--user", "set-property", "--runtime", "".join(Background.told("/proc/%d/cgroup" % by)).get_file(), "MemoryMax=1G"]))
+	_ok(String(limit.call(by)) == str(1 << 30), "CONTROL: held to less")
+	Background.lift(PackedInt32Array([by]))
+	await create_timer(1.0).timeout
+	_ok(absf(float(limit.call(by)) / 1073741824.0 - all * Background.MEMORY) < 0.1, "...and lifted, to as much as any (%s)" % limit.call(by))
+	OS.kill(by)
 	# (started as a program is, never through a shell of OS.execute's own, which would read the words first)
 	var to := ProjectSettings.globalize_path("user://ghost_background_check_%d" % OS.get_process_id())
 	var own := Background.within(PackedStringArray(["sh", "-c", "echo \"$$ $HOME\" > \"$1\"", "sh", to]))

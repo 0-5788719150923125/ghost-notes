@@ -86,6 +86,12 @@ func _initialize() -> void:
 	CameraProfile.dress(cam, Vector3.ZERO, Vector2(1080, 1920), lens)
 	_ok(not lens.dof_blur_far_enabled, "a shot with none of it is sharp however far off")
 	cam.remove_meta(CameraProfile.SHARE)
+	cam.set_meta(CameraProfile.SHARP, 60.0)
+	CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens)
+	_ok(lens.dof_blur_far_enabled and is_equal_approx(lens.dof_blur_far_distance, 60.0)
+		and is_equal_approx(lens.dof_blur_far_transition, 60.0),
+			"one sharp as far as it says goes soft past that, whole at twice it")
+	cam.remove_meta(CameraProfile.SHARP)
 	WorldLook.choose({"bokeh": 0.6, "bokeh_from": 0.8})
 	CameraProfile.dress(cam, Vector3(0, 0, -10), Vector2(640, 360), lens)
 	_ok(lens.dof_blur_far_distance > near_from * 2.0, "...and farther off the farther it is said to begin")

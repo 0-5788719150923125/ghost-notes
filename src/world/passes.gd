@@ -97,7 +97,9 @@ const WAY := {"type": "record", "fields": {
 	"miniature": {"type": "fraction", "default": 0.0,
 		"blurb": "How much it looks like a photograph of a model: 0 sharp throughout."},
 	"bokeh": {"type": "fraction", "default": 1.0,
-		"blurb": "How much of the Look's bokeh it has, which softens what is far behind what is looked at: 0 none, for somewhere bright seen deep into, a tunnel or a hall, where a lens is stopped down and all of it is sharp."},
+		"blurb": "How much of the Look's bokeh it has, which softens what is far behind what is looked at: 0 none, all of it is sharp."},
+	"sharp": {"type": "centimeters", "length": true, "default": 0.0,
+		"blurb": "How far off everything is sharp whatever the Look's bokeh says (m), which is there in full at twice that: for somewhere seen deep into, a lit tunnel or a hall, whose own length is to be sharp and the dark outside it soft. 0: as the Look says."},
 	"flown": FLOWN,
 	"led": LedWay.SCHEMA,
 	"with": {"type": "list", "of": LedWay.CAST, "default": [],
@@ -176,6 +178,7 @@ static func of(said: Variant, forms: Array[RoundForm], land: Landform = null, st
 		var e := {"sort": "pass", "key": String(w["key"]), "line": line, "unbroken": bool(d["unbroken"])}
 		for k: String in ["from", "transition", "glide", "ahead", "lens", "miniature", "bokeh", "follows", "sets_off"]:
 			e[k] = w[k]
+		e["sharp"] = float(w["sharp"]) * 0.01
 		if not (w["rolls"] as Array).is_empty():
 			var rolls := PackedFloat32Array()
 			for r: Variant in w["rolls"]:
@@ -528,6 +531,7 @@ static func shot(gone: float, entry: Dictionary) -> EyeShot:
 		s.lamp = Color(String(lamp["color"])).srgb_to_linear() * float(lamp["bright"]) \
 			* (1.0 - smoothstep(until * 0.12, until, at.distance_to(eye)))
 	s.bokeh = float(entry.get("bokeh", 1.0))
+	s.sharp = float(entry.get("sharp", 0.0))
 	s.roll = rolled(entry.get("rolls", PackedFloat32Array()), gone)
 	s.cleared = entry.has("spiral")
 	return s

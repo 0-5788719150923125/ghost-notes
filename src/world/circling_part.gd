@@ -573,6 +573,7 @@ static func _led(k: Taken, began := 0.0) -> void:
 	k.led = LedWay.of(k.entry["led"], k.entry["line"], k.lasts, float(k.entry["lens"]), float(k.entry["miniature"]),
 		int(k.entry["salt"]), began)
 	k.led.bokeh = float(k.entry.get("bokeh", 1.0))
+	k.led.sharp = float(k.entry.get("sharp", 0.0))
 
 
 ## Each of [param takes] that flies to the next told how ([EyeFlight]) and given the time it needs to be gentle, as far as the
@@ -1259,6 +1260,7 @@ func after_advance(_delta: float) -> void:
 	cam.far = maxf(maxf(s.eye.distance_to(s.at) * 6.0, 10.0), maxf(_reach, box.size.length()) * 1.5)
 	cam.set_meta(CameraProfile.SEES, s.eye.distance_to(s.at) + maxf(_reach, box.size.length()))
 	cam.set_meta(CameraProfile.SHARE, s.bokeh)
+	cam.set_meta(CameraProfile.SHARP, s.sharp)
 	_carry(s, cam)
 	if _mini != null:
 		_mini.far = sheet
@@ -1318,6 +1320,7 @@ func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
 	_away_cam.near = near_for(v.away, sheet)
 	_away_cam.far = maxf(maxf(v.away.eye.distance_to(v.away.at) * 6.0, 10.0), _reach * 1.5)
 	_away_cam.set_meta(CameraProfile.SHARE, v.away.bokeh)
+	_away_cam.set_meta(CameraProfile.SHARP, v.away.sharp)
 	if _away_cam.is_inside_tree():
 		CameraProfile.dress(_away_cam, v.away.at, Vector2(_away.size), _away_lens)
 	_away_mini.far = sheet

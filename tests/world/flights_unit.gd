@@ -27,6 +27,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - Where the shots are known ahead, one crosses the frame in a shot of its own at least once: in at one side and out at the
 ##   other, the sky its own meanwhile (control: the plan alone is never in a frame that looks elsewhere, and where what stands is
 ##   in the way there is no crossing).
+## - On the very moment of a cut each flies what the next shot has of it (control: just before, what the last one had).
 ##
 ## ## script errors: 1
 ##
@@ -95,6 +96,7 @@ func _init() -> void:
 	_bend(plan)
 	_before_eye()
 	_slow()
+	_at_cuts()
 	quit(1 if _fails > 0 else 0)
 
 
@@ -568,6 +570,24 @@ func _snap(f: Flights.Flight) -> float:
 
 # One too slow to cross the frame in a shot drifts through its part of it at its own speed, there from the shot's first moment
 # (control: a quick one of the same length crosses, and faster than that).
+func _at_cuts() -> void:
+	var plan: Array[Flights.Appearance] = []
+	for span: Vector2 in [Vector2(0.0, 5.0), Vector2(5.0, 9.0)]:
+		var a := Flights.Appearance.new()
+		a.start = span.x
+		a.end = span.y
+		var f := Flights.Flight.new()
+		f.gone = span.y + 2.0
+		a.flights[0] = f
+		plan.append(a)
+	var first := plan[0].flights[0] as Flights.Flight
+	var next := plan[1].flights[0] as Flights.Flight
+	_ok(Flights.flying(plan, 0, 5.0, 9.0) == next and Flights.flying(plan, 0, 4.99, 9.0) == first,
+		"on a cut it flies the next shot's way; CONTROL: just before it, the last one's")
+	_ok(Flights.flying(plan, 0, 9.0, 9.0) == next and Flights.flying(plan, 0, 9.0, 12.0) == null,
+		"at the show's last moment it is still there; CONTROL: on a cut to a shot without it, gone")
+
+
 func _slow() -> void:
 	var eye := func(_t: float) -> EyeShot: return EyeShot.of(Vector3(60.0, 3.0, 0.0), Vector3(60.0, 2.6, 1.0), 38.0)
 	var shots := ShownShots.new(PackedVector2Array([Vector2(0.0, 40.0), Vector2(40.0, 60.0), Vector2(60.0, 170.0)]), eye,

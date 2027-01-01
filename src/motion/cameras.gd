@@ -616,7 +616,10 @@ static func turn_starts(list: Array, length: float, seed: int) -> Array:
 			continue
 		var drawn := value(e, "drawn")
 		var r := Roll.unit(seed, "camera turn %d" % i) * 2.0 - 1.0
-		out.append([clampf((value(e, "from") + r * drawn) * length, 0.0, maxf(length, 0.0)), i])
+		# (as finely as a list of times holds it: a start a hair later than its copies has one frame of the shot before, with what
+		# is seen only in the next)
+		var at := PackedFloat32Array([clampf((value(e, "from") + r * drawn) * length, 0.0, maxf(length, 0.0))])
+		out.append([at[0], i])
 	out.sort_custom(func(a: Array, b: Array) -> bool:
 		return float(a[0]) < float(b[0]) or (float(a[0]) == float(b[0]) and int(a[1]) < int(b[1])))
 	if not out.is_empty():

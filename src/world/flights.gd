@@ -1054,12 +1054,13 @@ static func once(f: Flier, k: int, box: AABB, length: float, seed: int) -> Appea
 
 ## The flight agent [param agent] flies at show time [param t] among [param plan]'s appearances, null where it is not up (not in
 ## the appearance then, or gone from it). An appearance that would not be gone by the end of a show [param length] seconds long
-## (0: not known) is never up.
+## (0: not known) is never up. One that ends at a cut is gone on the cut itself,
+## which is the next shot's; only the show's last moment is its last shot's.
 static func flying(plan: Array[Appearance], agent: int, t: float, length := 0.0) -> Flight:
 	for a in plan:
 		if t < a.start:
 			return null
-		if t > a.end or length > 0.0 and a.end > length:
+		if t > a.end or t == a.end and t != length or length > 0.0 and a.end > length:
 			continue
 		# (one that comes once may come while another appearance is up: each agent's own is looked for)
 		var f := a.flights.get(agent) as Flight

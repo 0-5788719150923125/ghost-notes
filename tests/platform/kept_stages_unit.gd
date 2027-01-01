@@ -41,6 +41,14 @@ func _init() -> void:
 	whole.keep()
 	var again := _graph("code", 7)
 	_ok(again.run(_all()) == truth and again.made.is_empty() and again.opened.size() == MANY, "kept, all is opened")
+	var told := [0]
+	for k in 2:
+		var every := _graph("code", 7 + k)
+		every.only_opens = func() -> void: told[0] += 1
+		every.add("each", 1, ["s0"], func(read: Dictionary) -> Variant: return read["s0"], false)
+		every.run(_all() + ["each"])
+		_ok(told[0] == 1, "all opened but one made every time, it is said that nothing of them is read" if k == 0
+			else "CONTROL: with others to make, it is not")
 	# each kept as it is made: what was come to is there though nobody says keep
 	_clear(1.0, rng)
 	_graph("code", 7).run(_all())

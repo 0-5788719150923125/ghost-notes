@@ -64,6 +64,9 @@ var threads := 0
 var made: Array[String] = []
 var opened: Array[String] = []
 var took := {}
+## Called as [method run] begins where nothing is to be made but what is made every time: nobody reads what the opened ones are
+## made of.
+var only_opens := Callable()
 ## Those asked for and not come to: given up, or their maker failed.
 var undone := PackedStringArray()
 
@@ -143,6 +146,10 @@ func run(wanted: Array) -> Dictionary:
 	_left = 0
 	for n: String in wanted:
 		_want(n)
+	if only_opens.is_valid() and not _order.any(func(n: String) -> bool:
+			var s: Stage = _stages[n]
+			return s.state == 2 and (s.kept or not s.sure)):
+		only_opens.call()
 	var n := room(threads if threads > 0 else 64)
 	var running: Array[Thread] = []
 	for _i in maxi(n, 1):
@@ -319,7 +326,11 @@ func open(key: String) -> Variant:
 	if sum(bytes) != of_them:
 		print("ghost: a kept stage is damaged: it is made again")
 		return null
-	var v: Variant = bytes_to_var(bytes.decompress(size, FileAccess.COMPRESSION_ZSTD))
+	# (each form of it is let go as the next is had: the largest are gigabytes together, and several are opened at once)
+	var plain := bytes.decompress(size, FileAccess.COMPRESSION_ZSTD)
+	bytes = PackedByteArray()
+	var v: Variant = bytes_to_var(plain)
+	plain = PackedByteArray()
 	return made_again.call(v) if made_again.is_valid() else v
 
 

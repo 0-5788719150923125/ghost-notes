@@ -95,7 +95,7 @@ static func dress(cam: Camera3D, at: Vector3, size: Vector2, lens: CameraAttribu
 		return false
 	var look := WorldLook.chosen()
 	var said := lens_of(_now, cam.global_transform if cam.is_inside_tree() else cam.transform, half_tall(cam, size), at,
-		float(look["bokeh"]) * float(cam.get_meta(SHARE, 1.0)), float(look["bokeh_from"]))
+		float(look["bokeh"]) * float(cam.get_meta(SHARE, 1.0)), float(look["bokeh_from"]), float(cam.get_meta(SHARP, 0.0)))
 	lens.dof_blur_near_enabled = on()
 	# (with nothing out there to go soft, only the empty air behind would, and every mote before it with it)
 	lens.dof_blur_far_enabled = on() or (said.wide > 0.0 and said.far < float(cam.get_meta(SEES, INF)))
@@ -119,6 +119,8 @@ static func reached(far: float, sees: float) -> float:
 const SEES := &"sees_as_far_as"
 ## How much of the Look's bokeh a camera's shot has ([member EyeShot.bokeh]), told on it as this meta: unsaid, all of it.
 const SHARE := &"bokeh_share"
+## ...and how far off all is sharp in it (m; [member EyeShot.sharp]): unsaid, as the Look says.
+const SHARP := &"sharp_as_far_as"
 ## How far a lens laid on an eye by something else (an opening's focus pull) is through to the profile, 0 its own to 1 the
 ## profile's: told on that lens as this meta, and the profile reached from it by [method dress_over].
 const PULLED := &"profile_pull"
@@ -157,8 +159,9 @@ class Lens:
 
 ## The lens of [param profile] for an eye at [param eye], [param half] tall ([method half_tall]), looking at [param at]. With
 ## both, each goes soft where the first of them does, as wide as the wider; so with the Look's [param bokeh], which begins as far
-## behind as [param from] says.
-static func lens_of(profile: Dictionary, eye: Transform3D, half: float, at: Vector3, bokeh := 0.0, from := 0.0) -> Lens:
+## behind as [param from] says, never nearer than [param sharp] (m), and is whole at twice that.
+static func lens_of(profile: Dictionary, eye: Transform3D, half: float, at: Vector3, bokeh := 0.0, from := 0.0,
+		sharp := 0.0) -> Lens:
 	var out := Lens.new()
 	var off := maxf(-(eye.affine_inverse() * at).z, 0.0001)
 	out.far = off * FARTHEST
@@ -184,8 +187,8 @@ static func lens_of(profile: Dictionary, eye: Transform3D, half: float, at: Vect
 	if bokeh > LEAST:
 		var begins := off * lerpf(BOKEH_FROM.x, BOKEH_FROM.y, from * from)
 		if begins < out.far or out.wide <= 0.0:
-			out.far = begins
-			out.far_over = begins * BOKEH_FADES
+			out.far = maxf(begins, sharp)
+			out.far_over = begins * BOKEH_FADES if sharp <= begins else sharp
 		out.wide = maxf(out.wide, BOKEH_WIDE * bokeh)
 	out.near_over = maxf(out.near_over, off * 0.001)
 	out.far_over = maxf(out.far_over, off * 0.001)

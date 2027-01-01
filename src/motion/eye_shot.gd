@@ -16,6 +16,8 @@ var fov := 0.0
 var mini := 0.0
 ## How much of the Look's bokeh it has ([CameraProfile]): 0, all of it is sharp however far off.
 var bokeh := 1.0
+## How far off all is sharp whatever the Look says, its bokeh whole at twice that (m); 0, as the Look says.
+var sharp := 0.0
 ## Which way is up for it.
 var up := Vector3.UP
 ## How far its frame is turned about the way it looks (radians): PI, upside down. Kept apart from [member up], so a shot turning
@@ -81,6 +83,7 @@ func copy() -> EyeShot:
 	s.up = up
 	s.roll = roll
 	s.bokeh = bokeh
+	s.sharp = sharp
 	s.level = level
 	return s
 
@@ -102,6 +105,7 @@ func toward(b: EyeShot, w: float, center: Vector3) -> EyeShot:
 	s.up = up if up == b.up else up.slerp(b.up, w) if absf(up.dot(b.up)) < 0.999 else up.lerp(b.up, w).normalized()
 	s.roll = lerpf(roll, b.roll, w)
 	s.bokeh = lerpf(bokeh, b.bokeh, w)
+	s.sharp = lerpf(sharp, b.sharp, w)
 	return s
 
 
@@ -116,6 +120,7 @@ func under_horizon(below: float) -> EyeShot:
 	var out := EyeShot.of(eye, Vector3(p.x, at.y, p.y), fov, mini)
 	out.roll = roll
 	out.bokeh = bokeh
+	out.sharp = sharp
 	return out
 
 
@@ -131,6 +136,7 @@ func kept_top(aspect: float) -> EyeShot:
 	var out := EyeShot.of(eye, eye + ahead.rotated(right.normalized(), -drop * cos(roll)), fov, mini)
 	out.roll = roll
 	out.bokeh = bokeh
+	out.sharp = sharp
 	return out
 
 

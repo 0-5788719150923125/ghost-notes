@@ -13,6 +13,8 @@ extends "res://tests/check_case.gd"
 ## - The one before leaves the fresh one running as it goes (control: one it did not hand over to is ended with it).
 ## - One asked for while an export is made begins once that is over, and one getting ready as an export begins is let go
 ##   (control: with none being made it begins at once).
+## - One is begun only where there is memory for a second show, and let go where the machine runs short (control: with room it
+##   begins, and goes on).
 ##
 ## Two real ones, on a display and a copy of the data of their own: tests/app/out_of_sight_probe.sh.
 
@@ -63,6 +65,7 @@ func _run() -> void:
 	_ok(OS.is_process_running(kept), "one that shows goes on as the one before closes")
 	OS.kill(kept)
 	_beside_an_export(settings)
+	_short_of_memory()
 	quit(0 if _fails == 0 else 1)
 
 
@@ -157,5 +160,45 @@ func _beside_an_export(settings: Node) -> void:
 	one.call("_lead")
 	OS.delay_msec(200)
 	_ok(not OS.is_process_running(pid) and String(one.get("_step")).is_empty(), "one getting ready as an export begins is let go")
+	(one.get("main") as Node).free()
+	one.free()
+
+
+## Two shows stand at once while one is taken up: with no room for a second as large it waits, and one that runs the machine short
+## is let go.
+func _short_of_memory() -> void:
+	var stub := GDScript.new()
+	stub.source_code = "extends Node\nvar said := []\nfunc _say_for_a_moment(text: String) -> void:\n\tsaid.append(text)\n"
+	stub.reload()
+	var one: Node = (load("res://src/app/successor.gd") as GDScript).new()
+	var main: Node = stub.new()
+	one.set("main", main)
+	var machine := {"free": 6.0, "asked": 0}
+	one.set("exporting", func() -> bool: return false)
+	one.set("room", func() -> float: return machine["free"])
+	one.set("holds", func() -> float: return 5.0)
+	root.add_child(one)
+	var ask := func() -> void: machine["asked"] += 1
+	_ok(one.call("_put_off", ask) and (main.get("said") as Array).size() == 1,
+		"with no memory for a second show it waits, and says so: %s" % [main.get("said")])
+	one.call("_take_up_later")
+	_ok(machine["asked"] == 0, "...for as long as there is none")
+	machine["free"] = 12.0
+	one.call("_take_up_later")
+	_ok(machine["asked"] == 1 and not one.call("_put_off", ask), "...and begins once there is; CONTROL: with room it begins at once")
+	var pid := OS.create_process("sleep", ["30"])
+	one.set("_pid", pid)
+	one.set("_step", "getting")
+	one.set("_from", "/nowhere")
+	one.call("_lead")
+	_ok(OS.is_process_running(pid), "CONTROL: with room one getting ready goes on")
+	one.set("_pid", pid)
+	one.set("_step", "getting")
+	machine["free"] = 1.0
+	one.call("_lead")
+	OS.delay_msec(200)
+	_ok(not OS.is_process_running(pid) and String(one.get("_step")).is_empty(), "one that runs the machine short is let go")
+	machine["free"] = 10.0
+	_ok(not String(one.call("_short")).is_empty(), "...and more is asked for the next time")
 	(one.get("main") as Node).free()
 	one.free()

@@ -3,6 +3,8 @@ extends "res://tests/unit_ok_case.gd"
 ## vapor_stream_unit - a river of glowing vapor ([VaporStream]): one is made for each written with a line to run along (control: a
 ## line of one place makes none), it is seen as far as it goes and only in its share of the show.
 ##
+## One with a `turn` is drawn as a cord.
+##
 ## One told to run down a course lies along it at its level (control: a course there is none of makes none).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=vapor_stream_unit`)
@@ -30,5 +32,11 @@ func _init() -> void:
 	_ok(is_equal_approx(box.size.z, 40.0) and absf(box.position.y + 0.03) < 0.001 and box.size.x < 1.0,
 		"...along it, at its level: %s" % box)
 	down[0].free()
+	var cords := VaporStream.streams({"streams": [{"key": "c", "path": path, "wide": 0.3, "turn": 2.0, "strands": 3},
+		{"key": "d", "path": path, "wide": 20, "strands": 3}]})
+	var of := cords.map(func(n: Node3D) -> Shader: return ((n as MeshInstance3D).material_override as ShaderMaterial).shader)
+	_ok(of[0] == VaporStream.CORD and of[1] == VaporStream.SHADER, "one with a turn is a cord; CONTROL: one without a stream")
+	for n in cords:
+		n.free()
 	print("vapor_stream_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)

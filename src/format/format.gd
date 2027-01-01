@@ -1052,6 +1052,8 @@ const QUESTIONS := {
 		"blurb": "What the eye's mount gives at a moment aboard what the set rides (a buzz, a nod at a jolt), radians about each axis."},
 	"set_stood": {"label": "Set stood", "args": 1, "optional": true,
 		"blurb": "The format told its set stood."},
+	"stood_ebb": {"label": "What the water does", "args": 0, "optional": true,
+		"blurb": "The water everything in a city is moved by, null where its air is no water."},
 	"stood_box": {"label": "What stands", "args": 0, "optional": true,
 		"blurb": "The box a format's distributions fill (m), empty before they stand: what a camera circles."},
 	"glow_below": {"label": "Glow below", "args": 0, "optional": true,

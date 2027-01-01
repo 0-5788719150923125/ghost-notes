@@ -193,6 +193,8 @@ class Led:
 	var mini := 0.0
 	## How much of the Look's bokeh its shot has ([member EyeShot.bokeh]).
 	var bokeh := 1.0
+	## ...and how far off all is sharp in it ([member EyeShot.sharp]).
+	var sharp := 0.0
 	var turns_with := true
 	var stands := PackedVector3Array()
 	var follows := 0.0
@@ -292,6 +294,7 @@ class Led:
 		var s := EyeShot.of(eye, eye + look, lens, mini)
 		s.cleared = true
 		s.bokeh = bokeh
+		s.sharp = sharp
 		return s
 
 	# ...from where it stands: its frame on the scene, turned toward where the creature is on the whole as far as it follows.
@@ -308,6 +311,7 @@ class Led:
 		var s := EyeShot.of(eye, eye + look, lens, mini)
 		s.cleared = true
 		s.bokeh = bokeh
+		s.sharp = sharp
 		return s
 
 

@@ -26,16 +26,20 @@ func _made(set_of: String) -> Array[String]:
 	return out
 
 
-## The order [param paths] were compiled in, watched a frame at a time until all are done.
+## The order [param paths] were compiled in, once all are done: read off what was kept, for many may be done in one frame.
 func _order(paths: Array[String]) -> Array[String]:
-	var out: Array[String] = []
 	for frame in 2000:
-		for path in paths:
-			if not out.has(path) and ScriptsAhead.are_done([path] as Array[String]):
-				out.append(path)
-		if out.size() == paths.size():
+		if ScriptsAhead.are_done(paths):
 			break
 		await process_frame
+	return _compiled(paths)
+
+
+func _compiled(paths: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for script in ScriptsAhead._held:
+		if script != null and paths.has(script.resource_path):
+			out.append(script.resource_path)
 	return out
 
 
@@ -43,24 +47,26 @@ func _run() -> void:
 	Files.remove_tree(DIR)
 	var asked := _made("asked")
 	ScriptsAhead.ask(asked)
-	_ok(not ScriptsAhead.are_done(asked), "asked for, none is done at once")
+	var said := asked.filter(func(path: String) -> bool: return ScriptsAhead.are_done([path] as Array[String]))
+	_ok(said.all(func(path: String) -> bool: return ResourceLoader.has_cached(path)), "none is said to be done that is not")
 	var order := await _order(asked)
 	_ok(order == asked and ResourceLoader.has_cached(asked[MANY - 1]), "CONTROL: compiled in the order asked, the last one last")
 
 	var wanted := _made("wanted")
 	ScriptsAhead.ask(wanted)
+	var begun := _compiled(wanted).size() + 1
 	ScriptsAhead.first([wanted[MANY - 1]] as Array[String])
 	order = await _order(wanted)
-	# (the first asked for was begun already)
-	_ok(order.size() == MANY and order.find(wanted[MANY - 1]) <= 1,
+	# (what was begun already goes before it)
+	_ok(order.size() == MANY and order.find(wanted[MANY - 1]) <= begun,
 		"one wanted now goes before all that waits (done number %d of %d)"
 		% [order.find(wanted[MANY - 1]) + 1, MANY])
 
 	var broken: Array[String] = [DIR + "/broken.gd"]
 	Files.write_text(broken[0], "extends RefCounted\nfunc f() -> void:\n\treturn nothing_here\n")
 	ScriptsAhead.ask(broken)
-	order = await _order(broken)
-	_ok(order == broken, "one that does not compile is done, not waited for")
+	await _order(broken)
+	_ok(ScriptsAhead.are_done(broken), "one that does not compile is done, not waited for")
 	Files.remove_tree(DIR)
 	print("scripts_ahead_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)

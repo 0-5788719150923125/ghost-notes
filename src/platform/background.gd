@@ -11,7 +11,10 @@ class_name Background
 ##
 ## A PROGRAM THAT BUILDS WORLDS HAS A MEMORY OF ITS OWN SIZE ([method within]): past [constant MEMORY] of the machine's, or
 ## [constant SWAP_GB] put out to disk, the system ends it and it alone. Without that a runaway takes the whole machine with it,
-## every window on the screen waiting for a full disk.
+## every window on the screen waiting for a full disk. Each has such a group of its own, whoever started it, so their limits do not
+## add up to the machine's: one started BESIDE another as large is held to what is free then, less [constant SPARE_GB], until
+## [method lift] gives it the rest. What it frees goes back to the system at once ([constant _WITHIN]): a world is built by many
+## threads from large pieces soon let go, and the C library would otherwise keep as much again as is in use.
 ##
 ## The graphics card knows no priorities: what draws there holds itself to a share ([CardShare]).
 ##
@@ -47,22 +50,53 @@ static func lower(argv: PackedStringArray) -> PackedStringArray:
 ## How much of the machine's memory one program may hold, and how much of it on disk (GB).
 const MEMORY := 0.6
 const SWAP_GB := 2
+## ...and what is left to everything else on the machine by one started beside another (GB).
+const SPARE_GB := 3.0
 
 # A group of its own for what follows, where the person's systemd makes them; else the program as it is. The number stays its own.
-# Its words are passed as they are: systemd-run would otherwise read `$$` and `$NAME` in them as its own.
-const _WITHIN := '''if systemd-run --user --scope -q --collect --expand-environment=no true 2>/dev/null; then
-	exec systemd-run --user --scope -q --collect --expand-environment=no -p MemoryMax=%d%% -p MemorySwapMax=%dG -- "$@"
+# Its words are passed as they are: systemd-run would otherwise read `$$` and `$NAME` in them as its own. The C library gives
+# back at once each piece of this size or more.
+const _WITHIN := '''export MALLOC_MMAP_THRESHOLD_=262144
+if systemd-run --user --scope -q --collect --expand-environment=no true 2>/dev/null; then
+	exec systemd-run --user --scope -q --collect --expand-environment=no -p MemoryMax=%s -p MemorySwapMax=%dG -- "$@"
 fi
 exec "$@"
 '''
 
 
 ## The program and arguments [param argv] as they are started to be held to their own memory, with all they start in turn; the
-## number it is started under is its own.
-static func within(argv: PackedStringArray) -> PackedStringArray:
+## number it is started under is its own. [param beside] another as large, they have no more than is free now.
+static func within(argv: PackedStringArray, beside := false) -> PackedStringArray:
 	if OS.get_name() != "Linux":
 		return argv
-	return PackedStringArray(["sh", "-c", _WITHIN % [int(MEMORY * 100.0), SWAP_GB], "sh"]) + argv
+	return PackedStringArray(["sh", "-c", _WITHIN % [most(beside), SWAP_GB], "sh"]) + argv
+
+
+## The memory a program may hold, as systemd reads it.
+static func most(beside: bool) -> String:
+	var share := "%d%%" % int(MEMORY * 100.0)
+	if not beside:
+		return share
+	var all := gigabytes("/proc/meminfo", "MemTotal:", 99.0) * MEMORY
+	var free := maxf(room() - SPARE_GB, 1.0)
+	return share if free >= all else "%dM" % int(free * 1024.0)
+
+
+const _LIFT := '''for p in "$@"; do
+	u=$(grep -o 'run-[^/]*[.]scope$' /proc/$p/cgroup 2>/dev/null | tail -1)
+	[ -n "$u" ] && systemctl --user set-property --runtime "$u" MemoryMax=%d%% >/dev/null 2>&1
+done
+'''
+
+
+## Processes [param pids], started [method within] what was free beside another, held from here on as any is.
+static func lift(pids: PackedInt32Array) -> void:
+	if OS.get_name() == "Linux":
+		var to := PackedStringArray(["-c", _LIFT % int(MEMORY * 100.0), "sh"])
+		for pid in pids:
+			if pid > 0:
+				to.append(str(pid))
+		Subprocess.start_detached("sh", to)
 
 
 ## This process and all it started are ordinary ones from here on; nothing where it was not lowered.
@@ -85,7 +119,21 @@ static func told(path: String) -> PackedStringArray:
 
 ## The memory free for a program more, in GB; 99 where that is not told.
 static func room() -> float:
-	for line in told("/proc/meminfo"):
-		if line.begins_with("MemAvailable:"):
-			return float(line.get_slice(":", 1).to_float()) / 1048576.0
-	return 99.0
+	return gigabytes("/proc/meminfo", "MemAvailable:", 99.0)
+
+
+## The memory processes [param pids] hold that is theirs alone, in GB; 0 where that is not told.
+static func held(pids: PackedInt32Array) -> float:
+	var out := 0.0
+	for pid in pids:
+		if pid > 0:
+			out += gigabytes("/proc/%d/status" % pid, "RssAnon:", 0.0)
+	return out
+
+
+## What the system's own file [param path] says of [param word], told there in kB; [param none] where it does not.
+static func gigabytes(path: String, word: String, none: float) -> float:
+	for line in told(path):
+		if line.begins_with(word):
+			return line.get_slice(":", 1).to_float() / 1048576.0
+	return none

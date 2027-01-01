@@ -221,6 +221,11 @@ static func _told(v: Variant) -> Array:
 
 static func _run(worlds: Array[World]) -> Dictionary:
 	var g := store()
+	# (what the opened ones are made of is then held by nobody: of a whole city it is gigabytes)
+	var let := [0]
+	g.only_opens = func() -> void:
+		let[0] += 1
+		MadeOf.end()
 	var first: Array = []
 	for w in worlds:
 		for vk: String in w.members:
@@ -237,7 +242,11 @@ static func _run(worlds: Array[World]) -> Dictionary:
 	if reach.size() == first.size():
 		for w in worlds:
 			wanted.append_array(_plan(g, w, float(reach.get(w.at + "reach", 100.0))))
-	return {"graph": g, "got": g.run(wanted) if not wanted.is_empty() else {}}
+	var got: Dictionary = g.run(wanted) if not wanted.is_empty() else {}
+	for _i in int(let[0]):
+		MadeOf.begin()
+	g.only_opens = Callable()
+	return {"graph": g, "got": got}
 
 
 # The stages after how far the city reaches is known: the names of those a city is stood from.

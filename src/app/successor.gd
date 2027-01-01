@@ -24,9 +24,10 @@ class_name Successor
 ## the docs, what ghost installs) begins there, in [member taken].
 ##
 ## Nobody meets its window until then ([OutOfSight]), nor what it costs: until it is handed the place it gives way to everything
-## else on the machine ([Background]) and draws seldom. The app open is never slower for it; it is the later for that. NO FREE
-## MEMORY IS ASKED FOR FIRST: what both read is mostly the same files, held once by the system, and the fresh one is held to a
-## memory of its own ([method Background.within]), so where there is too little the system ends it alone and this one stays.
+## else on the machine ([Background]) and draws seldom. The app open is never slower for it; it is the later for that. TWO
+## SHOWS STAND AT ONCE MEANWHILE, so one is begun only where there is memory for a second as large as this ([method _short]), is
+## held to what is free ([method Background.within]), and is let go where the machine comes short all the same: it begins once
+## there is room.
 ##
 ## They speak by small files in a folder of their own: `state` (what is open, written by the one before as it starts the other),
 ## `ready` or `failed` (the fresh one's), `go` (the last state: the place is yours), `up` (its window shows), `agents` (the
@@ -47,6 +48,9 @@ const HIDDEN_FPS := 20
 const BY_ITSELF := true
 ## The flag a fresh one is started with: the folder they speak by.
 const FLAG := "--successor"
+## How much more than the show open here a fresh one holds while it is made, and the least that is ever free beside it (GB).
+const LARGER := 1.5
+const LEAST_GB := 1.5
 ## Out of sight until its time.
 const AWAY := Vector2i(-20000, -20000)
 ## The longest a fresh one may take to get ready, giving way to all else, and to show once told to (seconds).
@@ -84,6 +88,12 @@ var _later := Callable()              # what was asked for under an export, done
 var exporting := func() -> bool:
 	var shell := Shell.of(self)
 	return shell != null and shell.exporter != null and bool(shell.exporter.call(&"making"))
+## The memory free, and what the app open holds with its show (GB); a test's own.
+var room := Background.room
+var holds := func() -> float:
+	var front := main.get(&"_front") as StageFront
+	return Background.held(PackedInt32Array([OS.get_process_id(), front.pid() if front != null else 0]))
+var _took := 1.0                      # how many times as much as thought one came to need
 var _new_code: NewCode = null
 var _notice: ProgressNotice = null
 var _began := 0                       # when what is shown began (msec), 0 for nothing
@@ -125,6 +135,8 @@ func _listen() -> void:
 			# (two shows made at once take more than twice as long)
 			if Spectrum.being_built():
 				return "the show being made"
+			if not _short().is_empty():
+				return "memory"
 			return _held_by()
 		add_child(_new_code)
 
@@ -144,18 +156,28 @@ func _lead_now() -> void:
 	add_child(every)
 
 
-## Whether [param what] waits, an export being made: it is done once that is over, the last one asked for alone.
+## Whether [param what] waits, an export being made or too little memory free: it is done once it can be, the last one asked for
+## alone.
 func _put_off(what: Callable) -> bool:
-	if not exporting.call():
+	var short := "" if exporting.call() else _short()
+	if not exporting.call() and short.is_empty():
 		return false
 	if not _later.is_valid():
-		_say("An export is being made: Ghost Notes updates once it is over.")
+		_say("An export is being made: Ghost Notes updates once it is over." if short.is_empty()
+			else "Ghost Notes updates once there is memory for it: %s." % short)
 	_later = what
 	return true
 
 
+## What is missing for a second show beside this one, "" where there is room for it.
+func _short() -> String:
+	var wants := float(holds.call()) * LARGER * _took + Background.SPARE_GB
+	var free := float(room.call())
+	return "" if free >= wants else "%.0f GB free, about %.0f needed" % [floorf(free), ceilf(wants)]
+
+
 func _take_up_later() -> void:
-	if not _later.is_valid() or exporting.call():
+	if not _later.is_valid() or exporting.call() or not _short().is_empty():
 		return
 	var what := _later
 	_later = Callable()
@@ -239,7 +261,8 @@ func ask(from := "") -> void:
 	if not String(_state["note"]).is_empty():
 		args.append_array(PackedStringArray(["--note", String(_state["note"])]))
 	# It outlives this one by design; _exit_tree and its own watch on this one ([method _alone]) end it where it must not.
-	var run := Background.within(Background.lower(OutOfSight.behind(PackedStringArray([OS.get_executable_path()]) + args, _dir)))
+	var run := Background.within(Background.lower(OutOfSight.behind(PackedStringArray([OS.get_executable_path()]) + args, _dir)),
+		true)
 	OS.set_environment(CardShare.ROLE, "waiting")
 	_pid = Subprocess.start_detached(run[0], run.slice(1))
 	OS.set_environment(CardShare.ROLE, CardShare.role)
@@ -316,7 +339,13 @@ func _in_use() -> String:
 
 func _lead() -> void:
 	# (an export begun since has the machine: this one is let go, and begun over after it)
-	if _step in ["getting", "waiting"] and _put_off(ask.bind(_from)):
+	if _step in ["getting", "waiting"] and exporting.call() and _put_off(ask.bind(_from)):
+		_let_go()
+		return
+	# (...and so is one the machine has no memory for, before every window on it waits for a full disk)
+	if _step in ["getting", "waiting"] and float(room.call()) < LEAST_GB:
+		_took *= 1.5
+		_put_off(ask.bind(_from))
 		_let_go()
 		return
 	match _step:
@@ -528,6 +557,7 @@ func _come_forward() -> void:
 	var front := main.get(&"_front") as StageFront
 	if front != null:
 		front.seldom(false)
+	Background.lift(PackedInt32Array([OS.get_process_id(), front.pid() if front != null else 0]))
 
 
 ## Its window where the one before has its own, over it.

@@ -6,10 +6,15 @@ class_name VaporStream
 ## line is written, or is a course of the place's ([Courses]): a vortex lying the length of a chasm, flattened onto its mouth,
 ## most of it a dim breath and a stretch of it here and there alight for a while.
 ##
+## ONE WITH A `turn` IS A CORD: a slender see-through tube that is nothing but the sheets its whirling tails leave behind them, all
+## of it drawn on one band by shaders/vapor_cord.gdshader, dim but for the light that goes down it every few seconds. Some way off
+## it is drawn wider than it is, so it is still a whirl; from very far it is lost to sight.
+##
 ## Each strand is a band turned to the camera, laid once and wound and torn by shaders/vapor_stream.gdshader on the show's clock,
 ## which is all a frame costs here. Test: tests/world/vapor_stream_unit.gd.
 
 const SHADER := preload("res://shaders/vapor_stream.gdshader")
+const CORD := preload("res://shaders/vapor_cord.gdshader")
 const SCHEMA := {"type": "list", "of": {"type": "record", "fields": {
 	"key": {"type": "key", "required": true, "blurb": "Its name."},
 	"path": {"type": "list", "length": true, "of": {"type": "list", "of": {"type": "number"}}, "default": [],
@@ -30,6 +35,8 @@ const SCHEMA := {"type": "list", "of": {"type": "record", "fields": {
 	"strands": {"type": "whole", "min": 2, "max": 40, "default": 14, "blurb": "How many strands it is wound of."},
 	"winds": {"type": "number", "min": -100.0, "max": 100.0, "default": 5.0,
 		"blurb": "How many times they go round each other from one end to the other."},
+	"turn": {"type": "centimeters", "length": true, "min": 0.0, "max": 1000000.0, "default": 0.0,
+		"blurb": "How far along it goes in once round (m), for a slender whirl wound tight, with light going down it now and then: a see-through tube made by `strands` tails. `wide` 0.3, `turn` 2, `strands` 2. Its `winds`, `flat` and `glows` count for nothing then. 0: a loose stream, wound `winds` times."},
 	"speed": {"type": "number", "length": true, "min": 0.0, "max": 1000000.0, "default": 60.0,
 		"blurb": "How fast it runs (m a second)."},
 	"color": {"type": "color", "default": "#8a3cff", "blurb": "Its color."},
@@ -52,6 +59,7 @@ var _mat: ShaderMaterial = null
 ## The streams of [param world] (a place's `world`, drawn), its courses [param courses].
 static func streams(world: Dictionary, courses: Array[Courses.Line] = []) -> Array[Node3D]:
 	var out: Array[Node3D] = []
+	var scale := float(world.get("scale", 0.0))
 	for said: Variant in (world["streams"] if world.get("streams") is Array else []):
 		if not said is Dictionary:
 			continue
@@ -62,12 +70,13 @@ static func streams(world: Dictionary, courses: Array[Courses.Line] = []) -> Arr
 			d["path"] = Array(down.line(-far, far, far / 24.0)).map(func(p: Vector2) -> Array: return [p.x, float(d["level"]), p.y])
 		if (d["path"] as Array).size() > 1:
 			var s := VaporStream.new()
-			s._laid(d)
+			s._laid(d, 1.0 / (scale if scale > 0.0 else 100.0))
 			out.append(s)
 	return out
 
 
-func _laid(d: Dictionary) -> void:
+# (`per`: how long a true meter is in its world, m)
+func _laid(d: Dictionary, per: float) -> void:
 	name = "%s stream" % d["key"]
 	_during = Layouts._v2(d, "during", Vector2(0.0, 1.0))
 	var line := Curve3D.new()
@@ -87,8 +96,9 @@ func _laid(d: Dictionary) -> void:
 	var uv := PackedVector2Array()
 	var own := PackedColorArray()
 	var index := PackedInt32Array()
-	var many := int(d["strands"])
-	var pieces := clampi(ceili(absf(float(d["winds"])) * PIECES_ROUND), PIECES, PIECES_MOST)
+	var cord := float(d["turn"]) > 0.0
+	var many := int(d["strands"]) if not cord else 1
+	var pieces := clampi(ceili(absf(float(d["winds"])) * PIECES_ROUND), PIECES, PIECES_MOST) if not cord else PIECES_MOST
 	var fills := AABB(line.sample_baked(0.0), Vector3.ZERO)
 	var at := PackedVector3Array()
 	for i in pieces + 1:
@@ -98,7 +108,7 @@ func _laid(d: Dictionary) -> void:
 		var r := fposmod((k + 1) * 0.6180339887, 1.0)
 		var q := fposmod((k + 1) * 0.7548776662, 1.0)
 		# (a few broad and faint, most of them thin and bright)
-		var broad := 1.0 if k % 4 == 0 else 0.0
+		var broad := 1.0 if k % 4 == 0 and not cord else 0.0
 		var first := verts.size()
 		for i in pieces + 1:
 			var way := (at[mini(i + 1, pieces)] - at[maxi(i - 1, 0)]).normalized()
@@ -127,7 +137,7 @@ func _laid(d: Dictionary) -> void:
 	mesh = m
 	custom_aabb = fills.grow(wide * 2.0)
 	_mat = ShaderMaterial.new()
-	_mat.shader = SHADER
+	_mat.shader = SHADER if not cord else CORD
 	_mat.set_shader_parameter("wide", wide)
 	_mat.set_shader_parameter("winds", float(d["winds"]) * TAU)
 	_mat.set_shader_parameter("speed", float(d["speed"]) * 0.01 / wide)
@@ -137,6 +147,10 @@ func _laid(d: Dictionary) -> void:
 	_mat.set_shader_parameter("lies_flat", float(d["flat"]))
 	_mat.set_shader_parameter("glows", float(d["glows"]))
 	_mat.set_shader_parameter("pulses", float(d["pulses"]))
+	if cord:
+		_mat.set_shader_parameter("turns", float(d["wide"]) / float(d["turn"]))
+		_mat.set_shader_parameter("strands", int(d["strands"]))
+		_mat.set_shader_parameter("meter", per / wide)
 	material_override = _mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

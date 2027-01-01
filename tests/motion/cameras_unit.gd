@@ -29,7 +29,23 @@ var _fails := 0
 var _checks := 0
 
 
+# A turn begins when every list that keeps its start says it does, to the frame (control: some starts are not such as they are
+# worked out).
+func _one_start() -> void:
+	var apart := 0
+	var whole := true
+	for i in range(1, 100):
+		var list := [{"sort": "circle"}, {"sort": "aerial", "from": i / 100.0}]
+		var start := float(Cameras.turn_starts(list, 175.0, 1)[1][0])
+		var kept := PackedFloat32Array([start])[0]
+		apart += int(PackedFloat32Array([i / 100.0 * 175.0])[0] < i / 100.0 * 175.0)
+		whole = whole and Cameras.turns_at(list, kept, 175.0, 1).index == 1
+	_ok(whole, "at the moment a shot is kept to begin, the camera is on it")
+	_ok(apart > 0, "CONTROL: %d of 99 starts would be kept a hair early" % apart)
+
+
 func _init() -> void:
+	_one_start()
 	var raw := [{"sort": "seat", "height": 999.0, "lens": 30.0}, {"sort": "nope"}, "seat", {"sort": "dice", "far": 20}]
 	var safe := Cameras.sanitize(raw)
 	_ok(safe.size() == 2 and String(safe[0]["sort"]) == "seat" and String(safe[1]["sort"]) == "dice",
