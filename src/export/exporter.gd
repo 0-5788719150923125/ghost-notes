@@ -205,6 +205,8 @@ const XVFB_LINGER := 10
 const VIRTUAL_ENV := ["MESA_VK_WSI_DEBUG=sw", "WAYLAND_DISPLAY=ghost-xvfb-only"]
 ## Where a render says why it stopped itself ([RenderWatch]; the render's `--fault-file`).
 const FAULT_FILE := "user://export_fault.txt"
+## What a render's engine says ([method Subprocess.own_log]).
+const RENDER_LOG := "user://logs/render.log"
 ## The show settings a render is handed ([method Director.write_show_settings]), written as it starts.
 const SHOW_FILE := "user://export_show.cfg"
 ## A video shorter than asked for by more than this many seconds, or 1% of it, is not saved as a success ([method is_short]).
@@ -1657,7 +1659,16 @@ func _encoder_quit_early() -> void:
 	Subprocess.stop(_render_pid)
 	_clear_override()
 	_drop_scratch()
+	if card_lost(FileAccess.get_file_as_string(ProjectSettings.globalize_path(RENDER_LOG))):
+		_fail("⚠  The graphics card gave up at %d%%, most often because its memory is full: close what else uses it, and export again"
+			% at, true)
+		return
 	_fail("⚠  Encoding stopped at %d%% while the render went on - export abandoned (see console)" % at)
+
+
+## Whether a render's log [param said] ends in the graphics card's driver having given up on it.
+static func card_lost(said: String) -> bool:
+	return said.contains("print_lost_device_info") or said.contains("on_device_lost")
 
 
 ## The render stopped itself ([RenderWatch]): what it wrote is not the show, so none of it is kept, put back or uploaded. Its
@@ -2047,6 +2058,11 @@ func _sign_note() -> String:
 ## take_provider]), so the mode must not be left meanwhile (see main.leave_blocker).
 func preparing() -> bool:
 	return _prepping
+
+
+## Whether a render has the graphics card, or is about to.
+func rendering() -> bool:
+	return not _wide_next.is_empty() or _state in ["baking", "rendering"]
 
 
 ## Whether an export is being made, from its take to its last file: between a portrait one and the wide version still to come,

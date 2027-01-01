@@ -20,6 +20,9 @@ class_name StageFront
 ## COMES: `ready {pid, display, card}`, `state` (how it all stands and the number of the last word it did), `status {text}`,
 ## `ghost {w, h, px, light}` (what lies past a portrait frame, [GhostEye]), `answer {n, answer}`, and the pictures.
 ##
+## WHILE AN EXPORT RENDERS ([member gives_way]) AND THE GRAPHICS CARD CANNOT HOLD BOTH ([method tight]), THE STAGE IS PUT AWAY: a card
+## with no memory left takes the render down with it. Its last picture stays, and it is put up again at its moment after.
+##
 ## Test: tests/app/stage_front_check.gd, tests/app/stage_process_check.gd (the two, for real).
 
 # (named by their paths: the window compiles none of the world before a note is open)
@@ -39,6 +42,13 @@ const MEANT_S := 20.0
 ## How long its room is to be still before the picture is asked for at its size (seconds).
 const STILL_S := 0.12
 
+## How often an export under way is looked for (seconds).
+const GIVES_EVERY := 1.0
+## What a render takes of the card beside what its show takes on the stage - as many times as much, and this much more (GB) - for
+## it is drawn several times larger.
+const RENDER_TIMES := 2.0
+const RENDER_MORE := 1.0
+
 ## What it says of itself, for the panel's status line.
 signal said(text: String)
 ## It is over and starts no more ([param why]): the note is to be shown in this process.
@@ -49,6 +59,10 @@ static var more_args := PackedStringArray()
 ## ...and whether it wants one at all: any other test has the one process.
 static var for_test := false
 
+## Whether an export is rendering now ([method Exporter.rendering]).
+var gives_way := Callable()
+## It is put away for one.
+var resting := false
 var note := ""
 ## The note's document, as its panel holds it: written before the stage is to read it, and the stage told of each write.
 var document: DocSource = null:
@@ -66,6 +80,8 @@ var _n := 0
 var _meant := {}              # what a press will make so: state's key -> [value, the number of the word, when]
 var _values := {}             # the show settings as last sent
 var _look_in := 0.0
+var _gives_in := 0.0
+var _asked_away := false      # an export is rendering, as last looked
 var _texture: ImageTexture = null
 var _came: Image = null       # a picture not shown yet
 var _played := false         # the show played, as last seen
@@ -124,7 +140,7 @@ static func log_of(path: String) -> String:
 
 ## The stage is started, ahead of a note. "" on its way, else why not.
 func warm() -> String:
-	if _process_of.running():
+	if resting or _process_of.running():
 		return ""
 	var argv := Boot.project_args()
 	argv.append_array(PackedStringArray(["--position", "-20000,-20000", "--resolution", "64x64", "--log-file",
@@ -148,6 +164,47 @@ func warm() -> String:
 ## The stage's process, 0 for none.
 func pid() -> int:
 	return _process_of.pid() if _process_of != null and _process_of.running() else 0
+
+
+## Whether a card with [param free] GB left cannot hold a render of a show that takes [param stage] GB on the stage beside it.
+static func tight(free: float, stage: float) -> bool:
+	return free < stage * RENDER_TIMES + RENDER_MORE
+
+
+# An export begun or over: the stage put away for it where the card is too small for both, and put up again after.
+func _look_for_export() -> void:
+	var on := gives_way.is_valid() and bool(gives_way.call())
+	if on == _asked_away:
+		return
+	_asked_away = on
+	if not on:
+		rest(false)
+		return
+	var free: float = await Workers.away(CardShare.room, "the card's free memory", 99.0)
+	if _asked_away and is_inside_tree() and tight(free, float(state.get("card", 0.0))):
+		print("ghost: the stage is put away while the export renders: %.1f GB of the graphics card are free, and it has %.1f"
+			% [free, float(state.get("card", 0.0))])
+		rest(true)
+
+
+## The stage put away ([param on]), its last picture left, or put up again at the moment it had reached.
+func rest(on: bool) -> void:
+	if on == resting:
+		return
+	resting = on
+	if on:
+		_process_of.stop()
+		_away.lost()
+		_meant = {}
+		state["playing"] = false
+		state["can_play"] = false
+		Mixer.heard_away = Vector2.ONE * -80.0
+		said.emit("The show is put away while the export renders, and comes back after.")
+		return
+	said.emit("")
+	var why := warm()
+	if not why.is_empty():
+		gave_up.emit(why)
 
 
 ## Whether the show is drawn seldom there, as for a window nobody sees yet: it is made as fast, and the graphics card left to
@@ -247,6 +304,8 @@ func send(word: StringName, what: Dictionary = {}) -> int:
 
 # A press: shown as done until the stage has done it.
 func _press(word: StringName, makes: Dictionary, what := {}) -> void:
+	if resting:
+		return
 	if word == &"play" and document != null and is_instance_valid(document):
 		document.write_now()
 	var n := send(word, what)
@@ -261,6 +320,8 @@ func _now(key: String, none: Variant) -> Variant:
 
 
 func _held() -> PackedStringArray:
+	if resting:
+		return PackedStringArray(["the export"])
 	if _process_of.running() and (state.is_empty() or _hung):
 		return PackedStringArray(["the stage"])
 	return state.get("held", PackedStringArray())
@@ -330,6 +391,10 @@ func _process(delta: float) -> void:
 	for key: String in _meant.keys():
 		if int((_meant[key] as Array)[2]) < late:
 			_meant.erase(key)
+	_gives_in -= delta
+	if _gives_in <= 0.0:
+		_gives_in = GIVES_EVERY
+		_look_for_export()
 	if _still_in >= 0.0:
 		_still_in -= delta
 		if _still_in < 0.0:

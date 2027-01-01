@@ -124,6 +124,9 @@ func _short() -> void:
 
 
 func _display() -> void:
+	_ok(Exporter.card_lost("ERROR: x\n   at: print_lost_device_info (drivers/vulkan/rendering_device_driver_vulkan.cpp:7012)\n")
+		and not Exporter.card_lost("ERROR: x\n   at: normalize (core/math/vector3.h:551)\n"),
+		"a render the graphics card gave up on is known by its log (CONTROL: another error is not)")
 	print("render_watch_unit: [does a render draw on its display of its own]")
 	var ok: Dictionary = Exporter.read_display_check(
 		"Godot Engine v4.7.2\nghost: settings are READ-ONLY in this process (a render)\n"

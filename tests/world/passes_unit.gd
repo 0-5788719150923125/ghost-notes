@@ -103,6 +103,11 @@ func _spirals() -> void:
 		and on.at.is_equal_approx(mid),
 		"past its end it goes on drawing out from its place (%.1f, %.1f, %.1f m)"
 			% [off[10], on.eye.distance_to(mid), later.eye.distance_to(mid)])
+	# however long after its end it is asked for, a spiral or a line, its place is a number
+	var line := {"path": [[0, 10, 10], [0, 10, 40]], "look": [0, 0, 0]}
+	var flown: Dictionary = Passes.of({"ways": [{"key": "line"}.merged(line)]}, [])["list"][0]
+	_ok(Passes.on_past(1290.0, 0.1, flown).eye.is_finite() and Passes.on_past(100000.0, 0.1, e).eye.is_finite(),
+		"long past its end its place is still a number")
 	# (from a hundredth of a centimeter: ten times farther in the first half, twice in the second)
 	var said := {"at": [10, 5, 20], "out": [0.01, 0.1, 0.2], "turns": 1, "up": [40], "lamp": {"until": 0.05, "bright": 2.0}}
 	var world := {"passes": {"ways": [{"key": "out", "spiral": said}]}}

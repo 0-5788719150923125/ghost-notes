@@ -4,6 +4,8 @@ extends Node
 ## Holds, each against a control:
 ##
 ## - The whole log is shown, its first line too, however long (control: a log far past what a tail of it would hold).
+## - Of a log past ConsoleView.MOST the newest is shown, to its last line, and what is before it said, with its path; what is
+##   added to a view that has grown past that cuts it again.
 ## - A log of ordinary length is read where it is asked for, behind no worker.
 ## - An error is red and a warning amber, a line indented under an error red too (control: a plain line is as the text is).
 ## - Ctrl+F opens a find-only bar while the keys are in the console, and it finds in the log (control: with the keys elsewhere
@@ -131,6 +133,34 @@ func _run() -> void:
 	await _refresh()
 	await get_tree().process_frame
 	_ok(_con._at_bottom(), "opened from closed, it is at the bottom, wherever it was left")
+	# (a warning every frame for half an hour)
+	var flood := FileAccess.open(_log, FileAccess.WRITE)
+	var some := "[x] WARNING: the same again, and where it was said from, as long as such a line is\n".repeat(2000)
+	while flood.get_length() < ConsoleView.MOST * 20:
+		flood.store_string(some)
+	flood.store_string("the last of it\n")
+	flood.close()
+	_con._offset = -1
+	_con._to_bottom = true
+	var began := Time.get_ticks_msec()
+	await _refresh()
+	while not _con._reading.is_empty():
+		await get_tree().process_frame
+	await get_tree().process_frame
+	var text := _con._text.text
+	_ok(text.length() < ConsoleView.MOST + 1000 and text.begins_with("(") and text.get_slice("\n", 0).contains(_log)
+		and text.ends_with("the last of it\n"), "a flood of a log is shown from its newest %d KB, said so (%s), in %d ms"
+			% [text.length() / 1024, text.get_slice("\n", 0), Time.get_ticks_msec() - began])
+	for i in 5:
+		var more := FileAccess.open(_log, FileAccess.READ_WRITE)
+		more.seek_end()
+		more.store_string(some.repeat(5) + "more %d\n" % i)
+		more.close()
+		await _refresh()
+		while not _con._reading.is_empty():
+			await get_tree().process_frame
+		_ok(_con._text.text.length() < ConsoleView.MOST + ConsoleView.PAST + 1000 and _con._text.text.ends_with("more %d\n" % i),
+			"what is added never grows it past what it can lay out (%d KB)" % (_con._text.text.length() / 1024))
 	_con.queue_free()
 	await get_tree().process_frame
 	Files.remove(_log)

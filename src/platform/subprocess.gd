@@ -641,6 +641,40 @@ static func tracked() -> int:
 	return _tracked.size()
 
 
+## How much of what a child says the app's log has room for: [constant MOST] lines at once and [constant A_SECOND] more each
+## second. A child saying one warning every frame would fill a disk, and the log is what the console reads. What is left out is
+## counted, and said once there is room again.
+class EchoRoom:
+	const MOST := 4000.0
+	const A_SECOND := 40.0
+	## A flood is over, and its count said, once there is room for this many.
+	const AGAIN := 200.0
+
+	var left := 0                # lines left out, not said yet
+	var _room := MOST
+	var _at := -1
+
+	## Whether one more line is taken at [param now] (ms).
+	func takes(echo: String, now: int) -> bool:
+		if _at >= 0:
+			_room = minf(_room + (now - _at) * 0.001 * A_SECOND, MOST)
+		_at = now
+		if _room < (AGAIN if left > 0 else 1.0):
+			if left == 0:
+				print(echo + "(says too much to be shown here: lines are left out until it is calmer)")
+			left += 1
+			return false
+		tell(echo)
+		_room -= 1.0
+		return true
+
+	## How many lines were left out, where any were.
+	func tell(echo: String) -> void:
+		if left > 0:
+			print(echo + "(%d lines were left out)" % left)
+		left = 0
+
+
 # One stream of a child, copied into its log (or echoed into the app's) until EOF. A blocking read returns
 # whatever is available, and nothing only at EOF or when a signal interrupts it, so one empty read is not
 # believed until it repeats.
@@ -652,6 +686,7 @@ static func tracked() -> int:
 static func _pump(pipe: FileAccess, sink: FileAccess, lock: Mutex, echo: String, err: bool) -> void:
 	var empty := 0
 	var held := PackedByteArray()          # the unfinished line, waiting for its end
+	var fits := EchoRoom.new()
 	while empty < 3:
 		var chunk := pipe.get_buffer(4096)
 		if chunk.is_empty():
@@ -665,16 +700,18 @@ static func _pump(pipe: FileAccess, sink: FileAccess, lock: Mutex, echo: String,
 			continue
 		var whole := held if cut < 0 else held.slice(0, cut + 1)
 		held = PackedByteArray() if cut < 0 else held.slice(cut + 1)
-		_store(sink, lock, whole, echo, err)
-	_store(sink, lock, held, echo, err)     # what was left when the stream ended
+		_store(sink, lock, whole, echo, err, fits)
+	_store(sink, lock, held, echo, err, fits)     # what was left when the stream ended
+	fits.tell(echo)
 
 
-static func _store(sink: FileAccess, lock: Mutex, bytes: PackedByteArray, echo: String, err: bool) -> void:
+static func _store(sink: FileAccess, lock: Mutex, bytes: PackedByteArray, echo: String, err: bool,
+		fits: EchoRoom = null) -> void:
 	if bytes.is_empty():
 		return
 	if sink == null:
 		if not echo.is_empty():
-			_echo(bytes, echo, err)
+			_echo(bytes, echo, err, fits)
 		return
 	lock.lock()
 	sink.store_buffer(bytes)
@@ -684,11 +721,13 @@ static func _store(sink: FileAccess, lock: Mutex, bytes: PackedByteArray, echo: 
 
 # Whole lines into the app's log, one print each (one write each, so the two streams cannot splice). A line
 # rewritten in place with `\r` is a line of its own here.
-static func _echo(bytes: PackedByteArray, echo: String, err: bool) -> void:
+static func _echo(bytes: PackedByteArray, echo: String, err: bool, fits: EchoRoom = null) -> void:
 	var lines := bytes.get_string_from_utf8().replace("\r\n", "\n").replace("\r", "\n").split("\n")
 	if lines.size() > 1 and lines[-1].is_empty():
 		lines.resize(lines.size() - 1)     # the end of the last line, not a line
 	for line in lines:
+		if fits != null and not fits.takes(echo, Time.get_ticks_msec()):
+			continue
 		if err:
 			printerr(echo + line)
 		else:

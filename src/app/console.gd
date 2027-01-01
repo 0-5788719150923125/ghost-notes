@@ -13,7 +13,9 @@ class_name ConsoleView
 ## mask_editor._yt_echo_log). Release builds flush the log on every line
 ## (application/run/flush_stdout_on_print) because ghost quits by SIGKILL.
 ##
-## THE WHOLE LOG, NEVER A TAIL: the session's log is read whole (on a worker) and every line kept. IT FOLLOWS THE NEWEST LINES
+## THE WHOLE LOG, NEVER A TAIL: the session's log is read whole (on a worker) and every line kept, up to [constant MOST] bytes:
+## the text box lays out every line it holds on the app's thread, so of a longer log it has the newest, under a line that says
+## how much is before them and where. IT FOLLOWS THE NEWEST LINES
 ## ONLY FROM THE BOTTOM: what is new since it last looked is appended, whole lines only, and the view moves with it only where it
 ## was already at the bottom - scrolled up to read or copy, it stays put, a selection kept. Opened from closed, it is at the
 ## bottom. Errors are red and warnings amber ([LogHighlighter]); Ctrl+F, or the magnifier, finds in it ([FindBar], find only),
@@ -23,6 +25,9 @@ const _REFRESH_EVERY := 0.5
 ## A log this short (bytes) is read where it is asked for, so it is there as the console opens: a worker may have to wait behind
 ## a world being built.
 const AT_ONCE := 512 * 1024
+## The most of the log shown (bytes), and how far past it what is added may take it before it is cut to that again.
+const MOST := 2 * 1024 * 1024
+const PAST := 1024 * 1024
 
 var _toggle: Button
 var _panel: PanelContainer
@@ -30,6 +35,7 @@ var _text: TextEdit
 var _find: FindBar
 var _log_path := ""
 var _accum := 0.0
+var _shown := 0            # bytes of text in the view
 var _offset := -1          # bytes of the log shown so far; -1 for nothing yet, -2 for a note that there is no log
 var _to_bottom := false    # opened from closed: the next refresh lands at the bottom
 var _reading := {}         # the log being read whole on a worker: {task, box}
@@ -129,6 +135,7 @@ func _take_whole() -> void:
 	var box: Dictionary = _reading["box"]
 	_reading = {}
 	_offset = int(box.get("offset", 0))
+	_shown = mini(_offset, MOST)
 	_text.text = String(box.get("text", ""))
 	_text.clear_undo_history()
 	_to_bottom = false
@@ -188,12 +195,13 @@ func _read_new() -> Dictionary:
 		_offset = -2
 		return {"text": said if first else "", "whole": first}
 	var sz := int(f.get_length())
-	if _offset < 0 or sz < _offset:
+	if _offset < 0 or sz < _offset or _shown + sz - _offset > MOST + PAST:
 		var box := {}
 		var path := _log_path
 		if sz <= AT_ONCE:
 			_read_whole(path, box)
 			_offset = int(box["offset"])
+			_shown = _offset
 			return {"text": box["text"], "whole": true}
 		_reading = {"box": box, "task": WorkerThreadPool.add_task(func() -> void: _read_whole(path, box), true,
 			"the console's log read whole")}
@@ -206,20 +214,29 @@ func _read_new() -> Dictionary:
 	if last < 0:
 		return {"text": "", "whole": false}
 	_offset += last + 1
+	_shown += last + 1
 	return {"text": buf.slice(0, last + 1).get_string_from_utf8(), "whole": false}
 
 
-## The log at [param path] read whole into [param box]: `text` (its whole lines) and `offset` (the bytes they take). A worker's.
+## The log at [param path] read into [param box]: `text` (its whole lines, the newest [constant MOST] bytes of them) and `offset`
+## (the bytes of the log up to their end). A worker's.
 static func _read_whole(path: String, box: Dictionary) -> void:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		box["text"] = "(could not open %s)" % path
 		box["offset"] = 0
 		return
-	var buf := f.get_buffer(f.get_length())
+	var sz := int(f.get_length())
+	var from := maxi(sz - MOST, 0)
+	f.seek(from)
+	var buf := f.get_buffer(sz - from)
 	var last := buf.rfind(10)
-	box["offset"] = last + 1
-	box["text"] = buf.slice(0, last + 1).get_string_from_utf8() if last >= 0 else ""
+	var first := buf.find(10) + 1 if from > 0 else 0
+	box["offset"] = from + last + 1
+	box["text"] = buf.slice(first, last + 1).get_string_from_utf8() if last >= first else ""
+	if from > 0:
+		box["text"] = "(%s before this: %s)\n%s" % [String.humanize_size(from + first), ProjectSettings.globalize_path(path),
+			box["text"]]
 
 
 ## Lift the toggle - and the panel above it - clear of whatever the mode has put along the bottom of the

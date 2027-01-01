@@ -350,7 +350,8 @@ func _tell() -> void:
 		"look": Director.can_look(), "audio": Spectrum.audio_path(), "song": Spectrum.song_length(),
 		"level": Mixer.peak(Mixer.MASTER).max(Vector2.ONE * -80.0).snappedf(0.5), "episode": _episode_shown(),
 		"seed": Director.session_seed(), "placed": _placed(), "scene": _plain(Director.current_descriptor())
-			if Director.is_attached() else {}}
+			if Director.is_attached() else {}, "card": snappedf(RenderingServer.get_rendering_info(
+			RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1073741824.0, 0.25)}
 	if _measures and Graphics.stage() != null:
 		now["cost"] = {"px": Graphics.stage().size, "ms": snappedf(Graphics.stage_ms(), 0.1)}
 	if now != _told:

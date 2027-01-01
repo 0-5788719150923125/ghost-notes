@@ -484,7 +484,8 @@ static func on_past(gone: float, lasts: float, entry: Dictionary) -> EyeShot:
 		var x := 1.0 + (gone - 1.0) * maxf(pace, 0.2)
 		var last: Array = _wound_at(s, 1.0)
 		var before: Array = _wound_at(s, 1.0 - h)
-		var off := float(last[0]) * exp((log(maxf(float(last[0]), 1e-8)) - log(maxf(float(before[0]), 1e-8))) / h * (x - 1.0))
+		var off := float(last[0]) \
+			* exp(minf((log(maxf(float(last[0]), 1e-8)) - log(maxf(float(before[0]), 1e-8))) / h * (x - 1.0), ON_PAST_MOST))
 		var round := deg_to_rad(float(s["begins"]) + 360.0 * float(s["turns"]) * x)
 		var lifts: PackedFloat32Array = entry["lifts"]
 		var a := deg_to_rad(float(last[2]) + (through(lifts, 1.0) if not lifts.is_empty() else 0.0))
@@ -496,12 +497,15 @@ static func on_past(gone: float, lasts: float, entry: Dictionary) -> EyeShot:
 	# (how much farther a second it was going as it ended, as a share)
 	var rate := maxf(log(reach / maxf(was, 1e-6)) / minf(ON_PAST_S, lasts * 0.5), 0.0) if reach > 0.0 else 0.0
 	var over := (gone - 1.0) * lasts
-	end.eye = end.at + (end.eye - end.at) * exp(rate * over)
+	end.eye = end.at + (end.eye - end.at) * exp(minf(rate * over, ON_PAST_MOST))
 	return end
 
 
 ## Seconds before a pass's end its last speed is measured over ([method on_past]).
 const ON_PAST_S := 1.5
+## ...and the most it draws on past its end, as a power of e: it may be asked for long after, where a growth with no end is no
+## number.
+const ON_PAST_MOST := 6.0
 
 
 ## The shot of pass [param entry] ([method of]) [param gone] (0 to 1) of the way through its turn: at its place, gently away and

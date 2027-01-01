@@ -9,6 +9,7 @@ extends "res://tests/probe_case.gd"
 ## - until the first word the show is held, and by nobody once it has come;
 ## - the [Director] answers of the show there, a question asked there is answered when its own answer comes, and not by
 ##   another's; [ShowAsked] awaits such an answer, and has nothing where the show is gone;
+## - put away while an export renders on a card too small for both, it keeps its moment and starts nothing (control: after it);
 ## - closed, the transport and the Director are this process's own again.
 ##
 ##   tests/run_boot_probe.sh tests/app/stage_front_check.gd 60
@@ -83,6 +84,19 @@ func _ready() -> void:
 		and pictured[0]["size"] == "8 cm", "a thing is photographed there")
 	front._heard(&"state", _state({"level": Vector2(-6.0, -9.0)}))
 	_ok(Mixer.peak(Mixer.MASTER) == Vector2(-6.0, -9.0), "the meter shows what is heard there")
+
+	_ok(StageFront.tight(6.0, 7.0) and StageFront.tight(0.5, 0.0) and not StageFront.tight(13.0, 0.5),
+		"a card with 6 GB left cannot hold a render of a show of 7 beside it (CONTROL: 13 left, a show of half a GB)")
+	front._heard(&"state", _state({"length": 50.0, "position": 14.0, "playing": true, "can_play": true}))
+	front.rest(true)
+	Spectrum.transport_play()
+	_ok(front.resting and not Spectrum.transport_playing() and Spectrum.being_built() and Spectrum.scrub_position() == 14.0
+		and front.warm().is_empty() and front.pid() == 0,
+		"put away for an export it plays nothing, starts nothing and keeps its moment")
+	front.resting = false
+	front._heard(&"state", _state({"length": 50.0, "position": 14.0}))
+	Spectrum.transport_play()
+	_ok(Spectrum.transport_playing(), "CONTROL: put up again, a press is a press")
 
 	front.close()
 	_ok(Director.away == null and not Spectrum.timed() and not Director.is_attached(),

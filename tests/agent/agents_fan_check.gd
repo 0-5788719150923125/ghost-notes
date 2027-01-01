@@ -8,6 +8,7 @@ extends "res://tests/probe_case.gd"
 ##   lower and drawn under the one before it (control: one opened comes out, and goes back as it is closed).
 ## - One that made something stands over every one at rest, and one that failed over that (control: at rest again, it goes back).
 ## - The Assistant with no note is its name in the fan, with no line; its first note brings it out (control: with one, it is out).
+##   With no assistant installed it is out, saying so. Both are made so here, whatever this machine has.
 ## - One opened in a panel with no room left for it is scrolled to, whole (control: it is out of view as it opens).
 ## - Turned round, every rib stands on the other edge, those that never did anything too.
 
@@ -77,8 +78,14 @@ func _fanned() -> void:
 	w.queue_free()
 
 
-# The Assistant with no note, then one.
+# The Assistant with no note, then one: where its program is there, and where no assistant's is.
 func _noteless() -> void:
+	var keep := Deps._resolved.duplicate()
+	var cfg: ConfigFile = Files.settings().get("_cfg")
+	var chose: Variant = cfg.get_value("assistant", "backend", "")
+	cfg.set_value("assistant", "backend", "claude_cli")
+	for id: String in AssistantBackends.REGISTRY:
+		Deps._resolved[AssistantBackends.dep(id)] = "/nowhere/" + id
 	var dir := "user://agents_fan_check_none"
 	Files.remove_tree(ProjectSettings.globalize_path(dir))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
@@ -104,6 +111,15 @@ func _noteless() -> void:
 	a._entries.clear()
 	a._refresh_list()
 	_ok(not own.open and _in(a._work.fan).has("assistant"), "and with its last one gone it is a name again")
+	for id: String in AssistantBackends.REGISTRY:
+		Deps._resolved[AssistantBackends.dep(id)] = ""
+	a._refresh_backend_pick()
+	a._refresh_list()
+	a._work.look()
+	_ok(_in(a._work).has("assistant") and own.line_label.visible and own.line_label.text.containsn("no AI assistant"),
+		"with no assistant installed it is out, saying so (%s)" % own.line_label.text)
+	Deps._resolved = keep
+	cfg.set_value("assistant", "backend", chose)
 	a.queue_free()
 	Files.remove_tree(ProjectSettings.globalize_path(dir))
 

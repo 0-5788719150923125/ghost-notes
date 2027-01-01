@@ -210,9 +210,15 @@ func _look() -> void:
 	for d: Dictionary in due:
 		if not is_inside_tree() or Subprocess.closing():
 			return
-		if not await _has_room() or not _now and not quiet(_touched, Time.get_ticks_msec()):
+		if not await _has_room() or _exporting() or not _now and not quiet(_touched, Time.get_ticks_msec()):
 			return
 		await _take(d)
+
+
+# Whether an export is being made here: nothing is drawn beside one.
+func _exporting() -> bool:
+	var shell := Shell.of(self)
+	return shell != null and shell.exporter != null and bool(shell.exporter.call(&"making"))
 
 
 ## The memory a still is to find free (GB), and on the graphics card.

@@ -393,6 +393,8 @@ func _begin_front() -> void:
 	move_child(_front, 0)
 	_front.said.connect(_front_said)
 	_front.gave_up.connect(_front_gone)
+	_front.gives_way = func() -> bool: return _chrome != null and is_instance_valid(_chrome) and _chrome.exporter != null \
+		and bool(_chrome.exporter.call(&"rendering"))
 	get_viewport().size_changed.connect(_follow_room)
 	Director.frame_changed.connect(_follow_room)
 	_look_over()
