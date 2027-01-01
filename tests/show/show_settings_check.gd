@@ -46,6 +46,7 @@ func _apply(values: Dictionary) -> void:
 	Director.set_opening(String(values["opening"]))
 	Director.set_format(String(values["format"]))
 	Director.set_frame(String(values["frame"]))
+	Director.see_as(String(values["seen_as"]))
 	for k: Variant in Filters.REGISTRY:
 		Director.set_filter(String(k), float((values["filters"] as Dictionary).get(k, 0.0)))
 	Director.set_subtitle_reveal(String(values["subtitle_reveal"]))
@@ -67,7 +68,7 @@ func _run() -> void:
 			"focus": 3.5,
 			"opening": "title",
 			"format": "dispatch",
-		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "subtitle_voices": 5,
+		"frame": "portrait", "seen_as": "vertical", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "subtitle_voices": 5,
 			"tonemap": "agx",
 		"tonemap_adjust": {"agx": {"exposure": 0.75, "contrast": 0.95, "saturation": 0.9}},
 		"world_look": {"contours": 0.4, "hatching": 0.3, "ink": "#201040", "flare": 0.2},
