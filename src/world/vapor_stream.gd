@@ -6,9 +6,9 @@ class_name VaporStream
 ## line is written, or is a course of the place's ([Courses]): a vortex lying the length of a chasm, flattened onto its mouth,
 ## most of it a dim breath and a stretch of it here and there alight for a while.
 ##
-## ONE WITH A `turn` IS A CORD: a slender see-through tube that is nothing but the sheets its whirling tails leave behind them, all
-## of it drawn on one band by shaders/vapor_cord.gdshader, dim but for the light that goes down it every few seconds. Some way off
-## it is drawn wider than it is, so it is still a whirl; from very far it is lost to sight.
+## ONE WITH A `turn` IS A CORD: a slender see-through tube that is nothing but the sheets its whirling tails leave behind them,
+## all of it drawn on one band by shaders/vapor_cord.gdshader, dim but for the light that goes down it every few seconds. Some way
+## off it is drawn wider than it is, so it is still a whirl; from very far it is lost to sight.
 ##
 ## Each strand is a band turned to the camera, laid once and wound and torn by shaders/vapor_stream.gdshader on the show's clock,
 ## which is all a frame costs here. Test: tests/world/vapor_stream_unit.gd.

@@ -445,6 +445,7 @@ class Follower:
 	var _reach := 0.0                # how far its light goes now (m)
 	var _shows := 1.0                # how brightly its own body is lit now, times as usual
 	var _led := false
+	var _layer := 0                  # the one visual layer it is drawn on ([method only_on]), 0 for its usual
 	var _mats: Array[ShaderMaterial] = []   # its meshes', told how it swims
 	var _frills: Array[ShaderMaterial] = []   # ...and those of its frills, how fast each runs beside the others
 	var _sculled := {}               # a frill at its side -> how far out its root is (m)
@@ -490,6 +491,15 @@ class Follower:
 			_own_light = _lit("Own light")
 			_own_light.light_cull_mask = PropBody.LIT_LAYER
 			_sparks()
+
+	## Drawn, and lit by its own light, on visual layer [param layer] alone: seen by the cameras that see that, and no other. Said
+	## before it is in the tree.
+	func only_on(layer: int) -> void:
+		_layer = layer
+		if _light != null:
+			_light.light_cull_mask &= ~layer
+			_own_light.light_cull_mask = layer
+			_spark.layers = layer
 
 	func _lit(named: String) -> OmniLight3D:
 		var l := OmniLight3D.new()
@@ -562,6 +572,8 @@ class Follower:
 				if _light != null:
 					(c as MultiMeshInstance3D).layers = PropBody.LIT_LAYER
 					(c as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if _layer != 0:
+					(c as MultiMeshInstance3D).layers = _layer
 				if not lure.is_empty() and String(meshes[k]["name"]) == lure:
 					_lure = (meshes[k]["xform"] as Transform3D) * (meshes[k]["mesh"] as Mesh).get_aabb().get_center()
 				if mat != null and _swims:

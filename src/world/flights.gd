@@ -1069,6 +1069,15 @@ static func flying(plan: Array[Appearance], agent: int, t: float, length := 0.0)
 	return null
 
 
+## The flight agent [param agent] of [param plan] was on up to the cut at [param cut] (s), null for none: what it goes on with in
+## the shot a dissolve fades away.
+static func left(plan: Array[Appearance], agent: int, cut: float) -> Flight:
+	for a in plan:
+		if a.routine == "led" and absf(a.end - cut) < 0.01 and a.flights.has(agent):
+			return a.flights[agent]
+	return null
+
+
 # --- where a way begins ---------------------------------------------------------------------------
 
 ## A level way round, [param angle] radians from +x.

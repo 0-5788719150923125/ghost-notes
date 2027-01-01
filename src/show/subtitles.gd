@@ -713,7 +713,9 @@ var _shown_in: Subtitles = null
 
 
 ## The words shown in the language said ([member other]) put up in place of these, or these again where they are said as written.
-## Nothing where the format prints the words itself ([member overlay_hidden] already set).
+## Nothing where the format prints the words itself ([member overlay_hidden] already set). They are shown where the written ones
+## are and nowhere else: what the format says of those ([member captions], [member on_page]) holds for what is said in their
+## place.
 func show_other() -> void:
 	if _shown_in != null:
 		_shown_in.queue_free()
@@ -729,8 +731,26 @@ func show_other() -> void:
 	_shown_in.clock = _now
 	_shown_in.song = song
 	_shown_in.reveal = reveal
+	_shown_in.captions = _captioned_as_written
+	_shown_in.on_page = func(k: int) -> bool:
+		return on_page.is_valid() and bool(on_page.call(_written_at(float((other[k] as Dictionary)["t0"]))))
 	add_child(_shown_in)
 	overlay_hidden = true
+
+
+# Whether words [param w0] to [param w1] of [member other] are captioned at [param t]: as the written words of that time are.
+func _captioned_as_written(w0: int, w1: int, t: float) -> bool:
+	if not captions.is_valid() or words.is_empty():
+		return true
+	var first := _written_at(float((other[w0] as Dictionary)["t0"]))
+	return bool(captions.call(first, maxi(_written_at(float((other[w1] as Dictionary)["t0"])), first), t))
+
+
+# The written word being said at [param t] (s), the one before it in a rest: a version's line begins with its written one.
+func _written_at(t: float) -> int:
+	var at := words.bsearch_custom({"t0": t + 0.02}, func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["t0"]) < float(b["t0"]), false)
+	return maxi(at - 1, 0)
 
 
 ## The take playing is now the one at [param path], another version of the same words: said in its language from here on.
@@ -834,6 +854,8 @@ var _cuts := 0                      # how many times the spans were asked for af
 func recut() -> void:
 	_spans_n = -1
 	_cuts += 1
+	if _shown_in != null:
+		_shown_in.recut()
 
 
 func _spans_now() -> Array:

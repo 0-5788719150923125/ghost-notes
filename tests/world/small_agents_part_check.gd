@@ -7,6 +7,8 @@ extends Node
 ## - three agents in the document are three bodies, each its maker's mesh built from its numbers, hidden before anything flies and
 ##   shown along their spines once an appearance is under way (control: before the first, none shows);
 ## - one set aside flies none, and a list changed while it plays is built again (control: the same list is never built again);
+## - one that leads a shot into a dissolve is in that shot until it has faded, on the layer its camera alone sees, and in the next
+##   (control: after the dissolve, and at a plain cut, in the next alone);
 ## - a document with none builds none.
 ##
 ##   tests/run_boot_probe.sh tests/world/small_agents_part_check.gd 60
@@ -77,11 +79,48 @@ func _run() -> void:
 	await get_tree().process_frame
 	_ok(two.size() == 2, "one set aside flies none, the list built again as it changes")
 	_ok(_bodies(part) == kept, "control: the same list is never built again")
+	await _dissolves(part, clock)
 	part.took_document({"agents": {}, "table": {"seed": 5}}, PackedStringArray(["agents"]))
 	await get_tree().process_frame
 	_ok(_bodies(part).is_empty(), "a document with none builds none")
 	part.release()
 	_finish()
+
+
+## A dragon leading two shots, the first dissolving over two seconds into the second, or cut.
+func _dissolves(part: SmallAgentsPart, clock: HandClock) -> void:
+	for over: float in [2.0, 0.0]:
+		var shots := ShownShots.new(PackedVector2Array([Vector2(0.0, 20.0), Vector2(20.0, 600.0)]),
+			func(_t: float) -> EyeShot: return EyeShot.of(Vector3.ZERO, Vector3.FORWARD, 50.0), 0.56)
+		for i in 2:
+			var line := [[100000 * i, 500, 0], [100000 * i, 500, 6000]]
+			shots.led.append(ShownShots.Lead.of("Dragon", shots.spans[i], _way(line, 22.0 if i == 0 else 580.0)))
+		shots.cuts = PackedFloat32Array([20.0])
+		shots.fading = func(t: float) -> EyeShot:
+			return EyeShot.of(Vector3.ZERO, Vector3.FORWARD, 50.0) if t >= 20.0 and t < 20.0 + over else null
+		part._shots = func() -> ShownShots: return shots
+		part._plan_of = []
+		var up := []
+		for t: float in [19.0, 21.0, 23.0]:
+			clock.t = t
+			part.after_advance(0.016)
+			up.append(_bodies(part).filter(func(b: MeshInstance3D) -> bool:
+				return b.visible and int(b.get_meta(&"agent")) == 0).map(func(b: MeshInstance3D) -> Array:
+					return [b.layers == CirclingPart.AWAY_LAYER, b.custom_aabb.get_center().x > 500.0]))
+		if over > 0.0:
+			_ok(up == [[[false, false]], [[false, true], [true, false]], [[false, true]]],
+				"one that leads is in the shot a dissolve fades away until it has, and in the next: %s" % [up])
+		else:
+			_ok(up == [[[false, false]], [[false, true]], [[false, true]]], "CONTROL: at a cut it is in the next alone: %s"
+				% [up])
+		part._build()
+	part._shots = Callable()
+
+
+func _way(line: Array, lasts: float) -> LedWay.Led:
+	var e: Dictionary = Passes.of({"ways": [{"key": "way", "path": line, "lens": 60.0,
+		"led": {"by": "Dragon", "camera": [[2, 1, -5]], "wander": 0.0}}]}, [])["list"][0]
+	return LedWay.of(e["led"], e["line"], lasts, 60.0, 0.0, 5)
 
 
 ## The bodies [param part] keeps now, alive.

@@ -675,10 +675,7 @@ static func text_of(ch: Dictionary) -> String:
 ## Chunk [param ch] said by the actor of voice settings [param s] kept as a voice's reply is, its sound written to [param to] at
 ## [param rate]: `{wav, tokens, phones, sample_rate}`, its `wav` "" where the bank has no line for it.
 static func reply(s: Dictionary, ch: Dictionary, rate: int, to: String) -> Dictionary:
-	var line := said_for(s, text_of(ch))
-	var got := made(line, words_of(ch), rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
-	AutoTune.onto(got, rate, ch, got[2], [])
-	placed(got, rate, s, true)
+	var got := FinishedLine.sampled(s, ch, rate)
 	var mid := got[0] as PackedFloat32Array
 	var side := got[1] as PackedFloat32Array
 	var out := {"wav": "", "tokens": got[2], "phones": [], "sample_rate": rate, "ok": true}

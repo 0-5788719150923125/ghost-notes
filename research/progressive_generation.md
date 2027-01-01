@@ -37,7 +37,7 @@ From Falling High, whose first two episodes went up as Rising High and whose cit
 <tr><td valign="top"></td><td valign="top"><a href="progressive_generation/006_second_six.webp"><img src="progressive_generation/006_second_six.webp" width="260" alt="Second Six"></a></td><td valign="top"><a href="progressive_generation/005_u_toe_pia.webp"><img src="progressive_generation/005_u_toe_pia.webp" width="260" alt="U-TOE-PIA"></a></td><td valign="top"><a href="progressive_generation/004_substrate.webp"><img src="progressive_generation/004_substrate.webp" width="260" alt="Substrate"></a></td></tr>
 <tr><td valign="top"></td><td valign="top">Follow the little light down. 1:01, seed 764609</td><td valign="top">A toothpaste-tube diner in a country of cheese and mushrooms. 2:20, seed 122446</td><td valign="top">A city on a microchip, under the northern lights. 0:39, seed 521772</td></tr>
 <tr><td valign="top">Copies placed</td><td valign="top">about 39,900</td><td valign="top">about 7,100</td><td valign="top">about 21,300</td></tr>
-<tr><td valign="top">Rows written</td><td valign="top">173 KB</td><td valign="top">74 KB</td><td valign="top">97 KB</td></tr>
+<tr><td valign="top">Rows written</td><td valign="top">174 KB</td><td valign="top">74 KB</td><td valign="top">97 KB</td></tr>
 </table>
 
 <!-- /portfolio: latest -->
@@ -47,7 +47,7 @@ whole. The rest are at the foot of this paper, in the same order.
 
 <!-- portfolio: compared -->
 
-- One engine, and a file of rows each: Second Six is 114, U-TOE-PIA is 54 and Substrate is 55.
+- One engine, and a file of rows each: Second Six is 116, U-TOE-PIA is 54 and Substrate is 55.
 - All three use the layouts `along`, `one` and `on`.
 - Second Six and U-TOE-PIA share `scatter` and `walls`.
 - Second Six and Substrate share `grid`.

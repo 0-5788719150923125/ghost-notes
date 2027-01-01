@@ -83,6 +83,16 @@ static func copy_out(key: String, to: String) -> String:
 	return dst if Files.copy(String(hit["wav"]), dst).is_empty() else ""
 
 
+## A sound of [param frames] in [param channels] at [param rate] kept under [param key] with [param reply].
+static func put_frames(key: String, frames: PackedVector2Array, channels: int, rate: int, reply: Dictionary) -> void:
+	var dir := ProjectSettings.globalize_path(root)
+	DirAccess.make_dir_recursive_absolute(dir)
+	var base := dir.path_join(key)
+	if not Splice.write_wav(base + ".wav", frames, channels, rate).is_empty():
+		Files.write_text(base + ".json", JSON.stringify(reply))
+		_prune(dir)
+
+
 static func _prune(dir: String) -> void:
 	var files := DirAccess.get_files_at(dir)
 	if files.size() <= MOST * 2:

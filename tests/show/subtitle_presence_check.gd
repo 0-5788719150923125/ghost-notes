@@ -22,6 +22,10 @@ extends Node
 ## words round them in the same sentence a line by themselves, for a line, a word and the credits alike (control: no format
 ## asked, the whole sentence is one line).
 ##
+## Said in another language ([member Subtitles.other]), a line is shown where the written one it is said for would be and nowhere
+## else: with none captioned none of it is, with one captioned that one alone, a page's words in no line (control: with no format
+## asked, all of it).
+##
 ## Run inside a real boot (the overlay is a CanvasLayer, and Subtitles reads the Spectrum autoload):
 ##   tests/run_boot_probe.sh tests/show/subtitle_presence_check.gd 90
 
@@ -154,6 +158,7 @@ func _ready() -> void:
 			% [drawn.keys()])
 	asked.queue_free()
 	_check_on_page()
+	_check_other()
 
 	subs.queue_free()
 	if _fails.is_empty():
@@ -164,6 +169,39 @@ func _ready() -> void:
 	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
+
+
+## Two lines said in another language, in more words than they are written in, each from where its written one begins.
+func _check_other() -> void:
+	var subs := Subtitles.new()
+	subs.reveal = LINE
+	add_child(subs)
+	subs.words = [
+		{"text": "You", "t0": 1.00, "t1": 1.40, "sentence": 0},
+		{"text": "moved.", "t0": 1.40, "t1": 1.80, "sentence": 0},
+		{"text": "Stay.", "t0": 6.00, "t1": 6.40, "sentence": 1},
+	]
+	subs.other = []
+	for w: Array in [["Y", 1.0, 0], ["tú", 1.3, 0], ["te", 1.6, 0], ["moviste.", 1.9, 0], ["Quédate", 6.0, 1], ["aquí.", 6.4, 1]]:
+		subs.other.append({"text": w[0], "t0": w[1], "t1": float(w[1]) + 0.3, "sentence": w[2]})
+	subs.show_other()
+	var shown := func() -> Array: return [subs._shown_in._presence_target(2.0), subs._shown_in._presence_target(6.2)]
+	var all: Array = shown.call()
+	# (the format may be asked after they are put up)
+	subs.captions = func(_w0: int, _w1: int, _t: float) -> bool: return false
+	var none: Array = shown.call()
+	subs.captions = func(w0: int, w1: int, _t: float) -> bool: return w0 == 2 and w1 == 2
+	var second: Array = shown.call()
+	subs.captions = Callable()
+	subs.on_page = func(w: int) -> bool: return w < 2
+	var read: Array = shown.call()
+	print("subtitle_presence_check: said in another language - none captioned %s, the second %s, the first on a page %s, asked of no format %s"
+		% [none, second, read, all])
+	if none != [0.0, 0.0] or second != [0.0, 1.0] or read != [0.0, 1.0]:
+		_fails.append("another language is not shown as the written lines are: %s, %s, %s" % [none, second, read])
+	if all != [1.0, 1.0]:
+		_fails.append("control: with no format asked, another language's lines are %s" % [all])
+	subs.queue_free()
 
 
 ## A sentence read off a page but for its last three words, after one of the speaker's own.

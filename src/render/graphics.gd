@@ -287,6 +287,30 @@ static func _bounce(env: Environment) -> void:
 	env.ssil_enabled = bool(value("bounce"))
 
 
+## The frame being drawn is one nobody is to see ([method shot_begins]): what reads pictures as they are drawn lets it go by.
+static var unseen := false
+
+
+## Said by whoever moves an eye somewhere else at once, or shows a view that was not drawn: bounce light is worked from the view's
+## last picture, so its first would have none. This frame is drawn twice, and the first of the two is seen by nobody.
+static func shot_begins() -> void:
+	if bool(value("bounce")) and not RenderingServer.frame_pre_draw.is_connected(_draw_unseen):
+		RenderingServer.frame_pre_draw.connect(_draw_unseen, CONNECT_ONE_SHOT)
+
+
+static func _draw_unseen() -> void:
+	unseen = true
+	RenderingServer.force_draw(false, 0.0)
+	unseen = false
+	# (the two are a nudged pair, as any two frames are)
+	if RenderingServer.frame_pre_draw.is_connected(_nudge):
+		_nudge()
+	# (one asked for once has been drawn: it is asked for again)
+	var st := stage()
+	if st != null and st.render_target_update_mode == SubViewport.UPDATE_ONCE:
+		st.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 ## The stage's own settings: the supersampling (under [constant SUPERSAMPLE_MOST]) and the texture filtering.
 static func _dress_stage() -> void:
 	var st := stage()

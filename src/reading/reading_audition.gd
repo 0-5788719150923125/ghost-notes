@@ -297,8 +297,7 @@ func _landed(i: int, wav: String, result: Dictionary, key: String) -> void:
 		if not key.is_empty():
 			TakeCache.put(key, wav, result)
 		var got := Splice.decode_take(wav)
-		AutoTune.onto(got, rate, ch, result.get("tokens", []), result.get("phones", []))
-		SampledTake.placed(got, rate, s, false)
+		FinishedLine.said(got, rate, s, ch, result.get("tokens", []), result.get("phones", []), key)
 		box[0] = got[0]
 		box[1] = got[1])}
 	_join_parts()

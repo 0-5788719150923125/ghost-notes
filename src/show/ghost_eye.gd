@@ -69,6 +69,8 @@ func _process(delta: float) -> void:
 
 # The stage's camera copied as it is drawn, when a view is due.
 func _copy() -> void:
+	if Graphics.unseen:
+		return
 	_due = false
 	if _in > 0.0 or not bool(_wanted.call()):
 		return
@@ -96,6 +98,8 @@ func _copy() -> void:
 
 
 func _ask() -> void:
+	if Graphics.unseen:
+		return
 	if _due:
 		_due = false
 		_reader.ask()

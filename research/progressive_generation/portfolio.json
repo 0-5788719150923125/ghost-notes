@@ -155,11 +155,11 @@
 		{
 			"facts": {
 				"Copies placed": "about 39,900",
-				"Rows written": "173 KB"
+				"Rows written": "174 KB"
 			},
 			"file": "006_second_six.webp",
 			"from": {
-				"at": 61.13,
+				"at": 61.16,
 				"hook": "Follow the little light down",
 				"note": "rising-high",
 				"seed": 764609.0,
@@ -177,7 +177,7 @@
 					"grown",
 					"spans"
 				],
-				"rows": 114,
+				"rows": 116,
 				"shared": []
 			},
 			"title": "Second Six",

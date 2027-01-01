@@ -60,6 +60,19 @@ func led_by(names: PackedStringArray, t: float) -> Lead:
 	return null
 
 
+## The way the creature known as any of [param names] led the eye in the shot a dissolve still fades away at show time [param t]:
+## it goes on there for as long as that is seen. Null where none is, or it led none in it.
+func led_away(names: PackedStringArray, t: float) -> Lead:
+	var last: Lead = null
+	for lead in led:
+		if lead.span.y <= t and names.has(lead.by) and (last == null or lead.span.y > last.span.y):
+			last = lead
+	if last == null or cuts.is_empty() or not fading.is_valid():
+		return null
+	var cut := cuts[maxi(cuts.bsearch(t, false) - 1, 0)]
+	return last if absf(cut - last.span.y) < 0.01 and fading.call(t) != null else null
+
+
 ## When shot [param i] has been seen by itself long enough for something to come into it (s): nothing that flies enters a shot
 ## still being taken in.
 func settled(i: int) -> float:

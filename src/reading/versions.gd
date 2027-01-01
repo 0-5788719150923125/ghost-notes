@@ -152,7 +152,7 @@ static func chunks(all: Array, parts: Array, timed: Dictionary, of: Wanted, ask:
 		if kept:
 			var same := ch.duplicate()
 			same["part"] = part
-			same["on"] = float((timed["starts"] as PackedFloat32Array)[i])
+			same["on"] = float(timed["starts"][i])
 			sentence += 0 if over and sentence >= 0 else 1
 			same["words"] = _numbered(ch.get("words", []), sentence)
 			out.append(same)
@@ -171,7 +171,7 @@ static func chunks(all: Array, parts: Array, timed: Dictionary, of: Wanted, ask:
 				if ch.has(keep_key):
 					c[keep_key] = ch[keep_key]
 			if k == 0:
-				c["on"] = float((timed["words"] as PackedFloat32Array)[i])
+				c["on"] = float(timed["words"][i])
 				for keep_key: String in ["over", "together", "para_start"]:
 					if ch.has(keep_key):
 						c[keep_key] = ch[keep_key]

@@ -68,9 +68,9 @@ static func onto(got: Array, rate: int, ch: Dictionary, spans: Array, phones: Ar
 	var tokens: Array = ch.get("tokens", [])
 	var k := 0
 	while k < tokens.size():
-		var act := _act_of(tokens[k])
+		var act := act_of(tokens[k])
 		var last := k
-		while bool(act.get("every", false)) and last + 1 < tokens.size() and _act_of(tokens[last + 1]) == act:
+		while bool(act.get("every", false)) and last + 1 < tokens.size() and act_of(tokens[last + 1]) == act:
 			last += 1
 		if bool(act.get("machine", false)):
 			_talk(got, rate, act["notes"], _word(k, spans), _word(last, spans))
@@ -79,8 +79,13 @@ static func onto(got: Array, rate: int, ch: Dictionary, spans: Array, phones: Ar
 		k = last + 1
 
 
-# The row of the act that puts token `t` on notes, {} for none.
-static func _act_of(t: Dictionary) -> Dictionary:
+## Whether any word of chunk [param ch] is put on notes.
+static func sings(ch: Dictionary) -> bool:
+	return (ch.get("tokens", []) as Array).any(func(t: Dictionary) -> bool: return not act_of(t).is_empty())
+
+
+## The row of the act that puts token [param t] on notes, {} for none.
+static func act_of(t: Dictionary) -> Dictionary:
 	for a: Array in t.get("acts", []):
 		var row: Dictionary = DeliveryBank.ACTS.get(String(a[0]), {})
 		if row.has("notes"):

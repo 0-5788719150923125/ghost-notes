@@ -27,6 +27,7 @@ var previewed := false
 var dressed := ShotReach.ASPECT
 
 var _reach := FreeLook.PIVOT         # how far the eye stands from the middle of what is seen
+var _shot_from := Transform3D()   # where a shot last had the eye
 var _free := false                   # the eye let go of for a free look ([method free_look])
 var _free_yaw := 0.0
 var _free_pitch := 0.0
@@ -64,6 +65,10 @@ func tick(t: float, base: Transform3D, pivot: Vector3, shots: Object, own_fov :=
 	var give: Vector3 = format.asked("ride_give", [t], Vector3.ZERO)
 	if shots != null:
 		base = shots.call("shot_at", t, base)
+		# (further in one frame than an eye that moves goes: a cut)
+		if base.origin.distance_to(_shot_from.origin) > _reach * 0.2 or base.basis.z.angle_to(_shot_from.basis.z) > 0.3:
+			Graphics.shot_begins()
+		_shot_from = base
 	var row := String(setting("camera"))
 	var held := _in_force.entry(feed.cameras if feed != null else [], row, row)
 	var fwd := -base.basis.z

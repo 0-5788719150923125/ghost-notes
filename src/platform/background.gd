@@ -11,8 +11,8 @@ class_name Background
 ##
 ## A PROGRAM THAT BUILDS WORLDS HAS A MEMORY OF ITS OWN SIZE ([method within]): past [constant MEMORY] of the machine's, or
 ## [constant SWAP_GB] put out to disk, the system ends it and it alone. Without that a runaway takes the whole machine with it,
-## every window on the screen waiting for a full disk. Each has such a group of its own, whoever started it, so their limits do not
-## add up to the machine's: one started BESIDE another as large is held to what is free then, less [constant SPARE_GB], until
+## every window on the screen waiting for a full disk. Each has such a group of its own, whoever started it, so their limits do
+## not add up to the machine's: one started BESIDE another as large is held to what is free then, less [constant SPARE_GB], until
 ## [method lift] gives it the rest. What it frees goes back to the system at once ([constant _WITHIN]): a world is built by many
 ## threads from large pieces soon let go, and the C library would otherwise keep as much again as is in use.
 ##

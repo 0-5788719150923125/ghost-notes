@@ -253,36 +253,58 @@ func _build() -> void:
 		_root.add_child(shown)
 		_motes.append(shown)
 	for k in _agents.size():
-		var values: Dictionary = _agents[k][1]
-		var kind := SmallAgent.kind_of(values)
-		var script := load(String(Registry.field(SmallAgent.MAKERS, String(kind["maker"]), "script", ""))) as GDScript
-		if script == null:
-			push_error("SmallAgentsPart: \"%s\" is no maker" % String(kind["maker"]))
-			continue
-		var body := MeshInstance3D.new()
-		body.name = String((_agents[k][0] as Dictionary).get("name", "Agent %d" % (k + 1)))
-		body.mesh = script.call(&"mesh", values, kind["proportions"])
-		body.material_override = script.call(&"material", values, kind["proportions"])
-		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		body.visible = false
-		body.set_meta(&"agent", k)
-		_root.add_child(body)
-		_bodies.append(body)
-		# what follows its spine, where its maker draws it so ([PropBody])
-		var follows: Node3D = null
-		if script.has_method(&"follows"):
-			follows = script.call(&"follows", values.merged({"seed": _numbers[k]}), kind["proportions"], _fliers[k].length,
-				{"dir": _dir, "makes": _makes, "seed": _seed})
-			body.add_child(follows)
-		_follows.append(follows)
-		# what its maker draws over it (a bird's feathers), told each frame what the body is
-		var over: Array[GeometryInstance3D] = []
-		if script.has_method(&"coat"):
-			over = script.call(&"coat", values.merged({"seed": _numbers[k]}), kind["proportions"], _fliers[k].length)
-		for g in over:
-			body.add_child(g)
-		_coats.append(over)
+		_embody(k)
 	_plan_of = []
+
+
+# A body for agent `k`, hidden until it is up; `away`, the one it has in the shot a dissolve fades away, seen there alone.
+func _embody(k: int, away := false) -> void:
+	var values: Dictionary = _agents[k][1]
+	var kind := SmallAgent.kind_of(values)
+	var script := load(String(Registry.field(SmallAgent.MAKERS, String(kind["maker"]), "script", ""))) as GDScript
+	if script == null:
+		push_error("SmallAgentsPart: \"%s\" is no maker" % String(kind["maker"]))
+		return
+	var body := MeshInstance3D.new()
+	body.name = String((_agents[k][0] as Dictionary).get("name", "Agent %d" % (k + 1)))
+	body.mesh = script.call(&"mesh", values, kind["proportions"])
+	body.material_override = script.call(&"material", values, kind["proportions"])
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	body.visible = false
+	body.set_meta(&"agent", k)
+	body.set_meta(&"away", away)
+	if away:
+		body.layers = CirclingPart.AWAY_LAYER
+	_root.add_child(body)
+	_bodies.append(body)
+	# what follows its spine, where its maker draws it so ([PropBody])
+	var follows: Node3D = null
+	if script.has_method(&"follows"):
+		follows = script.call(&"follows", values.merged({"seed": _numbers[k]}), kind["proportions"], _fliers[k].length,
+			{"dir": _dir, "makes": _makes, "seed": _seed})
+		if away and follows is PropBody.Follower:
+			(follows as PropBody.Follower).only_on(CirclingPart.AWAY_LAYER)
+		body.add_child(follows)
+	_follows.append(follows)
+	# what its maker draws over it (a bird's feathers), told each frame what the body is
+	var over: Array[GeometryInstance3D] = []
+	if script.has_method(&"coat"):
+		over = script.call(&"coat", values.merged({"seed": _numbers[k]}), kind["proportions"], _fliers[k].length)
+	for g in over:
+		if away:
+			g.layers = CirclingPart.AWAY_LAYER
+		body.add_child(g)
+	_coats.append(over)
+
+
+# The agents that lead a shot into a dissolve given their body in it, once the shots are known: an agent is in two places then.
+func _embody_away(shots: ShownShots) -> void:
+	for lead in shots.led if shots != null else ([] as Array[ShownShots.Lead]):
+		for k in _agents.size():
+			if _fliers[k].names.has(lead.by) and shots.led_away(_fliers[k].names, lead.span.y + 0.001) != null \
+					and not _bodies.any(func(b: MeshInstance3D) -> bool:
+						return int(b.get_meta(&"agent")) == k and bool(b.get_meta(&"away"))):
+				_embody(k, true)
 
 
 ## When each comes and goes as planned now: `[routine, from, to]` (s).
@@ -313,6 +335,7 @@ func after_advance(_delta: float) -> void:
 	# (one plan made at a time: what moves meanwhile is planned for once it is in)
 	if _task < 0 and of != _plan_of:
 		_plan_of = of
+		_embody_away(shots)
 		var sky := _sky.call() as Skyline if _sky.is_valid() else null
 		var drawn := SmallAgent.plan_seed(_seed, _specs)
 		var fliers := _fliers.duplicate()
@@ -333,8 +356,13 @@ func after_advance(_delta: float) -> void:
 	for at in _bodies.size():
 		var body := _bodies[at]
 		var k := int(body.get_meta(&"agent"))
-		var f := Flights.flying(_plan, k, t, length)
-		var motes: MultiMeshInstance3D = _motes[k] if k < _motes.size() else null
+		var away := bool(body.get_meta(&"away"))
+		var lead: ShownShots.Lead = null
+		if shots != null:
+			lead = shots.led_away(_fliers[k].names, t) if away else shots.led_by(_fliers[k].names, t)
+		var f := Flights.flying(_plan, k, t, length) if not away else \
+			Flights.left(_plan, k, lead.span.y) if lead != null else null
+		var motes: MultiMeshInstance3D = _motes[k] if k < _motes.size() and not away else null
 		if f == null:
 			body.visible = false
 			if motes != null:
@@ -351,7 +379,6 @@ func after_advance(_delta: float) -> void:
 		_told(body.material_override as ShaderMaterial, spine, size, wave, t, effort)
 		if _follows[at] != null:
 			if _follows[at].has_method(&"led"):
-				var lead := shots.led_by(_fliers[k].names, t) if shots != null else null
 				_follows[at].call(&"led", lead.track if lead != null else null, t - lead.span.x if lead != null else 0.0)
 			if _follows[at] is PropBody.Follower:
 				(_follows[at] as PropBody.Follower).water = water

@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 2792 references inside a folder, 4012 down the stack, 0 up it.
+Between scripts today: 2801 references inside a folder, 4019 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 211,559 lines, `data/` 41,840 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 211,629 lines, `data/` 41,840 lines of JSON.
 
 ## The stack, top first
 
@@ -21,7 +21,7 @@ Where the code is: `layers/` 12,966 lines, `world/` 211,559 lines, `data/` 41,84
 | `likeness/` | Likeness | 15 | `world`, `reading`, `show`, `format`, `voice`, `ui`, `note`, `scene`, `platform`, `core` |
 | `world/` | What a world is made of | 472 | `cartoon`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `cartoon/` | Cartoon | 5 | `timeline`, `show`, `voice`, `ui`, `note`, `stage`, `platform`, `core` |
-| `reading/` | The voice's workspaces | 40 | `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `motion`, `audio`, `platform`, `core` |
+| `reading/` | The voice's workspaces | 42 | `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `motion`, `audio`, `platform`, `core` |
 | `book/` | Books and papers | 12 | `voice`, `ui`, `note`, `render`, `platform`, `core` |
 | `export/` | Export | 21 | `show`, `format`, `voice`, `ui`, `note`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `music/` | Music | 21 | `timeline`, `show`, `voice`, `ui`, `note`, `scene`, `audio`, `platform`, `core` |
@@ -155,7 +155,7 @@ A note's chapters as a book: what is printed in each binding and in what order (
 
 The panels a voice runs in: the reading (script, cast, voice, stream, export), the Voice card and its Lab (who reads, a blend of readers, and the fishing game that breeds the formant voice).
 
-[`act_marks`](../src/reading/act_marks.gd), [`actor_sampling`](../src/reading/actor_sampling.gd), [`cartoon_marks`](../src/reading/cartoon_marks.gd), [`chorus_bank`](../src/reading/chorus_bank.gd), [`crowd_card`](../src/reading/crowd_card.gd), [`delivery_design`](../src/reading/delivery_design.gd), [`delivery_hearing`](../src/reading/delivery_hearing.gd), [`delivery_lab`](../src/reading/delivery_lab.gd), [`delivery_section`](../src/reading/delivery_section.gd), [`episode_walk`](../src/reading/episode_walk.gd), [`episodes_card`](../src/reading/episodes_card.gd), [`format_walk`](../src/reading/format_walk.gd), [`head_marks`](../src/reading/head_marks.gd), [`kept_take`](../src/reading/kept_take.gd), [`made_feed`](../src/reading/made_feed.gd), [`note_song`](../src/reading/note_song.gd), [`note_upload`](../src/reading/note_upload.gd), [`reader_browser`](../src/reading/reader_browser.gd), [`reading_audition`](../src/reading/reading_audition.gd), [`reading_bed`](../src/reading/reading_bed.gd), [`reading_cast`](../src/reading/reading_cast.gd), [`reading_join`](../src/reading/reading_join.gd), [`reading_panel`](../src/reading/reading_panel.gd), [`reading_plan`](../src/reading/reading_plan.gd), [`reading_publish`](../src/reading/reading_publish.gd), [`reading_stream`](../src/reading/reading_stream.gd), [`reading_timeline`](../src/reading/reading_timeline.gd), [`sampled_take`](../src/reading/sampled_take.gd), [`show_publish`](../src/reading/show_publish.gd), [`song_under`](../src/reading/song_under.gd), [`take_cache`](../src/reading/take_cache.gd), [`text_walk`](../src/reading/text_walk.gd), [`under_take`](../src/reading/under_take.gd), [`version_take`](../src/reading/version_take.gd), [`versions`](../src/reading/versions.gd), [`view_card`](../src/reading/view_card.gd), [`voice_card`](../src/reading/voice_card.gd), [`voice_fishing`](../src/reading/voice_fishing.gd), [`voice_keep`](../src/reading/voice_keep.gd), [`voice_shape`](../src/reading/voice_shape.gd)
+[`act_marks`](../src/reading/act_marks.gd), [`actor_sampling`](../src/reading/actor_sampling.gd), [`cartoon_marks`](../src/reading/cartoon_marks.gd), [`chorus_bank`](../src/reading/chorus_bank.gd), [`crowd_card`](../src/reading/crowd_card.gd), [`delivery_design`](../src/reading/delivery_design.gd), [`delivery_hearing`](../src/reading/delivery_hearing.gd), [`delivery_lab`](../src/reading/delivery_lab.gd), [`delivery_section`](../src/reading/delivery_section.gd), [`episode_walk`](../src/reading/episode_walk.gd), [`episodes_card`](../src/reading/episodes_card.gd), [`finished_line`](../src/reading/finished_line.gd), [`format_walk`](../src/reading/format_walk.gd), [`head_marks`](../src/reading/head_marks.gd), [`kept_take`](../src/reading/kept_take.gd), [`made_feed`](../src/reading/made_feed.gd), [`note_song`](../src/reading/note_song.gd), [`note_upload`](../src/reading/note_upload.gd), [`placed_take`](../src/reading/placed_take.gd), [`reader_browser`](../src/reading/reader_browser.gd), [`reading_audition`](../src/reading/reading_audition.gd), [`reading_bed`](../src/reading/reading_bed.gd), [`reading_cast`](../src/reading/reading_cast.gd), [`reading_join`](../src/reading/reading_join.gd), [`reading_panel`](../src/reading/reading_panel.gd), [`reading_plan`](../src/reading/reading_plan.gd), [`reading_publish`](../src/reading/reading_publish.gd), [`reading_stream`](../src/reading/reading_stream.gd), [`reading_timeline`](../src/reading/reading_timeline.gd), [`sampled_take`](../src/reading/sampled_take.gd), [`show_publish`](../src/reading/show_publish.gd), [`song_under`](../src/reading/song_under.gd), [`take_cache`](../src/reading/take_cache.gd), [`text_walk`](../src/reading/text_walk.gd), [`under_take`](../src/reading/under_take.gd), [`version_take`](../src/reading/version_take.gd), [`versions`](../src/reading/versions.gd), [`view_card`](../src/reading/view_card.gd), [`voice_card`](../src/reading/voice_card.gd), [`voice_fishing`](../src/reading/voice_fishing.gd), [`voice_keep`](../src/reading/voice_keep.gd), [`voice_shape`](../src/reading/voice_shape.gd)
 
 ### `cartoon/` - Cartoon
 
@@ -203,5 +203,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 207 | 72,880 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 258 | 90,312 |
+| the phone shell | `app/main`, `app/phone_shell` | 206 | 72,924 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 257 | 90,356 |

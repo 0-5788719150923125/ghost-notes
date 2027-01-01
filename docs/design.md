@@ -199,31 +199,37 @@ A command cut short tells a person nothing. Each message an agent writes and eac
 
 Owned by [`AgentLog`](../src/agent/agent_log.gd), [`AgentLogView`](../src/agent/agent_log_view.gd), [`AgentsAtWork`](../src/agent/agents_at_work.gd), [`UnderFan`](../src/ui/under_fan.gd), [`PinnedHead`](../src/ui/pinned_head.gd), [`FoldedWords`](../src/ui/folded_words.gd). Held by [agent_log_unit.gd](../tests/agent/agent_log_unit.gd), [agents_fan_check.gd](../tests/agent/agents_fan_check.gd), [assistant_hand_check.gd](../tests/app/assistant_hand_check.gd).
 
-### 22. The graphics card and the memory are shared, and every process holds itself to its part
+### 22. A shot's first picture is as lit as its second
+
+bounce light is worked from a view's last picture, so the first after a cut, or of a view just shown, would have none: one dark frame. Whoever moves an eye somewhere else at once, or shows a view that was not drawn, says so (`Graphics.shot_begins`), and that frame is drawn twice, the first seen by nobody: what reads pictures as they are drawn lets it go by (`Graphics.unseen`). A frame is drawn once every node has run and the tree has handed on where each is (`StageMain._draw_show`): drawn from inside a `_process`, what moves is a frame behind its own lights. A probe that looks at a cut keeps the first picture shown.
+
+Owned by [`Graphics`](../src/render/graphics.gd), [`CirclingPart`](../src/world/circling_part.gd), [`TripodPart`](../src/world/tripod_part.gd). Held by [shot_begins_check.gd](../tests/render/shot_begins_check.gd).
+
+### 23. The graphics card and the memory are shared, and every process holds itself to its part
 
 The card knows no priorities: a show that cannot reach its frames a second draws back to back, and two of them stop the whole desktop. Each process that draws measures what its frames cost there and takes a share by its weight (`CardShare`, `ROLES`), fewer frames and never worse ones; a show that stands still is drawn seldom (`StageMain`), and one that plays is held to the most a second it can keep to and its screen shows evenly (`SteadyPace`: a picture every 31 ms is smooth, one after 21 and then 37 is not), its frames given to no window of its own: handing one over makes this thread wait for the card, frame after frame; whatever builds worlds is started in a memory limit of its own, so a runaway ends alone (`Background.within`), and a second whole one only with room on both (`Background.room`, `CardShare.room`).
 
 Owned by [`CardShare`](../src/platform/card_share.gd), [`SteadyPace`](../src/platform/steady_pace.gd), [`FramePace`](../src/platform/frame_pace.gd), [`Background`](../src/platform/background.gd), [`Successor`](../src/app/successor.gd). Held by [card_share_unit.gd](../tests/platform/card_share_unit.gd), [steady_pace_unit.gd](../tests/platform/steady_pace_unit.gd), [background_check.gd](../tests/platform/background_check.gd), [stage_process_check.gd](../tests/app/stage_process_check.gd).
 
-### 23. A picture of what the project makes is made again when that changes
+### 24. A picture of what the project makes is made again when that changes
 
 A README or a paper that shows last month's picture says something false. Each is remembered with what it was made from, and a development launch takes again the ones that moved, out of sight: an episode's as soon as it has changed and rests, what the app alone changed some hours on, one cut short going on from what it had built (`KeptStages.at_once`): the README's animation (`Showcase`), the papers' pictures (`PortfolioKeeper`), kept only where they are others to the eye. A paper that follows a series (`follows` in its portfolio.json) is given a picture of each new episode by itself, with no card on the note: the latest three at its head, every other at its foot, by when they came out; one left unpublished while a later one went up is not of the series (`PortfolioKeeper.episodes_of`).
 
 Owned by [`Showcase`](../src/app/showcase.gd), [`PortfolioKeeper`](../src/app/portfolio_keeper.gd), [`Portfolio`](../src/note/portfolio.gd), [`KeptStages`](../src/platform/kept_stages.gd). Held by [kept_stages_unit.gd](../tests/platform/kept_stages_unit.gd), [portfolio_keeper_unit.gd](../tests/app/portfolio_keeper_unit.gd), [portfolio_unit.gd](../tests/note/portfolio_unit.gd).
 
-### 24. What comes by an event comes softly
+### 25. What comes by an event comes softly
 
 A card that pops in, or grows while it is read, looks like lag. A card waits until it and those above it have stopped growing, then fades in; what comes later on it fades in; what takes another's place stands at once.
 
 Owned by [`PanelDeck`](../src/ui/panel_deck.gd), [`Comings`](../src/ui/comings.gd). Held by [comings_check.gd](../tests/ui/comings_check.gd), [panel_deck_check.gd](../tests/ui/panel_deck_check.gd).
 
-### 25. A report is a class
+### 26. A report is a class
 
 A narrow fix makes its report go away and moves the problem: it is fixed in the part that owns it, every place it shows, and checked on the real thing.
 
 Held by nothing yet: review keeps it.
 
-### 26. Data describes things; code describes behavior
+### 27. Data describes things; code describes behavior
 
 A condition, loop or call written in JSON is a program with no types, no debugger and no go-to-definition: data that says when, for each or depends on grows into a second language nobody can read without its parser.
 
@@ -231,7 +237,7 @@ DATA DESCRIBES THINGS; CODE DESCRIBES BEHAVIOR: a data file says which, how many
 
 Owned by [`Format`](../src/format/format.gd), [`Registry`](../src/core/registry.gd), [`StepPlan`](../src/note/step_plan.gd), [`Pipeline`](../src/note/pipeline.gd). Held by [pipeline_unit.gd](../tests/note/pipeline_unit.gd), [made_steps_unit.gd](../tests/note/made_steps_unit.gd).
 
-### 27. One fact per field, and no grammar in a string
+### 28. One fact per field, and no grammar in a string
 
 A string a reader splits is a language documented only in that reader: two facts in two fields are each checked, typed and found.
 
@@ -239,7 +245,7 @@ ONE FACT PER FIELD, AND NO GRAMMAR IN A STRING: a string is words for a person, 
 
 Owned by [`Registry`](../src/core/registry.gd). Held by nothing yet: review keeps it.
 
-### 28. A fact is written once
+### 29. A fact is written once
 
 Two statements of one fact drift apart, and a check that they agree is a sign one should not exist.
 
@@ -247,7 +253,7 @@ A FACT IS WRITTEN ONCE: no field restates what its key, its folder or another fi
 
 Owned by [`Types`](../src/core/types.gd). Held by nothing yet: review keeps it.
 
-### 29. One schema per kind of data, checked once where it enters
+### 30. One schema per kind of data, checked once where it enters
 
 Each kind checking itself its own way leaves files whose meaning is in a script's header and misspellings that read as defaults: one loader says the file, the path in it and what is allowed there.
 
@@ -255,7 +261,7 @@ ONE SCHEMA PER KIND OF DATA, CHECKED ONCE WHERE IT ENTERS, BY ONE LOADER: every 
 
 Owned by [`Registry`](../src/core/registry.gd), [`Types`](../src/core/types.gd). Held by nothing yet: review keeps it.
 
-### 30. Data names code only by a registry key
+### 31. Data names code only by a registry key
 
 A path or a method name in data breaks when the code moves and lets a file reach any function: a key resolves through a row that says what it is.
 
@@ -263,7 +269,7 @@ DATA NAMES CODE ONLY BY A REGISTRY KEY: never a `res://` path, a method, a class
 
 Owned by [`FormatPart`](../src/format/format_part.gd). Held by nothing yet: review keeps it.
 
-### 31. A file earns its place in data
+### 32. A file earns its place in data
 
 A table that mirrors one script's methods is that script's index: in JSON it loses typing, comments and go-to-definition and gains nothing, because no row can be added without code.
 
@@ -271,7 +277,7 @@ A FILE EARNS ITS PLACE IN DATA: a table is data when a new row works with no cod
 
 Owned by [`Registry`](../src/core/registry.gd). Held by nothing yet: review keeps it.
 
-### 32. One value notation
+### 33. One value notation
 
 Each engine growing its own notation for a worked-out value is the inner platform: one compiled notation is checked, documented and learned once.
 
@@ -279,7 +285,7 @@ ONE VALUE NOTATION: a number that may be drawn or worked out is a number, `{"rol
 
 Owned by [`Formula`](../src/core/formula.gd), [`Roll`](../src/core/roll.gd), [`Schema`](../src/core/schema.gd). Held by [schema_unit.gd](../tests/core/schema_unit.gd), [formula_unit.gd](../tests/core/formula_unit.gd), docs.py's `check_data_language`.
 
-### 33. Units by type; absent means none
+### 34. Units by type; absent means none
 
 A bare number's unit lives in a blurb and a sentinel like 1e9 reads as a value: a typed unit and a field left out say what they mean.
 
@@ -287,7 +293,7 @@ UNITS BY TYPE; ABSENT MEANS NONE: a length, a time or an angle uses its unit's t
 
 Owned by [`Types`](../src/core/types.gd). Held by nothing yet: review keeps it.
 
-### 34. A key that reaches the disk or seeds a draw is frozen
+### 35. A key that reaches the disk or seeds a draw is frozen
 
 Notes and episodes on disk name steps, parts and roles, and a salt picks a show: renaming one orphans what was made or re-rolls it.
 
@@ -295,7 +301,7 @@ A KEY THAT REACHES THE DISK OR SEEDS A DRAW IS FROZEN: a salt, a scene's file na
 
 Owned by [`Roll`](../src/core/roll.gd). Held by nothing yet: review keeps it.
 
-### 35. Every save is kept
+### 36. Every save is kept
 
 What a person or an agent wrote cannot be made again, and what was made from it can: so each save of a source is kept for good, and nothing else is.
 
@@ -303,7 +309,7 @@ EVERY SAVE IS A COMMIT IN GHOST'S OWN REPOSITORY (`History`, found by the write 
 
 Owned by [`History`](../src/note/history.gd), [`HistorySources`](../src/note/history_sources.gd), [`HistoryRoll`](../src/note/history_roll.gd), [`HistoryBackup`](../src/note/history_backup.gd), [`HistoryArrivals`](../src/note/history_arrivals.gd), [`HistoryListed`](../src/note/history_listed.gd), [`LinkedNotes`](../src/note/linked_notes.gd), [`NoteMerge`](../src/note/note_merge.gd), [`GitHub`](../src/platform/github.gd), [`Git`](../src/platform/git.gd). Held by [history_check.gd](../tests/note/history_check.gd), [history_backup_check.gd](../tests/note/history_backup_check.gd), [linked_notes_check.gd](../tests/note/linked_notes_check.gd), [note_merge_unit.gd](../tests/note/note_merge_unit.gd), [history_listed_unit.gd](../tests/note/history_listed_unit.gd), [history_sources_unit.gd](../tests/note/history_sources_unit.gd), [git_check.gd](../tests/platform/git_check.gd).
 
-### 36. Text is kept one way on every machine
+### 37. Text is kept one way on every machine
 
 A note written on Windows and read on Linux is the same note: one saved the same is no change, and a diff shows words, never line ends.
 
@@ -311,7 +317,7 @@ UTF-8 with no byte-order mark, each line ended by LF alone (`Files.plain`, which
 
 Owned by [`Files`](../src/core/files.gd). Held by [files_check.gd](../tests/core/files_check.gd).
 
-### 37. The framework runs with no agent
+### 38. The framework runs with no agent
 
 Ghost Notes is an app and a framework; whoever writes, paints or rigs for it is plugged in at one place, so everything a person can do is there with nobody to ask.
 
@@ -319,7 +325,7 @@ EVERYTHING THAT IS AN AGENT'S IS IN `src/agent/`, just under `app/` in the stack
 
 Owned by [`Asking`](../src/core/asking.gd), [`TalkedOver`](../src/core/talked_over.gd), [`StepAsker`](../src/note/step_asker.gd), [`AgentsHere`](../src/agent/agents_here.gd). Held by docs.py's `check_structure`, [no_agent_check.gd](../tests/agent/no_agent_check.gd), [asking_unit.gd](../tests/core/asking_unit.gd).
 
-### 38. One note, one world: its words are its copies
+### 39. One note, one world: its words are its copies
 
 A world written as a few files is read as a few files - a script, a brief, a corpus a crowd speaks from, notes nobody reads - each edited alone, and each a copy of the one world the note is, never a place for settings of its own.
 
@@ -327,13 +333,13 @@ A NOTE'S WORDS ARE ITS COPIES (`NoteCopies`): its own body first, then every mar
 
 Owned by [`NoteCopies`](../src/note/note_copies.gd), [`CopiesList`](../src/ui/copies_list.gd), [`CopyEditor`](../src/ui/copy_editor.gd), [`NoteStore`](../src/note/note_store.gd). Held by [note_copies_unit.gd](../tests/note/note_copies_unit.gd), [copies_list_check.gd](../tests/ui/copies_list_check.gd), [note_names_check.gd](../tests/note/note_names_check.gd).
 
-### 39. Only a docked Refine widens a side panel
+### 40. Only a docked Refine widens a side panel
 
 a container is as wide as the widest thing in it asks to be, so one long word anywhere on a card would widen every card. What a `SidePanel` holds stands in a `HeldWidth`, which asks for no width of its own and makes what is inside fit the panel's: words wrap or end in an ellipsis with the whole of them in the tooltip, and a width asked for by hand gives way. The one thing that widens it is `SidePanel.dock`: a Refine opened beside the cards, for as long as it is open.
 
 Owned by [`SidePanel`](../src/ui/side_panel.gd), [`HeldWidth`](../src/ui/held_width.gd). Held by [held_width_check.gd](../tests/ui/held_width_check.gd), [panel_fit_check.gd](../tests/ui/panel_fit_check.gd).
 
-### 40. What is slow to make is kept, and made again only where its making changed
+### 41. What is slow to make is kept, and made again only where its making changed
 
 the code is worked on while the app is in use, so work keyed by whole files is made again at every start. A slow thing is a chain of stages kept on the disk (`KeptStages`), each keyed by what it is made from and by the functions its making can come to, no more (`CodeStamp` with roots, `CodeReach`): its maker is a function with a name of its own, and one it calls by name is written whole, never put together. What takes a minute is kept under exactly what it is handed besides, the moment it is done, as a heap's settled squares are (`Poured.settled`), so nothing round it matters. Where something is made again the log says which function changed (`CityStages.why`); a stamp that cannot be told trusts nothing kept.
 
@@ -606,6 +612,12 @@ Owned by [`Spectrum`](../src/audio/spectrum.gd), [`AudioFeatures`](../src/audio/
 (`voice/`, `hosts/voice/`) `Phonemes`/`TextNorm`, `Manuscript`, `VoiceStream`, `VoiceFX`, `RoomFX`, and the neural host in Python (Piper and Kokoro; its own `test_*.py` on the voice venv). Homographs come from part of speech, never word lists. Audit a script with `tests/voice/pronounce_audit.gd` before a long render.
 
 Owned by [`Phonemes`](../src/voice/phonemes.gd), [`TextNorm`](../src/voice/text_norm.gd), [`Manuscript`](../src/core/manuscript.gd), [`VoiceStream`](../src/voice/voice_stream.gd), [`VoiceFX`](../src/voice/voice_fx.gd), [`RoomFX`](../src/voice/room_fx.gd). Held by [pronounce_audit.gd](../tests/voice/pronounce_audit.gd).
+
+### A take changed is made again only where it changed
+
+every stage of a take is kept by what it was made from, never by where in the take it is: a sentence said (`TakeCache`), a line cut, tuned and doubled (`FinishedLine`), the voice placed in its room (`PlacedTake`, a placing kept on the disk for the written take and for each version of it). So nothing in a stage may hang on the time it comes at, or on how the chunks before it are numbered: one frame more or less in a rest makes all after it new. A bed or a lean is on the room's own clock, and there all after a change is placed again.
+
+Owned by [`TakeCache`](../src/reading/take_cache.gd), [`FinishedLine`](../src/reading/finished_line.gd), [`PlacedTake`](../src/reading/placed_take.gd), [`KeptTake`](../src/reading/kept_take.gd), [`VersionTake`](../src/reading/version_take.gd). Held by [placed_take_unit.gd](../tests/reading/placed_take_unit.gd), [finished_line_unit.gd](../tests/reading/finished_line_unit.gd), [reading_join_check.gd](../tests/reading/reading_join_check.gd).
 
 ### Table
 

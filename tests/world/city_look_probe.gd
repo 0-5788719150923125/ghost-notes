@@ -392,6 +392,7 @@ func _run() -> void:
 	if not _arg("path", "").is_empty():
 		_path(format, _arg("path", ""))
 	var shot := 0
+	var moving := OS.get_cmdline_user_args().has("--moving")
 	for want: Variant in _times:
 		# a moment before the last is gone to at once, as a scrub goes
 		if float(want) < t:
@@ -401,10 +402,13 @@ func _run() -> void:
 			Spectrum.virtual_clock = t
 			Spectrum.current.time = t
 			format.advance(Spectrum.current, DT, 1.0)
-			if float(want) - t < 0.5:
+			if float(want) - t < 0.5 and (t < float(want) or not moving):
 				await get_tree().process_frame
-		if OS.get_cmdline_user_args().has("--moving"):
+		if moving:
+			# (the first picture of this moment that is shown: one more frame, and what comes a frame late would be there)
 			await RenderingServer.frame_post_draw
+			while Graphics.unseen:
+				await RenderingServer.frame_post_draw
 		else:
 			for _i in 3:
 				format.advance(Spectrum.current, 0.0, 1.0)

@@ -2348,7 +2348,7 @@ func _render_take(stop: Dictionary = {}, yields := false, of: Versions.Wanted = 
 		"outro": outro,
 		"length": Director.video_length, "played": Director.played_length(),
 		"fade": fade_len, "seed": _pad_seed(chunks), "path": take_dir + "/take_%d.wav" % stamp, "sr": _sr, "body": body,
-			"bank": head_bank(), "feel": head_feel(), "placed_before": _placed_last, "stop": stop}
+			"bank": head_bank(), "feel": head_feel(), "placed_as": _placed_as(of), "stop": stop}
 	if of != null:
 		if not await _turned(job, of, made, stop, yields, stamp):
 			return _take_stopped(made, stop)
@@ -2360,15 +2360,13 @@ func _render_take(stop: Dictionary = {}, yields := false, of: Versions.Wanted = 
 	while thread.is_alive():
 		# (the sentences are joined quickly; the voice placed in its room is the long part, told in the take's own time)
 		var placed := float(box.get("placed", -1.0))
-		var kept := float(box.get("kept_from", 0.0))
+		var again := float(box.get("again", 0.0))
 		_set_status(("Placing the voice: %s of %s…%s" % [Clock.text(placed), Clock.text(float(box.get("whole", 0.0))),
-			"" if kept <= 0.0 else " (the first %s kept as it was placed)" % Clock.text(kept)]) if placed >= 0.0 else
+			"" if placed - again < 1.0 else " (%s as it was)" % Clock.text(placed - again)]) if placed >= 0.0 else
 			"Joining the take: %d of %d…" % [mini(int(box["at"]) + 1, chunks.size()), chunks.size()])
 		await frames.process_frame
 	thread.wait_to_finish()
 	_take_threads.erase(thread)
-	if of == null:
-		_placed_last = box.get("placing", {}) if box.has("abs_path") else _placed_last
 	for part: Variant in made:
 		if bool((part as Dictionary).get("temp", false)) and not String((part as Dictionary).get("wav", "")).is_empty():
 			Files.remove(String(part["wav"]))
@@ -2407,6 +2405,16 @@ func _render_take(stop: Dictionary = {}, yields := false, of: Versions.Wanted = 
 	_set_status("Rendered %.1fs for export (%.0fs intro, %.0fs outro).%s" % [spoken, intro, outro,
 		"" if cut.is_empty() else "  ⚠ " + cut])
 	return abs_path
+
+
+# What the take being rendered, version `of` of the episode (null: as written), has its placing kept as ([PlacedTake]), and after
+# it what one never placed may stand on. None for a note that keeps no take.
+func _placed_as(of: Versions.Wanted) -> PackedStringArray:
+	var feed := episode_feed()
+	var folder := feed.folder() if feed != null else ""
+	if folder.is_empty():
+		return []
+	return [folder] if of == null else [folder + "#" + of.kind, folder]
 
 
 # What [param chunks] are said with, a part each on [param parts] and [param made] (one that has its `part` is that): from the
@@ -2449,7 +2457,7 @@ func _gather(chunks: Array, parts: Array, made: Array, stop: Dictionary, yields:
 			await frames.process_frame
 			hit = TakeCache.find(key)
 		if not hit.is_empty():
-			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s})
+			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s, "key": key})
 			made.append(parts[-1])
 		elif bool(stop.get("stop", false)):
 			return false
@@ -2466,7 +2474,7 @@ func _gather(chunks: Array, parts: Array, made: Array, stop: Dictionary, yields:
 			unconverted = String(out.get("unconverted", unconverted))
 			if not wav.is_empty() and Settings.keeps_made():
 				TakeCache.put(key, wav, out)
-			parts.append({"wav": wav, "out": out, "temp": true, "s": s})
+			parts.append({"wav": wav, "out": out, "temp": true, "s": s, "key": "" if out.has("unconverted") else key})
 			made.append(parts[-1])
 		if bool(stop.get("stop", false)):
 			return false
@@ -2491,15 +2499,6 @@ func _take_stopped(parts: Array, stop: Dictionary) -> String:
 ## The take joins under way ([method _join_take]), held here so a panel freed mid-join never frees a running thread.
 static var _take_threads: Array = []
 
-## How long a piece of a take is as it is placed in its room (seconds): a take placed again resumes at the first piece that
-## differs from the one placed before.
-const PLACED_BLOCK := 2.0
-
-## The last take placed in its room ([method _join_take]): what each stretch was known by, where it ended, the chain as it came
-## to it and what was placed, so the next take places again only from where it differs. This process's alone, never kept.
-static var _placed_last: Dictionary = {}
-
-
 ## What a take's ambience is seeded by: its first words, so the same reading has the same music and a change after them keeps
 ## the music before it as it was.
 static func _pad_seed(chunks: Array) -> int:
@@ -2508,16 +2507,6 @@ static func _pad_seed(chunks: Array) -> int:
 		if words is Array and not (words as Array).is_empty():
 			return hash(JSON.stringify(words))
 	return 0
-
-
-## [param parts] digested after [param trail] (what came before them), as hex.
-static func _fingerprint(parts: Array, trail: String) -> String:
-	var ctx := HashingContext.new()
-	ctx.start(HashingContext.HASH_SHA256)
-	if not trail.is_empty():
-		ctx.update(trail.to_utf8_buffer())
-	ctx.update(var_to_bytes(parts))
-	return ctx.finish().hex_encode()
 
 
 ## Every speaker a chunk names, in order: whose settings the take's effects are dialed to.
@@ -2537,8 +2526,8 @@ class LinedUp extends RefCounted:
 	var outro := 0.0
 	var fade_end := -1
 	var spoken := 0.0
-	var starts := PackedFloat32Array() # when each chunk's audio begins, and its first word (seconds; -1 for one not said)
-	var firsts := PackedFloat32Array()
+	var starts := PackedFloat64Array() # when each chunk's audio begins, and its first word (seconds; -1 for one not said)
+	var firsts := PackedFloat64Array()
 
 	func of(joined: ReadingJoin, frames: PackedFloat32Array, out: float, ends: int, said: float) -> LinedUp:
 		join = joined
@@ -2632,14 +2621,16 @@ static func _line_up(job: Dictionary, box: Dictionary) -> LinedUp:
 		var out: Dictionary = got["out"]
 		var take := Splice.decode_take(String(got["wav"]))
 		SampledTake.at_rate(take, int(out.get("sample_rate", sr)), sr)
+		# (copies: a version joins the written take's own lines again)
+		var spans: Array = (out.get("tokens", []) as Array).duplicate(true)
+		var sounds: Array = (out.get("phones", []) as Array).duplicate(true)
 		if not got.has("sampled"):
-			AutoTune.onto(take, sr, chunks[i], out.get("tokens", []), out.get("phones", []))
-			SampledTake.placed(take, sr, got["s"], false)
+			FinishedLine.said(take, sr, got["s"], chunks[i], spans, sounds, String(got.get("key", "")))
 		var part: PackedFloat32Array = take[0]
 		if part.is_empty():
 			continue
 		var before := words.size()
-		pcm.append_array(join.add(chunks, i, part, out.get("tokens", []), got["s"], float(job["turn"]), out.get("phones", []),
+		pcm.append_array(join.add(chunks, i, part, spans, got["s"], float(job["turn"]), sounds,
 			take[1]))
 		got_up.starts[i] = float(join.chunk_at[i]) / float(sr)
 		got_up.firsts[i] = float((words[before] as Dictionary)["t0"]) if words.size() > before else got_up.starts[i]
@@ -2699,7 +2690,6 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 	var sr := int(job["sr"])
 	var cfgs: Dictionary = job["cfgs"]
 	var cfg_of := func(who: String) -> Dictionary: return cfgs.get(who, cfgs.values()[0] if not cfgs.is_empty() else {})
-	var pan_of := func(who: String) -> float: return Delivery.pan_of_seat(float((cfg_of.call(who) as Dictionary).get("seat", 0.0)))
 	var intro := float(job["intro"])
 	var join: ReadingJoin = line.join
 	var pcm := line.pcm
@@ -2728,92 +2718,16 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 	var on_words: Array = (job.get("like", {}) as Dictionary).get("said", join.words)
 	var head_plan := HeadMarks.plan(String(job.get("body", "")), on_words, job.get("bank", []) as Array, {},
 		job.get("feel", {}) as Dictionary)
-		# Stereo only when somebody leans: a take where nobody moves is the same mono file, at half the size.
-	var leans := not head_plan.is_empty()
-	var wet := PackedVector2Array()
-	var cfg: Dictionary = cfg_of.call(marks[0].speaker)
-	# Placed again only from the first stretch whose inputs differ from the take placed before ([member _placed_last]): each
-	# stretch is known by what reaches the chain in it and by every stretch before, and the chain resumes from the state it was
-	# in there ([method VoiceFX.held]), the samples before it kept as they were placed.
+	# ...placed only where it is not the take before ([PlacedTake]): this one as it was last, else the first it may stand on
 	var was: Dictionary = job.get("placed_before", {})
-	var was_known: PackedStringArray = was.get("known", PackedStringArray())
-	var known := PackedStringArray()
-	var ends := PackedInt32Array()
-	var helds: Array = []
-	var sr_f := float(job["sr"])
-	var block := int(PLACED_BLOCK * sr_f)
-	var trail := _fingerprint([fx.held(), int(job["sr"])], "")
-	var start := trail
-	var same := not was.is_empty() and String(was.get("start", "")) == trail
-	for k in marks.size():
-		var m := marks[k]
-		if m.dials:
-			cfg = cfg_of.call(m.speaker)
-			leans = leans or float(cfg["lean"]) > 0.0 or absf(float(cfg.get("seat", 0.0))) > 0.5
-		var a := m.at
-		var b := pcm.size() if k == marks.size() - 1 else marks[k + 1].at
-		# the mark's stretch in blocks on a grid from its start, each a piece the chain may resume at
-		var c := a
-		while true:
-			var d := mini(b, c + block)
-			var side := PackedVector2Array()
-			var spread := PackedFloat32Array()
-			var place := PackedVector3Array()
-			var ears := PackedVector3Array()
-			if d > c:
-				# ...the voices over this line, each where it sits ([ReadingJoin])
-				side = join.side_between(c, d, pan_of)
-				spread = join.spread_between(c, d)
-				leans = leans or not side.is_empty() or not spread.is_empty()
-				place = HeadMarks.lane(head_plan, c, d, int(job["sr"]))
-				ears = HeadMarks.mouths(head_plan, c, d, int(job["sr"]))
-			var first := c == a
-			trail = _fingerprint([VoiceFX._state_of(m) if first else {}, cfg if first and m.dials else {}, side, spread, place,
-				ears, pcm.slice(c, d) if d > c else PackedFloat32Array()], trail)
-			var i := known.size()
-			known.append(trail)
-			if same and i < was_known.size() and was_known[i] == trail:
-				helds.append((was["helds"] as Array)[i])
-				ends.append((was["ends"] as PackedInt32Array)[i])
-			else:
-				if same:
-					# the first piece that differs: the chain as it was when it came to it, and what was placed before it
-					same = false
-					fx.resume((was["helds"] as Array)[i])
-					wet = (was["wet"] as PackedVector2Array).slice(0, (was["ends"] as PackedInt32Array)[i - 1] if i > 0 else 0)
-					box["kept_from"] = float(c) / sr_f
-				helds.append(fx.held())
-				if first:
-					# every mark is applied, even one with no audio before the next: a distance and a voice can change at the
-					# same frame
-					if m.dials:
-						fx.heard = m.heard
-						Delivery.apply_fx(fx, cfg)
-					m.move(fx)
-				if d > c:
-					fx.side = side
-					fx.spread = spread
-					fx.place = place
-					fx.ears_at = ears
-					wet.append_array(fx.process_stereo(pcm.slice(c, d)))
-				ends.append(wet.size())
-				box["whole"] = float(pcm.size()) / sr_f
-				box["placed"] = float(d) / sr_f
-				if bool((job.get("stop", {}) as Dictionary).get("stop", false)):
-					return
-			c = d
-			if c >= b:
-				break
-	if same:
-		# every piece as it was: the take placed before, whole
-		if was_known.size() == known.size():
-			wet = was["wet"]
-			fx.resume(was["end"])
-			box["kept_from"] = float(pcm.size()) / sr_f
-		else:
-			fx.resume((was["helds"] as Array)[known.size()] if known.size() < (was["helds"] as Array).size() else was["end"])
-			wet = (was["wet"] as PackedVector2Array).slice(0, ends[ends.size() - 1] if not ends.is_empty() else 0)
-	box["placing"] = {"start": start, "known": known, "ends": ends, "helds": helds, "wet": wet, "end": fx.held()}
+	for name: String in job.get("placed_as", []):
+		was = PlacedTake.last(name) if was.is_empty() else was
+	var placed := PlacedTake.of(join, pcm, cfg_of, head_plan, fx, was, box, job.get("stop", {}))
+	was = {}
+	if placed.placing.is_empty():
+		return
+	box["placing"] = placed.placing
+	var wet := placed.wet.duplicate()
 	# the recorder's input gain: the voice brought to [constant VOICE_LOUDNESS] as a microphone's gain would bring it (what is
 	# laid under it after is not what it is set by)
 	box["gain_db"] = clampf(VOICE_LOUDNESS - loudness_of(wet, int(job["sr"])), GAIN_LEAST, GAIN_MOST)
@@ -2831,9 +2745,12 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		for i in range(from, wet.size()):
 			wet[i] *= ShowFeed.end_gain(float(wet.size() - i) / float(sr), outro)
 
-	var abs_path := Splice.write_wav(String(job["path"]), wet, 2 if leans else 1, sr)
+	var abs_path := Splice.write_wav(String(job["path"]), wet, 2 if placed.leans else 1, sr)
 	box.merge({"abs_path": abs_path, "words": words, "phones": phones, "spoken": spoken, "outro": outro,
-		"meter": Marshalls.raw_to_base64(fx.meter)}, true)
+		"meter": Marshalls.raw_to_base64(placed.meter)}, true)
+	for name: String in (job.get("placed_as", []) as Array).slice(0, 1):
+		PlacedTake.keep(name, placed.placing)
+	box.erase("placing" if job.has("placed_as") else "")
 
 
 ## How loud [param frames] (at [param sr]) are over all, as a meter of programme loudness reads it: the mean power of its 400 ms

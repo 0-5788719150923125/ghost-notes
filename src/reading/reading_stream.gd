@@ -1065,8 +1065,7 @@ func _land(wav: String, idx: int, spans: Array, phones: Array, key := "", reply 
 			TakeCache.put(key, wav, reply)
 		var got := Splice.decode_take(wav)
 		SampledTake.at_rate(got, from, rate)
-		AutoTune.onto(got, rate, ch, spans, phones)
-		SampledTake.placed(got, rate, s, false)
+		FinishedLine.said(got, rate, s, ch, spans, phones, key)
 		box[0] = got[0]
 		box[1] = got[1]
 	take.task = WorkerThreadPool.add_task(read, true, "a reading's take")
@@ -1093,8 +1092,7 @@ func _land_kept(key: String, idx: int) -> void:
 		if to > 0 and int(box[4]) > 0:
 			SampledTake.at_rate(got, box[4], to)
 			box[4] = to
-		AutoTune.onto(got, box[4], ch, box[2], box[3])
-		SampledTake.placed(got, box[4], s, false)
+		FinishedLine.said(got, box[4], s, ch, box[2], box[3], key)
 		box[0] = got[0]
 		box[1] = got[1]
 	take.task = WorkerThreadPool.add_task(read, true, "a reading's kept take")
@@ -1117,19 +1115,15 @@ func _land_sampled(s: Dictionary, idx: int) -> bool:
 	var rate := _rate if _rate > 0 else panel._sr
 	var n := (ch.get("tokens", []) as Array).size()
 	var text := SampledTake.text_of(ch)
-	var said := SampledTake.words_of(ch)
 	var said_else := not String(s.get("gaps", "")).is_empty()
 	var read := func() -> void:
-		var line := SampledTake.said_for(s, text)
-		var got := SampledTake.made(line, said, rate) if not line.is_empty() else [PackedFloat32Array(), PackedFloat32Array(), []]
+		var got := FinishedLine.sampled(s, ch, rate)
 		if (got[0] as PackedFloat32Array).is_empty() and said_else:
 			take.unsaid = true
 			return
-		AutoTune.onto(got, rate, ch, got[2], [])
-		SampledTake.placed(got, rate, s, true)
 		if (got[0] as PackedFloat32Array).is_empty():
 			take.missed = ("%s has no recording of \"%s\": silent here. Write the line from %s's own (the Dex, Voices)."
-				% [actor, text, actor]) if line.is_empty() else \
+				% [actor, text, actor]) if SampledTake.said_for(s, text).is_empty() else \
 				("%s's line for \"%s\" has no sound here (its stream is not kept): silent." % [actor, text])
 			push_warning("ghost: SampledTake - " + take.missed)
 			var quiet := PackedFloat32Array()

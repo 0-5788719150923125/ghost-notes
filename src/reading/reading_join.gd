@@ -112,10 +112,11 @@ func add(chunks: Array, idx: int, pcm: PackedFloat32Array, spans: Array, s: Dict
 		if ch.has("on"):
 			var now := float(frames) / float(sr)
 			rest = after(float(ch["on"]) - _first_of(spans, ch), now, rest) - now
-		out.resize(int(rest * float(sr)))
+		# (the nearest frame where it is laid at a time: the same rest however far into the take its line has moved)
+		out.resize(roundi(rest * float(sr)) if ch.has("on") else int(rest * float(sr)))
 		frames += out.size()
 	elif ch.has("on"):
-		out.resize(maxi(int((float(ch["on"]) - _first_of(spans, ch)) * float(sr)) - frames, 0))
+		out.resize(maxi(roundi((float(ch["on"]) - _first_of(spans, ch)) * float(sr)) - frames, 0))
 		frames += out.size()
 	# The room changes after the seam: the handover silence belongs to the voice leaving it, whose reverb is still
 	# decaying through it. The mark carries the frame; whoever plays the take dials it there. What it is heard

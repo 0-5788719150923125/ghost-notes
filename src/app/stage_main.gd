@@ -77,7 +77,7 @@ func _ready() -> void:
 				"light": Director.picture_light}),
 		func() -> bool: return Director.shown_view() == "ghosted"))
 	RenderingServer.frame_post_draw.connect(func() -> void:
-		if _draws:
+		if _draws and not Graphics.unseen:
 			_reader.ask())
 	StatusLog.heard = func(where: String, text: String) -> void:
 		if where == "status" and _link != null:
@@ -117,7 +117,7 @@ func _process(delta: float) -> void:
 	_tell()
 
 
-# One frame of the show: the note asked for put up once it can be, what waits done, and the frame drawn.
+# One frame of the show: the note asked for put up once it can be, what waits done, and the frame drawn ([method _draw_show]).
 func _run(delta: float) -> void:
 	var began := Time.get_ticks_usec()
 	if not _opening.is_empty() and ScriptsAhead.are_done(_wanted):
@@ -128,6 +128,14 @@ func _run(delta: float) -> void:
 		var what: Dictionary = e[1]
 		_do(e[0], what)
 	super._process(delta)
+	# drawn once every node has run and the tree has handed on where each now is, which a timer of this frame comes after: drawn
+	# from here, the eye and all that moves would be a frame behind their own lights and colors
+	get_tree().create_timer(0.0).timeout.connect(_draw_show.bind(delta, began), CONNECT_ONE_SHOT)
+
+
+func _draw_show(delta: float, began: int) -> void:
+	if _link == null:
+		return
 	RenderingServer.force_draw(false, delta)
 	var played := CardShare.plays
 	CardShare.plays = Spectrum.transport_playing()

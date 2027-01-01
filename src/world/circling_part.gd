@@ -106,6 +106,7 @@ var _bookend := 1.0               # the whole show's fade as the Director hands 
 var _away_rect: TextureRect = null
 var _black: ColorRect = null
 var _away_on := false
+var _drawn_since := NAN          # when the turn drawn last began ([member Seen.since])
 var _aspect := 9.0 / 16.0
 var _force := Cameras.InForce.new()
 ## Its settings, read where they change ([method settings_changed]).
@@ -191,6 +192,8 @@ class Taken:
 ## fades it (`away`, null none, `away_alpha` of it), and how dark a change through black has the frame (`black`, 0-1).
 class Seen:
 	var shot: EyeShot
+	## When its turn began (s of show time).
+	var since := 0.0
 	var away: EyeShot = null
 	var away_alpha := 0.0
 	var black := 0.0
@@ -869,6 +872,7 @@ static func _seen(t: float, list: Array, length: float, seed: int, box: AABB, ta
 		return out
 	var now := takes[turn.index]
 	out.shot = of_taken(t, turn.t0, now, box, width, far, land)
+	out.since = turn.t0
 	out.turned = WindowEye.turn(WindowEye.facing(of_taken(turn.t0, turn.t0, now, box, width, far, land)),
 		WindowEye.facing(out.shot))
 	if turn.before.is_empty() or turn.before_index >= takes.size():
@@ -1294,6 +1298,9 @@ func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
 	_black.visible = black > 0.002
 	_black.color = Color(0.0, 0.0, 0.0, black)
 	_away_rect.visible = away
+	if v.since != _drawn_since or away and not _away_on:
+		_drawn_since = v.since
+		Graphics.shot_begins()
 	if away != _away_on:
 		_away_on = away
 		_away.render_target_update_mode = SubViewport.UPDATE_ALWAYS if away else SubViewport.UPDATE_DISABLED

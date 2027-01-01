@@ -78,7 +78,9 @@ signal sought(t: float)
 
 var _player: AudioStreamPlayer
 var _analyzer: AudioEffectSpectrumAnalyzerInstance
-var _apart: MadeApart = null          # a render's own keeping of what the show makes (`--made-to`)
+## A render's own keeping of what the show makes (`--made-to`), a [MadeApart]: named by its path, as only a render has one.
+const APART := "res://src/audio/made_apart.gd"
+var _apart: RefCounted = null
 var _tap: AudioEffectCapture          # the LIVE_TAP recorder (see the const)
 var _tap_ring := PackedFloat32Array()
 var _tap_pos := 0
@@ -270,7 +272,7 @@ func begin(path := "") -> void:
 				% (" (an audit run: the player never started)" if free_clock else ""))
 		var apart := _arg_value("--made-to")
 		if render_clock and not apart.is_empty() and _apart == null:
-			_apart = MadeApart.new(apart)
+			_apart = (load(APART) as GDScript).new(apart)
 		var bake_file := _arg_value("--bake-file")
 		if not bake_file.is_empty():
 			#Pre-built cache (the export render's normal path): load and start, no in-process baking.
@@ -543,7 +545,7 @@ func render_from(t: float) -> void:
 ## The take started where a render starts it: on an audit run's own count ([member free_clock]), else the player.
 func _play() -> void:
 	if _apart != null:
-		_apart.take_starts()
+		_apart.call(&"take_starts")
 	if free_clock:
 		_free_on = true
 	else:
@@ -1019,7 +1021,7 @@ func seed_bias() -> int:
 func _exit_tree() -> void:
 	_write_tap()
 	if _apart != null:
-		_apart.end()
+		_apart.call(&"end")
 
 
 ## Dump the LIVE_TAP ring (oldest -> newest) as a WAV at the bus mix rate: the actual mixer output.
@@ -1085,7 +1087,7 @@ func _process(delta: float) -> void:
 			_tap_filled = mini(_tap_filled + got.size(), _tap_ring.size())
 	_heard.drain()
 	if _apart != null:
-		_apart.drain()
+		_apart.call(&"drain")
 	var began := Time.get_ticks_usec()
 	if _waits.has(DRAWN):
 		_tick_drawn(float(began - _frame_at) * 1e-6)

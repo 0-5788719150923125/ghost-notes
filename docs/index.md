@@ -795,12 +795,14 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 - [`delivery_section.gd`](../src/reading/delivery_section.gd) **DeliverySection** - the deliveries a note says, listed on its Voice card as the Props card lists props (`PropsCard`, `EntryCard`)
 - [`episode_walk.gd`](../src/reading/episode_walk.gd) **EpisodeWalk** - a note whose episodes are made is read by its episode, never itself
 - [`episodes_card.gd`](../src/reading/episodes_card.gd) **EpisodesCard** - the card of a show nobody writes by hand
+- [`finished_line.gd`](../src/reading/finished_line.gd) **FinishedLine** - a line as a reading joins it
 - [`format_walk.gd`](../src/reading/format_walk.gd) **FormatWalk** - a note read in a format whose parts rest the voice for their own work
 - [`head_marks.gd`](../src/reading/head_marks.gd) **HeadMarks** - the speaker's head as a script and a take have it
 - [`kept_take.gd`](../src/reading/kept_take.gd) **KeptTake** - an episode's whole reading, kept with it as one take
 - [`made_feed.gd`](../src/reading/made_feed.gd) **MadeFeed** - an episode made in steps by its `Pipeline`, as the note's other cards read it (`EpisodeFeed`)
 - [`note_song.gd`](../src/reading/note_song.gd) **NoteSong** - another note's song, found by the note's title
 - [`note_upload.gd`](../src/reading/note_upload.gd) **NoteUpload** - a note read as it is written is its own episode
+- [`placed_take.gd`](../src/reading/placed_take.gd) **PlacedTake** - a take's voice placed in its room (`VoiceFX`), a piece at a time, each piece kept with what it was placed from
 - [`reader_browser.gd`](../src/reading/reader_browser.gd) **ReaderBrowser** - the Voice card's Lab...: the voice on screen worked on in one place, Test at its top
 - [`reading_audition.gd`](../src/reading/reading_audition.gd) **ReadingAudition** - one voice heard on its own (the Voice card's Test)
 - [`reading_bed.gd`](../src/reading/reading_bed.gd) **ReadingBed** - what a reading lays under its voice

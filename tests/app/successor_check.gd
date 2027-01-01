@@ -185,7 +185,8 @@ func _short_of_memory() -> void:
 	_ok(machine["asked"] == 0, "...for as long as there is none")
 	machine["free"] = 12.0
 	one.call("_take_up_later")
-	_ok(machine["asked"] == 1 and not one.call("_put_off", ask), "...and begins once there is; CONTROL: with room it begins at once")
+	_ok(machine["asked"] == 1 and not one.call("_put_off", ask),
+		"...and begins once there is; CONTROL: with room it begins at once")
 	var pid := OS.create_process("sleep", ["30"])
 	one.set("_pid", pid)
 	one.set("_step", "getting")
