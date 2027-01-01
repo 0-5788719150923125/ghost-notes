@@ -321,7 +321,7 @@ func after_advance(_delta: float) -> void:
 	if _root.get_parent() == null and format.world_root != null:
 		format.world_root.add_child(_root)
 	var moved := _moved.call() as WorldMoves.Moved if _moved.is_valid() else null
-	_root.transform = moved.at(format.whole_now(), format.feed.whole_length() if format.feed != null else 0.0) \
+	_root.transform = moved.at(format.whole_now(), format.feed.own_length() if format.feed != null else 0.0) \
 		if moved != null else Transform3D.IDENTITY
 	_on_ground()
 	if _bodies.is_empty():

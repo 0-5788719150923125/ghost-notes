@@ -42,6 +42,7 @@ func _apply(values: Dictionary) -> void:
 	Director.set_outro_hold(float(values["outro"]))
 	Director.set_video_length(float(values["length"]))
 	Director.take_value("played", values["played"])
+	Director.take_value("played_fade", values["played_fade"])
 	Director.set_focus_in(float(values["focus"]))
 	Director.set_opening(String(values["opening"]))
 	Director.set_format(String(values["format"]))
@@ -65,10 +66,12 @@ func _run() -> void:
 	var plain := Director.show_values().duplicate(true)
 	var handed := {"pacing": 1.6, "flourish": 0.4, "camera": 1.3, "camera_follow": {"settle": 2.7, "top_speed": 60.0},
 		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "length": 200.0, "played": 260.0,
+			"played_fade": 1.5,
 			"focus": 3.5,
 			"opening": "title",
 			"format": "dispatch",
-		"frame": "portrait", "seen_as": "vertical", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "subtitle_voices": 5,
+		"frame": "portrait", "seen_as": "vertical", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word",
+			"subtitle_voices": 5,
 			"tonemap": "agx",
 		"tonemap_adjust": {"agx": {"exposure": 0.75, "contrast": 0.95, "saturation": 0.9}},
 		"world_look": {"contours": 0.4, "hatching": 0.3, "ink": "#201040", "flare": 0.2},
@@ -99,7 +102,9 @@ func _run() -> void:
 		"control: the shared settings do not hold the note opened since (%s, %s)" % [shared["subtitle_reveal"], shared["pacing"]])
 	# (how long the Upload card has it played is in no settings file)
 	shared.erase("played")
+	shared.erase("played_fade")
 	other.erase("played")
+	other.erase("played_fade")
 	_ok(str(shared) == str(other), "control: loading the shared settings does not give the note opened since")
 	# unreadable: said, and the shared settings used
 	_ok(Director._given_show() == null, "a run handed nothing finds show settings")
@@ -170,6 +175,7 @@ func _focus() -> void:
 func _live_length() -> void:
 	Spectrum.begin_stream(1, 24000)
 	Director.take_value("played", 0.0)
+	Director.take_value("played_fade", 0.0)
 	Director.set_outro_hold(8.0)
 	Spectrum.current.time = 36.0
 	_ok(Director.show_length() == 0.0 and is_equal_approx(Director._bookend_fade(), 1.0),

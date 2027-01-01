@@ -13,7 +13,8 @@
 			{"key": "sails", "label": "Their sails",
 				"members": [{"thing": "mill_sails"}],
 				"layout": {"use": "on", "of": "mills", "where": "middle"},
-				"law": {"by": "on_h / 27", "dx": "-2.8 * by", "dz": "6.4 * by", "h": "25.4 * by", "lift": "10.4 * by"}}],
+				"law": {"by": "on_h / 27", "dx": "7 * by * sin(rad(face))", "dz": "7 * by * cos(rad(face))", "h": "25.4 * by",
+					"lift": "10.4 * by"}}],
 		"routines": [{"use": "mill_sails", "of": "sails", "with": {"rate": {"roll": [3, 8]}}}],
 		"colors": {
 			"sets": {

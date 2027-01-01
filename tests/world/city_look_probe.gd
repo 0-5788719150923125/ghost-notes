@@ -5,7 +5,7 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
-##       [--nodes (lists what large things stand in the stage)] [--near=M (lists what copies reach within M m of the eye)] [--length=S] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--profile=<a CameraProfile, as JSON>] [--profiles=<several, each on the same moment>] [--environment=<the Environment's block, as JSON>]
+##       [--nodes (lists what large things stand in the stage)] [--near=M (lists what copies reach within M m of the eye)] [--length=S] [--past=S (played on to there past its length)] [--cameras=<the Camera card's list, as JSON>] [--take=1] [--profile=<a CameraProfile, as JSON>] [--profiles=<several, each on the same moment>] [--environment=<the Environment's block, as JSON>]
 ##       [--eased=N (drawn N levels lighter, as a machine that cannot draw it all live would)]
 ##       [--over=ROW:X:Z,... (how high the heaps of a `poured` row stand there, true m)]
 ##       [--moving (each moment as it is drawn while playing, not once it has settled)] [--glass (what each mirror shows, beside it)]
@@ -356,12 +356,13 @@ func _run() -> void:
 		quiet.mix_rate = 1000
 		quiet.format = AudioStreamWAV.FORMAT_8_BITS
 		var bytes := PackedByteArray()
-		bytes.resize(int(float(_arg("length", "0")) * 1000.0))
+		bytes.resize(int(maxf(float(_arg("length", "0")), float(_arg("past", "0"))) * 1000.0))
 		quiet.data = bytes
 		Spectrum._has_audio = true
 		Spectrum._player.stream = quiet
 		Spectrum.bookend_baked = true
 		Director.set_video_length(float(_arg("length", "0")))
+		Director.played_past = float(_arg("past", "0"))
 		print("city_look_probe: the show is %.1f s long" % Director.show_length())
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0

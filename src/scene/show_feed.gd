@@ -176,16 +176,27 @@ func whole_time() -> float:
 	return show_time() + part_from
 
 
-## A longer length the show is played to past its own, never saved (s; 0 for none): the Upload card's wide version
-## ([method YouTubeCard.wide]). The whole show runs to it ([method whole_length]); the voice and its outro end where they did,
-## the cameras turn as they would in the show's own length and the last goes on past it ([method own_length]), and the show goes
-## out only at this one's end. The portrait export is cut at its own length.
+## A longer length the show is played to past its own, never saved (s; 0 for none): the Upload card's longest video ([method
+## ExportList.longest]). The whole show runs to it ([method whole_length]); the voice and its outro end where they did, all that
+## is timed by how far through the show it is (cameras' turns, the sky, the light, what moves) keeps to its own length and then
+## goes on as it last was ([method own_length]), and the show goes out only at this one's end. An export of the show's own length
+## is cut there.
 var played_past := 0.0
+## How long it takes to go out at the end of that (s; 0, over its outro).
+var played_fade := 0.0
 
 
-## The length the show's own turns are timed across: [method whole_length], or the show's own where it is played past it.
+## The length all that is told as a share of the show is timed across: [method whole_length], or the show's own where it is played
+## past it.
 func own_length() -> float:
 	return whole_length()
+
+
+## How far through the show it is, 0 to 1: what is told as a share of it goes by this. Played on past its own length it stays at
+## 1.
+func gone() -> float:
+	var length := own_length()
+	return clampf(whole_time() / length, 0.0, 1.0) if length > 0.0 else 0.0
 
 
 ## ...and how long the whole of it is: about, and held at that, while it is being made.

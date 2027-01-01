@@ -258,14 +258,14 @@ func _turn_rows(cameras: Array) -> Array[EntryList.Row]:
 	var used := cameras
 	if not filmed.is_empty():
 		used = [] if bool(filmed["only"]) else Cameras.over(cameras, bool(filmed["ribbon"]))
-	var length := Director.show_length()
+	var length := Director.own_length()
 	var seed := int(filmed.get("seed", 0))
 	var ways: Array = filmed.get("ways", [])
 	var written := {}
 	for s in Cuts.of(used + ways, maxf(length, 1.0), seed):
 		written[s.index] = s
 	# (with none open there is no number to draw a turn's moment by: each stands where it says)
-	var all: Array = used + Cuts.over(ways, tuning())
+	var all: Array = used + Thirds.over(Cuts.over(ways, tuning()), tuning())
 	if filmed.is_empty():
 		all = all.map(func(e: Dictionary) -> Dictionary: return e.merged({"drawn": 0.0}, true))
 	var turns := Cuts.of(all, maxf(length, 1.0), seed)
@@ -404,6 +404,7 @@ class Turn:
 				out[k] = (fields[k] as Dictionary).duplicate()
 		if way:
 			out["lens"] = CameraList.LENS.merged({"default": float(as_written["lens"])}, true)
+			out.merge(Thirds.KEYS)
 			if CameraProfile.far_soft():
 				out["bokeh"] = CameraList.BOKEH.merged({"default": float(as_written["bokeh"])}, true)
 		return out
@@ -424,6 +425,8 @@ class Turn:
 				return shot.over if not is_equal_approx(shot.over, written.over if written.over > 0.0 else Cuts.OVER) else null
 			"lens", "bokeh":
 				return entry[k] if not is_equal_approx(float(entry[k]), float(as_written[k])) else null
+			"aside", "raised":
+				return entry.get(k) if float(entry.get(k, 0.0)) != 0.0 else null
 		return entry.get(k)
 
 

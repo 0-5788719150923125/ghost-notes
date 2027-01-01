@@ -676,7 +676,7 @@ func _card() -> bool:
 	card.set("exporter", ex)
 	var cap: Dictionary = card.call("capture")
 	_ok(cap
-		== {"upload": false, "targets": ["youtube"], "title": "%title%: %episode%", "privacy": "private", "category": "22",
+		== {"exports": [], "title": "%title%: %episode%", "privacy": "private", "category": "22",
 		"playlist": "",
 		"playlist_title": "", "channel": "", "channel_name": "", "client": "", "write_tags": false, "write_description": true,
 			"description": "",
@@ -699,7 +699,7 @@ func _card() -> bool:
 			== {"title": "Truthful Tarot", "episode": "The Tower", "hook": "", "author": "Pen", "book": "Major Arcana"},
 		"bound, the card shows all five on it and reads the note's names from there (%s)" % str(card.call("values_now")))
 	_ok((card.call("meta", {"tags": ["a"]}) as Dictionary).is_empty(), "unticked, it describes no upload whatever the panel has")
-	var block := {"upload": true, "targets": ["youtube"], "title": "%title% - %episode% (%date%)", "privacy": "unlisted",
+	var block := {"exports": [{"to": ["youtube"]}], "title": "%title% - %episode% (%date%)", "privacy": "unlisted",
 		"category": "27",
 		"management_policy": "unlist_others",
 		"playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x", "client": "a1b2c3d4e5f6",
@@ -856,11 +856,6 @@ func _card() -> bool:
 	_ok(arc_b.text == "✓ @the-arc" and ink_b.text == "@the-ink"
 		and arc_b.get_theme_stylebox("pressed") != ink_b.get_theme_stylebox("normal"),
 		"the pressed channel is told at a glance - filled, with a ✓ - the other an outline (the control: no ✓ on it)")
-	var tt_was: bool = (card.get("_to_tt") as Button).button_pressed
-	Card.put_toggle(card.get("_to_tt"), true)
-	_ok((card.get("_to_tt") as Button).text == "✓ TikTok" and (card.get("_to_tt") as Button).button_pressed,
-		"a target set without a signal shows its ✓")
-	Card.put_toggle(card.get("_to_tt"), tt_was)
 	_ok((card.get("_client") as Button).text == "Add another…"
 		and (card.get("_account") as Label).text.contains("through ghost-check")
 		and (card.get("_account") as Label).text.contains("@the-arc")
@@ -996,7 +991,7 @@ func _profile() -> bool:
 	var Card: GDScript = load("res://src/export/youtube_card.gd")
 	var card: VBoxContainer = Card.new()
 	card.set("exporter", ex)
-	var block := {"upload": true, "targets": ["youtube", "tiktok"], "title": "%title%", "privacy": "unlisted", "category": "27",
+	var block := {"exports": [{"to": ["youtube", "tiktok"]}], "title": "%title%", "privacy": "unlisted", "category": "27",
 		"management_policy": "none", "playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x",
 		"client": "", "write_tags": false, "write_description": true, "description": "Words.", "thumbnail": "youtube",
 			"thumbnail_match": true,
@@ -1014,7 +1009,7 @@ func _profile() -> bool:
 	_ok(Card.call("whole", cap) == block, "a block naming its profile reads back whole")
 	card.call("apply", cap)
 	_ok(Card.call("whole", card.call("capture")) == block, "applied, it round-trips")
-	var other: Dictionary = Card.call("referred", block.merged({"title": "Another", "description": "", "upload": false,
+	var other: Dictionary = Card.call("referred", block.merged({"title": "Another", "description": "", "exports": [],
 		"privacy": "public"}, true))
 	_ok(other.get("profile") == cap["profile"], "a note alike but for its own fields names the same version")
 	var moved: Dictionary = Card.call("referred", block.merged({"category": "22"}, true))
@@ -1069,7 +1064,7 @@ func _note_steps() -> bool:
 	_ok(up != null and ((ed.get("_youtube") as VBoxContainer).get("_desc") as VBoxContainer).visible
 		and _tag_fields(ed.get("_youtube")) == 1,
 		"on the YouTube card: a description box, and the note's tags as one list")
-	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)
+	((ed.get("_youtube") as VBoxContainer).get("exports") as VBoxContainer).set("list", [{"to": ["youtube"]}])
 	((ed.get("_youtube") as VBoxContainer).get("_desc") as VBoxContainer).set("text",
 		"What this video is.\n\nA second paragraph.")
 	var m: Dictionary = ed.call("upload_meta", "")
@@ -1146,10 +1141,10 @@ func _note_steps() -> bool:
 	_ok(((ed.get("_youtube") as VBoxContainer).get("_tags_note") as Label).text.ends_with("and so does Generate, or an export that goes up."),
 		"the card says Generate and an export that goes up write them (%s)"
 			% ((ed.get("_youtube") as VBoxContainer).get("_tags_note") as Label).text)
-	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(false)
+	((ed.get("_youtube") as VBoxContainer).get("exports") as VBoxContainer).set("list", [])
 	up.call("start")
 	_ok(step.call("state", up.get("_feed")) == "missing", "control: an export that does not go up starts nothing")
-	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)
+	((ed.get("_youtube") as VBoxContainer).get("exports") as VBoxContainer).set("list", [{"to": ["youtube"]}])
 	up.call("start")
 	up.call("refresh")
 	pipe.call("refresh")
@@ -1343,7 +1338,7 @@ func _panel_fields() -> bool:
 	_ok(not twice and left == ["distributions", "reference", "routines", "video", "view", "voice_training"],
 		"and \"+\" does not offer it twice - Routines, Video, View, Voice training and a Reference are all it can be given now (%s)"
 			% str(left))
-	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)
+	((ed.get("_youtube") as VBoxContainer).get("exports") as VBoxContainer).set("list", [{"to": ["youtube"]}])
 	# not the author's show: a panel comes up synced to whatever document the person running this has open, and
 	# DocSource.set_field writes a synced document at once
 	(ed.get("_doc") as VBoxContainer).set("_sync", false)
@@ -2300,7 +2295,7 @@ func _doc_file() -> bool:
 	_ok(not show.has("episode_title") and show.get("description") == "First paragraph.\n\nSecond: with a colon."
 		and not show.has("youtube"), "the block holds the show's description, whole, and no episode's title or record")
 	var yt: Variant = (data as Dictionary).get("youtube") if data is Dictionary else null
-	_ok(yt is Dictionary and (yt as Dictionary).get("privacy") == "private" and (yt as Dictionary).get("upload") == false,
+	_ok(yt is Dictionary and (yt as Dictionary).get("privacy") == "private" and (yt as Dictionary).get("exports") == [],
 		"the YouTube card's block is the file's too, beside the show's (%s)" % str(yt))
 	_ok(raw.ends_with("---\n" + body), "the body is untouched")
 	ed.free()

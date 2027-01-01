@@ -11,8 +11,9 @@ class_name CityStages
 ##   never by
 ##                         the rows that told it: a row changed leaves the land as long as the city ends where it did.
 ##   row:ROW where a row's copies stand: its members, the land, and the rows it reads ([method Distribution.reads_of]). drawn:ROW
-##   its nodes. ground what lies under all of it: lanes worn, roads, water, what grows on it, the ribbon's hull. seen what is
-##   worked from where everything stands: boxes, glow, skyline, streets, how many.
+##   its nodes. nestled the copies of every row that is so, grown round each other ([Nestled]). ground what lies under all of it:
+##   lanes worn, roads, water, what grows on it, the ribbon's hull. seen what is worked from where everything stands: boxes, glow,
+##   skyline, streets, how many.
 ## The show's clock ([ShowState]), the air and the sky are worked each time: quicker than opened.
 ##
 ## A FUNCTION CHANGED REMAKES THE KINDS OF STAGE THAT CAN COME TO IT ([constant BEGINS]), and what reads them: how copies are
@@ -36,7 +37,8 @@ const MAKERS := ["DistributedPart", "Distribution", "InstancedProps", "TieredPro
 			"MadeFigure", "WaysDrawn",
 			"Squares", "Approaches",
 		"Rides", "FormsDrawn", "RowLights", "RowMirrors", "Bubbled", "Ebb", "Wanders", "Passes", "LivingFigures", "Cycled",
-	"RoadStrips", "Heaps", "Poured", "PouredBake", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights", "SkyField",
+	"RoadStrips", "Heaps", "Nestled", "Poured", "PouredBake", "Undergrowth", "GroundEyes", "Skyline", "AxisSuns", "CityLights",
+		"SkyField",
 		"SkyLook", "AirField", "Routines", "Earshot", "Cameras"]
 const BESIDE := ["Rules", "Library", "ThingLibrary", "OrnamentLibrary", "Files", "FileWatch", "Workers", "Settings", "KeptStages",
 	"CodeStamp", "SunAir", "Cloudscape", "PlacedRows", "LivingRows", "DistributionsCard", "RoutinesCard", "CrowdCard", "Format",
@@ -50,6 +52,7 @@ const BEGINS := {
 		"far": ["_far"],
 	"crags": ["_crags", "_ready_made"], "forms": ["_forms", "_ready_made"], "row": ["_place", "_ready_made"],
 	"traffic": ["_traffic", "_ready_made"], "drawn": ["_drawn", "_ready_made"], "ground": ["_ground", "_ready_made"],
+	"nestled": ["_nestled"], "drawn_nestled": ["_drawn_nestled", "_ready_made"],
 	"shade": ["_shade"], "seen": ["_seen", "_ready_made"]}
 ## Beside what is kept, which code it was made by ([method CodeStamp.parts]), to say what changed.
 const MADE_BY := "made_by"
@@ -274,6 +277,18 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 			if not reads.has(w.at + "row:" + String(c["key"])):
 				reads.append(w.at + "row:" + String(c["key"]))
 	g.add(w.at + "traffic", _by_code(["traffic", w.seed, moving]), reads, _traffic.bind(w, moving), false)
+	var nestled: Array = []
+	for r: Dictionary in w.rows if w.ribbon == null else []:
+		if Nestled.is_one(r) and not Poured.is_one(r) and not r.get("moves") is Dictionary:
+			nestled.append(r)
+	if not nestled.is_empty():
+		var stays := _stays(w, nestled)
+		var needs: Array = [w.at + "land"]
+		for r: Dictionary in nestled + stays:
+			for one: String in [w.at + "row:" + String(r["key"])] + _members_of(w, r):
+				if not needs.has(one):
+					needs.append(one)
+		g.add(w.at + "nestled", _by_code(["nestled"]), needs, _nestled.bind(w, nestled, stays))
 	var all: Array = [w.at + "land"]
 	var out: Array = [w.at + "land", w.at + "far", w.at + "ground", w.at + "seen"]
 	if not w.forms.is_empty():
@@ -297,12 +312,13 @@ static func _plan(g: KeptStages, w: World, reach: float) -> Array:
 						needs.append(one)
 			g.add(w.at + "clear:" + key, _by_code(["clear", Poured.piece(row)]), needs, _clear.bind(w, row, stands))
 		g.add(w.at + "drawn:" + key,
-			_by_code(["drawn", w.tiers, w.tiles, w.seed, row,
+			_by_code(["drawn_nestled" if nestled.has(row) else "drawn", w.tiers, w.tiles, w.seed, row,
 			LivingFigures.digest_of(DataPath.record(row.get("acts")))]),
 			[w.at + "row:" + key, w.at + "land"] + ([w.at + "traffic"] if row.get("moves") is Dictionary else [])
 			+ ([w.at + "pour:" + key, w.at + "clear:" + key] if Poured.is_one(row) else [])
+			+ ([w.at + "nestled"] if nestled.has(row) else [])
 			+ _members_of(w, row) + _crossings(w, row).map(func(r: Dictionary) -> String: return w.at + "row:" + String(r["key"])),
-				_drawn.bind(w, row))
+				_drawn_nestled.bind(w, row) if nestled.has(row) else _drawn.bind(w, row))
 	g.add(w.at + "ground", _by_code(["ground", w.sky, paved, w.seed, courses]), all + [w.at + "crags"], _ground.bind(w, paved))
 	if w.ribbon == null and not w.land_spec.is_empty():
 		g.add(w.at + "shade", _by_code(["shade", FarShade.PX]), all, _shade.bind(w))
@@ -325,7 +341,10 @@ static func _rows(g: KeptStages, w: World, as_named: String, rows: Array, on_lan
 			g.add(w.at + "pour:" + key, _by_code(["pour", w.seed, Poured.pour_from(row)]), _members_of(w, row),
 				_pour.bind(w, row))
 			needs.append(w.at + "pour:" + key)
-		g.add(w.at + as_named + key, _by_code(["row", row, w.seed, on_land, w.rows_read,
+		# (how it nestles is worked from where it stands, and moves nothing else)
+		var laid := row.duplicate()
+		laid.erase("nestled")
+		g.add(w.at + as_named + key, _by_code(["row", laid, w.seed, on_land, w.rows_read,
 			Poured.views_from(w.file) if Poured.is_one(row) else null]), needs,
 			_place.bind(w, as_named, row, reads,
 			on_land))
@@ -607,6 +626,46 @@ static func _clear(v: Dictionary, w: World, row: Dictionary, stands: Array) -> D
 				for xf in (of.copies[vk] as InstancedProps.Copies).xforms:
 					stood.append([vk, xf])
 	return Poured.crossed(p.copies, stood, faces, Poured.piece(row) * 0.01)
+
+
+# The rows that rows [param nestled] are grown round and that stay as they stand.
+static func _stays(w: World, nestled: Array) -> Array:
+	var said := {}
+	for r: Dictionary in nestled:
+		for key: Variant in (r["nestled"] as Dictionary).get("round", []):
+			said[String(key)] = true
+	return w.rows.filter(func(r: Dictionary) -> bool: return said.has(String(r["key"])) and not nestled.has(r))
+
+
+# The copies of rows [param nestled] grown round each other and round rows [param stays] ([method Nestled.settled]).
+static func _nestled(v: Dictionary, w: World, nestled: Array, stays: Array) -> Dictionary:
+	var land: Landform = v[w.at + "land"]["land"]
+	var rows := {}
+	var stands: Array = []
+	var faces := {}
+	for p in _placed(v, w.at + "row:", nestled + stays):
+		for vk: String in p.copies:
+			if not faces.has(vk):
+				faces[vk] = TieredProps.faces_of(v["%smember:%s" % [w.at, vk]])["verts"]
+	for p in _placed(v, w.at + "row:", nestled):
+		rows[p.key] = p.copies
+	for p in _placed(v, w.at + "row:", stays):
+		stands.append(p.copies)
+	return Nestled.settled(rows, stands, faces, Callable() if land == null else func(at: Vector3) -> float:
+		return land.height_at(at.x * 100.0, at.z * 100.0) * 0.01)
+
+
+# [method _drawn] of a row as it nestles.
+static func _drawn_nestled(v: Dictionary, w: World, row: Dictionary) -> Dictionary:
+	var as_was: Distribution.Placed = v[w.at + "row:" + String(row["key"])]
+	var p := Distribution.Placed.new()
+	for of in as_was.get_property_list():
+		if int(of["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			p.set(of["name"], as_was.get(of["name"]))
+	p.copies = v[w.at + "nestled"][p.key]
+	var with := v.duplicate()
+	with[w.at + "row:" + p.key] = p
+	return _drawn(with, w, row)
 
 
 # The ways of each row of [param moving] that goes about, laid, and how its copies go among all the others ([method

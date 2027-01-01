@@ -20,8 +20,8 @@ class_name StageFront
 ## COMES: `ready {pid, display, card}`, `state` (how it all stands and the number of the last word it did), `status {text}`,
 ## `ghost {w, h, px, light}` (what lies past a portrait frame, [GhostEye]), `answer {n, answer}`, and the pictures.
 ##
-## WHILE AN EXPORT RENDERS ([member gives_way]) AND THE GRAPHICS CARD CANNOT HOLD BOTH ([method tight]), THE STAGE IS PUT AWAY: a card
-## with no memory left takes the render down with it. Its last picture stays, and it is put up again at its moment after.
+## WHILE AN EXPORT RENDERS ([member gives_way]) AND THE GRAPHICS CARD CANNOT HOLD BOTH ([method tight]), THE STAGE IS PUT AWAY: a
+## card with no memory left takes the render down with it. Its last picture stays, and it is put up again at its moment after.
 ##
 ## Test: tests/app/stage_front_check.gd, tests/app/stage_process_check.gd (the two, for real).
 

@@ -13,6 +13,9 @@ class_name MirrorGlass
 ## pulses. The eye is placed as each frame is handed over ([method _placed]), for a camera may still move after [method tick], and
 ## a window measured from where it was opens before or behind the face.
 ##
+## It may break ([method breaking]): one crack, all of it there from one frame to the next, and what is seen beside it a little
+## aside. What is heard of it is [Soundscape]'s `glass`, at the same moment.
+##
 ## Test: tests/world/row_mirrors_unit.gd.
 
 const SHADER := preload("res://shaders/mirror_glass.gdshader")
@@ -35,6 +38,7 @@ var _seen: SubViewport = null
 var _eye: Camera3D = null
 var _mat: ShaderMaterial = null
 var _layers := 0
+var _breaks := 0.0                       # when it is struck (s of show time), 0 never
 var _cam: Camera3D = null
 var _air: Environment = null             # the camera's, as last carried
 
@@ -59,6 +63,23 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.frame_pre_draw.disconnect(_placed)
+
+
+## It breaks at [param at] seconds of the show (0: never), struck at [param struck], across and up it from its middle (-1 to 1).
+func breaking(at: float, struck: Vector2) -> void:
+	_breaks = at
+	_mat.set_shader_parameter("struck", struck)
+
+
+## It as it is at show time [param t]: whole, or cracked.
+func at_time(t: float) -> void:
+	if _breaks > 0.0:
+		_mat.set_shader_parameter("broken", t >= _breaks)
+
+
+## Whether it is drawn cracked.
+func broken() -> bool:
+	return _mat.get_shader_parameter("broken") == true
 
 
 ## The eye behind the face [param face] (its +z outward) that sees what an eye at [param at] sees in it: as far behind as that is

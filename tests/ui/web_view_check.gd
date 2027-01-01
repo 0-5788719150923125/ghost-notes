@@ -35,6 +35,10 @@ func _run() -> void:
 	_ok(BrowserPanel.address_of("example.org/a") == "https://example.org/a" and BrowserPanel.address_of("http://a.b")
 		== "http://a.b"
 		and BrowserPanel.address_of("localhost:80/x") == "http://localhost:80/x", "an address is one")
+	var asking := BrowserPanel.CONSENT + "v2/auth?client_id=x&redirect_uri=http%3A%2F%2F127.0.0.1%3A1"
+	_ok(BrowserPanel.hand_page(asking) == asking
+		and BrowserPanel.hand_page("https://a.b/?c=1") == BrowserPanel.ADD_ACCOUNT + "https%3A%2F%2Fa.b%2F%3Fc%3D1",
+		"a sign-in made by hand is the one a program asked for, else one more account on the way to the page")
 	_ok(BrowserPanel.address_of("what is.this").contains("search?q=what%20is.this")
 		and BrowserPanel.address_of("ghosts").contains("search?q="),
 		"anything else is searched for")
@@ -106,6 +110,13 @@ func _page() -> void:
 	_ok(await _comes("t.value", "z"), "Ctrl+A and a letter write over it")
 	_key(KEY_BACKSPACE, 0)
 	_ok(await _comes("t.value", ""), "and Backspace takes it")
+	var signs := "a.b-c'd\"e!f#g$h%i&j(k)l*m+n,o/p:q;r<s=t>u?v@w[x\\y]z^_{|}~"
+	for c: String in signs:
+		_key(c.to_upper().unicode_at(0) as Key, c.unicode_at(0))
+	_ok(await _comes("t.value", signs), "every sign is written, none taken for another key (%s)" % await _says("t.value"))
+	_key(KEY_A, 0, true)
+	_key(KEY_DELETE, 0)
+	_ok(await _comes("t.value", ""), "CONTROL: Delete is still Delete")
 
 	_press(view, Vector2(50, 130))
 	var list: PopupMenu = view.get(&"_list")

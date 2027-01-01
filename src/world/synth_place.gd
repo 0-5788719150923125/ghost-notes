@@ -291,6 +291,8 @@ func _setup() -> void:
 					_make_creaks(st, x)
 				"works":
 					_make_works(st, r, x)
+				"cracks":
+					_make_glass(st, r, x)
 				"keyed":
 					_make_keyed(st, x)
 				"ride":
@@ -352,6 +354,8 @@ func _block() -> void:
 				_creaks(st, r, t, dt)
 			"works":
 				_works(st, r, t, dt)
+			"cracks":
+				_cracks(st, t, dt)
 			"keyed":
 				_keyed(st, r, t, String(key))
 			"chirps":
@@ -1391,6 +1395,36 @@ func _works(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 			var left := (float(v["upto"]) - t) / float(kind["puff"])
 			for i in 3:
 				_bubble(_range(2200.0, 7600.0), 0.0016, 0.0, g * 0.16 * left, ears, _rand() * 0.002)
+
+
+# The moments a pane breaks by, all drawn before it is heard: one snap, and the splintering that is a part of it.
+func _make_glass(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
+	_place(st, x, [])
+	_bubbled = true
+	var at := float(x["at"])
+	var near := float(r["level"]) * lerpf(float(r["near"][0]), float(r["near"][1]), float(x["distance"])) \
+		* lerpf(0.5, 1.0, float(x["size"]))
+	var struck: Array = []
+	for m: Array in r["snap"]:
+		struck.append({"t": at, "hz": float(m[0]) * _range(0.94, 1.07), "loud": near * float(m[1]), "ring": float(m[2])})
+	for k in int(_drawn(r["ticks"])):
+		var after := pow(_rand(), 2.2)
+		struck.append({"t": at + after * float(r["runs"]), "hz": _drawn(r["tick_hz"]),
+			"loud": near * 0.35 * (1.0 - after * 0.7) * _range(0.3, 1.0), "ring": _drawn(r["tick_ring"])})
+	struck.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
+	for s: Dictionary in struck:
+		s["ears"] = _scatter(float(st["side"]), float(r["wander"]), float(st["spread"]))
+	st.merge({"struck": struck, "next": 0})
+
+
+## What of a pane breaking falls in the block from [param t].
+func _cracks(st: Dictionary, t: float, dt: float) -> void:
+	var struck: Array = st["struck"]
+	while int(st["next"]) < struck.size() and float(struck[int(st["next"])]["t"]) < t + dt:
+		var s: Dictionary = struck[int(st["next"])]
+		st["next"] = int(st["next"]) + 1
+		if float(s["t"]) >= t:
+			_bubble(float(s["hz"]), float(s["ring"]), 0.0, float(s["loud"]), s["ears"], 0.0001)
 
 
 # --- the ride ---------------------------------------------------------------------------------------

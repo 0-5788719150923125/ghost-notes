@@ -389,7 +389,7 @@ static func attach_blocks(key: String) -> Dictionary:
 			return {"routines": {}}
 		"view":
 			return {"view": {}}
-		# its card fills its defaults (nothing goes up until "Upload after export" is ticked)
+		# its card fills its defaults (nothing goes up until an export is added to it)
 		"youtube":
 			return {"youtube": {}}
 	return {}

@@ -5,8 +5,9 @@ class_name Cuts
 ## and HOW IT COMES IN, a cut or a transition and how long that takes. An entry of the list keeps how it hands over to the one
 ## after it (`transition`, `glide`); here that is said of the one it brings in, which is where it is seen.
 ##
-## A hand's own of them ([constant TUNED], an episode's: shot key -> `{from, comes, over, lens, bokeh}`, what is unset as written)
-## is laid over a list by [method over], whoever wrote it: the ways an episode is filmed by ([Passes]), as written or as flown.
+## A hand's own of them ([constant TUNED], an episode's: shot key -> `{from, comes, over, lens, bokeh}` and [Thirds]'s, what is
+## unset as written) is laid over a list by [method over], whoever wrote it: the ways an episode is filmed by ([Passes]), as
+## written or as flown.
 ##
 ## An episode's are registered with the show as it opens ([method filmed], [method ShowFeed.see_shots]), which is how the Camera
 ## card lists every one of them ([CameraList]).

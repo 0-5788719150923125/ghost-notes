@@ -90,8 +90,8 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		return
 	var t := format.feed.whole_time() if format.feed != null else 0.0
 	_mat.set_shader_parameter("clock", t)
-	var length := format.feed.whole_length() if format.feed != null and not _sky.changes.is_empty() else 0.0
-	var moment := _sky.moment(clampf(t / length, 0.0, 1.0), HELD / length) if length > 0.0 else 0.0
+	var length := format.feed.own_length() if format.feed != null and not _sky.changes.is_empty() else 0.0
+	var moment := _sky.moment(format.feed.gone(), HELD / length) if length > 0.0 else 0.0
 	if not _sky.changes.is_empty() and moment != _when:
 		_when = moment
 		_now = _sky.at(moment)

@@ -775,7 +775,7 @@ func _open_note_panel(path: String) -> void:
 	# a song note's export goes up as its YouTube card says (nothing without one); a Sound's song is made for the export
 	# where no file plays (a composed one, heard live as it is made)
 	var hooks := {"upload_provider": Callable(panel, &"upload_meta"), "show_provider": Callable(panel, &"show_plan"),
-		"blocked_provider": Callable(panel, &"export_blocked")}
+		"exports_provider": Callable(panel, &"exports"), "blocked_provider": Callable(panel, &"export_blocked")}
 	if panel.call(&"has_sound"):
 		hooks.merge({"take_provider": Callable(panel, &"export_song"), "take_ready": Callable(panel, &"can_export_song")})
 	_hand_exporter(hooks)
@@ -974,7 +974,7 @@ func _hide_stage() -> void:
 ## the mode go with the mode. An export already rendering carries on - it is Chrome's.
 func _release_exporter() -> void:
 	_hand_exporter({"take_provider": Callable(), "take_first": false, "take_ready": Callable(), "name_provider": Callable(),
-		"upload_provider": Callable(), "show_provider": Callable(), "wide_provider": Callable(),
+		"upload_provider": Callable(), "show_provider": Callable(), "exports_provider": Callable(),
 		"beside_provider": Callable(), "beside_ready": Callable()})
 
 
@@ -1438,7 +1438,7 @@ func _open_reading(workspace := "reading") -> void:
 			"take_ready": Callable(editor, &"can_export_take"), "name_provider": Callable(editor, &"export_name"),
 			"upload_provider": Callable(editor, &"upload_meta"), "show_provider": Callable(editor, &"show_plan"),
 			"blocked_provider": Callable(editor, &"export_blocked"),
-			"wide_provider": Callable(editor, &"wide_export"), "beside_provider": Callable(editor, &"beside_files"),
+			"exports_provider": Callable(editor, &"exports"), "beside_provider": Callable(editor, &"beside_files"),
 			"beside_ready": Callable(editor, &"has_beside")})
 
 

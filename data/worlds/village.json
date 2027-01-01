@@ -330,7 +330,8 @@
 			{"key": "sails", "label": "Its sails", "when": "mills",
 				"members": [{"thing": "mill_sails"}],
 				"layout": {"use": "on", "of": "mills", "where": "middle"},
-				"law": {"by": "on_h / 27", "dx": "-2.8 * by", "dz": "6.4 * by", "h": "25.4 * by", "lift": "10.4 * by"},
+				"law": {"by": "on_h / 27", "dx": "7 * by * sin(rad(face))", "dz": "7 * by * cos(rad(face))", "h": "25.4 * by",
+					"lift": "10.4 * by"},
 				"colors": {"wood": "bark", "cloth": "tower_trim"}},
 			{"key": "farms", "label": "Farms out among the fields",
 				"members": [

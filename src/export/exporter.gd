@@ -4,7 +4,7 @@ class_name Exporter
 ## Exporter - renders the visualization to a video in the background, as separate processes polled by PID.
 ##
 ## Persistent (main creates it once, never frees it), so an in-flight export and its status survive the song ending and the
-## return to the home screen. The Export button asks for a quality (720p@30 / 1080p@60 / 4K@60, and 1440p@60 in portrait) and
+## return to the home screen. The Export button asks for a quality (720p@30 / 1080p@60 / 1440p@60 / 4K@60) and
 ## a path, then:
 ##
 ##   1. Bake (headless): a one-shot `bake_runner` process analyzes the song into a spectrum cache, kept per song.
@@ -13,18 +13,17 @@ class_name Exporter
 ##   3. Transcode (ffmpeg): the AVI is encoded to the chosen MP4 (H.264 + AAC) while it is written; on Linux what has been
 ##      encoded is given back as it goes and the scratch leaves the folder (see [member _live_encode]). Godot writes only
 ##      AVI, whose 32-bit RIFF sizes corrupt past ~4 GB; the MP4 uses 64-bit offsets and is far smaller.
-##   4. Upload (only when the note has an Upload card with "Upload after export" ticked): the saved MP4 goes up as the card
+##   4. Upload (only an export the note's Upload card sends somewhere): the saved MP4 goes up as the card
 ##      describes it, see [member upload_provider], [YouTubeCard], youtube.gd and tiktok.gd - to YouTube, then to TikTok,
 ##      as its targets say. YouTube's sign-in is settled as the export starts, beside the render; TikTok's is the card's,
 ##      and an export it is not ready for is refused before it renders. The menu says nothing of either: the card holds the
 ##      choice, the clients, the sign-ins and a waiting upload's resume.
 ##
-## A WIDE VERSION follows a portrait export where the Upload card asks for one ([member wide_provider]): once the portrait
-## export and its uploads are over, the same show is rendered 16:9 with `--wide-sides` (the portrait picture in the middle, the
-## ghost of what lies past it beside it, [GhostSides]), saved beside it as "<name> (wide).mp4", and goes up to YouTube alone
-## where the portrait one went up. A longer length is the show's whole length ([method Director.played_length]): one take that
-## long, the wide version all of it, and the portrait one its opening: rendered as the show at its own length, outro and all, and
-## cut there, what sounds on under it going out as its picture does ([method cut_fade]).
+## ONE TAKE, AS MANY VIDEOS AS ARE ASKED FOR: where the Upload card lists exports ([ExportList], [member exports_provider]) the
+## button offers those, each by name or all of them, and no quality: each is rendered, encoded and sent up in turn
+## ([member _plans]), in its own frame. The longest is how long the show plays ([method Director.played_length]); a shorter one
+## is that take's opening: rendered as the show at its own length, outro and all, and cut there, what sounds on under it going
+## out as its picture does ([method cut_fade]).
 ##
 ## Status ("Analyzing… / Rendering… / Finalizing… / Saved ✓") shows in the main window, and is logged ([StatusLog]); a line saying
 ## how an export ended stays until the window has been looked at ([method RowStatus.window_seen]). An export audits nothing: the
@@ -62,12 +61,13 @@ const SAID_DONE := Color(0.82, 0.95, 0.86)
 const QUALITIES := [
 	{"label": "720p · 30 fps  (HD, smaller file)", "w": 1280, "h": 720, "fps": 30, "tag": "720p", "ss": 1.5},
 	{"label": "1080p · 60 fps  (Full HD)", "w": 1920, "h": 1080, "fps": 60, "tag": "1080p", "ss": 1.5},
+	{"label": "1440p · 60 fps  (QHD)", "w": 2560, "h": 1440, "fps": 60, "tag": "1440p", "ss": 1.5},
 	{"label": "4K · 60 fps  (UHD, full resolution)", "w": 3840, "h": 2160, "fps": 60, "tag": "4k", "ss": 1.0},
 ]
 ## The usual preset's place in every frame's list (Full HD at 60 fps), whose rate an audit counts frames at ([method
 ## AuditSteps.fps]).
 const DEFAULT_QUALITY := 1
-## The portrait presets: the landscape ones turned, and 1440 x 2560 between Full HD and 4K, smallest first. A portrait video
+## The portrait presets: the landscape ones turned, smallest first. A portrait video
 ## longer than [constant SHORT_MAX] goes up to YouTube as a regular video, played at up to 2160 x 3840, and TikTok takes up
 ## to 4096 pixels a side. 1440 x 2560 is supersampled from 2160 x 3840 and 4K is native, so the two render alike: the 4K
 ## the sharper, the 1440 the smoother edges and the smaller file.
@@ -87,6 +87,9 @@ const STANDARD_QUALITIES := [
 ## A portrait video longer than this is not a Short (seconds).
 const SHORT_MAX := 180.0
 
+## The menu's items where the note lists its exports: the first of them, and all of them.
+const EXPORT_ID := 2000
+const ALL_ID := 1002
 ## The quality menu's "A stretch again" ([method _ask_stretch]; [Stitch]).
 const STRETCH_ID := 1001
 ## The status line's widest (see [method _place_status]).
@@ -182,11 +185,13 @@ var _sign_named := ""          # ...called this, when the card knows
 var _sign_through := ""        # ...the client the card picked, "" for the channel's own (YouTube.client_for)
 var _sign_move := false        # ...and whether the person asked to sign a channel still signed in in again
 var _sign_landed := ""         # the channel the last sign-in that settled is for
-var _wide_next := {}           # the wide version still to make after this export: {length, upload}, {} for none
-var _wide := false             # this pass is the wide version
-var _cut_at := 0.0             # the portrait pass of a longer show ends here, faded out (seconds), 0 for its end
-var _first_said := ""          # what the line said as the portrait pass ended, kept in front of the wide one's
-var _whole_dur := 0.0          # the whole take's length, where the portrait pass is cut short of it
+var _offered: Array = []       # the exports the menu lists
+var _plans: Array = []         # the exports still to make ([ExportList]'s entries), after the one being made
+var _plan := {}                # the one being made; {} for the show as it stands
+var _later := false            # ...and it is not the first of them
+var _cut_at := 0.0             # it ends here, faded out (seconds), 0 for the take's own end
+var _first_said := ""          # what the line said as the one before ended, kept in front of this one's
+var _whole_dur := 0.0          # the whole take's length, where this one is cut short of it
 
 # The watchdog exists for one failure: a render that can never finish (the audio failed to load, so the session has no end
 # and Movie Maker records silence until the disk fills). It must never fire on a render that is merely slow.
@@ -243,13 +248,13 @@ var name_provider := Callable()
 ## playlist_title, channel, channel_name, record}` - `channel` the id of the channel it goes to ("" when the note has none
 ## yet), `record` a file the upload's result is kept in - plus the thumbnail as the YouTube card chose it: `thumbnail` (a
 ## picture), `thumbnail_at` (a moment of the video to take a frame at) or neither, `thumbnail_why` saying why the choice
-## could not be had. {} when nothing is to go up (no YouTube card, or "Upload after export" not ticked). Asked with "" as the
+## could not be had. {} when nothing is to go up (no Upload card, or no export of it sent anywhere). Asked with "" as the
 ## save path is chosen, which decides whether this export goes up; asked again with the take once rendered, so a mode can
 ## time chapters from it.
 var upload_provider := Callable()
-## Whether a portrait export is followed by a wide version, and how long: `() -> Dictionary`, `{length}` (seconds, 0 for the
-## portrait one's) or {} for none (the Upload card's Wide row, [method YouTubeCard.wide]). Unset, none is.
-var wide_provider := Callable()
+## The videos the note is exported as: `() -> Array` of [ExportList]'s entries (the Upload card's). Unset or none, the button asks
+## for a quality and the video is only saved.
+var exports_provider := Callable()
 ## What goes beside a video, once it is saved: `(video, made, seconds) -> String` (awaited; what was written, in words), `made`
 ## the file the render kept what the show makes in ([MadeApart]); and whether there is anything to: `() -> bool`, asked once the
 ## take is rendered ([method ReadingPanel.beside_files]).
@@ -443,8 +448,8 @@ func _process(dt: float) -> void:
 				int(round(float(_tk.progress) * 100.0))])
 			_set_status((_tiktok_before + "   " if not _tiktok_before.is_empty() else "") + said, Color(0.95, 0.92, 0.7))
 		"done":
-			if not _wide_next.is_empty():
-				_start_wide()
+			if not _plans.is_empty():
+				_start_next()
 				return
 			if _window_seen():
 				_done_t -= dt
@@ -562,7 +567,7 @@ func _tick_transcode(dt: float) -> void:
 	var short := _shortfall() if made else ""
 	if not short.is_empty():
 		_drop_scratch()
-		_wide_next = {}
+		_plans = []
 		var not_done := ("not put back into " + String(_stretch["old"]).get_file()) if not _stretch.is_empty() else "not uploaded"
 		_fail("⚠  %s - kept at %s, %s" % [short, _out, not_done], true)
 	elif made and not _stretch.is_empty():
@@ -577,14 +582,14 @@ func _tick_transcode(dt: float) -> void:
 		_done_t = 30.0
 		_set_status("✓  Saved  %s%s" % [_out, _shorts_note()], SAID_DONE)
 		print("ghost: exported -> ", _out)
-		if not _wide:
+		if not _later:
 			_save_beside(apart)
 		if _upload_this:
 			_queue_upload()
 	elif _released:
 		# what the encoder read was given back as it went, so there is no whole AVI to keep
 		_upload_this = false
-		_wide_next = {}
+		_plans = []
 		_drop_scratch()
 		_state = "done"
 		_done_t = 30.0
@@ -593,7 +598,7 @@ func _tick_transcode(dt: float) -> void:
 	else:
 		# Transcode failed (ffmpeg missing or errored): keep the raw AVI so the work is not lost.
 		_upload_this = false
-		_wide_next = {}
+		_plans = []
 		_drop_scratch(false)
 		_state = "done"
 		_done_t = 30.0
@@ -693,9 +698,13 @@ func _on_stretch() -> void:
 	if got.size() >= 3:
 		var rate := got[2].split("/")
 		var fps := float(rate[0]) / maxf(1.0, float(rate[1])) if rate.size() == 2 else float(rate[0])
-		fit = quality_of(Director.resolved_frame(), int(got[0]), int(got[1]), fps)
+		for f: String in ExportList.SHAPES:
+			var q := quality_of(f, int(got[0]), int(got[1]), fps)
+			if not q.is_empty():
+				fit = q
+				_plan = {"frame": f}
 	if fit.is_empty():
-		_fail("⚠  %s is no export of this frame's qualities, so a stretch could not be encoded to match it" % old.get_file())
+		_fail("⚠  %s is no export of a quality made here, so a stretch could not be encoded to match it" % old.get_file())
 		return
 	_quality = fit
 	_stretch = {"old": old, "t0": t0, "t1": t1}
@@ -842,13 +851,29 @@ func _on_quality(id: int) -> void:
 	if id == STRETCH_ID:
 		_ask_stretch()
 		return
+	if id == ALL_ID or id >= EXPORT_ID:
+		var chosen: Array = _offered if id == ALL_ID else _offered.slice(id - EXPORT_ID, id - EXPORT_ID + 1)
+		if not chosen.is_empty():
+			_stretch = {}
+			_plan = chosen[0]
+			_plans = chosen.slice(1)
+			_ask_path()
+		return
 	var list := qualities_for(Director.resolved_frame())
 	if id < 0 or id >= list.size():
 		return
 	_stretch = {}            # a whole export, never a stretch left from before
-	_quality = list[id]
+	_plan = {"quality": String(list[id].tag)}
+	_plans = []
+	_ask_path()
+
+
+# Where the (first) video goes, asked.
+func _ask_path() -> void:
+	_quality = ExportList.quality_of(_plan, Director.resolved_frame())
 	var named := safe_name(String(name_provider.call())) if name_provider.is_valid() else ""
-	_dialog.current_file = ("%s.mp4" % named) if not named.is_empty() else "ghost_notes_%s.mp4" % _quality.tag
+	_dialog.current_file = ("%s%s.mp4" % [named, ExportList.suffix_of(_plan, Director.resolved_frame())]) \
+		if not named.is_empty() else "ghost_notes_%s.mp4" % _quality.tag
 	_dialog.popup_centered()
 
 
@@ -878,25 +903,20 @@ func _on_path(out_path: String) -> void:
 	# mid-write.
 	if _prepping:
 		return
-	# The upload is decided with the path, by the note's YouTube card, and the sign-in starts now, while the person is still
-	# at the machine to answer the browser, asking for what this upload needs (a playlist needs more than an upload). It runs
-	# beside the render rather than in front of it.
-	var peek := _upload_peek()
-	_upload_this = not peek.is_empty() and not peek.has("refused")
-	_upload_meta = {}
+	# The uploads are decided with the path, by the note's Upload card, and the sign-in starts now, while the person is still
+	# at the machine to answer the browser, asking for what they need (a playlist needs more than an upload). It runs beside
+	# the render rather than in front of it.
+	_later = false
+	_first_said = ""
 	# (a stretch goes back into a file, and the file goes up once it is whole, if at all)
 	if not _stretch.is_empty():
-		_upload_this = false
-	_wide = false
-	_cut_at = 0.0
-	_first_said = ""
-	_wide_next = {}
-	if _stretch.is_empty() and Director.resolved_frame() == "portrait" and wide_provider.is_valid():
-		var w: Variant = wide_provider.call()
-		if w is Dictionary and not (w as Dictionary).is_empty():
-			_wide_next = (w as Dictionary).duplicate()
-			_wide_next["upload"] = _upload_this and targets_of(peek).has("youtube")
-	if _upload_this and targets_of(peek).has("youtube"):
+		_plans = []
+	var all := [_plan] + _plans
+	var peek := _upload_peek()
+	_upload_this = _stretch.is_empty() and not peek.is_empty() and not peek.has("refused") \
+		and not ExportList.targets(all).is_empty()
+	_upload_meta = {}
+	if _upload_this and ExportList.targets(all).has("youtube"):
 		_check_sign_in(Callable(), scopes_for(peek), str(peek.get("channel", "")), str(peek.get("channel_name", "")),
 			str(peek.get("client", "")), false, false)
 	elif _upload_this:
@@ -916,16 +936,6 @@ func _on_path(out_path: String) -> void:
 	_out = out_path
 	if _out.get_extension().to_lower() != "mp4":
 		_out += ".mp4"
-	# what the upload says, asked of the mode now that the take exists (a mode times chapters from it)
-	if _upload_this:
-		var meta: Variant = upload_provider.call(_song) if upload_provider.is_valid() else {}
-		_upload_meta = meta if meta is Dictionary else {}
-		if _upload_meta.has("refused"):
-			push_warning("ghost export: %s - the video is only saved" % str(_upload_meta["refused"]))
-			_upload_meta = {}
-		if _upload_meta.is_empty():
-			_upload_this = false
-			push_warning("ghost export: the mode described nothing to upload - the video is only saved")
 	# Capture the duration now: the transcode runs for minutes, and the live song may have ended and Spectrum.song_length()
 	# read 0.
 	_song_dur = Spectrum.song_length()
@@ -933,14 +943,8 @@ func _on_path(out_path: String) -> void:
 		# a provider-rendered take Spectrum has not finished streaming: the file itself says how long it is ([method
 		# _wav_seconds])
 		_song_dur = _wav_seconds(_song)
-	# A show played past its own length (a wide version's longer one): this portrait export is its opening, cut at its own
 	_whole_dur = _song_dur
-	if _stretch.is_empty() and Director.played_past > Director.video_length and Director.video_length > 0.0 \
-			and _song_dur > Director.video_length:
-		_cut_at = Director.video_length
-		_song_dur = _cut_at
-		if _upload_meta.has("chapters"):
-			_upload_meta["chapters"] = YouTube.lines_within(Array(_upload_meta["chapters"]), _cut_at)
+	_described()
 	# Say what was decided, in the terminal: which file and how long are what export failures disagree about, and neither is
 	# visible from the UI.
 	print("ghost/export: take=%s  %.2fs @ %d Hz  ->  %s"
@@ -960,25 +964,17 @@ func _on_path(out_path: String) -> void:
 	_set_off()
 
 
-## The wide version of the portrait export just made ([member wide_provider]): its own take where it runs longer, then the
-## render, the encode and YouTube's upload, as any export's.
-func _start_wide() -> void:
-	var plan := _wide_next
-	_wide_next = {}
+## The next of the exports asked for: the same take, rendered, encoded and sent up as it says.
+func _start_next() -> void:
+	var before := _plan
+	_plan = _plans.pop_front()
 	_first_said = _status.text
-	_wide = true
-	_quality = wide_quality(_quality)
-	_out = _out.get_basename() + " (wide).mp4"
-	# (the whole take, where the portrait pass was its opening)
-	_cut_at = 0.0
+	_later = true
+	_quality = ExportList.quality_of(_plan, Director.resolved_frame())
+	_out = ExportList.beside(_out, before, _plan, Director.resolved_frame())
 	_song_dur = _whole_dur
-	_upload_this = bool(plan.get("upload", false)) and upload_provider.is_valid()
-	_upload_meta = {}
-	if _upload_this:
-		var meta: Variant = upload_provider.call(_song)
-		_upload_meta = wide_meta(meta if meta is Dictionary else {})
-		_upload_this = not _upload_meta.is_empty()
-	print("ghost/export: the wide version, %dx%d, %.2fs -> %s" % [int(_quality.w), int(_quality.h), _song_dur, _out])
+	_described()
+	print("ghost/export: next, %dx%d, %.2fs -> %s" % [int(_quality.w), int(_quality.h), _song_dur, _out])
 	_avi = _out.get_basename() + ".render.avi"
 	_cache = Bake.cache_path(_song)
 	_state = "idle"
@@ -988,36 +984,58 @@ func _start_wide() -> void:
 	_set_off()
 
 
-## The preset a wide version of portrait preset [param q] is made at: the same, turned.
-static func wide_quality(q: Dictionary) -> Dictionary:
-	var out := q.duplicate()
-	out["w"] = q["h"]
-	out["h"] = q["w"]
-	out["tag"] = String(q.get("tag", "")).replace("-portrait", "") + "-wide"
-	return out
+# The export being made, settled now that its take exists: where it is cut, and what its upload says (a mode times chapters
+# from the take).
+func _described() -> void:
+	var to := ExportList.length_of(_plan, Director.video_length)
+	_cut_at = to if _stretch.is_empty() and to > 0.0 and Director.played_past > to and _whole_dur > to else 0.0
+	if _cut_at > 0.0:
+		_song_dur = _cut_at
+	_upload_this = false
+	_upload_meta = {}
+	if not _stretch.is_empty() or ExportList.to_of(_plan).is_empty() or not upload_provider.is_valid():
+		return
+	var said: Variant = upload_provider.call(_song)
+	var meta: Dictionary = said if said is Dictionary else {}
+	if meta.has("refused"):
+		push_warning("ghost export: %s - the video is only saved" % str(meta["refused"]))
+	_upload_meta = ExportList.meta_of(meta, _plan, Director.resolved_frame())
+	_upload_this = not _upload_meta.is_empty()
+	if not _upload_this:
+		push_warning("ghost export: nothing was described to upload - the video is only saved")
+	elif _cut_at > 0.0 and _upload_meta.has("chapters"):
+		_upload_meta["chapters"] = YouTube.lines_within(Array(_upload_meta["chapters"]), _cut_at)
 
 
-## What a wide version goes up as, from the portrait one's [param meta]: YouTube alone, its result kept in a record of its own.
-## {} for nothing to send.
-static func wide_meta(meta: Dictionary) -> Dictionary:
-	if meta.is_empty() or meta.has("refused") or not targets_of(meta).has("youtube"):
-		return {}
-	var out := meta.duplicate()
-	out["targets"] = ["youtube"]
-	out.erase("tiktok")
-	var rec := str(out.get("record", ""))
-	if not rec.is_empty():
-		out["record"] = rec.get_basename() + "_wide." + rec.get_extension()
-	return out
+## The videos the note is exported as ([member exports_provider]).
+func _exports() -> Array:
+	var said: Variant = exports_provider.call() if exports_provider.is_valid() else []
+	return said if said is Array else []
 
 
-# The show settings at [param path] played to their own length: a portrait export cut short of a longer show closes as the show
-# does at its own end, its outro and all.
-static func _played_to_own(path: String) -> Error:
+## The frame the export being made is drawn in: a ghosted one is the upright show in a wide window.
+func _frame() -> String:
+	return "portrait" if ExportList.sides(_plan, Director.resolved_frame()) \
+		else ExportList.frame_of(_plan, Director.resolved_frame())
+
+
+# How far past the show's own length the export being made plays, `{length, fade}`; {} where it ends with the show.
+func _played_on() -> Dictionary:
+	# (a stretch is cut out of whichever export it goes back into: as the show plays)
+	if not _stretch.is_empty():
+		return {"length": Director.played_past, "fade": Director.played_fade} if Director.played_past > Director.video_length \
+			else {}
+	return ExportList.longest([_plan], Director.video_length)
+
+
+# The show settings at [param path] played to where this export ends: [param on], past the show's own length, or {}, closing as
+# the show does at its own end, its outro and all.
+static func _played_to(path: String, on: Dictionary) -> Error:
 	var cfg := Settings.load_apart(path)
 	if cfg == null:
 		return ERR_FILE_CANT_READ
-	cfg.set_value("director", "played", 0.0)
+	cfg.set_value("director", "played", float(on.get("length", 0.0)))
+	cfg.set_value("director", "played_fade", float(on.get("fade", 0.0)))
 	return OK if Files.save_config(cfg, path).is_empty() else ERR_FILE_CANT_WRITE
 
 
@@ -1216,8 +1234,8 @@ func _start_render() -> void:
 	# than reading the shared settings file, which holds whatever note is opened next
 	var show := ProjectSettings.globalize_path(SHOW_FILE)
 	var err := Director.write_show_settings(show)
-	if err == OK and _cut_at > 0.0:
-		err = _played_to_own(show)
+	if err == OK:
+		err = _played_to(show, _played_on())
 	if err != OK:
 		_fail("⚠  Could not write the show's settings for the render (error %d). Nothing was rendered." % err, true)
 		return
@@ -1236,15 +1254,15 @@ func _start_render() -> void:
 	RenderWatch.clear_fault(fault_path())
 	var args := Subprocess.own_log("render") + Boot.project_args() + PackedStringArray([
 		"--write-movie", _avi, "--fixed-fps", str(_quality.fps), "--"])
-	args.append_array(show_args(_song, _cache, show, _storyboard_arg()))
+	args.append_array(show_args(_song, _cache, show, _storyboard_arg(), _frame()))
 	args.append_array(PackedStringArray(["--fault-file", fault_path()]))
 	_made_to = ""
-	if not _wide and _stretch.is_empty() and beside_ready.is_valid() and bool(beside_ready.call()):
+	if not _later and _stretch.is_empty() and beside_ready.is_valid() and bool(beside_ready.call()):
 		_made_to = _out.get_basename() + ".made.f32"
 		args.append_array(PackedStringArray(["--made-to", _made_to]))
-	if _wide:
+	if ExportList.sides(_plan, Director.resolved_frame()):
 		args.append("--wide-sides")
-	elif _cut_at > 0.0:
+	if _cut_at > 0.0:
 		args.append_array(PackedStringArray(["--until", "%.3f" % _cut_at]))
 	# A STRETCH ONLY ([Stitch]): from the keyframe before it to the one after
 	if not _stretch.is_empty():
@@ -1447,7 +1465,8 @@ func _start_transcode(follow := false) -> void:
 		_pct = 0              # reset from the render's 100% so "Finalizing" starts fresh, not stuck full
 	_progress_reset()
 	var args := transcode_args(_quality, _avi, _out, ProjectSettings.globalize_path(_PROGRESS_FILE), follow,
-		cut_fade(_cut_at, Director.outro_hold))
+		cut_fade(_song_dur if float(_played_on().get("length", 0.0)) > 0.0 else _cut_at,
+			float(_played_on().get("fade", 0.0)) if float(_played_on().get("fade", 0.0)) > 0.0 else Director.outro_hold))
 	_transcode_pid = Subprocess.start("ffmpeg", args, "transcode")
 	if follow:
 		_live_encode = _transcode_pid > 0
@@ -1880,7 +1899,7 @@ static func quality_of(frame: String, w: int, h: int, fps: float) -> Dictionary:
 
 
 ## Why a frame offers fewer presets than landscape, said on the landscape ones it lacks.
-const FEWER_WHY := {"standard": "No 4K in 4:3: an old screen's shape stops at 1080 lines."}
+const FEWER_WHY := {"standard": "Nothing finer in 4:3: an old screen's shape stops at 1080 lines."}
 
 
 ## The quality menu's items for a show in [param frame], `{id, text, disabled, tip}` each: its presets smallest first, each
@@ -1897,15 +1916,22 @@ static func quality_items(frame: String) -> Array[Dictionary]:
 	return out
 
 
-## The quality items as the show's frame has them ([method quality_items]).
+## The menu as the note and the show's frame have it.
 func _label_qualities() -> void:
-	_fill_qualities(Director.resolved_frame())
+	_offered = _exports()
+	_fill_qualities(Director.resolved_frame(), _offered)
 
 
-## The quality menu filled for [param frame], and under it a stretch of an earlier export rendered again ([Stitch]).
-func _fill_qualities(frame: String) -> void:
+## The menu filled with the note's [param exports], or with none the qualities of [param frame], and under it a stretch of an
+## earlier export rendered again ([Stitch]).
+func _fill_qualities(frame: String, exports: Array = []) -> void:
 	_quality_menu.clear()
-	for it: Dictionary in quality_items(frame):
+	for i in exports.size():
+		_quality_menu.add_item("%s  (%s)" % [ExportList.name_of(exports[i], frame),
+			ExportList.line_of(exports[i], frame, Director.video_length)], EXPORT_ID + i)
+	if exports.size() > 1:
+		_quality_menu.add_item("All of them", ALL_ID)
+	for it: Dictionary in quality_items(frame) if exports.is_empty() else []:
 		_quality_menu.add_item(String(it["text"]), int(it["id"]))
 		var at := _quality_menu.get_item_index(int(it["id"]))
 		_quality_menu.set_item_disabled(at, bool(it["disabled"]))
@@ -1944,8 +1970,8 @@ func _storyboard_arg() -> String:
 ## The words after a render's `--` that say what show it plays, the export's and an audit run's alike ([AuditSteps]): the take
 ## [param song], its spectrum [param cache] ("" for none: an audit run bakes its own, `--use-bake`), the show's settings written
 ## at [param show] ([method Director.write_show_settings]) and the storyboard [param board] ("" for none, [method board_arg]) -
-## and the seed, the format and the frame the session has.
-static func show_args(song: String, cache: String, show: String, board: String) -> PackedStringArray:
+## and the seed, the format and the frame the session has, or [param frame].
+static func show_args(song: String, cache: String, show: String, board: String, frame := "") -> PackedStringArray:
 	var args := PackedStringArray(["--export", "--audio", song, "--show-settings", show])
 	if not cache.is_empty():
 		args.append_array(PackedStringArray(["--bake-file", cache]))
@@ -1957,7 +1983,8 @@ static func show_args(song: String, cache: String, show: String, board: String) 
 		args.append_array(PackedStringArray(["--seed", str(seed_val)]))
 	# The format, passed explicitly: `--format` overrides the saved setting for one run, and the render must reproduce the
 	# session, not the remembered default - and the frame, for the same reason
-	args.append_array(PackedStringArray(["--format", Director.resolved_format(), "--frame", Director.resolved_frame()]))
+	args.append_array(PackedStringArray(["--format", Director.resolved_format(), "--frame", frame if not frame.is_empty()
+		else Director.resolved_frame()]))
 	if not board.is_empty():
 		args.append_array(PackedStringArray(["--storyboard", board]))
 	return args
@@ -2010,7 +2037,7 @@ func _clear_override() -> void:
 func _fail(msg: String, sticky := false) -> void:
 	_clear_override()
 	_upload_this = false
-	_wide_next = {}
+	_plans = []
 	_stretch = {}            # a stretch that failed is over: the next export is a whole one
 	_space_note = ""
 	if _space_dialog != null and _space_dialog.visible:
@@ -2025,7 +2052,7 @@ func _fail(msg: String, sticky := false) -> void:
 
 
 func _set_status(text: String, color: Color) -> void:
-	var t := (_first_said + "   " if _wide and not _first_said.is_empty() else "") + text + _sign_note()
+	var t := (_first_said + "   " if _later and not _first_said.is_empty() else "") + text + _sign_note()
 	if t != _status.text:
 		_status.text = t
 		# back to one line's height after the text: a label grown by a long line does not shrink by itself
@@ -2062,13 +2089,13 @@ func preparing() -> bool:
 
 ## Whether a render has the graphics card, or is about to.
 func rendering() -> bool:
-	return not _wide_next.is_empty() or _state in ["baking", "rendering"]
+	return not _plans.is_empty() or _state in ["baking", "rendering"]
 
 
-## Whether an export is being made, from its take to its last file: between a portrait one and the wide version still to come,
+## Whether an export is being made, from its take to its last file: between one video and the next,
 ## too. Nothing heavy is begun beside one.
 func making() -> bool:
-	return _prepping or _besides or not _wide_next.is_empty() \
+	return _prepping or _besides or not _plans.is_empty() \
 		or _state in ["space_wait", "baking", "rendering", "transcoding", "stitching"]
 
 
@@ -2137,10 +2164,21 @@ func youtube_resume() -> void:
 
 ## The saved export this note's Upload card last sent (its record's latest upload), "" for none or one no longer on the disk.
 func youtube_last_export() -> String:
+	return String(_last_sent()[0])
+
+
+# The newest saved file the note's uploads record, and the record it is in: of the show's own shape, or another's. ["", ""] for
+# none.
+func _last_sent() -> Array:
 	var rec := str(_upload_peek().get("record", ""))
-	var ups := YouTube.uploads_in(rec) if not rec.is_empty() else []
-	var file := str((ups[ups.size() - 1] as Dictionary).get("file", "")) if not ups.is_empty() else ""
-	return file if not file.is_empty() and FileAccess.file_exists(file) else ""
+	var out := ["", ""]
+	for r: String in [rec, ExportList.wide_record(rec)] if not rec.is_empty() else []:
+		var ups := YouTube.uploads_in(r)
+		var file := str((ups.back() as Dictionary).get("file", "")) if not ups.is_empty() else ""
+		if not file.is_empty() and FileAccess.file_exists(file) and (String(out[0]).is_empty()
+				or FileAccess.get_modified_time(file) > FileAccess.get_modified_time(String(out[0]))):
+			out = [file, r]
+	return out
 
 
 ## That export ([method youtube_last_export]) sent up again as the note's Upload card says now - its title, words, tags,
@@ -2150,7 +2188,8 @@ func youtube_upload_again() -> String:
 	if _prepping \
 		or _state in ["baking", "rendering", "transcoding", "stitching", "preparing", "upload_wait", "uploading", "tiktok"]:
 		return "an export or an upload is under way"
-	var file := youtube_last_export()
+	var sent := _last_sent()
+	var file := String(sent[0])
 	if file.is_empty():
 		return "this note has no saved export to send"
 	var take := Spectrum.audio_path()
@@ -2160,6 +2199,7 @@ func youtube_upload_again() -> String:
 	if (meta as Dictionary).has("refused"):
 		return str((meta as Dictionary)["refused"])
 	_upload_meta = meta
+	_upload_meta["record"] = sent[1]
 	_out = file
 	if take.get_extension().to_lower() == "wav":
 		_song_dur = _wav_seconds(take)

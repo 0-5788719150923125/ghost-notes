@@ -7,6 +7,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - an eye before a face is seen from as far behind it, looking back out, its picture the right way up;
 ## - a face behind the eye, or far off, shows nothing (control: one before it does);
 ## - its own eye does not see it, and it is drawn from before any of it is in the frame (control: well out of it, not).
+## - a crack heard on a face breaks it from there, and none before its time (control: one heard elsewhere leaves it whole).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=row_mirrors_unit`)
 
@@ -52,4 +53,24 @@ func _init() -> void:
 	_ok((glass.get_child(0) as MeshInstance3D).layers == MirrorGlass.FACE and (0xfffff & MirrorGlass.FACE) != 0,
 		"its face is on a layer of its own, which a camera sees")
 	glass.free()
+	var hung := Node3D.new()
+	hung.transform = Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 2.0), Vector3(3, 1, 2))
+	var pane := MirrorGlass.new()
+	pane.made(Color.WHITE, 0xfffff)
+	hung.add_child(pane)
+	var struck := hung.transform * Vector3(0.3, -0.2, 0.05)
+	var away := hung.transform * Vector3(3.0, 0.0, 0.0)
+	var panes: Array[MirrorGlass] = [pane]
+	HeardSpots.cracked(panes, PackedVector4Array([Vector4(away.x, away.y, away.z, 4.0)]))
+	pane.at_time(9.0)
+	_ok(not pane.broken(), "CONTROL: a crack heard away from it leaves it whole")
+	var m := 1.0 / Earshot.METER
+	var file := {"heard": {"places": [{"name": "the glass", "at": [[struck.x * m, struck.y * m, struck.z * m]],
+		"sound": {"glass": {"at": 5.0}}}]}}
+	HeardSpots.cracked(panes, HeardSpots.cracks_of(file))
+	pane.at_time(4.9)
+	_ok(not pane.broken(), "whole until it is struck")
+	pane.at_time(5.0)
+	_ok(pane.broken(), "then cracked, all at once")
+	hung.free()
 	quit(0 if _fails == 0 else 1)

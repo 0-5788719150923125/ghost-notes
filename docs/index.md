@@ -11,7 +11,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Components](components.md) (27 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Delivery](delivery.md) (129 deliveries, 21 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Environment](surroundings.md) (43 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
-- [Export and upload](export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
+- [Export and upload](export.md) (0 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](filters.md) (13 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
 - [Format parts](parts.md) (68 parts) - what a format's definition is made of, by key, and each part's settings.
@@ -289,6 +289,7 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 - [`sim_clock.gd`](../src/motion/sim_clock.gd) **SimClock** - a fixed-rate tick accumulator for scenes that run a SIMULATION
 - [`swarm.gd`](../src/motion/swarm.gd) **Swarm** - a scalar field over a grid that evolves by *local* rules
 - [`thing_track.gd`](../src/motion/thing_track.gd) **ThingTrack** - a thing's pose over a stretch of show time, sampled once off the app's thread and read with a lookup
+- [`thirds.gd`](../src/motion/thirds.gd) **Thirds** - where in the picture what a shot looks at stands, in a frame wider than it is tall
 - [`verb_laws.gd`](../src/motion/verb_laws.gd) **VerbLaws** - the laws a hand's verbs move by, as data
 - [`wave_field.gd`](../src/motion/wave_field.gd) **WaveField** - an analytic water surface
 - [`woven.gd`](../src/motion/woven.gd) **Woven** - a sheet of threads in space
@@ -744,6 +745,8 @@ Rendering a session to video (bake + Movie Maker, background processes) and uplo
 - [`audit_reuse.gd`](../src/export/audit_reuse.gd) **AuditReuse** - how much of an episode's last show audit still holds
 - [`audit_steps.gd`](../src/export/audit_steps.gd) **AuditSteps** - the show audit before the export
 - [`dub_file.gd`](../src/export/dub_file.gd) **DubFile** - all that is heard in an exported video, with another take of its reading in the place of the one it was rendered with
+- [`export_list.gd`](../src/export/export_list.gd) **ExportList** - the videos a note is exported as, each an entry of its Upload card
+- [`export_rows.gd`](../src/export/export_rows.gd) **ExportRows** - the Upload card's list of the videos the note is exported as (`ExportList`)
 - [`export_space.gd`](../src/export/export_space.gd) **ExportSpace** - how much disk an export needs, and whether the disk it is saved to has that much
 - [`exporter.gd`](../src/export/exporter.gd) **Exporter** - renders the visualization to a video in the background, as separate processes polled by PID
 - [`google_setup.gd`](../src/export/google_setup.gd) **GoogleSetup** - the Google client an upload needs, made by the person in three steps
@@ -1067,6 +1070,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`mounted.gd`](../src/world/mounted.gd) **Mounted** - a picture mounted on a plate
 - [`movers.gd`](../src/world/movers.gd) **Movers** - the copies of a distribution's row that go about
 - [`named_places.gd`](../src/world/named_places.gd) **NamedPlaces** - the places of a set by the names an agent dresses it with, rows of `data/places/` (`SCHEMA`)
+- [`nestled.gd`](../src/world/nestled.gd) **Nestled** - rows whose copies grow round each other and never through (`Distribution.ROW` `nestled`)
 - [`open_book.gd`](../src/world/open_book.gd) **OpenBook** - a bound book as it lies
 - [`open_leaves.gd`](../src/world/open_leaves.gd) **OpenLeaves** - two open leaves (`OpenBook`) as the surface a pen writes on, as `Pad` is a pad's
 - [`open_make.gd`](../src/world/open_make.gd) **OpenMake** - a hinged thing's make (`PropMakes.made`

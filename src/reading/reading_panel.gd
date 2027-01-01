@@ -380,7 +380,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	Director.played_past = 0.0
+	_let_exports_go()
 	Illustrations.let_go(things)
 	if _cast.keep != null:
 		_cast.keep.release()
@@ -738,7 +738,7 @@ func _add_story() -> void:
 func _attach(key: String) -> void:
 	if key == "youtube" and _youtube == null:
 		_add_youtube()
-		_set_status("YouTube attached: tick \"Upload after export\" to send this note's exports to your channel.")
+		_set_status("Upload attached: add an export to it to make one, and to send it up.")
 		return
 	_rewrite(func(held: Dictionary) -> String: return NoteCards.attach(note_path, key, held))
 
@@ -783,8 +783,10 @@ func _add_youtube() -> void:
 	_panel.add_card(YouTubeCard.KEY, "Upload", &"publish", "youtube").add_child(_youtube)
 	_block_cards[YouTubeCard.KEY] = _youtube
 	_youtube.noted.connect(_set_status)
-	_youtube.wide_changed.connect(_follow_wide)
-	_youtube.tree_exiting.connect(func() -> void: Director.played_past = 0.0)
+	_youtube.exports_changed.connect(_follow_exports)
+	_youtube.tree_exiting.connect(_let_exports_go)
+	if not Director.length_changed.is_connected(_follow_exports):
+		Director.length_changed.connect(_follow_exports)
 	_offer_pipeline(_youtube)
 	var card := Card.holding(_youtube)
 	if card != null and _pipeline.card != null and _pipeline.card.get_parent() == card.get_parent():
@@ -1842,16 +1844,22 @@ func _live_base() -> Dictionary:
 	return base
 
 
-## What the Upload card says of a wide version ([method YouTubeCard.wide]); {} for none.
-func wide_export() -> Dictionary:
-	return _youtube.wide() if _youtube != null and is_instance_valid(_youtube) else {}
+## The videos the Upload card lists ([ExportList]).
+func exports() -> Array:
+	return _youtube.exports.list if _youtube != null and is_instance_valid(_youtube) else []
 
 
-## The show played to the Upload card's wide version's length where it is longer than its own, a portrait show's
-## ([member Director.played_past]): the live player plays the whole of it, the portrait export the show's own length of it.
-func _follow_wide() -> void:
-	var w := wide_export()
-	Director.played_past = float(w.get("length", 0.0)) if Director.resolved_frame() == "portrait" else 0.0
+## The show played to the longest of them where it is longer than the show ([member Director.played_past]): the live player plays
+## the whole of it, and an export of the show's own length is cut there.
+func _follow_exports() -> void:
+	var on := ExportList.longest(exports(), Director.video_length)
+	Director.played_past = float(on.get("length", 0.0))
+	Director.played_fade = float(on.get("fade", 0.0))
+
+
+func _let_exports_go() -> void:
+	Director.played_past = 0.0
+	Director.played_fade = 0.0
 
 
 ## Gate for the export button: text and a loaded voice.

@@ -95,17 +95,6 @@ func _run() -> void:
 	var at_30 := Exporter.quality_of("portrait", 2160, 3840, 30.0)
 	_ok(as_landscape.is_empty() and at_30.is_empty(), "the control: not among landscape's presets, nor at another rate")
 
-	# a wide version of a portrait export: the same preset turned, and what goes up of it
-	for q: Dictionary in port:
-		var w := Exporter.wide_quality(q)
-		_ok(int(w.w) == int(q.h) and int(w.h) == int(q.w) and int(w.fps) == int(q.fps) and String(w.tag).ends_with("-wide")
-			and not String(w.tag).contains("portrait"), "%s's wide version is %dx%d, tagged %s" % [q.tag, w.w, w.h, w.tag])
-	var both := {"title": "t", "targets": ["youtube", "tiktok"], "tiktok": {"privacy": "x"}, "record": "/e/youtube.json"}
-	var up := Exporter.wide_meta(both)
-	_ok(Exporter.targets_of(up) == ["youtube"] and not up.has("tiktok") and String(up.get("record", "")) == "/e/youtube_wide.json"
-		and String(up.get("title", "")) == "t", "a wide version goes up to YouTube alone, its result kept apart (%s)" % str(up))
-	_ok(Exporter.wide_meta({"targets": ["tiktok"]}).is_empty() and Exporter.wide_meta({"refused": "no"}).is_empty(),
-		"the control: one that goes only to TikTok, or is refused, sends nothing wide")
 	var cut := " ".join(Exporter.transcode_args(usual, "in.avi", "out.mp4", "p.txt", false, Vector2(171.0, 4.0)))
 	_ok(cut.contains("-af afade=t=out:st=171.000:d=4.000:curve=hsin") and not cut.contains("-vf fade"),
 		"a portrait export cut short of a longer show fades its sound out at the cut, the render closing its picture")
@@ -147,16 +136,16 @@ func _fades() -> void:
 	_ok(Exporter.cut_fade(0.0, 6.0).x < 0.0, "CONTROL: a take that is not cut is not faded")
 
 
-## An export is being made from its first step to its last file, and between a portrait one and its wide version.
+## An export is being made from its first step to its last file, and between one video and the next.
 func _making() -> void:
 	var one := Exporter.new()
 	_ok(not one.making() and not one.at_work(), "CONTROL: none is being made")
 	one.set("_state", "rendering")
 	_ok(one.making() and one.at_work(), "one that renders is")
 	one.set("_state", "done")
-	one.set("_wide_next", {"length": 260.0})
-	_ok(one.making() and one.at_work(), "...and one whose wide version is still to come")
-	one.set("_wide_next", {})
+	one.set("_plans", [{"length": 260.0}])
+	_ok(one.making() and one.at_work(), "...and one with another still to come")
+	one.set("_plans", [])
 	one.set("_state", "uploading")
 	_ok(not one.making() and one.at_work(), "one going up is made, and the window stays")
 	one.free()

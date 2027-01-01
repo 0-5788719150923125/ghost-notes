@@ -263,6 +263,10 @@ stand in `bunches` close under the headlands, `only_on` water. Size a rock by wh
 reads `wet` and `ground` where the layout put the point, before its own `dx` and `dz` move it: send it out from the shore by
 the layout's `side` and `stray`.
 
+WHAT HANGS ON THE FACE OF A TURNED THING (a mill's sails, a clock, a sign; its layout `on`) is put out the way that thing faces:
+`dx` is `out * sin(rad(face))` and `dz` is `out * cos(rad(face))`, since both run along the place, never along the host. One
+fixed step is right for a single turn and stands inside every other.
+
 ROADS are whole roads along the streets you laid, for a place with traffic: paving, lanes with lines between them, a strip each
 side where vehicles stand, kerbs and pavements. The file's `roads` is one record for all of them, left out where the lanes are
 worn earth:
@@ -329,6 +333,11 @@ overlapping, some low and a few great, `h` a tenth to a third of `w`), its membe
 `long` one is, [least, most] m, and they lie as real things that fell. Two to seven makes of the common thing by the hundred, ten
 or more of the rare ones each by the one or two: never one thing modeled as a heap. Other rows stand `on` it with `where` `over`:
 {{#each poured_fields}}
+- `{{name}}`: {{what}}
+{{/each}}
+`nestled`, for what grows thick where a camera comes near - coral, a hedge, a bed of flowers: each copy leans, turns or stays smaller
+where it would pass through another. Every row growing in the same bank has it, `{}` where there is nothing else to grow round:
+{{#each nestled_fields}}
 - `{{name}}`: {{what}}
 {{/each}}
 `cycle`, for machines, and whatever goes through the same moves on one beat. Give every row of a works the same `every`, or a half or a

@@ -319,7 +319,7 @@ static func language(card: Variant = {}) -> String:
 			"stream_fields": each.call(VaporStream.SCHEMA["of"]), "fountain_fields": each.call(Fountain.SCHEMA["of"]),
 			"jet_fields": each.call(Fountain.JET), "fall_fields": each.call(Fountain.FALL), "flicker_fields": each.call(CityLights.FAILING),
 			"inside_fields": each.call(Insides.SCHEMA), "led_fields": each.call(LedWay.SCHEMA),
-			"cast_fields": each.call(LedWay.CAST), "poured_fields": each.call(Poured.SCHEMA), "dark_fields": each.call(ShowState.DARK), "wander_fields": drifts,
+			"cast_fields": each.call(LedWay.CAST), "poured_fields": each.call(Poured.SCHEMA), "nestled_fields": each.call(Nestled.SCHEMA), "dark_fields": each.call(ShowState.DARK), "wander_fields": drifts,
 			"cycle_fields": each.call(Cycled.SCHEMA), "cycle_moves": each.call(Cycled.MOVE),
 			"act_fields": each.call(LivingFigures.SCHEMA), "figures": LivingFigures.told(),
 			"form_fields": each.call(RoundForm.ROW), "pass_fields": each.call(Passes.WAY),
@@ -436,7 +436,7 @@ func world_passes() -> Dictionary:
 		return said
 	if not is_same(said, _passes_of):
 		_passes_of = said
-		_passes = said.merged({"list": Cuts.over(said["list"], _cuts)}, true)
+		_passes = said.merged({"list": Thirds.over(Cuts.over(said["list"], _cuts), _cuts)}, true)
 	return _passes
 
 
@@ -614,7 +614,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		_due = false
 		_restand()
 	var t := format.feed.whole_time() if format.feed != null else 0.0
-	_move(t, format.feed.whole_length() if format.feed != null else 0.0)
+	_move(t, format.feed.own_length() if format.feed != null else 0.0)
 	_lights.tick(t)
 
 
@@ -637,18 +637,20 @@ func once_placed(_delta: float) -> void:
 				if key != null and _hangs:
 					SunReach.hung_over(key)
 		_shade_near(t)
-		var length := format.feed.whole_length() if format.feed != null else 0.0
+		var length := format.feed.own_length() if format.feed != null else 0.0
+		var through := format.feed.gone() if format.feed != null else 0.0
 		var eye := format.world_camera.global_position if not _acting.is_empty() and format.world_camera != null else Vector3.ZERO
 		for a in _acting:
-			a.tick(t, t / length if length > 0.0 else 0.0, eye, length)
+			a.tick(t, through, eye, length)
 		for c in _cycling:
 			c.tick(t, format.world_camera)
 		for m in _mirrors:
+			m.at_time(t)
 			m.tick(format.world_camera)
 		for n: Node3D in stood.get("playing", []):
-			n.call(&"tick", t, t / length if length > 0.0 else 0.0)
+			n.call(&"tick", t, through)
 		var blowing := _weather.call() as Weather.Plan if _weather.is_valid() else null
-		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0, blowing)
+		_state.tick(t, through, blowing)
 		ShowState.tell_lens(blowing, t, format.world_camera)
 
 
@@ -787,6 +789,7 @@ func _build(path: String, plan: String, makes: Dictionary, seed: int) -> void:
 		var city := built(path, plan, makes, seed, role, tiers, DataPath.record(card.get("sets")),
 			DataPath.record(card.get("rows")), routines, standing)
 		var said: Variant = TrueLengths.read(path)
+		city["cracks"] = HeardSpots.cracks_of(said)
 		moved_of(city, said, plan, makes, role, seed)
 		playing_of(city, said, seed)
 		city["tolls"] = Tolls.of(Soundscape.of_table({"sound": SoundField.sounds_of(said, seed,
@@ -1932,6 +1935,7 @@ func _put(city: Dictionary) -> void:
 	_mirrors.clear()
 	if not city.is_empty():
 		_mirrors = RowMirrors.opened(city["root"] as Node)
+		HeardSpots.cracked(_mirrors, city.get("cracks", PackedVector4Array()))
 		for n in (city["root"] as Node).find_children("* acting", "", false, false):
 			if n is LivingFigures:
 				_acting.append(n)

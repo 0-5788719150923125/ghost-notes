@@ -104,7 +104,7 @@ const PLACED_APART := 10.0
 const SPREAD := 0.7
 ## The parts there may be more than one of, each a layer where it is and as wide as it is (written as a list), and how many.
 const LAYERED := ["water", "fire", "stream", "static", "hum", "drips", "creaks", "works", "bells", "throng",
-	"morse"]
+	"morse", "glass"]
 const LAYERS_MOST := 3
 ## A drone when it says nothing: its root (Hz), how far apart the ears' tones are (Hz, the beat heard inside the head), how long
 ## one swell takes (seconds) and how far it ebbs between them (0 steady, 1 to near silence). Its root stays in [constant
@@ -133,7 +133,8 @@ const PLACED := {"water": {"size": 0.4, "from": 180.0, "distance": 0.3, "width":
 	"works": {"size": 0.5, "from": 0.0, "distance": 0.4, "width": 0.8},
 	"bells": {"size": 0.8, "from": 300.0, "distance": 0.7, "width": 0.0},
 	"throng": {"size": 0.5, "from": 0.0, "distance": 0.5, "width": 1.0},
-	"morse": {"size": 0.5, "from": 300.0, "distance": 0.8, "width": 0.0}}
+	"morse": {"size": 0.5, "from": 300.0, "distance": 0.8, "width": 0.0},
+	"glass": {"size": 0.6, "from": 0.0, "distance": 0.2, "width": 0.3}}
 ## A message in Morse when it says nothing: a station calling whoever hears it, how fast (words a minute), how high (Hz) and how
 ## long it rests before it sends again (s); and the least and most of each.
 const SENT := {"says": "CQ CQ", "speed": 12.0, "pitch": 560.0, "rest": 5.0}
@@ -212,6 +213,7 @@ const LAYERS := {
 	"drone": "a deep drone under everything - a sub-bass tone a little lower in one ear than the other, so the two beat slowly inside the head, swelling and ebbing",
 	"bells": "a bell in a tower somewhere off - a few strokes and their long hum, then quiet a while",
 	"morse": "a message in Morse, sent over and over from somewhere off - a thin beeping, the same sequence again and again with nobody answering",
+	"glass": "a pane of glass cracking, once - one hard snap",
 	"creatures": "animals heard and never seen, each made of numbers rather than a kind - a hatchling dragon dozing by the hearth, a cat asleep on a chair, frogs at the pond's edge, pigeons roosting under the eaves, an owl out in the yard, a puppy in its basket",
 }
 ## What the wind blows through, which is most of what it sounds like.
@@ -327,6 +329,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	_layers(d, out, "works", notes)
 	_layers(d, out, "bells", notes)
 	_layers(d, out, "morse", notes)
+	_layers(d, out, "glass", notes)
 	var dr: Variant = d.get("drone")
 	if dr is Dictionary:
 		var dd: Dictionary = dr
@@ -468,6 +471,8 @@ static func _placed(key: String, x: Dictionary, notes: PackedStringArray) -> Dic
 			var kind := _kind(x["kind"], sort[1], sort[2], "the %s's `kind`" % key, notes)
 			if kind != String(sort[2]):
 				out["kind"] = kind
+	if key == "glass":
+		out["at"] = Props._num(x.get("at"), 1.0, 0.0, 3600.0)
 	if key == "works":
 		out["beat"] = Props._num(x.get("beat"), BEAT, 0.25, 16.0)
 	if key == "water":
@@ -552,6 +557,8 @@ static func summary(sound: Dictionary) -> String:
 		parts.append("machines from the " + Lights.from_name(float(x["from"])))
 	for x: Dictionary in layers_of(sound, "morse"):
 		parts.append("\"%s\" in Morse from the %s" % [String(x["says"]), Lights.from_name(float(x["from"]))])
+	for x: Dictionary in layers_of(sound, "glass"):
+		parts.append("glass cracking at %s" % Clock.text(float(x["at"])))
 	for x: Dictionary in layers_of(sound, "throng"):
 		parts.append("%d %s at once" % [int(x["many"]), String(x["kind"])])
 	if sound.get("insects") is Dictionary:

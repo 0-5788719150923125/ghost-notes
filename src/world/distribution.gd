@@ -256,6 +256,7 @@ const ROW := {"type": "record", "fields": {
 	"bubbles": Bubbled.SCHEMA,
 	"cycle": Cycled.SCHEMA,
 	"poured": Poured.SCHEMA,
+	"nestled": Nestled.SCHEMA,
 	"lived": {"type": "toggle", "default": false,
 		"blurb": "Whether a stretch of the streets its layout cuts is there only where something of it stands along it: with a law that keeps part of a town, its streets end where its houses do."},
 	"windows": {"type": "toggle",

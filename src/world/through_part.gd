@@ -77,9 +77,9 @@ func after_advance(_delta: float) -> void:
 	if _stage == null or format.world_camera == null:
 		return
 	var t := format.feed.whole_time() if format.feed != null else 0.0
-	var length := format.feed.whole_length() if format.feed != null else 0.0
+	var length := format.feed.own_length() if format.feed != null else 0.0
 	if _state != null:
-		_state.tick(t, clampf(t / length, 0.0, 1.0) if length > 0.0 else 0.0,
+		_state.tick(t, format.feed.gone() if format.feed != null else 0.0,
 			_weather.call() as Weather.Plan if _weather.is_valid() else null)
 	_sky_mat.set_shader_parameter("clock", t)
 	var size := Vector2i((Vector2(_st.size) * _scale).round())

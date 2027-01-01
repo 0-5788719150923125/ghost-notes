@@ -18,6 +18,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a law broken is drawn again, and what was refused is said; one no draw can hold gives no world, never a broken one (control:
 ##   the same kind with the law it can hold).
 ## - a map whose `when` comes to nothing is left out (control: with it above 0, it is there), and warps go on as written.
+## - what is hung on the middle of another thing and turned by a routine (a mill's sails, a turbine's blades) hangs before its
+##   face whichever way that faces (control: one put out by a fixed step is off it).
 ## - a kind made of parts draws each by itself: every part of data/world_parts/ is some kind's and most come up in so many
 ##   numbers, and two writing a row of one key write one row (control: a part there is none of is said).
 
@@ -97,6 +99,7 @@ func _init() -> void:
 		_ok(unread.is_empty(), "...its code says which it is, the largest numbers' too (%s)" % [unread])
 
 	_parts(drawn_parts)
+	_hung()
 	_brought()
 	var one_thing := {}
 	for seed in NUMBERS:
@@ -175,6 +178,50 @@ func _parts(drawn_parts: Dictionary) -> void:
 	_ok("".join(SeededWorld.problems(made_of)).contains("no_such_part"), "control: a part there is none of is said")
 	var town := Data.read("worlds", "town", SeededWorld.SCHEMA)
 	_ok(SeededWorld.parts_in(town).size() > 40, "a town may be made of %d parts" % SeededWorld.parts_in(town).size())
+
+
+# Every row turned by a routine on the middle of another, in every world and part, over hosts facing every way.
+func _hung() -> void:
+	var found := PackedStringArray()
+	var off := PackedStringArray()
+	for shelf: String in ["worlds", "world_parts"]:
+		for key in Data.keys(shelf):
+			var gives: Dictionary = (Data.read(shelf, key) as Dictionary).get("gives", {})
+			var turned := (gives.get("routines", []) as Array).filter(func(r: Variant) -> bool:
+				return r is Dictionary and String((r as Dictionary).get("use", "")) == "mill_sails").map(
+				func(r: Dictionary) -> String: return String(r["of"]))
+			for row: Dictionary in gives.get("distributions", []):
+				var lay: Variant = row.get("layout")
+				if not lay is Dictionary or String((lay as Dictionary).get("where", "")) != "middle":
+					continue
+				if turned.has(String(row["key"])):
+					found.append(key)
+					if _off_face(row["law"]) > 0.02:
+						off.append("%s %s" % [key, row["key"]])
+	_ok(found.size() >= 3 and off.is_empty(), "what turns on another hangs before its face, whichever way it faces (%s; off: %s)"
+		% [", ".join(found), ", ".join(off)])
+	_ok(_off_face({"dx": "-2.8", "dz": "6.4"}) > 0.3, "control: put out by a fixed step, it is off it")
+
+
+# How far aside of its host's facing a row by `law` hangs at worst (a share of how far out it is), over hosts facing every way.
+static func _off_face(law: Dictionary) -> float:
+	var worst := 0.0
+	var said := law.keys().map(func(k: String) -> Dictionary: return {"name": k, "formula": String(law[k])})
+	for facing in range(0, 360, 30):
+		var file := {"distributions": [
+			{"key": "host", "members": [{"thing": "barrel"}], "layout": {"use": "one"}, 
+				"law": [{"name": "h", "formula": "27"}, {"name": "turn", "formula": str(facing)}]},
+			{"key": "hung", "members": [{"thing": "crate"}], "layout": {"use": "on", "of": "host", "where": "middle"},
+				"law": said}]}
+		var box := AABB(Vector3(-0.1, 0.0, -0.1), Vector3(0.2, 0.3, 0.2))
+		var placed := Distribution.work(Distribution.rows_of(file), {Distribution.variant_key("barrel", 0, "host"): box,
+			Distribution.variant_key("crate", 0, "hung"): box}, 7)
+		var out := placed[1].at[0] - placed[0].at[0]
+		var ahead := Vector2(sin(deg_to_rad(facing)), cos(deg_to_rad(facing)))
+		if out.length() < 0.1:
+			return INF           # (not put out at all: the law was not read)
+		worst = maxf(worst, (out - ahead * out.length()).length() / maxf(out.length(), 0.001))
+	return worst
 
 
 func _brought() -> void:

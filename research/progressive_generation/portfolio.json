@@ -154,18 +154,18 @@
 		},
 		{
 			"facts": {
-				"Copies placed": "about 39,900",
+				"Copies placed": "about 39,800",
 				"Rows written": "174 KB"
 			},
 			"file": "006_second_six.webp",
 			"from": {
-				"at": 61.16,
+				"at": 44.95,
 				"hook": "Follow the little light down",
 				"note": "rising-high",
 				"seed": 764609.0,
 				"show": "rising-high"
 			},
-			"line": "Follow the little light down. 1:01, seed 764609",
+			"line": "Follow the little light down. 0:44, seed 764609",
 			"made": {
 				"layouts": [
 					"along",

@@ -101,6 +101,8 @@ const PLAYS := {
 		"blurb": "Hundreds of winds, rains or stands of leaves at once, those told apart each with a depth, a side and a swell of its own ([method SynthPlace._throng])."},
 	"drips": {"label": "Drips", "when": "place",
 		"blurb": "A few places dripping, each at its own beat: a tick and a rising bubble ([method SynthPlace._drips])."},
+	"cracks": {"label": "Glass cracking", "when": "place",
+		"blurb": "A pane cracking once, at the moment its layer says ([method SynthPlace._cracks]): one snap."},
 	"creaks": {"label": "Creaks", "when": "place",
 		"blurb": "Something giving under a weight, sticking and slipping ([method SynthPlace._creaks])."},
 	"keyed": {"label": "Morse", "when": "place",

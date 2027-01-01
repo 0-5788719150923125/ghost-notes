@@ -92,7 +92,7 @@ func shown_privacy() -> String:
 
 ## Looked at as the card refreshes: the newest upload of the record the note names now, and whether its words changed.
 func look() -> void:
-	var b: Variant = card.live_base.call() if card.live_base.is_valid() and card.targets().has("youtube") else {}
+	var b: Variant = card.live_base.call() if card.live_base.is_valid() and card.minds_youtube() else {}
 	var base: Dictionary = b if b is Dictionary else {}
 	var rec := str(base.get("record", ""))
 	if rec != _rec:

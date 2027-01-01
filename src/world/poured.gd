@@ -25,6 +25,8 @@ const SCHEMA := {"type": "record", "blurb": "Its copies lie loose in heaps: the 
 	"near": {"type": "centimeters", "min": 0.0, "default": 0.0,
 		"blurb": "How far from the camera each piece is a thing of its own (m); past it they are drawn as ground of the same (0: as far as one can be told from the next)."},
 	"deep": {"type": "whole", "min": 1, "max": 4, "default": 3, "blurb": "How many pieces down from the top are there."},
+	"limp": {"type": "list", "of": {"type": "text"}, "default": [],
+		"blurb": "Which of its members (`thing`) lie slack where they fell, never on edge or standing: a rope, a chain, a string of pearls, a cloth, each modeled lying flat."},
 	"rough": {"type": "fraction", "default": 0.6, "blurb": "How broken the mounds are: 0 smooth, 1 slides and lumps all over."}}}
 const LONG := {"type": "list", "default": [], "length": true, "of": {"type": "number"},
 	"blurb": "Where its row is `poured`, how long one of it is, [least, most] (m)."}
@@ -41,6 +43,8 @@ const LARGE := 2.2
 const LEVEL := 1.2
 const SUNK := Vector2(0.18, 0.5)
 const TRIES := 24
+## How far off level a limp one lies (degrees).
+const SLACK := 7.0
 ## `near`, where a row does not say (pieces), how much of it is as deep as asked, and how much farther a large one is drawn.
 const NEAR := 190.0
 const DEEP_IN := 0.24
@@ -143,7 +147,8 @@ static func tiers_for(tiers: Dictionary) -> Dictionary:
 
 ## What of row [param row] its pour is worked from, beside its members.
 static func pour_from(row: Dictionary) -> Array:
-	return [VERSION, row["key"], row["members"], (row["poured"] as Dictionary).get("deep", 3), row.get("colors", {})]
+	return [VERSION, row["key"], row["members"], (row["poured"] as Dictionary).get("deep", 3), row.get("colors", {})] \
+		+ ([row["poured"]["limp"]] if (row["poured"] as Dictionary).has("limp") else [])
 
 
 ## What of place [param file] those are worked from.
@@ -245,6 +250,7 @@ static func request(row: Dictionary, things: Array, seed: int) -> Dictionary:
 		(large if (float(one[2]) + float(one[3])) * 0.5 > LARGE else small).append(one)
 	var squares: Array = []
 	var wide := ACROSS + PouredBake.ROUND * 2.0
+	var limp: Array = (row["poured"] as Dictionary).get("limp", [])
 	var shares := 0.0
 	for s: Array in small:
 		shares += float(s[1])
@@ -263,7 +269,8 @@ static func request(row: Dictionary, things: Array, seed: int) -> Dictionary:
 					if spots.any(func(s: Vector3) -> bool: return Vector2(s.x, s.y).distance_to(at) < (s.z + size) * 0.42):
 						continue
 					spots.append(Vector3(at.x, at.y, size))
-					laid.append([int(one[0]), size, _leaning(things[int(one[0])], size, at, r)])
+					laid.append([int(one[0]), size, _leaning(things[int(one[0])], size, at, r,
+						limp.has(row["members"][int(one[0])]["thing"]))])
 					break
 		var falls: Array = []
 		if shares > 0.0:
@@ -283,9 +290,11 @@ static func request(row: Dictionary, things: Array, seed: int) -> Dictionary:
 	return {"side": ACROSS, "deep": int((row["poured"] as Dictionary).get("deep", 3)), "things": told, "squares": squares}
 
 
-# A large one as it came to lie: upright and leaning, or toppled, let into what it lies in.
-static func _leaning(thing: Dictionary, size: float, at: Vector2, r: RandomNumberGenerator) -> Transform3D:
+# A large one as it came to lie: upright and leaning, or toppled, let into what it lies in; a [param limp] one down along it.
+static func _leaning(thing: Dictionary, size: float, at: Vector2, r: RandomNumberGenerator, limp := false) -> Transform3D:
 	var tilt := deg_to_rad(r.randf_range(4.0, 34.0) if r.randf() < 0.45 else r.randf_range(62.0, 112.0))
+	if limp:
+		tilt = fmod(tilt, deg_to_rad(SLACK))
 	var a := r.randf() * TAU
 	var turn := Basis(Vector3(cos(a), 0.0, sin(a)), tilt) * Basis(Vector3.UP, r.randf() * TAU)
 	var lo := INF

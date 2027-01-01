@@ -24,7 +24,7 @@ extends "res://tests/check_case.gd"
 ## - draft: an inbox upload carries no post settings and ends in the inbox; a chunk failing every try stops the upload, saying
 ##   which chunk and why, and it still waits; through the exporter, a TikTok-only export goes up
 ##   once saved and its line says so.
-## - the card: a new card goes to YouTube alone, its TikTok rows hidden; targets and TikTok's rows round-trip through the block;
+## - the card: a new card exports nothing, neither target's rows shown; targets and TikTok's rows round-trip through the block;
 ##   TikTok's own page needs no client and shows its sign-in and label alone (tiktok_page_check fills it); TikTok picked and not
 ##   ready is refused, saying why (no client, not signed in, a post's privacy unpicked); ready, the upload
 ##   carries TikTok's part (control: YouTube alone carries none); no target at all is refused. Sending the saved export again
@@ -328,18 +328,19 @@ func _card() -> void:
 	card.set("exporter", ex)
 	root.add_child(card)
 	var cap: Dictionary = card.call("capture")
-	_ok(cap["targets"] == ["youtube"] and cap["tiktok_mode"] == "draft" and cap["tiktok_privacy"] == "" and cap["tiktok_aigc"]
+	_ok(cap["exports"] == [] and cap["tiktok_mode"] == "draft" and cap["tiktok_privacy"] == "" and cap["tiktok_aigc"]
 		== true
 		and cap["channel"] == "" and not (card.get("_tt") as VBoxContainer).visible
-			and (card.get("_yt_box") as VBoxContainer).visible,
-		"a new card goes to YouTube alone, TikTok's rows hidden, a draft (%s)" % str(cap))
+			and not (card.get("_yt_box") as VBoxContainer).visible,
+		"a new card exports nothing, neither target's rows shown, a draft (%s)" % str(cap))
 	var names: VBoxContainer = (load("res://src/ui/script_writer.gd") as GDScript).new()
 	names.call("setup", "tiktok_check", PackedStringArray(), "")
 	(names.get("doc") as VBoxContainer).set("_sync", false)
 	(names.get("doc") as VBoxContainer).set("_fields", {"title": "Night Shift", "episode": "One"})
 	card.call("name_from", names)
 	var block := cap.duplicate()
-	block.merge({"upload": true, "targets": ["youtube", "tiktok"], "tiktok_mode": "post", "tiktok_privacy": "SELF_ONLY",
+	block.merge({"exports": [{"to": ["youtube"]}, {"frame": "landscape", "to": ["tiktok"]}], "tiktok_mode": "post",
+		"tiktok_privacy": "SELF_ONLY",
 		"tiktok_comments": true, "tiktok_brand_own": true}, true)
 	card.call("apply", block)
 	_ok(card.call("capture") == block and (card.get("_tt") as VBoxContainer).visible,
@@ -378,10 +379,10 @@ func _card() -> void:
 	_ok(not m.has("refused") and m.get("targets") == ["youtube", "tiktok"] and (m.get("tiktok", {}) as Dictionary).get("privacy")
 		== "SELF_ONLY"
 		and (m.get("tiktok", {}) as Dictionary).get("comments") == true, "ready, the upload carries TikTok's part (%s)" % str(m))
-	card.call("apply", block.merged({"targets": ["youtube"]}, true))
+	card.call("apply", block.merged({"exports": [{"to": ["youtube"]}]}, true))
 	_ok(not (card.call("meta", {"tags": []}) as Dictionary).has("tiktok") and not (card.get("_tt") as VBoxContainer).visible,
 		"control: YouTube alone carries no TikTok part")
-	card.call("apply", block.merged({"targets": ["tiktok"]}, true))
+	card.call("apply", block.merged({"exports": [{"to": ["tiktok"]}]}, true))
 	card.call("refresh")
 	var again: Button = card.get("_again")
 	_ok(again.get_parent() == card and again.text.ends_with(" again to TikTok…"),
@@ -389,9 +390,8 @@ func _card() -> void:
 	card.call("apply", block)
 	card.call("refresh")
 	_ok(again.text.ends_with(" again to YouTube and TikTok…"), "...and both, with both picked (%s)" % again.text)
-	card.call("apply", block.merged({"targets": []}, true))
-	_ok(str((card.call("meta", {"tags": []}) as Dictionary).get("refused", "")).contains("Goes to"),
-		"no target at all is refused")
+	card.call("apply", block.merged({"exports": [{}]}, true))
+	_ok((card.call("meta", {"tags": []}) as Dictionary).is_empty(), "one that is only saved describes nothing to send")
 	card.queue_free()
 	ex.free()
 	names.free()

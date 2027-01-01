@@ -39,6 +39,9 @@ const KEYS := {
 	KEY_RIGHT: ["ArrowRight", 39, ""], KEY_DOWN: ["ArrowDown", 40, ""], KEY_HOME: ["Home", 36, ""], KEY_END: ["End", 35, ""],
 	KEY_PAGEUP: ["PageUp", 33, ""], KEY_PAGEDOWN: ["PageDown", 34, ""],
 }
+## The browser's own numbers for the keys of signs: their characters' are other keys' there (a period's is Delete).
+const SIGNS := {KEY_SEMICOLON: 186, KEY_EQUAL: 187, KEY_COMMA: 188, KEY_MINUS: 189, KEY_PERIOD: 190, KEY_SLASH: 191,
+	KEY_QUOTELEFT: 192, KEY_BRACKETLEFT: 219, KEY_BACKSLASH: 220, KEY_BRACKETRIGHT: 221, KEY_APOSTROPHE: 222}
 const COMMANDS := {KEY_A: "selectAll", KEY_Z: "undo", KEY_Y: "redo"}
 const CURSORS := {"pointer": CURSOR_POINTING_HAND, "text": CURSOR_IBEAM, "wait": CURSOR_WAIT, "progress": CURSOR_BUSY,
 	"crosshair": CURSOR_CROSS, "move": CURSOR_MOVE, "grab": CURSOR_DRAG, "grabbing": CURSOR_CAN_DROP,
@@ -429,11 +432,13 @@ func _key(k: InputEventKey) -> void:
 			p["text"] = row[2]
 	else:
 		var s := String.chr(k.unicode) if k.unicode >= 32 else ""
-		var code := int(k.keycode) if k.keycode >= 32 and k.keycode < 91 else 0
+		var named := k.keycode == KEY_SPACE or (k.keycode >= KEY_0 and k.keycode <= KEY_9) \
+			or (k.keycode >= KEY_A and k.keycode <= KEY_Z)
+		var code := int(k.keycode) if named else int(SIGNS.get(k.keycode, 0))
 		if s.is_empty() and code == 0:
 			return
-		p.merge({"key": s if not s.is_empty() else String.chr(code).to_lower(), "windowsVirtualKeyCode": code})
-		if code >= 65:
+		p.merge({"key": s if not s.is_empty() else String.chr(k.keycode).to_lower(), "windowsVirtualKeyCode": code})
+		if k.keycode >= KEY_A and k.keycode <= KEY_Z:
 			p["code"] = "Key" + String.chr(code)
 		# (AltGr writes with Ctrl and Alt both held)
 		if k.pressed and not s.is_empty() and (not held or k.alt_pressed):

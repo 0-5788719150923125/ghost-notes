@@ -184,6 +184,9 @@ class Taken:
 	var unbroken := false
 	## How it flies to the next, where it does ([method flown]).
 	var flight: EyeFlight = null
+	## Where what it looks at stands in the picture ([Thirds]), and how wide that is for its height.
+	var framed := Vector2.ZERO
+	var aspect := 1.0
 	## The creature's way it goes with ([LedWay]), null for a way of the camera's own.
 	var led: LedWay.Led = null
 
@@ -192,6 +195,10 @@ class Taken:
 ## fades it (`away`, null none, `away_alpha` of it), and how dark a change through black has the frame (`black`, 0-1).
 class Seen:
 	var shot: EyeShot
+	## Where in the picture what it looks at stands ([Thirds]), the shot fading over it its own, and how wide that picture is.
+	var framed := Vector2.ZERO
+	var away_framed := Vector2.ZERO
+	var aspect := 1.0
 	## When its turn began (s of show time).
 	var since := 0.0
 	var away: EyeShot = null
@@ -808,6 +815,9 @@ static func seen(t: float, list: Array, length: float, seed: int, box: AABB, tak
 		_led_aside(out.shot, room.at(t))
 		if out.away != null:
 			_led_aside(out.away, room.at(t, true))
+	Thirds.turned(out.shot, out.framed, out.aspect)
+	if out.away != null:
+		Thirds.turned(out.away, out.away_framed, out.aspect)
 	return out
 
 
@@ -872,6 +882,8 @@ static func _seen(t: float, list: Array, length: float, seed: int, box: AABB, ta
 		return out
 	var now := takes[turn.index]
 	out.shot = of_taken(t, turn.t0, now, box, width, far, land)
+	out.framed = now.framed
+	out.aspect = now.aspect
 	out.since = turn.t0
 	out.turned = WindowEye.turn(WindowEye.facing(of_taken(turn.t0, turn.t0, now, box, width, far, land)),
 		WindowEye.facing(out.shot))
@@ -893,13 +905,16 @@ static func _seen(t: float, list: Array, length: float, seed: int, box: AABB, ta
 			var come := of_taken(turn.t0 + flight.came(u) * going.glide, turn.t0, now, box, width, far, land)
 			out.shot = flight.shot(was, come, u)
 			out.turned = gone.lerp(out.turned, Hands.smooth(u))
+			out.framed = going.framed.lerp(now.framed, Hands.smooth(u))
 		Change.DISSOLVE:
 			out.away = was
+			out.away_framed = going.framed
 			out.away_alpha = 1.0 - Hands.smooth(u)
 			out.away_turned = gone
 		Change.BLACK:
 			if u < 0.5:
 				out.shot = was
+				out.framed = going.framed
 				out.turned = gone
 			out.black = 1.0 - Hands.smooth(absf(u * 2.0 - 1.0))
 	return out
@@ -1098,6 +1113,8 @@ static func plan_of(a: Asked) -> Planned:
 	out.land = a.land
 	out.takes = taken_at(turns, a.places, a.seed, a.box, a.streets, a.width, a.ribbon)
 	for k in out.takes:
+		k.framed = Thirds.of(k.entry, a.aspect)
+		k.aspect = a.aspect
 		if k.way == Way.PASS and bool(k.entry.get("follows", false)):
 			k.moved = a.moved
 	EyeFlight.calm = a.calm

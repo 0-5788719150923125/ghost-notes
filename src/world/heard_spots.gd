@@ -48,6 +48,8 @@ const ASKED := 12
 ## The shortest one way's spots take to become the next one's (s), and how long one takes to come in or go out by its `during`.
 const CUT := 0.12
 const EASE := 1.0
+## How far before or behind a pane a crack heard is still struck on it, of its radius.
+const ON_IT := 0.25
 ## Quieter than this it is not heard at all (a gain).
 const LEAST := 0.004
 ## How much later the far ear hears what is wholly to one side (s).
@@ -71,13 +73,14 @@ const GLIDING := 0.12
 ## parts as far apart as they are in life. A part of another `kind` by that kind's.
 const EVEN := {"hum": 13.0, "works": 30.0, "works drums": 14.0, "creaks": 25.0, "drips": 26.0, "drips coins": 14.0,
 	"stream": 14.0, "fire": 8.0, "static": 20.0, "wind": 4.0, "water": 7.0, "rain": 10.0, "throng": 14.0, "bells": 4.0,
-	"morse": 18.0, "drone": -6.0, "insects": 10.0, "creatures": 12.0}
+	"morse": 18.0, "drone": -6.0, "insects": 10.0, "creatures": 12.0, "glass": 14.0}
 ## What a spot's sound is written in, part by part.
 const PARTS := {
 	"hum": "`size`", "works": "`size`, `beat` (s, the one they keep), `kind`", "creaks": "`size`, `often` 0-1",
 	"drips": "`size`, `often` 0-1, `kind`", "stream": "`size`", "fire": "`size`", "static": "`size`",
 	"wind": "`through`, `level` 0-1", "water": "`size`, `kind`", "throng": "`kind`, `size`", "drone": "`size`, `pitch` (Hz)",
 	"morse": "`says` (the words), `speed` (words a minute), `pitch` (Hz), `rest` (s before it is sent again)",
+	"glass": "`at` (the second of the show it cracks), `size`; where it stands on a row's polished face (`mirrors`), that face is seen to crack from there",
 	"creatures": "a list of {`name`, `size`, `calls`, `rate` (a minute)}"}
 ## How the rows an episode keeps of its field's sounds name a spot ([constant SoundField.TUNED]).
 const KEY := "at "
@@ -186,6 +189,30 @@ static func said_of(file: Variant, tuned: Variant = null) -> Said:
 	if not out.none():
 		out.key = JSON.stringify([heard.get("places"), out.water, how]).sha256_text().left(12)
 	return out
+
+
+## The panes [param file] is heard to break: where each is struck, in the units of the ways, and when (s), a Vector4 each.
+static func cracks_of(file: Variant) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for s in said_of(file).spots:
+		for x: Dictionary in Soundscape.layers_of(s.sound, "glass"):
+			for p in s.at:
+				out.append(Vector4(p.x, p.y, p.z, float(x["at"])))
+	return out
+
+
+## Those of [param glasses] that one of [param cracks] ([method cracks_of]) is struck on told to break then, and where.
+static func cracked(glasses: Array[MirrorGlass], cracks: PackedVector4Array) -> void:
+	for glass in glasses:
+		var face := glass.transform
+		var up := glass.get_parent()
+		while up is Node3D:
+			face = (up as Node3D).transform * face
+			up = up.get_parent()
+		for c in cracks:
+			var on := face.affine_inverse() * Vector3(c.x, c.y, c.z)
+			if Vector2(on.x, on.y).length() <= 1.0 and absf(on.z) < ON_IT:
+				glass.breaking(c.w, Vector2(on.x, on.y))
 
 
 # Sound `sound` with each of its parts brought up as [constant EVEN] says.
@@ -370,7 +397,8 @@ func _plan_soundings() -> void:
 	var last := {}
 	for w in _views.ways.size():
 		var from := _views.ways[w].from
-		var to := length if w + 1 >= _views.ways.size() else _views.ways[w + 1].from + maxf(_views.ways[w].glide, CUT)
+		# (the last way's go on with it, where the show is played past its own length)
+		var to := INF if w + 1 >= _views.ways.size() else _views.ways[w + 1].from + maxf(_views.ways[w].glide, CUT)
 		var loud: Array = []
 		for si in _said.spots.size():
 			var spot := _said.spots[si]

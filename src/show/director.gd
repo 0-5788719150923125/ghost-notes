@@ -19,6 +19,7 @@ signal filters_changed                # the look over the whole picture changed 
 signal picture_lit(light: float)      # the picture went up or down in a fade ([member picture_light])
 signal format_changed                 # the remembered format changed; rows that follow it re-show
 signal resolved_format_changed        # what [method resolved_format] answers may have changed: a pick, a pin or a pin let go
+signal length_changed                 # the show's own length ([member video_length]) was set to another
 signal frame_changed                  # the frame (or what the format allows of it) changed: the stage refits
 
 
@@ -346,6 +347,7 @@ func reset_show() -> void:
 	set_outro_hold(OUTRO_DEFAULT)
 	set_video_length(0.0)
 	played_past = 0.0
+	played_fade = 0.0
 	set_focus_in(0.0)
 	part_way = false
 	set_opening(Openings.DEFAULT)
@@ -397,6 +399,7 @@ func set_video_length(v: float) -> void:
 		return
 	video_length = s
 	_save_pacing()
+	length_changed.emit()
 
 
 func set_outro_hold(v: float) -> void:
@@ -831,6 +834,7 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	outro_hold = clampf(float(read.call("outro", outro_hold)), OUTRO_MIN, OUTRO_MAX)
 	video_length = clampf(float(read.call("length", 0.0)), 0.0, LENGTH_MOST)
 	played_past = clampf(float(given.get_value("director", "played", 0.0)), 0.0, LENGTH_MOST) if given != null else played_past
+	played_fade = clampf(float(given.get_value("director", "played_fade", 0.0)), 0.0, OUTRO_MAX) if given != null else played_fade
 	focus_in = clampf(float(read.call("focus", focus_in)), 0.0, FOCUS_MAX)
 	opening = Openings.known(String(read.call("opening", opening)))
 	var v := String(read.call("format", "full"))
@@ -886,7 +890,9 @@ func take_show(path: String) -> void:
 ## Every show setting as it stands, by the key it is kept under: what `[director]` keeps and what an export render is handed.
 func show_values() -> Dictionary:
 	return {"pacing": pacing, "flourish": flourish, "camera": camera, "camera_follow": camera_follow, "cameras": cameras,
-		"hand": hand, "intro": intro_hold, "outro": outro_hold, "length": video_length, "played": played_past, "focus": focus_in,
+		"hand": hand, "intro": intro_hold, "outro": outro_hold, "length": video_length, "played": played_past,
+			"played_fade": played_fade,
+			"focus": focus_in,
 			"opening": opening,
 			"format": format,
 			"frame": frame, "seen_as": seen_as,
@@ -917,6 +923,8 @@ func take_value(key: String, v: Variant) -> void:
 			set_video_length(float(v))
 		"played":
 			played_past = clampf(float(v), 0.0, LENGTH_MOST)
+		"played_fade":
+			played_fade = clampf(float(v), 0.0, OUTRO_MAX)
 		"focus":
 			set_focus_in(float(v))
 		"opening":
@@ -962,6 +970,7 @@ func _save_pacing() -> void:
 		return
 	var values := show_values()
 	values.erase("played")          # (the Upload card's, never the note's)
+	values.erase("played_fade")
 	values.erase("seen_as")         # (...and the View card's)
 	for key: Variant in values:
 		Settings.write("director", key, values[key])
@@ -1539,7 +1548,11 @@ func _bookend_fade() -> float:
 	var t := _song().current.time
 	# an exact video length ends the picture there, faded down over the outro before it, whatever plays on
 	if played_length() > 0.0:
-		var cap := clampf((played_length() - t) / maxf(0.5, outro_hold), 0.0, 1.0)
+		# (played on past its own length it goes out over what the Upload card says, never over the outro its words had)
+		var past := played_past > video_length
+		var cap := clampf((played_length() - t) / maxf(0.5, played_fade if past and played_fade > 0.0 else outro_hold), 0.0, 1.0)
+		if past:
+			return minf(cap, _bookend_fade_of(maxf(slen, played_length()) + LENGTH_MOST, t))
 		if cap < 1.0:
 			return minf(cap, minf(_bookend_fade_of(slen, t), live_fade))
 	return _bookend_fade_of(slen, t)

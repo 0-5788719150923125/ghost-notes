@@ -876,11 +876,11 @@ func _card_sign_in() -> bool:
 	# no client yet: ticking asks for nothing, and says what is missing; Set up… asks for the file
 	_no_clients()
 	_opens = 0
-	(card.get("_upload") as CheckBox).button_pressed = true
+	(card.get("exports") as VBoxContainer).call("_put", [{"to": ["youtube"]}])
 	await _frames(3)
 	_ok(card.call("ticked") and ex.get("_sign") != "client" and not (ex.get("_setup") as Window).visible
 		and _opens == 0 and str(card.call("why_not_signed")).contains("Set up"),
-		"ticking with no client ticks the box, opens nothing and says the client is missing")
+		"an export sent there with no client opens nothing and says the client is missing")
 	card.call("_on_client")
 	ex.call("_on_client_file", _client_path)
 	await _frames(3)
@@ -906,11 +906,11 @@ func _card_sign_in() -> bool:
 
 	YouTube._drop_sign_in("UC-arc")
 	var opened := _opens
-	(card.get("_upload") as CheckBox).button_pressed = false
-	(card.get("_upload") as CheckBox).button_pressed = true
+	(card.get("exports") as VBoxContainer).call("_put", [])
+	(card.get("exports") as VBoxContainer).call("_put", [{"to": ["youtube"]}])
 	await _frames(5)
 	_ok(_opens == opened and card.call("ticked") and str(card.call("why_not_signed")).contains("Sign in below"),
-		"its sign-in lapsed, ticking opens nothing: Sign in below is asked for")
+		"its sign-in lapsed, adding one opens nothing: Sign in below is asked for")
 	_mode = "deny"
 	card.call("_on_sign")
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "failed"), "a refused consent fails the sign-in")

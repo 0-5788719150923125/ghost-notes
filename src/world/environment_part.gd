@@ -180,7 +180,7 @@ func _tick() -> void:
 		var moved := moves.call(&"world_moved") as WorldMoves.Moved
 		if moved != null:
 			var t := format.feed.whole_time()
-			var whole := format.feed.whole_length()
+			var whole := format.feed.own_length()
 			FogLayers.carried(_rig.air.layers, moved.at(t, whole), FogLayers.still_at(moved, t, whole))
 
 

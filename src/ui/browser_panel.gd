@@ -13,8 +13,10 @@ class_name BrowserPanel
 ## page ghost fills needs the profile ([method give_way]), and is never taken from them while it is in sight. The start page lets
 ## go of the page, and of the browser.
 ##
-## GOOGLE TAKES NO SIGN-IN where a program can speak to the browser, as ghost does to show it. Where it says so, one button makes
-## the sign-in in a window of its own ([method WebWindow.by_hand]), and what is signed in to there is signed in to here.
+## GOOGLE TAKES NO SIGN-IN where a program can speak to the browser, as ghost does to show it. Where it says so, the sign-in is
+## made in a window of its own ([method WebWindow.by_hand]), opened by itself and by a button: the very page asked for where that
+## is a program's own asking, so its answer comes back to who waits for it, else one more account beside those signed in to
+## ([method hand_page]). What is signed in to there is signed in to here.
 ##
 ## Test: tests/ui/web_view_check.gd.
 
@@ -25,7 +27,9 @@ const WebWindow := preload("res://src/platform/web_window.gd")
 const KEPT_S := 300.0
 ## Google's page for a browser it takes no sign-in from.
 const REFUSED := "/signin/rejected"
-const SIGN_IN := "https://accounts.google.com/"
+## Google's page that takes one more account, whoever is signed in already, and the start of one asking for a program.
+const ADD_ACCOUNT := "https://accounts.google.com/AddSession?continue="
+const CONSENT := "https://accounts.google.com/o/oauth2/"
 const TILE := Vector2(200, 110)
 
 var view: WebView
@@ -43,6 +47,8 @@ var _said: Label
 var _mine: WebWindow                  # the person's page
 var _shown: WebWindow                 # what is shown: it, or a page ghost fills
 var _asked := 0
+var _wanted := ""                     # the page last asked for, which a sign-in may stand before
+var _handed := false                  # the window a sign-in is made in is open, or opening
 var _hidden_ms := 0
 
 
@@ -191,6 +197,7 @@ func _up() -> void:
 # To [param url] in the person's page, opened where there is none. A page ghost fills is let go of first.
 func _go(url: String) -> void:
 	_asked += 1
+	_wanted = url
 	var mine := _asked
 	if _shown != null and _shown == _mine and _mine.is_open():
 		_mine.go(url)
@@ -275,17 +282,32 @@ func _go_back() -> void:
 		home()
 
 
+## Where a sign-in to reach [param wanted] is made by hand.
+static func hand_page(wanted: String) -> String:
+	return wanted if wanted.begins_with(CONSENT) else ADD_ACCOUNT + wanted.uri_encode()
+
+
 func _by_hand() -> void:
 	var w := _mine
-	if w == null:
+	if w == null or _handed:
 		return
+	_handed = true
 	_asked += 1
 	var mine := _asked
+	var wanted := _wanted
 	_say("Sign in in the window that opened, and close it.")
-	var err: String = await w.by_hand(SIGN_IN)
+	var err: String = await w.by_hand(hand_page(wanted))
+	_handed = false
 	if mine != _asked:
 		return
-	_say(err if not err.is_empty() else "")
+	_say(err)
+	if not err.is_empty():
+		return
+	# (a program's asking was answered there; any other page is opened again, signed in to)
+	if wanted.begins_with(CONSENT):
+		close()
+	elif visible:
+		_go(wanted)
 
 
 func _say(words: String) -> void:
@@ -299,7 +321,10 @@ func _tell() -> void:
 	_back.disabled = not on
 	_reload.disabled = not on
 	_reload.text = "×" if view.loading else "↻"
-	_own.visible = on and _shown == _mine and view.address.contains(REFUSED)
+	var refused := on and _shown == _mine and view.address.contains(REFUSED)
+	_own.visible = refused
+	if refused and visible and not _handed:
+		_by_hand.call_deferred()
 	if on and not _address.has_focus():
 		_address.text = "" if view.address == "about:blank" else view.address
 	elif not on and _said.text.is_empty() and not _address.has_focus():

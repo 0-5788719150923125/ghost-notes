@@ -10,5 +10,6 @@
 			{"key": "blades", "label": "Their blades",
 				"members": [{"thing": "turbine_blades"}],
 				"layout": {"use": "on", "of": "turbines", "where": "middle"},
-				"law": {"h": "on_h * 0.8", "lift": "on_h * 0.6", "dz": "on_h * 0.05"}}],
+				"law": {"h": "on_h * 0.8", "lift": "on_h * 0.6", "dx": "on_h * 0.05 * sin(rad(face))",
+					"dz": "on_h * 0.05 * cos(rad(face))"}}],
 		"routines": [{"use": "mill_sails", "of": "blades", "with": {"rate": {"roll": [5, 10]}}}]}}

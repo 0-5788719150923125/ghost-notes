@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name YouTubeCard
 
-## YouTubeCard - the Upload card: whether an export goes up, where to (YouTube, TikTok or both, [constant TARGETS]), what it
+## YouTubeCard - the Upload card: the videos the note is exported as and where each goes up ([ExportRows], [ExportList]), what it
 ## is called and says, and each target's own rows. Its component, block (`youtube:`) and class keep the name they had when
 ## YouTube was its only target, so every note's settings stay where they are.
 ##
@@ -10,7 +10,7 @@ class_name YouTubeCard
 ## last: under the title, a group per target while it is picked - YouTube's (the rest of this header) and TikTok's
 ## (tiktok_rows.gd), each with its sign-in - then the description and the tags. A target that cannot take an upload yet (TikTok
 ## not signed in, a post's privacy not picked) is said under the title and refused before the export renders ([method
-## why_not_targets]). An old block names no targets: YouTube.
+## why_not_targets]). What they say is every export's.
 ##
 ## The title is a template ([method Macros.line]) of the macros in [constant Macros.ROWS], so one note makes many videos; the
 ## description takes them too, as prose ([method Macros.fill]). Its names are the Contents card's: every panel that shows this
@@ -56,7 +56,7 @@ class_name YouTubeCard
 ## writes its episodes' descriptions, and the block keeps what is written; an upload takes it first, then what the panel adds.
 ##
 ## NOTHING OPENS A BROWSER OR A FILE DIALOG BUT A PRESS: Sign in (shown while the channel is not signed in, or may not yet see its
-## playlists and change its videos), + and Set up…. Ticking "Upload after export" only ticks; what an upload still needs
+## playlists and change its videos), + and Set up…. Sending an export somewhere only says so; what an upload still needs
 ## is said under the title ([method why_not_signed]), and an export goes on without it, saved, its upload waiting for Sign in
 ## and Resume. The dialogs are the exporter's (see [method Exporter.youtube_sign_in]).
 ##
@@ -81,22 +81,20 @@ const TitleScreen := preload("res://src/export/title_screen.gd")
 const KEY := "youtube"
 ## The color family its toggles are drawn in: its component's ([constant Components.REGISTRY]).
 const FAMILY := &"publish"
-## Where an export can go up, in the order the card offers them.
-const TARGETS := {"youtube": "YouTube", "tiktok": "TikTok"}
-## A new card's block: nothing goes up until the box is ticked, and then privately, to YouTube. TikTok's rows keep their own
-## (tiktok_rows.gd's `DEFAULTS`).
-const DEFAULTS := {"upload": false, "targets": ["youtube"], "title": YouTube.TITLE_TEMPLATE, "privacy": YouTube.PRIVACY,
+## A new card's block: nothing is exported from it until an export is added, and what goes up is private. TikTok's rows keep their
+## own (tiktok_rows.gd's `DEFAULTS`).
+const DEFAULTS := {"exports": [], "title": YouTube.TITLE_TEMPLATE, "privacy": YouTube.PRIVACY,
 	"category": YouTube.CATEGORY, "playlist": "", "playlist_title": "", "channel": "", "channel_name": "", "client": "",
 	"management_policy": "none", "write_tags": false, "write_description": true, "description": "",
 		"thumbnail": YouTube.THUMBNAIL,
 	"thumbnail_match": true}
-## The block's fields that are the note's own: whether it goes up, what it is called and says, whether its episodes write their
-## tags and descriptions, and the visibility of its new uploads. The rest is its UPLOAD PROFILE - where it goes and how, the same
-## in most notes - kept once in the library, named by its channel, and named in the block by version (`profile: {kept, v}`,
+## The block's fields that are the note's own: what it is exported as, what it is called and says, whether its episodes write
+## their tags and descriptions, and the visibility of its new uploads. The rest is its UPLOAD PROFILE - where it goes and how, the
+## same in most notes - kept once in the library, named by its channel, and named in the block by version (`profile: {kept, v}`,
 ## [method Library.refer]); a block from before carries the profile whole, and is read as it is.
-const OWN := ["upload", "title", "description", "write_tags", "write_description", "privacy"]
-## The note's own fields written only while set: the wide version a portrait export is followed by ([method wide]).
-const OWN_SET := ["wide", "wide_length"]
+const OWN := ["exports", "title", "description", "write_tags", "write_description", "privacy"]
+## What an older block said of its exports ([method ExportList.read]), no profile's and written no more.
+const OLD := ["upload", "targets", "wide", "wide_length"]
 ## The name of a profile with no channel.
 const PROFILE_NAME := "Upload"
 
@@ -107,8 +105,8 @@ static var profile := KeptVersions.new("profile", "", func(b: Dictionary) -> Dic
 signal noted(msg: String)
 ## Who writes the episodes' descriptions was changed.
 signal words_chosen
-## The wide version was turned on or off, or its length changed ([method wide]).
-signal wide_changed
+## The list of exports changed ([member exports]).
+signal exports_changed
 
 ## Set by a panel that adds to the title's macros: () -> Dictionary, laid over the Contents card's names (a show's own name,
 ## its picked episode's title and seed). Unset, the names alone.
@@ -124,9 +122,8 @@ var extra: VBoxContainer
 ## The exporter whose sign-in and upload this card drives: Chrome's, unless a test hands it one.
 var exporter: Exporter
 
-var _upload: CheckBox
-var _to_yt: Button
-var _to_tt: Button
+## The videos the note is exported as, and where each goes.
+var exports: ExportRows
 ## YouTube's rows, shown while it is a target; TikTok's are [member _tt].
 var _yt_box: VBoxContainer
 ## The description and the tags, last: shown while there is either.
@@ -142,8 +139,6 @@ var _client_del: Button
 var _title: LineEdit
 var _preview: Label
 var _privacy: OptionButton
-var _wide: CheckBox             # a wide version too, of a portrait show
-var _wide_length: LineEdit      # ...this long, "" for the show's own length
 var _category: OptionButton
 var _playlist: OptionButton
 var _management: OptionButton
@@ -215,17 +210,15 @@ static func for_note(_ctx: Dictionary) -> YouTubeCard:
 func _init() -> void:
 	_into = self
 	add_theme_constant_override("separation", 8)
-	_upload = CheckBox.new()
-	_upload.text = "Upload after export"
-	_upload.add_theme_font_size_override("font_size", 12)
-	_upload.tooltip_text = ("Once an export of this note is saved, upload it to where Goes to says. For YouTube, "
-		+ "the first time, Set up… below makes the Google client it goes through, then opens "
-		+ "the browser to sign in; TikTok's sign-in is under TikTok.")
-	_upload.toggled.connect(_on_tick)
 	var boxes := HFlowContainer.new()
 	boxes.add_theme_constant_override("h_separation", 12)
+	exports = ExportRows.new()
+	exports.changed.connect(func() -> void:
+		refresh()
+		exports_changed.emit())
+	add_child(Controls.label("Exports", 12))
+	add_child(exports)
 	add_child(boxes)
-	boxes.add_child(_upload)
 	_write_desc = CheckBox.new()
 	_write_desc.text = "Write each episode's description"
 	_write_desc.add_theme_font_size_override("font_size", 12)
@@ -258,16 +251,6 @@ func _init() -> void:
 		+ "designed and painted free of them.")
 	_thumb_match.toggled.connect(func(_on: bool) -> void: refresh())
 	boxes.add_child(_thumb_match)
-	# where it goes up: each target's rows show while it is picked
-	var trow := Controls.row(6)
-	_to_yt = _target(TARGETS["youtube"], "Upload each export to the YouTube channel picked below.")
-	Card.put_toggle(_to_yt, true)
-	trow.add_child(_to_yt)
-	_to_tt = _target(TARGETS["tiktok"], ("Send each export to TikTok: posted, or as a draft you finish in the TikTok app. "
-		+ "The caption is the title and the first tags as hashtags, %d in all with the title's own: put the tags that matter most "
-		+ "first. The description goes to YouTube alone.") % TikTokRows.TikTok.HASHTAGS_MAX)
-	trow.add_child(_to_tt)
-	_row("Goes to", trow)
 	_title = LineEdit.new()
 	_title.placeholder_text = YouTube.TITLE_TEMPLATE
 	_title.tooltip_text = _title_tip({})
@@ -324,28 +307,6 @@ func _init() -> void:
 		_live.privacy_set(_privacy_key())
 		refresh())
 	_row("Visibility", _privacy)
-	var wrow := Controls.row(6)
-	_wide = CheckBox.new()
-	_wide.text = "Also 16:9"
-	_wide.add_theme_font_size_override("font_size", 12)
-	_wide.tooltip_text = ("For a portrait show: after the portrait export, a 16:9 one is made too - the portrait picture "
-		+ "in the middle, the ghost of what lies past its sides beside it - and goes up to YouTube with it, as a video of "
-		+ "its own. Saved beside the portrait one, named \"(wide)\".")
-	_wide.toggled.connect(func(_on: bool) -> void:
-		refresh()
-		wide_changed.emit())
-	wrow.add_child(_wide)
-	_wide_length = LineEdit.new()
-	_wide_length.placeholder_text = "same length"
-	_wide_length.custom_minimum_size.x = 90
-	_wide_length.tooltip_text = ("How long the 16:9 version runs, as m:ss. Longer than the show, the show plays this long, "
-		+ "live too: the reading ends where it does and the place goes on until this, the 16:9 video is all of it, and the "
-		+ "portrait one is its opening, cut at the show's own length and faded out there. Empty, both are as long as the show.")
-	_wide_length.text_changed.connect(func(_t: String) -> void:
-		refresh()
-		wide_changed.emit())
-	wrow.add_child(_wide_length)
-	_row("Wide", wrow)
 	_live = YouTubeLive.new(self)
 	add_child(_live)
 	_into.add_child(_live.line)
@@ -565,7 +526,7 @@ func _build_thumbnail() -> void:
 
 
 ## The step that writes each episode's tags, and the line that says where it stands (the box that turns it on is at the top,
-## beside "Upload after export"; the list it writes is the panel's, above).
+## beside the others; the list it writes is the panel's, above).
 func _build_tags() -> void:
 	_described = YouTubeDescription.new(writes_description)
 	_tags = YouTubeTags.new(func() -> bool: return _write_tags.button_pressed)
@@ -574,32 +535,21 @@ func _build_tags() -> void:
 	_words.add_child(_tags_note)
 
 
-## A target's toggle on the Goes to row, told on and off at a glance ([method Card.toggle_look]).
-func _target(text: String, tip: String) -> Button:
-	var b := Button.new()
-	b.toggle_mode = true
-	b.focus_mode = Control.FOCUS_NONE
-	Card.toggle_look(b, FAMILY, text)
-	b.tooltip_text = tip
-	b.toggled.connect(func(_on: bool) -> void: refresh())
-	return b
-
-
-## Where an export goes up, in [constant TARGETS]' order.
+## Where its exports go up, in [constant ExportList.TARGETS]' order.
 func targets() -> Array:
-	var out := []
-	if _to_yt.button_pressed:
-		out.append("youtube")
-	if _to_tt.button_pressed:
-		out.append("tiktok")
-	return out
+	return ExportList.targets(exports.list)
+
+
+## Whether the card keeps to YouTube's videos: with nothing listed, one already up is still followed there.
+func minds_youtube() -> bool:
+	return targets().is_empty() or targets().has("youtube")
 
 
 ## The targets picked, named: "YouTube", "TikTok" or "YouTube and TikTok".
 func _targets_named() -> String:
 	var names := PackedStringArray()
 	for k: Variant in targets():
-		names.append(String(TARGETS[k]))
+		names.append(String(ExportList.TARGETS[k]))
 	return " and ".join(names)
 
 
@@ -648,9 +598,6 @@ func capture() -> Dictionary:
 		var kept := {"profile": _unfound["ref"]}
 		for k: Variant in OWN:
 			kept[k] = out.get(k)
-		for k: Variant in OWN_SET:
-			if out.has(k):
-				kept[k] = out[k]
 		return kept
 	_unfound = {}
 	return referred(out)
@@ -658,15 +605,12 @@ func capture() -> Dictionary:
 
 ## The block whole, every field as the card shows it.
 func _block() -> Dictionary:
-	var out := {"upload": _upload.button_pressed, "targets": targets(), "title": _title.text, "privacy": _privacy_key(),
+	var out := {"exports": exports.list.duplicate(true), "title": _title.text, "privacy": _privacy_key(),
 		"category": _category_key(), "playlist": String(_list["id"]), "playlist_title": String(_list["title"]),
 		"management_policy": management_policy(),
 		"channel": String(_chan["id"]), "channel_name": _channel_name(), "client": _client_pick, "write_tags": writes_tags(),
 		"write_description": _write_desc.button_pressed,
 		"description": _desc.text, "thumbnail": thumbnail(), "thumbnail_match": _thumb_match.button_pressed}
-	if _wide.button_pressed or _wide_seconds() > 0.0:
-		out["wide"] = _wide.button_pressed
-		out["wide_length"] = _wide_seconds()
 	out.merge(_tt.capture(), true)
 	return out
 
@@ -681,9 +625,6 @@ static func referred(block: Dictionary) -> Dictionary:
 	var out := {"profile": ref}
 	for k: Variant in OWN:
 		out[k] = block.get(k)
-	for k: Variant in OWN_SET:
-		if block.has(k):
-			out[k] = block[k]
 	return out
 
 
@@ -703,7 +644,7 @@ static func whole(block: Dictionary, why: Array = []) -> Dictionary:
 static func _profile_of(block: Dictionary) -> Dictionary:
 	var out := block.duplicate(true)
 	out.erase("profile")
-	for k: Variant in OWN + OWN_SET:
+	for k: Variant in OWN + OLD:
 		out.erase(k)
 	return out
 
@@ -720,10 +661,7 @@ func apply(named: Dictionary) -> void:
 	_unfound = {}
 	var b := DEFAULTS.duplicate()
 	b.merge(block, true)
-	_upload.set_pressed_no_signal(bool(b["upload"]))
-	var to: Array = Array(b["targets"]) if b["targets"] is Array or b["targets"] is PackedStringArray else ["youtube"]
-	Card.put_toggle(_to_yt, to.has("youtube"))
-	Card.put_toggle(_to_tt, to.has("tiktok"))
+	exports.list = ExportList.read(block)
 	_tt.apply(block)
 	_write_tags.set_pressed_no_signal(bool(b["write_tags"]))
 	_write_desc.set_pressed_no_signal(bool(b["write_description"]))
@@ -745,12 +683,7 @@ func apply(named: Dictionary) -> void:
 	var th := str(b["thumbnail"])
 	_select(_thumbnail, th if YouTube.THUMBNAILS.has(th) else YouTube.THUMBNAIL)
 	_thumb_match.set_pressed_no_signal(bool(b["thumbnail_match"]))
-	_wide.set_pressed_no_signal(bool(b.get("wide", false)))
-	var wl := float(b.get("wide_length", 0.0))
-	var wtext := Clock.text(wl) if wl > 0.0 else ""
-	if _wide_length.text != wtext and _wide_seconds() != wl:
-		_wide_length.text = wtext
-	wide_changed.emit()
+	exports_changed.emit()
 	_thumb_seen = []
 	_chan = {"id": str(b["channel"]), "name": str(b["channel_name"])}
 	if String(_chan["id"]).is_empty():
@@ -792,23 +725,9 @@ static func _select(box: OptionButton, key: String) -> void:
 			box.select(i)
 
 
-## A wide version of a portrait export, as the card says: `{length}` (seconds, 0 for the portrait one's), {} for none. Made
-## whether or not the export goes up; it goes up to YouTube where the portrait one does.
-func wide() -> Dictionary:
-	return {"length": _wide_seconds()} if _wide.button_pressed else {}
-
-
-# The wide version's length typed, m:ss or seconds; 0 for none or one that does not read.
-func _wide_seconds() -> float:
-	var t := _wide_length.text.strip_edges()
-	if t.is_empty():
-		return 0.0
-	return maxf(Clock.parse(t), 0.0)
-
-
-## Is an export of this note to go up?
+## Is any export of this note to go up?
 func ticked() -> bool:
-	return _upload.button_pressed
+	return not targets().is_empty()
 
 
 ## Does the writer write each episode's tags over the note's?
@@ -918,19 +837,17 @@ func why_not(given := {}) -> String:
 		" and ".join(said), "it" if out.size() == 1 else "them"]
 
 
-## Why the targets cannot take an upload as they stand ("" when they can): none is picked, or one is not ready
+## Why the targets cannot take an upload as they stand ("" when they can): one is not ready
 ## (tiktok_rows.gd's `why_not`).
 func why_not_targets() -> String:
 	var to := targets()
-	if to.is_empty():
-		return "Pick where it goes up (Goes to), or nothing goes up."
 	if to.has("tiktok") and not _tt.why_not().is_empty():
 		return _tt.why_not()
 	return ""
 
 
 ## What YouTube still needs before an upload can go - a client, a channel, its sign-in - "" for nothing. Said under the title
-## while the box is ticked; an export goes on without it, its upload waiting for Sign in and Resume.
+## while an export is to go there; one goes on without it, its upload waiting for Sign in and Resume.
 func why_not_signed() -> String:
 	if not ticked() or not targets().has("youtube"):
 		return ""
@@ -967,11 +884,11 @@ func template() -> String:
 ## description, tags, the episode's folder and record, and the macros' `values` when they are not the panel's as it stands now)
 ## with this card's title, privacy, category, playlist (its id and title), channel and thumbnail ([method thumbnail_of]) laid over
 ## it, and the description written here ([method describe]) before the panel's, the macros in both filled as the title's are. {}
-## when nothing is to go up: the box is clear, or the panel has nothing ({}); `{refused: why}` when its title cannot be made
+## when nothing is to go up: no export goes up, or the panel has nothing ({}); `{refused: why}` when its title cannot be made
 ## ([method why_not]) or its words are longer than a target takes. Where the base's tags are a line its episodes share
 ## (`shared_tags`), an episode's folder that holds tags it wrote for itself goes up with those ([method tags_of]), and `tags_kept`
-## says one with none keeps its video's. With [param any] it describes the upload with the box clear too: what a video already up
-## says ([YouTubeLive]).
+## says one with none keeps its video's. With [param any] it describes the upload with no export going up too: what a video
+## already up says ([YouTubeLive]).
 func meta(base: Dictionary, take := "", any := false) -> Dictionary:
 	if (not ticked() and not any) or base.is_empty():
 		return {}
@@ -1043,6 +960,7 @@ func thumbnail_of(take: String, folder: String) -> Dictionary:
 func refresh() -> void:
 	if _preview == null:
 		return
+	exports.look()
 	_words.visible = _desc.visible or extra.get_child_count() > 0
 	var v := values_now()
 	# only when it changes
@@ -1067,7 +985,6 @@ func refresh() -> void:
 		else:
 			_preview.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6))
 	var to := targets()
-	_yt_box.visible = to.has("youtube")
 	_tt.visible = to.has("tiktok")
 	if _tt.visible:
 		_tt.refresh()
@@ -1083,6 +1000,7 @@ func refresh() -> void:
 		else "As the video goes Public, all other Public videos you own in this playlist become Unlisted. Private videos and scheduled publication stay unchanged.")
 	_look_quietly()
 	_live.look()
+	_yt_box.visible = to.has("youtube") or not _live.video().is_empty()
 
 
 func _refresh_account() -> void:
@@ -1170,12 +1088,6 @@ func _exporter() -> Exporter:
 	if exporter != null:
 		return exporter
 	return Exporter.of(self)
-
-
-## Ticked or cleared, simply: what an upload still needs (a client, a sign-in) is said under the title, and Sign in below does
-## it - nothing opens a browser but a press of it.
-func _on_tick(_on: bool) -> void:
-	refresh()
 
 
 ## What the card's sign-in asks for: uploads, and the playlists and changing its videos ([YouTubeLive]).
@@ -1767,7 +1679,7 @@ func load_playlists(quiet := false) -> void:
 ## the card is where the exporter is; again as the list opens. A sign-in that may only upload asks nothing: Sign in shows.
 func _look_quietly() -> void:
 	var id := String(_chan["id"])
-	if not targets().has("youtube") or _loading or id.is_empty() or _looked == id:
+	if not minds_youtube() or _loading or id.is_empty() or _looked == id:
 		return
 	if _exporter() != null and YouTube.granted(YouTube.PLAYLIST_SCOPE, id):
 		load_playlists(true)

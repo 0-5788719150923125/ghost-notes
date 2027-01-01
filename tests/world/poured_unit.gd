@@ -51,6 +51,22 @@ func _of_what_is_poured() -> void:
 	_ok(not (sq["set"] as Array).is_empty(), "what is large is laid first")
 	_ok(hash(var_to_bytes(req)) == hash(var_to_bytes(Poured.request(ROW, [_slab(1.0, 0.1), _slab(1.0, 0.9)], 7))),
 		"the same seed asks the same")
+	var limp := ROW.duplicate(true)
+	limp["poured"]["limp"] = ["urn"]
+	_ok(_steepest(ROW) > 60.0, "a large one may have toppled or stand on edge (control)")
+	_ok(_steepest(limp) <= Poured.SLACK + 0.01, "a limp one lies down along what it fell on")
+	_ok(Poured.pour_from(limp) != Poured.pour_from(ROW), "...and is poured again for it")
+
+
+# How far off level the one of `row`'s large ones that leans most is laid (degrees).
+func _steepest(row: Dictionary) -> float:
+	var out := 0.0
+	for sq: Dictionary in Poured.request(row, [_slab(1.0, 0.1), _slab(1.0, 0.9)], 7)["squares"]:
+		for p: Array in sq["set"]:
+			for of: Variant in p:
+				if of is Transform3D:
+					out = maxf(out, rad_to_deg((of as Transform3D).basis.y.angle_to(Vector3.UP)))
+	return out
 
 
 # A pile of slabs, one over another at the middle, and one by itself.

@@ -70,9 +70,9 @@ blocks:
         voice: en_US-libritts-high
   youtube:
     description: ""
+    exports: []
     privacy: private
     title: "%title%: %episode%"
-    upload: false
     write_description: true
     write_tags: false
 facets:

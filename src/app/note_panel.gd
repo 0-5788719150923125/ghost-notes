@@ -399,6 +399,11 @@ func upload_meta(take: String) -> Dictionary:
 	return _youtube.meta({"tags": []}, take) if _youtube != null else {}
 
 
+## The videos its Upload card lists ([ExportList]).
+func exports() -> Array:
+	return _youtube.exports.list if _youtube != null else []
+
+
 ## What the cards hold, written into the note, and the note opened again around it: a format with rows of its
 ## own picked on the Format card, or one left ([member FormatCard._reshape]).
 func _reshape() -> void:
