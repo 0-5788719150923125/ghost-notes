@@ -1029,12 +1029,12 @@ func _tell_own(running: int, queued: int) -> void:
 		var last: Dictionary = _entries[0]
 		how = {"done": "done", "orphaned": "", "interrupted": "queued"}.get(String(last.status), "failed")
 		line = _preview(last)
-	# (open, its notes are there to see: its name stands alone, but for why none would be run)
+	# (open, its notes are there to see: its name stands alone)
 	if own.open and not _entries.is_empty():
-		line = _backend_row.text if not AssistantBackends.gap().is_empty() else ""
-	# (with no note to show, why none would be run is all there is to say: out where it is read, never tucked away)
-	var why := _entries.is_empty() and not AssistantBackends.gap().is_empty()
-	if why and not own.open:
+		line = ""
+	# (why none would be run comes before what was left last: out where it is read, never tucked away)
+	var why := not AssistantBackends.gap().is_empty()
+	if why and not (own.open and _entries.is_empty()):
 		line = _backend_row.text
 	_work.bring_out("assistant", why)
 	_work.tell("assistant", how, line)

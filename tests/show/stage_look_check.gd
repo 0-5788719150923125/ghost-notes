@@ -62,6 +62,7 @@ func _run() -> void:
 		})
 	await App.probed(main)
 	assistant._set_expanded(true)
+	assistant._work.open("assistant")
 	for _i in 6:
 		await get_tree().process_frame
 	var rows := assistant._list_col.get_children()
