@@ -142,6 +142,12 @@ func made_once(key: String, make: Callable) -> Array:
 	return _props_once[key]
 
 
+## What number its rows are at, -1 where it says nothing (and they are read as ever): two looks with the same number show the same
+## rows.
+func version() -> int:
+	return -1
+
+
 ## How any version of prop [param _key] is built to be turned as its scene has it - `(thing, materials, hash) -> model`, a
 ## coroutine ([method model_of]'s shape) - where the scene dresses it (a book's own title and painted cover); an empty Callable
 ## where a version is shown as written.

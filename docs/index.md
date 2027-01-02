@@ -204,6 +204,7 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 - [`detail_governor.gd`](../src/render/detail_governor.gd) **DetailGovernor** - how much of a wide world is drawn while the show plays live, by what its frames cost
 - [`foil_print.gd`](../src/render/foil_print.gd) **FoilPrint** - a printed face with foil in it (`shaders/foil_print.gdshader`)
 - [`fonts.gd`](../src/render/fonts.gd) **Fonts** - the type faces the app sets words in, by key (OFL fonts, `data/fonts/cards/`)
+- [`forge_pace.gd`](../src/render/forge_pace.gd) **ForgePace** - how often a slow builder rebuilds
 - [`frame_blend.gd`](../src/render/frame_blend.gd) **FrameBlend** - a share of the last frame kept in each new one
 - [`frame_forge.gd`](../src/render/frame_forge.gd) **FrameForge** - scene geometry built off the main thread, so a heavy scene frame never blocks the UI
 - [`glyph_cut.gd`](../src/render/glyph_cut.gd) **GlyphCut** - words cut from a font as flat shapes

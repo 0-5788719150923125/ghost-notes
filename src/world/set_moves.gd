@@ -22,6 +22,7 @@ const UNDO_MOST := 40
 const SLID_STEP := 0.1
 
 var makes: SetMakes
+var version := 0                        # what number its places are at: every change moves it on
 var _undo := {}                         # role -> its places before each change, the latest last
 var _read := {}                         # the places as last held when the rows were read
 var _things: Things = null              # where each thing's place is kept ([method _store])
@@ -91,6 +92,7 @@ func set_place(role: String, place: Dictionary, why := "by hand") -> String:
 		JSON.stringify(was) if not was.is_empty() else "where %s stands it" % makes.place()])
 	_store().take_facet(role, SetPlaces.FACET, p)
 	_read = places_all()
+	version += 1
 	moved.emit(true)
 	if makes.panel != null:
 		makes.panel.touch()
@@ -119,6 +121,7 @@ func take_slid(slid: Dictionary, stood_with: Dictionary) -> void:
 			% [role, JSON.stringify(p), JSON.stringify(was)])
 		_store().take_facet(String(role), SetPlaces.FACET, p)
 		_read = places_all()
+		version += 1
 		moved.emit(false)
 		if makes.panel != null:
 			makes.panel.touch()

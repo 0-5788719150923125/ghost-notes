@@ -14,8 +14,10 @@
 ## Standing
 
 - Built: paced drawing (`SteadyPace`, `StageGovernor`, `DetailGovernor`), counted cost (`WorldBill`, the tiers `budget`), coarse-to-fine rows (`WorldTiers.draws`, `Thinned`, `Rounded`, `Heaved`, `Tiles.kept`, `Tiles.chunk`, `EyeTrail`), kept work (`KeptStages`, `TextWalk.memo`, `PropBuilds`, `MeshFaces.held`, `ShowAway`), threaded work (`Workers.away`, `Workers.release`), the show in a process of its own (`StageFront`, `StageMain`), motion from the clock in the shader (`Movers`, `Traffic`, `Cycled`).
-- Half-built: middle-vs-rim exists only as apparent size and `kept`, never as eccentricity on the frame; stale pictures exist only as whole-stage periods (`StageGovernor.PERIODS`), never as a per-region hold-or-mutate rule; the margin exists as bands, but duplicate CPU asks in one frame both run (`KeptStages`: two that want one stage at once both make it).
-- Unmeasured: the live frame split the order depends on (compute.md step 1); the renderer-side processor time `StageGovernor` does not see; GPU-bound throttling, absent.
+- Half-built: middle-vs-rim exists only as apparent size and `kept`, never as eccentricity on the frame; stale pictures exist only as whole-stage periods (`StageGovernor.PERIODS`), never as a per-region hold-or-mutate rule; duplicate slow asks in one bake both run (`KeptStages`: two that want one stage at once both make it).
+- Built since: scene builders sample (`ForgePace`, in `FrameForge`): a build slower than two frames earns a hundred milliseconds of quiet, during which kicks only store the newest; light builders never notice, the first packet stays prompt, exports never ask.
+- Unmeasured: the engagement of the governors on a machine that cannot keep up (this card can); the renderer-side processor time `StageGovernor` does not see; GPU-bound throttling, absent.
+- Measured: light canvas scenes cost 2 to 3 ms of script a frame, terrain ones 51 to 91, all off the app's thread (`FrameForge`). The Props card's set_roles rows cost 154 ms a look on the app's thread, re-looked about once a second while something is being made or touched (`PropsCard.is_due`, `POLL`); one watching a show feels each look. Slow looks now wait while their rows' number is unchanged and something is being made (`PropsCard.look_paced`, `SetRoles.version`, ten seconds): touched, rested and first looks are as ever. The user's heaviest episode renders a quiet moment in 5.5 ms on the card, and its live script costs 2.5 ms a frame with no stalls here. A seeded town stands 1361 things at 2.5M triangles; at 1920x1080 the card draws it in 6.8 ms and the renderer spends 0.7, the window's own frame 0.2 to 0.4 at 4K, script 1.5 while playing. A painting episode played live runs 2.8 ms a frame on the thread, the worst 19, none over 50, no wait on its bake. The open note's app thread spends 0.3 ms of script a frame; its 29 frames a second under xvfb is the virtual display's copy, not the app. The two-process picture path costs a millisecond a shown picture on the window's thread (`StageFront._show`); the link reader's seconds are its own wait, on its own thread, not a block. The author's heaviest episode is drawn 17 times a second on the stage, usually 60 ms apart, the card 14 ms a picture, held to 15; about 45 ms a stage frame is unaccounted for and unmeasured. A newer episode heavy with creatures and crowds plays clean here: 2.1 ms a frame, nothing over 50, no wait on its bake.
 
 ## Next
 
@@ -26,6 +28,7 @@
 5. Pace, then lighten: `SteadyPace` steps down fast and up slow, `DetailGovernor` steps lighter after a heavy second and back only after long light ones, an export draws all of it.
 6. One eccentricity experiment, after 1 to 5 hold: the tiers' ranges drawn in further at the rim than the middle, under `DetailGovernor`, with nothing built again (`EyeTrail`, `WorldTiers.eased`). It passes only where a blind look finds no pop, no shimmer and no tunnel: motion at the rim is the control that must fail first.
 7. One small learning experiment, only on a measured costly shader function no baked texture can hold: fit it, compare milliseconds and worst error against the exact function, with a shuffled-weights control that must fail (next/compute.md step 6).
+8. Slow card rows off the app's thread: a slow section's rows computed on a worker and shown when they land, the first paint staying synchronous. The rows ask for pictures only where they are taken, never taking one from the worker (`PropPictures.image`, not `of`; the pump touches the renderer). Held by the card's units (a look gate and a version matrix, no frames needed). A worker was judged and set aside: the picture pump and the held caches the rows read were written for one thread. A change no bump site names shows stale until a touch or a rest: new bump sites go beside the mutator that changes what rows read.
 
 ## How the contract holds
 
@@ -39,15 +42,15 @@
 
 ## What adding this takes
 
-1. Measure (small): the live frame split, pinned spans, cold and warm (`scripts/profile.py`, `scene_cost_probe`, `table_render_probe`, `work_clock`). This decides every step after it.
-2. CPU margin layer (one small module plus wiring): one in-memory ask per key per frame, duplicates joined, dearest first, room capped as `KeptStages.room` caps it, heard-as-made first. Touches `Workers`, `KeptStages`, `WorkWatch`. Held by units plus a two-sided probe: a repeated ask costs once, a changed ask remakes its readers alone.
+1. Measure (small, done for this card): the live frame split, pinned spans, cold and warm (`scripts/profile.py`, `scene_cost_probe`, `table_render_probe`, `work_clock`, `app_frame_probe`, `episode_bake_probe --live`). What is left is a weak card's figures, and the engagement of the governors there.
+2. CPU margin layer, scene builders done (`ForgePace`): what is left is the bake's (`KeptStages`): one in-memory ask per key while it runs, duplicates joined, dearest first, room capped as `KeptStages.room` caps it. Held by units plus a two-sided probe: a repeated ask costs once, a changed ask remakes its readers alone.
 3. Eccentric tiers (the largest look risk): the tiers' ranges drawn in further at the rim than the middle, under `DetailGovernor`, plumbed as `EyeTrail` plumbs `eased`, set in `data/tiers/`, shown grayed on the card (`ShapedBy`). Passes only by blind look: no pop, no shimmer, no tunnel, rim motion as the failing control.
 4. Stale-region rule (medium): each region holds its last good picture past its margin rather than holding the frame; what the shot is of never does (`kept`). Needs the per-region hold, its age cap, and the probe that watches a pan, a cut and a first second in a new place.
 5. Keep the two experiments behind the above: the eccentric one first, the tiny-network one only on a measured costly shader function no baked texture can hold.
 
 ## Effort and keeping
 
-- Order and size: measure first (days), margin layer next (a focused build with units), eccentric tiers and stale regions after (each needs the author's eye, so each takes as long as judging takes). Nothing here needs the compiler question or the GPU move in compute.md; those stay separate.
+- Order and size: measure first (days; scene draw measured: light scenes 2 to 3 ms, terrain ones 51 to 91 ms, all off the app's thread through `FrameForge`), margin layer next (scene builders done with units; the bake's left), eccentric tiers and stale regions after (each needs the author's eye, so each takes as long as judging takes). Nothing here needs the compiler question or the GPU move in compute.md; those stay separate.
 - Keeping is rows, not code: tiers, bands and floors live in `data/tiers/`, `data/shaping/` and constants on cards, grayed where a person cannot set them. A new number arrives with its card row, its grayed display and its unit, never as a tuned constant in a body.
 - What rots: bands tuned by hand for one machine, rim numbers judged once and never again, renderer-side cost unseen. Against that: budgets measured (`WorldBill`), floors explicit (`SteadyPace.LEAST`, `DetailGovernor` bands, `StageGovernor.PERIODS`), and probes that pin a span cold and warm.
 
@@ -57,6 +60,7 @@
 - Live, detail goes before frames do; an export or a still has all of it.
 - A look hit that shows is a frame hit: a rim that pops or shimmers spends the feel the steady rate buys.
 - The contract is pace and order, not sixty everywhere: input answers, the picture degrades in the order above, and a machine that cannot hold sixty holds the most even rate under it (`SteadyPace.rate`).
+- Concurrent bakes that want one stage both make it, and the last write stands: a stage is pure in its key, so the bytes agree, and joining would trade a rare recompute for waits.
 
 ## Open
 
@@ -73,3 +77,4 @@
 - Whether a hand-over shows as a line or as nothing (`band`, `crowd`).
 - Whether a thinned far thing opens or vanishes as it recedes (`torn`).
 - Whether a rate change is seen (`SteadyPace.DOWN_S`, `UP_S`).
+- Whether a slow section's rows may rest seconds while worked on, showing stale progress, to never hitch the picture; or stay immediate, hitching it once a second.

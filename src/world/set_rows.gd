@@ -54,7 +54,7 @@ func _take(ctx: Dictionary) -> void:
 	props = SetRoles.new(makes, moves, folder)
 	_section = MadeSteps.of(makes.place_title(), _steps.pipeline.grouped(), self)
 	add_child(hands)
-	hands.folder_read.connect(makes.read_adds)
+	hands.folder_read.connect(_read_adds)
 	sounds.told_of.connect(_section.tell)
 	head.designed_now.connect(func() -> void:
 		if _panel != null and is_instance_valid(_panel):
@@ -97,6 +97,12 @@ func _retake() -> void:
 	moves.read_again()
 	makes.hold()
 	hands.retake()
+	props.bump()
+
+
+func _read_adds(dir: String) -> void:
+	makes.read_adds(dir)
+	props.bump()
 
 
 func _hold() -> void:

@@ -16,6 +16,8 @@ class_name FrameForge
 ##
 ## Consequences:
 ##   - A slow worker only makes the backdrop update less often; input never waits.
+##   - A builder slower than [constant ForgePace.SLOW_BUILD_MS] samples: it rests [constant ForgePace.QUIET_MS]
+##     after each build, during which kicks only store the newest snapshot. Light builders never notice.
 ##   - Snapshots must be safe: duplicate anything main mutates per frame; immutable-after-build arrays may pass by
 ##     reference.
 ##   - A scene freed mid-job (a Director cut) is harmless: the weakref completion just drops.
@@ -31,6 +33,7 @@ var _pending_retain: RefCounted = null
 ## The job that built the packet now in `_packet`, swapped with it in one assignment (see [method packet_source]).
 var _packet_src: RefCounted = null
 var _fails := 0                          # consecutive builds that returned no packet
+var _pace := ForgePace.new()              # a slow builder's quiet
 
 # resolved lazily on first kick; exports must build synchronously or the movie records stale packets
 static var _sync_known := false
@@ -52,7 +55,7 @@ func kick(builder: Callable, snapshot: Dictionary, scene: CanvasItem,
 	if _sync:
 		scene.queue_redraw()
 		return
-	if not _busy:
+	if not _busy and _pace.ready(ForgePace.now()):
 		_launch(scene)
 
 
@@ -65,6 +68,7 @@ func _launch(scene: CanvasItem) -> void:
 	_pending_retain = null
 	_has_pending = false
 	var wr: WeakRef = weakref(scene)
+	var t0 := ForgePace.now()
 	WorkerThreadPool.add_task(func() -> void:
 		# Untyped, then checked: a builder that aborts returns null, and `var out: Array = <null>` raises a second
 		# error that kills this lambda before it can schedule `fin`, leaving `_busy` true forever. A failure must
@@ -74,8 +78,11 @@ func _launch(scene: CanvasItem) -> void:
 			pass                     # (referenced so the capture is retained)
 		var ok: bool = built is Array
 		var out: Array = built if ok else []
+		var t1 := ForgePace.now()
 		var fin := func() -> void:
 			_busy = false
+			if ok:
+				_pace.note_build(float(t1 - t0), t1)
 			if ok:
 				_packet = out
 				_packet_src = retain     # in the SAME assignment as the packet, on
@@ -86,8 +93,8 @@ func _launch(scene: CanvasItem) -> void:
 			var sc: Object = wr.get_ref()
 			if sc != null:
 				(sc as CanvasItem).queue_redraw()
-				if _has_pending:
-					_launch(sc as CanvasItem)   # pipeline: newest inputs next
+				if _has_pending and _pace.ready(ForgePace.now()):
+					_launch(sc as CanvasItem)   # pipeline: newest inputs next, past quiet
 		fin.call_deferred())
 
 

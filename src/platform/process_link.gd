@@ -17,7 +17,8 @@ class_name ProcessLink
 ##   link.close()
 ##
 ## EVENTS ARE KEPT, PICTURES ARE NOT: every event arrives, in order; of pictures only the newest waiting does, whole. An event
-## goes before any picture waiting. Data is what `var_to_bytes` writes, read with no objects.
+## goes before any picture waiting. Data is what `var_to_bytes` writes, read with no objects. A picture's head carries its size,
+## so its bytes go straight into the image with no cut made of them.
 ##
 ## The address holds a word only the two know, said first by the one that joins: anything else on the machine that connects is
 ## shut out. A socket and not a window of one in the other, which no system but X11 does the same way.
@@ -28,12 +29,13 @@ class_name ProcessLink
 const AT := "GHOST_LINK"
 ## The longest one message may be (bytes): a picture of 8K.
 const MOST := 200 << 20
-## How much of a long one is offered to the socket at a time (bytes).
-const PIECE := 1 << 19
+## How much of a long one is offered to the socket at a time (bytes): a picture crosses in few rounds.
+const PIECE := 1 << 21
 const EVENT := 0
 const PICTURE := 1
-## How long a thread with nothing to do rests (usec), and how long the one that joins may take to say the word (ms).
-const REST := 1000
+## How long a thread with nothing to do rests (usec), and how long the one that joins may take to say the word (ms): a picture
+## crosses in rounds, and a millisecond's rest each empty round is milliseconds a picture.
+const REST := 100
 const JOIN_MS := 5000
 
 var _server: TCPServer = null
@@ -232,21 +234,25 @@ func _read(peer: StreamPeerTCP) -> void:
 		var length := head.decode_u32(0)
 		if length < 1 or length > MOST:
 			return
-		var body := _gotten(peer, length)
-		if body.is_empty():
-			return
 		if head[4] == PICTURE:
-			if length < 8:
+			var dim := _gotten(peer, 8)
+			if dim.size() != 8:
 				return
-			var wide := body.decode_u32(0)
-			var high := body.decode_u32(4)
-			if wide < 1 or high < 1 or wide * high * 4 != length - 8:
+			var wide := dim.decode_u32(0)
+			var high := dim.decode_u32(4)
+			if wide < 1 or high < 1 or wide * high * 4 != length:
 				return
-			var image := Image.create_from_data(wide, high, false, Image.FORMAT_RGBA8, body.slice(8))
+			var pixels := _gotten(peer, length)
+			if pixels.size() != length:
+				return
+			var image := Image.create_from_data(wide, high, false, Image.FORMAT_RGBA8, pixels)
 			_lock.lock()
 			_in_picture = image
 			_lock.unlock()
 			continue
+		var body := _gotten(peer, length)
+		if body.is_empty():
+			return
 		var said: Variant = bytes_to_var(body)
 		if said is Array and (said as Array).size() == 2 and said[0] is StringName and said[1] is Dictionary:
 			_lock.lock()
@@ -285,7 +291,7 @@ func _give_message(peer: StreamPeerTCP, event: PackedByteArray, image: Image) ->
 		image.convert(Image.FORMAT_RGBA8)
 	var data := image.get_data()
 	head.resize(13)
-	head.encode_u32(0, data.size() + 8)
+	head.encode_u32(0, data.size())
 	head[4] = PICTURE
 	head.encode_u32(5, image.get_width())
 	head.encode_u32(9, image.get_height())
@@ -309,6 +315,11 @@ func _given(peer: StreamPeerTCP, bytes: PackedByteArray) -> bool:
 
 # [param n] bytes come, none where the other end went, this one closes or [param until] (ms, 0 for never) is past.
 func _gotten(peer: StreamPeerTCP, n: int, until := 0) -> PackedByteArray:
+	peer.poll()
+	if peer.get_status() == StreamPeerTCP.STATUS_CONNECTED and peer.get_available_bytes() >= n:
+		var whole := peer.get_data(n)
+		if int(whole[0]) == OK:
+			return whole[1] as PackedByteArray
 	var out := PackedByteArray()
 	while out.size() < n:
 		if _stops() or (until > 0 and Time.get_ticks_msec() > until):

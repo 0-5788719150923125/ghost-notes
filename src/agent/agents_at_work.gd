@@ -12,10 +12,10 @@ class_name AgentsAtWork
 ##
 ## THE ENTRIES ARE THE BACK OF THE NOTE'S CARDS: each stands against the window's edge (the right one where its layout is
 ## mirrored, [Accessibility]), what is on it lying from there inward, the open one highest and the rest under it, those with the
-## most to say first ([constant ORDER]) and those at rest lowest, alike ones in the note's order turned round. One at work, waiting, open
-## or done in the last [constant FRESH_S] is out, whole; every other is tucked under those in the [member fan], only its name at
-## its foot showing, deeper ones further back; a role with no job to show is not shown at all. A click brings one out. Whoever
-## scrolls the rest takes the fan and stands it beneath.
+## most to say first ([constant ORDER]) and those at rest lowest, alike ones in the note's order turned round. One at work,
+## waiting, open or done in the last [constant FRESH_S] is out, whole; every other is tucked under those in the [member fan], only
+## its name at its foot showing, deeper ones further back; a role with no job to show is not shown at all. A click brings one out.
+## Whoever scrolls the rest takes the fan and stands it beneath.
 ##
 ## WHAT THE NOTE MAKES STANDS HERE TOO ([PipelineCard], by [OpenPipeline]): each step in the entry of the role that
 ## makes it, what no agent makes in the Builder's ([constant BUILDER]), first of all, and the tally of it all at the panel's
@@ -331,8 +331,8 @@ func open(role: String, on := true) -> void:
 		c.toggled.emit(on)
 
 
-## The entry of whoever is at work opened, the highest of them, else of whoever waits its turn; with nobody at either none is: what
-## is finished is opened by a click. For who shows the panel, as it comes up.
+## The entry of whoever is at work opened, the highest of them, else of whoever waits its turn; with nobody at either none is:
+## what is finished is opened by a click. For who shows the panel, as it comes up.
 func open_active() -> void:
 	look()
 	var at := ""

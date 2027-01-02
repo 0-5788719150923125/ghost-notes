@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 2813 references inside a folder, 4036 down the stack, 0 up it.
+Between scripts today: 2814 references inside a folder, 4036 down the stack, 0 up it.
 
-Where the code is: `layers/` 12,966 lines, `world/` 212,058 lines, `data/` 41,848 lines of JSON.
+Where the code is: `layers/` 12,966 lines, `world/` 212,099 lines, `data/` 41,848 lines of JSON.
 
 ## The stack, top first
 
@@ -36,7 +36,7 @@ Where the code is: `layers/` 12,966 lines, `world/` 212,058 lines, `data/` 41,84
 | `scene/` | Scene substrate | 14 | `geometry`, `motion`, `render`, `audio`, `core` |
 | `geometry/` | Generative form | 63 | `motion`, `render`, `core` |
 | `motion/` | Motion & simulation | 43 | `render`, `audio`, `platform`, `core` |
-| `render/` | Drawing | 50 | `platform`, `core` |
+| `render/` | Drawing | 51 | `platform`, `core` |
 | `audio/` | Audio & analysis | 30 | `platform`, `core` |
 | `platform/` | The machine | 38 | `core` |
 | `core/` | The core | 39 | nothing |
@@ -65,7 +65,7 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 
 How things get drawn and how a heavy scene stays interactive: thousands of shapes in one draw call, geometry built off the main thread, the lens, planes and meshes of the software 3D path, color, and how soft a light's shadow is.
 
-[`binding`](../src/render/binding.gd), [`callout`](../src/render/callout.gd), [`camera_profile`](../src/render/camera_profile.gd), [`colors`](../src/render/colors.gd), [`contact_shade`](../src/render/contact_shade.gd), [`cover_art`](../src/render/cover_art.gd), [`detail_governor`](../src/render/detail_governor.gd), [`foil_print`](../src/render/foil_print.gd), [`fonts`](../src/render/fonts.gd), [`frame_blend`](../src/render/frame_blend.gd), [`frame_forge`](../src/render/frame_forge.gd), [`glyph_cut`](../src/render/glyph_cut.gd), [`glyph_run`](../src/render/glyph_run.gd), [`graphics`](../src/render/graphics.gd), [`ink_sheet`](../src/render/ink_sheet.gd), [`intro_blur`](../src/render/intro_blur.gd), [`kept_picture`](../src/render/kept_picture.gd), [`late_label`](../src/render/late_label.gd), [`legible`](../src/render/legible.gd), [`lens3d`](../src/render/lens3d.gd), [`lens_flare`](../src/render/lens_flare.gd), [`looks_seen`](../src/render/looks_seen.gd), [`made_of`](../src/render/made_of.gd), [`mesh3d`](../src/render/mesh3d.gd), [`mesh_faces`](../src/render/mesh_faces.gd), [`mirrored_room`](../src/render/mirrored_room.gd), [`outline_type`](../src/render/outline_type.gd), [`palette`](../src/render/palette.gd), [`picture_mips`](../src/render/picture_mips.gd), [`picture_reader`](../src/render/picture_reader.gd), [`pictures_read`](../src/render/pictures_read.gd), [`plane3d`](../src/render/plane3d.gd), [`print_sheet`](../src/render/print_sheet.gd), [`rolled_print`](../src/render/rolled_print.gd), [`ruled_paper`](../src/render/ruled_paper.gd), [`scheme`](../src/render/scheme.gd), [`shaders_ahead`](../src/render/shaders_ahead.gd), [`shadow_casters`](../src/render/shadow_casters.gd), [`shadow_filter`](../src/render/shadow_filter.gd), [`stage_fit`](../src/render/stage_fit.gd), [`stage_governor`](../src/render/stage_governor.gd), [`sticker_thumbs`](../src/render/sticker_thumbs.gd), [`studio_look`](../src/render/studio_look.gd), [`tonemaps`](../src/render/tonemaps.gd), [`tri_batch`](../src/render/tri_batch.gd), [`turnaround`](../src/render/turnaround.gd), [`type_column`](../src/render/type_column.gd), [`waterfall`](../src/render/waterfall.gd), [`wire_clip`](../src/render/wire_clip.gd), [`world_look`](../src/render/world_look.gd)
+[`binding`](../src/render/binding.gd), [`callout`](../src/render/callout.gd), [`camera_profile`](../src/render/camera_profile.gd), [`colors`](../src/render/colors.gd), [`contact_shade`](../src/render/contact_shade.gd), [`cover_art`](../src/render/cover_art.gd), [`detail_governor`](../src/render/detail_governor.gd), [`foil_print`](../src/render/foil_print.gd), [`fonts`](../src/render/fonts.gd), [`forge_pace`](../src/render/forge_pace.gd), [`frame_blend`](../src/render/frame_blend.gd), [`frame_forge`](../src/render/frame_forge.gd), [`glyph_cut`](../src/render/glyph_cut.gd), [`glyph_run`](../src/render/glyph_run.gd), [`graphics`](../src/render/graphics.gd), [`ink_sheet`](../src/render/ink_sheet.gd), [`intro_blur`](../src/render/intro_blur.gd), [`kept_picture`](../src/render/kept_picture.gd), [`late_label`](../src/render/late_label.gd), [`legible`](../src/render/legible.gd), [`lens3d`](../src/render/lens3d.gd), [`lens_flare`](../src/render/lens_flare.gd), [`looks_seen`](../src/render/looks_seen.gd), [`made_of`](../src/render/made_of.gd), [`mesh3d`](../src/render/mesh3d.gd), [`mesh_faces`](../src/render/mesh_faces.gd), [`mirrored_room`](../src/render/mirrored_room.gd), [`outline_type`](../src/render/outline_type.gd), [`palette`](../src/render/palette.gd), [`picture_mips`](../src/render/picture_mips.gd), [`picture_reader`](../src/render/picture_reader.gd), [`pictures_read`](../src/render/pictures_read.gd), [`plane3d`](../src/render/plane3d.gd), [`print_sheet`](../src/render/print_sheet.gd), [`rolled_print`](../src/render/rolled_print.gd), [`ruled_paper`](../src/render/ruled_paper.gd), [`scheme`](../src/render/scheme.gd), [`shaders_ahead`](../src/render/shaders_ahead.gd), [`shadow_casters`](../src/render/shadow_casters.gd), [`shadow_filter`](../src/render/shadow_filter.gd), [`stage_fit`](../src/render/stage_fit.gd), [`stage_governor`](../src/render/stage_governor.gd), [`sticker_thumbs`](../src/render/sticker_thumbs.gd), [`studio_look`](../src/render/studio_look.gd), [`tonemaps`](../src/render/tonemaps.gd), [`tri_batch`](../src/render/tri_batch.gd), [`turnaround`](../src/render/turnaround.gd), [`type_column`](../src/render/type_column.gd), [`waterfall`](../src/render/waterfall.gd), [`wire_clip`](../src/render/wire_clip.gd), [`world_look`](../src/render/world_look.gd)
 
 ### `motion/` - Motion & simulation
 
@@ -203,5 +203,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 207 | 73,301 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 258 | 90,750 |
+| the phone shell | `app/main`, `app/phone_shell` | 206 | 73,149 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 257 | 90,563 |

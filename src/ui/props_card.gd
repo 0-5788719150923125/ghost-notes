@@ -81,8 +81,9 @@ func _ready() -> void:
 
 
 ## A section looked at each frame, every section once in [constant POLL] frames: a card's look is never all of its sections'
-## work in one frame. None is looked at in a panel that is put away whole (the stage's, which nobody sees), and one whose rows are
-## slow waits while nobody is at the card ([method is_due]).
+## work in one frame. None is looked at in a panel that is put away whole (the stage's, which nobody sees), one whose rows are
+## slow waits while nobody is at the card ([method is_due]), and one whose number is unchanged waits while something of it is
+## being made ([method look_paced]).
 func _process(_delta: float) -> void:
 	var panel := get_canvas_layer_node()
 	if panel != null and not panel.visible:
@@ -97,9 +98,7 @@ func _process(_delta: float) -> void:
 	if at < secs.size():
 		var sec: PropSection = secs[at]
 		var last: Dictionary = _looks.get(sec.get_instance_id(), {})
-		var now := Time.get_ticks_msec()
-		if last.is_empty() or is_due(int(last["ms"]), now - int(last["at"]), _touched + SETTLE_MS >= int(last["at"]),
-				sec.busy() or PropRefining.any() or not _paces):
+		if _look_due(sec, last, Time.get_ticks_msec()):
 			_look(sec)
 			_show(secs, false)
 	elif at == 0:
@@ -112,6 +111,24 @@ func _process(_delta: float) -> void:
 ## look.
 static func is_due(ms: int, since: int, touched: bool, busy: bool) -> bool:
 	return ms < ROWS_MS or touched or busy or since >= REST_MS
+
+
+## Whether a due look waits: one whose section says what number its rows are at and shows the same number, nobody at the card,
+## something of it being made, and looked at lately. A section that says nothing is never waited.
+static func look_paced(ver: int, lver: int, touched: bool, busy: bool, since: int) -> bool:
+	return ver >= 0 and ver == lver and not touched and busy and since < BUSY_REST_MS
+
+
+## Whether the section is looked at now, its last look [param last] then: always the first time, else where it is due
+## ([method is_due]) and not waited ([method look_paced]).
+func _look_due(sec: PropSection, last: Dictionary, now: int) -> bool:
+	if last.is_empty():
+		return true
+	var ms := now - int(last.get("at", now))
+	var touched := _touched + SETTLE_MS >= int(last.get("at", 0))
+	var busy := sec.busy() or PropRefining.any() or not _paces
+	return is_due(int(last.get("ms", ROWS_MS)), ms, touched, busy) \
+		and not look_paced(sec.version(), int(last.get("ver", -2)), touched, busy, ms)
 
 
 # (a key or a press anywhere may have changed a row; a pointer that only moves, one over the card)
@@ -192,7 +209,7 @@ func _look(sec: PropSection) -> void:
 	var groups := sec.groups()
 	var adds := sec.adds()
 	var all := sec.refines_all()
-	_looks[sec.get_instance_id()] = {"ms": ms, "at": Time.get_ticks_msec(), "drawn": [sec, groups, rows, adds, all],
+	_looks[sec.get_instance_id()] = {"ms": ms, "at": Time.get_ticks_msec(), "ver": sec.version(), "drawn": [sec, groups, rows, adds, all],
 		"sign": hash([_signature(groups, rows, adds), String(all.get("what", "")), String(all.get("tip", ""))]), "said": said}
 
 
@@ -201,6 +218,9 @@ func _look(sec: PropSection) -> void:
 const ROWS_MS := 30
 ## How long slow rows go unread while nobody is at the card (ms).
 const REST_MS := 60000
+## How long a slow section's rows rest between looks while something of it is being made (ms): a look that costs a tenth of a
+## second runs ten times a second unpaced, and each one is felt.
+const BUSY_REST_MS := 10000
 ## How long what somebody did may take to show in a row (ms).
 const SETTLE_MS := 10000
 static var _slow := {}            # a section's script -> how many looks running its rows took longer

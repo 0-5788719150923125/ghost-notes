@@ -26,6 +26,14 @@ class Stub extends PropSection:
 	var asked := 0
 	var names: Array = []
 	var shows: Variant = null
+	var busied := false
+	var ver := -1
+
+	func busy() -> bool:
+		return busied
+
+	func version() -> int:
+		return ver
 
 	func turns() -> bool:
 		return false
@@ -45,6 +53,29 @@ func _init() -> void:
 	_ok(PropsCard.is_due(slow, 1000, true, false) and PropsCard.is_due(slow, 1000, false, true)
 		and PropsCard.is_due(slow, PropsCard.REST_MS, false, false), "slow rows stay unread when touched, being made or rested")
 	_ok(PropsCard.is_due(PropsCard.ROWS_MS - 1, 1000, false, false), "control: quick rows wait")
+	_ok(not PropsCard.look_paced(-1, -1, false, true, 100), "a section that says nothing is never waited")
+	_ok(not PropsCard.look_paced(7, 8, false, true, 100), "changed rows are not waited")
+	_ok(not PropsCard.look_paced(7, 7, true, true, 100), "touched rows are not waited")
+	_ok(not PropsCard.look_paced(7, 7, false, false, 100), "idle rows are not waited")
+	_ok(PropsCard.look_paced(7, 7, false, true, 100), "same rows being made are waited")
+	_ok(not PropsCard.look_paced(7, 7, false, true, PropsCard.BUSY_REST_MS), "CONTROL: waited rows come due again")
+	_ok(not PropsCard.look_paced(7, 7, false, true, PropsCard.BUSY_REST_MS + 1), "...past the rest")
+	var paced := Stub.new()
+	paced.names = ["cup"]
+	paced.ver = 3
+	paced.busied = true
+	var pacing := PropsCard.new(func() -> Array: return [paced])
+	pacing._touched = -100000
+	_ok(pacing._look_due(paced, {}, 1000), "a section never looked at is looked at")
+	pacing._look(paced)
+	var seen: Dictionary = pacing._looks[paced.get_instance_id()]
+	seen["ms"] = PropsCard.ROWS_MS * 3
+	_ok(pacing._look_due(paced, seen, int(seen["at"]) + 100) == false, "same rows being made are not looked at again at once")
+	paced.ver = 4
+	_ok(pacing._look_due(paced, seen, int(seen["at"]) + 100), "changed rows are looked at")
+	paced.ver = 3
+	paced.busied = false
+	_ok(pacing._look_due(paced, seen, int(seen["at"]) + 100) == false, "CONTROL: idle same rows wait for their rest")
 	var a := Stub.new()
 	a.names = ["cup", "pen"]
 	var b := Stub.new()

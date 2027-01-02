@@ -28,6 +28,7 @@ var _used := {}                  # the everyday things its place copies ([method
 var _used_in := {}               # ...of which place
 var _used_with := 0              # ...beside which makes
 var _places_due := {}            # a thing asked for with a place -> the place, kept once a make plays it
+var _version := 0                   # what number its rows are at: every change to what they are read from moves it on
 
 
 func _init(of: SetMakes, at: SetMoves, folder := "") -> void:
@@ -50,7 +51,23 @@ func make_of(thing := "") -> Dictionary:
 
 
 func choose(thing: String, choice: Dictionary) -> String:
+	_version += 1
 	return makes.choose(thing, choice)
+
+
+## Its rows changed under it: read again on the next look.
+func bump() -> void:
+	_version += 1
+
+
+## What number its rows are at: a change of anything they are read from ([member _version], [member moves]), and what designing
+## them says now ([Designing]).
+func version() -> int:
+	var lines: Array = []
+	for k: Variant in Designing.running:
+		lines.append([String(k), String((Designing.running[k] as Dictionary).get("line", ""))])
+	lines.sort()
+	return hash([_version, moves.version, lines])
 
 
 ## The group its rows stand under: the format's things.
@@ -175,6 +192,7 @@ func remove(key: String) -> String:
 	var role := thing_of(key)
 	if role.is_empty():
 		return "nothing here takes it off"
+	_version += 1
 	return makes.take_off(role)
 
 
@@ -202,6 +220,7 @@ func set_locked(key: String, on: bool) -> String:
 	var role := thing_of(key)
 	if role.is_empty():
 		return "nothing here takes that"
+	_version += 1
 	return makes.set_locked(role, on)
 
 
@@ -301,7 +320,12 @@ func _scene() -> Dictionary:
 		"look": func(thing: String, dir: String, at: float) -> Dictionary: return await seen.look(thing, dir, at),
 		"place_all": func(places: Dictionary) -> Dictionary: return await seen.place_all(places, "by a refine of %s" % makes.place()),
 		"add": func(words: String, at: Dictionary) -> Dictionary: return ask_for(words, at),
-		"remove": func(name: String) -> String: return makes.take_off(name)}
+		"remove": func(name: String) -> String: return _took_off(name)}
+
+
+func _took_off(name: String) -> String:
+	_version += 1
+	return makes.take_off(name)
 
 
 func choices(key: String) -> PropSection:
@@ -327,6 +351,7 @@ func thing_of(key: String) -> String:
 ## A thing asked for in [param words], placed at [param at] (a place, [method SetSeen.place_all]'s) once a make plays it ([method
 ## SetMakes.ask_for]).
 func ask_for(words: String, at := {}) -> Dictionary:
+	_version += 1
 	var got := makes.ask_for(words)
 	if got.has("name") and not at.is_empty():
 		_places_due[got["name"]] = at.duplicate(true)
@@ -335,12 +360,14 @@ func ask_for(words: String, at := {}) -> Dictionary:
 
 # What an agent designed for [param role], kept as [param name]: placed where it was asked for, then looked at there.
 func _designed(role: String, name: String, pick: Dictionary) -> void:
+	_version += 1
 	var placed := _places_due.has(role)
 	if placed:
 		var due: Dictionary = _places_due[role]
 		_places_due.erase(role)
 		await seen.place_all({role: due}, "where it was asked for")
 	await _check(role, name, pick, placed)
+	_version += 1
 
 
 # It looked at where the set stands it, by [param pick]: shown the prop and the set round it ([SceneLook]), it puts right what is

@@ -2375,7 +2375,8 @@ func _on_setup_shown() -> void:
 	if _setup.visible:
 		return
 	_client_then = Callable()
-	_client_failed.call_deferred("no Google client was set up" if String(_setup.get(&"client")).is_empty() else "the sign-in was left for later")
+	_client_failed.call_deferred("no Google client was set up" if String(_setup.get(&"client")).is_empty()
+		else "the sign-in was left for later")
 
 
 func _client_failed(why: String) -> void:

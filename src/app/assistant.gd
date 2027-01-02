@@ -26,8 +26,8 @@ class_name Assistant
 ## are at work), closed by default. What the note makes is listed there under who makes it, its tally at the foot
 ## ([PipelineCard]). It is the Agents card's other end ([AgentsAtWork]): an entry a role, saying what that agent does now and did
 ## last, larger than the note's cards and on the other edge of the window. The panel comes up with whoever is at work open
-## ([method AgentsAtWork.open_active]). The Assistant's own entry holds those left in the feedback console, each opened by a click to the whole note and the exchange
-## about it, with a delete button.
+## ([method AgentsAtWork.open_active]). The Assistant's own entry holds those left in the feedback console, each opened by a click
+## to the whole note and the exchange about it, with a delete button.
 
 ## The line a finished run's answer ends with when it waits on the person ([method asked_of]): `NEEDS YOU:`, or
 ## `NEEDS YOU (check):` for something only they can try or watch, then the answers it offers, `A) ...` and `B) ...`.
